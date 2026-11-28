@@ -1,3 +1,5 @@
+import 'feature_flag_client_facts.dart';
+
 import 'package:raft_client/raft_client.dart';
 
 /// Web `raftbench/access.ts`. The server role proves the current membership;
@@ -18,4 +20,4 @@ bool isRaftBenchChannel(RaftChannel channel) =>
         (channel.type == 'private' && channel.json['joined'] == true));
 
 /// `raftbench_overview_v0`: default off, enrolled per server by rollout controls.
-const raftbenchFlagKey = 'raftbench_overview_v0';
+const raftbenchFlagKey = RaftFeatureFlags.raftbenchOverview;

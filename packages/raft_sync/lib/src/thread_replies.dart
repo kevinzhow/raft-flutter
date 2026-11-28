@@ -24,7 +24,7 @@ Map<String, dynamic>? projectThreadReply(
 }) {
   final m = _map(value);
   if (m == null || m['id'] is! String || _safe(m['seq']) == null) return null;
-  final sender = m['senderType'];
+  final sender = m['messageType'] == 'system' ? 'system' : m['senderType'];
   return {
     'messageId': m['id'],
     'seq': m['seq'],
@@ -70,6 +70,14 @@ int? messageCardRevision(dynamic actionMetadata) {
 int _contentVersion(Map reply) {
   final at = reply['updatedAt'] ?? reply['createdAt'];
   return at is String ? DateTime.tryParse(at)?.millisecondsSinceEpoch ?? 0 : 0;
+}
+
+bool _replacesContent(Map incoming, Map existing) {
+  final next = _contentVersion(incoming), current = _contentVersion(existing);
+  return next > current ||
+      next == current &&
+          existing['truncated'] == true &&
+          incoming['truncated'] != true;
 }
 
 Map<String, dynamic>? _preview(dynamic value) {
@@ -157,6 +165,41 @@ class ThreadRepliesScope {
       epoch: epoch,
     );
   }
+
+  ThreadRepliesScope retainContent(ThreadRepliesScope? previous) {
+    if (previous == null) return this;
+    final next = [
+      for (final reply in replies) _retainedReply(reply, previous.replies),
+    ];
+    return ThreadRepliesScope(
+      replies: next,
+      replyCount: replyCount,
+      snapshotSeq: snapshotSeq,
+      historyLimited: historyLimited,
+      epoch: epoch,
+    );
+  }
+
+  static Map<String, dynamic> _retainedReply(
+    Map<String, dynamic> incoming,
+    List<Map<String, dynamic>> previous,
+  ) {
+    final held = previous
+        .where(
+          (old) =>
+              old['messageId'] == incoming['messageId'] &&
+              old['seq'] == incoming['seq'],
+        )
+        .firstOrNull;
+    if (held == null || !_replacesContent(held, incoming)) return incoming;
+    return {
+      ...incoming,
+      'preview': held['preview'],
+      'updatedAt': held['updatedAt'],
+      if (held['cardRevision'] != null) 'cardRevision': held['cardRevision'],
+      'truncated': held['truncated'],
+    }..removeWhere((key, value) => key == 'truncated' && value != true);
+  }
 }
 
 extension ThreadReplyUpdate on ThreadRepliesScope {
@@ -181,14 +224,14 @@ extension ThreadReplyUpdate on ThreadRepliesScope {
     if (held is int && cardRevision != null && cardRevision < held) {
       return this;
     }
-    if (version <= _contentVersion(existing)) return this;
+    if (!_replacesContent({'updatedAt': updatedAt}, existing)) return this;
     final next = [...replies];
     next[index] = {
       ...existing,
       'preview': preview,
       'updatedAt': updatedAt,
       'cardRevision': ?cardRevision,
-    };
+    }..remove('truncated');
     return ThreadRepliesScope(
       replies: next,
       replyCount: replyCount,
@@ -288,7 +331,10 @@ class ThreadRepliesSync {
             final b = before.replies[i]['seq'] as int;
             if (a != b) return a > b;
           }
-          return false;
+          return after.replyCount > before.replyCount ||
+              Iterable<int>.generate(after.replies.length).any(
+                (i) => _replacesContent(after.replies[i], before.replies[i]),
+              );
         },
       ),
     ],
@@ -545,7 +591,7 @@ class ThreadRepliesSync {
       previews.cast(),
       summary['replyCount'] as int,
       epoch: _canonicalEpoch[id],
-    );
+    ).retainContent(_legacy[id] ?? scope(id));
     core.ingestSnapshot(
       threadRepliesDomain,
       SyncSnapshot(

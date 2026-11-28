@@ -2663,6 +2663,7 @@ class RaftClient {
         '/messages/channel/$id',
         query: {
           'limit': limit,
+          'threadPreviewChars': 200,
           if (before != null) 'before': before.toString(),
           if (after != null) 'after': after.toString(),
         },

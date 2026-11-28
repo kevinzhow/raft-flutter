@@ -19,7 +19,7 @@ class SlackChannelPairing extends ChangeNotifier {
   /// The channel being edited; null while creating one.
   final String? channelId;
 
-  static const flag = 'slack_bridge_v0';
+  static const flag = RaftFeatureFlags.slackBridge;
   static const base = '/slack-bridge/provisioning';
 
   SlackBridgeProjection? snapshot;

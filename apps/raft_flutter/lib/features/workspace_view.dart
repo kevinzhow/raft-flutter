@@ -778,14 +778,16 @@ class _WorkspaceViewState extends State<WorkspaceView>
       w.server?.id,
       w.server?.string('role'),
     ];
-    bridgeEnabled = FeatureFlagMemory.read(memory, 'slack_bridge_v0') ?? false;
-    labsEnabled = FeatureFlagMemory.read(memory, 'server_labs_ui_v0') ?? false;
+    bridgeEnabled =
+        FeatureFlagMemory.read(memory, RaftFeatureFlags.slackBridge) ?? false;
+    labsEnabled =
+        FeatureFlagMemory.read(memory, RaftFeatureFlags.serverLabsUi) ?? false;
     () async {
       try {
         final result = await w.client.post(
           '/feature-flags/evaluate',
           data: featureFlagEvaluateBody(
-            keys: ['slack_bridge_v0', 'server_labs_ui_v0'],
+            keys: [RaftFeatureFlags.slackBridge, RaftFeatureFlags.serverLabsUi],
             serverId: w.server!.id,
           ),
         );
@@ -794,14 +796,16 @@ class _WorkspaceViewState extends State<WorkspaceView>
             ? result['evaluations'] as List? ?? []
             : const [];
         final bridge = rows.whereType<Map>().any(
-          (f) => f['key'] == 'slack_bridge_v0' && f['enabled'] == true,
+          (f) =>
+              f['key'] == RaftFeatureFlags.slackBridge && f['enabled'] == true,
         );
         final labs = rows.whereType<Map>().any(
-          (f) => f['key'] == 'server_labs_ui_v0' && f['enabled'] == true,
+          (f) =>
+              f['key'] == RaftFeatureFlags.serverLabsUi && f['enabled'] == true,
         );
         FeatureFlagMemory.write(memory, {
-          'slack_bridge_v0': bridge,
-          'server_labs_ui_v0': labs,
+          RaftFeatureFlags.slackBridge: bridge,
+          RaftFeatureFlags.serverLabsUi: labs,
         });
         if (bridge == bridgeEnabled && labs == labsEnabled) {
           return;

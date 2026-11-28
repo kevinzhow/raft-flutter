@@ -4,14 +4,16 @@
 // `describeHostedRuntime`, components/agent/HostedModelChoice.tsx and
 // components/agent/hostedRuntimeUsage.ts. Nothing here reads the network or
 // the clock; the callers pass them in.
+import 'feature_flag_client_facts.dart';
+
 import 'package:intl/intl.dart';
 
 /// Feature flag of the hosted runtime (`ANTIPROTON_HOSTED_RUNTIME_FEATURE_FLAG_KEY`).
-const antiprotonHostedRuntimeFlag = 'antiproton_hosted_runtime';
+const antiprotonHostedRuntimeFlag = RaftFeatureFlags.antiprotonHostedRuntime;
 
 /// Feature flag of the move-to-cloud migration target
 /// (`AGENT_MIGRATION_HOSTED_FEATURE_FLAG_KEY`).
-const agentMigrationHostedFlag = 'agent_migration_hosted_v0';
+const agentMigrationHostedFlag = RaftFeatureFlags.agentMigrationHosted;
 
 /// The only provider kind today (`AGENT_RUNTIME_PROVIDER_KINDS`).
 const hostedRuntimeProviderKind = 'antiproton';

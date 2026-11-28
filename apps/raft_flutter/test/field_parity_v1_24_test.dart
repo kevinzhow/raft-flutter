@@ -93,6 +93,7 @@ void main() {
           id: 's0000000-0000-4000-8000-000000000002',
           name: 'Acme Partners',
           slug: 'acme-partners',
+          avatarUrl: null,
         ),
       ]);
     });

@@ -21,9 +21,9 @@ import 'management_support.dart' show cachedServerFlag;
 /// The servers a joint channel row lists: `jointServers`, else the single
 /// legacy peer (`jointPeer*`), else none.
 List<Map<String, dynamic>> jointServerRows(RaftChannel channel) {
-  final listed = channel.json['jointServers'];
-  if (listed is List && listed.isNotEmpty) {
-    return [for (final row in listed.whereType<Map>()) Map.from(row).cast()];
+  final listed = channel.jointServers;
+  if (listed != null && listed.isNotEmpty) {
+    return [for (final row in listed) Map.of(row.json)];
   }
   final peerId = channel.string('jointPeerServerId');
   final peerSlug = channel.string('jointPeerServerSlug');

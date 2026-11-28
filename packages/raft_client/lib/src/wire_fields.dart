@@ -158,6 +158,7 @@ extension type RaftAgentRuntimeError(Map<String, dynamic> json) {
   String? get daemonInstanceId => _text(json['daemonInstanceId']);
   int? get clientSeq => _int(json['clientSeq']);
   String? get recoveryLaunchId => _text(json['recoveryLaunchId']);
+  String? get spawnFailureReason => _text(json['spawnFailureReason']);
 }
 
 /// The v1.24 fields of an agent row (`Agent`, web store/agentStore.ts).
@@ -247,7 +248,7 @@ extension type RaftServerMemberFields(Map<String, dynamic> json) {
     String? serverId,
     String? serverName,
     String? serverSlug,
-    List<({String id, String name, String slug})> servers,
+    List<({String id, String name, String slug, String? avatarUrl})> servers,
     bool? inViewerServer,
   })?
   get roster => switch (_map(json['roster'])) {
@@ -262,7 +263,12 @@ extension type RaftServerMemberFields(Map<String, dynamic> json) {
             'name': final String name,
             'slug': final String slug,
           })
-            (id: id, name: name, slug: slug),
+            (
+              id: id,
+              name: name,
+              slug: slug,
+              avatarUrl: _text(server['avatarUrl']),
+            ),
       ],
       inViewerServer: _bool(roster['inViewerServer']),
     ),

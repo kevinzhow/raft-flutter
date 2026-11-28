@@ -109,9 +109,6 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:193.
   static const agentReadProgress = 'agent_read_progress_v0';
 
-  /// featureFlags.ts:205.
-  static const channelThreadSort = 'channel_thread_sort_v0';
-
   /// featureFlags.ts:217.
   static const agentInboxItems = 'agent_inbox_items_v0';
 
@@ -127,8 +124,13 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:279.
   static const humanAvatarBuilder = 'human_avatar_builder_v0';
 
-  /// featureFlags.ts:291.
-  static const claudeLimitReset = 'claude_limit_reset';
+  static const claudeLimitReset = 'claude_limit_reset_v2';
+  static const slackBridge = 'slack_bridge_v0';
+  static const serverLabsUi = 'server_labs_ui_v0';
+  static const publicServer = 'public_server_v0';
+  static const raftbenchOverview = 'raftbench_overview_v0';
+  static const agentMigrationHosted = 'agent_migration_hosted_v0';
+  static const antiprotonHostedRuntime = 'antiproton_hosted_runtime';
 
   /// serverFeatureFlags.ts:78.
   static const personalAssistant = 'personal_assistant';

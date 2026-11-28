@@ -113,14 +113,15 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
       await w.client.post(
         '/feature-flags/evaluate',
         data: featureFlagEvaluateBody(
-          keys: ['slack_bridge_v0'],
+          keys: [RaftFeatureFlags.slackBridge],
           serverId: w.server?.id,
         ),
       ),
     );
     if (!accepts(generation, request)) return;
-    enabled = managementRows(flags['evaluations'])
-        .any((f) => f['key'] == 'slack_bridge_v0' && f['enabled'] == true);
+    enabled = managementRows(flags['evaluations']).any(
+      (f) => f['key'] == RaftFeatureFlags.slackBridge && f['enabled'] == true,
+    );
     if (!enabled) {
       projection = null;
       return;

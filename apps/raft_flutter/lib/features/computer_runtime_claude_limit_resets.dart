@@ -1,6 +1,6 @@
-// Web v1.24 features/computer/useClaudeLimitResets.tsx,
+// Web features/computer/useClaudeLimitResets.tsx,
 // ClaudeLimitResetsDialog.tsx and claudeLimitResetCopy.ts: Claude limit
-// resets on the runtime usage card (flag `claude_limit_reset`). What the card
+// resets on the runtime usage card (flag `claude_limit_reset_v2`). What the card
 // offers (View available resets, Use 5-hour reset), the list of the kinds the
 // account holds (read on the Computer only when the person asks, behind a
 // consent at the 5-hour limit) and the confirm that uses one kind.
@@ -15,7 +15,6 @@ import '../data/workspace_controller.dart';
 import 'computer_runtime_limit_reset_dialog.dart';
 import 'icu_message.dart';
 
-const claudeLimitResetFlag = 'claude_limit_reset';
 const claudeLimitResetKinds = ['five_hour', 'weekly', 'fable', 'full'];
 
 /// Web `useServerFeatureFlag(CLAUDE_LIMIT_RESET_FEATURE_FLAG_KEY)`: off until
@@ -53,14 +52,16 @@ class ClaudeLimitResetFlag {
       final result = await w.client.post(
         '/feature-flags/evaluate',
         data: featureFlagEvaluateBody(
-          keys: const [claudeLimitResetFlag],
+          keys: const [RaftFeatureFlags.claudeLimitReset],
           serverId: serverId,
         ),
       );
       on =
           result is Map &&
           (result['evaluations'] as List? ?? const []).whereType<Map>().any(
-            (f) => f['key'] == claudeLimitResetFlag && f['enabled'] == true,
+            (f) =>
+                f['key'] == RaftFeatureFlags.claudeLimitReset &&
+                f['enabled'] == true,
           );
     } catch (_) {
       // Unknown stays off.

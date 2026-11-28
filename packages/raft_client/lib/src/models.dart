@@ -34,6 +34,15 @@ class RaftChannel extends RaftRecord {
   String get description => string('description');
   bool get archived => json['archivedAt'] != null;
 
+  List<RaftChannelJointServer>? get jointServers {
+    final rows = json['jointServers'];
+    if (rows is! List) return null;
+    return [
+      for (final row in rows.whereType<Map>())
+        RaftChannelJointServer(Map<String, dynamic>.from(row)),
+    ];
+  }
+
   /// DM label as Web shows it: `peerDisplayName || peerName || name`.
   String get peerLabel => firstNonEmpty(const [
     'peerDisplayName',
@@ -141,6 +150,20 @@ extension type RaftChannelBridge(Map<String, dynamic> json) {
 
   /// The installation's state, present only while it is not active.
   String? get installState => json['installState'] as String?;
+}
+
+class RaftChannelJointServer extends RaftRecord {
+  RaftChannelJointServer(super.value);
+
+  String get serverId => string('serverId');
+  String get serverName => string('serverName');
+  String get serverSlug => string('serverSlug');
+  String? get serverAvatarUrl => json['serverAvatarUrl'] as String?;
+  String? get role => json['role'] as String?;
+  String get status => string('status');
+  bool? get isCurrentServer => json['isCurrentServer'] as bool?;
+  String? get plan => json['plan'] as String?;
+  String? get channelName => json['channelName'] as String?;
 }
 
 class RaftMessage extends RaftRecord {

@@ -42,7 +42,7 @@ class PublicVisibilitySection extends StatefulWidget {
 }
 
 class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
-  static const publicFlag = 'public_server_v0';
+  static const publicFlag = RaftFeatureFlags.publicServer;
   static const snapshotKey = 'server:public-visibility';
   WorkspaceController get w => widget.controller;
   late bool publicEnabled = cachedServerFlag(w, publicFlag) ?? false;

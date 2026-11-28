@@ -47,6 +47,36 @@ ThreadRepliesResult consume(ThreadRepliesSync sync, Map<String, dynamic> p) =>
 
 void main() {
   test(
+    'a live system reply advances the count without entering the preview',
+    () {
+      final sync = ThreadRepliesSync();
+      consume(sync, frame(1));
+      final system = frame(2);
+      (system['latestReply'] as Map)['messageType'] = 'system';
+
+      final summary = consume(sync, system).summary!;
+      expect(summary['replyCount'], 2);
+      expect((summary['latestReplies'] as List).single['messageId'], 'r1');
+    },
+  );
+
+  test('a full same-version reply survives a later truncated snapshot', () {
+    final sync = ThreadRepliesSync();
+    final full = projectThreadReply(reply(2))!;
+    final cut = {...full, 'preview': 'Reply', 'truncated': true};
+    Map<String, dynamic> hydrate(Map<String, dynamic> row) =>
+        sync.hydrateSummary('server', 'alice', 'channel', 'parent', {
+          'threadChannelId': 'thread',
+          'replyCount': 2,
+          'latestReplies': [row],
+        });
+
+    expect((hydrate(cut)['latestReplies'] as List).single, cut);
+    expect((hydrate(full)['latestReplies'] as List).single, full);
+    expect((hydrate(cut)['latestReplies'] as List).single, full);
+  });
+
+  test(
     'canonical sparse core rejects duplicates/regressions and bounds top N',
     () {
       final sync = ThreadRepliesSync();

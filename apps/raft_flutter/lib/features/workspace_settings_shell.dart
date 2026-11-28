@@ -1,3 +1,5 @@
+import '../data/feature_flag_client_facts.dart';
+
 import 'package:flutter/widgets.dart';
 
 import '../data/raft_location.dart';
@@ -9,7 +11,7 @@ import 'workspace_host_scope.dart';
 
 /// The public-access setting shows once this flag is on for the server
 /// (`PublicVisibilitySection.publicFlag`, Web PUBLIC_SERVER_FEATURE_FLAG_KEY).
-const _publicServerFlag = 'public_server_v0';
+const _publicServerFlag = RaftFeatureFlags.publicServer;
 
 /// What Settings search needs from the workspace (Web
 /// useSettingsSearchSettings.ts): who this person is on the server, what

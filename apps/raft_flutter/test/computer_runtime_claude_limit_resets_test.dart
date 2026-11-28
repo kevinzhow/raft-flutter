@@ -8,16 +8,26 @@ import 'package:raft_ui/raft_ui.dart';
 import 'support/runtime_auth_fixture.dart';
 
 /// Web v1.24 useClaudeLimitResets + ClaudeLimitResetsDialog: Claude limit
-/// resets on the usage card (flag `claude_limit_reset`), against a fake
+/// resets on the usage card, against a fake
 /// Computer.
 class _FlagClient extends FixtureClient {
   bool flagOn = true;
+  final flagRequests = <String>[];
   @override
-  Future<dynamic> post(String path, {dynamic data}) async => {
-    'evaluations': [
-      {'key': 'claude_limit_reset', 'enabled': flagOn},
-    ],
-  };
+  Future<dynamic> post(String path, {dynamic data}) async {
+    if (path != '/feature-flags/evaluate') return super.post(path, data: data);
+    final keys = (data as Map)['keys'] as List;
+    flagRequests.addAll(keys.cast<String>());
+    return {
+      'evaluations': [
+        for (final key in keys)
+          if (key == 'claude_limit_reset_v2')
+            {'key': key, 'enabled': flagOn}
+          else
+            {'key': key, 'enabled': false, 'reason': 'not_registered'},
+      ],
+    };
+  }
 }
 
 Map<String, dynamic> claudeUsage({bool atLimit = false, double used = .42}) => {
@@ -201,6 +211,7 @@ void main() {
     ) async {
       await mount(t);
       await open(t);
+      expect(client.flagRequests, ['claude_limit_reset_v2']);
       expect(find.text('View available resets'), findsOneWidget);
       expect(key(five), findsNothing);
     });
@@ -527,7 +538,7 @@ void main() {
       await t.tap(key('claude-limit-reset-weekly'));
       await settle(t);
       await tapKey(t, 'claude-limit-resets-use');
-      expect(find.text('Use your weekly reset?'), findsOneWidget);
+      expect(find.text('Use a weekly reset?'), findsOneWidget);
       expect(
         find.textContaining('ali****@example.com', findRichText: true),
         findsOneWidget,
@@ -542,13 +553,19 @@ void main() {
       );
       // Both dialogs are gone.
       expect(find.text('Claude limit resets'), findsNothing);
-      expect(find.text('Use your weekly reset?'), findsNothing);
+      expect(find.text('Use a weekly reset?'), findsNothing);
       await open(t);
-      expect(find.text('Used your weekly reset.'), findsOneWidget);
+      expect(
+        find.text('Used your weekly reset · limits refilled'),
+        findsOneWidget,
+      );
       expect(find.text('10% used · resets in 3 hours'), findsOneWidget);
       // Resolved: the next manual refresh drops the note.
       await tapKey(t, 'runtime-usage-refresh');
-      expect(find.text('Used your weekly reset.'), findsNothing);
+      expect(
+        find.text('Used your weekly reset · limits refilled'),
+        findsNothing,
+      );
     });
 
     testWidgets('Use 5-hour reset at the limit opens the confirm directly '
@@ -560,7 +577,7 @@ void main() {
       };
       await open(t);
       await tapKey(t, five);
-      expect(find.text('Use your 5-hour reset?'), findsOneWidget);
+      expect(find.text('Use a 5-hour reset?'), findsOneWidget);
       expect(api.posts.where((p) => p.endsWith(readPath)), isEmpty);
       await tapKey(t, 'claude-limit-reset-confirm-action');
       await settle(t, 12);
@@ -571,7 +588,10 @@ void main() {
         'five_hour',
       );
       await open(t);
-      expect(find.text('Used your 5-hour reset.'), findsOneWidget);
+      expect(
+        find.text('Used your 5-hour reset · limits refilled'),
+        findsOneWidget,
+      );
       expect(key(five), findsNothing);
     });
 
@@ -601,16 +621,16 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Use your 5-hour reset?'), findsOneWidget);
+      expect(find.text('Use a 5-hour reset?'), findsOneWidget);
       await tapKey(t, 'claude-limit-reset-confirm-action');
       await settle(t, 12);
       expect(keys, hasLength(2));
       expect(keys[0], keys[1]);
-      expect(find.text('Use your 5-hour reset?'), findsNothing);
+      expect(find.text('Use a 5-hour reset?'), findsNothing);
       // Settled: a new attempt mints a new key.
       await open(t);
       expect(
-        find.text('No 5-hour reset to use. No reset was used.'),
+        find.text('No 5-hour reset to use · nothing was used'),
         findsOneWidget,
       );
       await tapKey(t, five);
@@ -654,7 +674,7 @@ void main() {
         await tapKey(t, 'claude-limit-reset-confirm-action');
         await settle(t, 12);
         expect(find.text(c.$3), findsOneWidget);
-        expect(find.text('Use your 5-hour reset?'), findsOneWidget);
+        expect(find.text('Use a 5-hour reset?'), findsOneWidget);
       });
     }
 
@@ -672,7 +692,7 @@ void main() {
       await open(t);
       expect(
         find.text(
-          "Your 5-hour reset was used instead of the 5-hour reset: this account has only Claude's older once-a-week 5-hour reset.",
+          "5-hour limit reset instead of your 5-hour reset · your weekly limit still applies",
         ),
         findsOneWidget,
       );
@@ -697,7 +717,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Use your 5-hour reset?'), findsOneWidget);
+      expect(find.text('Use a 5-hour reset?'), findsOneWidget);
     });
   });
 }
