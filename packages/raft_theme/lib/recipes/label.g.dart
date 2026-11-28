@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `label`.
 // ignore_for_file: type=lint
 
@@ -41,7 +41,7 @@ class RaftLabelRecipeStyle {
   };
 }
 
-/// raft-ui recipe `label` (`dist/components/label/label.mjs`, index.mjs:7436).
+/// raft-ui recipe `label` (`dist/components/label/label.mjs`, index.mjs:8189).
 ///
 /// Used by: Label, LabelAsterisk, LabelSub.
 ///
@@ -96,36 +96,36 @@ abstract final class RaftLabelRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1610,
-      1847,
-      2724,
-      1864,
-      1464,
+      1639,
+      1879,
+      2774,
+      1897,
+      1489,
       997,
-      2483,
-      1181,
-      1187,
-      1456,
-      2603,
-      2588,
-      1457,
+      2533,
+      1205,
+      1211,
+      1481,
+      2653,
+      2638,
+      1482,
     ],
-    [1561, 2600],
-    [2165, 1561, 1455, 2654, 2600],
+    [1587, 2650],
+    [2211, 1587, 1480, 2704, 2650],
     [
-      1610,
-      1847,
-      2724,
-      1864,
-      1464,
+      1639,
+      1879,
+      2774,
+      1897,
+      1489,
       997,
-      2483,
-      1181,
-      1187,
-      1456,
-      2603,
-      2597,
-      1457,
+      2533,
+      1205,
+      1211,
+      1481,
+      2653,
+      2647,
+      1482,
     ],
   ];
 

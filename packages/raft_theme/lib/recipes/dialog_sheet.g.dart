@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `dialogSheet`.
 // ignore_for_file: type=lint
 
@@ -55,7 +55,7 @@ class RaftDialogSheetRecipeStyle {
   };
 }
 
-/// raft-ui recipe `dialogSheet` (`dist/components/dialog/dialog-sheet-context.mjs`, index.mjs:636).
+/// raft-ui recipe `dialogSheet` (`dist/components/dialog/dialog-sheet-context.mjs`, index.mjs:862).
 ///
 /// Used by: DialogBody, DialogHeader, DialogSheetContent, DialogTitle.
 ///
@@ -125,35 +125,35 @@ abstract final class RaftDialogSheetRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1399,
-      1858,
-      2649,
-      965,
-      1895,
-      1668,
-      1923,
-      2725,
-      1983,
-      2679,
-      2468,
-      2472,
-      2368,
-      2310,
-      2678,
-      1369,
-      1377,
-      1195,
-      1330,
-      1204,
-      2138,
+      1424,
+      1890,
+      2699,
+      966,
+      1928,
+      1697,
+      1956,
+      2775,
+      2023,
+      2729,
+      2518,
+      2522,
+      2417,
+      2359,
+      2728,
+      1393,
+      1401,
+      1219,
+      1354,
+      1228,
+      2185,
     ],
-    [2676, 1369, 1377, 1195, 1325, 1199, 2138],
-    [1400, 1635, 2499, 1864, 1466, 2405, 2378, 942, 954],
-    [2116, 1401, 2681],
-    [1400, 2499, 1864, 1378],
-    [2098, 991, 2405, 2384, 1397, 2288],
-    [937, 2256],
-    [2149, 1378, 2620, 1456, 2597, 2603, 145],
+    [2726, 1393, 1401, 1219, 1349, 1223, 2185],
+    [1425, 1664, 2549, 1897, 1491, 2456, 2428, 943, 955],
+    [2163, 1426, 2731],
+    [1425, 2549, 1897, 1402],
+    [2145, 991, 2456, 2434, 1422, 2337],
+    [938, 2306],
+    [2195, 1402, 2670, 1481, 2647, 2653, 137],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

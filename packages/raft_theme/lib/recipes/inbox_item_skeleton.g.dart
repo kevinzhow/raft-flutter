@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `inboxItemSkeleton`.
 // ignore_for_file: type=lint
 
@@ -65,7 +65,7 @@ class RaftInboxItemSkeletonRecipeStyle {
   };
 }
 
-/// raft-ui recipe `inboxItemSkeleton` (`dist/components/inbox-item/inbox-item-skeleton.recipe.mjs`, index.mjs:25769).
+/// raft-ui recipe `inboxItemSkeleton` (`dist/components/inbox-item/inbox-item-skeleton.recipe.mjs`, index.mjs:26687).
 ///
 /// Used by: InboxItemSkeleton, InboxItemSkeletonList.
 ///
@@ -138,16 +138,16 @@ abstract final class RaftInboxItemSkeletonRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 2116, 1404, 1463],
-    [550, 551, 549, 2214, 2215, 2213, 2219, 2220, 2218],
-    [2529],
-    [2116, 1401],
-    [2295],
-    [1846, 1664, 1980, 761],
-    [2687],
-    [2688],
-    [2686],
-    [2710],
+    [1425, 2163, 1429, 1488],
+    [548, 549, 547, 2264, 2265, 2263, 2269, 2270, 2268],
+    [2579],
+    [2163, 1426],
+    [2344],
+    [1878, 1693, 2020, 761],
+    [2737],
+    [2738],
+    [2736],
+    [2760],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

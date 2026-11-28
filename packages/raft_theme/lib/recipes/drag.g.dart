@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `drag`.
 // ignore_for_file: type=lint
 
@@ -30,7 +30,7 @@ class RaftDragRecipeStyle {
   };
 }
 
-/// raft-ui recipe `drag` (`dist/components/drag/drag.recipe.mjs`, index.mjs:16974).
+/// raft-ui recipe `drag` (`dist/components/drag/drag.recipe.mjs`, index.mjs:17837).
 ///
 /// Used by: DragLift, DragRefusalHint, DropPlaceholder, TaskDropPlaceholder.
 ///
@@ -84,27 +84,27 @@ abstract final class RaftDragRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2346, 2538, 2463, 915, 2496, 2445, 2449],
-    [2346, 975, 2463, 941, 945, 955, 896],
+    [2395, 2588, 2513, 916, 2546, 2495, 2499],
+    [2395, 975, 2513, 942, 946, 956, 897],
     [
-      2346,
-      1399,
-      2640,
-      1895,
-      2743,
-      1961,
-      2461,
-      2401,
-      2414,
-      1456,
-      2588,
-      914,
-      2605,
-      2496,
-      2445,
-      2449,
+      2395,
+      1424,
+      2690,
+      1928,
+      2793,
+      2001,
+      2511,
+      2452,
+      2465,
+      1481,
+      2638,
+      915,
+      2655,
+      2546,
+      2495,
+      2499,
     ],
-    [2346, 975, 2463, 941, 945, 955, 910, 881],
+    [2395, 975, 2513, 942, 946, 956, 911, 882],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

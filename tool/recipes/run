@@ -68,5 +68,5 @@ node "$here/gen_router.mjs"
 
 if [[ $run_tests == 1 ]]; then
   node --test "$here"/test/*.test.mjs
-  (cd "$root/packages/raft_ui" && "$root/tool/flutter" test test/recipes)
+  (cd "$root/packages/raft_ui" && "$root/tool/flutter" test -j 2 test/recipes)
 fi

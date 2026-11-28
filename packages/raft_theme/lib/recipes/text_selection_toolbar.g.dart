@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `textSelectionToolbar`.
 // ignore_for_file: type=lint
 
@@ -30,7 +30,7 @@ class RaftTextSelectionToolbarRecipeStyle {
   };
 }
 
-/// raft-ui recipe `textSelectionToolbar` (`dist/components/text-selection-toolbar/text-selection-toolbar.recipe.mjs`, index.mjs:3215).
+/// raft-ui recipe `textSelectionToolbar` (`dist/components/text-selection-toolbar/text-selection-toolbar.recipe.mjs`, index.mjs:3696).
 ///
 /// Used by: TextSelectionToolbar, TextSelectionToolbarButton, TextSelectionToolbarSeparator.
 ///
@@ -86,44 +86,44 @@ abstract final class RaftTextSelectionToolbarRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1400,
-      2116,
-      1864,
-      2483,
-      1464,
-      2253,
-      2462,
-      2261,
-      2591,
-      1449,
-      915,
-      2445,
-      2449,
-      2447,
-      2496,
+      1425,
+      2163,
+      1897,
+      2533,
+      1489,
+      2303,
+      2512,
+      2311,
+      2641,
+      1474,
+      916,
+      2495,
+      2499,
+      2497,
+      2546,
     ],
     [
-      1400,
-      2499,
-      1864,
-      1465,
-      2247,
-      2675,
-      1659,
-      2461,
-      2042,
-      2077,
-      2402,
-      2729,
-      2598,
-      1785,
+      1425,
+      2549,
+      1897,
+      1490,
+      2297,
+      2725,
+      1688,
+      2511,
+      2084,
+      2123,
+      2453,
+      2779,
+      2648,
+      1817,
       697,
-      1439,
-      478,
+      1464,
       474,
-      492,
+      470,
+      488,
     ],
-    [2727, 2499, 1656, 918],
+    [2777, 2549, 1685, 919],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

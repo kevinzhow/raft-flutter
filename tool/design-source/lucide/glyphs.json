@@ -1,30 +1,30 @@
 {
  "about": "Vendored by `tool/gen-glyphs --import-sources`. Do not edit; regenerate.",
  "sources": {
-  "raftSourceCommit": "1d689caf34442247cab70580d7feac1b8c302d60",
+  "raftSourceCommit": "da842d0911a58cd58ab7653d394b6f3fc12f6488",
   "webLucide": {
    "version": "1.72.0",
    "package": "node_modules/.pnpm/lucide-react@1.72.0_@types+react@19.3.0_react@19.3.0/node_modules/lucide-react"
   },
   "raftUi": {
-   "version": "0.95.3",
+   "version": "0.102.11",
    "entries": {
     "dist/cn.mjs": "9cd78e2192d46afab6ade599b0f60e079b819189c856d44cc2a4ace308de4f24",
     "dist/components/activity-inbox/activity-inbox-shell.mjs": "08dbfd5308fa05f06f885ac7be7cff1319c5822e87138c7cfbbd19d45c3717b2",
     "dist/components/activity-inbox/activity-inbox-shell.recipe.mjs": "9bdd1acd8fa6ca22b7a3f2360311cc35d34c1b8eeabe49270fe5c5217e712bc9",
     "dist/components/activity-inbox/activity-inbox-sidebar.mjs": "0b6422f0fb46200dc3f291184e15dac31f19e7268a2d226b63ebe2a254aed0a8",
     "dist/components/activity-inbox/activity-inbox-sidebar.recipe.mjs": "6e6a7c0c60158e46fdeb9f19dc2d5ba55845b2d9ccb80c49056522e94c361152",
-    "dist/components/activity-inbox/activity-inbox-toolbar.mjs": "fc66bc9053c6dbe566c710a144b27c1a0a51ceded053d6b34ed0068f6e215925",
-    "dist/components/activity-inbox/activity-inbox-toolbar.recipe.mjs": "2493bdfb495e26e3c1128cbfd226495823fcf66578963ddf2c4240cf540bcf87",
-    "dist/components/alert-dialog/alert-dialog.mjs": "06532e90175cf2940e1e8882c16d1e65125c97a46d0feb033d4c9ff62928b6e3",
+    "dist/components/activity-inbox/activity-inbox-toolbar.mjs": "4e70e0ce6459cd917db15d8edf48b3b336ad8049a0d5618b1c8eea622a1eb131",
+    "dist/components/activity-inbox/activity-inbox-toolbar.recipe.mjs": "0e119e5f8f75076b2560ca16f328f11ffe0b35efde60f08fc6ababa3666b1429",
+    "dist/components/alert-dialog/alert-dialog.mjs": "88429eb9f5045ba392d13d82e867331c8b528653ed12b6bfead47e8d8a7f0f63",
     "dist/components/announcement-dialog/announcement-dialog.mjs": "f4397f43f3ff27d91fef47f7312bc2efba1813549c81c396512a34b1cb766d55",
-    "dist/components/app-link-card/app-link-card.mjs": "fadb2e5f51d6ef31d7c3e9c923c9905e1a94c75b14e6066e8279eb2b2f3024a1",
+    "dist/components/app-link-card/app-link-card.mjs": "e894ffbf2053a45426987977345999bb67927a97e43ddaac219e7910aa3595cb",
     "dist/components/app-rail/app-rail.mjs": "dcd9f483fbd0ebcb98d75af61e1c7828ddfc2a908e91f33b3b72b10498fc1886",
     "dist/components/app-rail/app-rail.recipe.mjs": "0644037fc6c14cb2a845d507be3ec792ae6c1ee54a75d1c6115aaf28970a65d9",
     "dist/components/app-shell/app-shell.mjs": "ddc4ecd97ce651cd783dacd937163954ef1667c392cba27b7a3b90c6bc736477",
     "dist/components/avatar/avatar.mjs": "dfb7b6d5201cbbcfe954863e1048e9f3d5bd41580e5a256a8508fefda65247b7",
     "dist/components/badge/badge.mjs": "840ffe24df7d6ea19e9ddcafb5e227c24a51a0a3a070da0f3a24a86457041916",
-    "dist/components/banner/banner.mjs": "0c9d313d3788aa3c34521ef752f6fc4cadfc5743a39f1822cf81939948767e2a",
+    "dist/components/banner/banner.mjs": "87261998f56880ec88a3b1978005b281336e03d718d364cb0b3fd71c2cde317a",
     "dist/components/button/button-split.mjs": "44f88c35ef9ea2944dc0bc6c98b9736572f33abd9c4ab6a8519be653286d4ca2",
     "dist/components/button/button.mjs": "eb928cc5e64a36b8fbe42969dbb821b8e868c6d7e63de7d3b79c48a2a804e8c7",
     "dist/components/card/card.mjs": "b45c8a27cdd82778afc0934136fa9eeb65992d90ae98f8c657e90476d6cf2803",
@@ -33,51 +33,52 @@
     "dist/components/checkbox/checkbox.mjs": "30fc51b5e8828d26432edc76715abe4b2afd5443799f6afd6a19f42c41dec7f3",
     "dist/components/choice-list/choice-list.mjs": "fdb62fd76f1dcb234213409a2e39235663c51119aa1d39b6b2ec083247d2e54e",
     "dist/components/choice-list/choice-list.recipe.mjs": "98ef8d16b9191278193e878714e9f69f4c5d9f409edcef6bc9de5e3b8af7e531",
+    "dist/components/coach-mark/coach-mark.mjs": "8fe350467ee1fb8f39d8a3931b9a17f708cc808d30536d270748a811a1164410",
     "dist/components/code-block/code-block.mjs": "73c91417163fe79217fd7f705cbc86afbc7d591f4e04f527217f78fa4411153e",
     "dist/components/code-block/code-block.recipe.mjs": "4ee6326ea0f78266584605d1c105334d079d040a5779882178d38e2619d61c41",
     "dist/components/combobox-select/combobox-select.list-side.mjs": "d24d698252b5e63af8ec54a05f07807c9bd2f4452ee8471cd4f5e79b502b37ae",
-    "dist/components/combobox-select/combobox-select.mjs": "d8db42643da6676be6c0229dfafe6fd7315b2b9e75799729755c6a9c79069062",
+    "dist/components/combobox-select/combobox-select.mjs": "a5a5af1204c6e50cec02b905b879e7d444c04fd2688bc19471f70885b47aa255",
     "dist/components/combobox-select/combobox-select.options.mjs": "0685e234df0a9952f627cdfbc50cf45a34aa8b85cabe552b54e4b7f8b14b4588",
-    "dist/components/combobox/combobox.mjs": "37a3723383286c305967afc5fa08196ab183e4e3e60c6bbb2689976d15b187c6",
+    "dist/components/combobox/combobox.mjs": "c1028e346e990663489b8339b7dfbbadcaceb1263b31aff7f68c0224f19ca112",
     "dist/components/comment/comment-card.mjs": "36dc6e608b9b5dc84788fa593d2251fc7ef3696975cb19e2b725643daf917f3a",
     "dist/components/comment/comment-entry.mjs": "1ac659c3a30cb10d6d10a8bfcb3da18ec53498e1d54aae0557e81f04396c941a",
-    "dist/components/comment/comment-highlight.mjs": "35fa6a7f454b753c31bb67449e029b8c688c8337fe0b150b20c70c930a2f6ddc",
+    "dist/components/comment/comment-highlight.mjs": "f3737b3f06b3f46ce21201993ef349a22d31685554acb0d9a5f3d2a0625efe91",
     "dist/components/comment/comment-margin-layout.mjs": "6c8ef34fef938e336862f978c2cc519a29476ee2b75e0c145b3b11184179e520",
-    "dist/components/comment/comment-margin.mjs": "1d94ccdbbadeb79610a20db51853b3ac84851be6692e4d0044484c1d270f38a8",
+    "dist/components/comment/comment-margin.mjs": "c350bdfe4ef7dc0c4813a412dbc824a26ee511de474a7228da27d7cc513fedc0",
     "dist/components/comment/comment-marker.mjs": "62ba08b46a3034b8fb0ddd846411823609a14c20c09fcd9a1efae34df878ef92",
     "dist/components/comment/comment.recipe.mjs": "125389097a6d307ba2583fc7fe12c59e6f30d8047b5e473aab4d51dd938c2cd3",
-    "dist/components/comment/use-comment-margin-fits.mjs": "2ed5bb990f125ede676244cab85a94a307c7834fa0e18399780938ff4d386ce6",
+    "dist/components/comment/use-comment-margin-fits.mjs": "11a281f5256e1dc6937e70bd97b5379b0039888c02049dd72a83265ab3455e3f",
     "dist/components/composer/composer-attachment.recipe.mjs": "6b4abe52c399ea86e6df3e80568d266e638de65eea0365d521a1e0315597c6e0",
     "dist/components/composer/composer-attachments-scroll-area.mjs": "bc601cf9e233de3996b40bff0a6d93ba9754297a5e68aa609653313487151045",
     "dist/components/composer/composer-attachments.mjs": "7d72d9de374b300398620fdea62cb3d22438dabc65ab6363fbdc40a6206c55c8",
     "dist/components/composer/composer-drop-overlay.mjs": "283cbc84874350ecc5d1ce80a6dbe5f3f633585e7352683aa583de3c9a187f8c",
     "dist/components/composer/composer-drop-overlay.recipe.mjs": "e54ad4193f8bbe47944330f1a65fcf6cb7bdd3c2a1fda122e31ebbb0fbd0b3c5",
     "dist/components/composer/composer-root.mjs": "8c3eb587b68c5824d6a2b51166c4fdc5ee1846e66093cbb1a0d0ed38e7ae4bd0",
-    "dist/components/composer/composer-suggestion-list.mjs": "a60b4bb3090fb59bc59ff65484eb0a100de40c332a765297dc9d4c75229e154c",
+    "dist/components/composer/composer-suggestion-list.mjs": "9cad68134153f3bc3893eadc11d4577808360819214b5b2a2b3b202d30d8a1a2",
     "dist/components/composer/composer-toolbar-label.mjs": "9a2ace75c445a912b2800b3b18a3b113fdb930f060f0691538f9756ad6f337ad",
     "dist/components/composer/composer.mjs": "90883d02fc69ee95a28493558aada83748edcc06e65c863f4162828babe354d8",
     "dist/components/composer/composer.recipe.mjs": "e0428a7dd0c6178e8ac19a1518a48d94b89179aaa46f000bf3fedb5493f6d274",
     "dist/components/composer/sortable-composer-attachments.mjs": "bed8a148658e1c09adc8cbf5dc5ce9cf3dfc840f8d4346c19d125e5e8fc7deda",
     "dist/components/composer/use-composer-suggestions.mjs": "ace93b8ff4a0a74e202aedd0e757775bd52e50349a1437d29aac076eb093d246",
-    "dist/components/context-menu/context-menu.mjs": "4059dea470521a76cffb555b716495e0ced9f8ee7e93e60e48d3756b4ce11dc5",
+    "dist/components/context-menu/context-menu.mjs": "35f1756becd5946033f582a5ab35e2a9cef92d7a46e1c20985737c62abd49636",
     "dist/components/conversation-panel/conversation-panel-empty-state.mjs": "4e2c9f25c04b4cf1b0e68f4d5f9e92a1ccc8bc714cd6b869054362f7d7335476",
     "dist/components/conversation-panel/conversation-panel.mjs": "6da6baea153f9080ae5e61b63aed7c471091ae4f13f1722fb4cf15fc6070c276",
     "dist/components/conversation-panel/conversation-panel.recipe.mjs": "10614971ecc6f0a2da8f3648e9b18995eb5042dc91413d3e4b73809c3da16bf8",
     "dist/components/copyable-code/copyable-code.mjs": "681feec005513bb2d5bf9f76623cb75640f8434b50e9988636ae430a81ea7f78",
     "dist/components/description-list/description-list.mjs": "9249c0c75be53f7321f9edfb8ecf48418337d76ccefaec3b9ea9c2477a5a799c",
-    "dist/components/dialog/dialog-sheet-context.mjs": "dd76b0bbaca9dca851739d0d3842b0004c2d0cf15a3f86213793d11db74f3db6",
-    "dist/components/dialog/dialog-sheet.mjs": "33d26534ca9ea013daf5af26c15fc8335ad6063af233be72b668691760736e78",
-    "dist/components/dialog/dialog.mjs": "e349ea15727f19dc193abb55dfa9a427fcb97fd91fb39b58ce274e90fffb9e92",
+    "dist/components/dialog/dialog-sheet-context.mjs": "f229ef373002f04554b92164bc361af5bf4cd505750629cd882662779bbae0bf",
+    "dist/components/dialog/dialog-sheet.mjs": "2469e070daa2c8518e2ca4fc2d7c848b7ea382a16bc47492628cf09ef7390825",
+    "dist/components/dialog/dialog.mjs": "45f062210bda3f0654f07f23155358e8aa35e909c55de93a033ad12df5949213",
     "dist/components/drag/drag-announcements.mjs": "cbade5f23c5ddaec3c186f2edc911d442ed244d02b017f8cedb14e387bcd2fd4",
-    "dist/components/drag/drag-lift.mjs": "64cd18fabb39788ff8f14721ac6cca22fc43d99a88dbd168ccc273a427875b54",
+    "dist/components/drag/drag-lift.mjs": "959a8631e6883a3b299f954dc3f134eb1945af269a0ae9c6ae9b0a7815077bd0",
     "dist/components/drag/drag-lists.mjs": "c0e24e7733382aaae7b8506f3f1d0604cc423ccbf5b08c0d0d7ab12f9039ea09",
     "dist/components/drag/drag-sensors.mjs": "514b68d337e543c6cbd1cb3ccc45a718cf9e88d17f31c67554350b0d452ae225",
     "dist/components/drag/drag.recipe.mjs": "3850be8461ef1c73540e4ed231f231990b0214ae2bd2494ff5933ee2e5d67d38",
-    "dist/components/drag/drop-placeholder.mjs": "c0b37f1b65ba4f6c8f3a700d2462a4541f562e08d76db704ddd512b255241e63",
-    "dist/components/drawer/drawer.mjs": "4c2ec540f94751677f1eecefca3cbec7026653325b2b522be93a8467a337361c",
-    "dist/components/drawer/drawer.recipe.mjs": "93395daa55ffa8a75446f7f0099eecd2dcc69bfedff3dcf5cbd69644e2f888e0",
-    "dist/components/dropdown-menu/dropdown-menu.mjs": "aa21c086217ad5e8a8888ccb32223ec79c13bd261bfbe0fcd6c796288d3abcc7",
-    "dist/components/ellipsis/ellipsis.mjs": "a69a706944130df5f0d771277145cc49c6a02a94546f90a2bc974b4e3f03a7d9",
+    "dist/components/drag/drop-placeholder.mjs": "335d7944d13cb0157a991b6a5660100bf4d7311141debcc4b02e87705753819e",
+    "dist/components/drawer/drawer.mjs": "80340f02eb5c553991b93a569f00a56dfd35853e9fc7965a173dcee1e9c19300",
+    "dist/components/drawer/drawer.recipe.mjs": "1e2b975ae5a9d716e54e1941481aed2599ba26383dbf04ad92e4dd6136e647ab",
+    "dist/components/dropdown-menu/dropdown-menu.mjs": "102248724ab8301cedd4804981a71ece663290eaaa8d24744173d3bf1420fae9",
+    "dist/components/ellipsis/ellipsis.mjs": "aa9005f9723986ac6d3a9e9495e6a17dd0403ad3c452019958a5b124e7680640",
     "dist/components/empty-state/empty-state.mjs": "1b5741e973322b74a7520b5d4c1699e71fd60b4959c9e2edc748d57fc33f4e2c",
     "dist/components/field/field.mjs": "63b0b8b1e17741982d46b9551baab6746c2b75288abd624f01fa9c5605db160e",
     "dist/components/file-preview/file-preview.mjs": "6efca452eb985f8ed21ab280310d45e6d37f77f889817844cb28520e12fe586e",
@@ -85,7 +86,7 @@
     "dist/components/files/files.mjs": "6cb7fa6d6184d41a05481b71eeb9917ac2f3517cc0136e81147380607dcda443",
     "dist/components/files/files.recipe.mjs": "eff46cdb77340cc561e0fd5a2044a67d5917c7f49dc8495250582bd70ddba9b3",
     "dist/components/filter-chip/filter-chip.mjs": "f2a3ad198252a73481cd0892afb04d99efb5ec7bee5cad9e730e6345861085f3",
-    "dist/components/fit-toolbar/fit-toolbar.mjs": "0dc78b2f53da69332205f0114c839854f5d1a742b6ed3d279fcf6a048d5b297f",
+    "dist/components/fit-toolbar/fit-toolbar.mjs": "2d34936791608bf6e9cd04759f0907a282177b78b06ec45e03d2e1c04ee0eaa2",
     "dist/components/fit-toolbar/fit-toolbar.recipe.mjs": "b6c77daa6f45bb7fb8297965d6392cc4766f8329a61316936f5ceafd00e0a3b7",
     "dist/components/form-section/form-section.mjs": "931c2c2ef620cdc04698107b86497ad4ddbd908153221656b2debd0f6e3d8929",
     "dist/components/icon-tile/icon-tile.mjs": "4994598651cd929d5b47be5caf3fcd5356b4015601d5153d39e70cb11f17ae9a",
@@ -93,22 +94,22 @@
     "dist/components/inbox-item/inbox-item-skeleton.mjs": "fd36fdbf9e8cf6c6d335642f8bfd4a5e1d52065644ef54f19138ec1bd8f3632f",
     "dist/components/inbox-item/inbox-item-skeleton.recipe.mjs": "d9b540ae2519b0aa9bfbf727113b7dfe15c010dd38e4652b2f504b3bfde57ea2",
     "dist/components/inbox-item/inbox-item.mjs": "044e26c0a1e35deeffb4151bb892b370a557a10ff5bf5271150422a1f0e3ff5a",
-    "dist/components/inbox-item/inbox-item.recipe.mjs": "fa47552b2c4f13758f684131b1e94e37a8b2249059b3cd1e1f198218259788aa",
+    "dist/components/inbox-item/inbox-item.recipe.mjs": "8823f5fa24aa4848cd17ab301a6eb51a8de45a7ea6ea3c91902a18aea2311e43",
     "dist/components/inline-code/inline-code.mjs": "7b57f0ec821113841ef02201f079a600f367470c3c8cab2560614684d706f3e9",
-    "dist/components/input-group/input-group.mjs": "6e88806408fbd46da6ec8b90053f64d7c3c20cf237a59d7b8fc3e26b246b697f",
+    "dist/components/input-group/input-group.mjs": "185383ce23b2c413e6c63f7a3aaea155cf0528e214c97cebc1f74c7fe61416d2",
     "dist/components/input/input.mjs": "a9f5e45f54cf197dbf5a28fb1c0f35ca6e57073fdfeb0aca97ea9a6002658dd7",
     "dist/components/input/input.recipe.mjs": "baae59ef887a6c8c9077e249b2f69e1fb6b4b2a5462773a92a07a1601ccd3ef4",
     "dist/components/kbd-button/kbd-button.mjs": "a95c582d7db21c54ef0ce68ac0f1add4952fd8d8d563a9c2b60e12cf30af289d",
     "dist/components/kbd/kbd-keys.mjs": "7aa6317f8f123b0cbba8fd3e28985bdd76e3ca3b573ca31b0363247b3a25d0eb",
     "dist/components/kbd/kbd-shortcut.mjs": "aafdad81a8d4d6ef232572cfd3e23211235eaf05e725805189e5295c2ba9bea1",
     "dist/components/kbd/kbd.mjs": "d893d87f746f11de2ed2cebf6c15f1aee72d39057e670c30bfdf07999ebb2020",
-    "dist/components/label/label.mjs": "9e58854ec10ddc579a1920012362517a3a24517ab1df9ed819b4dbe81f0a4e54",
-    "dist/components/lightbox/lightbox.mjs": "bbcc5136ef9686bba1cd94ee0fa8ecc1f62c22ebfbed8b72aaa23b183f467171",
+    "dist/components/label/label.mjs": "fae3bb9c2c40f4a7234f8b03eaaf5889e454d283621b261ead726cf7f62cd352",
+    "dist/components/lightbox/lightbox.mjs": "4c78864d6f8a28fb2760a41aac13c6c973bb913d0633b278883d1263218a25f2",
     "dist/components/list-row/list-row-skeleton.mjs": "2204958c2b3310c594438c8d498f95448a675c1e25f8ca9991f654905a377203",
-    "dist/components/list-row/list-row.mjs": "bebd6fedac621562941d6b8de3190f06adaf625abd8477b3b16a16378b0b3d09",
-    "dist/components/list-row/list-row.recipe.mjs": "2d84cbd6a1a36bd4e3e7dee4901a879902ed9437d08f70b00cda68c9e3260ae2",
+    "dist/components/list-row/list-row.mjs": "6f05fe596823f8591c8355806265e88a3affeb25b95901b508e14d85cd2f7b78",
+    "dist/components/list-row/list-row.recipe.mjs": "88ba13a35bc01a7c684d8d1c932f8794493c673f798d95fe18553791b3f2bffe",
     "dist/components/logo/raft-logo.mjs": "bbdb9104ac89e149e8b92f18ec48c456ce797046d9a2070552065c7fc2701f05",
-    "dist/components/markdown/markdown-parts.mjs": "829d87095424aafd589d3d8b71c2207e99e7323c64ebc78de73430ff7aa4de23",
+    "dist/components/markdown/markdown-parts.mjs": "546551e5a2ab68bcc4710348d2048156f19881222bc4258f85560b0cff042495",
     "dist/components/markdown/markdown.recipe.mjs": "b8a766827fd540984a18a784f4b6c2ea3a2641efb76630ecae67a98bf93846d6",
     "dist/components/message-action-card/message-action-card-content.recipe.mjs": "e57a90949e0342e30ca66470ec35e43326fa01ca5eeffb9b78cde0ce2e435320",
     "dist/components/message-action-card/message-action-card.mjs": "8be70fe515c410daa43e75aa106e8fba4df63e15768a25eac413225155c179ab",
@@ -133,9 +134,9 @@
     "dist/components/message-item/message-item-label.mjs": "1b78ef15c03ca8e03f301343399bfb19fd7a0222384c2b532aa4eed6daa157d1",
     "dist/components/message-item/message-item-root.mjs": "514ed0f58a1ac88fd94b5a4ee933d2ec39106cbd9f69db0a9874060a2fcfc7bc",
     "dist/components/message-item/message-item-toolbar.mjs": "610d89adfe5a2eb90aedf7381bd5a3db86b56b65135cffc22b1acc0a6dda2334",
-    "dist/components/message-item/message-item.recipe.mjs": "a9b38b9f3148e7367b4aecf45778d1878955c2961fa2754476aae942fcfd0b8f",
-    "dist/components/message-item/message-multi-select.mjs": "358440b283ea010f0d5acf8aacfd4ddd7231a4a24cd86b4ba8603c5e9a243aab",
-    "dist/components/message-item/message-multi-select.recipe.mjs": "cb107882876b0f0217fdcbb6b3adb9708ce1e2366d60da79354bbaa292f874e5",
+    "dist/components/message-item/message-item.recipe.mjs": "eb14f21eac4afcc8623e8aab30a4d5bb240a7c91d52aa16aa851c4ec70d59512",
+    "dist/components/message-item/message-multi-select.mjs": "b833d1ad73f3cc160e403a2d90c24d690963d0f2fa42e013528530178ab1a0f6",
+    "dist/components/message-item/message-multi-select.recipe.mjs": "3d463ab51d2a4d33b42f7ba2f78a55fe0d3b69da3f0967cfadcf6627d95d5fa8",
     "dist/components/message-item/message-reaction.mjs": "9c7ccbf74dba5065869071b9e1330af7aa25570a8f6054e910e3e0c37f4ded0b",
     "dist/components/message-item/message-reaction.recipe.mjs": "417c26da2bc2b848bbb9597fbb7789d2b08a8ea276da42ceb0d8ff12fde0d016",
     "dist/components/message-item/message-reference.mjs": "04991621af09386623288dbddc4a8c616479a842420fdded60657745b80b12c6",
@@ -151,22 +152,24 @@
     "dist/components/message-translation/message-translation.mjs": "7db0330ec54fc19a20bff2b92a9f0b2d4ee3f212adf111a556c0fe9e3d44af97",
     "dist/components/message-translation/message-translation.recipe.mjs": "fcc4efd75fb031bc6ed195cccb7761d45e242b69f533133e294533ce9395dea4",
     "dist/components/meter/meter.mjs": "6059a31f5474337832ab5f985089856ddf96dcc9487db263946fbc4149982d27",
-    "dist/components/mobile-nav/mobile-nav-server.mjs": "000d499974ef0f0a375585d31f57d7b583b865d755ea6f4e85cd2e171b95cd16",
+    "dist/components/mobile-nav/mobile-nav-server.mjs": "42cf36c3655d4a948c2036ee0d4e474a318271bb009748b62f369839942e00cb",
     "dist/components/mobile-nav/mobile-nav.mjs": "6e0147ede979fe158c320c87f8ddc4c76cea9437b31ff3a94a1e3536337ca3e2",
-    "dist/components/notification-center/notification-center.mjs": "9e918b1e5cd655de699a5f6fca7cd5491de279db9105c12d2eb1e297d45daf69",
+    "dist/components/notification-center/notification-center.mjs": "b4deda2a07366a6fb16d8d9c2a11f5742ff819f6ea0def1e97b07d8635df7db0",
     "dist/components/panel/panel-action.mjs": "0f99d85fb9d1abeb7fc1f12923f198da07c535c8600f86fc83b507a8fbc7cb60",
     "dist/components/panel/panel-action.recipe.mjs": "ffa030eb130204cf4815f86ad9ae6289c3c9c1a570d403c818939039aa1e8d2a",
     "dist/components/panel/panel-header.mjs": "33f502d44000942bc137483ec7e319acf58b976bb1dabcd22f99c069c78c698d",
-    "dist/components/panel/panel-header.recipe.mjs": "512eb2fe1bae2fcfaa95b498ede6ec52348edd0f5a99b17d9eb48c896a302584",
+    "dist/components/panel/panel-header.recipe.mjs": "fc963172a36b8b29e0006593b9d46f67c09d5ecb18f706d66f382b1131bb2b40",
     "dist/components/panel/panel-notice.mjs": "2991efa46922d13b8d066e6c03e6ea9dffd402e2ecdf08d12c00a5eead3294cc",
     "dist/components/panel/panel-split-action.mjs": "b5c12c7a9c64012b8202f7c13d3ef9a4d7dfaf3ced57e6c49533a53a7d153ef5",
     "dist/components/panel/panel-split-action.recipe.mjs": "c959ceef5d50834a3ba4f9d9e8bcfa274617e73dbe5d3a2df879e88e7d9a154b",
+    "dist/components/panel/panel-title-trigger.mjs": "5854f1356d2bf749d8b36be555ab64db517588c6e5d8ad45bdde85dffe67ca11",
+    "dist/components/panel/panel-title-trigger.recipe.mjs": "0f4e2438aceb525bbbbbcd79dde4f8bfdd32420d7365b85bb0e5445fc298d7ff",
     "dist/components/panel/panel-toggle-action.mjs": "a70db2cf33c6ab89f04d93626f2dae932fd396dfe1f85cc5fbf9da967a72c126",
     "dist/components/panel/panel.mjs": "2c3c9f06b4824bddeee1899f9274672c78ab3ca82cfcec88bb134ac64fe00d76",
     "dist/components/panel/panel.recipe.mjs": "c09b4ba81139c2a90f354b3cdcc720672673bdab9c66729fe2749163266bf16e",
     "dist/components/picker-trigger-button/picker-trigger-button.mjs": "7fa477b431da969865b817ee6706f8197bfef43f72e2879d5134682c3b8f3f6c",
-    "dist/components/popover/popover.mjs": "0ee5be0e79ce261d4aa40ad89fc59a0c2c1069f032dc734d46ca63c77806fc47",
-    "dist/components/preview-card/preview-card.mjs": "030c1188ad511d07d3cd68c1fba12820eb2d3555e3847c1f3b397e4f03be3ff1",
+    "dist/components/popover/popover.mjs": "e634842610c912ef4121c6512d59cee0ff43b06a6525e355449fb9932a46c9db",
+    "dist/components/preview-card/preview-card.mjs": "4e336ee19cb4df1bca0f31e95787b2834fceeedb69bcf405a4ee6ebc9db0bfc5",
     "dist/components/profile-panel/profile-panel.mjs": "b23ac79a068ac6cb5ba0fe498055716a45e76152a18fbed7598b750752ca61b9",
     "dist/components/profile-panel/profile-panel.recipe.mjs": "3fb53cabc69c3ac40f82b6ab2e8b23638564c33f6a0a6288fa09ff5ff6c257b1",
     "dist/components/progress/progress.mjs": "cf95e094ec922c060b3c96574541d57a811aa6e555c9b227798f1c3553da2f60",
@@ -185,9 +188,9 @@
     "dist/components/scroll-area/scroll-area.mjs": "5d61235b3df83474273fb28e4e8b66b9558c3e870330650f2ecb79bfd6ac0ee8",
     "dist/components/scroll-area/scroll-geometry.mjs": "57081144a5629d577261629c6825bfa93479b7224367fffc13d6c28b7e714792",
     "dist/components/scroll-area/scroll-to-element.mjs": "4d1b35110b1a77fc0afbf9c49f33122e41bd18019bf7ae3dea5768a5e7a162b2",
-    "dist/components/scroll-area/use-rail-pointer.mjs": "be5daa549f826b4773d399556b4c8ebc361d380e7b62372e4956204f7333b41c",
+    "dist/components/scroll-area/use-rail-pointer.mjs": "c0daf4f978eb6f69aa1b595bc451a67d00a179c4707414fd76879ef85d58159d",
     "dist/components/scroll-area/use-scroll-area-container.mjs": "8bec3229ace5cb92b71bea88e74ffaeb39b82013fb7150df088d2b8244c8c813",
-    "dist/components/scroll-area/use-scrollbars.mjs": "f34bed434a6fa313544528b81005d62ea6a2a7edacde1bdba8cc99401f330466",
+    "dist/components/scroll-area/use-scrollbars.mjs": "8ea8e9257b1d4e4e589aabb4d8241b72953582d82bfc2319f3f9a5f5b89d6554",
     "dist/components/search/search-entity.mjs": "b3929efdf8560ab07fc1bfce0af81583be9d25622af555d2cf5237d49dd2f8ca",
     "dist/components/search/search-entity.recipe.mjs": "4b396051c4c460a937a6a5d2cafd15067a1d82d90a5714229e13b5b92317893d",
     "dist/components/search/search-message.mjs": "5f2e21f890100974c013b6d476e699f47a716e77186e5765ff4bcf59db1c7fb3",
@@ -197,11 +200,11 @@
     "dist/components/search/search-trigger.mjs": "e65aeb3075815b63f4c867cb129745f021b15ae3e1814168917b7d23d66bea41",
     "dist/components/search/search.mjs": "c4a923d199f65496d2402ed2b44cfe39056f0f2f209467cb35f2afff7c20c4e7",
     "dist/components/search/search.recipe.mjs": "866ebd1f9f7f2797be2fa3cf56f03f870053f0b882235afde3274ef286849e42",
-    "dist/components/segmented-control/segmented-control.mjs": "54b7d965411cf11d882e98bf4945c4b1686ce78297fef25e5eff3c121c8a9946",
-    "dist/components/select/select.mjs": "2d71e0d771552b5325be1acc91071071eace8d235a8e554f512abbd8bc4b08ee",
-    "dist/components/selection-toolbar/selection-toolbar.mjs": "50ace6c549a7ce0342d8c31015f02c9326ffb3ecf4b53cecfd59b150316b459f",
-    "dist/components/selection-toolbar/selection-toolbar.recipe.mjs": "6dd18413964b3da4ab3a80a1e42036e69f44f7024f3581d72a3c3f95586a1859",
-    "dist/components/separator/separator.mjs": "8cd63ab1f06895c75b11cf993a76cd371e216cbe5ccaac7bfcc2d3aaf6be1e2a",
+    "dist/components/segmented-control/segmented-control.mjs": "ef0e79d6b10b6a0864616512d5a1b1d9667f0ff7328bfb6111afd6c7592e4cf4",
+    "dist/components/select/select.mjs": "1e44de6606c1e01978b119e726441a93c368eaed006e4d8b08d31769b96739f6",
+    "dist/components/selection-toolbar/selection-toolbar.mjs": "0944cdcc0521959dbabd21f3a51f32807e7543bcc42ee9436f1412ab462a2dfc",
+    "dist/components/selection-toolbar/selection-toolbar.recipe.mjs": "dbdd6550a85e36127953adb692ed1ecf1544218168f46267c1b917a62e0464a2",
+    "dist/components/separator/separator.mjs": "071b45f29260b882610e038f3b4f6d1cd104addba4b56a1694c70a51b0d1ff88",
     "dist/components/sidebar/sidebar-item.mjs": "fc0c638f87b7bf9343e37cdcaa8df95770d70c6dbee8f998a6efb53e2cd5209b",
     "dist/components/sidebar/sidebar-item.recipe.mjs": "9ad5402cbceb1c2820c6d17d17202c36bbe6c72021aa1fdc4f07e3a6b6e6f275",
     "dist/components/sidebar/sidebar-menu.mjs": "595a4172eb055fd4828b50e7ace628c2cf7b464a32335ebfb2add93b070aac31",
@@ -219,6 +222,7 @@
     "dist/components/switch/switch.mjs": "937f2e68254b641e073210014c7899e77689ec77cc1724ca990087840386f755",
     "dist/components/system-message/system-message.mjs": "b5dc2f46358000b91ce6623a238118a0a2089247dd01d3b2e90e25b5df9ea465",
     "dist/components/system-message/system-message.recipe.mjs": "f2086b6a8c7a23d4dc38ace533652c04ce111a28d5b5f2ae73a982a48c82f83e",
+    "dist/components/table/table-scroll.mjs": "57765823d6492f340257de9ca1734a8744a359b7dc8392219d8a5c2988ea0828",
     "dist/components/table/table.mjs": "dd36c90f891f00ce89433370933418a47891904c177093c14de6f85a2db0f294",
     "dist/components/table/table.recipe.mjs": "7cfeecd7d899bd57a13febf44012f15317d64c73bddec1f1fcb706ae399c2658",
     "dist/components/tabs/tabs.mjs": "a74842cccac5efdc76c17e286b52d91af3c0721b8a4f56833d1a1b8211a9f746",
@@ -240,87 +244,94 @@
     "dist/components/tasks/task-status.recipe.mjs": "35f4a14fcb09234a48a8f00c7eda643490cb151ab366591b8d6f40d625432672",
     "dist/components/tasks/tasks-panel.mjs": "86f2aff93e0880ecb419d31c6ae4b92764a891f62bce159fe2fd7f9c501118ed",
     "dist/components/tasks/tasks-panel.recipe.mjs": "b10a97500bd4145358142d318541871fd47beada65a43d7ffa854a448639a086",
-    "dist/components/text-link/text-link.mjs": "3e5f695ab49d5cebb3e1328b964f2a55a26cb9d39224997fcd210c752c910d92",
-    "dist/components/text-selection-toolbar/text-selection-anchor.mjs": "13cc95e20e70ddb3c41d003b0fb856e58a6acb0a01deec6e156a62803d9e6505",
+    "dist/components/text-link/text-link.mjs": "89890ea6aa52d21cd954bfc0d345a5395868337021c3ffbb28f132745cdf54f0",
+    "dist/components/text-selection-toolbar/text-selection-anchor.mjs": "9f0c9ed250da89d9880f8241c910f3f36e6ce823a699be86b077be22b59afe4b",
     "dist/components/text-selection-toolbar/text-selection-toolbar.mjs": "5396d8def8ba8413524fc4df35fecaea732d6cc38eff6c2781ad1b2b86a78e09",
     "dist/components/text-selection-toolbar/text-selection-toolbar.recipe.mjs": "484c6b4974053d484fbaaf9fe0386044aa51940e0453d0ac2e7d4941ece59705",
     "dist/components/text/text.mjs": "a4a832d3582c6e6d87b9a377f01e880e88a4a6bc7eb12bf3832e68ab9bbb2270",
-    "dist/components/textarea/textarea.mjs": "80275588622862914d0fd2326c962a57d6ce3c690b8cae0528ba20724455caad",
+    "dist/components/textarea/textarea.mjs": "5e8d42b235fb56536621dc017ca82cc29180f5f6632a3470765b9d618d8c8fc2",
     "dist/components/thread-panel/thread-panel.mjs": "df2985fd1ff2b987b8c1012ec7f40186075e4a2201c887c9af269af5ab5e0bc7",
     "dist/components/thread-panel/thread-panel.recipe.mjs": "fd75ebf9a84f4352a92ebf5cf3417dbfa5fd26f81128f449c75aa4f497969e68",
     "dist/components/timeline/timeline.mjs": "7af60343dc8bd0e2836218757921c91d2dfb64c3ce6884d9ffb243e8c63d6d38",
-    "dist/components/toast/toast.mjs": "34f39c579b3df8645caf7a9bf98005e9776dcc09b24575677cbb51b5947604bd",
+    "dist/components/toast/toast.mjs": "ca90536c10c35e5d814162aa7f02258f2abf6a73ec2e8c9f6e2d4b745729ede9",
     "dist/components/toggle-group/toggle-group.mjs": "322b65a3111ab61f6016b3c46c4b95c7787f56f19feb5d85457dff64019d89a0",
-    "dist/components/tooltip/tooltip.mjs": "9479ab6c71bd08a0026c400ff8b5ebdc9b211b97e1878cf9cab0c9674de1870d",
+    "dist/components/tooltip/tooltip.mjs": "3644a6fb9d599ded38046c4ec39508781320de3eaae30defe63e4d498ffd9d0b",
     "dist/components/virtual-list/ItemColumns.mjs": "dcbf62e5ea7107b13fa089ed3d2f3ed5c0947e6011a9b13b71197015a6fd22b2",
-    "dist/components/virtual-list/VirtualList.mjs": "9e2a2d042505de1299ae2b6dbab61289da9248eea538e139838be68d36878f83",
+    "dist/components/virtual-list/VirtualList.mjs": "05d9e1ad6843eef874135859764153d3cee15676df333d5d02ae04326750e549",
     "dist/components/virtual-list/VirtualListContext.mjs": "9faf4bb7a571493c06949732160d5ce688465066c73ef6063e91df2082df7090",
     "dist/components/virtual-list/hooks/use-event-callback.mjs": "b20af590f74cc2dd18d125974a6ba2ddab80262b857e44f8bffd02c53c3146a8",
-    "dist/components/virtual-list/hooks/use-ios-momentum-compensation.mjs": "1b174d20b1166b1690b3f8b5ab3b8cd841561d796a791d5456fb5c17e5c1a1b3",
+    "dist/components/virtual-list/hooks/use-ios-momentum-compensation.mjs": "7d60b29edf92fdc4b606aa8c274e41eefc15e43743ef64e11af6ede199bb65a2",
     "dist/components/virtual-list/hooks/use-keyboard-scroll.mjs": "f65c9e7dc351d4b80e033cc19d4ba3af89f10be2fc82267594088dea8a77851c",
     "dist/components/virtual-list/hooks/use-latest-ref.mjs": "6005d97de7e96dbeea6665b971b9f065fc50999e6c21ffccacfe4b93de278c2a",
     "dist/components/virtual-list/hooks/use-layout-effect-with-previous.mjs": "ac773bda41e8355f6546ab1cecf1d1d3f8e1ab3cf51bf3252f3bdd9bb135be5f",
     "dist/components/virtual-list/hooks/use-memo-with-previous.mjs": "b08101fdfdd3585ce80ccff5cbd0c5951cd106bfa797e533df2f7b5dc4fda0bd",
     "dist/components/virtual-list/hooks/use-non-passive-wheel.mjs": "7ad24e08abf73351932c8da6f9f64d406cce9e540eebf059e42bbd97b2b34b90",
-    "dist/components/virtual-list/hooks/use-non-virtual-content-resize.mjs": "8d78c17172e1d2a6cc9321776181f8077e3995cfd2164cbfb33383007cb37f39",
+    "dist/components/virtual-list/hooks/use-non-virtual-content-resize.mjs": "138a3d4a206a48173c3390aa566be0b87a52b43e07860a340bf58fb22d94a4b3",
     "dist/components/virtual-list/hooks/use-scroll-anchor.mjs": "8c23a4dc3b42385b9efe1a9aa7a289b47121a1b7792c5c2485a0bfa52ef95730",
-    "dist/components/virtual-list/resize-observer/ResizeObserverWrapper.mjs": "68efa0b62a71d5f232a9a3537585f0da7b0821abe1fe0a8bcfae06c31cd3f77b",
-    "dist/components/virtual-list/resize-observer/resize-observer-delegate.mjs": "9f48f65d138a9646e5822ff250329f319eb776a75059bda1124b48070b645283",
+    "dist/components/virtual-list/resize-observer/ResizeObserverWrapper.mjs": "9d59299ef8b0e6750464476b15687c44b793dd183955f4e4db6be0c030cab4bf",
+    "dist/components/virtual-list/resize-observer/resize-observer-delegate.mjs": "e5032d947b3e466c215c580acbca7ac883cb28155e85202363981b98ce9fb305",
     "dist/components/virtual-list/utils/align.mjs": "633c58ba8cd2dbecd0540807dcf39be5122ba841ccd8a01eaacee3e9eb0cae2d",
     "dist/components/virtual-list/utils/constants.mjs": "c5873f570b5019b6f11154d2a15bfe43399170aa1ab97a4be2601527ddf92323",
     "dist/components/virtual-list/utils/fenwick-tree.mjs": "a452cf50c15e95ff4cced2ce5407fdacb37b16e69bc250853973265bc717e10c",
     "dist/components/virtual-list/utils/items-anchor.mjs": "c9c1a0ff6e64bb30d87dd3c54d9334ef8848757990f08b103669f74b72d4d7a6",
     "dist/components/virtual-list/utils/measure.mjs": "2fa1126ee9c553cf2792b11ed0882021f01df9df09e94d195be2e2a6e0f79944",
-    "dist/components/virtual-list/utils/platform.mjs": "6e9cd913bf7f1e86a55f953dc8e936b6e7592db63f10b44763314e468b1e4a9d",
+    "dist/components/virtual-list/utils/platform.mjs": "a5e0080f78b0c786cd6f930f0149577c08336d186d97fb16882b1a989f2963f7",
     "dist/components/virtual-list/utils/range.mjs": "a10f27b9aedc6775af307ebeaddb2a1555fa2989f96d3d3b2f12db28ffabab51",
     "dist/components/virtual-list/utils/size-cache.mjs": "828764064077a21294c1ef861a4aa22262d5f5d85da068ee5a286c5dc4695ab1",
     "dist/components/web-top-bar/web-top-bar.mjs": "c37dda55fced1a852dfa36a1a789d4cf9425f947439e072d18a2eada921d3df3",
     "dist/components/web-top-bar/web-top-bar.recipe.mjs": "cfd07e45bd83ce2bba12e00ee35b5001a87c19375dca080c175d4e0314fadc85",
     "dist/components/workspace-button/workspace-button.mjs": "e614997a8c3844ea015446aa758b2a6dc9d110ac7a6862757fe0f65189f88a27",
-    "dist/index-exports.mjs": "ebb1424541fd609725266e5598ff428d874adbadb6060cd2f2b5593e9a734298",
+    "dist/index-exports.mjs": "2f00f9656f2ffe8cc660125623beea06ec36b701816fbc4b569abe9952df931f",
     "dist/index.mjs": "1b3d8d7daa986a61ed16d2570fa7aaa548018a99de55e0868b3bf79acf6ba6ef",
     "dist/lib/chip-remove.mjs": "0e4bc5030481d7ebec773a7098d33716799f3f1deced8ddfe68c3912c76bf9b3",
     "dist/lib/decision-width.mjs": "b18e3bee4c00a9c49ee5f754af69731580b6bfab054d85d4040c21de5c409907",
     "dist/lib/default-native-button.mjs": "25127bee396b95b45c2baff1996ac33113508d991ca06383e11d6790221b46ca",
     "dist/lib/desktop-media.mjs": "13f9806be3ae3d4231f5aaf77191d5509f0cdb46b1baae702916fa33667e83e3",
     "dist/lib/drag-escape.mjs": "5dc40c901cffb1d947472ed9c18f4ece5966dd7831d37c0379f8e9851bc9a7a9",
-    "dist/lib/frame-insets.mjs": "d7140bbfb3e0d5966403d6fc0d1075d372161afcc40d73a7b2b89dc1e29f0e72",
+    "dist/lib/fill-contrast.mjs": "ae38062de46fc92845c81d3e6f66835ad627a709b0ef8c386dc06c54b7ec52ef",
+    "dist/lib/frame-insets.mjs": "2b76826e46ee1b5dd9c6a2689f83cd5602753400ac8af55cb879282c42a3e194",
     "dist/lib/head-edges.mjs": "ef5aa91e8aa1b809e7e3dffe993b562d00f91a51ab38072eff0cca570e20cec0",
+    "dist/lib/holds-focusable.mjs": "a2f44fa3f808b5bba30d3bc51e23496dd8547495c5564cecb4202d0a25a8273e",
     "dist/lib/hud-text-action.mjs": "72a091ae0e27507c376d1e170642c17d195f15fd1ce2725a3e1c184bb3c578e9",
     "dist/lib/inline-chip.mjs": "5e20d3df5963ef8bff51f9467886653e907d95e90eeb5da52494e0aaf8216378",
     "dist/lib/inline-part.mjs": "d19c2a45789e6df12c9af07fa6fc83181ba918dea7399ce49a14192b685467f2",
     "dist/lib/input-modality.mjs": "d4834d35b1f005f159867e15b7ea23b3efb4e88d92da93a5238a6130e31cc3b0",
     "dist/lib/inside-overlay.mjs": "17c470ede27f5a009ccc208c36a941d3b1ae1756e4322522dda7fbf11ff687ad",
-    "dist/lib/label-value-fit.mjs": "b05482b92f6c88aaea500e8068a12da2200777c7b793f94c40af29df45aef072",
+    "dist/lib/label-value-fit.mjs": "6357871999ec2bae30b9a67ef0c5d9efdff3d40bf17534476b60489a22437ba3",
     "dist/lib/laid-out-children.mjs": "e8a297678ce802be54a20410001d7ab0a21e75d4a3dc61e99cf8ed8fe75556c9",
     "dist/lib/list-cell.mjs": "a1621c9155fca57a368a05e0617e2f71b8f4a247f8737aa5619be2166daca621",
     "dist/lib/located.mjs": "1d0583099ebe2b43506885bb4c8085c49fa98144bc065abe26c4421b22eba4dd",
-    "dist/lib/overlay-depth.mjs": "36acdc6f18acfafd5f60e43fd7fe0d098d5efd6f23159ebfba1d342266287093",
-    "dist/lib/phone-media.mjs": "b4d036316e1d9b656471ae7d7eeae739e0d56072ed8dd3da154fd10d26af2529",
+    "dist/lib/overlay-depth.mjs": "28ffa1b70c88acfeb44561bdc07311d8157f7697909f3518d7f03044a8932468",
+    "dist/lib/owner-window.mjs": "7c2b72e95b5e4fb78ae37080238878add725ebf05480ddbed531bf28dfd8da76",
+    "dist/lib/phone-media.mjs": "20a24ee95731eca727bf6ce7544f1a173f5a2d3fd03f246a0a26f7b2877ebbda",
+    "dist/lib/popup-anchor-dismiss.mjs": "517f212e3efb1620347176e9e51f6aa6cb00c346b305d3b595bb93da044c6286",
+    "dist/lib/popup-arrow.mjs": "0915530efa039d6f88e09f7a3e8f59438ba245d2e346aee345800a937a953188",
+    "dist/lib/popup-boundary.mjs": "2e3c2f3562c780e8993991f6eda943384e27da52dd072c1d4d473b400f06a9e3",
+    "dist/lib/portal-container.mjs": "dcf0c71e033fa6af23bf1d254ebfdb603283912df9c1e2e25463f72851bc2ecd",
     "dist/lib/presence.mjs": "afe6646060e850040585f5c156761c70cf97656befe6b6f69a54c473e16db7a3",
     "dist/lib/search-hit.mjs": "25ca167a409e878b2ad8b2faaee2438b21fff3223548ac0a958a0fb4493cbceb",
-    "dist/lib/stacked-actions.mjs": "992e6400dc34a1e330b1848fba074e1e0f4b249190a487f38651f1f8dd400ca0",
+    "dist/lib/stacked-actions.mjs": "9a2612d940506d840a3827730b92181c911bbbc73cd2a59fb014719ceca7e590",
     "dist/lib/tap-activation.mjs": "85d794af6d5eedb12f73ad8d5219d79c38cd4809de03695623e304938f5f1022",
     "dist/lib/theme/theme-context.mjs": "afc727cbcee1e903cdf0a38985f60d3bc4e97e2dc7436607d36370db541238de",
     "dist/lib/theme/theme-provider.mjs": "feac58ca89750d9d85defbe7e83cf5b6c5c517ddb329f1cb4c5833fd76e0de20",
     "dist/lib/theme/theme-scope.mjs": "47f9724b1f78ef72a437ca6db4f0b2ec4d339a86abd9b72f7b0234ee3ea5cbf5",
     "dist/lib/theme/use-theme.mjs": "5b9f2ab080eac6dd066a712526c202a8d5d49ab99b01767e5017be16d5fbaed0",
     "dist/lib/touch-drag.mjs": "41cb5d07f4d2030405ac4665b0ce42e6e26f86441c207495b7d18a8df68aac18",
-    "dist/lib/truncation.mjs": "57d75f1ccb1a7de9cf49ab6942eabd798a10ffef26e699b6783ff973ebb40b9a",
+    "dist/lib/truncation.mjs": "4e684d11a8dbf60fe3bda645bfadada13fd299f3f2349e7c29d8dda3454cb629",
     "dist/lib/tv.mjs": "3a952a0cf1890be98d875751d8efbef1d4a9121d16c8efd7a1ff36f2675818c7",
     "dist/lib/use-attach-count.mjs": "a4efbd0e5743f157bd48a2ef2d449d4ecd68f4b8adff181f8fd939a23b0e82a4",
     "dist/lib/use-copy-to-clipboard.mjs": "046e0ca64bae4f94dc2c551daa7f4c0bc5c27b842c56075c90f3d90261c578b6",
     "dist/lib/use-merged-ref.mjs": "929bbcf22ec421f27aefd2b355c3bf67aae48aa86f09904b4e87092738e97b84",
-    "dist/lib/use-mobile-viewport.mjs": "9e51fae4f0f63c022ba0f7cd53932b4371237bc15e96e9d41777dbe550bbecef",
+    "dist/lib/use-mobile-viewport.mjs": "fbb701d283c2caa66ab52b84202463fe09ed1f1157315d27d4b76a739a4b7ad0",
     "dist/lib/use-overflow-title.mjs": "69f29095f7f4c3cfe7719bf0433bcbc4eab6fe9259bcbe6f76ad92138ebbc17d",
     "dist/lib/use-platform.mjs": "3ec272324bd7629355332074eb9d946d4a0b3bb941ec5eb107e762f47071986d",
     "dist/lib/use-scrollbar-size.mjs": "7326db9b9d3431f1952fce2f2fbefa205c26edd8c7b4914d4b265f80f41fb0c3",
-    "dist/lib/use-soft-keyboard.mjs": "e03e1df5a7bc59e408dab1d8f25b01c274644396bd697daf168f11a79dc34a60",
+    "dist/lib/use-soft-keyboard.mjs": "dde1ffc19969b4871666c7a70587a7e60e510466910c847acd2202dc51ddc845",
     "dist/lib/use-truncated.mjs": "a38dbd32e7617f402c69b7c2fc9887130852b64744153349ece9619e9f3594cd",
     "dist/lint.mjs": "802bba461fd378f173e23e3bd9ba61890b40d97c253cd5c629b6e88d298c7c6c",
-    "dist/lint/no-raw-z-index.mjs": "e428e81047fd17ab13d76b9670f6fceb9ab64e1ae79adcc8f472a67c95d46a7f",
-    "dist/lint/prefer-scroll-area.mjs": "bd7d3136726efaa3081e25ea074cb72263dc207e01ad5cd40ed2e3a538b16bd8",
-    "dist/wip-exports.mjs": "2cd2860c45fadd189469fc849225e56300a71624b57dfcaecb260c7eb76a345b",
+    "dist/lint/no-raw-z-index.mjs": "66fa1db2d58037d7296cf9f7bb01be4e1ba9b5e374f5a9b0141fea5b223889b4",
+    "dist/lint/prefer-scroll-area.mjs": "d9323cc59c7299d727bc7bad42e19d931bd312603deec5bd4c1076d8e75fd68e",
+    "dist/wip-exports.mjs": "862c558c7c913d7a85f71e5ed068d0f6d67e70e827b11be41befbbb50ac1a963",
     "dist/wip.mjs": "6b84951fbe09dd0c0cddf6467ac2683130217cb38c48d1561818b15e738adce0"
    }
   },
@@ -342,23 +353,23 @@
  "usages": {
   "web": {
    "ServerOff": [
-    "packages/web/src/App.tsx:103"
+    "packages/web/src/App.tsx:98"
    ],
    "Settings": [
-    "packages/web/src/App.tsx:103",
+    "packages/web/src/App.tsx:98",
     "packages/web/src/assistant/AssistantSettingsButton.tsx:3",
     "packages/web/src/components/channel/ChannelAnnouncementStrip.tsx:4",
     "packages/web/src/components/channel/ChannelOverflowMenu.tsx:6",
-    "packages/web/src/components/layout/LeftRail.tsx:12",
+    "packages/web/src/components/layout/LeftRail.tsx:13",
     "packages/web/src/components/layout/MobileServerTab.tsx:8",
     "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3",
     "packages/web/src/components/task/ChannelSideArea.tsx:5"
    ],
    "X": [
-    "packages/web/src/App.tsx:103",
+    "packages/web/src/App.tsx:98",
     "packages/web/src/apps/artifacts/ArtifactCommentBox.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactCommentImageChips.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactCommentSearchField.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactComposeCard.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactFilesPanel.tsx:4",
@@ -374,28 +385,27 @@
     "packages/web/src/components/agent/AgentProfileEditDialog.tsx:3",
     "packages/web/src/components/agent/AgentUnavailablePanel.tsx:1",
     "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
+    "packages/web/src/components/agentMigration/log/MigrationLogTable.tsx:7",
     "packages/web/src/components/apps/AppsToolbar.tsx:3",
     "packages/web/src/components/channel/ActiveUploadRow.tsx:2",
-    "packages/web/src/components/channel/ChannelAnnouncementField.tsx:4",
     "packages/web/src/components/channel/ChannelMemberList.tsx:6",
     "packages/web/src/components/channel/ExternalInviteRows.tsx:2",
-    "packages/web/src/components/channel/JointConversionSection.tsx:1",
     "packages/web/src/components/layout/MainLayout.tsx:122",
     "packages/web/src/components/layout/SidebarSectionEmojiPicker.tsx:6",
     "packages/web/src/components/layout/TaskContentSlot.tsx:5",
     "packages/web/src/components/machine/BulkChangeModelDialog.tsx:6",
     "packages/web/src/components/machine/MachinePanelHeader.tsx:3",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/components/member/HumanDetailPanel.tsx:8",
     "packages/web/src/components/mermaid/MermaidDiagram.tsx:13",
     "packages/web/src/components/message/AttachmentCommentsPanel.tsx:3",
     "packages/web/src/components/message/ForwardComposerDesktop.tsx:6",
     "packages/web/src/components/message/ForwardComposerMobile.tsx:3",
-    "packages/web/src/components/message/SelectModeToolbar.tsx:3",
     "packages/web/src/components/message/SelectShareLightbox.tsx:5",
     "packages/web/src/components/message/ThreadUnreadJumpPill.tsx:4",
-    "packages/web/src/components/message/attachmentPreviewSurfaces.tsx:17",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
+    "packages/web/src/components/message/attachmentPreviewSurfaces.tsx:18",
+    "packages/web/src/components/onboarding/ReferralSourcePrompt.tsx:5",
+    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:5",
     "packages/web/src/components/profile/ExternalIdentityDetailPanel.tsx:3",
     "packages/web/src/components/profile/ProfilePanel.tsx:6",
     "packages/web/src/components/settings/AboutFeedbackDialog.tsx:17",
@@ -418,34 +428,35 @@
     "packages/web/src/features/channel/ChannelMembers.tsx:4",
     "packages/web/src/features/channel/ChatPanel.tsx:8",
     "packages/web/src/features/composer/AttachmentChipBody.tsx:4",
+    "packages/web/src/features/composer/ComposerQuoteBar.tsx:2",
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
     "packages/web/src/features/keyboard-shortcuts/ShortcutHelpColumn.tsx:3",
     "packages/web/src/features/keyboard-shortcuts/ShortcutHelpList.tsx:4",
     "packages/web/src/features/members/MembersAgentUsage.tsx:15",
     "packages/web/src/features/members/MembersAgentUsageOne.tsx:5",
-    "packages/web/src/features/search/SearchFilterBar.tsx:3",
+    "packages/web/src/features/search/SearchFilterBar.tsx:2",
     "packages/web/src/features/search/SearchHistorySection.tsx:2",
     "packages/web/src/features/search/SearchQueryField.tsx:3",
     "packages/web/src/features/settings/search/SettingsSearch.tsx:5",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
     "packages/web/src/features/thread/ReadOnlyThreadPanel.tsx:5",
     "packages/web/src/features/thread/ThreadPanelHeader.tsx:4",
     "packages/web/src/features/thread/ThreadPanelResolvingShell.tsx:3",
     "packages/web/src/features/thread/ThreadSearchBar.tsx:3",
+    "packages/web/src/features/webPreview/BrowserFindBar.tsx:4",
     "packages/web/src/features/webPreview/BrowserPanel.tsx:4",
     "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
     "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
     "packages/web/src/features/webPreview/WebPreviewPanel.tsx:4",
     "packages/web/src/pages/PublicServerPage.tsx:2",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:27"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:31"
    ],
    "Download": [
     "packages/web/src/apps/artifacts/ArtifactAttachment.tsx:6",
     "packages/web/src/apps/artifacts/ArtifactContent.tsx:3",
     "packages/web/src/apps/artifacts/ArtifactFilesPanel.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactFrame.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:7",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:6",
     "packages/web/src/components/FileViewerShell.tsx:21",
     "packages/web/src/components/layout/HelpMenu.tsx:4",
     "packages/web/src/components/layout/useSystemNotifications.tsx:4",
@@ -463,11 +474,11 @@
    ],
    "EllipsisVertical": [
     "packages/web/src/apps/artifacts/ArtifactAttachment.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactCommentItem.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactPendingReplies.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactReviewPanel.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:8",
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:7",
     "packages/web/src/apps/artifacts/PublicArtifactAiActions.tsx:3",
     "packages/web/src/components/FileViewerShell.tsx:21",
     "packages/web/src/components/agent/AgentConnections.tsx:3",
@@ -503,14 +514,16 @@
     "packages/web/src/components/agent/AgentUnavailablePanel.tsx:1",
     "packages/web/src/components/agentContextView/AgentContextViewPanel.tsx:4",
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
+    "packages/web/src/components/agentMigration/log/OutcomeBadge.tsx:2",
     "packages/web/src/components/billing/BillingWaiting.tsx:3",
-    "packages/web/src/components/channel/JointConversionSection.tsx:1",
     "packages/web/src/components/handoff/HandoffCreateFlow.tsx:5",
     "packages/web/src/components/layout/StaleCountsNotice.tsx:2",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/components/member/HumanAvatarBuilderDialog.tsx:4",
     "packages/web/src/components/message/AttachmentCommentMargin.tsx:4",
-    "packages/web/src/components/message/LinkPreviewConsentPrompt.tsx:4",
+    "packages/web/src/components/message/DescriptionLinkWarnings.tsx:1",
+    "packages/web/src/components/message/LinkCardActions.tsx:4",
+    "packages/web/src/components/message/LinkPreviewConsentPrompt.tsx:5",
     "packages/web/src/components/message/RemovedAppBotDmNotice.tsx:19",
     "packages/web/src/components/settings/LinkPreviewConsents.tsx:4",
     "packages/web/src/components/task/TaskDeleteConfirmDialog.tsx:3",
@@ -518,18 +531,75 @@
     "packages/web/src/components/thread/ThreadAgentFollowers.tsx:2",
     "packages/web/src/components/ui/Banner.tsx:1",
     "packages/web/src/features/agent/AgentRuntimeErrorNotice.tsx:4",
+    "packages/web/src/features/apps/AppCard.tsx:5",
     "packages/web/src/features/computer/ComputerServiceActionsCard.tsx:4",
     "packages/web/src/features/computer/RackRowAction.tsx:2",
     "packages/web/src/features/keyboard-shortcuts/ShortcutConflictBanner.tsx:3",
     "packages/web/src/features/keyboard-shortcuts/ShortcutHelpList.tsx:4",
-    "packages/web/src/features/thread/ThreadsInbox.tsx:6"
+    "packages/web/src/features/thread/ThreadsInbox.tsx:5"
    ],
    "UserRound": [
     "packages/web/src/apps/artifacts/ArtifactAuthorFilter.tsx:3",
     "packages/web/src/components/channel/ChannelPreferencesSection.tsx:3",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/components/task/ChannelSideArea.tsx:5",
     "packages/web/src/components/task/sideSectionDrag.tsx:5"
+   ],
+   "ChevronDown": [
+    "packages/web/src/apps/artifacts/ArtifactBacklinks.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactCommentsReviewParts.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactFilterCombobox.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactFindBar.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactHomeGroupHeads.tsx:2",
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
+    "packages/web/src/assistant/AssistantOtterPanel.tsx:10",
+    "packages/web/src/components/InlineBadgeEditor.tsx:5",
+    "packages/web/src/components/agent/AgentAppGrantsRow.tsx:2",
+    "packages/web/src/components/agent/AgentSkills.tsx:3",
+    "packages/web/src/components/agent/RuntimeChoiceCombobox.tsx:14",
+    "packages/web/src/components/agent/RuntimeConfigFields.tsx:1",
+    "packages/web/src/components/agentContextView/AgentContextViewContent.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewRaftNotice.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewToolCall.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
+    "packages/web/src/components/agentMigration/LastMigration.tsx:3",
+    "packages/web/src/components/agentMigration/log/MigrationLogFilters.tsx:6",
+    "packages/web/src/components/machine/localComputer/thisDeviceParts.tsx:9",
+    "packages/web/src/components/message/AttachmentCommentsPanel.tsx:3",
+    "packages/web/src/components/message/ForwardServerSwitch.tsx:3",
+    "packages/web/src/components/settings/mcpApps/RegisterAppMenu.tsx:1",
+    "packages/web/src/components/task/ChannelSideCard.tsx:4",
+    "packages/web/src/components/task/ChannelTasksPanel.tsx:4",
+    "packages/web/src/components/task/TaskConversationDialog.tsx:3",
+    "packages/web/src/components/task/TaskProperties.tsx:4",
+    "packages/web/src/components/task/TasksPanel.tsx:40",
+    "packages/web/src/components/task/ThreadCollapseChevron.tsx:3",
+    "packages/web/src/features/agent/ExternalAgentConnectionCard.tsx:9",
+    "packages/web/src/features/computer/RackGroupTitle.tsx:4",
+    "packages/web/src/features/computer/TransferComputerOwnerDialog.tsx:37",
+    "packages/web/src/features/settings/account/AccountDeletionAgentRow.tsx:30",
+    "packages/web/src/features/settings/account/AccountSection.tsx:4",
+    "packages/web/src/features/thread/ThreadSearchBar.tsx:3",
+    "packages/web/src/features/thread/ThreadsInbox.tsx:5",
+    "packages/web/src/features/webPreview/BrowserFindBar.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
+   ],
+   "ChevronUp": [
+    "packages/web/src/apps/artifacts/ArtifactBacklinks.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactFindBar.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewRaftNotice.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
+    "packages/web/src/components/message/AttachmentCommentsPanel.tsx:3",
+    "packages/web/src/components/message/ForwardedBundleCard.tsx:3",
+    "packages/web/src/features/agent/ExternalAgentConnectionCard.tsx:9",
+    "packages/web/src/features/thread/ThreadSearchBar.tsx:3",
+    "packages/web/src/features/webPreview/BrowserFindBar.tsx:4"
+   ],
+   "Link2": [
+    "packages/web/src/apps/artifacts/ArtifactBacklinks.tsx:4"
    ],
    "Image": [
     "packages/web/src/apps/artifacts/ArtifactCardExcerpt.tsx:4",
@@ -557,9 +627,12 @@
    ],
    "FileText": [
     "packages/web/src/apps/artifacts/ArtifactCardParts.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactLinkPreview.tsx:2",
     "packages/web/src/components/agent/AgentWorkspace.tsx:8",
     "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
+    "packages/web/src/components/message/AppLinkChip.tsx:4",
     "packages/web/src/components/message/ChannelFilesPanelFileRow.tsx:1",
+    "packages/web/src/components/message/ProfileDescription.tsx:4",
     "packages/web/src/components/settings/ReleaseNotesPanel.tsx:2",
     "packages/web/src/components/task/LegacyTaskPanel.tsx:3",
     "packages/web/src/components/task/sideSectionDrag.tsx:5",
@@ -575,11 +648,11 @@
     "packages/web/src/apps/artifacts/ArtifactCommentBox.tsx:5",
     "packages/web/src/components/message/SelectToHerePill.tsx:1",
     "packages/web/src/components/message/ThreadUnreadJumpPill.tsx:4",
-    "packages/web/src/features/thread/ThreadsInbox.tsx:6"
+    "packages/web/src/features/thread/ThreadsInbox.tsx:5"
    ],
    "MapPinOff": [
     "packages/web/src/apps/artifacts/ArtifactCommentBubble.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactCommentThreadCard.tsx:6",
     "packages/web/src/components/message/AttachmentCommentMargin.tsx:4"
    ],
    "ImageOff": [
@@ -601,148 +674,68 @@
     "packages/web/src/components/agent/AgentTabErrorBoundary.tsx:4",
     "packages/web/src/components/agent/AgentWorkspace.tsx:11",
     "packages/web/src/components/agent/RuntimeConfigFields.tsx:1",
-    "packages/web/src/components/agent/RuntimeFormV2FieldControl.tsx:2",
+    "packages/web/src/components/agent/RuntimeFormV2FieldControl.tsx:3",
     "packages/web/src/components/agentContextView/ViewContextMenuGroup.tsx:3",
-    "packages/web/src/components/apps/MarketplaceListingsTab.tsx:4",
     "packages/web/src/components/auth/EmailVerificationPage.tsx:6",
+    "packages/web/src/components/auth/SignInPageFrame.tsx:18",
     "packages/web/src/components/machine/MobileComputersPanel.tsx:2",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/components/message/MessageItem.tsx:16",
     "packages/web/src/components/settings/AppNotificationsControls.tsx:14",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
     "packages/web/src/components/settings/SlackBridgeSetupWizard.tsx:3",
     "packages/web/src/components/settings/mcpApps/McpAppServerSection.tsx:1",
     "packages/web/src/components/topbar/WebUpdateButton.tsx:3",
     "packages/web/src/features/agent/AgentUsageTab.tsx:11",
-    "packages/web/src/features/apps/IntegrationsSection.tsx:31",
+    "packages/web/src/features/apps/DiscoverAppsList.tsx:3",
+    "packages/web/src/features/apps/IntegrationsSection.tsx:32",
     "packages/web/src/features/computer/ComputersRackOverview.tsx:3",
     "packages/web/src/features/computer/WorkspacesSection.tsx:4",
     "packages/web/src/features/members/MembersAgentUsage.tsx:15",
     "packages/web/src/features/webPreview/BrowserAddressBar.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
     "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
     "packages/web/src/features/webPreview/WebPreviewPanel.tsx:4"
    ],
    "ImagePlus": [
     "packages/web/src/apps/artifacts/ArtifactCommentImages.tsx:5",
     "packages/web/src/features/composer/MessageInput.tsx:4",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:20"
-   ],
-   "ChevronDown": [
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
-    "packages/web/src/apps/artifacts/ArtifactCommentsReviewParts.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactFilterCombobox.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactFindBar.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6",
-    "packages/web/src/assistant/AssistantOtterPanel.tsx:10",
-    "packages/web/src/components/InlineBadgeEditor.tsx:5",
-    "packages/web/src/components/agent/AgentAppGrantsRow.tsx:2",
-    "packages/web/src/components/agent/AgentSkills.tsx:3",
-    "packages/web/src/components/agent/RuntimeChoiceCombobox.tsx:14",
-    "packages/web/src/components/agent/RuntimeConfigFields.tsx:1",
-    "packages/web/src/components/agentContextView/AgentContextViewContent.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewRaftNotice.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewToolCall.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
-    "packages/web/src/components/agentMigration/LastMigration.tsx:3",
-    "packages/web/src/components/agentMigration/log/MigrationLogFilters.tsx:6",
-    "packages/web/src/components/machine/localComputer/thisDeviceParts.tsx:9",
-    "packages/web/src/components/message/AttachmentCommentsPanel.tsx:3",
-    "packages/web/src/components/message/ForwardServerSwitch.tsx:3",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
-    "packages/web/src/components/settings/mcpApps/RegisterAppMenu.tsx:1",
-    "packages/web/src/components/task/ChannelSideCard.tsx:4",
-    "packages/web/src/components/task/ChannelTasksPanel.tsx:4",
-    "packages/web/src/components/task/TaskConversationDialog.tsx:3",
-    "packages/web/src/components/task/TaskProperties.tsx:4",
-    "packages/web/src/components/task/TasksPanel.tsx:40",
-    "packages/web/src/components/task/ThreadCollapseChevron.tsx:3",
-    "packages/web/src/features/agent/ExternalAgentConnectionCard.tsx:9",
-    "packages/web/src/features/computer/RackGroupTitle.tsx:4",
-    "packages/web/src/features/computer/TransferComputerOwnerDialog.tsx:37",
-    "packages/web/src/features/settings/account/AccountDeletionAgentRow.tsx:30",
-    "packages/web/src/features/settings/account/AccountSection.tsx:4",
-    "packages/web/src/features/thread/ThreadSearchBar.tsx:3",
-    "packages/web/src/features/thread/ThreadsInbox.tsx:6",
-    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
-   ],
-   "ChevronRight": [
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
-    "packages/web/src/components/ImageLightbox.tsx:5",
-    "packages/web/src/components/agent/AgentActivityLog.tsx:18",
-    "packages/web/src/components/agent/AgentNowCard.tsx:4",
-    "packages/web/src/components/agent/AgentSkills.tsx:3",
-    "packages/web/src/components/agent/AgentWorkspace.tsx:5",
-    "packages/web/src/components/agent/RuntimeConfigFields.tsx:1",
-    "packages/web/src/components/agentContextView/AgentContextViewContent.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewToolCall.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
-    "packages/web/src/components/agentMigration/LastMigration.tsx:3",
-    "packages/web/src/components/auth/ServerCreatePreview.tsx:1",
-    "packages/web/src/components/channel/ChannelAnnouncementField.tsx:4",
-    "packages/web/src/components/channel/MembersStrip.tsx:4",
-    "packages/web/src/components/layout/WorkingNowSummary.tsx:1",
-    "packages/web/src/components/machine/localComputer/thisDeviceParts.tsx:9",
-    "packages/web/src/components/message/ForwardedBundleCard.tsx:3",
-    "packages/web/src/components/message/MentionHoverActivityPreview.tsx:2",
-    "packages/web/src/components/message/SelectShareLightbox.tsx:5",
-    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:13",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
-    "packages/web/src/components/settings/SettingsSubPageTitle.tsx:2",
-    "packages/web/src/components/task/ChannelSideCard.tsx:4",
-    "packages/web/src/components/task/ChannelTasksPanel.tsx:4",
-    "packages/web/src/components/task/TaskChipList.tsx:4",
-    "packages/web/src/components/task/TaskModalHead.tsx:4",
-    "packages/web/src/components/task/TaskProperties.tsx:4",
-    "packages/web/src/components/task/ThreadCollapseChevron.tsx:3",
-    "packages/web/src/features/computer/ComputerRecoveryGuideCard.tsx:3",
-    "packages/web/src/features/settings/account/AccountDeletionChecklist.tsx:32",
-    "packages/web/src/features/settings/administration/AdminsSection.tsx:3",
-    "packages/web/src/features/settings/administration/OnboardingAgentSection.tsx:4",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/sections/SidebarSectionChevronIcon.tsx:1"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:22"
    ],
    "Pencil": [
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactCommentItem.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactPendingReplies.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactReviewPanel.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:15",
-    "packages/web/src/components/agent/RuntimeFormV2FieldControl.tsx:2",
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:14",
     "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
     "packages/web/src/components/drafts/DraftsPanel.tsx:3",
     "packages/web/src/components/member/HumanAvatarEditMenu.tsx:4",
     "packages/web/src/components/member/HumanDetailPanel.tsx:9",
     "packages/web/src/components/message/InlineThreadReplies.tsx:22",
     "packages/web/src/components/message/ThreadRepliesBadge.tsx:1",
-    "packages/web/src/components/settings/EditProviderConnectionModal.tsx:2",
-    "packages/web/src/components/settings/InstalledConnectedAppItem.tsx:5",
     "packages/web/src/components/settings/PasskeysSection.tsx:47",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
-    "packages/web/src/components/settings/RegisteredConnectedAppItem.tsx:4",
     "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3",
     "packages/web/src/components/task/TaskHeadEditor.tsx:3",
     "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
     "packages/web/src/features/agent/AgentHeaderName.tsx:4",
-    "packages/web/src/features/agent/AgentProfileInfo.tsx:8",
+    "packages/web/src/features/agent/AgentProfileInfo.tsx:7",
     "packages/web/src/features/agent/EnvVarsSection.tsx:5",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
+    "packages/web/src/features/apps/IntegrationsSection.tsx:31",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
     "packages/web/src/features/computer/MachineDetailPanel.tsx:5",
-    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:3",
+    "packages/web/src/features/members/EditAgentButton.tsx:2",
+    "packages/web/src/features/members/MemberMenuTrigger.tsx:12",
+    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:2",
     "packages/web/src/features/sidebar/rows/ChannelRow.tsx:5",
     "packages/web/src/features/sidebar/rows/SidebarHomeEntries.tsx:2",
     "packages/web/src/features/sidebar/rows/SidebarPeerRowBody.tsx:4",
     "packages/web/src/features/thread/InboxRow.tsx:5"
    ],
-   "Reply": [
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5"
-   ],
    "Trash2": [
-    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactCommentItem.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactPendingReplies.tsx:5",
     "packages/web/src/apps/artifacts/ArtifactReviewPanel.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6",
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
     "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:17",
     "packages/web/src/components/agent/EnvVarEntryRow.tsx:5",
     "packages/web/src/components/channel/JointInviteDraftCard.tsx:3",
@@ -750,7 +743,6 @@
     "packages/web/src/components/member/HumanProfileActions.tsx:4",
     "packages/web/src/components/member/InviteeRow.tsx:2",
     "packages/web/src/components/settings/PasskeysSection.tsx:47",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
     "packages/web/src/components/settings/RemovePairButton.tsx:2",
     "packages/web/src/components/settings/mcpApps/McpAppDangerZone.tsx:2",
     "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3",
@@ -760,90 +752,26 @@
     "packages/web/src/components/task/tasksPage/TasksSelectionBar.tsx:3",
     "packages/web/src/components/ui/KeyValueInput.tsx:1",
     "packages/web/src/features/apps/IntegrationsSection.tsx:28",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
     "packages/web/src/features/computer/MachineDetailPanel.tsx:5",
     "packages/web/src/features/computer/RackRowMenu.tsx:3",
     "packages/web/src/features/settings/account/AccountDeletionChecklist.tsx:32",
     "packages/web/src/features/settings/account/DeleteAccountSection.tsx:8",
     "packages/web/src/features/settings/server/DangerZoneSection.tsx:2",
-    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:3",
+    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:2",
     "packages/web/src/pages/PaletteAuditPage.tsx:11"
    ],
-   "ListFilter": [
-    "packages/web/src/apps/artifacts/ArtifactCommentsReviewParts.tsx:3",
-    "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
-    "packages/web/src/features/thread/ThreadsInbox.tsx:6"
-   ],
-   "FileX": [
-    "packages/web/src/apps/artifacts/ArtifactContent.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactFrame.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewer.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewerPlaceholder.tsx:4",
-    "packages/web/src/apps/artifacts/PublicArtifactPage.tsx:4",
-    "packages/web/src/boot/deferredUi.tsx:10",
-    "packages/web/src/components/message/AppLinkChip.tsx:4"
-   ],
-   "Globe": [
-    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactDashboardRows.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
-    "packages/web/src/apps/artifacts/artifactHostMenu.tsx:3",
-    "packages/web/src/components/agent/AgentSkills.tsx:3",
-    "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
-    "packages/web/src/components/server/PublicPageGlobe.tsx:2",
-    "packages/web/src/components/settings/mcpApps/RegisterAppMenu.tsx:1",
-    "packages/web/src/features/settings/server/PublicVisibilitySection.tsx:4",
-    "packages/web/src/features/webPreview/BrowserPanel.tsx:4",
-    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
-    "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
-    "packages/web/src/features/webPreview/SwitchChip.tsx:4",
-    "packages/web/src/features/webPreview/useWebPreviewSideCard.tsx:3"
-   ],
-   "Hash": [
-    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
-    "packages/web/src/assistant/AssistantContextChip.tsx:16",
-    "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
-    "packages/web/src/components/auth/AccountIdentitySetupPage.tsx:7",
-    "packages/web/src/components/auth/ServerCreatePreview.tsx:1",
-    "packages/web/src/components/channel/CreateChannelDialog.tsx:6",
-    "packages/web/src/components/settings/ConnectedAppBot.tsx:3",
-    "packages/web/src/components/task/TasksPanel.tsx:40",
-    "packages/web/src/components/ui/cards/QuotedMessageCard.tsx:3",
-    "packages/web/src/features/agent/AgentChatTab.tsx:7",
-    "packages/web/src/features/search/SearchFilterBar.tsx:3",
-    "packages/web/src/features/settings/server/PublicChannelList.tsx:2",
-    "packages/web/src/pages/PaletteAuditPage.tsx:7",
-    "packages/web/src/pages/PublicServerPage.tsx:2"
-   ],
-   "Lock": [
-    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
-    "packages/web/src/components/auth/ServerCreatePreview.tsx:1",
-    "packages/web/src/components/channel/CreateChannelDialog.tsx:6",
-    "packages/web/src/components/message/HistoryTopState.tsx:1",
-    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
-    "packages/web/src/features/keyboard-shortcuts/ShortcutHelpRow.tsx:3"
-   ],
-   "Users": [
-    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
-    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:18",
-    "packages/web/src/components/agent/agentLounge.ts:12",
-    "packages/web/src/components/layout/LeftRail.tsx:13",
-    "packages/web/src/components/layout/MobileServerTab.tsx:8",
-    "packages/web/src/features/channel/ChannelMembers.tsx:4",
-    "packages/web/src/features/settings/administration/MemberPermissionsSection.tsx:2"
-   ],
    "Search": [
+    "packages/web/src/apps/artifacts/ArtifactCommentSearchField.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactDashboardList.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactFindBar.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:16",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:15",
     "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
     "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
+    "packages/web/src/components/agentMigration/log/MigrationLogTable.tsx:7",
     "packages/web/src/components/channel/ChannelOverflowMenu.tsx:6",
     "packages/web/src/components/handoff/HandoffCreateFlow.tsx:5",
-    "packages/web/src/components/layout/LeftRail.tsx:11",
+    "packages/web/src/components/layout/LeftRail.tsx:12",
     "packages/web/src/components/layout/MainLayout.tsx:122",
     "packages/web/src/components/layout/PendingMobileChrome.tsx:3",
     "packages/web/src/components/layout/SidebarSectionAddConversationsDialog.tsx:2",
@@ -863,13 +791,125 @@
     "packages/web/src/features/settings/search/SettingsSearch.tsx:5",
     "packages/web/src/features/thread/ThreadSearchBar.tsx:3"
    ],
+   "Reply": [
+    "packages/web/src/apps/artifacts/ArtifactCommentThreadCard.tsx:6"
+   ],
    "ArrowDownUp": [
+    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
-    "packages/web/src/components/apps/AppsToolbar.tsx:3",
     "packages/web/src/components/layout/SidebarSortMenu.tsx:4",
     "packages/web/src/components/task/tasksPage/TasksPageToolbar.tsx:4",
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4",
-    "packages/web/src/features/search/SearchFilterBar.tsx:3"
+    "packages/web/src/features/search/SearchFilterBar.tsx:2"
+   ],
+   "ChevronRight": [
+    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactHomeGroupHeads.tsx:2",
+    "packages/web/src/apps/artifacts/ArtifactVersionHistory.tsx:4",
+    "packages/web/src/components/ImageLightbox.tsx:5",
+    "packages/web/src/components/agent/AgentActivityLog.tsx:18",
+    "packages/web/src/components/agent/AgentNowCard.tsx:5",
+    "packages/web/src/components/agent/AgentSkills.tsx:3",
+    "packages/web/src/components/agent/AgentWorkspace.tsx:5",
+    "packages/web/src/components/agent/RuntimeConfigFields.tsx:1",
+    "packages/web/src/components/agentContextView/AgentContextViewContent.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewToolCall.tsx:4",
+    "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
+    "packages/web/src/components/agentMigration/LastMigration.tsx:3",
+    "packages/web/src/components/auth/ServerCreatePreview.tsx:1",
+    "packages/web/src/components/channel/MembersStrip.tsx:4",
+    "packages/web/src/components/channel/PinnedArtifactRow.tsx:4",
+    "packages/web/src/components/layout/WorkingNowSummary.tsx:1",
+    "packages/web/src/components/machine/localComputer/thisDeviceParts.tsx:9",
+    "packages/web/src/components/message/ForwardedBundleCard.tsx:3",
+    "packages/web/src/components/message/MentionHoverActivityPreview.tsx:2",
+    "packages/web/src/components/message/SelectShareLightbox.tsx:5",
+    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:12",
+    "packages/web/src/components/onboarding/ServerSetupRuntimeRows.tsx:5",
+    "packages/web/src/components/settings/SettingsSubPageTitle.tsx:2",
+    "packages/web/src/components/task/ChannelSideCard.tsx:4",
+    "packages/web/src/components/task/ChannelTasksPanel.tsx:4",
+    "packages/web/src/components/task/TaskChipList.tsx:4",
+    "packages/web/src/components/task/TaskModalHead.tsx:4",
+    "packages/web/src/components/task/TaskProperties.tsx:4",
+    "packages/web/src/components/task/ThreadCollapseChevron.tsx:3",
+    "packages/web/src/features/computer/ComputerRecoveryGuideCard.tsx:3",
+    "packages/web/src/features/settings/account/AccountDeletionChecklist.tsx:32",
+    "packages/web/src/features/settings/administration/AdminsSection.tsx:3",
+    "packages/web/src/features/settings/administration/OnboardingAgentSection.tsx:4",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/sections/SidebarSectionChevronIcon.tsx:1"
+   ],
+   "PanelRightClose": [
+    "packages/web/src/apps/artifacts/ArtifactCommentsPanel.tsx:4"
+   ],
+   "ListFilter": [
+    "packages/web/src/apps/artifacts/ArtifactCommentsReviewParts.tsx:3",
+    "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
+    "packages/web/src/features/thread/ThreadsInbox.tsx:5"
+   ],
+   "FileX": [
+    "packages/web/src/apps/artifacts/ArtifactContent.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactFrame.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactViewer.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactViewerPlaceholder.tsx:4",
+    "packages/web/src/apps/artifacts/PublicArtifactPage.tsx:4",
+    "packages/web/src/boot/deferredUi.tsx:10",
+    "packages/web/src/components/message/AppLinkChip.tsx:4"
+   ],
+   "Globe": [
+    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactDashboardRows.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
+    "packages/web/src/apps/artifacts/artifactHostMenu.tsx:3",
+    "packages/web/src/components/agent/AgentSkills.tsx:3",
+    "packages/web/src/components/agentContextView/AgentContextViewToolStep.tsx:4",
+    "packages/web/src/components/server/PublicPageGlobe.tsx:2",
+    "packages/web/src/components/settings/mcpApps/RegisterAppMenu.tsx:1",
+    "packages/web/src/features/settings/account/SignedInDeviceRow.tsx:2",
+    "packages/web/src/features/settings/server/PublicVisibilitySection.tsx:4",
+    "packages/web/src/features/webPreview/BrowserPanel.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
+    "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
+    "packages/web/src/features/webPreview/SwitchChip.tsx:4",
+    "packages/web/src/features/webPreview/useWebPreviewSideCard.tsx:3",
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:21"
+   ],
+   "Hash": [
+    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
+    "packages/web/src/assistant/AssistantContextChip.tsx:16",
+    "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
+    "packages/web/src/components/auth/AccountIdentitySetupPage.tsx:7",
+    "packages/web/src/components/auth/ServerCreatePreview.tsx:1",
+    "packages/web/src/components/channel/CreateChannelDialog.tsx:6",
+    "packages/web/src/components/settings/ConnectedAppBot.tsx:3",
+    "packages/web/src/components/task/TasksPanel.tsx:40",
+    "packages/web/src/components/ui/cards/QuotedMessageCard.tsx:3",
+    "packages/web/src/features/agent/AgentChatTab.tsx:7",
+    "packages/web/src/features/search/SearchFilterBar.tsx:2",
+    "packages/web/src/features/settings/server/PublicChannelList.tsx:2",
+    "packages/web/src/pages/PaletteAuditPage.tsx:7",
+    "packages/web/src/pages/PublicServerPage.tsx:2"
+   ],
+   "Lock": [
+    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
+    "packages/web/src/components/auth/ServerCreatePreview.tsx:1",
+    "packages/web/src/components/channel/CreateChannelDialog.tsx:6",
+    "packages/web/src/components/message/HistoryTopState.tsx:1",
+    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
+    "packages/web/src/features/keyboard-shortcuts/ShortcutHelpRow.tsx:3"
+   ],
+   "Users": [
+    "packages/web/src/apps/artifacts/ArtifactConversationFilter.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactScopeLabel.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:18",
+    "packages/web/src/components/agent/agentLounge.ts:12",
+    "packages/web/src/components/layout/LeftRail.tsx:14",
+    "packages/web/src/components/layout/MobileServerTab.tsx:8",
+    "packages/web/src/features/channel/ChannelMembers.tsx:4",
+    "packages/web/src/features/settings/administration/MemberPermissionsSection.tsx:2"
    ],
    "Inbox": [
     "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
@@ -879,42 +919,32 @@
    ],
    "LayoutGrid": [
     "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
-    "packages/web/src/features/apps/connected-apps/ConnectedAppsViewToggle.tsx:3",
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4"
    ],
    "List": [
     "packages/web/src/apps/artifacts/ArtifactDashboardToolbar.tsx:4",
     "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
-    "packages/web/src/components/message/ThreadOverflowMenu.tsx:6",
-    "packages/web/src/features/apps/connected-apps/ConnectedAppsViewToggle.tsx:3"
+    "packages/web/src/components/message/ThreadOverflowMenu.tsx:6"
    ],
    "FolderDown": [
     "packages/web/src/apps/artifacts/ArtifactFilesPanel.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:11"
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:10"
    ],
    "House": [
     "packages/web/src/apps/artifacts/ArtifactFilesPanel.tsx:4"
    ],
-   "ChevronUp": [
-    "packages/web/src/apps/artifacts/ArtifactFindBar.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewRaftNotice.tsx:4",
-    "packages/web/src/components/agentContextView/AgentContextViewToolbar.tsx:4",
-    "packages/web/src/components/message/AttachmentCommentsPanel.tsx:3",
-    "packages/web/src/components/message/ForwardedBundleCard.tsx:3",
-    "packages/web/src/features/agent/ExternalAgentConnectionCard.tsx:9",
-    "packages/web/src/features/thread/ThreadSearchBar.tsx:3"
-   ],
    "ArrowUpRight": [
     "packages/web/src/apps/artifacts/ArtifactFrame.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactFrameConfirm.tsx:3",
+    "packages/web/src/apps/artifacts/ArtifactHomeMenu.tsx:4",
     "packages/web/src/apps/artifacts/ArtifactMessageCard.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewer.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:5",
+    "packages/web/src/apps/artifacts/ArtifactOpenElsewhereItem.tsx:4",
     "packages/web/src/components/AnnouncementSidebarCard.tsx:3",
     "packages/web/src/components/ui/LeavingRaftMark.tsx:1",
     "packages/web/src/features/agent/AgentUsageParts.tsx:18",
     "packages/web/src/features/members/MembersAgentUsage.tsx:15",
     "packages/web/src/features/webPreview/BrowserAddressBar.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
     "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
     "packages/web/src/features/webPreview/WebPreviewPanel.tsx:4",
     "packages/web/src/pages/MobileDownloadChooserPage.tsx:3"
@@ -934,7 +964,8 @@
     "packages/web/src/apps/artifacts/PublicArtifactPage.tsx:4",
     "packages/web/src/components/auth/InviteAcceptPage.tsx:10",
     "packages/web/src/components/machine/RuntimeSignInNotice.tsx:3",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
+    "packages/web/src/components/onboarding/ServerSetupHandoffStep.tsx:5",
     "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3",
     "packages/web/src/features/settings/account/AppLoginsSection.tsx:2",
     "packages/web/src/pages/AccountDeletionRequestedPage.tsx:12",
@@ -943,6 +974,70 @@
    ],
    "ShieldOff": [
     "packages/web/src/apps/artifacts/ArtifactFrame.tsx:4"
+   ],
+   "AppWindow": [
+    "packages/web/src/apps/artifacts/ArtifactHomeMenu.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactMessageCard.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactOpenElsewhereItem.tsx:4",
+    "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
+    "packages/web/src/components/agent/AgentActivityOverview.tsx:5",
+    "packages/web/src/components/agent/AgentAppAccessTab.tsx:2",
+    "packages/web/src/components/agent/GrantableAppOption.tsx:2",
+    "packages/web/src/components/message/AppLinkIcon.tsx:2",
+    "packages/web/src/components/settings/settingsNavigation.ts:13",
+    "packages/web/src/features/agent/agentDetailTabs.ts:3",
+    "packages/web/src/features/apps/IntegrationsSection.tsx:33",
+    "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
+   ],
+   "CircleCheck": [
+    "packages/web/src/apps/artifacts/ArtifactHomeMenu.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactSettledParts.tsx:2",
+    "packages/web/src/assistant/WeChatConnectionView.tsx:3",
+    "packages/web/src/components/LocalizedToastProvider.tsx:3",
+    "packages/web/src/components/agent/ReportIssueDialog.tsx:6",
+    "packages/web/src/components/agentMigration/log/MigrationLogFilters.tsx:6",
+    "packages/web/src/components/machine/AddMachineDialog.tsx:7",
+    "packages/web/src/components/machine/localComputer/AddThisDeviceFlow.tsx:17",
+    "packages/web/src/components/ui/Banner.tsx:1",
+    "packages/web/src/features/computer/AddComputerCodeEntry.tsx:2",
+    "packages/web/src/features/computer/ComputerServiceActionsCard.tsx:4",
+    "packages/web/src/features/computer/PiSignInDialog.tsx:6",
+    "packages/web/src/features/computer/RuntimeProviderConnectDialog.tsx:6",
+    "packages/web/src/features/computer/RuntimeSignInDialog.tsx:5",
+    "packages/web/src/features/settings/account/SoleOwnerTransferRow.tsx:20",
+    "packages/web/src/pages/AccountDeletionCancelLinkPage.tsx:14",
+    "packages/web/src/pages/AccountDeletionPendingPage.tsx:23",
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:20"
+   ],
+   "Link": [
+    "packages/web/src/apps/artifacts/ArtifactHomeMenu.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactSurface.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:12",
+    "packages/web/src/components/agent/AgentRemindersSection.tsx:2",
+    "packages/web/src/components/auth/EmailVerificationPage.tsx:6",
+    "packages/web/src/components/channel/ChannelAnnouncementStrip.tsx:4",
+    "packages/web/src/components/member/InviteHumanDialog.tsx:3",
+    "packages/web/src/components/message/AppLinkChip.tsx:4",
+    "packages/web/src/components/message/MessageItem.tsx:16",
+    "packages/web/src/components/message/PermalinkReferenceChip.tsx:2",
+    "packages/web/src/components/message/SelectModeToolbar.tsx:3",
+    "packages/web/src/components/saved/SavedPanel.tsx:3",
+    "packages/web/src/components/settings/FeedbackTicketLinkAction.tsx:5",
+    "packages/web/src/components/settings/LinkPreviewConsents.tsx:4",
+    "packages/web/src/features/settings/administration/JoinLinksSection.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
+    "packages/web/src/pages/PaletteAuditPage.tsx:8"
+   ],
+   "PanelRightOpen": [
+    "packages/web/src/apps/artifacts/ArtifactHomeMenu.tsx:4"
+   ],
+   "Undo2": [
+    "packages/web/src/apps/artifacts/ArtifactHomeMenu.tsx:4",
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
+    "packages/web/src/apps/artifacts/ArtifactSettledParts.tsx:2",
+    "packages/web/src/components/message/ForwardComposerMobile.tsx:3",
+    "packages/web/src/features/settings/account/AccountDeletionChecklist.tsx:32",
+    "packages/web/src/pages/AccountDeletionCancelLinkPage.tsx:14"
    ],
    "ArrowLeft": [
     "packages/web/src/apps/artifacts/ArtifactLinkLoading.tsx:4",
@@ -976,45 +1071,34 @@
     "packages/web/src/features/webPreview/BrowserPanel.tsx:4",
     "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
     "packages/web/src/features/webPreview/WebPreviewPanel.tsx:4",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:17"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:18"
+   ],
+   "Paperclip": [
+    "packages/web/src/apps/artifacts/ArtifactRecentTitle.tsx:4",
+    "packages/web/src/components/message/ChannelFilesPanel.tsx:1",
+    "packages/web/src/components/message/MessageItem.tsx:16",
+    "packages/web/src/components/task/ChannelFilesToggle.tsx:2",
+    "packages/web/src/components/task/ChannelSideArea.tsx:5",
+    "packages/web/src/components/task/sideSectionDrag.tsx:5",
+    "packages/web/src/features/channel/ChatPanel.tsx:8",
+    "packages/web/src/features/channel/useChannelHeadToggles.tsx:4",
+    "packages/web/src/features/composer/MessageInput.tsx:4",
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:27"
    ],
    "MonitorSmartphone": [
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:14"
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:13",
+    "packages/web/src/features/settings/account/SignedInDevicesSection.tsx:2"
    ],
    "Redo2": [
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6"
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7"
    ],
    "SquareDashedMousePointer": [
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6"
-   ],
-   "Undo2": [
-    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:6",
-    "packages/web/src/components/message/ForwardComposerMobile.tsx:3",
-    "packages/web/src/features/settings/account/AccountDeletionChecklist.tsx:32",
-    "packages/web/src/pages/AccountDeletionCancelLinkPage.tsx:14"
-   ],
-   "Link": [
-    "packages/web/src/apps/artifacts/ArtifactSurface.tsx:4",
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:13",
-    "packages/web/src/components/agent/AgentRemindersSection.tsx:2",
-    "packages/web/src/components/auth/EmailVerificationPage.tsx:6",
-    "packages/web/src/components/channel/ChannelAnnouncementStrip.tsx:4",
-    "packages/web/src/components/member/InviteHumanDialog.tsx:3",
-    "packages/web/src/components/message/AppLinkChip.tsx:4",
-    "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/components/message/PermalinkReferenceChip.tsx:2",
-    "packages/web/src/components/saved/SavedPanel.tsx:3",
-    "packages/web/src/components/settings/FeedbackTicketLinkAction.tsx:5",
-    "packages/web/src/components/settings/LinkPreviewConsents.tsx:4",
-    "packages/web/src/features/settings/administration/JoinLinksSection.tsx:4",
-    "packages/web/src/pages/PaletteAuditPage.tsx:8"
-   ],
-   "SquareCheckBig": [
-    "packages/web/src/apps/artifacts/ArtifactThreadResolution.tsx:2",
-    "packages/web/src/components/message/MessageItem.tsx:16"
+    "packages/web/src/apps/artifacts/ArtifactReviewParts.tsx:7",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:16"
    ],
    "Check": [
+    "packages/web/src/apps/artifacts/ArtifactSettledParts.tsx:2",
     "packages/web/src/apps/artifacts/ArtifactVersionHistory.tsx:4",
     "packages/web/src/assistant/CreateAssistantView.tsx:4",
     "packages/web/src/components/FileViewerShell.tsx:21",
@@ -1023,7 +1107,7 @@
     "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
     "packages/web/src/components/agentMigration/MigrationReference.tsx:4",
     "packages/web/src/components/billing/ProOffer.tsx:3",
-    "packages/web/src/components/channel/JointConversionSection.tsx:1",
+    "packages/web/src/components/channel/ChannelConversionStrip.tsx:4",
     "packages/web/src/components/layout/MoveToSectionMenuItem.tsx:2",
     "packages/web/src/components/layout/SectionSortModeMenuItem.tsx:3",
     "packages/web/src/components/layout/ServerTabRowContent.tsx:2",
@@ -1036,39 +1120,53 @@
     "packages/web/src/components/message/PendingMentionActionStripRow.tsx:1",
     "packages/web/src/components/message/SelectModeToolbar.tsx:3",
     "packages/web/src/components/message/SelectShareLightbox.tsx:5",
-    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:13",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
+    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:12",
+    "packages/web/src/components/onboarding/RecoveryCommandRow.tsx:3",
+    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:5",
+    "packages/web/src/components/onboarding/ServerSetupRuntimeRows.tsx:5",
     "packages/web/src/components/settings/AppNotificationsControls.tsx:14",
     "packages/web/src/components/settings/AppearanceThemePicker.tsx:1",
     "packages/web/src/components/settings/ConnectedAppShareLinks.tsx:13",
     "packages/web/src/components/settings/JoinLinkRow.tsx:4",
-    "packages/web/src/components/settings/PlanSectionContent.tsx:19",
+    "packages/web/src/components/settings/ProBenefitList.tsx:2",
     "packages/web/src/components/settings/ServerThemeSection.tsx:1",
     "packages/web/src/components/thread/InboxContextMenu.tsx:3",
     "packages/web/src/components/ui/CopyIconButton.tsx:1",
     "packages/web/src/components/ui/SelectionPopover.tsx:3",
     "packages/web/src/components/ui/ServerSwitcherRowLink.tsx:2",
-    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
     "packages/web/src/features/agent/ExternalSetupCopy.tsx:6",
+    "packages/web/src/features/apps/AppCard.tsx:5",
     "packages/web/src/features/apps/IntegrationsSection.tsx:25",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
     "packages/web/src/features/computer/AgentOwnerNotifyActions.tsx:15",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
+    "packages/web/src/features/computer/MachineAgentList.tsx:18",
     "packages/web/src/features/settings/account/AccountSection.tsx:4",
     "packages/web/src/features/settings/account/SoleOwnerTransferRow.tsx:20",
     "packages/web/src/features/settings/server/ProfileSection.tsx:5",
     "packages/web/src/features/settings/server/PublicVisibilitySection.tsx:4",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:3",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:2",
     "packages/web/src/features/thread/InboxRow.tsx:5",
     "packages/web/src/features/thread/InboxRowDone.tsx:2",
     "packages/web/src/features/thread/ObjectInboxRow.tsx:6",
     "packages/web/src/pages/IntegrationInvitePage.tsx:7"
    ],
+   "CircleDashed": [
+    "packages/web/src/apps/artifacts/ArtifactSettledParts.tsx:2"
+   ],
+   "Share": [
+    "packages/web/src/apps/artifacts/ArtifactShareFileItem.tsx:3"
+   ],
+   "SquareCheckBig": [
+    "packages/web/src/apps/artifacts/ArtifactThreadResolution.tsx:2",
+    "packages/web/src/components/message/MessageItem.tsx:16"
+   ],
    "CircleArrowUp": [
     "packages/web/src/apps/artifacts/ArtifactVersionHistory.tsx:4",
     "packages/web/src/features/computer/ComputerServiceActionsCard.tsx:4",
-    "packages/web/src/features/computer/RackRowAction.tsx:2"
+    "packages/web/src/features/computer/RackRowAction.tsx:2",
+    "packages/web/src/features/computer/RuntimeUpgradeButton.tsx:2"
    ],
    "History": [
     "packages/web/src/apps/artifacts/ArtifactVersionHistory.tsx:4",
@@ -1091,40 +1189,45 @@
     "packages/web/src/assistant/AssistantConversation.tsx:5",
     "packages/web/src/components/layout/RowExpandAction.tsx:3"
    ],
+   "PanelsTopLeft": [
+    "packages/web/src/apps/artifacts/ArtifactViewer.tsx:4"
+   ],
    "Code": [
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:6",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:5",
     "packages/web/src/features/agent/CreateExternalAgentDialog.tsx:10"
    ],
    "Files": [
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:9"
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:8"
    ],
    "Flag": [
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:10"
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:9"
    ],
    "Forward": [
-    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:12",
+    "packages/web/src/apps/artifacts/ArtifactViewerMenu.tsx:11",
     "packages/web/src/components/message/ForwardedBundleCard.tsx:3",
     "packages/web/src/components/message/messageForwardIcon.tsx:1"
    ],
    "Monitor": [
     "packages/web/src/apps/artifacts/artifactHostMenu.tsx:3",
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
-    "packages/web/src/components/layout/LeftRail.tsx:8",
+    "packages/web/src/components/layout/LeftRail.tsx:9",
     "packages/web/src/components/layout/MobileServerTab.tsx:8",
     "packages/web/src/components/layout/useSystemNotifications.tsx:4",
     "packages/web/src/components/machine/AddMachineDialog.tsx:7",
     "packages/web/src/components/machine/ComputerDeviceIcon.tsx:1",
     "packages/web/src/components/machine/MobileComputersPanel.tsx:2",
     "packages/web/src/components/machine/localComputer/ThisComputerSidebarRow.tsx:16",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
+    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:5",
     "packages/web/src/features/computer/ComputersRackOverview.tsx:3",
     "packages/web/src/features/computer/ThisDeviceRackRow.tsx:4",
     "packages/web/src/features/search/EntityResultRow.tsx:4",
     "packages/web/src/features/search/SearchHomeEntityRow.tsx:3",
     "packages/web/src/features/settings/about/AboutSection.tsx:3",
     "packages/web/src/features/settings/account/AccountDeletionAgentRow.tsx:30",
+    "packages/web/src/features/settings/account/SignedInDeviceRow.tsx:2",
     "packages/web/src/features/webPreview/WebPreviewPanel.tsx:4",
-    "packages/web/src/pages/MobileDownloadChooserPage.tsx:3"
+    "packages/web/src/pages/MobileDownloadChooserPage.tsx:3",
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:26"
    ],
    "PawPrint": [
     "packages/web/src/assistant/AssistantOtterSettings.tsx:12"
@@ -1140,18 +1243,19 @@
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
     "packages/web/src/components/layout/OfflineServerParts.tsx:3",
     "packages/web/src/components/member/HumanAvatarBuilderDialog.tsx:4",
+    "packages/web/src/components/settings/ProBenefitList.tsx:2",
     "packages/web/src/components/ui/Banner.tsx:1",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
     "packages/web/src/features/keyboard-shortcuts/ShortcutHelpList.tsx:4",
-    "packages/web/src/features/keyboard-shortcuts/ShortcutSendKeyNote.tsx:4"
+    "packages/web/src/features/keyboard-shortcuts/ShortcutSendKeyNote.tsx:4",
+    "packages/web/src/features/webPreview/BrowserBlockedNotice.tsx:3"
    ],
    "Send": [
     "packages/web/src/assistant/DelegatedReceiptCard.tsx:3",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
     "packages/web/src/features/composer/MessageInput.tsx:4",
     "packages/web/src/features/computer/AgentOwnerNotifyActions.tsx:15",
     "packages/web/src/features/settings/account/OthersAgentsOnComputers.tsx:17",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:25"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:28"
    ],
    "User": [
     "packages/web/src/assistant/DelegatedReceiptCard.tsx:3",
@@ -1159,7 +1263,7 @@
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
     "packages/web/src/components/layout/SidebarSectionAddConversationsDialog.tsx:2",
     "packages/web/src/components/member/PersonAvatar.tsx:2",
-    "packages/web/src/components/settings/settingsNavigation.ts:13",
+    "packages/web/src/components/settings/settingsNavigation.ts:12",
     "packages/web/src/components/task/TasksPanel.tsx:40",
     "packages/web/src/components/task/tasksPage/TasksPageToolbar.tsx:4",
     "packages/web/src/components/task/tasksPage/TasksSelectionBar.tsx:3",
@@ -1167,7 +1271,7 @@
     "packages/web/src/features/settings/account/AccountSection.tsx:4",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4",
     "packages/web/src/pages/PublicServerPage.tsx:2",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:26"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:30"
    ],
    "Smartphone": [
     "packages/web/src/assistant/WeChatConnectedNotice.tsx:3",
@@ -1175,25 +1279,10 @@
     "packages/web/src/components/pwa/PwaInstallPrompt.tsx:3",
     "packages/web/src/components/settings/TwoStepVerificationSection.tsx:53",
     "packages/web/src/features/settings/about/AboutSection.tsx:3",
+    "packages/web/src/features/settings/account/SignedInDeviceRow.tsx:2",
     "packages/web/src/features/webPreview/WebPreviewPanel.tsx:4",
-    "packages/web/src/pages/MobileDownloadChooserPage.tsx:3"
-   ],
-   "CircleCheck": [
-    "packages/web/src/assistant/WeChatConnectionView.tsx:3",
-    "packages/web/src/components/LocalizedToastProvider.tsx:3",
-    "packages/web/src/components/agent/ReportIssueDialog.tsx:6",
-    "packages/web/src/components/agentMigration/log/MigrationLogFilters.tsx:6",
-    "packages/web/src/components/machine/AddMachineDialog.tsx:7",
-    "packages/web/src/components/machine/localComputer/AddThisDeviceFlow.tsx:17",
-    "packages/web/src/components/ui/Banner.tsx:1",
-    "packages/web/src/features/computer/ComputerServiceActionsCard.tsx:4",
-    "packages/web/src/features/computer/PiSignInDialog.tsx:6",
-    "packages/web/src/features/computer/RuntimeProviderConnectDialog.tsx:6",
-    "packages/web/src/features/computer/RuntimeSignInDialog.tsx:5",
-    "packages/web/src/features/settings/account/SoleOwnerTransferRow.tsx:20",
-    "packages/web/src/pages/AccountDeletionCancelLinkPage.tsx:14",
-    "packages/web/src/pages/AccountDeletionPendingPage.tsx:23",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:19"
+    "packages/web/src/pages/MobileDownloadChooserPage.tsx:3",
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:29"
    ],
    "Copy": [
     "packages/web/src/components/FileViewerShell.tsx:21",
@@ -1203,17 +1292,18 @@
     "packages/web/src/components/mermaid/MermaidToolbar.tsx:4",
     "packages/web/src/components/message/MessageItem.tsx:16",
     "packages/web/src/components/message/MessageSelectTextDrawer.tsx:2",
-    "packages/web/src/components/message/MessageSelectionShortcut.tsx:3",
+    "packages/web/src/components/message/MessageSelectionShortcut.tsx:2",
     "packages/web/src/components/message/SelectModeToolbar.tsx:3",
     "packages/web/src/components/message/SelectShareLightbox.tsx:5",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
+    "packages/web/src/components/onboarding/RecoveryCommandRow.tsx:3",
+    "packages/web/src/components/onboarding/ServerSetupRuntimeRows.tsx:5",
     "packages/web/src/components/saved/SavedPanel.tsx:3",
     "packages/web/src/components/settings/AppNotificationsControls.tsx:14",
     "packages/web/src/components/settings/ConnectedAppShareLinks.tsx:13",
     "packages/web/src/components/settings/JoinLinkRow.tsx:4",
     "packages/web/src/components/settings/TwoStepVerificationSection.tsx:53",
     "packages/web/src/components/ui/CopyIconButton.tsx:1",
-    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
     "packages/web/src/features/agent/ExternalSetupCopy.tsx:6",
     "packages/web/src/features/apps/IntegrationsSection.tsx:26",
     "packages/web/src/features/settings/server/PublicVisibilitySection.tsx:4"
@@ -1225,19 +1315,9 @@
    "CircleHelp": [
     "packages/web/src/components/actions/ActionCard.tsx:10",
     "packages/web/src/components/agentContextView/AgentContextViewMessageRow.tsx:4",
-    "packages/web/src/components/layout/LeftRail.tsx:7",
+    "packages/web/src/components/layout/LeftRail.tsx:8",
+    "packages/web/src/features/settings/account/SignedInDeviceRow.tsx:2",
     "packages/web/src/raftbench/ManagerOverview.tsx:4"
-   ],
-   "AppWindow": [
-    "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
-    "packages/web/src/components/agent/AgentActivityOverview.tsx:5",
-    "packages/web/src/components/agent/AgentAppAccessTab.tsx:2",
-    "packages/web/src/components/agent/GrantableAppOption.tsx:2",
-    "packages/web/src/components/message/AppLinkIcon.tsx:2",
-    "packages/web/src/components/settings/settingsNavigation.ts:14",
-    "packages/web/src/features/agent/agentDetailTabs.ts:3",
-    "packages/web/src/features/apps/IntegrationsSection.tsx:32",
-    "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
    ],
    "Bot": [
     "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
@@ -1268,23 +1348,20 @@
     "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
     "packages/web/src/components/auth/SecondFactorCodeEntry.tsx:15",
     "packages/web/src/components/auth/SecondFactorSignInStep.tsx:28",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
+    "packages/web/src/components/onboarding/ServerSetupRuntimeRows.tsx:5",
     "packages/web/src/components/settings/AppNotificationsControls.tsx:14",
     "packages/web/src/components/settings/PasskeysSection.tsx:47",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
     "packages/web/src/components/settings/TwoStepVerificationSection.tsx:53",
-    "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3",
-    "packages/web/src/components/settings/settingsNavigation.ts:8",
-    "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
+    "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3"
    ],
    "Package": [
-    "packages/web/src/components/actions/ActionCardSpecCard.tsx:32"
+    "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
+    "packages/web/src/components/agent/AgentSkills.tsx:3"
    ],
    "Plug": [
     "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
     "packages/web/src/components/agent/AgentConnections.tsx:3",
-    "packages/web/src/components/apps/AppsListParts.tsx:2",
     "packages/web/src/components/channel/ConnectedServersMenu.tsx:2",
     "packages/web/src/components/settings/mcpApps/RegisterAppMenu.tsx:1",
     "packages/web/src/features/channel/ChannelMembers.tsx:4",
@@ -1300,7 +1377,7 @@
    ],
    "Lightbulb": [
     "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:21"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:23"
    ],
    "UserPlus": [
     "packages/web/src/components/actions/ActionCardSpecCard.tsx:32",
@@ -1359,10 +1436,9 @@
    "Unplug": [
     "packages/web/src/components/agent/AgentConnections.tsx:3",
     "packages/web/src/components/channel/JointServerDisconnectAction.tsx:2",
-    "packages/web/src/components/settings/AssignedAgentRow.tsx:3",
     "packages/web/src/components/settings/OrphanedJointChannelsSection.tsx:4",
     "packages/web/src/components/settings/mcpApps/McpConnectionRow.tsx:3",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21"
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19"
    ],
    "Upload": [
     "packages/web/src/components/agent/AgentProfileEditDialog.tsx:3",
@@ -1375,27 +1451,31 @@
     "packages/web/src/components/agent/AgentProfileOverflowMenu.tsx:1",
     "packages/web/src/components/message/MessageItem.tsx:16"
    ],
+   "Phone": [
+    "packages/web/src/components/agent/AgentProfileOverflowMenu.tsx:1",
+    "packages/web/src/features/channel/useChannelHeadToggles.tsx:4"
+   ],
    "Play": [
     "packages/web/src/components/agent/AgentProfileOverflowMenu.tsx:1",
     "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/features/agent/AgentStartStopButton.tsx:4",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
+    "packages/web/src/features/computer/MachineAgentList.tsx:18",
     "packages/web/src/features/members/MemberMenuTrigger.tsx:12"
    ],
    "RotateCcw": [
     "packages/web/src/components/agent/AgentProfileOverflowMenu.tsx:1",
     "packages/web/src/components/agent/ResetAgentDialog.tsx:3",
-    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
     "packages/web/src/features/computer/ComputerServiceActionsCard.tsx:4",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
+    "packages/web/src/features/computer/MachineAgentList.tsx:18",
     "packages/web/src/features/computer/RackRowMenu.tsx:3",
     "packages/web/src/features/members/MemberMenuTrigger.tsx:12"
    ],
    "Square": [
     "packages/web/src/components/agent/AgentProfileOverflowMenu.tsx:1",
-    "packages/web/src/features/agent/AgentStartStopButton.tsx:4",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
+    "packages/web/src/features/computer/MachineAgentList.tsx:18",
     "packages/web/src/features/members/MemberMenuTrigger.tsx:12"
    ],
    "AlarmClock": [
@@ -1412,7 +1492,7 @@
     "packages/web/src/components/handoff/HandoffCreateFlow.tsx:5",
     "packages/web/src/features/agent/agentDetailTabs.ts:3",
     "packages/web/src/features/computer/WorkspacesSection.tsx:4",
-    "packages/web/src/features/search/SearchChannelContextMenu.tsx:5"
+    "packages/web/src/features/search/SearchChannelContextMenu.tsx:4"
    ],
    "FolderClosed": [
     "packages/web/src/components/agent/AgentWorkspace.tsx:6"
@@ -1428,7 +1508,7 @@
     "packages/web/src/components/agent/AgentWorkspace.tsx:14",
     "packages/web/src/components/message/AttachmentChip.tsx:1",
     "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/components/settings/notifications/ContentCard.tsx:13",
+    "packages/web/src/components/settings/notifications/ContentCard.tsx:15",
     "packages/web/src/features/settings/administration/SystemChannelsSection.tsx:2"
    ],
    "EyeOff": [
@@ -1444,10 +1524,10 @@
     "packages/web/src/components/message/ChannelFilesPanelFileRow.tsx:1",
     "packages/web/src/components/settings/ArchivedAgentsSection.tsx:3",
     "packages/web/src/components/settings/ArchivedChannelsSection.tsx:4",
-    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
     "packages/web/src/features/settings/account/AccountDeletionAgentRow.tsx:30",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3"
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2"
    ],
    "ScrollText": [
     "packages/web/src/components/agentContextView/AgentContextViewMessageRow.tsx:4"
@@ -1467,13 +1547,14 @@
    "SearchX": [
     "packages/web/src/components/agentContextView/AgentContextViewPanel.tsx:4",
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
+    "packages/web/src/components/agentMigration/log/MigrationLogTable.tsx:7",
     "packages/web/src/components/deeplinks/MessageLinkUnavailable.tsx:4",
     "packages/web/src/components/task/tasksPage/TasksPage.tsx:3",
     "packages/web/src/features/computer/ComputersRackList.tsx:5"
    ],
    "ListTodo": [
     "packages/web/src/components/agentContextView/AgentContextViewRaftNotice.tsx:4",
-    "packages/web/src/components/layout/LeftRail.tsx:14",
+    "packages/web/src/components/layout/LeftRail.tsx:15",
     "packages/web/src/components/layout/MainLayout.tsx:122",
     "packages/web/src/components/layout/PendingMobileChrome.tsx:3",
     "packages/web/src/components/task/ChannelSideArea.tsx:5",
@@ -1518,7 +1599,7 @@
    ],
    "CalendarRange": [
     "packages/web/src/components/agentMigration/log/MigrationLogFilters.tsx:6",
-    "packages/web/src/features/search/SearchFilterBar.tsx:3"
+    "packages/web/src/features/search/SearchFilterBar.tsx:2"
    ],
    "ArrowRight": [
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
@@ -1532,11 +1613,18 @@
     "packages/web/src/features/webPreview/DesktopWebPreviewHead.tsx:3",
     "packages/web/src/pages/IntegrationInvitePage.tsx:7"
    ],
+   "ChartPie": [
+    "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5"
+   ],
+   "Table2": [
+    "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5"
+   ],
    "ArrowRightFromLine": [
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5"
    ],
    "ArrowRightToLine": [
-    "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5"
+    "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
    ],
    "UserMinus": [
     "packages/web/src/components/agentMigration/log/MigrationLogPage.tsx:5",
@@ -1544,9 +1632,9 @@
    ],
    "Blocks": [
     "packages/web/src/components/apps/AppsListParts.tsx:2",
-    "packages/web/src/components/apps/MarketplaceListingsTab.tsx:4",
     "packages/web/src/components/layout/LeftRail.tsx:6",
     "packages/web/src/components/layout/MobileServerTab.tsx:8",
+    "packages/web/src/features/apps/DiscoverAppsList.tsx:3",
     "packages/web/src/features/apps/IntegrationsSection.tsx:30"
    ],
    "LayoutList": [
@@ -1555,12 +1643,12 @@
     "packages/web/src/components/task/tasksPage/TasksPageToolbar.tsx:4",
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4"
    ],
-   "Shapes": [
+   "Store": [
     "packages/web/src/components/apps/AppsToolbar.tsx:3"
    ],
    "LogOut": [
     "packages/web/src/components/auth/EmailVerificationPage.tsx:6",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/features/settings/account/AccountSignOutSection.tsx:4"
    ],
    "Ticket": [
@@ -1583,11 +1671,10 @@
     "packages/web/src/components/externalInvite/InviteWaysIn.tsx:2",
     "packages/web/src/components/layout/MobileServerTab.tsx:8",
     "packages/web/src/components/machine/MobileComputersPanel.tsx:2",
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/components/member/InviteHumanDialog.tsx:3",
     "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/components/message/attachmentPreviewSurfaces.tsx:17",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
+    "packages/web/src/components/message/attachmentPreviewSurfaces.tsx:18",
     "packages/web/src/components/settings/SlackBridgeSetupWizard.tsx:3",
     "packages/web/src/components/settings/mcpApps/McpAppConnectionsSection.tsx:1",
     "packages/web/src/components/settings/mcpApps/McpHeaderNameList.tsx:1",
@@ -1603,14 +1690,14 @@
     "packages/web/src/features/agent/ExternalAgentCredentialList.tsx:6",
     "packages/web/src/features/channel/ChannelMembers.tsx:4",
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
+    "packages/web/src/features/computer/MachineAgentList.tsx:18",
     "packages/web/src/features/computer/RackRowMenu.tsx:3",
     "packages/web/src/features/settings/administration/JoinLinksSection.tsx:4",
     "packages/web/src/features/settings/sso/SsoDomainsCard.tsx:2",
     "packages/web/src/features/settings/sso/SsoSamlFields.tsx:2",
     "packages/web/src/features/sidebar/computers/SidebarComputersRail.tsx:3",
-    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx:3",
+    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx:1",
     "packages/web/src/features/sidebar/sections/SidebarChatSections.tsx:3",
     "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4",
     "packages/web/src/pages/PaletteAuditPage.tsx:10"
@@ -1618,44 +1705,58 @@
    "FileUp": [
     "packages/web/src/components/channel/ActiveUploadRow.tsx:2"
    ],
-   "Ellipsis": [
+   "Pin": [
     "packages/web/src/components/channel/ChannelAnnouncementField.tsx:4",
-    "packages/web/src/components/message/LinkCardActions.tsx:4",
-    "packages/web/src/components/message/MessageHoverToolbar.tsx:6",
-    "packages/web/src/components/message/SelectModeToolbar.tsx:3"
+    "packages/web/src/components/channel/ChannelPinMenuItem.tsx:1",
+    "packages/web/src/components/channel/ChannelSectionSelect.tsx:3",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
+    "packages/web/src/features/thread/activityFilterMenu.ts:2",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
    ],
    "Megaphone": [
-    "packages/web/src/components/channel/ChannelAnnouncementField.tsx:4",
     "packages/web/src/components/channel/ChannelAnnouncementStrip.tsx:4"
    ],
-   "Replace": [
-    "packages/web/src/components/channel/ChannelAnnouncementField.tsx:4"
-   ],
-   "ArrowDownWideNarrow": [
-    "packages/web/src/components/channel/ChannelForumOrderBadge.tsx:2"
-   ],
-   "Pin": [
-    "packages/web/src/components/channel/ChannelPinMenuItem.tsx:1",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3",
-    "packages/web/src/features/thread/activityFilterMenu.ts:2"
+   "Circle": [
+    "packages/web/src/components/channel/ChannelConversionStrip.tsx:4"
    ],
    "PinOff": [
     "packages/web/src/components/channel/ChannelPinMenuItem.tsx:1",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3"
+    "packages/web/src/components/channel/PinnedArtifactRow.tsx:4",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
+   ],
+   "FolderInput": [
+    "packages/web/src/components/channel/ChannelSectionSelect.tsx:3",
+    "packages/web/src/components/layout/MoveToSectionMenuItem.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2"
+   ],
+   "FolderPlus": [
+    "packages/web/src/components/channel/ChannelSectionSelect.tsx:3",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx:1"
    ],
    "GitBranch": [
     "packages/web/src/components/channel/CreateJointChannelDialog.tsx:3",
-    "packages/web/src/components/channel/JointConversionSection.tsx:1",
     "packages/web/src/components/settings/OrphanedJointChannelsSection.tsx:4",
-    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx:3"
+    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx:1"
    ],
    "Mail": [
     "packages/web/src/components/channel/ExternalInviteRows.tsx:2",
     "packages/web/src/components/member/InviteHumanDialog.tsx:3",
     "packages/web/src/features/channel/ChannelMembers.tsx:4",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21",
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
     "packages/web/src/features/settings/administration/InvitesSection.tsx:3"
+   ],
+   "Ellipsis": [
+    "packages/web/src/components/channel/PinnedArtifactRow.tsx:4",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
+    "packages/web/src/components/message/LinkCardActions.tsx:4",
+    "packages/web/src/components/message/MessageHoverToolbar.tsx:6"
+   ],
+   "Replace": [
+    "packages/web/src/components/channel/PinnedArtifactRow.tsx:4"
    ],
    "Laptop": [
     "packages/web/src/components/deeplinks/DesktopAppLinkBanner.tsx:3",
@@ -1666,11 +1767,11 @@
    "Server": [
     "packages/web/src/components/externalInvite/InviteWaysIn.tsx:2",
     "packages/web/src/components/machine/ComputerDeviceIcon.tsx:1",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21"
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19"
    ],
    "AtSign": [
     "packages/web/src/components/layout/AgentLoungeRow.tsx:3",
-    "packages/web/src/features/search/SearchFilterBar.tsx:3",
+    "packages/web/src/features/search/SearchFilterBar.tsx:2",
     "packages/web/src/features/sidebar/rows/ChannelRow.tsx:5",
     "packages/web/src/features/thread/InboxRow.tsx:5",
     "packages/web/src/features/thread/ObjectInboxRow.tsx:6",
@@ -1689,11 +1790,20 @@
    "UsersRound": [
     "packages/web/src/components/layout/HelpMenu.tsx:4"
    ],
+   "Bookmark": [
+    "packages/web/src/components/layout/LeftRail.tsx:7",
+    "packages/web/src/components/layout/MobileServerTab.tsx:8",
+    "packages/web/src/components/message/MessageHoverToolbar.tsx:6",
+    "packages/web/src/components/message/MessageItem.tsx:16",
+    "packages/web/src/components/saved/SavedPanel.tsx:3",
+    "packages/web/src/features/sidebar/rows/SidebarHomeEntries.tsx:2",
+    "packages/web/src/features/thread/activityFilterMenu.ts:2"
+   ],
    "PanelLeftClose": [
-    "packages/web/src/components/layout/LeftRail.tsx:9"
+    "packages/web/src/components/layout/LeftRail.tsx:10"
    ],
    "PanelLeftOpen": [
-    "packages/web/src/components/layout/LeftRail.tsx:10"
+    "packages/web/src/components/layout/LeftRail.tsx:11"
    ],
    "Home": [
     "packages/web/src/components/layout/MainLayout.tsx:122",
@@ -1708,25 +1818,20 @@
     "packages/web/src/components/message/PendingMentionActionStripRow.tsx:1",
     "packages/web/src/components/message/chatMentionGroups.tsx:2"
    ],
-   "FolderInput": [
-    "packages/web/src/components/layout/MoveToSectionMenuItem.tsx:2",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3"
-   ],
    "CheckCircle2": [
     "packages/web/src/components/layout/NotificationCenter.tsx:2",
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24",
     "packages/web/src/components/settings/SlackBridgeSetupWizard.tsx:3"
    ],
    "Bell": [
     "packages/web/src/components/layout/NotificationTrigger.tsx:3",
     "packages/web/src/components/message/NotificationActivationBanner.tsx:3",
-    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:13",
+    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:12",
     "packages/web/src/components/settings/AppNotificationsControls.tsx:14",
     "packages/web/src/components/settings/notifications/ThisDeviceCard.tsx:8",
     "packages/web/src/components/settings/settingsNavigation.ts:3",
     "packages/web/src/components/thread/InboxContextMenu.tsx:3",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3"
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2"
    ],
    "MessageSquareCheck": [
     "packages/web/src/components/layout/SidebarReadToggleMenuItem.tsx:3",
@@ -1753,18 +1858,18 @@
    ],
    "Terminal": [
     "packages/web/src/components/machine/ComputerCommandGuide.tsx:3",
-    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:6",
+    "packages/web/src/components/onboarding/ServerSetupComputerRuntimeStep.tsx:5",
     "packages/web/src/features/computer/ComputerRecoveryCard.tsx:4",
     "packages/web/src/features/computer/ComputerRecoveryGuideCard.tsx:3",
     "packages/web/src/features/computer/ComputerServiceActionsCard.tsx:4",
     "packages/web/src/features/computer/RackRowAction.tsx:2"
    ],
    "ListChecks": [
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7",
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8",
     "packages/web/src/components/message/MessageItem.tsx:16"
    ],
    "TimerReset": [
-    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:7"
+    "packages/web/src/components/machine/RuntimeUsageSurface.tsx:8"
    ],
    "Shuffle": [
     "packages/web/src/components/member/HumanAvatarBuilderDialog.tsx:4"
@@ -1775,27 +1880,13 @@
    ],
    "HelpCircle": [
     "packages/web/src/components/member/HumanDetailPanel.tsx:7",
-    "packages/web/src/features/agent/AgentProfileInfo.tsx:8"
+    "packages/web/src/features/agent/AgentProfileInfo.tsx:7"
    ],
    "Code2": [
     "packages/web/src/components/mermaid/MermaidToolbar.tsx:3"
    ],
    "ZoomIn": [
     "packages/web/src/components/mermaid/MermaidToolbar.tsx:8"
-   ],
-   "BellOff": [
-    "packages/web/src/components/message/AgentReadFaces.tsx:4",
-    "packages/web/src/components/thread/InboxContextMenu.tsx:3",
-    "packages/web/src/features/agent/AgentChatTab.tsx:7",
-    "packages/web/src/features/channel/ActivityMutedBadge.tsx:2",
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/rows/SidebarActivityMutedMark.tsx:4",
-    "packages/web/src/features/thread/InboxRow.tsx:5"
-   ],
-   "CheckCheck": [
-    "packages/web/src/components/message/AgentReadFaces.tsx:4",
-    "packages/web/src/components/message/MessageReadStatusLine.tsx:3",
-    "packages/web/src/features/thread/ThreadsInbox.tsx:6"
    ],
    "MapPin": [
     "packages/web/src/components/message/AttachmentCommentsPanel.tsx:3",
@@ -1805,37 +1896,28 @@
     "packages/web/src/components/task/LegacyTaskPanel.tsx:3",
     "packages/web/src/components/window/ThreadWindowRoute.tsx:2"
    ],
-   "Paperclip": [
-    "packages/web/src/components/message/ChannelFilesPanel.tsx:1",
-    "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/components/task/ChannelFilesToggle.tsx:2",
-    "packages/web/src/components/task/ChannelSideArea.tsx:5",
-    "packages/web/src/components/task/sideSectionDrag.tsx:5",
-    "packages/web/src/features/channel/ChatPanel.tsx:8",
-    "packages/web/src/features/channel/useChannelHeadToggles.tsx:4",
-    "packages/web/src/features/composer/MessageInput.tsx:4",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:24"
-   ],
    "Video": [
     "packages/web/src/components/message/ChannelFilesPanelFileRow.tsx:1"
    ],
    "PanelRight": [
     "packages/web/src/components/message/MessageCardBody.tsx:3"
    ],
-   "Bookmark": [
-    "packages/web/src/components/message/MessageHoverToolbar.tsx:6",
-    "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/components/saved/SavedPanel.tsx:3",
-    "packages/web/src/features/sidebar/rows/SidebarHomeEntries.tsx:2",
-    "packages/web/src/features/thread/activityFilterMenu.ts:2"
-   ],
    "BookmarkMinus": [
     "packages/web/src/components/message/MessageHoverToolbar.tsx:6",
     "packages/web/src/components/message/MessageItem.tsx:16",
     "packages/web/src/components/saved/SavedPanel.tsx:3"
    ],
+   "TextQuote": [
+    "packages/web/src/components/message/MessageHoverToolbar.tsx:6",
+    "packages/web/src/components/message/MessageItem.tsx:16",
+    "packages/web/src/components/message/MessageSelectTextDrawer.tsx:2",
+    "packages/web/src/components/message/MessageSelectionShortcut.tsx:2"
+   ],
    "Volume2": [
-    "packages/web/src/components/message/MessageItem.tsx:16"
+    "packages/web/src/components/message/MessageItem.tsx:16",
+    "packages/web/src/features/agent/AgentVoiceCallPanel.tsx:11",
+    "packages/web/src/features/sidebar/rows/SidebarBrowserInUseMark.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
    ],
    "Languages": [
     "packages/web/src/components/message/MessageItem.tsx:16",
@@ -1847,18 +1929,18 @@
    ],
    "Music": [
     "packages/web/src/components/message/MessageItem.tsx:16",
-    "packages/web/src/components/message/attachmentPreviewSurfaces.tsx:17"
+    "packages/web/src/components/message/attachmentPreviewSurfaces.tsx:18"
    ],
    "SquareDashedText": [
     "packages/web/src/components/message/MessageItem.tsx:16"
    ],
-   "TextQuote": [
-    "packages/web/src/components/message/MessageSelectTextDrawer.tsx:2",
-    "packages/web/src/components/message/MessageSelectionShortcut.tsx:3"
+   "CheckCheck": [
+    "packages/web/src/components/message/MessageReadStatusLine.tsx:3",
+    "packages/web/src/features/thread/ThreadsInbox.tsx:5"
    ],
    "BellRing": [
     "packages/web/src/components/message/PendingMentionActionStripRow.tsx:1",
-    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:13"
+    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:12"
    ],
    "Share2": [
     "packages/web/src/components/message/SelectShareLightbox.tsx:5"
@@ -1868,26 +1950,20 @@
    ],
    "ArrowLeftRight": [
     "packages/web/src/components/message/chatMentionGroups.tsx:2",
-    "packages/web/src/components/settings/settingsNavigation.ts:9",
-    "packages/web/src/features/computer/MachineAgentList.tsx:4",
+    "packages/web/src/components/settings/settingsNavigation.ts:8",
+    "packages/web/src/features/computer/MachineAgentList.tsx:18",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
    ],
    "BellMinus": [
-    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:13"
+    "packages/web/src/components/notifications/NotificationLevelMenu.tsx:12"
    ],
    "Moon": [
     "packages/web/src/components/notifications/PausedNotificationsIndicator.tsx:7",
     "packages/web/src/components/settings/notifications/PauseAndScheduleCard.tsx:8"
    ],
-   "Power": [
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24"
-   ],
-   "XCircle": [
-    "packages/web/src/components/settings/ProviderConnectionsSettings.tsx:24"
-   ],
    "Palette": [
     "packages/web/src/components/settings/ServerThemeSection.tsx:1",
-    "packages/web/src/components/settings/settingsNavigation.ts:10",
+    "packages/web/src/components/settings/settingsNavigation.ts:9",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
    ],
    "SunMoon": [
@@ -1899,7 +1975,7 @@
    ],
    "ArchiveRestore": [
     "packages/web/src/components/settings/UnarchiveChannelButton.tsx:3",
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21"
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19"
    ],
    "BarChart3": [
     "packages/web/src/components/settings/UsageDataSettings.tsx:12"
@@ -1922,19 +1998,19 @@
     "packages/web/src/pages/PublicServerPage.tsx:2"
    ],
    "Shield": [
-    "packages/web/src/components/settings/settingsNavigation.ts:11",
+    "packages/web/src/components/settings/settingsNavigation.ts:10",
     "packages/web/src/features/settings/account/AccountSection.tsx:4",
     "packages/web/src/features/settings/administration/AdminsSection.tsx:3",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
    ],
    "Type": [
-    "packages/web/src/components/settings/settingsNavigation.ts:12",
-    "packages/web/src/features/settings/appearance/AppearanceSection.tsx:5",
+    "packages/web/src/components/settings/settingsNavigation.ts:11",
+    "packages/web/src/features/settings/appearance/AppearanceSection.tsx:4",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4",
     "packages/web/src/pages/PublicServerPage.tsx:2"
    ],
    "BellDot": [
-    "packages/web/src/components/settings/settingsNavigation.ts:15",
+    "packages/web/src/components/settings/settingsNavigation.ts:14",
     "packages/web/src/features/sidebar/hooks/useSidebarRoute.tsx:4"
    ],
    "OctagonAlert": [
@@ -1949,26 +2025,34 @@
    "UserCircle2": [
     "packages/web/src/components/task/TasksPanel.tsx:40",
     "packages/web/src/components/task/tasksPage/TasksPageToolbar.tsx:4",
-    "packages/web/src/features/search/SearchFilterBar.tsx:3"
+    "packages/web/src/features/search/SearchFilterBar.tsx:2"
    ],
    "MoveLeft": [
     "packages/web/src/components/task/columnMoves.ts:2"
    ],
    "MoveRight": [
     "packages/web/src/components/task/columnMoves.ts:2",
-    "packages/web/src/features/agent/AgentProfileInfo.tsx:8"
+    "packages/web/src/features/agent/AgentProfileInfo.tsx:7"
    ],
    "CircleDot": [
     "packages/web/src/components/task/tasksPage/TasksPageToolbar.tsx:4",
     "packages/web/src/components/task/tasksPage/TasksSelectionBar.tsx:3",
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4"
    ],
+   "BellOff": [
+    "packages/web/src/components/thread/InboxContextMenu.tsx:3",
+    "packages/web/src/features/agent/AgentChatTab.tsx:7",
+    "packages/web/src/features/channel/ActivityMutedBadge.tsx:2",
+    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:2",
+    "packages/web/src/features/sidebar/rows/SidebarActivityMutedMark.tsx:4",
+    "packages/web/src/features/thread/InboxRow.tsx:5"
+   ],
    "GripVertical": [
     "packages/web/src/components/ui/ServerSwitcherMenu.tsx:19"
    ],
    "Bug": [
-    "packages/web/src/features/agent/AgentDetailPanel.tsx:5",
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:18"
+    "packages/web/src/features/agent/AgentActionRows.tsx:4",
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:19"
    ],
    "ArrowDownRight": [
     "packages/web/src/features/agent/AgentUsageParts.tsx:18",
@@ -1979,6 +2063,21 @@
     "packages/web/src/features/agent/agentDetailTabs.ts:3",
     "packages/web/src/features/members/MembersPage.tsx:5"
    ],
+   "Mic": [
+    "packages/web/src/features/agent/AgentVoiceCallPanel.tsx:11",
+    "packages/web/src/features/webPreview/BrowserPermissionPrompt.tsx:3",
+    "packages/web/src/features/webPreview/BrowserSiteSettings.tsx:3"
+   ],
+   "MicOff": [
+    "packages/web/src/features/agent/AgentVoiceCallPanel.tsx:11",
+    "packages/web/src/features/webPreview/BrowserSiteSettings.tsx:3"
+   ],
+   "PhoneOff": [
+    "packages/web/src/features/agent/AgentVoiceCallPanel.tsx:11"
+   ],
+   "VolumeOff": [
+    "packages/web/src/features/agent/AgentVoiceCallPanel.tsx:11"
+   ],
    "Dices": [
     "packages/web/src/features/agent/CreateAgentDialog.tsx:6"
    ],
@@ -1986,7 +2085,8 @@
     "packages/web/src/features/agent/ExternalAgentCredentialList.tsx:6"
    ],
    "SlidersHorizontal": [
-    "packages/web/src/features/channel/EditChannelDialog.tsx:21"
+    "packages/web/src/features/channel/EditChannelDialog.tsx:19",
+    "packages/web/src/features/webPreview/BrowserSiteSettings.tsx:3"
    ],
    "Cpu": [
     "packages/web/src/features/computer/ComputersRackToolbar.tsx:4"
@@ -2013,10 +2113,22 @@
    "ScanSearch": [
     "packages/web/src/features/settings/administration/ContextViewGrantsSection.tsx:4"
    ],
-   "FolderPlus": [
-    "packages/web/src/features/sidebar/menus/SidebarRowContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx:3",
-    "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx:3"
+   "VolumeX": [
+    "packages/web/src/features/sidebar/rows/SidebarBrowserInUseMark.tsx:4",
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
+   ],
+   "Camera": [
+    "packages/web/src/features/webPreview/BrowserPermissionPrompt.tsx:3",
+    "packages/web/src/features/webPreview/BrowserSiteSettings.tsx:3"
+   ],
+   "VideoOff": [
+    "packages/web/src/features/webPreview/BrowserSiteSettings.tsx:3"
+   ],
+   "CopyPlus": [
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
+   ],
+   "CopyX": [
+    "packages/web/src/features/webPreview/BrowserTabStrip.tsx:4"
    ],
    "Link2Off": [
     "packages/web/src/pages/AccountDeletionCancelLinkPage.tsx:14"
@@ -2031,173 +2143,175 @@
     "packages/web/src/raftbench/EvidenceChip.tsx:4"
    ],
    "MessageSquare": [
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:22"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:24"
    ],
    "MessageSquarePlus": [
-    "@botiverse/hands-feedback-react@0.5.3/src/components.tsx:23"
+    "@botiverse/hands-feedback-react@0.5.6/src/components.tsx:25"
    ]
   },
   "raftUi": {
    "X": [
-    "raft-ui@0.95.3/dist/components/alert-dialog/alert-dialog.mjs:76",
-    "raft-ui@0.95.3/dist/components/banner/banner.mjs:237",
-    "raft-ui@0.95.3/dist/components/choice-list/choice-list.mjs:273",
-    "raft-ui@0.95.3/dist/components/combobox-select/combobox-select.mjs:55",
-    "raft-ui@0.95.3/dist/components/combobox-select/combobox-select.mjs:369",
-    "raft-ui@0.95.3/dist/components/combobox/combobox.mjs:388",
-    "raft-ui@0.95.3/dist/components/combobox/combobox.mjs:459",
-    "raft-ui@0.95.3/dist/components/dialog/dialog.mjs:207",
-    "raft-ui@0.95.3/dist/components/dialog/dialog.mjs:218",
-    "raft-ui@0.95.3/dist/components/drawer/drawer.mjs:130",
-    "raft-ui@0.95.3/dist/components/filter-chip/filter-chip.mjs:56",
-    "raft-ui@0.95.3/dist/components/fit-toolbar/fit-toolbar.mjs:1243",
-    "raft-ui@0.95.3/dist/components/selection-toolbar/selection-toolbar.mjs:213"
+    "raft-ui@0.102.11/dist/components/alert-dialog/alert-dialog.mjs:77",
+    "raft-ui@0.102.11/dist/components/banner/banner.mjs:241",
+    "raft-ui@0.102.11/dist/components/choice-list/choice-list.mjs:273",
+    "raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:59",
+    "raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:377",
+    "raft-ui@0.102.11/dist/components/combobox/combobox.mjs:399",
+    "raft-ui@0.102.11/dist/components/combobox/combobox.mjs:470",
+    "raft-ui@0.102.11/dist/components/dialog/dialog.mjs:230",
+    "raft-ui@0.102.11/dist/components/dialog/dialog.mjs:241",
+    "raft-ui@0.102.11/dist/components/drawer/drawer.mjs:144",
+    "raft-ui@0.102.11/dist/components/filter-chip/filter-chip.mjs:56",
+    "raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:1261",
+    "raft-ui@0.102.11/dist/components/selection-toolbar/selection-toolbar.mjs:213"
    ],
    "ChevronDown": [
-    "raft-ui@0.95.3/dist/components/button/button-split.mjs:122",
-    "raft-ui@0.95.3/dist/components/combobox-select/combobox-select.mjs:374",
-    "raft-ui@0.95.3/dist/components/fit-toolbar/fit-toolbar.mjs:838",
-    "raft-ui@0.95.3/dist/components/message-action-card/message-action-card.mjs:129",
-    "raft-ui@0.95.3/dist/components/panel/panel-split-action.mjs:65",
-    "raft-ui@0.95.3/dist/components/select/select.mjs:325",
-    "raft-ui@0.95.3/dist/components/select/select.mjs:561",
-    "raft-ui@0.95.3/dist/components/select/select.mjs:574",
-    "raft-ui@0.95.3/dist/components/selection-toolbar/selection-toolbar.mjs:172",
-    "raft-ui@0.95.3/dist/components/task-board/task-board.mjs:85",
-    "raft-ui@0.95.3/dist/components/workspace-button/workspace-button.mjs:13"
+    "raft-ui@0.102.11/dist/components/button/button-split.mjs:122",
+    "raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:382",
+    "raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:853",
+    "raft-ui@0.102.11/dist/components/message-action-card/message-action-card.mjs:129",
+    "raft-ui@0.102.11/dist/components/panel/panel-split-action.mjs:65",
+    "raft-ui@0.102.11/dist/components/panel/panel-title-trigger.mjs:27",
+    "raft-ui@0.102.11/dist/components/select/select.mjs:334",
+    "raft-ui@0.102.11/dist/components/select/select.mjs:573",
+    "raft-ui@0.102.11/dist/components/select/select.mjs:586",
+    "raft-ui@0.102.11/dist/components/selection-toolbar/selection-toolbar.mjs:172",
+    "raft-ui@0.102.11/dist/components/task-board/task-board.mjs:85",
+    "raft-ui@0.102.11/dist/components/workspace-button/workspace-button.mjs:13"
    ],
    "Check": [
-    "raft-ui@0.95.3/dist/components/checkbox/checkbox-indicator.mjs:2",
-    "raft-ui@0.95.3/dist/components/combobox-select/combobox-select.mjs:40",
-    "raft-ui@0.95.3/dist/components/combobox/combobox.mjs:372",
-    "raft-ui@0.95.3/dist/components/copyable-code/copyable-code.mjs:144",
-    "raft-ui@0.95.3/dist/components/message-item/message-reference.mjs:40",
-    "raft-ui@0.95.3/dist/components/select/select.mjs:445"
+    "raft-ui@0.102.11/dist/components/checkbox/checkbox-indicator.mjs:2",
+    "raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:44",
+    "raft-ui@0.102.11/dist/components/combobox/combobox.mjs:383",
+    "raft-ui@0.102.11/dist/components/copyable-code/copyable-code.mjs:144",
+    "raft-ui@0.102.11/dist/components/message-item/message-reference.mjs:40",
+    "raft-ui@0.102.11/dist/components/select/select.mjs:457"
    ],
    "Minus": [
-    "raft-ui@0.95.3/dist/components/checkbox/checkbox-indicator.mjs:2"
+    "raft-ui@0.102.11/dist/components/checkbox/checkbox-indicator.mjs:2"
    ],
    "Search": [
-    "raft-ui@0.95.3/dist/components/choice-list/choice-list.mjs:254",
-    "raft-ui@0.95.3/dist/components/fit-toolbar/fit-toolbar.mjs:966"
+    "raft-ui@0.102.11/dist/components/choice-list/choice-list.mjs:254",
+    "raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:981"
    ],
    "LoaderCircle": [
-    "raft-ui@0.95.3/dist/components/combobox-select/combobox-select.mjs:362"
+    "raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:370"
    ],
    "Plus": [
-    "raft-ui@0.95.3/dist/components/combobox-select/combobox-select.mjs:36",
-    "raft-ui@0.95.3/dist/components/fit-toolbar/fit-toolbar.mjs:717",
-    "raft-ui@0.95.3/dist/components/fit-toolbar/fit-toolbar.mjs:771"
+    "raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:40",
+    "raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:732",
+    "raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:786"
    ],
    "ChevronLeft": [
-    "raft-ui@0.95.3/dist/components/composer/composer-attachments-scroll-area.mjs:55"
+    "raft-ui@0.102.11/dist/components/composer/composer-attachments-scroll-area.mjs:55"
    ],
    "ChevronRight": [
-    "raft-ui@0.95.3/dist/components/composer/composer-attachments-scroll-area.mjs:76",
-    "raft-ui@0.95.3/dist/components/list-row/list-row.mjs:182",
-    "raft-ui@0.95.3/dist/components/sidebar/sidebar-section.mjs:77",
-    "raft-ui@0.95.3/dist/components/sidebar/sidebar-section.mjs:185",
-    "raft-ui@0.95.3/dist/components/system-message/system-message.mjs:98"
+    "raft-ui@0.102.11/dist/components/composer/composer-attachments-scroll-area.mjs:76",
+    "raft-ui@0.102.11/dist/components/list-row/list-row.mjs:183",
+    "raft-ui@0.102.11/dist/components/sidebar/sidebar-section.mjs:77",
+    "raft-ui@0.102.11/dist/components/sidebar/sidebar-section.mjs:185",
+    "raft-ui@0.102.11/dist/components/system-message/system-message.mjs:98"
    ],
    "FileText": [
-    "raft-ui@0.95.3/dist/components/composer/composer-drop-overlay.mjs:42"
+    "raft-ui@0.102.11/dist/components/composer/composer-drop-overlay.mjs:42"
    ],
    "Image": [
-    "raft-ui@0.95.3/dist/components/composer/composer-drop-overlay.mjs:50"
+    "raft-ui@0.102.11/dist/components/composer/composer-drop-overlay.mjs:50"
    ],
    "Upload": [
-    "raft-ui@0.95.3/dist/components/composer/composer-drop-overlay.mjs:46"
+    "raft-ui@0.102.11/dist/components/composer/composer-drop-overlay.mjs:46"
    ],
    "Copy": [
-    "raft-ui@0.95.3/dist/components/copyable-code/copyable-code.mjs:139"
+    "raft-ui@0.102.11/dist/components/copyable-code/copyable-code.mjs:139"
    ],
    "ArrowLeft": [
-    "raft-ui@0.95.3/dist/components/dialog/dialog.mjs:237",
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/dialog/dialog.mjs:260",
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "MoreHorizontal": [
-    "raft-ui@0.95.3/dist/components/fit-toolbar/fit-toolbar.mjs:529",
-    "raft-ui@0.95.3/dist/components/selection-toolbar/selection-toolbar.mjs:197"
+    "raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:543",
+    "raft-ui@0.102.11/dist/components/selection-toolbar/selection-toolbar.mjs:197"
    ],
    "ArrowBigUp": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "ArrowDown": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6",
-    "raft-ui@0.95.3/dist/components/table/table.mjs:136"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6",
+    "raft-ui@0.102.11/dist/components/table/table.mjs:136"
    ],
    "ArrowRight": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "ArrowUp": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6",
-    "raft-ui@0.95.3/dist/components/table/table.mjs:136"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6",
+    "raft-ui@0.102.11/dist/components/table/table.mjs:136"
    ],
    "ChevronUp": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "Command": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "CornerDownLeft": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "Delete": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "Option": [
-    "raft-ui@0.95.3/dist/components/kbd/kbd-shortcut.mjs:6"
+    "raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6"
    ],
    "Info": [
-    "raft-ui@0.95.3/dist/components/message-action-card/message-action-card.mjs:280",
-    "raft-ui@0.95.3/dist/components/notification-center/notification-center.mjs:267",
-    "raft-ui@0.95.3/dist/components/toast/toast.mjs:6"
+    "raft-ui@0.102.11/dist/components/message-action-card/message-action-card.mjs:280",
+    "raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:278",
+    "raft-ui@0.102.11/dist/components/toast/toast.mjs:9"
    ],
    "Zap": [
-    "raft-ui@0.95.3/dist/components/message-action-card/message-action-card.mjs:56"
+    "raft-ui@0.102.11/dist/components/message-action-card/message-action-card.mjs:56"
    ],
    "AlertTriangle": [
-    "raft-ui@0.95.3/dist/components/notification-center/notification-center.mjs:265",
-    "raft-ui@0.95.3/dist/components/notification-center/notification-center.mjs:266"
+    "raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:276",
+    "raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:277"
    ],
    "Bell": [
-    "raft-ui@0.95.3/dist/components/notification-center/notification-center.mjs:113"
+    "raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:121"
    ],
    "CheckCircle2": [
-    "raft-ui@0.95.3/dist/components/notification-center/notification-center.mjs:268"
+    "raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:279"
    ],
    "ArrowUpRight": [
-    "raft-ui@0.95.3/dist/components/text-link/text-link.mjs:49"
+    "raft-ui@0.102.11/dist/components/text-link/text-link.mjs:80"
    ],
    "Download": [
-    "raft-ui@0.95.3/dist/components/text-link/text-link.mjs:71"
+    "raft-ui@0.102.11/dist/components/text-link/text-link.mjs:102"
    ],
    "CircleCheck": [
-    "raft-ui@0.95.3/dist/components/toast/toast.mjs:6"
+    "raft-ui@0.102.11/dist/components/toast/toast.mjs:9"
    ],
    "TriangleAlert": [
-    "raft-ui@0.95.3/dist/components/toast/toast.mjs:6"
+    "raft-ui@0.102.11/dist/components/toast/toast.mjs:9"
    ]
   },
   "ricons": {
    "ArtifactIcon": [
     "apps/artifacts/ArtifactAttachment.tsx:16",
     "apps/artifacts/ArtifactDashboardList.tsx:15",
+    "apps/artifacts/ArtifactRecentTitle.tsx:5",
     "apps/artifacts/ArtifactSideCard.tsx:3",
     "apps/artifacts/ArtifactsDashboard.tsx:20",
-    "components/layout/LeftRail.tsx:55",
+    "components/layout/LeftRail.tsx:57",
     "components/layout/MobileServerTab.tsx:10",
     "features/thread/activityFilterMenu.ts:4",
     "features/webPreview/SwitchChip.tsx:5"
    ],
    "CommentIcon": [
-    "apps/artifacts/ArtifactCommentsPanel.tsx:24",
+    "apps/artifacts/ArtifactCommentItem.tsx:7",
     "apps/artifacts/ArtifactMarkdownMargin.tsx:5",
     "apps/artifacts/ArtifactMessageCard.tsx:23",
-    "apps/artifacts/ArtifactReviewParts.tsx:25",
+    "apps/artifacts/ArtifactReviewParts.tsx:26",
     "apps/artifacts/ArtifactSurface.tsx:6",
     "apps/artifacts/ArtifactTile.tsx:12",
-    "apps/artifacts/ArtifactViewerMenu.tsx:31",
+    "apps/artifacts/ArtifactViewerMenu.tsx:32",
     "apps/artifacts/ArtifactsTable.tsx:17",
     "components/FileViewerShell.tsx:16",
     "components/message/AttachmentChip.tsx:16",
@@ -2218,28 +2332,26 @@
    ],
    "MessageIcon": [
     "apps/artifacts/ArtifactOriginLink.tsx:4",
-    "assistant/DelegatedReceiptCard.tsx:32",
+    "assistant/DelegatedReceiptCard.tsx:31",
     "components/actions/ActionCardSpecCard.tsx:47",
     "components/agent/AgentActivityOverview.tsx:24",
     "components/agentContextView/AgentContextViewRaftNotice.tsx:17",
     "components/agentContextView/AgentContextViewToolbar.tsx:15",
-    "components/layout/LeftRail.tsx:55",
-    "components/layout/MainLayout.tsx:32",
+    "components/layout/LeftRail.tsx:57",
+    "components/layout/MainLayout.tsx:31",
     "features/agent/AgentChatTab.tsx:2",
     "features/agent/agentDetailTabs.ts:2",
     "features/channel/ChannelAccessLost.tsx:5",
-    "features/channel/ChatPanel.tsx:34",
+    "features/channel/ChatPanel.tsx:35",
     "features/channel/ChatPanelNoChannel.tsx:2",
     "features/channel/NoConversation.tsx:5",
-    "features/thread/ThreadsInbox.tsx:14",
+    "features/thread/ThreadsInbox.tsx:13",
     "pages/PaletteAuditPage.tsx:14",
     "pages/PublicServerPage.tsx:10"
    ],
    "AddCommentIcon": [
-    "apps/artifacts/ArtifactReviewParts.tsx:25",
     "apps/artifacts/ArtifactSelectionComposer.tsx:14",
     "apps/artifacts/ArtifactShellComments.tsx:5",
-    "apps/artifacts/ArtifactViewerMenu.tsx:31",
     "components/message/AttachmentCommentMargin.tsx:19"
    ],
    "ReopenTaskIcon": [
@@ -2247,14 +2359,14 @@
     "components/message/MessageItem.tsx:86"
    ],
    "FollowArtifactIcon": [
-    "apps/artifacts/ArtifactViewerMenu.tsx:31"
+    "apps/artifacts/ArtifactViewerMenu.tsx:32"
    ],
    "UnfollowArtifactIcon": [
-    "apps/artifacts/ArtifactViewerMenu.tsx:31"
+    "apps/artifacts/ArtifactViewerMenu.tsx:32"
    ],
    "ThreadIcon": [
     "assistant/AssistantContextChip.tsx:17",
-    "components/layout/MainLayout.tsx:32",
+    "components/layout/MainLayout.tsx:31",
     "components/layout/TaskContentSlot.tsx:7",
     "components/message/MessageHoverToolbar.tsx:2",
     "components/message/MessageItem.tsx:86",
@@ -2283,23 +2395,16 @@
    "FeedbackIcon": [
     "components/layout/HelpMenu.tsx:6",
     "components/layout/useSystemNotifications.tsx:5",
-    "components/settings/settingsNavigation.ts:17",
+    "components/settings/settingsNavigation.ts:16",
     "features/sidebar/hooks/useSidebarRoute.tsx:2",
     "pages/PublicServerPage.tsx:10"
    ],
    "JoinJointChannelIcon": [
     "components/layout/useSystemNotifications.tsx:5"
    ],
-   "UnfollowThreadIcon": [
-    "components/message/AgentReadFaces.tsx:6",
-    "components/message/MessageItem.tsx:86",
-    "components/message/ThreadOverflowMenu.tsx:18",
-    "components/thread/InboxContextMenu.tsx:5",
-    "features/thread/InboxRow.tsx:11"
-   ],
    "JoinChannelIcon": [
     "components/message/ForwardComposerWarnings.tsx:4",
-    "features/channel/ChatPanel.tsx:34",
+    "features/channel/ChatPanel.tsx:35",
     "features/thread/ThreadPanelComposer.tsx:5"
    ],
    "FollowThreadIcon": [
@@ -2307,6 +2412,12 @@
     "components/message/ThreadOverflowMenu.tsx:18",
     "components/task/tasksPage/TasksSelectionBar.tsx:15",
     "components/thread/InboxContextMenu.tsx:5"
+   ],
+   "UnfollowThreadIcon": [
+    "components/message/MessageItem.tsx:86",
+    "components/message/ThreadOverflowMenu.tsx:18",
+    "components/thread/InboxContextMenu.tsx:5",
+    "features/thread/InboxRow.tsx:11"
    ]
   }
  },
@@ -2322,7 +2433,6 @@
    "ArrowDownRight": "arrow-down-right@1.72.0",
    "ArrowDownToLine": "arrow-down-to-line@1.72.0",
    "ArrowDownUp": "arrow-down-up@1.72.0",
-   "ArrowDownWideNarrow": "arrow-down-wide-narrow@1.72.0",
    "ArrowLeft": "arrow-left@1.72.0",
    "ArrowLeftRight": "arrow-left-right@1.72.0",
    "ArrowRight": "arrow-right@1.72.0",
@@ -2351,7 +2461,9 @@
    "Building2": "building-complex@1.72.0",
    "CalendarCheck": "calendar-check@1.72.0",
    "CalendarRange": "calendar-range@1.72.0",
+   "Camera": "camera@1.72.0",
    "ChartColumn": "chart-column@1.72.0",
+   "ChartPie": "chart-pie@1.72.0",
    "Check": "check@1.72.0",
    "CheckCheck": "check-check@1.72.0",
    "CheckCircle2": "circle-check@1.72.0",
@@ -2359,8 +2471,10 @@
    "ChevronLeft": "chevron-left@1.72.0",
    "ChevronRight": "chevron-right@1.72.0",
    "ChevronUp": "chevron-up@1.72.0",
+   "Circle": "circle@1.72.0",
    "CircleArrowUp": "circle-arrow-up@1.72.0",
    "CircleCheck": "circle-check@1.72.0",
+   "CircleDashed": "circle-dashed@1.72.0",
    "CircleDot": "circle-dot@1.72.0",
    "CircleHelp": "circle-question-mark@1.72.0",
    "CircleSlash": "circle-slash@1.72.0",
@@ -2371,6 +2485,8 @@
    "Columns3": "columns-3@1.72.0",
    "Cookie": "cookie@1.72.0",
    "Copy": "copy@1.72.0",
+   "CopyPlus": "copy-plus@1.72.0",
+   "CopyX": "copy-x@1.72.0",
    "Cpu": "cpu@1.72.0",
    "CreditCard": "credit-card@1.72.0",
    "Crown": "crown@1.72.0",
@@ -2422,6 +2538,7 @@
    "LayoutList": "layout-list@1.72.0",
    "Lightbulb": "lightbulb@1.72.0",
    "Link": "link@1.72.0",
+   "Link2": "link-2@1.72.0",
    "Link2Off": "link-2-off@1.72.0",
    "List": "list@1.72.0",
    "ListChecks": "list-checks@1.72.0",
@@ -2442,6 +2559,8 @@
    "MessageSquareDot": "message-square-dot@1.72.0",
    "MessageSquarePlus": "message-square-plus@1.72.0",
    "MessageSquareText": "message-square-text@1.72.0",
+   "Mic": "mic@1.72.0",
+   "MicOff": "mic-off@1.72.0",
    "Minimize2": "minimize-2@1.72.0",
    "Minus": "minus@1.72.0",
    "Monitor": "monitor@1.72.0",
@@ -2458,16 +2577,20 @@
    "PanelLeftClose": "panel-left-close@1.72.0",
    "PanelLeftOpen": "panel-left-open@1.72.0",
    "PanelRight": "panel-right@1.72.0",
+   "PanelRightClose": "panel-right-close@1.72.0",
+   "PanelRightOpen": "panel-right-open@1.72.0",
+   "PanelsTopLeft": "panels-top-left@1.72.0",
    "Paperclip": "paperclip@1.72.0",
    "Pause": "pause@1.72.0",
    "PawPrint": "paw-print@1.72.0",
    "Pencil": "pencil@1.72.0",
+   "Phone": "phone@1.72.0",
+   "PhoneOff": "phone-off@1.72.0",
    "Pin": "pin@1.72.0",
    "PinOff": "pin-off@1.72.0",
    "Play": "play@1.72.0",
    "Plug": "plug@1.72.0",
    "Plus": "plus@1.72.0",
-   "Power": "power@1.72.0",
    "Redo2": "redo-2@1.72.0",
    "RefreshCw": "refresh-cw@1.72.0",
    "Repeat": "repeat@1.72.0",
@@ -2484,7 +2607,7 @@
    "Server": "server@1.72.0",
    "ServerOff": "server-off@1.72.0",
    "Settings": "settings@1.72.0",
-   "Shapes": "shapes@1.72.0",
+   "Share": "share@1.72.0",
    "Share2": "share-2@1.72.0",
    "Sheet": "sheet@1.72.0",
    "Shield": "shield@1.72.0",
@@ -2502,7 +2625,9 @@
    "SquareDashedText": "square-dashed-text@1.72.0",
    "SquareTerminal": "square-terminal@1.72.0",
    "Star": "star@1.72.0",
+   "Store": "store@1.72.0",
    "SunMoon": "sun-moon@1.72.0",
+   "Table2": "table-2@1.72.0",
    "TableProperties": "table-properties@1.72.0",
    "Tag": "tag@1.72.0",
    "Terminal": "terminal@1.72.0",
@@ -2525,12 +2650,14 @@
    "Users": "users@1.72.0",
    "UsersRound": "users-round@1.72.0",
    "Video": "video@1.72.0",
+   "VideoOff": "video-off@1.72.0",
    "Volume2": "volume-2@1.72.0",
+   "VolumeOff": "volume-off@1.72.0",
+   "VolumeX": "volume-x@1.72.0",
    "WifiOff": "wifi-off@1.72.0",
    "Workflow": "workflow@1.72.0",
    "Wrench": "wrench@1.72.0",
    "X": "x@1.72.0",
-   "XCircle": "circle-x@1.72.0",
    "ZoomIn": "zoom-in@1.72.0",
    "ZoomOut": "zoom-out@1.72.0"
   },
@@ -3068,43 +3195,6 @@
      "tag": "path",
      "attrs": {
       "d": "M17 4v16"
-     }
-    }
-   ]
-  },
-  "arrow-down-wide-narrow@1.72.0": {
-   "icon": "arrow-down-wide-narrow",
-   "version": "1.72.0",
-   "sha256": "4c393d1498d844951a92bd8c0342b4a08c9fbbf947edb5f66aee9ba3d7017717",
-   "nodes": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "m3 16 4 4 4-4"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M7 20V4"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M11 4h10"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M11 8h7"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M11 12h4"
      }
     }
    ]
@@ -3956,6 +4046,27 @@
     }
    ]
   },
+  "camera@1.72.0": {
+   "icon": "camera",
+   "version": "1.72.0",
+   "sha256": "a83c6163dcaf3906e313d1f7bf774442873be91efde0a149959577a0c1aad733",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"
+     }
+    },
+    {
+     "tag": "circle",
+     "attrs": {
+      "cx": "12",
+      "cy": "13",
+      "r": "3"
+     }
+    }
+   ]
+  },
   "chart-column@1.72.0": {
    "icon": "chart-column",
    "version": "1.72.0",
@@ -3983,6 +4094,25 @@
      "tag": "path",
      "attrs": {
       "d": "M8 17v-3"
+     }
+    }
+   ]
+  },
+  "chart-pie@1.72.0": {
+   "icon": "chart-pie",
+   "version": "1.72.0",
+   "sha256": "d201d0af7e48fe1c471a60664681927afedb0d49ba37997dfc9838a7b60f2c92",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M21.21 15.89A10 10 0 1 1 8 2.83"
      }
     }
    ]
@@ -4138,6 +4268,61 @@
     }
    ]
   },
+  "circle-dashed@1.72.0": {
+   "icon": "circle-dashed",
+   "version": "1.72.0",
+   "sha256": "8617c4ab09d38673c18a0af0a99d68ddbef64c08983a9946549f13f9d62541b9",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M10.1 2.182a10 10 0 0 1 3.8 0"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M13.9 21.818a10 10 0 0 1-3.8 0"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M17.609 3.721a10 10 0 0 1 2.69 2.7"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M2.182 13.9a10 10 0 0 1 0-3.8"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M20.279 17.609a10 10 0 0 1-2.7 2.69"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M21.818 10.1a10 10 0 0 1 0 3.8"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M3.721 6.391a10 10 0 0 1 2.7-2.69"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M6.391 20.279a10 10 0 0 1-2.69-2.7"
+     }
+    }
+   ]
+  },
   "circle-dot@1.72.0": {
    "icon": "circle-dot",
    "version": "1.72.0",
@@ -4241,10 +4426,10 @@
     }
    ]
   },
-  "circle-x@1.72.0": {
-   "icon": "circle-x",
+  "circle@1.72.0": {
+   "icon": "circle",
    "version": "1.72.0",
-   "sha256": "dfbb064f0811bf2c137733838b56a6e142b57b5cb73542bffa4a64efbc8ba293",
+   "sha256": "739edff78e534ac9fecc7fb85e68bc1899ca9e86a187533cadf6f4aff84bf81f",
    "nodes": [
     {
      "tag": "circle",
@@ -4252,18 +4437,6 @@
       "cx": "12",
       "cy": "12",
       "r": "10"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "m15 9-6 6"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "m9 9 6 6"
      }
     }
    ]
@@ -4468,6 +4641,83 @@
      "tag": "path",
      "attrs": {
       "d": "M9 8h.01"
+     }
+    }
+   ]
+  },
+  "copy-plus@1.72.0": {
+   "icon": "copy-plus",
+   "version": "1.72.0",
+   "sha256": "f1465a05589a412b3a79046df5808036d3eb6a3b54a066ba9b81bc35770c4251",
+   "nodes": [
+    {
+     "tag": "line",
+     "attrs": {
+      "x1": "15",
+      "x2": "15",
+      "y1": "12",
+      "y2": "18"
+     }
+    },
+    {
+     "tag": "line",
+     "attrs": {
+      "x1": "12",
+      "x2": "18",
+      "y1": "15",
+      "y2": "15"
+     }
+    },
+    {
+     "tag": "rect",
+     "attrs": {
+      "width": "14",
+      "height": "14",
+      "x": "8",
+      "y": "8",
+      "rx": "2",
+      "ry": "2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+     }
+    }
+   ]
+  },
+  "copy-x@1.72.0": {
+   "icon": "copy-x",
+   "version": "1.72.0",
+   "sha256": "69627018cac91a9073fe97f632c0cc9f0b3e6a8039501ed7b91adc72f86cb093",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"
+     }
+    },
+    {
+     "tag": "rect",
+     "attrs": {
+      "x": "8",
+      "y": "8",
+      "width": "14",
+      "height": "14",
+      "rx": "2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m12.5 12.5 5 5"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m12.5 17.5 5-5"
      }
     }
    ]
@@ -6258,6 +6508,34 @@
     }
    ]
   },
+  "link-2@1.72.0": {
+   "icon": "link-2",
+   "version": "1.72.0",
+   "sha256": "9cab3feab06a030f71df170c0f6d95e0574f331327deae582d5c1b7d8ab276c4",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M9 17H7A5 5 0 0 1 7 7h2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M15 7h2a5 5 0 1 1 0 10h-2"
+     }
+    },
+    {
+     "tag": "line",
+     "attrs": {
+      "x1": "8",
+      "x2": "16",
+      "y1": "12",
+      "y2": "12"
+     }
+    }
+   ]
+  },
   "link@1.72.0": {
    "icon": "link",
    "version": "1.72.0",
@@ -6981,6 +7259,78 @@
     }
    ]
   },
+  "mic-off@1.72.0": {
+   "icon": "mic-off",
+   "version": "1.72.0",
+   "sha256": "cb1c4b9d3785ca75941534045796654ceaa5824aa9e6630300b71d176b75e7b1",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M12 19v3"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M15 9.34V5a3 3 0 0 0-5.68-1.33"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M16.95 16.95A7 7 0 0 1 5 12v-2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M18.89 13.23A7 7 0 0 0 19 12v-2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m2 2 20 20"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M9 9v3a3 3 0 0 0 5.12 2.12"
+     }
+    }
+   ]
+  },
+  "mic@1.72.0": {
+   "icon": "mic",
+   "version": "1.72.0",
+   "sha256": "a831cf79c2542ebe725ffde908631a161844ebe889ebc07639b4e071f94303b6",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M12 19v3"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M19 10v2a7 7 0 0 1-14 0v-2"
+     }
+    },
+    {
+     "tag": "rect",
+     "attrs": {
+      "x": "9",
+      "y": "2",
+      "width": "6",
+      "height": "13",
+      "rx": "3"
+     }
+    }
+   ]
+  },
   "minimize-2@1.72.0": {
    "icon": "minimize-2",
    "version": "1.72.0",
@@ -7437,6 +7787,64 @@
     }
    ]
   },
+  "panel-right-close@1.72.0": {
+   "icon": "panel-right-close",
+   "version": "1.72.0",
+   "sha256": "64f85296ca1300f77449f5a2e7a001e0a4447685aaeaa23274f5ad66a9a097ef",
+   "nodes": [
+    {
+     "tag": "rect",
+     "attrs": {
+      "width": "18",
+      "height": "18",
+      "x": "3",
+      "y": "3",
+      "rx": "2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M15 3v18"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m8 9 3 3-3 3"
+     }
+    }
+   ]
+  },
+  "panel-right-open@1.72.0": {
+   "icon": "panel-right-open",
+   "version": "1.72.0",
+   "sha256": "cea2ec80f3944861b7b6100147ec5aa8857d0a11366493c6079675da6e0540a9",
+   "nodes": [
+    {
+     "tag": "rect",
+     "attrs": {
+      "width": "18",
+      "height": "18",
+      "x": "3",
+      "y": "3",
+      "rx": "2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M15 3v18"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m10 15-3-3 3-3"
+     }
+    }
+   ]
+  },
   "panel-right@1.72.0": {
    "icon": "panel-right",
    "version": "1.72.0",
@@ -7456,6 +7864,35 @@
      "tag": "path",
      "attrs": {
       "d": "M15 3v18"
+     }
+    }
+   ]
+  },
+  "panels-top-left@1.72.0": {
+   "icon": "panels-top-left",
+   "version": "1.72.0",
+   "sha256": "a95373fc3dd17541655170852849cddc3e5247ac6f210f98218089a29f8d1e77",
+   "nodes": [
+    {
+     "tag": "rect",
+     "attrs": {
+      "width": "18",
+      "height": "18",
+      "x": "3",
+      "y": "3",
+      "rx": "2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M3 9h18"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M9 21V9"
      }
     }
    ]
@@ -7552,6 +7989,44 @@
      "tag": "path",
      "attrs": {
       "d": "m15 5 4 4"
+     }
+    }
+   ]
+  },
+  "phone-off@1.72.0": {
+   "icon": "phone-off",
+   "version": "1.72.0",
+   "sha256": "fdae1a2013db18c7fc539bea2af75a4f1afdc114a739c067629f414f756d66c9",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M10.1 13.9a14 14 0 0 0 3.732 2.668 1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 18 18 0 0 1-12.728-5.272"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M22 2 2 22"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M4.76 13.582A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 .244.473"
+     }
+    }
+   ]
+  },
+  "phone@1.72.0": {
+   "icon": "phone",
+   "version": "1.72.0",
+   "sha256": "5e03dab60b2c6b0066e1c7306726061d93baaec2076d1cce13d7b42fb7f1291a",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"
      }
     }
    ]
@@ -7665,25 +8140,6 @@
      "tag": "path",
      "attrs": {
       "d": "M12 5v14"
-     }
-    }
-   ]
-  },
-  "power@1.72.0": {
-   "icon": "power",
-   "version": "1.72.0",
-   "sha256": "75979f7127994fa38b9defe40dcac8dc64e82d5ea8daaac7a1a54daa47e7f636",
-   "nodes": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M12 2v10"
-     }
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M18.4 6.6a9 9 0 1 1-12.77.04"
      }
     }
    ]
@@ -8223,37 +8679,6 @@
     }
    ]
   },
-  "shapes@1.72.0": {
-   "icon": "shapes",
-   "version": "1.72.0",
-   "sha256": "f100c14b3029b866612f092af8253d4927e105d83f19df2e41b010339ba10003",
-   "nodes": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"
-     }
-    },
-    {
-     "tag": "rect",
-     "attrs": {
-      "x": "3",
-      "y": "14",
-      "width": "7",
-      "height": "7",
-      "rx": "1"
-     }
-    },
-    {
-     "tag": "circle",
-     "attrs": {
-      "cx": "17.5",
-      "cy": "17.5",
-      "r": "3.5"
-     }
-    }
-   ]
-  },
   "share-2@1.72.0": {
    "icon": "share-2",
    "version": "1.72.0",
@@ -8299,6 +8724,31 @@
       "x2": "8.59",
       "y1": "6.51",
       "y2": "10.49"
+     }
+    }
+   ]
+  },
+  "share@1.72.0": {
+   "icon": "share",
+   "version": "1.72.0",
+   "sha256": "2b32f2237eca4b260f6c39c4113301bcda85860223b75f4fa3a1e682df776264",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M12 2v13"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m16 6-4-4-4 4"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"
      }
     }
    ]
@@ -8885,6 +9335,31 @@
     }
    ]
   },
+  "store@1.72.0": {
+   "icon": "store",
+   "version": "1.72.0",
+   "sha256": "079632b40e22f61aa720a7d0e1c9ee1b07a732e33df473374cd892dc159b810b",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05"
+     }
+    }
+   ]
+  },
   "strikethrough@1.72.0": {
    "icon": "strikethrough",
    "version": "1.72.0",
@@ -9009,6 +9484,35 @@
      "tag": "path",
      "attrs": {
       "d": "m19.07 4.93-1.41 1.41"
+     }
+    }
+   ]
+  },
+  "table-2@1.72.0": {
+   "icon": "table-2",
+   "version": "1.72.0",
+   "sha256": "5434d86c998271d2f8105f7f439cd9412363815f544854f6ba48bbfb6bfb3186",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M3 9h18"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M9 3v18"
+     }
+    },
+    {
+     "tag": "rect",
+     "attrs": {
+      "x": "3",
+      "y": "3",
+      "width": "18",
+      "height": "18",
+      "rx": "2"
      }
     }
    ]
@@ -9656,6 +10160,31 @@
     }
    ]
   },
+  "video-off@1.72.0": {
+   "icon": "video-off",
+   "version": "1.72.0",
+   "sha256": "59de058d3e0c69c1d4eafaddc297d8c3c0e400e320ee28a8ae8e94a1269c7ee2",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m2 2 20 20"
+     }
+    }
+   ]
+  },
   "video@1.72.0": {
    "icon": "video",
    "version": "1.72.0",
@@ -9700,6 +10229,43 @@
      "tag": "path",
      "attrs": {
       "d": "M19.364 18.364a9 9 0 0 0 0-12.728"
+     }
+    }
+   ]
+  },
+  "volume-off@1.72.0": {
+   "icon": "volume-off",
+   "version": "1.72.0",
+   "sha256": "6d4a0c158067ccce7c71a3a26c1915fbcb5d4cb54a9527c0b26358f789815d7c",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M16 9a5 5 0 0 1 .95 2.293"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M19.364 5.636a9 9 0 0 1 1.889 9.96"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m2 2 20 20"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m7 7-.587.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298V11"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M9.828 4.172A.686.686 0 0 1 11 4.657v.686"
      }
     }
    ]
@@ -9946,6 +10512,120 @@
       "x2": "14",
       "y1": "11",
       "y2": "11"
+     }
+    }
+   ]
+  },
+  "arrow-down-wide-narrow@1.72.0": {
+   "icon": "arrow-down-wide-narrow",
+   "version": "1.72.0",
+   "sha256": "4c393d1498d844951a92bd8c0342b4a08c9fbbf947edb5f66aee9ba3d7017717",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m3 16 4 4 4-4"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M7 20V4"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M11 4h10"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M11 8h7"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M11 12h4"
+     }
+    }
+   ]
+  },
+  "circle-x@1.72.0": {
+   "icon": "circle-x",
+   "version": "1.72.0",
+   "sha256": "dfbb064f0811bf2c137733838b56a6e142b57b5cb73542bffa4a64efbc8ba293",
+   "nodes": [
+    {
+     "tag": "circle",
+     "attrs": {
+      "cx": "12",
+      "cy": "12",
+      "r": "10"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m15 9-6 6"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "m9 9 6 6"
+     }
+    }
+   ]
+  },
+  "power@1.72.0": {
+   "icon": "power",
+   "version": "1.72.0",
+   "sha256": "75979f7127994fa38b9defe40dcac8dc64e82d5ea8daaac7a1a54daa47e7f636",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M12 2v10"
+     }
+    },
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M18.4 6.6a9 9 0 1 1-12.77.04"
+     }
+    }
+   ]
+  },
+  "shapes@1.72.0": {
+   "icon": "shapes",
+   "version": "1.72.0",
+   "sha256": "f100c14b3029b866612f092af8253d4927e105d83f19df2e41b010339ba10003",
+   "nodes": [
+    {
+     "tag": "path",
+     "attrs": {
+      "d": "M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"
+     }
+    },
+    {
+     "tag": "rect",
+     "attrs": {
+      "x": "3",
+      "y": "14",
+      "width": "7",
+      "height": "7",
+      "rx": "1"
+     }
+    },
+    {
+     "tag": "circle",
+     "attrs": {
+      "cx": "17.5",
+      "cy": "17.5",
+      "r": "3.5"
      }
     }
    ]
@@ -15092,9 +15772,9 @@
     {
      "tag": "circle",
      "attrs": {
-      "cx": "19",
+      "cy": "10.6666666667",
       "r": "2.33333333333",
-      "cy": "10.6666666667"
+      "cx": "19"
      }
     },
     {
@@ -15212,37 +15892,37 @@
     {
      "tag": "line",
      "attrs": {
+      "x1": "4",
+      "x2": "20",
       "y1": "9",
-      "y2": "9",
-      "x1": "4",
-      "x2": "20"
+      "y2": "9"
      }
     },
     {
      "tag": "line",
      "attrs": {
+      "x1": "4",
+      "x2": "15.5",
       "y1": "15",
-      "y2": "15",
-      "x1": "4",
-      "x2": "15.5"
+      "y2": "15"
      }
     },
     {
      "tag": "line",
      "attrs": {
-      "y1": "3",
-      "y2": "21",
       "x1": "10",
-      "x2": "8"
+      "x2": "8",
+      "y1": "3",
+      "y2": "21"
      }
     },
     {
      "tag": "line",
      "attrs": {
-      "y1": "3",
-      "y2": "16.5",
       "x1": "16",
-      "x2": "14.5"
+      "x2": "14.5",
+      "y1": "3",
+      "y2": "16.5"
      }
     },
     {
@@ -15273,17 +15953,17 @@
     {
      "tag": "circle",
      "attrs": {
-      "cx": "18",
+      "cy": "6",
       "r": "3",
-      "cy": "6"
+      "cx": "18"
      }
     },
     {
      "tag": "circle",
      "attrs": {
-      "cx": "6",
+      "cy": "18",
       "r": "3",
-      "cy": "18"
+      "cx": "6"
      }
     },
     {
@@ -15339,37 +16019,37 @@
     {
      "tag": "line",
      "attrs": {
+      "x1": "4",
+      "x2": "20",
       "y1": "9",
-      "y2": "9",
-      "x1": "4",
-      "x2": "20"
+      "y2": "9"
      }
     },
     {
      "tag": "line",
      "attrs": {
+      "x1": "4",
+      "x2": "15.5",
       "y1": "15",
-      "y2": "15",
-      "x1": "4",
-      "x2": "15.5"
+      "y2": "15"
      }
     },
     {
      "tag": "line",
      "attrs": {
-      "y1": "3",
-      "y2": "21",
       "x1": "10",
-      "x2": "8"
+      "x2": "8",
+      "y1": "3",
+      "y2": "21"
      }
     },
     {
      "tag": "line",
      "attrs": {
-      "y1": "3",
-      "y2": "16.5",
       "x1": "16",
-      "x2": "14.5"
+      "x2": "14.5",
+      "y1": "3",
+      "y2": "16.5"
      }
     },
     {
@@ -15394,17 +16074,17 @@
     {
      "tag": "circle",
      "attrs": {
-      "cx": "18",
+      "cy": "6",
       "r": "3",
-      "cy": "6"
+      "cx": "18"
      }
     },
     {
      "tag": "circle",
      "attrs": {
-      "cx": "6",
+      "cy": "18",
       "r": "3",
-      "cy": "18"
+      "cx": "6"
      }
     },
     {

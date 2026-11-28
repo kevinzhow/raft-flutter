@@ -1,10 +1,21 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `separator`.
 // ignore_for_file: type=lint
 
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
+
+/// `orientation` axis of `separator`.
+enum RaftSeparatorRecipeOrientation {
+  horizontal('horizontal'),
+  vertical('vertical');
+
+  const RaftSeparatorRecipeOrientation(this.css);
+
+  /// Variant value as written in the raft-ui source.
+  final String css;
+}
 
 /// Resolved slots of [RaftSeparatorRecipe].
 class RaftSeparatorRecipeStyle {
@@ -35,7 +46,7 @@ class RaftSeparatorRecipeStyle {
   };
 }
 
-/// raft-ui recipe `separator` (`dist/components/separator/separator.mjs`, index.mjs:19702).
+/// raft-ui recipe `separator` (`dist/components/separator/separator.mjs`, index.mjs:20601).
 ///
 /// Used by: Separator.
 ///
@@ -49,9 +60,12 @@ abstract final class RaftSeparatorRecipe {
     'labeledLine',
     'labeledContent',
   ];
-  static const List<RaftRecipeAxis> axes = [];
+  static const List<RaftRecipeAxis> axes = [
+    RaftRecipeAxis('orientation', ['horizontal', 'vertical'], null, true),
+  ];
 
   static RaftSeparatorRecipeStyle resolve({
+    RaftSeparatorRecipeOrientation? orientation,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
@@ -60,7 +74,7 @@ abstract final class RaftSeparatorRecipe {
       axes,
       _lists,
       _combos,
-      [],
+      [orientation?.css],
       states,
       tokens,
       recipeName: recipeName,
@@ -96,14 +110,18 @@ abstract final class RaftSeparatorRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2499, 1054, 1057, 918, 1052, 1058],
-    [1489, 1496, 1864, 1468, 2419],
-    [2725, 2499, 1680, 918],
-    [2116, 1456, 2597, 1457, 2600],
+    [2549, 919],
+    [1514, 1521, 1897, 1493, 2470],
+    [2775, 2549, 1709, 919],
+    [2163, 1481, 2647, 1482, 2650],
+    [2549, 919, 1709, 2775],
+    [2549, 919, 2777, 2540],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
     [0, 1, 2, 3],
+    [4, 1, 2, 3],
+    [5, 1, 2, 3],
   ];
 }

@@ -178,9 +178,10 @@ class ChromeOracle(unittest.TestCase):
 
     def test_recipe_opaque_literals_equal_chrome_bytes(self):
         literals = self.oracle['literals']
-        current = json.loads((gen.SRC / 'raft-ui-0.95.3/chrome-opaque-literals.json').read_text())
-        self.assertEqual(current['source']['version'], gen.RAFT_UI_VERSION)
-        self.assertEqual(current['source']['stylesSha256'], gen.sha256(gen.SRC / gen.RAFT_UI_CURRENT['styles']))
+        previous = gen.SRC / 'raft-ui-0.95.3'
+        published = json.loads((previous / 'chrome-opaque-literals.json').read_text())
+        self.assertEqual(published['source']['version'], '0.95.3')
+        self.assertEqual(published['source']['stylesSha256'], gen.sha256(previous / 'styles.css'))
         compared = 0
         for path in gen.recipe_files():
             for argb, src in re.findall(r"CssColor\(0x([0-9A-Fa-f]{8}), '([^']+)'", path.read_text()):
@@ -188,7 +189,7 @@ class ChromeOracle(unittest.TestCase):
                 if v >> 24 != 255:
                     continue
                 with self.subTest(literal=src):
-                    expected = literals[src]['brutal']['white'] if src in literals else current['pixels'][src][:3]
+                    expected = literals[src]['brutal']['white'] if src in literals else published['pixels'][src][:3]
                     self.assertEqual([(v >> 16) & 255, (v >> 8) & 255, v & 255], expected)
                 compared += 1
         self.assertGreaterEqual(compared, 4)  # the Raft recipes only

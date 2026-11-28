@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `meter`.
 // ignore_for_file: type=lint
 
@@ -56,7 +56,7 @@ class RaftMeterRecipeStyle {
   };
 }
 
-/// raft-ui recipe `meter` (`dist/components/meter/meter.mjs`, index.mjs:28147).
+/// raft-ui recipe `meter` (`dist/components/meter/meter.mjs`, index.mjs:29109).
 ///
 /// Used by: Meter, MeterHeader, MeterIndicator, MeterLabel, MeterTrack, MeterValue.
 ///
@@ -126,13 +126,13 @@ abstract final class RaftMeterRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1615, 1489, 2725, 2116, 1465, 1456, 562, 564],
-    [1400, 2116, 1408, 1863, 1868, 1481, 1485],
-    [2116, 2681, 2597, 1457, 2598],
-    [2499, 2618, 2556, 2597, 2564],
-    [2433, 2725, 2252, 873, 1650, 1538, 2471],
-    [937, 1678, 874, 2673, 1367, 1376, 2459, 1853, 1856],
-    [1615, 1489, 2725, 2116, 1465, 561, 563, 1456],
+    [1644, 1514, 2775, 2163, 1490, 1481, 560, 562],
+    [1425, 2163, 1433, 1896, 1901, 1506, 1510],
+    [2163, 2731, 2647, 1482, 2648],
+    [2549, 2668, 2606, 2647, 2614],
+    [2484, 2775, 2302, 874, 1679, 1564, 2521],
+    [938, 1707, 875, 2723, 1391, 1400, 2509, 1885, 1888],
+    [1644, 1514, 2775, 2163, 1490, 559, 561, 1481],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

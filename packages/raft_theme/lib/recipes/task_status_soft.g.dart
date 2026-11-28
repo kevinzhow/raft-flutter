@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `taskStatusSoft`.
 // ignore_for_file: type=lint
 
@@ -31,7 +31,7 @@ class RaftTaskStatusSoftRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `taskStatusSoft` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:20772).
+/// raft-ui recipe `taskStatusSoft` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:21670).
 ///
 /// Used by: TaskCardStatus.
 ///
@@ -91,12 +91,12 @@ abstract final class RaftTaskStatusSoftRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [],
-    [933, 1851, 1854],
+    [934, 1883, 1886],
+    [933],
+    [931],
     [932],
     [930],
-    [931],
     [929],
-    [928],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

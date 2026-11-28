@@ -928,6 +928,10 @@
           "0",
           "1"
         ],
+        "lifted": [
+          "false",
+          "true"
+        ],
         "nested": [
           "false",
           "true"
@@ -1324,6 +1328,14 @@
       "generatedFile": "packages/raft_theme/lib/recipes/mobile_nav.g.dart",
       "axes": {}
     },
+    "panelTitleTrigger": {
+      "family": "panel-header",
+      "decision": "pending",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.102.11 trigger recipe for panel titles. Panel header consumer and visual acceptance are pending.",
+      "generatedFile": "packages/raft_theme/lib/recipes/panel_title_trigger.g.dart",
+      "axes": {}
+    },
     "popover": {
       "family": "popover",
       "decision": "existing",
@@ -1561,6 +1573,14 @@
           "3xs"
         ]
       }
+    },
+    "coachMark": {
+      "family": "popover",
+      "decision": "pending",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.102.11 coach mark recipe. The Flutter consumer and visual acceptance are pending.",
+      "generatedFile": "packages/raft_theme/lib/recipes/coach_mark.g.dart",
+      "axes": {}
     },
     "codeBlock": {
       "family": null,
@@ -2204,7 +2224,12 @@
       "owner": "design-system alignment",
       "reason": "Canonical family/API ownership is unresolved; do not invent another component implementation.",
       "generatedFile": "packages/raft_theme/lib/recipes/separator.g.dart",
-      "axes": {}
+      "axes": {
+        "orientation": [
+          "horizontal",
+          "vertical"
+        ]
+      }
     },
     "panelActionBase": {
       "family": null,
@@ -2273,6 +2298,14 @@
       "owner": "design-system alignment",
       "reason": "Canonical family/API ownership is unresolved; do not invent another component implementation.",
       "generatedFile": "packages/raft_theme/lib/recipes/profile_panel.g.dart",
+      "axes": {}
+    },
+    "textareaScrollAreaVariants": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.102.11 textarea scroll-area recipe. Canonical ownership and consumer coverage remain unresolved.",
+      "generatedFile": "packages/raft_theme/lib/recipes/textarea_scroll_area_variants.g.dart",
       "axes": {}
     },
     "threadPanel": {
@@ -2630,6 +2663,10 @@
         "variant": [
           "muted",
           "strong"
+        ],
+        "inline": [
+          "true",
+          "false"
         ]
       }
     },

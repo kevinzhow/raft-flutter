@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageForwardedBundleItem`.
 // ignore_for_file: type=lint
 
@@ -66,7 +66,7 @@ class RaftMessageForwardedBundleItemRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageForwardedBundleItem` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:14173).
+/// raft-ui recipe `messageForwardedBundleItem` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:14986).
 ///
 /// Used by: MessageForwardedBundleAttachment, MessageForwardedBundleAttachmentMeta, MessageForwardedBundleAttachmentName, MessageForwardedBundleAttachments, MessageForwardedBundleItem, MessageForwardedBundleItemAuthor, MessageForwardedBundleItemContent, MessageForwardedBundleItemMeta.
 ///
@@ -138,50 +138,50 @@ abstract final class RaftMessageForwardedBundleItemRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2403, 2418, 2585, 2598],
-    [1400, 2116, 1408, 1864, 1987, 1465, 1454, 2616, 2556, 2600],
-    [1456, 2597, 1449, 2598],
-    [2116, 1980, 2734],
-    [1400, 1408, 2146, 1465],
+    [2454, 2469, 2635, 2648],
+    [1425, 2163, 1433, 1897, 2027, 1490, 1479, 2666, 2606, 2650],
+    [1481, 2647, 1474, 2648],
+    [2163, 2020, 2784],
+    [1425, 1433, 2192, 1490],
     [
-      1847,
-      1980,
-      1864,
-      1666,
-      1464,
-      2461,
-      895,
-      2362,
-      2305,
-      2588,
-      1457,
-      2598,
-      477,
+      1879,
+      2020,
+      1897,
+      1695,
+      1489,
+      2511,
+      896,
+      2411,
+      2354,
+      2638,
+      1482,
+      2648,
+      473,
     ],
-    [2116, 2681],
-    [2499, 1454, 1455, 2600],
+    [2163, 2731],
+    [2549, 1479, 1480, 2650],
     [
-      1847,
-      1980,
-      1864,
-      1666,
-      1464,
-      2461,
-      895,
-      2362,
-      2305,
-      2588,
-      1457,
-      2598,
-      477,
+      1879,
+      2020,
+      1897,
+      1695,
+      1489,
+      2511,
+      896,
+      2411,
+      2354,
+      2638,
+      1482,
+      2648,
+      473,
       997,
-      1424,
-      1429,
-      1427,
-      1794,
+      1449,
+      1454,
+      1452,
+      1826,
       699,
-      1432,
-      1439,
+      1457,
+      1464,
     ],
   ];
 

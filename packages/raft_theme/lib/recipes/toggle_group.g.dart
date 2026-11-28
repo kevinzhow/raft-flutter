@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `toggleGroup`.
 // ignore_for_file: type=lint
 
@@ -30,7 +30,7 @@ class RaftToggleGroupRecipeStyle {
   };
 }
 
-/// raft-ui recipe `toggleGroup` (`dist/components/toggle-group/toggle-group.mjs`, index.mjs:10716).
+/// raft-ui recipe `toggleGroup` (`dist/components/toggle-group/toggle-group.mjs`, index.mjs:11526).
 ///
 /// Used by: ToggleGroup, ToggleGroupItem, ToggleGroupLabel.
 ///
@@ -81,53 +81,53 @@ abstract final class RaftToggleGroupRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1847, 1980, 1864, 1048, 1049, 1055, 1056, 1472, 2455, 895, 2268],
+    [1879, 2020, 1897, 1049, 1050, 1055, 1056, 1497, 2505, 896, 2318],
     [
-      1847,
-      1661,
-      2042,
-      2116,
-      2499,
-      1864,
-      1869,
-      1465,
-      2729,
-      2244,
-      2248,
-      2250,
-      2662,
-      1365,
-      1360,
-      1181,
-      472,
-      474,
-      2463,
-      941,
-      963,
-      933,
-      2403,
-      1456,
-      2587,
-      1457,
-      2603,
-      460,
-      1785,
+      1879,
+      1690,
+      2084,
+      2163,
+      2549,
+      1897,
+      1902,
+      1490,
+      2779,
+      2294,
+      2298,
+      2300,
+      2712,
+      1389,
+      1384,
+      1205,
+      468,
+      470,
+      2513,
+      942,
+      964,
+      934,
+      2454,
+      1481,
+      2637,
+      1482,
+      2653,
+      456,
+      1817,
       697,
-      1289,
-      1288,
-      1290,
-      1294,
-      1292,
-      1293,
-      1291,
-      1285,
-      1286,
-      1439,
-      1184,
-      1187,
-      1183,
+      1313,
+      1312,
+      1314,
+      1318,
+      1316,
+      1317,
+      1315,
+      1309,
+      1310,
+      1464,
+      1208,
+      1211,
+      1207,
     ],
-    [2681],
+    [2731],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

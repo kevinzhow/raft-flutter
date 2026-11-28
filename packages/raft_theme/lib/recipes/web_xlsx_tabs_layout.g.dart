@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webXlsxTabsLayout`.
 // ignore_for_file: type=lint
 
@@ -16,7 +16,7 @@ class RaftWebXlsxTabsLayoutRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `webXlsxTabsLayout` (`Web src/components/message/attachmentPreviewSurfaces.tsx sha256:04b8ea8099dd3c1d0ddfd036c727b370c67575dba98b5ed97d7f267ebb3b69e4`, index.mjs:1).
+/// raft-ui recipe `webXlsxTabsLayout` (`Web src/components/message/attachmentPreviewSurfaces.tsx sha256:b7989ef732b44b23accdd318ba8dbee79d1c0877e9fecaac28c25ee595ede56f`, index.mjs:1).
 ///
 /// Used by: XlsxPreviewPaneTabs.
 ///
@@ -67,7 +67,7 @@ abstract final class RaftWebXlsxTabsLayoutRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1990, 2116, 1980],
+    [2030, 2163, 2020],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

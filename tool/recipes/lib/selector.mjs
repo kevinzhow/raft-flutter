@@ -338,6 +338,7 @@ export function atRuleAtoms(name, params, ctx) {
   const atoms = [];
   for (const part of p.split(/\s+and\s+/)) {
     if (part.trim() === 'not (pointer: fine)') { atoms.push('not:pointer-fine'); continue; }
+    if (/^not \(forced-colors:\s*active\)$/.test(part.trim())) { atoms.push('not:forced-colors'); continue; }
     const q = part.replace(/^\(|\)$/g, '').trim().replace(/\s*:\s*/, ': ');
     let m;
     if (q === 'hover: hover') continue; // pointer device with hover: assumed

@@ -9,7 +9,7 @@
 // `export { local as alias }` is dropped, and every alias that index.mjs
 // uses becomes a `const alias = local;` binding. The result has the same
 // shape as the old single-file bundle.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildSync } from 'esbuild';
 
@@ -24,6 +24,7 @@ function pairs(list) {
 }
 
 export function loadBundle(sourceRoot) {
+  sourceRoot = realpathSync(sourceRoot);
   const indexText = readFileSync(join(sourceRoot, 'dist/index.mjs'), 'utf8');
   // 0.95 publishes one module per component. Bundle only relative imports;
   // packages stay external and no product code is executed during extraction.

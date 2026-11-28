@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `checkbox`.
 // ignore_for_file: type=lint
 
@@ -22,7 +22,7 @@ class RaftCheckboxRecipeStyle {
   };
 }
 
-/// raft-ui recipe `checkbox` (`dist/components/checkbox/checkbox.mjs`, index.mjs:4345).
+/// raft-ui recipe `checkbox` (`dist/components/checkbox/checkbox.mjs`, index.mjs:4848).
 ///
 /// Used by: Checkbox.
 ///
@@ -74,26 +74,26 @@ abstract final class RaftCheckboxRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      2433,
-      1847,
-      2519,
-      2499,
-      2650,
-      1864,
-      1869,
-      2247,
-      2471,
-      1439,
-      1181,
+      2484,
+      1879,
+      2569,
+      2549,
+      2700,
+      1897,
+      1902,
+      2297,
+      2521,
+      1464,
+      1205,
       723,
       713,
       715,
       729,
-      2321,
+      2369,
       683,
       681,
     ],
-    [2346],
+    [2395],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

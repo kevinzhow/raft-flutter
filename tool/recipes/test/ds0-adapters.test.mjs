@@ -8,11 +8,19 @@ const {createCompiler, splitOutput} = await import(pathToFileURL(`${base}/tailwi
 const {analyzeSelector} = await import(pathToFileURL(`${base}/selector.mjs`));
 const source = process.env.RAFT_UI_SOURCE;
 
-test('published modular stable AND WIP entry points retain all 152 recipes', () => {
+test('published modular stable and WIP entry points retain all 155 recipes', () => {
   const bundle = loadBundle(source);
-  assert.equal((bundle.code.match(/\btv\$1\(/g) ?? []).length, 152);
+  assert.equal((bundle.code.match(/\btv\$1\(/g) ?? []).length, 155);
   assert.ok(bundle.files.some(f => f.includes('choice-list.recipe.mjs')));
   assert.ok(bundle.files.some(f => f.includes('button.mjs')));
+});
+
+test('badge colors retain the forced colors media branches', async () => {
+  const candidates = new Set(['not-forced-colors:bg-(--badge-fill)', 'forced-colors:outline']);
+  const compiler = await createCompiler(source);
+  const {utilities} = splitOutput(compiler.build([...candidates]), candidates);
+  assert.deepEqual(utilities.get('not-forced-colors:bg-(--badge-fill)').layers[0].atoms, ['not:forced-colors']);
+  assert.deepEqual(utilities.get('forced-colors:outline').layers[0].atoms, ['forced-colors']);
 });
 
 test('Tailwind 4.3 keeps flat variants, media wrappers, dark islands and responsive defaults', async () => {

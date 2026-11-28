@@ -92,7 +92,7 @@ test('MemberChoiceList retains its always-search scroller and fill branch', () =
   assert.deepEqual(style(scroll, 'rows').gap, {row: 2, column: 0});
 });
 
-test('Button spot values (published raft-ui 0.95.3)', () => {
+test('Button spot values from the published raft-ui package', () => {
   const r = model.recipes.find((x) => x.name === 'buttonVariants');
   assert.deepEqual(Object.keys(r.definition.variants), ['variant', 'size']);
   const combo = (props) => r.combos.find((c) => Object.entries(props).every(([k, v]) => c.props[k] === v));

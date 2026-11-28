@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `appLinkCard`.
 // ignore_for_file: type=lint
 
@@ -10,12 +10,16 @@ import 'recipe_utilities.g.dart';
 class RaftAppLinkCardRecipeStyle {
   const RaftAppLinkCardRecipeStyle({
     required this.root,
+    required this.badgeFill,
     required this.placeholderLine,
     required this.placeholderButton,
   });
 
   /// Slot `root`.
   final RaftSlotStyle root;
+
+  /// Slot `badgeFill`.
+  final RaftSlotStyle badgeFill;
 
   /// Slot `placeholderLine`.
   final RaftSlotStyle placeholderLine;
@@ -25,14 +29,15 @@ class RaftAppLinkCardRecipeStyle {
 
   Map<String, RaftSlotStyle> get slots => {
     'root': root,
+    'badgeFill': badgeFill,
     'placeholderLine': placeholderLine,
     'placeholderButton': placeholderButton,
   };
 }
 
-/// raft-ui recipe `appLinkCard` (`dist/components/app-link-card/app-link-card.mjs`, index.mjs:26243).
+/// raft-ui recipe `appLinkCard` (`dist/components/app-link-card/app-link-card.mjs`, index.mjs:27216).
 ///
-/// Used by: AppLinkCard, AppLinkCardPlaceholder.
+/// Used by: AppLinkCard, AppLinkCardBadge, AppLinkCardPlaceholder.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -40,6 +45,7 @@ abstract final class RaftAppLinkCardRecipe {
   static const String recipeName = 'appLinkCard';
   static const List<String> slotNames = [
     'root',
+    'badgeFill',
     'placeholderLine',
     'placeholderButton',
   ];
@@ -62,8 +68,9 @@ abstract final class RaftAppLinkCardRecipe {
     );
     return RaftAppLinkCardRecipeStyle(
       root: s[0],
-      placeholderLine: s[1],
-      placeholderButton: s[2],
+      badgeFill: s[1],
+      placeholderLine: s[2],
+      placeholderButton: s[3],
     );
   }
 
@@ -89,13 +96,14 @@ abstract final class RaftAppLinkCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 1404, 2159, 1392, 1876],
-    [1400, 1679, 1864],
-    [1661, 2042, 2700, 2463],
+    [1425, 1429, 2205, 1417, 1909],
+    [2250, 2253, 2251, 496, 1000, 2252],
+    [1425, 1708, 1897],
+    [1690, 2084, 2750, 2513],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2],
+    [0, 1, 2, 3],
   ];
 }

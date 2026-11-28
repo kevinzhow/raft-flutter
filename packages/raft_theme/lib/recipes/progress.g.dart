@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `progress`.
 // ignore_for_file: type=lint
 
@@ -72,7 +72,7 @@ class RaftProgressRecipeStyle {
   };
 }
 
-/// raft-ui recipe `progress` (`dist/components/progress/progress.mjs`, index.mjs:14717).
+/// raft-ui recipe `progress` (`dist/components/progress/progress.mjs`, index.mjs:15530).
 ///
 /// Used by: Progress, ProgressHeader, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue.
 ///
@@ -147,30 +147,30 @@ abstract final class RaftProgressRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1618, 1489, 2725, 2116, 1465, 573, 574, 1456, 1169, 570],
-    [1400, 2116, 1864, 1868, 1468],
-    [2116, 2681, 2597, 1457, 2598],
-    [2499, 2556, 1454, 2616, 2600],
-    [2433, 2725, 2252, 877, 1650, 1539, 1530, 2471],
+    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 568],
+    [1425, 2163, 1897, 1901, 1493],
+    [2163, 2731, 2647, 1482, 2648],
+    [2549, 2606, 1479, 2666, 2650],
+    [2484, 2775, 2302, 878, 1679, 1565, 1556, 2521],
     [
-      937,
-      1678,
-      876,
-      2673,
-      1367,
-      1376,
-      1243,
-      1033,
-      1247,
-      1245,
-      1244,
-      2459,
-      1853,
-      1856,
+      938,
+      1707,
+      877,
+      2723,
+      1391,
+      1400,
+      1267,
+      1034,
+      1271,
+      1269,
+      1268,
+      2509,
+      1885,
+      1888,
     ],
-    [1618, 1489, 2725, 2116, 1465, 573, 574, 1456, 1169, 571],
-    [1618, 1489, 2725, 2116, 1465, 573, 574, 1456, 1169, 572],
-    [1618, 1489, 2725, 2116, 1465, 573, 574, 1456, 1169, 568],
+    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 569],
+    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 570],
+    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 566],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

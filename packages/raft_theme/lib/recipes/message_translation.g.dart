@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageTranslation`.
 // ignore_for_file: type=lint
 
@@ -50,7 +50,7 @@ class RaftMessageTranslationRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageTranslation` (`dist/components/message-translation/message-translation.recipe.mjs`, index.mjs:14824).
+/// raft-ui recipe `messageTranslation` (`dist/components/message-translation/message-translation.recipe.mjs`, index.mjs:15637).
 ///
 /// Used by: MessageItemTranslationAction, MessageItemTranslationFailedStatus, MessageItemTranslationOriginal, MessageItemTranslationOriginalLabel, MessageItemTranslationProgressTrack, MessageItemTranslationRetryAction, MessageItemTranslationStatus.
 ///
@@ -117,25 +117,25 @@ abstract final class RaftMessageTranslationRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2204, 2145],
-    [1987, 1454, 2616, 2600],
-    [1847, 1864, 1465, 2145, 1454, 2616, 2600, 476],
-    [1847, 1864, 1465, 2145, 1454, 2616, 2633, 476],
-    [1646],
+    [2254, 2191],
+    [2027, 1479, 2666, 2650],
+    [1879, 1897, 1490, 2191, 1479, 2666, 2650, 472],
+    [1879, 1897, 1490, 2191, 1479, 2666, 2683, 472],
+    [1675],
     [
-      1847,
-      1864,
+      1879,
+      1897,
+      1489,
+      2507,
+      1481,
+      2638,
+      1482,
+      2648,
+      1362,
+      2734,
+      1832,
+      2297,
       1464,
-      2457,
-      1456,
-      2588,
-      1457,
-      2598,
-      1338,
-      2684,
-      1800,
-      2247,
-      1439,
     ],
   ];
 

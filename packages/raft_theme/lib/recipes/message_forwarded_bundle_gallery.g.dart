@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageForwardedBundleGallery`.
 // ignore_for_file: type=lint
 
@@ -42,7 +42,7 @@ class RaftMessageForwardedBundleGalleryRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageForwardedBundleGallery` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:14206).
+/// raft-ui recipe `messageForwardedBundleGallery` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:15019).
 ///
 /// Used by: MessageForwardedBundleGallery, MessageForwardedBundleGalleryTile.
 ///
@@ -100,12 +100,12 @@ abstract final class RaftMessageForwardedBundleGalleryRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [196, 2725, 2116],
-    [1489, 1466],
-    [428, 432, 430],
-    [1489, 1466, 1490, 799, 236],
-    [1489, 1466, 1491, 799, 236],
-    [1489, 1466, 1492, 798, 235],
+    [190, 2775, 2163],
+    [1514, 1491],
+    [424, 428, 426],
+    [1514, 1491, 1515, 800, 231],
+    [1514, 1491, 1516, 800, 231],
+    [1514, 1491, 1517, 799, 230],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

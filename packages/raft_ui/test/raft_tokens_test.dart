@@ -9,13 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 // The generated Raft look (RaftLight / RaftDark, raft_tokens.g.dart) must equal
-// the vendored official file, tool/design-source/raft-ui-0.95.3/tokens.json,
+// the vendored official file, tool/design-source/raft-ui-0.102.11/tokens.json,
 // token by token and mode by mode. The expectation is computed here from the
 // JSON with its own port of the Chromium-exact oklch conversion
 // (docs/design-tokens.md), so a drifting generator, a hand edit of the
 // generated file or a stale vendored file fails this test.
 
-const _sourceVersion = '0.95.3';
+const _sourceVersion = '0.102.11';
 const _sourceDirectory = 'tool/design-source/raft-ui-$_sourceVersion';
 
 Directory _repoRoot() {

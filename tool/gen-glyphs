@@ -3,7 +3,7 @@
 
 Two import sites reach the Web v1.24 screen; both resolve to lucide-react 1.72.0:
   Web product code        packages/web/src/**/*.ts[x]
-  raft-ui 0.95.3 itself   dist/**/*.mjs, including the stable and WIP entry points
+  raft-ui 0.102.11 itself   dist/**/*.mjs, including the stable and WIP entry points
 The separate @botiverse/ricons 0.1.1 package supplies the conversation, object
 and action glyphs, including its below-18px mark geometry.
 Before v1.21.x the two sites resolved to different builds (0.575.0 vs 1.48.0).
@@ -54,7 +54,7 @@ OUT = ROOT / 'packages/raft_ui/lib/src/glyphs.g.dart'
 
 WEB_LUCIDE = '1.72.0'
 RAFT_UI_LUCIDE = '1.72.0'
-RAFT_UI_VERSION = '0.95.3'
+RAFT_UI_VERSION = '0.102.11'
 RICONS_VERSION = '0.1.1'
 # raft-ui/wip is imported by Web since 1.21.x (AnnouncementModal, AgentMigrationDialog).
 # dist/dialog-*.mjs only imports X, which Web code imports as well.

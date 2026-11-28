@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `taskCardStatus`.
 // ignore_for_file: type=lint
 
@@ -16,7 +16,7 @@ class RaftTaskCardStatusRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `taskCardStatus` (`dist/components/task-card/task-card-status.recipe.mjs`, index.mjs:20790).
+/// raft-ui recipe `taskCardStatus` (`dist/components/task-card/task-card-status.recipe.mjs`, index.mjs:21688).
 ///
 /// Used by: TaskCardStatus.
 ///
@@ -68,44 +68,44 @@ abstract final class RaftTaskCardStatusRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1847,
-      2116,
-      2499,
-      2650,
-      1864,
-      2667,
-      1365,
-      2247,
-      1005,
-      1002,
-      1004,
+      1879,
+      2163,
+      2549,
+      2700,
+      1897,
+      2717,
+      1389,
+      2297,
+      1006,
       1003,
-      1666,
-      1465,
+      1005,
+      1004,
+      1695,
+      1490,
+      2511,
+      941,
       2461,
-      940,
-      2410,
-      2412,
-      1456,
-      2574,
-      1882,
-      1457,
-      2598,
-      255,
-      70,
-      71,
-      412,
-      472,
-      474,
-      476,
+      2463,
+      1481,
+      2624,
+      1915,
+      1482,
+      2648,
+      250,
+      62,
+      63,
+      408,
       468,
-      469,
+      470,
+      472,
+      464,
+      465,
       663,
       667,
       665,
-      1352,
-      1356,
-      1439,
+      1376,
+      1380,
+      1464,
     ],
   ];
 

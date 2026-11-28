@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageCard`.
 // ignore_for_file: type=lint
 
@@ -95,9 +95,9 @@ class RaftMessageCardRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageCard` (`dist/components/message-embed/message-embed.recipe.mjs`, index.mjs:7021).
+/// raft-ui recipe `messageCard` (`dist/components/message-embed/message-embed.recipe.mjs`, index.mjs:7740).
 ///
-/// Used by: AppLinkCardActions, AppLinkCardBody, AppLinkCardEyebrow, AppLinkCardHeader, AppLinkCardHost, AppLinkCardIcon, AppLinkCardMeta, AppLinkCardName, AppLinkCardPlaceholder, AppLinkCardTitle, MessageActionCardActions, MessageActionCardContent, MessageActionCardHeader, PopoverActions, PopoverArrow, PopoverBackdrop, PopoverBody, PopoverClose, PopoverContent, PopoverDescription, PopoverHeader, PopoverPopup, PopoverSeparator, PopoverTitle, PopoverTrigger, PopoverViewport, PreviewCardActions, PreviewCardArrow, PreviewCardBody, PreviewCardContent, PreviewCardDescription, PreviewCardEyebrow, PreviewCardFooter, PreviewCardHeader, PreviewCardMeta, PreviewCardPopup, PreviewCardSeparator, PreviewCardTitle, PreviewCardTrigger.
+/// Used by: AppLinkCardActions, AppLinkCardBody, AppLinkCardEyebrow, AppLinkCardHeader, AppLinkCardHost, AppLinkCardIcon, AppLinkCardMeta, AppLinkCardName, AppLinkCardPlaceholder, AppLinkCardTitle, CoachMarkContent, MessageActionCardActions, MessageActionCardContent, MessageActionCardHeader, MobileNavServerPopoverContent, PopoverActions, PopoverArrow, PopoverBackdrop, PopoverBody, PopoverClose, PopoverContent, PopoverDescription, PopoverHeader, PopoverPopup, PopoverSeparator, PopoverTitle, PopoverTrigger, PopoverViewport, PreviewCardActions, PreviewCardArrow, PreviewCardBody, PreviewCardContent, PreviewCardDescription, PreviewCardEyebrow, PreviewCardFooter, PreviewCardHeader, PreviewCardMeta, PreviewCardPopup, PreviewCardSeparator, PreviewCardTitle, PreviewCardTrigger.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -180,22 +180,22 @@ abstract final class RaftMessageCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 2116, 1864, 1465, 942, 953, 2403, 2417, 1456, 2588, 2603],
-    [1847, 2517, 2499, 1864, 1869, 164, 163, 312, 311],
-    [2116, 2681, 1457, 2598],
-    [1400, 2116, 1863, 858, 847, 829],
-    [2116, 2681],
-    [1907, 2681, 960, 953, 2403, 2417, 1456, 2588, 2603],
-    [1400, 2116, 1404, 1465, 2264],
-    [1907, 2681, 1454, 2616, 2603],
-    [1907, 1901, 1456, 2622, 1449, 2598, 419, 415, 420, 417, 418, 416],
-    [1456, 2622, 1449, 2598],
-    [1400, 2116, 1408, 1864, 1479, 1486, 1907, 1456, 2587, 2603],
-    [1400, 1408, 1864, 1870, 1466, 2403, 2276],
-    [1400, 1408, 1864, 1870, 1466],
-    [1400, 2116, 1980, 1408, 1864, 1870, 1466, 2142],
-    [2264],
-    [2716, 1952],
+    [1425, 2163, 1897, 1490, 943, 954, 2454, 2468, 1481, 2638, 2653],
+    [1879, 2567, 2549, 1897, 1902, 156, 155, 308, 307],
+    [2163, 2731, 1482, 2648],
+    [1425, 2163, 1896, 859, 848, 830],
+    [2163, 2731],
+    [1939, 2731, 961, 954, 2454, 2468, 1481, 2638, 2653],
+    [1425, 2163, 1429, 1490, 2314],
+    [1939, 2731, 1479, 2666, 2653],
+    [1939, 1933, 1481, 2672, 1474, 2648, 415, 411, 416, 413, 414, 412],
+    [1481, 2672, 1474, 2648],
+    [1425, 2163, 1433, 1897, 1504, 1511, 1939, 1481, 2637, 2653],
+    [1425, 1433, 1897, 1903, 1491, 2454, 2326],
+    [1425, 1433, 1897, 1903, 1491],
+    [1425, 2163, 2020, 1433, 1897, 1903, 1491, 2188],
+    [2314],
+    [2766, 1992],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

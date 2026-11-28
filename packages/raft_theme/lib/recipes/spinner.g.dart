@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `spinner`.
 // ignore_for_file: type=lint
 
@@ -54,7 +54,7 @@ class RaftSpinnerRecipeStyle {
   };
 }
 
-/// raft-ui recipe `spinner` (`dist/components/spinner/spinner.mjs`, index.mjs:363).
+/// raft-ui recipe `spinner` (`dist/components/spinner/spinner.mjs`, index.mjs:589).
 ///
 /// Used by: Spinner.
 ///
@@ -110,16 +110,16 @@ abstract final class RaftSpinnerRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2433, 1847, 2499, 1864, 1869, 1892, 2592, 581, 578],
-    [2499, 1489, 2535, 1499, 1461],
-    [937, 2504, 2456, 891, 2230],
-    [2433, 1847, 2499, 1864, 1869, 1892, 581, 578, 2601],
-    [2433, 1847, 2499, 1864, 1869, 1892, 2592, 582, 579],
-    [2433, 1847, 2499, 1864, 1869, 1892, 582, 579, 2601],
-    [2433, 1847, 2499, 1864, 1869, 1892, 2592, 583, 579],
-    [2433, 1847, 2499, 1864, 1869, 1892, 583, 579, 2601],
-    [2433, 1847, 2499, 1864, 1869, 1892, 2592, 584, 580],
-    [2433, 1847, 2499, 1864, 1869, 1892, 584, 580, 2601],
+    [2484, 1879, 2549, 1897, 1902, 1925, 2642, 579, 576],
+    [2549, 1514, 2585, 1524, 1486],
+    [938, 2554, 2506, 892, 2280],
+    [2484, 1879, 2549, 1897, 1902, 1925, 579, 576, 2651],
+    [2484, 1879, 2549, 1897, 1902, 1925, 2642, 580, 577],
+    [2484, 1879, 2549, 1897, 1902, 1925, 580, 577, 2651],
+    [2484, 1879, 2549, 1897, 1902, 1925, 2642, 581, 577],
+    [2484, 1879, 2549, 1897, 1902, 1925, 581, 577, 2651],
+    [2484, 1879, 2549, 1897, 1902, 1925, 2642, 582, 578],
+    [2484, 1879, 2549, 1897, 1902, 1925, 582, 578, 2651],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

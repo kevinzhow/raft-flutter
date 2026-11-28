@@ -9,10 +9,10 @@ Frozen field-schema sources (vendored, hashed in tool/design-source/manifest.jso
   raft-source a98ae00 web index.css    product @theme overrides (+ :root.dark code colours)
 
 Current Raft look, consumed through raft_token_mapping.dart and the theme pack:
-  raft-ui 0.95.3 dist/tokens.json     DTCG colours, dimensions and motion, light + dark -> raft_tokens.g.dart
-  raft-ui 0.95.3 dist/styles.css      radii, type scale and CSS easing aliases
-  raft-ui 0.95.3 dist/foundation.css  generated from tokens.json; cross-check in tool/tests
-  raft-ui 0.95.3 fonts/themes CSS    published font stacks and theme definitions
+  raft-ui 0.102.11 dist/tokens.json     DTCG colours, dimensions and motion, light + dark -> raft_tokens.g.dart
+  raft-ui 0.102.11 dist/styles.css      radii, type scale and CSS easing aliases
+  raft-ui 0.102.11 dist/foundation.css  generated from tokens.json; cross-check in tool/tests
+  raft-ui 0.102.11 fonts/themes CSS    published font stacks and theme definitions
 Desktop dimension overrides require width >= 768px AND pointer: fine; wide touch
 screens keep base control metrics. Recipe generation preserves media rules separately.
 
@@ -1235,15 +1235,15 @@ def emit_media_motion():
 # Token names are the official 0.7.1 names in lowerCamel (`--layer-canvas` ->
 # layerCanvas). They are never mapped from the 0.5.52 names: `layer-canvas`
 # means the old `layer-panel` now, and the old `layer-canvas` has no successor.
-RAFT_UI_VERSION = '0.95.3'
+RAFT_UI_VERSION = '0.102.11'
 RAFT_UI_CURRENT = {
-    'tokens': 'raft-ui-0.95.3/tokens.json',
-    'styles': 'raft-ui-0.95.3/styles.css',
-    'foundation': 'raft-ui-0.95.3/foundation.css',
-    'license': 'raft-ui-0.95.3/LICENSE',
-    'themes': 'raft-ui-0.95.3/themes.css',
-    'fonts': 'raft-ui-0.95.3/fonts.css',
-    'codemod': 'raft-ui-0.95.3/token-names.mjs',
+    'tokens': 'raft-ui-0.102.11/tokens.json',
+    'styles': 'raft-ui-0.102.11/styles.css',
+    'foundation': 'raft-ui-0.102.11/foundation.css',
+    'license': 'raft-ui-0.102.11/LICENSE',
+    'themes': 'raft-ui-0.102.11/themes.css',
+    'fonts': 'raft-ui-0.102.11/fonts.css',
+    'codemod': 'raft-ui-0.102.11/token-names.mjs',
 }
 RAFT_UI_CURRENT_ORIGINS = {'tokens': 'dist/tokens.json', 'styles': 'dist/styles.css',
                        'foundation': 'dist/foundation.css', 'license': 'LICENSE',

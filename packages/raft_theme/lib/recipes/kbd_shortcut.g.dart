@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `kbdShortcut`.
 // ignore_for_file: type=lint
 
@@ -51,7 +51,7 @@ class RaftKbdShortcutRecipeStyle {
   };
 }
 
-/// raft-ui recipe `kbdShortcut` (`dist/components/kbd/kbd-shortcut.mjs`, index.mjs:28091).
+/// raft-ui recipe `kbdShortcut` (`dist/components/kbd/kbd-shortcut.mjs`, index.mjs:29586).
 ///
 /// Used by: KbdShortcut.
 ///
@@ -117,12 +117,12 @@ abstract final class RaftKbdShortcutRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1847, 2499, 1864],
-    [1028, 1654],
-    [937, 1892, 690],
-    [937, 2499],
-    [2539],
-    [1028],
+    [1879, 2549, 1897],
+    [1029, 1683],
+    [938, 1925, 690],
+    [938, 2549],
+    [2589],
+    [1029],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

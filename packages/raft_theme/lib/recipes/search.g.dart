@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `search`.
 // ignore_for_file: type=lint
 
@@ -50,7 +50,7 @@ class RaftSearchRecipeStyle {
   };
 }
 
-/// raft-ui recipe `search` (`dist/components/search/search.recipe.mjs`, index.mjs:24339).
+/// raft-ui recipe `search` (`dist/components/search/search.recipe.mjs`, index.mjs:25234).
 ///
 /// Used by: SearchResultsList, SearchResultsSection, SearchResultsSectionHeading, SearchResultsSummary, SearchShellFilters, SearchShellRoot, SearchShellViewport.
 ///
@@ -117,13 +117,13 @@ abstract final class RaftSearchRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 1678, 2098, 1401, 1404, 910, 2598, 508, 2018],
-    [2499, 942, 954, 910, 2394, 2419, 2074],
-    [2098, 1401, 2265, 910, 2397, 2378, 2277],
-    [937, 1986, 2396, 2381, 1456, 2597, 2600],
-    [1986],
-    [2417, 1400, 1864, 1466, 2396, 2383, 2272, 1456, 2597, 1449, 2600],
-    [1400, 1404, 1463, 2417],
+    [1425, 1707, 2145, 1426, 1429, 911, 2648, 505, 2059],
+    [2549, 943, 955, 911, 2444, 2470, 2120],
+    [2145, 1426, 2315, 911, 2448, 2428, 2327],
+    [938, 2026, 2446, 2431, 1481, 2647, 2650],
+    [2026],
+    [2468, 1425, 1897, 1491, 2446, 2433, 2322, 1481, 2647, 1474, 2650],
+    [1425, 1429, 1488, 2468],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

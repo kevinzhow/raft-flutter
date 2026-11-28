@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `activityInboxToolbar`.
 // ignore_for_file: type=lint
 
@@ -8,41 +8,23 @@ import 'recipe_utilities.g.dart';
 
 /// Resolved slots of [RaftActivityInboxToolbarRecipe].
 class RaftActivityInboxToolbarRecipeStyle {
-  const RaftActivityInboxToolbarRecipeStyle({
-    required this.controls,
-    required this.selectionToolbar,
-    required this.selectionCount,
-  });
+  const RaftActivityInboxToolbarRecipeStyle({required this.controls});
 
   /// Slot `controls`.
   final RaftSlotStyle controls;
 
-  /// Slot `selectionToolbar`.
-  final RaftSlotStyle selectionToolbar;
-
-  /// Slot `selectionCount`.
-  final RaftSlotStyle selectionCount;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'controls': controls,
-    'selectionToolbar': selectionToolbar,
-    'selectionCount': selectionCount,
-  };
+  Map<String, RaftSlotStyle> get slots => {'controls': controls};
 }
 
-/// raft-ui recipe `activityInboxToolbar` (`dist/components/activity-inbox/activity-inbox-toolbar.recipe.mjs`, index.mjs:23793).
+/// raft-ui recipe `activityInboxToolbar` (`dist/components/activity-inbox/activity-inbox-toolbar.recipe.mjs`, index.mjs:24714).
 ///
-/// Used by: ActivityInboxControls, ActivityInboxSelectionCount, ActivityInboxSelectionToolbar.
+/// Used by: ActivityInboxControls.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftActivityInboxToolbarRecipe {
   static const String recipeName = 'activityInboxToolbar';
-  static const List<String> slotNames = [
-    'controls',
-    'selectionToolbar',
-    'selectionCount',
-  ];
+  static const List<String> slotNames = ['controls'];
   static const List<RaftRecipeAxis> axes = [];
 
   static RaftActivityInboxToolbarRecipeStyle resolve({
@@ -60,11 +42,7 @@ abstract final class RaftActivityInboxToolbarRecipe {
       recipeName: recipeName,
       slotNames: slotNames,
     );
-    return RaftActivityInboxToolbarRecipeStyle(
-      controls: s[0],
-      selectionToolbar: s[1],
-      selectionCount: s[2],
-    );
+    return RaftActivityInboxToolbarRecipeStyle(controls: s[0]);
   }
 
   /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
@@ -89,30 +67,11 @@ abstract final class RaftActivityInboxToolbarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 2499, 1406, 1864, 1466, 910, 2394, 2419, 2075],
-    [
-      1400,
-      2100,
-      2499,
-      1408,
-      1864,
-      1466,
-      2380,
-      2279,
-      2065,
-      2058,
-      942,
-      953,
-      910,
-      2394,
-      1,
-      0,
-    ],
-    [2139, 2597, 1449, 2598],
+    [1425, 2549, 1431, 1897, 1491, 911, 2444, 2470, 2121],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2],
+    [0],
   ];
 }

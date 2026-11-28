@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Barrel and registry.
 // ignore_for_file: type=lint
 
@@ -61,6 +61,7 @@ import 'fit_toolbar.g.dart';
 import 'segmented_control.g.dart';
 import 'toggle_group.g.dart';
 import 'textarea.g.dart';
+import 'textarea_scroll_area_variants.g.dart';
 import 'textarea_group.g.dart';
 import 'textarea_counter.g.dart';
 import 'description_list.g.dart';
@@ -97,8 +98,8 @@ import 'file_preview.g.dart';
 import 'composer.g.dart';
 import 'composer_attachment.g.dart';
 import 'composer_drop_overlay.g.dart';
-import 'files.g.dart';
 import 'composer_root.g.dart';
+import 'files.g.dart';
 import 'composer_suggestion_list.g.dart';
 import 'composer_toolbar_label.g.dart';
 import 'drag.g.dart';
@@ -138,17 +139,19 @@ import 'inbox_item_skeleton.g.dart';
 import 'list_row_skeleton.g.dart';
 import 'mobile_nav_server.g.dart';
 import 'app_link_card.g.dart';
+import 'coach_mark.g.dart';
 import 'panel_split_action.g.dart';
 import 'panel_split_action_main.g.dart';
 import 'panel_split_action_toggle.g.dart';
 import 'panel_split_action_menu.g.dart';
+import 'panel_title_trigger.g.dart';
 import 'announcement.g.dart';
 import 'comment.g.dart';
 import 'selection_toolbar.g.dart';
 import 'ellipsis.g.dart';
-import 'kbd_shortcut.g.dart';
 import 'meter.g.dart';
 import 'filter_chip.g.dart';
+import 'kbd_shortcut.g.dart';
 import 'material_progress.g.dart';
 import 'pull_to_refresh_indicator.g.dart';
 import 'choice_list.g.dart';
@@ -224,6 +227,7 @@ export 'fit_toolbar.g.dart';
 export 'segmented_control.g.dart';
 export 'toggle_group.g.dart';
 export 'textarea.g.dart';
+export 'textarea_scroll_area_variants.g.dart';
 export 'textarea_group.g.dart';
 export 'textarea_counter.g.dart';
 export 'description_list.g.dart';
@@ -260,8 +264,8 @@ export 'file_preview.g.dart';
 export 'composer.g.dart';
 export 'composer_attachment.g.dart';
 export 'composer_drop_overlay.g.dart';
-export 'files.g.dart';
 export 'composer_root.g.dart';
+export 'files.g.dart';
 export 'composer_suggestion_list.g.dart';
 export 'composer_toolbar_label.g.dart';
 export 'drag.g.dart';
@@ -301,17 +305,19 @@ export 'inbox_item_skeleton.g.dart';
 export 'list_row_skeleton.g.dart';
 export 'mobile_nav_server.g.dart';
 export 'app_link_card.g.dart';
+export 'coach_mark.g.dart';
 export 'panel_split_action.g.dart';
 export 'panel_split_action_main.g.dart';
 export 'panel_split_action_toggle.g.dart';
 export 'panel_split_action_menu.g.dart';
+export 'panel_title_trigger.g.dart';
 export 'announcement.g.dart';
 export 'comment.g.dart';
 export 'selection_toolbar.g.dart';
 export 'ellipsis.g.dart';
-export 'kbd_shortcut.g.dart';
 export 'meter.g.dart';
 export 'filter_chip.g.dart';
+export 'kbd_shortcut.g.dart';
 export 'material_progress.g.dart';
 export 'pull_to_refresh_indicator.g.dart';
 export 'choice_list.g.dart';
@@ -395,6 +401,7 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'segmentedControl': RaftSegmentedControlRecipe.resolveProps,
   'toggleGroup': RaftToggleGroupRecipe.resolveProps,
   'textarea': RaftTextareaRecipe.resolveProps,
+  'textareaScrollAreaVariants': RaftTextareaScrollAreaRecipe.resolveProps,
   'textareaGroup': RaftTextareaGroupRecipe.resolveProps,
   'textareaCounter': RaftTextareaCounterRecipe.resolveProps,
   'descriptionList': RaftDescriptionListRecipe.resolveProps,
@@ -433,8 +440,8 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'composer': RaftComposerRecipe.resolveProps,
   'composerAttachment': RaftComposerAttachmentRecipe.resolveProps,
   'composerDropOverlay': RaftComposerDropOverlayRecipe.resolveProps,
-  'files': RaftFilesRecipe.resolveProps,
   'composerRoot': RaftComposerRootRecipe.resolveProps,
+  'files': RaftFilesRecipe.resolveProps,
   'composerSuggestionList': RaftComposerSuggestionListRecipe.resolveProps,
   'composerToolbarLabel': RaftComposerToolbarLabelRecipe.resolveProps,
   'drag': RaftDragRecipe.resolveProps,
@@ -474,17 +481,19 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'listRowSkeleton': RaftListRowSkeletonRecipe.resolveProps,
   'mobileNavServer': RaftMobileNavServerRecipe.resolveProps,
   'appLinkCard': RaftAppLinkCardRecipe.resolveProps,
+  'coachMark': RaftCoachMarkRecipe.resolveProps,
   'panelSplitAction': RaftPanelSplitActionRecipe.resolveProps,
   'panelSplitActionMain': RaftPanelSplitActionMainRecipe.resolveProps,
   'panelSplitActionToggle': RaftPanelSplitActionToggleRecipe.resolveProps,
   'panelSplitActionMenu': RaftPanelSplitActionMenuRecipe.resolveProps,
+  'panelTitleTrigger': RaftPanelTitleTriggerRecipe.resolveProps,
   'announcement': RaftAnnouncementRecipe.resolveProps,
   'comment': RaftCommentRecipe.resolveProps,
   'selectionToolbar': RaftSelectionToolbarRecipe.resolveProps,
   'ellipsis': RaftEllipsisRecipe.resolveProps,
-  'kbdShortcut': RaftKbdShortcutRecipe.resolveProps,
   'meter': RaftMeterRecipe.resolveProps,
   'filterChip': RaftFilterChipRecipe.resolveProps,
+  'kbdShortcut': RaftKbdShortcutRecipe.resolveProps,
   'materialProgress': RaftMaterialProgressRecipe.resolveProps,
   'pullToRefreshIndicator': RaftPullToRefreshIndicatorRecipe.resolveProps,
   'choiceList': RaftChoiceListRecipe.resolveProps,

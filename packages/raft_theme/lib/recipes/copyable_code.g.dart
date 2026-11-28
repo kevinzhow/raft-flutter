@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `copyableCode`.
 // ignore_for_file: type=lint
 
@@ -51,7 +51,7 @@ class RaftCopyableCodeRecipeStyle {
   };
 }
 
-/// raft-ui recipe `copyableCode` (`dist/components/copyable-code/copyable-code.mjs`, index.mjs:4138).
+/// raft-ui recipe `copyableCode` (`dist/components/copyable-code/copyable-code.mjs`, index.mjs:4641).
 ///
 /// Used by: CopyableCode, CopyableCodeAction, CopyableCodeRoot.
 ///
@@ -117,38 +117,38 @@ abstract final class RaftCopyableCodeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1601, 1400, 2725, 2116, 1864, 1466],
-    [2116, 1401, 1454, 2463, 939, 953, 912, 2615, 2598, 2403, 1883, 2425],
-    [937, 2725, 2116, 1980, 977],
-    [2499, 17, 11, 396],
+    [1630, 1425, 2775, 2163, 1897, 1491],
+    [2163, 1426, 1479, 2513, 940, 954, 913, 2665, 2648, 2454, 1916, 2476],
+    [938, 2775, 2163, 2020, 977],
+    [2549, 9, 8, 392],
     [
-      2433,
-      1848,
+      2484,
+      1880,
+      13,
+      17,
+      16,
+      20,
+      14,
+      15,
       21,
-      25,
-      24,
-      28,
-      22,
-      23,
-      29,
-      2133,
-      1108,
-      1107,
-      1109,
-      1106,
-      1105,
-      1104,
-      1099,
-      1098,
-      1103,
-      1102,
-      1101,
-      1100,
-      2517,
-      26,
-      27,
+      2180,
+      1130,
+      1129,
+      1131,
+      1128,
+      1127,
+      1126,
+      1121,
+      1120,
+      1125,
+      1124,
+      1123,
+      1122,
+      2567,
+      18,
+      19,
     ],
-    [2116, 1401, 1454, 2463, 939, 953, 912, 2615, 2598, 2403, 1883, 2099, 2426],
+    [2163, 1426, 1479, 2513, 940, 954, 913, 2665, 2648, 2454, 1916, 2146, 2477],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

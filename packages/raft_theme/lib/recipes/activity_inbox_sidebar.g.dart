@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `activityInboxSidebar`.
 // ignore_for_file: type=lint
 
@@ -30,7 +30,7 @@ class RaftActivityInboxSidebarRecipeStyle {
   };
 }
 
-/// raft-ui recipe `activityInboxSidebar` (`dist/components/activity-inbox/activity-inbox-sidebar.recipe.mjs`, index.mjs:23754).
+/// raft-ui recipe `activityInboxSidebar` (`dist/components/activity-inbox/activity-inbox-sidebar.recipe.mjs`, index.mjs:24675).
 ///
 /// Used by: ActivityInboxSidebar.
 ///
@@ -89,9 +89,9 @@ abstract final class RaftActivityInboxSidebarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2499, 1939, 1998, 2705, 956, 954, 910],
-    [910],
-    [2412, 408, 407, 58, 60, 406, 409, 410, 2015, 59, 62, 405, 63, 61, 411, 73],
+    [2549, 1979, 2038, 2755, 957, 955, 911],
+    [911],
+    [2463, 404, 403, 50, 52, 402, 405, 406, 2055, 51, 54, 401, 55, 53, 407, 65],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

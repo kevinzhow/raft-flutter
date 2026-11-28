@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webTopBar`.
 // ignore_for_file: type=lint
 
@@ -35,7 +35,7 @@ class RaftWebTopBarRecipeStyle {
   };
 }
 
-/// raft-ui recipe `webTopBar` (`dist/components/web-top-bar/web-top-bar.recipe.mjs`, index.mjs:29311).
+/// raft-ui recipe `webTopBar` (`dist/components/web-top-bar/web-top-bar.recipe.mjs`, index.mjs:30648).
 ///
 /// Used by: WebTopBarCenter, WebTopBarEnd, WebTopBarRoot, WebTopBarStart.
 ///
@@ -91,10 +91,10 @@ abstract final class RaftWebTopBarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1489, 1493, 1864, 1670, 2499, 942, 954, 913, 2604, 1458],
-    [1400, 1864, 1873, 2293, 2375, 612],
-    [1400, 2121, 1864, 1869],
-    [1400, 1864, 1870, 2373, 2294, 266],
+    [1514, 1518, 1897, 1699, 2549, 943, 955, 914, 2654, 1483],
+    [1425, 1897, 1906, 2342, 2424, 612],
+    [1425, 2168, 1897, 1902],
+    [1425, 1897, 1903, 2422, 2343, 261],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

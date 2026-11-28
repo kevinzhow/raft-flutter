@@ -334,12 +334,13 @@ const webCss = process.env.RAFT_WEB_CSS;
 let productRecipeCount = 0;
 if (webCss) {
   const web = dirname(dirname(resolve(webCss)));
-  if (pkg.version === '0.95.3') {
+  const usesProductCompositions = ['0.95.3', '0.102.11'].includes(pkg.version);
+  if (usesProductCompositions) {
     const products = extractWeb124Compositions(web, ts);
     recipes.push(...products);
     productRecipeCount += products.length;
   }
-  for (const family of pkg.version === '0.95.3' ? ['choice'] : ['menu', 'dialog', 'member-picker', 'choice']) {
+  for (const family of usesProductCompositions ? ['choice'] : ['menu', 'dialog', 'member-picker', 'choice']) {
     const products = JSON.parse(execFileSync(process.execPath, [
       join(here, `${family}-compositions.mjs`), '--web', web, '--raw',
     ], { encoding: 'utf8' }));

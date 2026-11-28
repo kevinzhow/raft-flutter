@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `inlineCode`.
 // ignore_for_file: type=lint
 
@@ -27,7 +27,7 @@ class RaftInlineCodeRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `inlineCode` (`dist/components/inline-code/inline-code.mjs`, index.mjs:11514).
+/// raft-ui recipe `inlineCode` (`dist/components/inline-code/inline-code.mjs`, index.mjs:12347).
 ///
 /// Used by: InlineCode.
 ///
@@ -81,24 +81,24 @@ abstract final class RaftInlineCodeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2471, 2399, 2431, 1454, 2568, 1455, 2598, 2733, 895],
+    [2521, 2450, 2482, 1479, 2618, 1480, 2648, 2783, 896],
     [
-      2431,
-      1454,
-      2568,
-      1845,
-      940,
-      2399,
+      2482,
+      1479,
+      2618,
+      1877,
+      941,
+      2450,
       759,
       678,
-      1888,
-      1455,
-      2733,
-      2471,
-      895,
-      2386,
-      2281,
-      2598,
+      1921,
+      1480,
+      2783,
+      2521,
+      896,
+      2436,
+      2330,
+      2648,
     ],
   ];
 

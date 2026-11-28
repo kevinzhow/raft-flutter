@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `ellipsis`.
 // ignore_for_file: type=lint
 
@@ -40,7 +40,7 @@ class RaftEllipsisRecipeStyle {
   };
 }
 
-/// raft-ui recipe `ellipsis` (`dist/components/ellipsis/ellipsis.mjs`, index.mjs:27457).
+/// raft-ui recipe `ellipsis` (`dist/components/ellipsis/ellipsis.mjs`, index.mjs:28791).
 ///
 /// Used by: Ellipsis.
 ///
@@ -110,20 +110,20 @@ abstract final class RaftEllipsisRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1603, 2116, 1980, 1847, 1863, 1477, 760],
-    [2116, 2681, 2370, 2371],
+    [1632, 2163, 2020, 1879, 1896, 1502, 760],
+    [2163, 2731, 2419, 2420],
     [],
-    [1410, 1669, 2693, 1236, 1565],
-    [1236, 1565, 2499],
-    [2116, 997, 2681, 2370, 2371],
-    [2116, 2733, 2728],
-    [2116, 997, 2733, 2728],
-    [1603, 2116, 1980, 1400],
-    [2116, 1401, 2734, 1899, 2369],
-    [1236, 1565, 1410, 979, 2372],
-    [2116, 1401, 2734, 997, 1899, 2369],
-    [2116, 1401, 2734, 1903],
-    [2116, 1401, 2734, 997, 1903],
+    [1435, 1698, 2743, 1260, 1594],
+    [1260, 1594, 2549],
+    [2163, 997, 2731, 2419, 2420],
+    [2163, 2783, 2778],
+    [2163, 997, 2783, 2778],
+    [1632, 2163, 2020, 1425],
+    [2163, 1426, 2784, 1931, 2418],
+    [1260, 1594, 1435, 979, 2421],
+    [2163, 1426, 2784, 997, 1931, 2418],
+    [2163, 1426, 2784, 1935],
+    [2163, 1426, 2784, 997, 1935],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

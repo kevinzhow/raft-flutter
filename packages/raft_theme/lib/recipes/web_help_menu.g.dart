@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webHelpMenu`.
 // ignore_for_file: type=lint
 
@@ -70,8 +70,8 @@ abstract final class RaftWebHelpMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2709, 2252, 2260],
-    [1400, 1864, 942, 953, 2403, 2417],
+    [2759, 2302, 2310],
+    [1425, 1897, 943, 954, 2454, 2468],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

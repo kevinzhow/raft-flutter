@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageListJump`.
 // ignore_for_file: type=lint
 
@@ -41,7 +41,7 @@ class RaftMessageListJumpRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageListJump` (`dist/components/message-list/message-list.recipe.mjs`, index.mjs:14942).
+/// raft-ui recipe `messageListJump` (`dist/components/message-list/message-list.recipe.mjs`, index.mjs:15755).
 ///
 /// Used by: MessageListJumpControls, MessageListJumpPillDismiss, MessageListJumpPillGroup.
 ///
@@ -101,35 +101,35 @@ abstract final class RaftMessageListJumpRecipe {
   static const List<List<int>> _lists = [
     [
       691,
-      1858,
-      2744,
-      2156,
-      1400,
-      2724,
-      1973,
-      1864,
-      1869,
-      1479,
-      1488,
-      971,
-      1409,
+      1890,
+      2794,
+      2202,
+      1425,
+      2774,
+      2013,
+      1897,
+      1902,
+      1504,
+      1513,
+      972,
+      1434,
     ],
-    [1847, 2499, 1867, 121],
-    [2469, 957, 2603, 1798, 460, 720, 749, 741, 2028, 2031, 2030],
+    [1879, 2549, 1900, 113],
+    [2519, 958, 2653, 1830, 456, 720, 749, 741, 2070, 2073, 2072],
     [
       691,
-      1858,
-      2744,
-      2156,
-      1400,
-      2724,
-      1973,
-      1408,
-      1864,
-      1869,
-      1479,
-      1488,
-      2643,
+      1890,
+      2794,
+      2202,
+      1425,
+      2774,
+      2013,
+      1433,
+      1897,
+      1902,
+      1504,
+      1513,
+      2693,
     ],
   ];
 

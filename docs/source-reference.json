@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/botiverse/raft-source",
-  "commit": "1d689caf34442247cab70580d7feac1b8c302d60",
-  "webVersion": "1.24.0",
-  "raftUiNpmVersion": "0.95.3",
+  "commit": "da842d0911a58cd58ab7653d394b6f3fc12f6488",
+  "webVersion": "1.33.1",
+  "raftUiNpmVersion": "0.102.11",
   "flutterChatUiCandidate": "2.12.0",
   "verifiedOn": "2026-11-20",
-  "status": "Web v1.24 is the visual comparison reference; each Flutter surface records its own verification and remaining gaps.",
+  "status": "Web v1.33.1 is the visual comparison reference. Each Flutter surface records its verification and remaining gaps.",
   "localReferencePatches": [
     {
       "file": "packages/server/scripts/seed.ts",

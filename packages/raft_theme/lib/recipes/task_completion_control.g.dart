@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `taskCompletionControl`.
 // ignore_for_file: type=lint
 
@@ -25,7 +25,7 @@ class RaftTaskCompletionControlRecipeStyle {
   };
 }
 
-/// raft-ui recipe `taskCompletionControl` (`dist/components/task-completion-control/task-completion-control.mjs`, index.mjs:29205).
+/// raft-ui recipe `taskCompletionControl` (`dist/components/task-completion-control/task-completion-control.mjs`, index.mjs:30542).
 ///
 /// Used by: TaskCompletionControl.
 ///
@@ -80,44 +80,44 @@ abstract final class RaftTaskCompletionControlRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      2433,
-      1847,
-      2519,
-      2499,
-      2650,
-      1864,
-      1869,
-      2247,
+      2484,
+      1879,
+      2569,
+      2549,
+      2700,
+      1897,
+      1902,
+      2297,
       997,
-      2466,
-      1181,
+      2516,
+      1205,
       723,
       702,
       729,
-      2319,
-      1439,
+      2367,
+      1464,
     ],
-    [2346],
+    [2395],
     [
-      2433,
-      1847,
-      2519,
-      2499,
-      2650,
-      1864,
-      1869,
-      2247,
+      2484,
+      1879,
+      2569,
+      2549,
+      2700,
+      1897,
+      1902,
+      2297,
       997,
-      2466,
-      1181,
+      2516,
+      1205,
       723,
       702,
       729,
-      2319,
-      1439,
-      1777,
+      2367,
+      1464,
+      1809,
     ],
-    [2346, 1592],
+    [2395, 1621],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

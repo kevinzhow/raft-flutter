@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `taskBoardColumn`.
 // ignore_for_file: type=lint
 
@@ -75,7 +75,7 @@ class RaftTaskBoardColumnRecipeStyle {
   };
 }
 
-/// raft-ui recipe `taskBoardColumn` (`dist/components/task-board/task-board-column.recipe.mjs`, index.mjs:20567).
+/// raft-ui recipe `taskBoardColumn` (`dist/components/task-board/task-board-column.recipe.mjs`, index.mjs:21465).
 ///
 /// Used by: TaskBoardColumn, TaskBoardColumnBadge, TaskBoardColumnChevron, TaskBoardColumnCount, TaskBoardColumnEmpty, TaskBoardColumnEmptyAllowed, TaskBoardColumnEmptyBlocked, TaskBoardColumnEmptyIdle, TaskBoardColumnHeading, TaskBoardColumnItems, TaskBoardColumnPanel, TaskBoardColumnTrigger.
 ///
@@ -152,53 +152,53 @@ abstract final class RaftTaskBoardColumnRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1503, 1400, 2499, 2489, 1404, 2712, 1628, 2462, 2260, 1019, 1020],
+    [1529, 1425, 2549, 2539, 1429, 2762, 1657, 2512, 2310, 1020, 1021],
     [
-      1503,
-      1400,
-      2725,
+      1529,
+      1425,
+      2775,
+      2700,
+      1897,
+      1901,
+      2663,
+      2297,
+      2154,
+      2094,
+      1491,
+      2513,
+      1481,
+      2647,
+      1474,
+      2653,
+      1057,
+      1464,
+    ],
+    [1425, 2163, 1897, 1491],
+    [1879, 1897, 1491, 2310, 1481, 2647, 1474, 2653, 344],
+    [1479, 2666, 1480, 2650],
+    [1879, 2549, 180, 1897, 2728, 473, 1600, 2185, 2650, 1619],
+    [1222],
+    [1425, 1429, 1491],
+    [
+      2454,
+      1536,
+      1425,
+      2149,
+      1897,
+      1902,
+      2470,
+      2512,
+      940,
+      946,
+      955,
+      2640,
+      2647,
       2650,
-      1864,
-      1868,
-      2613,
-      2247,
-      2107,
-      2052,
-      1466,
-      2463,
-      1456,
-      2597,
-      1449,
-      2603,
-      1059,
-      1439,
+      1539,
     ],
-    [1400, 2116, 1864, 1466],
-    [1847, 1864, 1466, 2260, 1456, 2597, 1449, 2603, 348],
-    [1454, 2616, 1455, 2600],
-    [1847, 2499, 187, 1864, 2678, 477, 1571, 2138, 2600, 1590],
-    [1198],
-    [1400, 1404, 1466],
-    [
-      2403,
-      1510,
-      1400,
-      2102,
-      1864,
-      1869,
-      2419,
-      2462,
-      939,
-      945,
-      954,
-      2590,
-      2597,
-      2600,
-      1513,
-    ],
-    [1510, 1512],
-    [1776, 1509],
-    [1776, 1511],
+    [1536, 1538],
+    [1808, 1535],
+    [1808, 1537],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

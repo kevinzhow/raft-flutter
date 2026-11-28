@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `popover`.
 // ignore_for_file: type=lint
 
@@ -91,9 +91,9 @@ class RaftPopoverRecipeStyle {
   };
 }
 
-/// raft-ui recipe `popover` (`dist/components/popover/popover.mjs`, index.mjs:7057).
+/// raft-ui recipe `popover` (`dist/components/popover/popover.mjs`, index.mjs:7777).
 ///
-/// Used by: PopoverActions, PopoverArrow, PopoverBackdrop, PopoverBody, PopoverClose, PopoverContent, PopoverDescription, PopoverHeader, PopoverPopup, PopoverSeparator, PopoverTitle, PopoverTrigger, PopoverViewport.
+/// Used by: CoachMarkContent, MobileNavServerPopoverContent, PopoverActions, PopoverArrow, PopoverBackdrop, PopoverBody, PopoverClose, PopoverContent, PopoverDescription, PopoverHeader, PopoverPopup, PopoverSeparator, PopoverTitle, PopoverTrigger, PopoverViewport.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -173,38 +173,67 @@ abstract final class RaftPopoverRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2483],
-    [1862, 2746, 2247],
-    [1911, 2128, 2252, 2247, 2462, 915, 2598, 2496, 2445, 2449],
-    [1400, 1864, 1868, 2403, 2100, 1466, 2415, 2356, 2302],
-    [1400, 2116, 1404, 1465, 2405, 2384, 2276, 1877],
-    [1400, 1408, 1864, 1870, 1466, 2405, 2276, 1877],
-    [960, 953],
-    [1907, 1456, 2609, 1449, 2598],
-    [1907, 1456, 2597, 2603],
+    [2533],
+    [1895, 2796, 2297, 1170, 1171],
+    [1943, 2175, 2302, 2297, 2512, 916, 2648, 2546, 2495, 2499],
+    [1425, 1897, 1901, 2454, 2147, 1491, 2466, 2405, 2351],
+    [1425, 2163, 1429, 1490, 2456, 2434, 2326, 1910],
+    [1425, 1433, 1897, 1903, 1491, 2456, 2326, 1910],
+    [961, 954],
+    [1939, 1481, 2659, 1474, 2648],
+    [1939, 1481, 2647, 2653],
     [
-      1847,
-      1864,
-      1869,
-      2247,
-      2675,
-      1661,
-      2126,
-      2461,
-      2400,
-      1456,
-      2597,
-      1449,
-      2598,
-      1785,
+      1879,
+      1897,
+      1902,
+      2297,
+      2725,
+      1690,
+      2173,
+      2511,
+      2451,
+      1481,
+      2647,
+      1474,
+      2648,
+      1817,
       697,
-      1439,
-      479,
+      1464,
+      475,
     ],
-    [2513, 2451, 950, 960, 954, 915],
-    [1399, 1849, 933],
-    [937],
-    [1911, 2128, 2252, 2247, 2462, 915, 2598, 2496, 2445, 2449, 2716, 1952],
+    [
+      2563,
+      2501,
+      955,
+      916,
+      1077,
+      1079,
+      1078,
+      1112,
+      1114,
+      1113,
+      1100,
+      1103,
+      1102,
+      1106,
+      1107,
+      1108,
+      1092,
+      1094,
+      1093,
+      1095,
+      1096,
+      1097,
+      1082,
+      1083,
+      1084,
+      1085,
+      1087,
+      1086,
+    ],
+    [1424, 1881, 934],
+    [938],
+    [1943, 2175, 2302, 2297, 2512, 916, 2648, 2546, 2495, 2499, 2766, 1992],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

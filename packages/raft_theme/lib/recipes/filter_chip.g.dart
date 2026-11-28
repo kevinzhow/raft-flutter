@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `filterChip`.
 // ignore_for_file: type=lint
 
@@ -30,7 +30,7 @@ class RaftFilterChipRecipeStyle {
   };
 }
 
-/// raft-ui recipe `filterChip` (`dist/components/filter-chip/filter-chip.mjs`, index.mjs:28256).
+/// raft-ui recipe `filterChip` (`dist/components/filter-chip/filter-chip.mjs`, index.mjs:29218).
 ///
 /// Used by: FilterChip, FilterChipLabel, FilterChipRemove.
 ///
@@ -82,48 +82,48 @@ abstract final class RaftFilterChipRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1847,
-      1661,
-      2042,
-      2116,
-      2498,
-      1864,
-      1465,
-      2463,
-      907,
-      2355,
-      2299,
-      1456,
-      2591,
-      1457,
-      2598,
+      1879,
+      1690,
+      2084,
+      2163,
+      2548,
+      1897,
+      1490,
+      2513,
+      908,
+      2404,
+      2348,
+      1481,
+      2641,
+      1482,
+      2648,
+      340,
       344,
-      348,
+      322,
       326,
-      330,
     ],
-    [2116, 2681],
+    [2163, 2731],
     [
-      1847,
-      2499,
-      1864,
-      1869,
-      2247,
-      2675,
-      2471,
-      2600,
-      1785,
+      1879,
+      2549,
+      1897,
+      1902,
+      2297,
+      2725,
+      2521,
+      2650,
+      1817,
       697,
-      1421,
-      1422,
-      351,
-      2433,
-      2520,
+      1446,
+      1447,
+      347,
+      2484,
+      2570,
       723,
       729,
-      2320,
-      2323,
-      2324,
+      2368,
+      2371,
+      2372,
     ],
   ];
 

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `activityInboxShell`.
 // ignore_for_file: type=lint
 
@@ -35,7 +35,7 @@ class RaftActivityInboxShellRecipeStyle {
   };
 }
 
-/// raft-ui recipe `activityInboxShell` (`dist/components/activity-inbox/activity-inbox-shell.recipe.mjs`, index.mjs:23691).
+/// raft-ui recipe `activityInboxShell` (`dist/components/activity-inbox/activity-inbox-shell.recipe.mjs`, index.mjs:24612).
 ///
 /// Used by: ActivityInboxLoadingMore, ActivityInboxPanel, ActivityInboxViewport.
 ///
@@ -96,24 +96,24 @@ abstract final class RaftActivityInboxShellRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 1678, 2098, 1401, 1404, 2252, 910, 1456, 2598, 508, 2018],
-    [2098, 1401],
+    [1425, 1707, 2145, 1426, 1429, 2302, 911, 1481, 2648, 505, 2059],
+    [2145, 1426],
     [
-      2433,
-      1400,
-      2098,
-      1401,
-      1404,
-      1463,
-      163,
-      2247,
-      1439,
-      910,
-      2397,
-      2381,
-      2283,
+      2484,
+      1425,
+      2145,
+      1426,
+      1429,
+      1488,
+      155,
+      2297,
+      1464,
+      911,
+      2448,
+      2431,
+      2332,
     ],
-    [2419, 2590, 2588, 2600],
+    [2470, 2640, 2638, 2650],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

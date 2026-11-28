@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `appShell`.
 // ignore_for_file: type=lint
 
@@ -45,7 +45,7 @@ class RaftAppShellRecipeStyle {
   };
 }
 
-/// raft-ui recipe `appShell` (`dist/components/app-shell/app-shell.mjs`, index.mjs:19751).
+/// raft-ui recipe `appShell` (`dist/components/app-shell/app-shell.mjs`, index.mjs:20649).
 ///
 /// Used by: AppShellMainSlot, AppShellOverlaySlot, AppShellPanelSlot, AppShellRailSlot, AppShellRoot, AppShellSidebarSlot.
 ///
@@ -113,13 +113,13 @@ abstract final class RaftAppShellRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 2098, 2725, 2253, 2007, 1934, 1944, 1456, 577, 607, 910, 2598],
-    [1776, 1678, 2499, 1404, 1998],
-    [1776, 2098, 2499, 1404, 1998],
-    [1400, 2098, 2116, 1401, 1404],
-    [1776, 2098, 2116, 1404, 1998],
-    [691, 1849, 2740, 1400, 2098, 2116],
-    [1400, 2098, 2116, 1401, 1404, 2433],
+    [1425, 2145, 2775, 2303, 2047, 1974, 1984, 1481, 575, 607, 911, 2648],
+    [1808, 1707, 2549, 1429, 2038],
+    [1808, 2145, 2549, 1429, 2038],
+    [1425, 2145, 2163, 1426, 1429],
+    [1808, 2145, 2163, 1429, 2038],
+    [691, 1881, 2790, 1425, 2145, 2163],
+    [1425, 2145, 2163, 1426, 1429, 2484],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

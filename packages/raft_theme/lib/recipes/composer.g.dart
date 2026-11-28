@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `composer`.
 // ignore_for_file: type=lint
 
@@ -55,7 +55,7 @@ class RaftComposerRecipeStyle {
   };
 }
 
-/// raft-ui recipe `composer` (`dist/components/composer/composer.recipe.mjs`, index.mjs:16067).
+/// raft-ui recipe `composer` (`dist/components/composer/composer.recipe.mjs`, index.mjs:16880).
 ///
 /// Used by: Composer, ComposerActions, ComposerIconButton, ComposerInput, ComposerMeta, ComposerSubmit, ComposerToolbar.
 ///
@@ -128,43 +128,43 @@ abstract final class RaftComposerRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1400,
-      2725,
-      1404,
-      1466,
-      2263,
-      2462,
-      941,
-      2403,
-      2383,
-      2285,
-      952,
-      911,
-      2598,
-      2497,
-      1775,
+      1425,
+      2775,
+      1429,
+      1491,
+      2313,
+      2512,
+      942,
+      2454,
+      2433,
+      2334,
+      953,
+      912,
+      2648,
+      2547,
+      1807,
     ],
-    [2725, 2116, 575],
+    [2775, 2163, 573],
     [
-      1912,
-      2725,
-      2434,
-      933,
-      2247,
-      1388,
-      2104,
-      2398,
-      1456,
-      2585,
-      1455,
-      2598,
-      2311,
+      1944,
+      2775,
+      2485,
+      934,
+      2297,
+      1412,
+      2151,
+      2449,
+      1481,
+      2635,
+      1480,
+      2648,
+      2360,
     ],
-    [1400, 1864, 1868, 2155, 1475, 2054],
-    [1400, 1864, 1475],
-    [2522, 2461, 2603, 2079, 2076, 2025, 2020, 1351, 1349, 776, 774, 461],
-    [2461],
-    [2461, 2079, 2076, 2025, 2020],
+    [1425, 1897, 1901, 2201, 1500, 2096],
+    [1425, 1897, 1500],
+    [2572, 2511, 2653, 2125, 2122, 2067, 2061, 1375, 1373, 776, 774, 457],
+    [2511],
+    [2511, 2125, 2122, 2067, 2061],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

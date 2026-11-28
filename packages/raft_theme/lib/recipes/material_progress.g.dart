@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `materialProgress`.
 // ignore_for_file: type=lint
 
@@ -40,7 +40,7 @@ class RaftMaterialProgressRecipeStyle {
   };
 }
 
-/// raft-ui recipe `materialProgress` (`dist/components/pull-to-refresh/pull-to-refresh-material-progress.mjs`, index.mjs:28620).
+/// raft-ui recipe `materialProgress` (`dist/components/pull-to-refresh/pull-to-refresh-material-progress.mjs`, index.mjs:29957).
 ///
 /// Used by: PullToRefreshIndicator.
 ///
@@ -103,11 +103,11 @@ abstract final class RaftMaterialProgressRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2509, 2499, 2253, 2610],
-    [2676, 1366, 1376, 2138, 2231, 1151],
-    [1390, 2546, 688],
-    [1389],
-    [1390, 2546, 689],
+    [2559, 2549, 2303, 2660],
+    [2726, 1390, 1400, 2185, 2281, 1175],
+    [1414, 2596, 688],
+    [1413],
+    [1414, 2596, 689],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

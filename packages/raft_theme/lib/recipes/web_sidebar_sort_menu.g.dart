@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webSidebarSortMenu`.
 // ignore_for_file: type=lint
 
@@ -68,20 +68,20 @@ abstract final class RaftWebSidebarSortMenuRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1911,
-      2252,
-      2247,
-      2462,
-      915,
-      2598,
-      2496,
-      2445,
-      2449,
-      1400,
-      1952,
-      1404,
-      2127,
-      2415,
+      1943,
+      2302,
+      2297,
+      2512,
+      916,
+      2648,
+      2546,
+      2495,
+      2499,
+      1425,
+      1992,
+      1429,
+      2174,
+      2466,
     ],
   ];
 

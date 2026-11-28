@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `panelActionBase`.
 // ignore_for_file: type=lint
 
@@ -16,9 +16,9 @@ class RaftPanelActionBaseRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `panelActionBase` (`dist/components/panel/panel-action.recipe.mjs`, index.mjs:1979).
+/// raft-ui recipe `panelActionBase` (`dist/components/panel/panel-action.recipe.mjs`, index.mjs:2315).
 ///
-/// Used by: PanelAction, PanelSplitActionMain, PanelSplitActionMenu, PanelSplitActionToggle, PanelToggleAction.
+/// Used by: PanelAction, PanelSplitActionMain, PanelSplitActionMenu, PanelSplitActionToggle, PanelTitleTrigger, PanelToggleAction.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -68,39 +68,39 @@ abstract final class RaftPanelActionBaseRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      2433,
-      1847,
-      2723,
-      2499,
-      1864,
-      1869,
-      2253,
-      1456,
-      1892,
-      2556,
-      2483,
-      2247,
-      2674,
-      1365,
+      2484,
+      1879,
+      2773,
+      2549,
+      1897,
+      1902,
+      2303,
+      1481,
+      1925,
+      2606,
+      2533,
+      2297,
+      2724,
+      1389,
+      340,
       344,
-      348,
-      1630,
-      2114,
-      2453,
-      941,
-      963,
-      933,
-      2412,
-      2401,
-      2071,
+      1659,
+      2161,
+      2503,
+      942,
+      964,
+      934,
+      2463,
+      2452,
+      2117,
       723,
       705,
-      2598,
-      1785,
+      2648,
+      1817,
       697,
-      1439,
-      356,
-      543,
+      1464,
+      352,
+      541,
     ],
   ];
 

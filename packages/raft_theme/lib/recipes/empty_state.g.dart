@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.95.3 dist/index.mjs (sha256 63bb2df77b8bd7a2),
+// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `emptyState`.
 // ignore_for_file: type=lint
 
@@ -45,7 +45,7 @@ class RaftEmptyStateRecipeStyle {
   };
 }
 
-/// raft-ui recipe `emptyState` (`dist/components/empty-state/empty-state.mjs`, index.mjs:18230).
+/// raft-ui recipe `emptyState` (`dist/components/empty-state/empty-state.mjs`, index.mjs:19105).
 ///
 /// Used by: EmptyState, EmptyStateActions, EmptyStateContent, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle.
 ///
@@ -110,12 +110,12 @@ abstract final class RaftEmptyStateRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1400, 2725, 2116, 1404, 1864, 1869, 2407, 2068, 2416, 2590],
-    [1400, 2725, 1984, 2116, 1404, 1864, 1466, 2590, 294, 295],
-    [1991, 1847, 1864, 1869, 474, 2600, 483],
-    [1989, 2725, 1980, 2590, 2583, 1456, 2609, 1449, 2603],
-    [2156, 2725, 2590, 2617, 307, 306, 310, 308, 309, 1965, 2587, 2600],
-    [2150],
+    [1425, 2775, 2163, 1429, 1897, 1902, 2458, 2113, 2467, 2640],
+    [1425, 2775, 2024, 2163, 1429, 1897, 1491, 2640, 290, 291],
+    [2031, 1879, 1897, 1902, 470, 2650, 479],
+    [2029, 2775, 2020, 2640, 2633, 1481, 2659, 1474, 2653],
+    [2202, 2775, 2640, 2667, 303, 302, 306, 304, 305, 2005, 2637, 2650],
+    [2196],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
