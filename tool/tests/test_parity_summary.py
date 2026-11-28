@@ -25,7 +25,10 @@ class SummaryManifestTest(unittest.TestCase):
                  'metrics': {'pixelPerfectSimilarity': 1.0}},
                 {'id': 'b', 'status': 'different', 'baselineImage': 'b.png', 'currentImage': 'b2.png',
                  'metrics': {'pixelPerfectSimilarity': 0.6124284511784511}},
-                {'id': 'missing', 'status': 'missing'},
+                {'id': 'gap', 'status': 'missing'},
+                # A diff row the manifest does not declare as a comparison
+                # case: a reference-only case, which carries no parity gate.
+                {'id': 'reference-only', 'status': 'missing'},
             ]
             (results / 'diff' / f'{parity.PAIR}.json').write_text(json.dumps({'results': rows}))
             (results / 'android-case-map.json').write_text(json.dumps({
@@ -34,6 +37,7 @@ class SummaryManifestTest(unittest.TestCase):
             manifest = [
                 {'id': 'a', 'variants': [{'id': 'chosen-a'}]},
                 {'id': 'b', 'variants': [{'id': 'chosen-b'}]},
+                {'id': 'gap', 'variants': [{'id': 'chosen-gap'}]},
                 # Match the original first-match behavior even for a duplicate.
                 {'id': 'a', 'variants': [{'id': 'later-a'}]},
             ]
@@ -42,7 +46,9 @@ class SummaryManifestTest(unittest.TestCase):
                     mock.patch.object(parity, 'manifest_cases', return_value=manifest) as read_manifest, \
                     mock.patch.object(parity, 'git', return_value='test-head'):
                 summary = parity.summarize()
-            self.assertEqual([row['variant'] for row in summary['cases']], ['chosen-a', 'chosen-b', None])
+            self.assertEqual([row['id'] for row in summary['cases']], ['a', 'b', 'gap'])
+            self.assertEqual([row['variant'] for row in summary['cases']],
+                             ['chosen-a', 'chosen-b', 'chosen-gap'])
             self.assertEqual([row['verdict'] for row in summary['cases']], ['passing', 'failing', 'not-covered'])
             self.assertEqual(summary['cases'][1]['pixelPerfectSimilarity'], 0.6124284511784511)
             self.assertEqual(summary['totals']['passing'], 1)

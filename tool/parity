@@ -624,7 +624,7 @@ def summarize():
         rows.append({
             'id': r['id'], 'captureType': r.get('captureType'),
             'theme': 'elegant-light' if r['id'].endswith('.elegant') else 'brutal-light',
-            'variant': cases_by_id[r['id']]['variants'][0]['id'] if r['id'] in cases_by_id else None,
+            'variant': cases_by_id[r['id']]['variants'][0]['id'],
             'react': react, 'flutter': flutter, 'officialStatus': r['status'],
             'pixelPerfectSimilarity': pixel, 'verdict': verdict,
             'flutterMapping': m,
