@@ -272,7 +272,14 @@ void main() {
         expect(t.widget<RaftButton>(button('Copy link')).label, isEmpty);
         expect(t.widget<RaftButton>(button('Forward')).label, 'Forward');
 
-        expect(t.getRect(find.byType(RaftSelectionToolbar)).height, 48);
+        expect(
+          t
+              .getSize(
+                find.byKey(const ValueKey('message-selection-toolbar-pill')),
+              )
+              .height,
+          56,
+        );
         expect(t.takeException(), isNull);
       },
     );

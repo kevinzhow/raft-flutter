@@ -2460,6 +2460,7 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                     child: RaftAnchoredPopup(
                       anchorKey: anchorKey,
                       movement: movement,
+                      onAnchorHidden: () => close(restoreFocus: false),
                       above: top,
                       toRight: widget.side == RaftDropdownSide.right,
                       toLeft: widget.side == RaftDropdownSide.left,

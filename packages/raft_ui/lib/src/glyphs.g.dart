@@ -51,6 +51,9 @@ enum RaftGlyph {
   /// lucide `arrow-down-up` 1.72.0.
   /// Web: apps/artifacts/ArtifactCommentsPanel.tsx:4 (+5 more).
   arrowDownUp(_arrowDownUpV1_72_0, 'arrow-down-up', '1.72.0'),
+  /// lucide `arrow-down-wide-narrow` 1.72.0.
+  /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
+  arrowDownWideNarrow(_arrowDownWideNarrowV1_72_0, 'arrow-down-wide-narrow', '1.72.0'),
   /// lucide `arrow-left` 1.72.0.
   /// Web: apps/artifacts/ArtifactLinkLoading.tsx:4 (+31 more).
   /// raft-ui: raft-ui@0.102.11/dist/components/dialog/dialog.mjs:260 (+1 more).
@@ -750,6 +753,9 @@ enum RaftGlyph {
   /// lucide `settings-2` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   settings2(_settings2V1_55_0, 'settings-2', '1.55.0'),
+  /// lucide `shapes` 1.72.0.
+  /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
+  shapes(_shapesV1_72_0, 'shapes', '1.72.0'),
   /// lucide `share` 1.72.0.
   /// Web: apps/artifacts/ArtifactShareFileItem.tsx:3.
   share(_shareV1_72_0, 'share', '1.72.0'),
@@ -1018,6 +1024,14 @@ const _arrowDownUpV1_72_0 = <_LucideNode>[
   _LucideNode.path('M7 20V4'),
   _LucideNode.path('m21 8-4-4-4 4'),
   _LucideNode.path('M17 4v16'),
+];
+// arrow-down-wide-narrow.js lucide-react 1.72.0 sha256 4c393d1498d84495
+const _arrowDownWideNarrowV1_72_0 = <_LucideNode>[
+  _LucideNode.path('m3 16 4 4 4-4'),
+  _LucideNode.path('M7 20V4'),
+  _LucideNode.path('M11 4h10'),
+  _LucideNode.path('M11 8h7'),
+  _LucideNode.path('M11 12h4'),
 ];
 // arrow-down.js lucide-react 1.72.0 sha256 0a4f071185d838bc
 const _arrowDownV1_72_0 = <_LucideNode>[
@@ -2464,6 +2478,12 @@ const _settings2V1_55_0 = <_LucideNode>[
 const _settingsV1_72_0 = <_LucideNode>[
   _LucideNode.path('M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915'),
   _LucideNode(_LucideKind.circle, [12.0, 12.0, 3.0]),
+];
+// shapes.js lucide-react 1.72.0 sha256 f100c14b3029b866
+const _shapesV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z'),
+  _LucideNode(_LucideKind.rect, [3.0, 14.0, 7.0, 7.0, 1.0, 1.0]),
+  _LucideNode(_LucideKind.circle, [17.5, 17.5, 3.5]),
 ];
 // share-2.js lucide-react 1.72.0 sha256 14973b4f541e59ea
 const _share2V1_72_0 = <_LucideNode>[

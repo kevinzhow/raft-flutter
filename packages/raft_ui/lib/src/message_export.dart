@@ -164,177 +164,182 @@ class _RaftSelectionToolbarState extends State<RaftSelectionToolbar> {
           child: Material(
             color: recipe.background,
             borderRadius: recipe.decoration.borderRadius as BorderRadius?,
-            child: Container(
+            child: DecoratedBox(
               key: const ValueKey('message-selection-toolbar-pill'),
               decoration: recipe.decoration,
-              padding: recipe.inset.subtract(recipe.decoration.padding),
               // The authored button boxes retain their size on touch.
-              child: RaftDensityScope(
-                density: RaftDensity.desktop,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Semantics(
-                          container: true,
-                          liveRegion: true,
-                          child: Text(count, style: recipe.count),
-                        ),
-                        SizedBox(width: recipe.gap),
-                        Flexible(
-                          child: LayoutBuilder(
-                            builder: (context, bounds) {
-                              final maxLevel =
-                                  (copy ? 1 : 0) +
-                                  (forward ? 1 : 0) +
-                                  (all ? 1 : 0);
-                              if (bounds.maxWidth > lastActionsWidth + 8) {
-                                compactLevel = 0;
-                              }
-                              lastActionsWidth = bounds.maxWidth;
-                              compactLevel = compactLevel.clamp(0, maxLevel);
-                              bool isCopy(int n) => n >= 1;
-                              bool isForward(int n) => n >= 1 + (copy ? 1 : 0);
-                              bool isAll(int n) => n >= maxLevel;
-                              measureActions(
-                                bounds.maxWidth,
-                                recipe.actionGap,
-                                maxLevel,
-                              );
-                              return Wrap(
-                                key: actionsKey,
-                                alignment: WrapAlignment.end,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: recipe.actionGap,
-                                runSpacing: recipe.actionGap,
-                                children: [
-                                  if (all)
-                                    action(
-                                      context,
-                                      'Select all',
-                                      RaftGlyph.listChecks,
-                                      widget.busy ? null : widget.onSelectAll,
-                                      compact: isAll(compactLevel),
-                                    ),
-                                  if (copy)
-                                    action(
-                                      context,
-                                      copyLabel,
-                                      widget.copied
-                                          ? RaftGlyph.check
-                                          : RaftGlyph.copy,
-                                      widget.selected == 0
-                                          ? null
-                                          : widget.onCopyLinks,
-                                      compact: isCopy(compactLevel),
-                                      tooltip: raftText(context, 'Copy link'),
-                                      semanticLabel: raftText(
+              child: Container(
+                padding: recipe.inset,
+                constraints: BoxConstraints(minHeight: recipe.minimumHeight),
+                child: RaftDensityScope(
+                  density: RaftDensity.desktop,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Semantics(
+                            container: true,
+                            liveRegion: true,
+                            child: Text(count, style: recipe.count),
+                          ),
+                          SizedBox(width: recipe.gap),
+                          Flexible(
+                            child: LayoutBuilder(
+                              builder: (context, bounds) {
+                                final maxLevel =
+                                    (copy ? 1 : 0) +
+                                    (forward ? 1 : 0) +
+                                    (all ? 1 : 0);
+                                if (bounds.maxWidth > lastActionsWidth + 8) {
+                                  compactLevel = 0;
+                                }
+                                lastActionsWidth = bounds.maxWidth;
+                                compactLevel = compactLevel.clamp(0, maxLevel);
+                                bool isCopy(int n) => n >= 1;
+                                bool isForward(int n) =>
+                                    n >= 1 + (copy ? 1 : 0);
+                                bool isAll(int n) => n >= maxLevel;
+                                measureActions(
+                                  bounds.maxWidth,
+                                  recipe.actionGap,
+                                  maxLevel,
+                                );
+                                return Wrap(
+                                  key: actionsKey,
+                                  alignment: WrapAlignment.end,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: recipe.actionGap,
+                                  runSpacing: recipe.actionGap,
+                                  children: [
+                                    if (all)
+                                      action(
                                         context,
-                                        'Copy link',
+                                        'Select all',
+                                        RaftGlyph.listChecks,
+                                        widget.busy ? null : widget.onSelectAll,
+                                        compact: isAll(compactLevel),
                                       ),
+                                    if (copy)
+                                      action(
+                                        context,
+                                        copyLabel,
+                                        widget.copied
+                                            ? RaftGlyph.check
+                                            : RaftGlyph.copy,
+                                        widget.selected == 0
+                                            ? null
+                                            : widget.onCopyLinks,
+                                        compact: isCopy(compactLevel),
+                                        tooltip: raftText(context, 'Copy link'),
+                                        semanticLabel: raftText(
+                                          context,
+                                          'Copy link',
+                                        ),
+                                      ),
+                                    if (forward)
+                                      action(
+                                        context,
+                                        'Forward',
+                                        RaftGlyph.forward,
+                                        canAct &&
+                                                widget.forwardDisabledReason ==
+                                                    null
+                                            ? widget.onForward
+                                            : null,
+                                        compact: isForward(compactLevel),
+                                        tooltip: widget.forwardDisabledReason,
+                                      ),
+                                    RaftDropdownMenu(
+                                      label: raftText(
+                                        context,
+                                        'More Selected Message Actions',
+                                      ),
+                                      enabled: widget.selected > 0,
+                                      side: RaftDropdownSide.top,
+                                      align: RaftDropdownAlign.end,
+                                      sideOffset: 8,
+                                      triggerBuilder:
+                                          (context, node, pressed) => action(
+                                            context,
+                                            'More Selected Message Actions',
+                                            RaftGlyph.ellipsis,
+                                            pressed,
+                                            compact: true,
+                                            focusNode: node,
+                                            tooltip: raftText(context, 'More'),
+                                          ),
+                                      entries: [
+                                        RaftMenuEntry(
+                                          label: raftText(
+                                            context,
+                                            widget.busy
+                                                ? 'Rendering...'
+                                                : 'Generate Image',
+                                          ),
+                                          leading: widget.busy
+                                              ? Semantics(
+                                                  label: raftText(
+                                                    context,
+                                                    'Loading',
+                                                  ),
+                                                  child: const RaftSpinner(),
+                                                )
+                                              : const RaftIcon(
+                                                  RaftGlyph.image,
+                                                  size: 14,
+                                                ),
+                                          onPressed: canAct
+                                              ? widget.onPreview
+                                              : null,
+                                        ),
+                                        RaftMenuEntry(
+                                          label: raftText(
+                                            context,
+                                            widget.copied
+                                                ? 'Copied MD'
+                                                : 'Copy MD',
+                                          ),
+                                          leading: RaftIcon(
+                                            widget.copied
+                                                ? RaftGlyph.check
+                                                : RaftGlyph.copy,
+                                            size: 14,
+                                          ),
+                                          onPressed: widget.selected == 0
+                                              ? null
+                                              : widget.onCopyMarkdown,
+                                        ),
+                                      ],
                                     ),
-                                  if (forward)
                                     action(
                                       context,
-                                      'Forward',
-                                      RaftGlyph.forward,
-                                      canAct &&
-                                              widget.forwardDisabledReason ==
-                                                  null
-                                          ? widget.onForward
-                                          : null,
-                                      compact: isForward(compactLevel),
-                                      tooltip: widget.forwardDisabledReason,
+                                      'Cancel',
+                                      RaftGlyph.x,
+                                      widget.onExit,
+                                      compact: true,
                                     ),
-                                  RaftDropdownMenu(
-                                    label: raftText(
-                                      context,
-                                      'More Selected Message Actions',
-                                    ),
-                                    enabled: widget.selected > 0,
-                                    side: RaftDropdownSide.top,
-                                    align: RaftDropdownAlign.end,
-                                    sideOffset: 8,
-                                    triggerBuilder: (context, node, pressed) =>
-                                        action(
-                                          context,
-                                          'More Selected Message Actions',
-                                          RaftGlyph.ellipsis,
-                                          pressed,
-                                          compact: true,
-                                          focusNode: node,
-                                          tooltip: raftText(context, 'More'),
-                                        ),
-                                    entries: [
-                                      RaftMenuEntry(
-                                        label: raftText(
-                                          context,
-                                          widget.busy
-                                              ? 'Rendering...'
-                                              : 'Generate Image',
-                                        ),
-                                        leading: widget.busy
-                                            ? Semantics(
-                                                label: raftText(
-                                                  context,
-                                                  'Loading',
-                                                ),
-                                                child: const RaftSpinner(),
-                                              )
-                                            : const RaftIcon(
-                                                RaftGlyph.image,
-                                                size: 14,
-                                              ),
-                                        onPressed: canAct
-                                            ? widget.onPreview
-                                            : null,
-                                      ),
-                                      RaftMenuEntry(
-                                        label: raftText(
-                                          context,
-                                          widget.copied
-                                              ? 'Copied MD'
-                                              : 'Copy MD',
-                                        ),
-                                        leading: RaftIcon(
-                                          widget.copied
-                                              ? RaftGlyph.check
-                                              : RaftGlyph.copy,
-                                          size: 14,
-                                        ),
-                                        onPressed: widget.selected == 0
-                                            ? null
-                                            : widget.onCopyMarkdown,
-                                      ),
-                                    ],
-                                  ),
-                                  action(
-                                    context,
-                                    'Cancel',
-                                    RaftGlyph.x,
-                                    widget.onExit,
-                                    compact: true,
-                                  ),
-                                ],
-                              );
-                            },
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (widget.error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: RaftErrorBanner(
+                            widget.error!,
+                            small: true,
+                            bold: true,
                           ),
                         ),
-                      ],
-                    ),
-                    if (widget.error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: RaftErrorBanner(
-                          widget.error!,
-                          small: true,
-                          bold: true,
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

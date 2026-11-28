@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show MatrixUtils;
 
 import 'native_surface_occlusion.dart';
 
@@ -22,6 +23,7 @@ class RaftAnchoredPopup extends StatefulWidget {
     required this.child,
     this.anchorRect,
     this.movement,
+    this.onAnchorHidden,
     this.above = false,
     this.alignRight = false,
     this.centerVertically = false,
@@ -43,6 +45,7 @@ class RaftAnchoredPopup extends StatefulWidget {
   /// different subtree or retaining the previous frame's bounds.
   final Rect? anchorRect;
   final Listenable? movement;
+  final VoidCallback? onAnchorHidden;
   final bool above, alignRight, centerVertically, toRight, toLeft;
   final double gap, collisionPadding;
 
@@ -111,12 +114,47 @@ class _RaftAnchoredPopupState extends State<RaftAnchoredPopup>
     return box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
   }
 
+  bool anchorIsHidden() {
+    final box = widget.anchorKey.currentContext?.findRenderObject();
+    final overlay = Overlay.of(context).context.findRenderObject();
+    if (box is! RenderBox ||
+        !box.attached ||
+        !box.hasSize ||
+        overlay is! RenderBox ||
+        !overlay.hasSize) {
+      return true;
+    }
+    var visible = MatrixUtils.transformRect(
+      box.getTransformTo(overlay),
+      Offset.zero & box.size,
+    ).intersect(Offset.zero & overlay.size);
+    RenderObject child = box;
+    var parent = child.parent;
+    while (parent != null && parent != overlay && !visible.isEmpty) {
+      if (!parent.paintsChild(child)) return true;
+      final clip = parent.describeApproximatePaintClip(child);
+      if (clip != null) {
+        visible = visible.intersect(
+          MatrixUtils.transformRect(parent.getTransformTo(overlay), clip),
+        );
+      }
+      child = parent;
+      parent = child.parent;
+    }
+    return visible.isEmpty;
+  }
+
   void refreshAfterLayout() {
     if (queued) return;
     queued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       queued = false;
       if (!mounted) return;
+      final onAnchorHidden = widget.onAnchorHidden;
+      if (onAnchorHidden != null && anchorIsHidden()) {
+        onAnchorHidden();
+        return;
+      }
       // Source listens to scroll/resize then measures committed DOM geometry.
       // During Flutter layout, unrelated ancestor RenderBox sizes are private;
       // a post-layout receipt avoids both that assertion and old scroll offsets.

@@ -5,6 +5,7 @@ import 'raft/ui_tokens.dart';
 import 'recipe_surface.dart';
 import 'recipes/selection_toolbar.g.dart' as published;
 import 'theme.dart';
+import 'tokens/raft_tokens.g.dart';
 
 class RaftSelectionToolbarRecipe {
   const RaftSelectionToolbarRecipe(this.tokens);
@@ -13,7 +14,13 @@ class RaftSelectionToolbarRecipe {
   published.RaftSelectionToolbarRecipeStyle get _slots =>
       published.RaftSelectionToolbarRecipe.resolve(tokens: tokens.recipeTokens);
 
-  EdgeInsets get inset => _slots.root.padding;
+  EdgeInsets get inset => EdgeInsets.symmetric(
+    horizontal: tokens.desktop
+        ? RaftDesktopMetrics.headerAir
+        : RaftLight.headerAir,
+  );
+  double get minimumHeight =>
+      tokens.desktop ? RaftDesktopMetrics.headerHeight : RaftLight.headerHeight;
   double get gap => _slots.root.length('gap') ?? 8;
   double get actionGap => _slots.actions.length('gap') ?? 4;
   // SelectModeToolbar uses the same --surface-inset as the composer.
