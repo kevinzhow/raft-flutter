@@ -106,7 +106,7 @@ void main() {
     expect(glyph(RaftGlyph.lock), findsOneWidget);
     expect(glyph(RaftGlyph.gitBranch), findsOneWidget);
     // The joint channel keeps its badge.
-    expect(find.text('Joint'), findsOneWidget);
+    expect(find.text("External"), findsOneWidget);
   });
 
   testWidgets('the DM peer avatar follows the live agent directory', (

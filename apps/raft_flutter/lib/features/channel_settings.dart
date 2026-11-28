@@ -1364,7 +1364,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final c = channel;
     var failed = false;
     final ok = await confirmAction(
-      title: 'Archive channel',
+      title: 'Archive channel?',
       message: raftFormat(
         context,
         'Members keep read access to "{name}" and its history, but posting will stop and the channel will be hidden from sidebars. You can unarchive it later.',
@@ -1554,7 +1554,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   Future<void> disconnectFromPanel() async {
     final c = channel;
     final ok = await confirmAction(
-      title: 'Disconnect joint channel',
+      title: "Disconnect external channel?",
       message: raftFormat(
         context,
         'Your members and agents will leave #{name}, and it will be removed from this server. The other servers keep the channel and its history.',

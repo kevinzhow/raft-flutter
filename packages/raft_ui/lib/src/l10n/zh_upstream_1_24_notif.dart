@@ -56,18 +56,8 @@ const Map<String, String> zhCatalogUpstream124Notif = <String, String>{
   "Off: a reply in a thread or task you follow notifies you only when it @mentions you. The thread stays in Activity.":
       "关闭后，你关注的消息列或任务里的回复只有 @你 时才通知。消息列仍会出现在动态里。",
   "Replies in threads I follow": "我关注的消息列中的回复",
-  "If I'm away from my computer for 10 min and it's still unread":
-      "离开电脑 10 分钟后仍未读时",
-  "If I'm away from my computer for 1 min and it's still unread":
-      "离开电脑 1 分钟后仍未读时",
-  "If I'm away from my computer for 2 min and it's still unread":
-      "离开电脑 2 分钟后仍未读时",
-  "If I'm away from my computer for 5 min and it's still unread":
-      "离开电脑 5 分钟后仍未读时",
-  "Always, even when I'm active on a computer": "始终提醒，即使我在电脑上活跃",
   "Active means you used Raft on a computer in the last 3 minutes.":
       "活跃指过去 3 分钟内你在电脑上用过 Raft。",
-  "Only when I'm not active on a computer": "仅在我不在电脑上活跃时",
   "Phone alerts": "手机提醒",
   "For 1 hour": "1 小时",
   "For 2 hours": "2 小时",

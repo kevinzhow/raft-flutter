@@ -382,7 +382,7 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
       );
       return reset.isEmpty
           ? raftFormat(context, '{plan} · Used up', {'plan': plan})
-          : raftFormat(context, '{plan} · Used up · back {reset}', {
+          : raftFormat(context, "{plan} · Used up · resets {reset}", {
               'plan': plan,
               'reset': reset,
             });

@@ -49,7 +49,6 @@ const Map<String, String> zhCatalogUpstream124Ext = <String, String>{
   "Invite people outside {server}": "邀请 {server} 以外的人",
   "Inviting people from outside makes this channel private. Only its members will see it.":
       "邀请外部的人会让这个频道变为私有，只有频道成员能看到它。",
-  "name@example.com, name@example.org": "name@example.com, name@example.org",
   "Separate emails with commas, spaces or new lines. Up to {max}.":
       "用逗号、空格或换行分隔邮箱，最多 {max} 个。",
   "Up to {max} emails at a time. Remove {count}.":
@@ -59,8 +58,6 @@ const Map<String, String> zhCatalogUpstream124Ext = <String, String>{
   "Emails": "邮箱",
   "Will be invited": "将发送邀请",
   "Already invited · no new invite": "已邀请过 · 不再发送新邀请",
-  "Already in {server} · added directly, no invite":
-      "已在 {server} 中 · 直接加入，无需邀请",
   "Already in this channel · no invite": "已在此频道中 · 不发送邀请",
   "Guest in {channel} · can't be invited": "已是 {channel} 的访客 · 无法邀请",
   "Guest in another channel · can't be invited": "已是另一个频道的访客 · 无法邀请",
@@ -110,8 +107,6 @@ const Map<String, String> zhCatalogUpstream124Ext = <String, String>{
   "Couldn't load the invites.": "没能加载邀请。",
   "This server has sent as many external invites as it can today. Try again tomorrow.":
       "这个服务器今天发出的外部邀请已达上限，请明天再试。",
-  "On the Free plan, a server can share one channel with people outside it. Upgrade to Pro to invite people to more.":
-      "Free 方案下，一个服务器只能有一个与外部的人共享的频道。升级到 Pro 即可邀请到更多频道。",
   "This channel is full. Withdraw an open invite or remove a guest to make room.":
       "这个频道已满。撤回一个未接受的邀请或移除一位访客，即可腾出名额。",
   "This channel is full. Withdraw an open invite, remove a guest or disconnect a server to make room.":

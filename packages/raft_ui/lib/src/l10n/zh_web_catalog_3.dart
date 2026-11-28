@@ -8,11 +8,8 @@ const Map<String, String> zhCatalogWeb3 = <String, String>{
       "控制 Agent 可以通过 slock CLI 命令主动执行哪些操作。",
   "Conversion canceled. The original channel was restored.": "转换已取消，原频道已恢复。",
   "Conversion complete": "转换完成",
-  "Conversion progress": "转换进度",
   "Conversion status could not be confirmed. Reconnecting; the last known progress is preserved.":
       "暂时无法确认转换状态，正在重新连接；已保留最后确认的进度。",
-  "Convert": "转换",
-  "Convert to joint channel": "转换为联合频道",
   "Convert to task": "转为任务",
   "Convert to a Joint Channel, then invite people from another server. Existing messages, files, and members stay.":
       "将频道转为联合频道，再邀请其他服务器的成员加入。已有消息、附件和成员都会保留。",
@@ -176,7 +173,6 @@ const Map<String, String> zhCatalogWeb3 = <String, String>{
       "服务器级视图有意排除私信与 Agent 任务看板。",
   "DMs": "私信",
   "DMs, direct mentions, and followed thread replies": "私信、直接提及以及已关注消息列的回复",
-  "DNS/TLS failure": "DNS/TLS 失败",
   "Danger zone": "危险区",
   "Dark": "深色",
   "Data & Analytics": "数据与分析",
@@ -253,7 +249,6 @@ const Map<String, String> zhCatalogWeb3 = <String, String>{
   "Disabling…": "停用中…",
   "Disconnect": "断开",
   "Disconnect channel": "断开频道",
-  "Disconnect joint channel": "断开联合频道",
   "Disconnect partially completed: some agents still use this connection. Retry to finish.":
       "断开未全部完成：仍有 Agent 在使用此连接。请重试以完成。",
   "Disconnect this GitHub connection?": "断开此 GitHub 连接？",
@@ -373,10 +368,6 @@ const Map<String, String> zhCatalogWeb3 = <String, String>{
       "可执行文件路径或命令名；Slock 会追加 Claude stream-json 运行时参数。",
   "Existing agent:read login access is preserved. Configure App permissions separately.":
       "保留已有的 agent:read 登录授权；应用权限单独配置。",
-  "Existing messages, files, reactions, and threads stay together.":
-      "已有消息、附件、回应和消息列都会保留。",
-  "Existing tasks keep their identity and remain editable here; invited servers see that historical task work as read-only.":
-      "已有任务会保留身份并可继续在这里编辑；受邀服务器只能只读查看这段历史任务。",
   "Existing tokens": "已有 token",
   "Expand Comments": "展开评论",
   "Expired": "已过期",

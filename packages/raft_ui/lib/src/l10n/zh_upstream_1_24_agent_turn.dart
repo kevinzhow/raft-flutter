@@ -18,9 +18,7 @@ const Map<String, String> zhCatalogUpstream124AgentTurn = <String, String>{
   // agent.detail.runtimeConfigSavedTitle
   "{name}'s settings saved": "{name} 的设置已保存",
   // agent.detail.runtimeConfigAppliesWhenIdle
-  "They apply when it's next idle.": "下次空闲时生效。",
   // agent.detail.runtimeConfigNewSessionWhenIdle
-  "It starts a new session when it's next idle.": "下次空闲时开始新会话。",
   // agent.detail.runtimeConfigAppliesNextStart
   "They apply the next time it starts.": "下次启动时生效。",
   // agent.detail.restartNow

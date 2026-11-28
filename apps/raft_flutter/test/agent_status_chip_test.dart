@@ -98,7 +98,7 @@ void main() {
     tester,
   ) async {
     final (w, _) = await pumpAgentPanel(tester, agent: _held());
-    expect(chipText('Sign-in needed for Codex CLI'), findsOneWidget);
+    expect(chipText('Sign in again to Codex CLI'), findsOneWidget);
     final pending = Completer<dynamic>();
     w.onCommand = (m, p, d) => pending.future;
     await tester.tap(retry());
@@ -162,7 +162,7 @@ void main() {
       canViewPrivate: false,
       canControlRuntime: true,
     );
-    expect(chipText('Sign-in needed for Codex CLI'), findsNothing);
+    expect(chipText('Sign in again to Codex CLI'), findsNothing);
     expect(chipText('Error'), findsOneWidget);
     expect(retry(), findsOneWidget);
   });

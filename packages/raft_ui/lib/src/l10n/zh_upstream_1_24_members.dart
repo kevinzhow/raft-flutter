@@ -42,7 +42,6 @@ const Map<String, String> zhCatalogUpstream124Members = {
   "Failed to undo the role change": "撤销角色更改失败",
   "{name}'s role has changed since, so it wasn't changed back":
       "{name} 的角色已被再次更改，因此未撤销",
-  "Change your role": "更改你的角色",
   "You'll become {role}, and may no longer be able to change roles, including changing yours back.":
       "你将成为{role}，之后可能无法再更改角色，包括把自己的角色改回来。",
   "Change role": "更改角色",
@@ -53,9 +52,6 @@ const Map<String, String> zhCatalogUpstream124Members = {
   "They'll get access to {server} like other members and take one seat.":
       "对方将像其他成员一样使用 {server}，并占用一个席位。",
   "Promoting…": "正在设为成员…",
-  "Update invite link": "更新邀请链接",
-  "Update this invite link? Anyone who still has the old URL will stop being able to join with it.":
-      "更新此邀请链接？仍持有旧链接的任何人都将无法再用它加入。",
   "{server} has no free seats": "{server} 没有空席位了",
   "People using this link can't join yet; they can once you add seats.":
       "用这个链接的人现在加入不了，加了席位就能进。",

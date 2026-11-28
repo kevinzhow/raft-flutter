@@ -117,7 +117,7 @@ Widget memberRoleConfirmation(
     confirmKey: ValueKey('$key-confirm'),
     cssTitle: true,
     title: selfDemotion
-        ? raftText(context, 'Change your role')
+        ? raftText(context, "Change your role?")
         : raftFormat(context, 'Make {name} an owner?', {'name': change.name}),
     content: ListenableBuilder(
       listenable: changes,

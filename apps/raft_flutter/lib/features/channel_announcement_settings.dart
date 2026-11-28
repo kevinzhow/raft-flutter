@@ -100,17 +100,17 @@ class _ChannelAnnouncementSettingsState
     await RaftConfirmDialog.show(
       context,
       RaftConfirmDialog(
-        title: raftText(context, 'Replace announcement?'),
+        title: raftText(context, "Replace pin?"),
         message: raftFormat(
           context,
-          '“{next}” becomes the announcement of #{channel}. “{current}” stays in the channel as an Artifact.',
+          "“{next}” is pinned in #{channel} instead. “{current}” stays in the channel as an Artifact.",
           {
             'next': next.title,
             'channel': channel.name,
             'current': currentTitle ?? '',
           },
         ),
-        confirmLabel: raftText(context, 'Replace'),
+        confirmLabel: raftText(context, 'Replace pin'),
         confirmVariant: RaftButtonRecipeVariant.accent,
         initialFocusCancel: true,
         confirmKey: const Key('channel-settings-announcement-replace-confirm'),
@@ -125,13 +125,13 @@ class _ChannelAnnouncementSettingsState
     await RaftConfirmDialog.show(
       context,
       RaftConfirmDialog(
-        title: raftText(context, 'Remove announcement?'),
+        title: raftText(context, "Unpin?"),
         message: raftFormat(
           context,
-          '#{channel} will have no announcement. “{title}” stays in the channel as an Artifact, and can be set again.',
+          "#{channel} will have nothing pinned. “{title}” stays in the channel as an Artifact, and can be pinned again.",
           {'channel': channel.name, 'title': title},
         ),
-        confirmLabel: raftText(context, 'Remove'),
+        confirmLabel: raftText(context, 'Unpin'),
         confirmVariant: RaftButtonRecipeVariant.accent,
         initialFocusCancel: true,
         confirmKey: const Key('channel-settings-announcement-remove-confirm'),
@@ -159,7 +159,7 @@ class _ChannelAnnouncementSettingsState
         ? null
         : channelAnnouncementAuthor(w, announcement);
     final updated = DateTime.tryParse(announcement?.updatedAt ?? '');
-    final options = raftText(context, 'Announcement actions');
+    final options = raftText(context, "Pinned content actions");
     final group = RaftListRowGroup(
       key: const Key('channel-settings-announcement'),
       children: [
@@ -171,7 +171,7 @@ class _ChannelAnnouncementSettingsState
               const RaftIcon(RaftGlyph.megaphone),
               RaftListRowBody(
                 children: [
-                  RaftListRowTitle(raftText(context, 'No announcement')),
+                  RaftListRowTitle(raftText(context, "Nothing pinned")),
                   RaftListRowDescription(
                     raftText(
                       context,
@@ -182,7 +182,7 @@ class _ChannelAnnouncementSettingsState
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: RaftButton(
-                      label: raftText(context, 'Set announcement'),
+                      label: raftText(context, "Pin an Artifact"),
                       uiVariant: RaftButtonVariant.outline,
                       onPressed: pick,
                     ),
@@ -202,19 +202,14 @@ class _ChannelAnnouncementSettingsState
                 children: [
                   RaftListRowTitle(announcement.title),
                   RaftListRowMeta(
-                    raftFormat(
-                      context,
-                      'v{version} · Updated by {name} · {time}',
-                      {
-                        'version': '${announcement.version}',
-                        'name': author!.name.isEmpty
-                            ? raftText(context, 'Someone')
-                            : author.name,
-                        'time': updated == null
-                            ? ''
-                            : artifactRelativeTime(context, updated),
-                      },
-                    ),
+                    raftFormat(context, 'Updated by {name} · {time}', {
+                      'name': author!.name.isEmpty
+                          ? raftText(context, 'Someone')
+                          : author.name,
+                      'time': updated == null
+                          ? ''
+                          : artifactRelativeTime(context, updated),
+                    }),
                   ),
                 ],
               ),
@@ -226,7 +221,7 @@ class _ChannelAnnouncementSettingsState
                   align: RaftDropdownAlign.end,
                   entries: [
                     RaftMenuEntry(
-                      label: raftText(context, 'Replace'),
+                      label: raftText(context, 'Replace pin'),
                       glyph: RaftGlyph.refreshCw,
                       onPressed: () => pick(
                         currentId: announcement.artifactId,
@@ -234,7 +229,7 @@ class _ChannelAnnouncementSettingsState
                       ),
                     ),
                     RaftMenuEntry(
-                      label: raftText(context, 'Remove'),
+                      label: raftText(context, 'Unpin'),
                       glyph: RaftGlyph.x,
                       onPressed: () => remove(announcement.title),
                     ),
@@ -342,13 +337,10 @@ class _AnnouncementPickerState extends State<_AnnouncementPicker> {
   Widget build(BuildContext context) {
     final replacing = widget.currentId != null;
     return RaftConfirmDialog(
-      title: raftText(
-        context,
-        replacing ? 'Replace announcement' : 'Set announcement',
-      ),
+      title: raftText(context, replacing ? "Replace pin" : "Pin an Artifact"),
       size: RaftDialogSize.md,
       plainMessage: true,
-      confirmLabel: raftText(context, replacing ? 'Next' : 'Set announcement'),
+      confirmLabel: raftText(context, replacing ? 'Next' : "Pin an Artifact"),
       confirmVariant: RaftButtonRecipeVariant.accent,
       confirmEnabled: confirmEnabled,
       confirmKey: const Key('channel-settings-announcement-picker-confirm'),
@@ -386,7 +378,7 @@ class _AnnouncementPickerState extends State<_AnnouncementPicker> {
                   return Text(
                     raftFormat(
                       context,
-                      '#{channel} has no Artifacts yet. Push one there, then set it as the announcement.',
+                      "#{channel} has no Artifacts yet. Push one there, then pin it.",
                       {'channel': widget.channel.name},
                     ),
                   );

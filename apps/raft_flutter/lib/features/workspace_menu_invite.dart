@@ -245,12 +245,12 @@ class _InviteDialogState extends State<_InviteDialog> {
         ),
         title: raftText(
           context,
-          updating ? 'Update invite link' : 'Revoke invite link',
+          updating ? "Update invite link?" : 'Revoke invite link?',
         ),
         message: raftText(
           context,
           updating
-              ? 'Update this invite link? Anyone who still has the old URL will stop being able to join with it.'
+              ? "Anyone who still has the old URL will stop being able to join with it."
               : 'Revoke this invite link? Anyone who still has the URL will stop being able to join with it.',
         ),
         confirmLabel: raftText(

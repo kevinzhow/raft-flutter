@@ -230,7 +230,7 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
     const statuses = {
       'valid': 'Will be invited',
       'alreadyPending': 'Already invited · no new invite',
-      'alreadyMembers': 'Already in {server} · added directly, no invite',
+      'alreadyMembers': "Already in {server} · added directly",
       'alreadyInChannel': 'Already in this channel · no invite',
       'duplicates': 'Listed more than once · one invite',
       'invalid': 'Not a valid email · no invite',
@@ -332,7 +332,7 @@ class _ExternalInviteDialogState extends State<_ExternalInviteDialog> {
                   rows: 4,
                   fieldKey: const ValueKey('external-invite-emails'),
                   controller: _emails,
-                  hintText: tr('name@example.com, name@example.org'),
+                  hintText: tr("alex@example.com, sam@example.org, …"),
                   enabled: !_busy,
                   onChanged: (_) => setState(() => _error = null),
                 ),

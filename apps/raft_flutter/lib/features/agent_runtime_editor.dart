@@ -371,7 +371,7 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       String tr(String s) => raftText(context, s);
       widget.onClose(
         RuntimeEditorConfirm(
-          title: tr('Switch runtime config'),
+          title: tr("Switch runtime config?"),
           message: raftFormat(
             context,
             'This will switch the runtime from {from} to {to}.',

@@ -85,14 +85,14 @@ void main() {
         );
         await t.pumpAndSettle();
         if (empty) {
-          await t.tap(find.text('Set announcement'));
+          await t.tap(find.text("Pin an Artifact"));
         } else {
           await t.tap(
             find.byKey(const Key('channel-settings-announcement-actions')),
           );
           await frames(t, 15);
           if (id == 'channel-announcement-confirm') {
-            await t.tap(find.text('Remove'));
+            await t.tap(find.text('Unpin'));
           }
         }
         await frames(t, 15);

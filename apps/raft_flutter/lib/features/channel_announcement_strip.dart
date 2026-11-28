@@ -43,7 +43,7 @@ class ChannelAnnouncementStrip extends StatelessWidget {
         : announcement.excerpt?.isNotEmpty == true
         ? announcement.excerpt!
         : raftFormat(context, 'Updated by {name}', {'name': name});
-    final options = raftText(context, 'Announcement options');
+    final options = raftText(context, "Pinned content options");
     final wide = !RaftAdaptiveWorkspace.compactOf(context);
     final date = DateTime.tryParse(announcement.updatedAt);
     final time = date == null
@@ -64,7 +64,7 @@ class ChannelAnnouncementStrip extends StatelessWidget {
             child: RaftListRow(
               variant: RaftListRowVariant.plain,
               onPressed: onOpen,
-              semanticLabel: raftFormat(context, 'Announcement: {title}', {
+              semanticLabel: raftFormat(context, "Pinned content: {title}", {
                 'title': announcement.title,
               }),
               children: [
@@ -161,7 +161,7 @@ class ChannelAnnouncementStrip extends StatelessWidget {
               if (onOpenSettings != null) ...[
                 const RaftMenuEntry.separator(),
                 RaftMenuEntry(
-                  label: raftText(context, 'Announcement settings'),
+                  label: raftText(context, "Pinned content settings"),
                   glyph: RaftGlyph.settings,
                   onPressed: onOpenSettings,
                 ),

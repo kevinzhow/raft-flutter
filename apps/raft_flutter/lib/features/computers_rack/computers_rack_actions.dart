@@ -224,7 +224,7 @@ Future<void> confirmComputerRestart(
   barrierDismissible: false,
   builder: (dialog) => RaftConfirmDialog(
     surfaceKey: const ValueKey('computer-restart-confirm'),
-    title: raftText(dialog, 'Restart computer'),
+    title: raftText(dialog, "Restart computer?"),
     message: raftFormat(
       dialog,
       agentCount == 0
@@ -451,7 +451,7 @@ Future<bool> askComputerRestart(
       barrierDismissible: false,
       builder: (dialog) => RaftConfirmDialog(
         surfaceKey: const ValueKey('computer-restart-confirm'),
-        title: raftText(dialog, 'Restart computer'),
+        title: raftText(dialog, "Restart computer?"),
         message: _restartMessage(dialog, m, agentCount),
         confirmLabel: raftText(dialog, 'Restart'),
         confirmVariant: RaftButtonRecipeVariant.warning,

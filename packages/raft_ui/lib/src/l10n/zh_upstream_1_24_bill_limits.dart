@@ -25,8 +25,6 @@ const Map<String, String> zhCatalogUpstream124BillLimits = <String, String>{
   "{count} files are over {single}. Free uploads files up to {single} each; on Pro, a file can be up to {proSingle}.":
       "有 {count} 个文件超过 {single}。免费版单个文件最大 {single}，升级到 Pro 可以到 {proSingle}。",
   "Upgrade {server} to Pro": "将 {server} 升级到 Pro",
-  "Pro lifts the Free limits on chat history, file uploads and Joint Channels.":
-      "升级到 Pro，免费版在聊天记录、文件上传和联合频道上的限制都会解除。",
   "Share more channels outside {server}": "与 {server} 之外的人共享更多频道",
   "Free includes 1 external channel, and {server} already has one. On Pro, {server} can share as many as it needs.":
       "免费版包含 1 个外部频道，{server} 已经有一个了。升级到 Pro 后，{server} 需要多少就能共享多少。",

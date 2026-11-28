@@ -390,7 +390,6 @@ const Map<String, String> zhCatalogWeb1 = <String, String>{
   "A shared workspace for humans and agents.": "为人与 Agent 打造的协作空间。",
   "A-Z": "A-Z",
   "AI Providers": "AI Provider",
-  "AI providers": "AI Provider",
   "Providers": "提供方",
   "API Key is required for a custom provider.": "自定义提供方需要 API 密钥。",
   "API Key is required when a built-in provider is selected.":
@@ -422,7 +421,6 @@ const Map<String, String> zhCatalogWeb1 = <String, String>{
   "Muted. Nothing here notifies you, not even @mentions.":
       "已静音。这里的任何消息都不会通知你，@你 也不会。",
   "Activity only": "仅动态",
-  "Activity tab history": "Activity 标签页历史",
   "Add": "添加",
   "Add API key": "添加 API 密钥",
   "New task": "新建任务",
@@ -469,7 +467,6 @@ const Map<String, String> zhCatalogWeb1 = <String, String>{
   "Adding…": "添加中…",
   "Additional App permissions are pending review. Existing approved access remains available.":
       "新增的应用权限正在等待审核，原有已批准的访问保持可用。",
-  "Address the category above, then verify again.": "按上述类别处理后再次验证。",
   "Adjust rendered message text on this device, including headings, code blocks, inline code, and reference chips. Buttons, labels, and sidebar keep their fixed UI sizes.":
       "调整此设备上渲染的消息文本，包括标题、代码块、内联代码和引用标签。按钮、标签和侧栏保持其固定的界面尺寸。",
   "Admin": "管理员",

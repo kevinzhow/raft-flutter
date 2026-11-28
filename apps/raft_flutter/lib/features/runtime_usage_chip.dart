@@ -758,10 +758,7 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
             context,
             'Refresh sent, but no update was observed',
           ),
-          'timeout' => raftText(
-            context,
-            'Refresh timed out — the computer did not return usage in time',
-          ),
+          'timeout' => raftText(context, "Refresh timed out"),
           _ when cooldown > Duration.zero => raftFormat(
             context,
             'Refresh again in ~{seconds}s',

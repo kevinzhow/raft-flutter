@@ -194,7 +194,7 @@ void main() {
     await t.tap(action);
     await t.pumpAndSettle();
     expect(key('channel-settings-confirm-dialog'), findsOneWidget);
-    expect(find.text('Disconnect joint channel'), findsOneWidget);
+    expect(find.text("Disconnect external channel?"), findsOneWidget);
     expect(
       find.text(
         'Your members and agents will leave #partners, and it will be removed from this server. The other servers keep the channel and its history.',

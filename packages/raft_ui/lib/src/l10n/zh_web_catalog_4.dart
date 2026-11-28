@@ -122,7 +122,6 @@ const Map<String, String> zhCatalogWeb4 = <String, String>{
   "Granted automatically to the app": "应用请求时自动授权",
   "Granted by a person": "由人授权",
   "Granted scopes": "已授予权限",
-  "Granted when the agent signed in": "Agent 登录时授权",
   "Greater reasoning depth for complex problems": "针对复杂问题提供更深入的推理",
   "Greeting": "问候语",
   "Grid view": "网格视图",
@@ -338,7 +337,6 @@ const Map<String, String> zhCatalogWeb4 = <String, String>{
   "Joining server…": "正在加入服务器…",
   "Joining Server…": "正在加入服务器…",
   "Joining…": "正在加入…",
-  "Joint": "联合",
   "Joint channel": "联合频道",
   "External channel": "外部频道",
   "People outside this server may see messages forwarded to an external channel.":
@@ -416,7 +414,6 @@ const Map<String, String> zhCatalogWeb4 = <String, String>{
   "Loading Slack bridge setup…": "正在加载 Slack 桥接设置…",
   "Loading agent DMs…": "正在加载 Agent 私信…",
   "Loading agent channels…": "正在加载 Agent 频道…",
-  "Loading assigned Agents…": "正在加载已关联的 Agent…",
   "Loading available Raft Servers...": "正在加载可用的 Raft 服务器…",
   "Loading channel": "正在加载频道",
   "Loading emoji…": "正在加载表情…",

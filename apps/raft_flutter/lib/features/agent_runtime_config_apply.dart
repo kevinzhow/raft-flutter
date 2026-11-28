@@ -76,8 +76,8 @@ void announceRuntimeConfigApply(
   final description = !whenIdle
       ? 'They apply the next time it starts.'
       : newSession
-      ? "It starts a new session when it's next idle."
-      : "They apply when it's next idle.";
+      ? "Starts a new session automatically after this turn."
+      : "Switches automatically after this turn.";
   showRaftToast(
     context,
     title,

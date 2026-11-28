@@ -109,7 +109,7 @@ Widget? ownComputersTransferNote(
   return RaftOwnComputersTransferNote(
     icuText(
       context,
-      "You attached {computers, plural, one {# Computer} other {# Computers}} here: {names}. {computers, plural, one {It stays} other {They stay}} online while you're a member. If you leave this server later, {computers, plural, one {it goes} other {they go}} offline until someone in the server sets up that machine again.",
+      "You attached {computers, plural, one {# Computer} other {# Computers}} here: {names}. {computers, plural, one {It stays} other {They stay}} online while you're a member. If you leave this server later, {computers, plural, one {it goes} other {they go}} offline, and {computers, plural, one {its agents stop} other {their agents stop}} until someone moves them to another computer.",
       {'computers': impact.computers, 'names': names},
     ),
   );

@@ -567,7 +567,7 @@ String? _summaryText(BuildContext context, RackSummary? s, int nowMs) {
       final reset = rackReset(_ms(s.resetsAt), nowMs);
       return reset == null
           ? raftFormat(context, '{plan} · Used up', {'plan': plan})
-          : raftFormat(context, '{plan} · Used up · back {reset}', {
+          : raftFormat(context, "{plan} · Used up · resets {reset}", {
               'plan': plan,
               'reset': _inWords(context, reset),
             });
@@ -596,7 +596,7 @@ String _modelLabel(BuildContext context, RackModelLine m, int nowMs) {
   final usage = m.usedUp
       ? (reset == null
             ? raftText(context, 'Used up')
-            : raftFormat(context, 'Used up · back {when}', {
+            : raftFormat(context, "Used up · resets {when}", {
                 'when': _inWords(context, reset),
               }))
       : raftFormat(context, '{percent}% used', {'percent': m.used});
@@ -655,7 +655,7 @@ RaftRackUsage rackUsageCellData(
   final value = reset != null
       ? [
           summary.plan ?? raftText(context, 'Runtime account'),
-          raftFormat(context, 'Used up · back {when}', {
+          raftFormat(context, "Used up · resets {when}", {
             'when': _inWords(context, reset),
           }),
         ].join(' · ')

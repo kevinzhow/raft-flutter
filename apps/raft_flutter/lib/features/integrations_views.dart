@@ -1839,6 +1839,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       onLayout: setLayout,
       error: actionError ?? error,
       marketplace: listings,
+      recommendationServerName: w.server?.name,
       recommendation: recommended != null && recommended['id'] is String
           ? appTile(
               recommended['id'] as String,

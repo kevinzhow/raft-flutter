@@ -291,7 +291,7 @@ LimitNoticeCopy limitNoticeCopyFor(
       return (
         title: fmt('Upgrade {server} to Pro'),
         hint: fmt(
-          'Pro lifts the Free limits on chat history, file uploads and Joint Channels.',
+          "Pro lifts the Free limits on message history, file uploads and external channels.",
         ),
       );
   }

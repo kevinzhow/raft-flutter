@@ -339,7 +339,7 @@ class _InvitesState extends State<_InvitesSection>
 
   Future<void> revoke(Map<String, dynamic> invite) => adminConfirm(
     context,
-    title: 'Revoke invite',
+    title: 'Revoke invite?',
     message: raftFormat(
       context,
       'Are you sure you want to revoke the invite to {email}? They will no longer be able to join using this invite link.',
@@ -479,7 +479,7 @@ class _JoinLinksState extends State<_JoinLinksSection>
 
   Future<void> revoke(Map<String, dynamic> link) => adminConfirm(
     context,
-    title: 'Revoke invite link',
+    title: 'Revoke invite link?',
     message: 'Revoke this invite link? Anyone who still has the URL will stop being able to join with it.',
     confirmLabel: 'Revoke link',
     cancelLabel: 'Cancel',

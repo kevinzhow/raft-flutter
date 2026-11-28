@@ -20,10 +20,8 @@ const Map<String, String> zhCatalogUpstream124BillPage = <String, String>{
   "Add seats": "加席位",
   "Manage in Stripe": "在 Stripe 中管理",
   "Manage seats": "管理席位",
-  "Compare plans": "对比方案",
   "Ask an owner to upgrade": "请所有者升级",
   "Couldn't load billing": "账单信息没有加载出来",
-  "The plan and usage below may be out of date.": "下面的方案和用量可能不是最新的。",
   "Usage": "用量",
   "People": "人",
   "External channels you host": "你托管的外部频道",
@@ -50,10 +48,6 @@ const Map<String, String> zhCatalogUpstream124BillPage = <String, String>{
   "Card": "银行卡",
   "UnionPay": "银联",
   "{server} is on Free now": "{server} 现在是免费版",
-  "Messages over {days} days old are hidden. Pro features are off.":
-      "{days} 天前的消息看不到了，Pro 功能也关了。",
-  "Messages over {days} days old are hidden. Pro features are off. Upgrade to bring them back.":
-      "{days} 天前的消息看不到了，Pro 功能也关了。升级就能恢复。",
   "Pro ends on {date}": "Pro 将于 {date} 结束",
   "Ends {date}": "{date} 结束",
   "Renews {date}": "{date} 续费",

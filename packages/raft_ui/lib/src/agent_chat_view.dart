@@ -313,7 +313,10 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
         ),
         if (c.type != 'channel')
           RaftBadge(
-            label: raftText(context, c.type == 'private' ? 'Private' : 'Joint'),
+            label: raftText(
+              context,
+              c.type == 'private' ? 'Private' : "External",
+            ),
             appearance: RaftBadgeRecipeAppearance.outline,
           ),
       ],

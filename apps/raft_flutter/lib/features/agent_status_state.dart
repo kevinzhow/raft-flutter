@@ -146,7 +146,7 @@ AgentActivityDescriptor credentialInvalidDescriptor(
       (source: s, values: v, raw: false);
   switch (reason) {
     case 'user_reauth':
-      return key('Sign-in needed for {runtime}', {'runtime': runtimeName});
+      return key('Sign in again to {runtime}', {'runtime': runtimeName});
     case 'user_model_access':
       final trimmed = model?.trim() ?? '';
       return trimmed.isNotEmpty

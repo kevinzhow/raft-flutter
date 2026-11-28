@@ -143,7 +143,7 @@ void main() {
         },
         detail: 'Codex CLI is not logged in',
       );
-      expect(words(c), 'Sign-in needed for Codex CLI');
+      expect(words(c), 'Sign in again to Codex CLI');
       expect(c.tone, AgentChipTone.warning);
       expect(c.light, AgentChipLight.error);
       expect(c.showRetry, isTrue);

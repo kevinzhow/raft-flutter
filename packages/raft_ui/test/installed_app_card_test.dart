@@ -72,6 +72,7 @@ void main() {
             onLayout: (_) {},
             standalone: true,
             scrollable: true,
+            recommendationServerName: 'Acme',
             recommendation: RaftMarketplaceAppTile(
               id: 'stamp',
               name: 'Stamp',
@@ -85,7 +86,7 @@ void main() {
       ),
     );
 
-    final heading = find.text('Recommended for you');
+    final heading = find.text('Recommended for Acme');
     final style = tester.widget<Text>(heading).style!;
     final tokens = RaftTokens.of(tester.element(heading));
     expect(style.color, tokens.ui.foregroundHint);

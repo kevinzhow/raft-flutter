@@ -134,7 +134,7 @@ class _RemoveMemberDialogState extends State<RemoveMemberDialog> {
               RaftCssText(
                 icuText(
                   context,
-                  'To bring {computers, plural, one {it} other {them}} back, someone who stays in this server sets up that machine again. Its agents keep their settings.',
+                  'To get {computers, plural, one {its agents} other {their agents}} running again, move them to another computer. They keep their settings.',
                   {'computers': impact.computers},
                 ),
               ),

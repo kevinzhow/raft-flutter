@@ -672,7 +672,7 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
       return Padding(
         padding: pad,
         child: Text(
-          raftText(context, 'Reading cached snapshot…'),
+          raftText(context, "Reading usage…"),
           style: ink.sans(14, 20, ink.muted),
         ),
       );
@@ -694,7 +694,7 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                raftText(context, 'Cached usage could not be read.'),
+                raftText(context, "Couldn't read usage."),
                 style: ink.sans(14, 20, t.colors['warning-strong']!),
               ),
             ),
@@ -709,7 +709,7 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              raftText(context, 'No snapshot yet'),
+              raftText(context, "No usage yet"),
               style: ink.sans(14, 20, ink.strong, FontWeight.w700),
             ),
             const SizedBox(height: 4),
@@ -739,10 +739,7 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                 border: Border(bottom: divider),
               ),
               child: Text(
-                raftText(
-                  context,
-                  'Stale snapshot · every value below is last known',
-                ),
+                raftText(context, "Out of date"),
                 style: ink.sans(11, 16.5, ink.strong, FontWeight.w700),
               ),
             ),
@@ -779,13 +776,13 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
     final healthWord = switch (account.health) {
       'ok' => 'ok',
       'rate_limited' => 'used up',
-      'reauth_required' => 'reauth required',
+      'reauth_required' => "sign in again",
       'unsupported' => 'unsupported',
       _ => 'error',
     };
     final note = switch (account.health) {
       'unsupported' => null,
-      'error' => 'Cached usage could not be read.',
+      'error' => "Couldn't read usage.",
       'reauth_required' => 'Sign in again on this Computer. Last-known percentages are hidden until the provider authenticates.',
       _ => '',
     };
@@ -922,7 +919,9 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
     final value = window.usedUp
         ? (reset == null
               ? raftText(context, 'Used up')
-              : raftFormat(context, 'Used up · back {reset}', {'reset': reset}))
+              : raftFormat(context, "Used up · resets {reset}", {
+                  'reset': reset,
+                }))
         : (reset == null
               ? raftFormat(
                   context,
@@ -1026,7 +1025,7 @@ class _AuthHeaderLine extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          raftText(context, 'No provider signed in on this Computer'),
+          raftText(context, "No providers yet"),
           key: const ValueKey('runtime-auth-no-providers'),
           style: ink.sans(14, 20, ink.muted),
         ),

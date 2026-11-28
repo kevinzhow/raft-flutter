@@ -412,10 +412,7 @@ void main() {
       await mouse.down(tester.getCenter(find.text('Claude Code')));
       await mouse.up();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.text('Stale snapshot · every value below is last known'),
-        findsOneWidget,
-      );
+      expect(find.text("Out of date"), findsOneWidget);
       await mouse.moveTo(const Offset(2, 2));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Claude usage'), findsOneWidget, reason: 'pinned');
@@ -446,7 +443,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 210));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('No snapshot yet'), findsOneWidget);
+      expect(find.text("No usage yet"), findsOneWidget);
       await finish(tester, mouse);
     });
 

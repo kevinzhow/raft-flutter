@@ -253,7 +253,7 @@ void main() {
       expect(find.text('Free'), findsWidgets);
       expect(
         find.text(
-          'Messages from the last 30 days · 100 MB of file uploads a month',
+          'Messages from the last 30 days · 100 MB of file uploads a month, 50 MB per file · 1 external channel',
         ),
         findsOneWidget,
       );
@@ -527,7 +527,7 @@ void main() {
       expect(find.text('Test workspace is on Free now'), findsOneWidget);
       expect(
         find.text(
-          'Messages over 30 days old are hidden. Pro features are off. Upgrade to bring them back.',
+          'Messages over 30 days old are hidden, and Free limits apply again. Upgrade to lift them.',
         ),
         findsOneWidget,
       );
@@ -542,7 +542,7 @@ void main() {
       );
       expect(
         find.text(
-          'Messages over 30 days old are hidden. Pro features are off.',
+          'Messages over 30 days old are hidden, and Free limits apply again.',
         ),
         findsOneWidget,
       );

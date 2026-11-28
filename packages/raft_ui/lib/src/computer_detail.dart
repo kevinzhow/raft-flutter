@@ -839,7 +839,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       context,
       RaftConfirmDialog(
         surfaceKey: const ValueKey('computer-dialog'),
-        title: 'Stop agents',
+        title: "Stop agents?",
         message:
             'Stop $count selected online ${count == 1 ? 'agent' : 'agents'}? They will stop processing messages.',
         confirmLabel: 'Stop agents',

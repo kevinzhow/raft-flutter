@@ -58,7 +58,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('Set announcement'));
+      await t.tap(find.text("Pin an Artifact"));
       await t.pumpAndSettle();
       expect(
         find.text('Couldn’t load this channel’s Artifacts.'),
@@ -88,7 +88,7 @@ void main() {
         find.byKey(const Key('channel-settings-announcement-actions')),
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('Replace'));
+      await t.tap(find.text('Replace pin'));
       await t.pumpAndSettle();
       expect(find.text('Try again'), findsNothing);
       await t.tap(find.text('New rules'));
@@ -97,7 +97,7 @@ void main() {
         find.byKey(const Key('channel-settings-announcement-picker-confirm')),
       );
       await t.pumpAndSettle();
-      expect(find.text('Replace announcement?'), findsOneWidget);
+      expect(find.text("Replace pin?"), findsOneWidget);
       expect(api.calls.where((r) => r.method == 'PATCH'), hasLength(1));
       await t.tap(
         find.byKey(const Key('channel-settings-announcement-replace-confirm')),
@@ -108,14 +108,14 @@ void main() {
         find.byKey(const Key('channel-settings-announcement-actions')),
       );
       await t.pumpAndSettle();
-      await t.tap(find.text('Remove'));
+      await t.tap(find.text('Unpin'));
       await t.pumpAndSettle();
-      expect(find.text('Remove announcement?'), findsOneWidget);
+      expect(find.text("Unpin?"), findsOneWidget);
       await t.tap(
         find.byKey(const Key('channel-settings-announcement-remove-confirm')),
       );
       await t.pumpAndSettle();
-      expect(find.text('No announcement'), findsOneWidget);
+      expect(find.text("Nothing pinned"), findsOneWidget);
       expect(api.calls.where((r) => r.method == 'PATCH').map((r) => r.data), [
         {'announcement': id},
         {'announcement': replacement},

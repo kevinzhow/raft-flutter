@@ -465,16 +465,12 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
                         onChanged: loading || !includeSessionTranscript
                             ? null
                             : (v) => setState(() => machineLogTailChoice = v),
-                        label: tr(
-                          'Machine runner log tail (your own machine only)',
-                        ),
+                        label: tr("Machine runner log tail"),
                         labelWidget: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             RaftCssText(
-                              tr(
-                                'Machine runner log tail (your own machine only)',
-                              ),
+                              tr("Machine runner log tail"),
                               style: _type(
                                 t,
                                 RaftTypeScale.callout,

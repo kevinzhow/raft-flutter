@@ -121,7 +121,7 @@ class _OrphanedJointChannelsSectionState
       await RaftConfirmDialog.show(
         context,
         RaftConfirmDialog(
-          title: 'Disconnect joint channel',
+          title: "Disconnect external channel?",
           message: raftFormat(
             context,
             'Your members and agents will leave #{name}, and it will be removed from this server. The other servers keep the channel and its history.',

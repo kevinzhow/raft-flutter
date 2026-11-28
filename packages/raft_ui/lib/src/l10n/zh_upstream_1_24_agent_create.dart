@@ -10,7 +10,6 @@ const Map<String, String> zhCatalogUpstream124AgentCreate = <String, String>{
   "Show all supported": "显示所有支持的运行时",
   "Show installed only": "只显示已安装的运行时",
   " · Update required": " · 需要更新",
-  " (experimental)": "（实验性）",
   "Use a Computer updated to {version} or newer.":
       "请使用已更新到 {version} 或更高版本的 Computer。",
   "Update this Computer to {version} or newer to create this agent":
@@ -18,4 +17,5 @@ const Map<String, String> zhCatalogUpstream124AgentCreate = <String, String>{
   "Created {name}": "已创建 {name}",
   "Couldn't open your conversation with {name}. Try again.":
       "没能打开你和 {name} 的对话，请重试。",
+  " (experimental)": "（实验性）",
 };

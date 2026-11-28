@@ -192,7 +192,7 @@ class _RuntimeSignInNoticeState extends State<RuntimeSignInNotice> {
       glyph: RaftGlyph.alertTriangle,
       description: raftFormat(
         context,
-        '{runtime} is not signed in on {computer}.',
+        "{runtime} isn't signed in on {computer}.",
         {
           'runtime': rackRuntimeDisplayName(widget.runtimeId),
           'computer': widget.machineName,

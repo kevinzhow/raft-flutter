@@ -107,7 +107,6 @@ const Map<String, String> zhCatalogUpstream124Comp1 = <String, String>{
   "Least used first": "用量最低在前",
   "Memory": "内存",
   "Memory used": "内存用量",
-  "Mine first": "我的优先",
   "More agents were added to this computer, so nothing was unbound. Check the list and confirm again.":
       "这台计算机上又多了别人的 Agent，这次没有解绑任何 Agent。请看一下列表，再确认一次。",
   "Most remaining first": "余量最多在前",
@@ -123,7 +122,6 @@ const Map<String, String> zhCatalogUpstream124Comp1 = <String, String>{
   "Owner: {ownerName} · {computerName}": "主人：{ownerName} · {computerName}",
   "Personal computers": "个人电脑",
   "Public (no owner)": "公共（无所有者）",
-  "Restart computer": "重启 Computer",
   "Restarting {name} disconnects it and its {count} agent until it comes back online.":
       "重启 {name} 会让它和其上的 {count} 个 Agent 断开连接，直到它重新上线。",
   "Restarting {name} disconnects it and its {count} agents until it comes back online.":

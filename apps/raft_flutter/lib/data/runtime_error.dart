@@ -128,7 +128,7 @@ RuntimeErrorCodeCopy? runtimeErrorCodeCopy(Object? code) => switch (code) {
     manager: "The agent's model is not available to its provider account. Choose another model in the agent's settings, or change the plan.",
   ),
   'auth_required' => (
-    title: 'Sign-in required',
+    title: "Sign-in needed",
     member: "The agent's runtime is not signed in, or its provider credential was rejected. Ask the agent's owner to sign in again or update the credential.",
     manager: "The agent's runtime is not signed in, or its provider credential was rejected. Sign in again on the agent's computer, or update the credential.",
   ),

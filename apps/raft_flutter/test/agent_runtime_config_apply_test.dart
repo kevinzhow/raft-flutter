@@ -44,7 +44,10 @@ void main() {
         isFalse,
       );
       expect(find.text("Alpha's settings saved"), findsOneWidget);
-      expect(find.text("They apply when it's next idle."), findsOneWidget);
+      expect(
+        find.text("Switches automatically after this turn."),
+        findsOneWidget,
+      );
       expect(c.calls.where((x) => x.$2.endsWith('/reset')), isEmpty);
       await t.tap(find.text('Restart now'));
       await t.pumpAndSettle();
@@ -60,13 +63,13 @@ void main() {
         final c = await _open(t, _agent());
         await _choose(t, 'runtime-editor-runtime', 'Claude Code');
         await _save(t);
-        expect(find.text('Switch runtime config'), findsNothing);
+        expect(find.text("Switch runtime config?"), findsNothing);
         expect(
           (_patches(c).single.$3 as Map).containsKey('restartMode'),
           isFalse,
         );
         expect(
-          find.text("It starts a new session when it's next idle."),
+          find.text("Starts a new session automatically after this turn."),
           findsOneWidget,
         );
         await t.tap(find.text('Restart now'));
@@ -129,7 +132,7 @@ void main() {
         );
         await _choose(t, 'runtime-editor-runtime', 'Claude Code');
         await _save(t);
-        expect(find.text('Switch runtime config'), findsOneWidget);
+        expect(find.text("Switch runtime config?"), findsOneWidget);
         expect(_patches(c), isEmpty);
         await t.tap(find.text('Save runtime change'));
         await t.pumpAndSettle();

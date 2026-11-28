@@ -681,10 +681,9 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
           'Free plan: {server} already has a channel with people outside it.',
           {'server': w.server?.name ?? ''},
         ),
-        ('external', false) => raftFormat(
+        ('external', false) => raftText(
           context,
-          'Work with people outside {server} in one channel. Only people you add can see it, including {server} members.',
-          {'server': w.server?.name ?? ''},
+          'Invite friends, clients, or partners to the same channel through email. External channels are always private.',
         ),
         _ => null,
       },

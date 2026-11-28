@@ -17,7 +17,6 @@ zhCatalogUpstream124AgentAvatarReport = <String, String>{
   "Session record attached.": "会话记录已附上。",
   "Sent without a session record: the agent's computer didn't provide one.":
       "这份报告没有附上会话记录：Agent 所在的电脑没有提供。",
-  "Machine runner log tail (your own machine only)": "机器运行日志尾部（仅你自己的机器）",
   "The last lines of this computer's log. They may include lines from other agents on it.":
       "日志最后几行，可能含这台电脑上其他 Agent 的内容。",
   "View ticket": "查看工单",

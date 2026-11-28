@@ -8,12 +8,9 @@ const Map<String, String> zhCatalogUpstream124Chan = {
   'Only a public channel can be visible to visitors.': '只有公开频道可以对游客可见。',
   "This channel can't be visible to visitors: only an ordinary channel with no people or invites from outside this server can be.":
       '这个频道不能对游客可见：只有没有外部成员和外部邀请的普通频道才可以。',
-  'Announcement: {title}': '公告：{title}',
   '{name}: {note}': '{name}：{note}',
   'Updated by {name}': '{name} 更新',
   'Updated since you last opened it': '你上次打开后有更新',
-  'Announcement options': '公告选项',
-  'Announcement settings': '公告设置',
   "Sort by latest activity": "按最新动态排序",
   "Messages with the newest reply move to the bottom, next to the message box. Everyone in this channel sees the same order.":
       "有新回复的消息会移到底部，靠近输入框。频道里的每个人看到的顺序都一样。",
@@ -21,29 +18,15 @@ const Map<String, String> zhCatalogUpstream124Chan = {
   "The channel is no longer available.": "此频道已不可用。",
   "The channel announcement could not be confirmed.": "暂时无法确认频道公告。",
   "Announcement": "公告",
-  "No announcement": "还没有公告",
   "Set an Artifact of this channel as its announcement: rules, dates, links everyone should know.":
       "把本频道的一个 Artifact 设为公告，放大家都该知道的规则、日期和链接。",
-  "Set announcement": "设置公告",
   "Replace": "替换",
-  "Announcement actions": "公告操作",
   "v{version} · Updated by {name} · {time}": "v{version} · {name} 更新于 {time}",
-  "Replace announcement": "替换公告",
-  "Everyone in #{channel} sees it at the top of the channel. When it’s updated, it shows as new until they open it.":
-      "#{channel} 里的每个人都会在频道顶部看到它。公告更新后，每个人打开前都显示为有更新。",
   "Announcement for #{channel}": "#{channel} 的公告",
   "Artifacts in #{channel}": "#{channel} 里的 Artifact",
   "Search Artifacts": "搜索 Artifact",
   "No Artifacts match": "没有匹配的 Artifact",
-  "#{channel} has no Artifacts yet. Push one there, then set it as the announcement.":
-      "#{channel} 里还没有 Artifact。先推送一个到这里，再把它设为公告。",
   "Couldn’t load this channel’s Artifacts.": "无法加载本频道的 Artifact。",
-  "Replace announcement?": "替换公告？",
-  "“{next}” becomes the announcement of #{channel}. “{current}” stays in the channel as an Artifact.":
-      "“{next}”将成为 #{channel} 的公告。“{current}”仍作为 Artifact 留在频道里。",
-  "Remove announcement?": "移除公告？",
-  "#{channel} will have no announcement. “{title}” stays in the channel as an Artifact, and can be set again.":
-      "#{channel} 将没有公告。“{title}”仍作为 Artifact 留在频道里，之后可以再设回来。",
   "{name} set the announcement: {title}": "{name} 设置了公告：{title}",
   "{name} replaced the announcement: {title}": "{name} 替换了公告：{title}",
   "{name} removed the announcement: {title}": "{name} 移除了公告：{title}",

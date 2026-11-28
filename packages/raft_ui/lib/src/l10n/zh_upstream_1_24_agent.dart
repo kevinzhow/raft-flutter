@@ -5,7 +5,6 @@ const Map<String, String> zhCatalogUpstream124Agent = <String, String>{
   "Computer update required": "Computer 需要更新",
   "Computer access revoked: move the agent to another computer (re-attaching adds a new one)":
       "Computer 访问权限已撤销：请把 Agent 移到另一台 Computer（重新加入会新增一台 Computer）",
-  "Sign-in needed for {runtime}": "需要重新登录 {runtime}",
   "Plan doesn't include {model}": "套餐不包含 {model}",
   "Plan doesn't include this model": "套餐不包含这个模型",
   "Provider balance exhausted": "服务商余额已用完",
@@ -52,7 +51,6 @@ const Map<String, String> zhCatalogUpstream124Agent = <String, String>{
       "Agent 配置的模型对其服务商账号不可用。请 Agent 的所有者选择其他模型，或更换套餐。",
   "The agent's model is not available to its provider account. Choose another model in the agent's settings, or change the plan.":
       "Agent 的模型对其服务商账号不可用。请在 Agent 设置中选择其他模型，或更换套餐。",
-  "Sign-in required": "需要登录",
   "The agent's runtime is not signed in, or its provider credential was rejected. Ask the agent's owner to sign in again or update the credential.":
       "Agent 的运行时未登录，或服务商凭据被拒绝。请 Agent 的所有者重新登录或更新凭据。",
   "The agent's runtime is not signed in, or its provider credential was rejected. Sign in again on the agent's computer, or update the credential.":

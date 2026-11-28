@@ -66,7 +66,7 @@ void main() {
       // A runtime switch is a change by itself.
       expect(runtimeEditorSaveEnabled(t), isTrue);
       await saveRuntimeEditor(t);
-      expect(find.text('Switch runtime config'), findsOneWidget);
+      expect(find.text("Switch runtime config?"), findsOneWidget);
       expect(
         find.text(
           'This will switch the runtime from Codex CLI to Claude Code.',
@@ -96,7 +96,7 @@ void main() {
       );
       await chooseInEditor(t, 'runtime-editor-runtime', 'Claude Code');
       await saveRuntimeEditor(t);
-      expect(find.text('Switch runtime config'), findsNothing);
+      expect(find.text("Switch runtime config?"), findsNothing);
       final body = c.patches.single.$3 as Map;
       expect(body.containsKey('restartMode'), isFalse);
       expect((body['formDefinitionRef'] as Map)['runtimeId'], 'claude');

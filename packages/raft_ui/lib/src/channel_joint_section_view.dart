@@ -91,9 +91,10 @@ class RaftChannelJointSectionView extends StatelessWidget {
       color: t.colors['foreground-muted'],
     );
     final hint = t.colors['foreground-hint'];
-    final rule = raftText(
+    final rule = raftFormat(
       context,
-      'Each Joint Channel can have up to 30 servers, with 2 free-server slots',
+      'An external channel holds up to {max} servers and guests together, including the server that hosts it.',
+      {'max': maxServers},
     );
     Widget rowFor(RaftJointServerRow server) => Padding(
       key: ValueKey('channel-settings-joint-server-row:${server.slug}'),

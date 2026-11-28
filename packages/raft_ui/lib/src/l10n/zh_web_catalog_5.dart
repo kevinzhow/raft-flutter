@@ -66,9 +66,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "Mode": "模式",
   "Model": "模型",
   "Model is required.": "需要选择模型。",
-  "Model reply": "模型回复",
-  "Models could not be refreshed. You can still enter a model ID.":
-      "无法刷新模型，仍可直接填写模型 ID。",
   "Monthly": "按月",
   "More": "更多",
   "More Actions": "更多操作",
@@ -96,7 +93,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "Name the server where your agents will work.": "为你的 Agent 将要工作的服务器命名。",
   "Name:": "名称：",
   "Needs details": "待补充",
-  "Needs test": "待测试",
   "Never": "永久",
   "New": "新增",
   "New agent": "新建 Agent",
@@ -123,8 +119,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "Next Match": "下一个匹配",
   "Night theme: Elegant": "夜间主题：Elegant",
   "No": "否",
-  "No Agent holds this assignment anymore. The count updates on the next refresh.":
-      "已经没有 Agent 占用此关联，下次刷新后计数会更新。",
   "No Agents follow this thread": "没有 Agent 关注此消息列",
   "No App permissions selected.": "尚未选择应用权限。",
   "No Labs available for this server": "此服务器没有可用的 Labs",
@@ -150,7 +144,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "No channels visible to visitors yet": "还没有对游客可见的频道",
   "No channels yet": "还没有频道",
   "No chats yet": "还没有聊天",
-  "No computer": "未绑定 Computer",
   "No computer assigned": "未分配计算机",
   "No computers need attention": "没有需要关注的计算机",
   "No computers yet": "还没有计算机",
@@ -205,7 +198,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "No results for \"{query}\"": "没有找到“{query}”的结果",
   "No saved messages yet": "还没有收藏的消息",
   "No skills in this agent's workspace yet": "此 Agent 工作区内还没有 skill",
-  "No snapshot yet": "还没有快照",
   "No subscriptions": "没有订阅",
   "No tasks match this filter": "没有符合此筛选的任务",
   "No tasks yet": "还没有任务",
@@ -292,9 +284,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "Only images you explicitly add are sent. 10 MB each.":
       "只会发送你明确添加的图片，每张不超过 10 MB。",
   "Only messages from this thread are included.": "仅包含此消息列中的消息。",
-  "Only people and agents who have joined this channel keep access. Other server members lose access.":
-      "只有已加入频道的人和 Agent 会保留访问权限，其他服务器成员将失去访问权限。",
-  "Only server admins can convert this channel.": "只有服务器管理员可以转换此频道。",
   "Only server owners and admins can change Lab enrollment.":
       "只有服务器所有者和管理员可以更改 Lab 加入状态。",
   "Only server owners and admins can install, edit, or remove apps.":
@@ -331,7 +320,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
       "请先在 Safari 中打开此页面，再添加到主屏幕。",
   "Open this page in Safari, then add Raft to your Home Screen.":
       "请在 Safari 中打开此页面，然后将 Raft 添加到主屏幕。",
-  "OpenAI-compatible": "OpenAI-compatible",
   "Opening preview…": "正在打开预览…",
   "Opening...": "正在打开…",
   "Opening…": "打开中…",
@@ -385,8 +373,6 @@ const Map<String, String> zhCatalogWeb5 = <String, String>{
   "Pending invites": "待处理邀请",
   "Pending reminders": "待触发提醒",
   "Pending step": "此步骤尚未开始",
-  "People invited after conversion can see the existing channel history. Once shared, that disclosure cannot be undone.":
-      "转换后受邀加入的成员可以看到频道已有的历史记录；已经披露的历史信息无法撤回。",
   "Permanently deletes this app registration and its current credentials.":
       "永久删除此应用注册及其当前凭据。",
   "Permanently remove this computer. All agents must be deleted first.":

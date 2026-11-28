@@ -224,7 +224,6 @@ const Map<String, String> zhCatalogUpstream124Comp2 = <String, String>{
   // machine.runtimeAuth.provider.field.model
   "Enter one model name, with no spaces.": "请输入一个模型名称，不要包含空格。",
   // machine.runtimeAuth.pi.noProviders
-  "No provider signed in on this Computer": "这台 Computer 上没有已登录的提供商",
   // machine.runtimeAuth.pi.addProvider
   "Add provider": "添加提供商",
   // machine.runtimeAuth.pi.method.subscription
@@ -326,7 +325,6 @@ const Map<String, String> zhCatalogUpstream124Comp2 = <String, String>{
   // machine.runtimeUsage.line.pair
   "{first} · {second}": "{first} · {second}",
   // machine.runtimeUsage.windowUsedUp
-  "Used up · back {reset}": "已用完 · {reset}恢复",
   // machine.runtimeUsage.windowUsedUpResetUnavailable
   "Used up": "已用完",
   // machine.runtimeUsage.updated
@@ -396,10 +394,7 @@ const Map<String, String> zhCatalogUpstream124Comp2 = <String, String>{
   // machine.runtimeUsage.claudeReset.listLabel
   "Limit resets": "额度重置",
   // machine.runtimeUsage.claudeReset.reading
-  "Reading your resets in Claude Code on this Computer. This can take up to a minute.":
-      "正在通过这台 Computer 上的 Claude Code 读取你的重置，最多可能需要一分钟。",
   // machine.runtimeUsage.claudeReset.readFailed
-  "Couldn't read your resets. Try again.": "无法读取你的重置，请再试一次。",
   // machine.runtimeUsage.claudeReset.readTimeout
   "The Computer didn't answer in time. Try again.": "Computer 没有及时响应，请再试一次。",
   // machine.runtimeUsage.claudeReset.readFiveHourSpent
@@ -417,12 +412,10 @@ const Map<String, String> zhCatalogUpstream124Comp2 = <String, String>{
   // machine.runtimeUsage.claudeReset.consentBody
   "You're at your 5-hour limit. Checking or using a reset opens Claude Code on this Computer for a moment and sends one small request, which counts against your 5-hour window. On some Claude accounts (those with only the older once-a-week 5-hour reset), just opening Claude Code's reset list now uses that 5-hour reset right away, without asking. Continue only if that's OK.": "你已达到 5 小时上限。查看或使用重置时，会在这台 Computer 上短暂打开 Claude Code，并发送一个小请求，计入你的 5 小时额度。部分 Claude 账号（只有旧版每周一次 5 小时重置的）此时只要打开 Claude Code 的重置列表，就会立即用掉这次 5 小时重置，不会询问。只有你能接受时才继续。",
   // machine.runtimeUsage.claudeReset.confirmTitle
-  "Use your {kind}?": "使用你的{kind}？",
   // machine.runtimeUsage.claudeReset.confirmBody
   "Claude Code on this Computer uses {account}'s {kind} now. This can't be undone.":
       "这台 Computer 上的 Claude Code 会立即使用 {account} 的{kind}。此操作无法撤销。",
   // machine.runtimeUsage.claudeReset.confirm
-  "Use {kind}": "使用{kind}",
   // machine.runtimeUsage.claudeReset.state.left
   "{count, plural, one {# left} other {# left}}":
       "{count, plural, other {剩余 # 次}}",
@@ -435,23 +428,12 @@ const Map<String, String> zhCatalogUpstream124Comp2 = <String, String>{
   // machine.runtimeUsage.claudeReset.state.notOffered
   "Not on this account": "此账号没有",
   // machine.runtimeUsage.claudeReset.done
-  "Used your {kind}.": "已使用你的{kind}。",
   // machine.runtimeUsage.claudeReset.noReset
-  "No {kind} to use. No reset was used.": "没有可用的{kind}。没有用掉任何重置。",
   // machine.runtimeUsage.claudeReset.fiveHourSpent
-  "Your 5-hour reset was used instead of the {kind}: this account has only Claude's older once-a-week 5-hour reset.":
-      "用掉的是 5 小时重置，而不是{kind}：这个账号只有 Claude 旧版的每周一次 5 小时重置。",
   // machine.runtimeUsage.claudeReset.unknown
-  "We couldn't confirm whether a reset was used. Check /usage in Claude Code before trying again.":
-      "无法确认是否用掉了重置。再次尝试前，请先在 Claude Code 里查看 /usage。",
   // machine.runtimeUsage.claudeReset.timeout
-  "The Computer didn't answer in time, so it's not known whether a reset was used. Check /usage in Claude Code before trying again.":
-      "Computer 没有及时响应，不确定是否用掉了重置。再次尝试前，请先在 Claude Code 里查看 /usage。",
   // machine.runtimeUsage.claudeReset.notAttempted
-  "Nothing was used: the Computer was busy or ran out of time. Try again.":
-      "没有用掉任何重置：Computer 正忙或时间不够。请再试一次。",
   // machine.runtimeUsage.claudeReset.notAttemptedAtLimit
-  "Nothing was used. At your 5-hour limit, only a 5-hour reset can be used from here. To use your {kind} now, go to Settings › Usage on claude.ai.": "没有用掉任何重置。达到 5 小时上限时，这里只能使用 5 小时重置。想现在使用{kind}，请到 claude.ai 的 Settings › Usage。",
   // machine.runtimeUsage.claudeReset.notSupportedHere
   "Claude limit resets aren't supported on this Computer. No reset was used.":
       "这台 Computer 不支持 Claude 额度重置。未使用重置。",
@@ -463,5 +445,4 @@ const Map<String, String> zhCatalogUpstream124Comp2 = <String, String>{
   // runtime.availability.needsNewerComputer
   "Update Raft Computer to use {runtime}.": "更新 Raft Computer 即可使用 {runtime}。",
   // runtime.picker.notSignedIn
-  "{runtime} is not signed in on {computer}.": "{runtime} 在 {computer} 上没有登录。",
 };

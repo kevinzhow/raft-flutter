@@ -87,12 +87,12 @@ enum NotificationPreviewMode {
 
 /// "Phone alerts" (contract §1.3).
 enum NotificationMobileDelay {
-  always('always', "Always, even when I'm active on a computer"),
-  inactive('inactive', "Only when I'm not active on a computer"),
-  m1('1m', "If I'm away from my computer for 1 min and it's still unread"),
-  m2('2m', "If I'm away from my computer for 2 min and it's still unread"),
-  m5('5m', "If I'm away from my computer for 5 min and it's still unread"),
-  m10('10m', "If I'm away from my computer for 10 min and it's still unread");
+  always('always', "Always"),
+  inactive('inactive', "When I'm not active"),
+  m1('1m', "After 1 min away"),
+  m2('2m', "After 2 min away"),
+  m5('5m', "After 5 min away"),
+  m10('10m', "After 10 min away");
 
   const NotificationMobileDelay(this.wire, this.label);
   final String wire, label;

@@ -33,7 +33,6 @@ const Map<String, String> zhCatalogWeb2 = <String, String>{
       "允许的频道、私信与任务。无服务器级设置、频道或成员管理权限。",
   "Already have an account? <signin>Sign in</signin>":
       "已有账号？<signin>登录</signin>",
-  "Anthropic-compatible": "Anthropic-compatible",
   "Any one of these will do — setup continues as soon as one comes online. Run this on whichever you can reach:":
       "其中任意一台都可以 —— 只要有一台上线，设置就会继续。在你能操作的那台上运行：",
   "Anyone can read the channels listed below, without signing in or being invited.":
@@ -115,7 +114,6 @@ const Map<String, String> zhCatalogWeb2 = <String, String>{
   "Authentication": "身份验证",
   "Authorization": "Authorization",
   "Authorization expired": "授权已过期",
-  "Authorization pending": "等待授权",
   "Authorize in Slack": "在 Slack 中授权",
   "Authorize with Slack": "使用 Slack 授权",
   "Authorized by the user at login.": "登录时，由用户授权。",
@@ -192,7 +190,6 @@ const Map<String, String> zhCatalogWeb2 = <String, String>{
   "Cache read": "缓存读取",
   "Cache write": "缓存写入",
   "Cached snapshot only": "仅缓存快照",
-  "Cached usage could not be read.": "无法读取缓存用量。",
   "Callback": "回调地址",
   "Callback missing": "缺少回调地址",
   "Calls": "调用次数",
@@ -246,7 +243,6 @@ const Map<String, String> zhCatalogWeb2 = <String, String>{
   "Channel binding": "频道映射",
   "Channel connection invitation": "联合频道邀请",
   "Channel conversion in progress": "频道转换进行中",
-  "Channel converted successfully to a Joint Channel.": "频道已成功转换为联合频道。",
   "Channel Details and Settings": "频道详情与设置",
   "Channel info": "频道信息",
   "Channel memberships will appear here.": "频道成员关系将显示在这里。",
@@ -432,8 +428,6 @@ const Map<String, String> zhCatalogWeb2 = <String, String>{
   "Computer": "计算机",
   "Raft Computer version": "Raft Computer 版本",
   "Computer connected": "Computer 已连接",
-  "Computer did not answer in time": "Computer 未按时响应",
-  "Computer does not support probes": "计算机不支持 probe",
   "Computer must be online to restart or reset agents": "计算机必须在线才能重启或重置 Agent",
   "Computer must be online to start agents": "计算机必须在线才能启动 Agent",
   "Computer name": "Computer 名称",
@@ -442,7 +436,6 @@ const Map<String, String> zhCatalogWeb2 = <String, String>{
   "Computer offline": "Computer 离线",
   "Computer online": "Computer 已上线",
   "Computer operation failed": "Computer 操作失败",
-  "Computer returned an invalid result": "Computer 返回非法结果",
   "Computer service is already on the latest version": "Computer 服务已是最新版本",
   "Computer status": "Computer 状态",
   "Update available": "有可用更新",

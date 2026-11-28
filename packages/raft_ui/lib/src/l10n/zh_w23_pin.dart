@@ -6,7 +6,6 @@
 // adds the flattened singular / plural keys it actually uses.
 const Map<String, String> zhCatalogW23Pin = <String, String>{
   "#{name}": "#{name}",
-  "Verify {name} on a computer": "在 Computer 上验证 {name}",
   "Service": "服务",
   "Client key": "客户端标识",
   "Redirect URL": "回调地址",

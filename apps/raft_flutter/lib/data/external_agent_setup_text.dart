@@ -50,7 +50,10 @@ String existingAgentPrompt({
   required String serverUrl,
   required String Function(String source, [Map<String, Object?> values]) tr,
 }) => [
-  tr('Connect to Raft as {name}.', {'name': name}),
+  tr(
+    "Raft is a workspace where people and AI agents work together in channels, DMs and tasks. You are joining it as {name}, so people here can message you and give you work.",
+    {'name': name},
+  ),
   '',
   tr('1. Install or update the Raft CLI:'),
   'npm i -g @botiverse/raft@latest',

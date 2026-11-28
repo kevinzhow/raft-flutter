@@ -118,22 +118,24 @@ String? claudeLimitResetNote(
 ) {
   final name = claudeKindName(context, kind);
   return switch (result['kind']) {
-    'reset' => raftFormat(context, 'Used your {kind}.', {'kind': name}),
+    'reset' => raftFormat(context, "Used your {kind} · limits refilled", {
+      'kind': name,
+    }),
     'nothing_to_reset' ||
     'already_redeemed' => raftText(context, limitResetNoteSource(result)!),
-    'no_reset' => raftFormat(context, 'No {kind} to use. No reset was used.', {
+    'no_reset' => raftFormat(context, "No {kind} to use · nothing was used", {
       'kind': name,
     }),
     'unknown' =>
       result['fiveHourSpent'] == true
           ? raftFormat(
               context,
-              "Your 5-hour reset was used instead of the {kind}: this account has only Claude's older once-a-week 5-hour reset.",
+              "5-hour limit reset instead of your {kind} · your weekly limit still applies",
               {'kind': name},
             )
           : raftText(
               context,
-              "We couldn't confirm whether a reset was used. Check /usage in Claude Code before trying again.",
+              "Couldn't confirm the reset went through · check /usage in Claude Code before trying again",
             ),
     _ => null,
   };
@@ -174,12 +176,12 @@ String claudeLimitResetRefusal(
         return atFiveHourLimit && kind != 'five_hour'
             ? raftFormat(
                 context,
-                'Nothing was used. At your 5-hour limit, only a 5-hour reset can be used from here. To use your {kind} now, go to Settings › Usage on claude.ai.',
+                "Couldn't use your {kind} here at your 5-hour limit · nothing was used · to use it now, go to Settings › Usage on claude.ai",
                 {'kind': name},
               )
             : raftText(
                 context,
-                'Nothing was used: the Computer was busy or ran out of time. Try again.',
+                "Couldn't reset your limits · nothing was used · try again in a moment",
               );
       case 'not_installed':
         return raftFormat(
@@ -199,7 +201,7 @@ String claudeLimitResetRefusal(
   }
   return raftText(
     context,
-    "We couldn't confirm whether a reset was used. Check /usage in Claude Code before trying again.",
+    "Couldn't confirm the reset went through · check /usage in Claude Code before trying again",
   );
 }
 
@@ -454,8 +456,8 @@ RaftConfirmDialog _confirmDialog(
   final name = claudeKindName(context, kind);
   final parts = icuText(
     context,
-    "Claude Code on this Computer uses {account}'s {kind} now. This can't be undone.",
-    {'account': _marker, 'kind': name},
+    "Refills {account}'s limits now, through Claude Code on this Computer \u00b7 this can't be undone",
+    {'account': _marker},
   ).split(_marker);
   final accountLabel = account ?? raftText(context, 'this account');
   Future<void> confirm() async {
@@ -483,7 +485,7 @@ RaftConfirmDialog _confirmDialog(
         unknown
             ? raftText(
                 context,
-                "The Computer didn't answer in time, so it's not known whether a reset was used. Check /usage in Claude Code before trying again.",
+                "Couldn't confirm the reset went through · the Computer didn't answer in time · check /usage in Claude Code before trying again",
               )
             : raftFormat(context, limitResetRequestErrorSource(error), {
                 'runtime': 'Claude Code',
@@ -503,7 +505,7 @@ RaftConfirmDialog _confirmDialog(
 
   return RaftConfirmDialog(
     surfaceKey: const ValueKey('claude-limit-reset-confirm-dialog'),
-    title: raftFormat(context, 'Use your {kind}?', {'kind': name}),
+    title: raftFormat(context, "Use a {kind}?", {'kind': name}),
     plainMessage: true,
     maxWidth: 448,
     content: Text.rich(
@@ -528,7 +530,7 @@ RaftConfirmDialog _confirmDialog(
       key: const ValueKey('claude-limit-reset-confirm'),
       style: RaftConfirmDialog.messageStyle(t),
     ),
-    confirmLabel: raftFormat(context, 'Use {kind}', {'kind': name}),
+    confirmLabel: raftFormat(context, "Yes, use my {kind}", {'kind': name}),
     confirmKey: const ValueKey('claude-limit-reset-confirm-action'),
     confirmVariant: RaftButtonRecipeVariant.primary,
     loadingLabel: raftText(context, 'Processing…'),
@@ -653,7 +655,7 @@ class _ClaudeLimitResetsDialogState extends State<_ClaudeLimitResetsDialog> {
             failure = switch (result['reason']) {
               'not_attempted' => raftText(
                 context,
-                'Nothing was used: the Computer was busy or ran out of time. Try again.',
+                "Couldn't reset your limits · nothing was used · try again in a moment",
               ),
               'not_installed' => raftFormat(
                 context,
@@ -680,7 +682,10 @@ class _ClaudeLimitResetsDialogState extends State<_ClaudeLimitResetsDialog> {
       default:
         setState(() {
           phase = _Phase.failed;
-          failure = raftText(context, "Couldn't read your resets. Try again.");
+          failure = raftText(
+            context,
+            "Couldn't read your resets · try again in a moment",
+          );
         });
     }
   }
@@ -865,10 +870,7 @@ class _ClaudeLimitResetsDialogState extends State<_ClaudeLimitResetsDialog> {
                 const RaftSpinner(recipeSize: RaftSpinnerRecipeSize.xs),
                 Expanded(
                   child: Text(
-                    raftText(
-                      context,
-                      'Reading your resets in Claude Code on this Computer. This can take up to a minute.',
-                    ),
+                    raftText(context, "This takes a moment"),
                     style: muted,
                   ),
                 ),

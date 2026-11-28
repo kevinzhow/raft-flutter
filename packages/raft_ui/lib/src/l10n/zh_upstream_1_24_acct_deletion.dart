@@ -185,8 +185,6 @@ const Map<String, String> zhCatalogUpstream124AcctDeletion = <String, String>{
   "We couldn't confirm your subscription's renewal status. Check Plan & Billing before making another subscription change.":
       "无法确认订阅的续费状态，请到账单页检查后再操作。",
   // accountDeletion.subscriptionCancellationUnconfirmed
-  "We could not confirm cancellation of subscription renewal. To check your subscription, cancel account deletion first, then open Plan & Billing.":
-      "未能确认订阅续费已取消。如需核对，请先撤销账号删除，再前往「方案与账单」。",
   // accountDeletion.requestChanged
   "A newer deletion request is still scheduled. Review it before cancelling.":
       "新的删除请求仍在等待执行，请先核对再撤销。",

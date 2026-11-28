@@ -362,7 +362,7 @@ void main() {
       (
         'unsupported not_attempted',
         {'kind': 'unsupported', 'reason': 'not_attempted'},
-        'Nothing was used: the Computer was busy or ran out of time. Try again.',
+        "Couldn't reset your limits · nothing was used · try again in a moment",
       ),
       (
         'unsupported not_installed',
@@ -374,7 +374,11 @@ void main() {
         {'kind': 'unsupported', 'reason': 'capability_unavailable'},
         "Claude Code on this Computer can't use a limit reset from here. No reset was used.",
       ),
-      ('unknown', {'kind': 'unknown'}, "Couldn't read your resets. Try again."),
+      (
+        'unknown',
+        {'kind': 'unknown'},
+        "Couldn't read your resets · try again in a moment",
+      ),
     ]) {
       testWidgets('read answer ${c.$1}: its Web copy, nothing to use', (
         t,
@@ -593,7 +597,7 @@ void main() {
       // The confirm stays open and never invites a blind retry.
       expect(
         find.text(
-          "The Computer didn't answer in time, so it's not known whether a reset was used. Check /usage in Claude Code before trying again.",
+          "Couldn't confirm the reset went through · the Computer didn't answer in time · check /usage in Claude Code before trying again",
         ),
         findsOneWidget,
       );
@@ -632,7 +636,7 @@ void main() {
       (
         'not_attempted',
         {'kind': 'unsupported', 'reason': 'not_attempted'},
-        'Nothing was used: the Computer was busy or ran out of time. Try again.',
+        "Couldn't reset your limits · nothing was used · try again in a moment",
       ),
       (
         'capability_unavailable',

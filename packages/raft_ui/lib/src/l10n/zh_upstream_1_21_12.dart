@@ -26,9 +26,11 @@ const Map<String, String> zhCatalogUpstream12112 = <String, String>{
   "That model is no longer offered. The list has been refreshed; pick another one.":
       "这个模型已经不再提供。列表已刷新，请换一个。",
   "The model could not be changed. Try again.": "没能修改模型，请重试。",
-  "Saved. The agent uses this model from its next turn.": "已保存，Agent 从下一轮开始用这个模型。",
+  "Saved. The agent uses this model from its next turn.":
+      "已保存，Agent 从下一轮开始用这个模型。",
   "Setting up the workspace on {target}.": "正在 {target} 上准备工作区。",
-  "The agent migrated to {target} and is now running there.": "Agent 已迁移到 {target}，并已在那里运行。",
+  "The agent migrated to {target} and is now running there.":
+      "Agent 已迁移到 {target}，并已在那里运行。",
   "The workspace is uploaded. {target} is downloading it.":
       "工作区已上传，{target} 正在下载。",
   "Migration complete": "迁移完成",
@@ -37,8 +39,7 @@ const Map<String, String> zhCatalogUpstream12112 = <String, String>{
   "Migrated to {target}": "已迁移到 {target}",
   "Migrating to {target}": "正在迁移到 {target}",
   "Starting migration…": "正在开始迁移…",
-  "Raft will stop the migration from {source} to {target} and clean up on both computers. Your agent and its workspace stay on whichever computer has them now.":
-      "Raft 会停止从 {source} 到 {target} 的迁移，并在两台计算机上完成清理。Agent 及其工作区会保留在当前所在的计算机上。",
+  "Raft will stop the migration from {source} to {target} and clean up on both computers. Your agent and its workspace stay on whichever computer has them now.": "Raft 会停止从 {source} 到 {target} 的迁移，并在两台计算机上完成清理。Agent 及其工作区会保留在当前所在的计算机上。",
   "Open Computer Settings": "打开计算机设置",
   "Copy migration ID {ref}": "复制迁移编号 {ref}",
   "Migration ID": "迁移编号",
@@ -62,16 +63,19 @@ const Map<String, String> zhCatalogUpstream12112 = <String, String>{
   "Agree to the Terms of Service and acknowledge the Privacy Policy to continue.":
       "请先同意服务条款并确认隐私政策，再继续。",
   // channel.*
-  "You can't invite this server to its own joint channel.": "不能邀请本服务器加入它自己的联合频道。",
+  "You can't invite this server to its own joint channel.":
+      "不能邀请本服务器加入它自己的联合频道。",
   "{invitee} must be an owner or admin of server \"{server}\" to be invited.":
       "{invitee} 必须是服务器「{server}」的所有者或管理员，才能被邀请。",
   "No one matching {invitee} was found on server \"{server}\". Check the handle or email.":
       "在服务器「{server}」中找不到 {invitee}，请检查 handle 或邮箱。",
-  "Server \"{server}\" wasn't found. Check the slug.": "找不到服务器「{server}」，请检查 slug。",
+  "Server \"{server}\" wasn't found. Check the slug.":
+      "找不到服务器「{server}」，请检查 slug。",
   // common.*
   // desktop.*
   "New message": "新消息",
-  "You need admin access on this server to run a computer here.": "你需要这个服务器的管理员权限，才能在这里运行计算机。",
+  "You need admin access on this server to run a computer here.":
+      "你需要这个服务器的管理员权限，才能在这里运行计算机。",
   "Couldn't enable this computer — try again.": "无法启用这台计算机，请重试。",
   "The computer host isn't available in this build.": "这个版本不支持在本机运行计算机。",
   "Network error — try again.": "网络错误，请重试。",
@@ -88,7 +92,8 @@ const Map<String, String> zhCatalogUpstream12112 = <String, String>{
   // feedback.*
   "Your session expired. The app is refreshing it; your draft is kept.":
       "登录已过期，正在等待 App 刷新；已保留你的草稿。",
-  "Your draft is kept. After signing in, submit again when ready.": "草稿已保留；登录恢复后可重新提交。",
+  "Your draft is kept. After signing in, submit again when ready.":
+      "草稿已保留；登录恢复后可重新提交。",
   "Return to editing": "返回编辑",
   "Feedback could not be confirmed. Retry keeps the same message and attachments.":
       "暂未确认反馈提交成功。重试会保留原消息和附件。",
@@ -130,10 +135,10 @@ const Map<String, String> zhCatalogUpstream12112 = <String, String>{
   "{count} skipped.": "{count} 个已跳过。",
   "Change runtime and model for the selected agents": "为选中的 Agent 更换运行时和模型",
   "{plan} · needs attention": "{plan} · 需要处理",
-  "{plan} · Used up · back {reset}": "{plan} · 已用完 · {reset}恢复",
   "{plan} · Used up": "{plan} · 已用完",
   "{plan} · {percent}% used": "{plan} · 已用 {percent}%",
-  "It didn't reconnect after the upgrade to v{version}.": "升级到 v{version} 后没有重新连上。",
+  "It didn't reconnect after the upgrade to v{version}.":
+      "升级到 v{version} 后没有重新连上。",
   "Upgrading to v{version}. The Computer is restarting and will reconnect when it's done.":
       "正在升级到 v{version}。计算机正在重启，完成后会自动重新连接。",
   "If it doesn't reconnect within a few minutes, run {command} on that machine to check.":

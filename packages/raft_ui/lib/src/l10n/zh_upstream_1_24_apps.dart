@@ -43,7 +43,6 @@ const Map<String, String> zhCatalogUpstream124Apps = <String, String>{
       "还没有确认过的文字，所以 Agent prompt 里没有这个应用。",
   "Agents use now": "Agent 当前使用",
   "After you confirm": "确认后",
-  "Needs confirmation": "需要确认",
   "This app changed the text it adds to agent prompts. Until an admin confirms it, agents keep using the last confirmed version. Confirmed text reaches each agent the next time it starts.": "此应用修改了加进 Agent prompt 的文字。在管理员确认之前，Agent 继续使用上次确认的版本。确认后的文字在每个 Agent 下次启动时生效。",
   "Approve Update also confirms this text.": "批准更新也会确认这段文字。",
   "An agent changed the text this app adds to agent prompts. Until an admin confirms it, agents keep using the last confirmed version. Confirmed text reaches each agent the next time it starts.": "有 Agent 修改了此应用加进 Agent prompt 的文字。在管理员确认之前，Agent 继续使用上次确认的版本。确认后的文字在每个 Agent 下次启动时生效。",
@@ -113,7 +112,6 @@ const Map<String, String> zhCatalogUpstream124Apps = <String, String>{
       "允许应用以自己的名字发消息。每个服务器的管理员还需在安装时选择添加，或在「已安装应用」中添加；加入后应用才能获取密钥并发消息。",
   "Add @{handle} on this server → <link>Installed apps</link>":
       "在此服务器加入 @{handle} → <link>已安装应用</link>",
-  "Can post in conversations": "可在对话中发消息",
   "Posts as": "发消息身份",
   "Admins of this server decide whether it joins.": "加不加入由此服务器的管理员决定。",
   "{app} can post as @{handle}. It hasn’t joined {server} yet.":

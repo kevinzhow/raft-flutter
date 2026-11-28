@@ -189,7 +189,7 @@ void main() {
       find.byKey(const ValueKey('orphaned-joint-channel-disconnect-b')),
     );
     await t.pumpAndSettle();
-    expect(find.text('Disconnect joint channel'), findsOneWidget);
+    expect(find.text("Disconnect external channel?"), findsOneWidget);
     expect(f.requests, isNot(contains('POST /channels/b/disconnect')));
     await t.tap(find.byKey(const Key('orphaned-joint-channel-confirm-button')));
     for (var i = 0; i < 5; i++) {

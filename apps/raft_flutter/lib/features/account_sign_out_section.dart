@@ -23,7 +23,7 @@ class AccountSignOutSection extends StatelessWidget {
     final ok = await RaftConfirmDialog.show(
       context,
       const RaftConfirmDialog(
-        title: 'Sign out',
+        title: 'Sign out?',
         message: 'Sign out of this browser? Your account and data are kept; you can sign back in any time.',
         confirmLabel: 'Sign out',
         cancelLabel: 'Cancel',

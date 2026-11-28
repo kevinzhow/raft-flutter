@@ -660,7 +660,7 @@ final Map<String, ParityCase> _agentStatusCases = {
         _statusCase(
           note:
               'Idle status with credentialHold user_reauth, no stored error: '
-              '"Sign-in needed for Codex CLI" on the error light, with Retry.',
+              '"Sign in again to Codex CLI" on the error light, with Retry.',
           patch: (_) => {'lastRuntimeError': null},
           frame: const {
             'activity': 'online',

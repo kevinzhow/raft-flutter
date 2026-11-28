@@ -46,7 +46,6 @@ const Map<String, String> zhCatalogUpstream124AdminSettings = <String, String>{
   // settings.contextViewGrants.granting
   "Granting…": "正在授权…",
   // member.removalImpact.transfer
-  "You attached {computers, plural, one {# Computer} other {# Computers}} here: {names}. {computers, plural, one {It stays} other {They stay}} online while you're a member. If you leave this server later, {computers, plural, one {it goes} other {they go}} offline until someone in the server sets up that machine again.": "你在这里接入了 {computers, plural, other {# 台 Computer}}：{names}。只要你还是成员，就会保持在线。如果你之后离开这个服务器，就会离线，直到服务器里有人重新设置那台机器。",
   // member.removalImpact.moreComputers
   "others": "其他",
   // settings.usageData.learnMore

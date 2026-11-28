@@ -17,7 +17,6 @@ const Map<String, String> zhCatalogUpstream124Comp2Rack = <String, String>{
   // machine.rack.modelResetsInDays
   "{count}d": "{count} 天",
   // machine.rack.usedUpResets
-  "Used up · back {when}": "已用完 · {when}恢复",
   // The relative time the rack words a reset with (Intl.RelativeTimeFormat, numeric always).
   "in {count} minute": "{count} 分钟后",
   "in {count} minutes": "{count} 分钟后",

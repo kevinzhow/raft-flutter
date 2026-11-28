@@ -311,7 +311,7 @@ class _ComputersRackViewState extends State<ComputersRackView> {
         'name' => 'Name',
         'disk' => 'Disk used',
         'memory' => 'Memory used',
-        _ => 'Mine first',
+        _ => "Needs attention first",
       });
     }
 

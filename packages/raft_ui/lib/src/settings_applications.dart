@@ -227,6 +227,7 @@ class RaftConnectedAppsSection extends StatelessWidget {
     this.announceRetry = false,
     this.onRefresh,
     this.recommendation,
+    this.recommendationServerName,
     this.emptyDetail,
     this.marketplaceLoading = false,
   });
@@ -274,6 +275,7 @@ class RaftConnectedAppsSection extends StatelessWidget {
   final bool announceRetry;
   final RefreshCallback? onRefresh;
   final RaftMarketplaceAppTile? recommendation;
+  final String? recommendationServerName;
   final bool marketplaceLoading;
 
   @override
@@ -503,7 +505,18 @@ class RaftConnectedAppsSection extends StatelessWidget {
                           recommendation != null))
                     gap(16),
                   if (recommendation case final app?) ...[
-                    heading(raftTextZh(context, 'Recommended for you', '为你推荐')),
+                    heading(switch (recommendationServerName) {
+                      final String name => raftFormat(
+                        context,
+                        'Recommended for {server}',
+                        {'server': name},
+                      ),
+                      null => raftTextZh(
+                        context,
+                        'Recommended for you',
+                        '为你推荐',
+                      ),
+                    }),
                     gap(8),
                     _SliverCollection(
                       layout: layout,

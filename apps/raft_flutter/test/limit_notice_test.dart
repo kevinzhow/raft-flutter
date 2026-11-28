@@ -315,7 +315,7 @@ void main() {
       expect(c.title, 'Upgrade Acme to Pro');
       expect(
         c.hint,
-        'Pro lifts the Free limits on chat history, file uploads and Joint Channels.',
+        "Pro lifts the Free limits on message history, file uploads and external channels.",
       );
     });
 

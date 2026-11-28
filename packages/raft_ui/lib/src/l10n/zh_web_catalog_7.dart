@@ -19,7 +19,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "Source": "来源",
   "Stack trace": "错误堆栈",
   "Staging": "预发",
-  "Stale snapshot · every value below is last known": "快照已过期 · 以下数值均为最后已知值",
   "Start": "启动",
   "Start agent": "启动 Agent",
   "Start Claude Code with the Raft channel": "启动带 Raft 频道的 Claude Code",
@@ -75,7 +74,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "Supports image input": "支持图片输入",
   "Switch model and reset session": "切换模型并重置会话",
   "Switch or create server": "切换或创建服务器",
-  "Switch runtime config": "切换运行时配置",
   "Switch Server": "切换服务器",
   "Syncing changes": "正在同步修改",
   "System": "系统",
@@ -92,9 +90,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "Technical Details": "技术详情",
   "Test and refresh tools": "测试并刷新工具",
   "Test Connection": "测试连接",
-  "Test failed": "测试失败",
-  "Test message": "测试消息",
-  "Test model": "测试模型",
   "Test notification — desktop notifications are working.": "测试通知——桌面通知工作正常。",
   "Test this server to discover tools.": "测试此服务器以发现工具。",
   "Testing…": "测试中…",
@@ -156,8 +151,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "The bundle includes the issue description plus the client-side context you selected.":
       "报告包包含问题描述，以及你选择的客户端上下文。",
   "The channel audience could not be read.": "无法读取频道受众。",
-  "The channel may be briefly read-only while conversion finishes.":
-      "转换完成前，频道可能会短暂变为只读。",
   "The channel name or description has unsaved edits. Save them before closing?":
       "频道名称或描述有未保存的修改，关闭前要保存吗？",
   "The channel was saved, but its Slack bridge was not enabled. Retry to finish the bridge setup.":
@@ -213,8 +206,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "The provider connection could not be updated.": "无法更新 Provider 连接。",
   "The published Windows installer currently supports x64 only.":
       "当前发布的 Windows 安装器仅支持 x64。",
-  "The reply body is not retained after this page closes; the receipt above is the durable record.":
-      "页面关闭后不保留回复正文；以上 receipt 为持久记录。",
   "The report was uploaded, but we couldn't open a feedback ticket for it. Share the reference below with the Raft team.":
       "报告已上传，但未能创建反馈工单。请把下面的引用信息发给 Raft 团队。",
   "The requesting agent becomes this app's owner and can rotate, update, or transfer it after commit.":
@@ -238,8 +229,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "The target computer found a previously completed copy of this workspace and stopped before replacing it. Confirm which copy is current; move or back up the old copy, then try again. Raft will not delete it automatically.": "目标计算机发现了这个工作区之前已完成的副本，因此在替换它之前停止了。请确认哪个副本是当前版本，将旧副本移走或备份后重试。Raft 不会自动删除它。",
   "The target computer is offline. Start Raft Computer on it and try again.":
       "目标计算机已离线。请在它上面启动 Raft Computer 后重试。",
-  "The test request failed. Check the model, credential, and provider access.":
-      "测试请求失败，请检查模型、凭据和 Provider 访问权限。",
   "The thread couldn't be opened. If this channel recently became public, try again.":
       "无法打开此消息列。如果此频道刚变为公开，重试通常即可恢复。",
   "The upload could not be completed.": "上传未能完成。",
@@ -273,8 +262,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "Thinking…": "思考中…",
   "Third-party apps for this server": "此服务器的第三方应用",
   "Third-party developer": "第三方开发者",
-  "This Agent was deleted but still holds the assignment, which keeps the connection undeletable. Detach it to release the connection.":
-      "该 Agent 已删除，但仍占用此关联，导致连接无法删除。解除关联后即可删除。",
   "This App is not accessible yet": "该 App 尚不可访问",
   "This Computer can't be upgraded from the web right now.": "现在不能从网页升级这台计算机。",
   "This Computer cannot list the options for this runtime.":
@@ -442,8 +429,6 @@ const Map<String, String> zhCatalogWeb7 = <String, String>{
   "Time format": "时间格式",
   "Timezone": "时区",
   "Title": "标题",
-  "To delete this connection, change or remove its provider for each Agent below.":
-      "要删除此连接，请先为下面每个 Agent 更换或移除 provider。",
   "Today": "今天",
   "Todo": "待办",
   "Tokens": "Token",

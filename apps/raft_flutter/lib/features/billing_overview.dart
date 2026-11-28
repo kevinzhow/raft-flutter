@@ -69,6 +69,7 @@ class BillingOverview extends StatelessWidget {
 
     final days = RaftBillingPlans.freeMessageHistoryDays;
     final freeUpload = bytes(RaftBillingPlans.freeMonthlyFileUploadLimitBytes);
+    final freePerFile = bytes(RaftBillingPlans.freeSingleFileUploadLimitBytes);
     final periodEnd = m.periodEnd == null ? null : date(m.periodEnd!);
     final prepaid = m.prepaid;
     final prepaidEnd = prepaid == null ? null : date(prepaid.endsAt);
@@ -121,8 +122,8 @@ class BillingOverview extends StatelessWidget {
             });
     } else if (m.isFree) {
       summary = fmt(
-        'Messages from the last {days} days · {upload} of file uploads a month',
-        {'days': days, 'upload': freeUpload},
+        "Messages from the last {days} days · {upload} of file uploads a month, {perFile} per file · 1 external channel",
+        {'days': days, 'upload': freeUpload, 'perFile': freePerFile},
       );
     } else {
       summary = switch (m.plan) {
@@ -225,11 +226,11 @@ class BillingOverview extends StatelessWidget {
             title: fmt('{server} is on Free now', {'server': serverName}),
             description: m.owner
                 ? fmt(
-                    'Messages over {days} days old are hidden. Pro features are off. Upgrade to bring them back.',
+                    "Messages over {days} days old are hidden, and Free limits apply again. Upgrade to lift them.",
                     {'days': days},
                   )
                 : fmt(
-                    'Messages over {days} days old are hidden. Pro features are off.',
+                    "Messages over {days} days old are hidden, and Free limits apply again.",
                     {'days': days},
                   ),
           ),
@@ -308,8 +309,8 @@ class BillingOverview extends StatelessWidget {
           live: false,
           title: fmt('Pro ends on {date}', {'date': periodEnd}),
           description: fmt(
-            'After that, this server moves to Free: messages older than {days} days are hidden and file uploads are limited to {upload} a month.',
-            {'days': days, 'upload': freeUpload},
+            "After that, this server moves to Free: messages older than {days} days are hidden, file uploads are limited to {upload} a month and {perFile} per file, and agents can't move between computers.",
+            {'days': days, 'upload': freeUpload, 'perFile': freePerFile},
           ),
           action: m.owner
               ? RaftButton(
@@ -687,8 +688,13 @@ class BillingOverview extends StatelessWidget {
             key: const ValueKey('billing-cancel-card'),
             title: tr('Cancel subscription'),
             description: fmt(
-              'Pro stays until {date}. After that, this server moves to Free: messages older than {days} days are hidden and file uploads are limited to {upload} a month.',
-              {'date': periodEnd, 'days': days, 'upload': freeUpload},
+              "Pro stays until {date}. After that, this server moves to Free: messages older than {days} days are hidden, file uploads are limited to {upload} a month and {perFile} per file, and agents can't move between computers.",
+              {
+                'date': periodEnd,
+                'days': days,
+                'upload': freeUpload,
+                'perFile': freePerFile,
+              },
             ),
             content: [
               Align(
