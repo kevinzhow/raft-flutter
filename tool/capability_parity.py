@@ -29,8 +29,12 @@ from dataclasses import asdict, dataclass
 # `getWithRwOverloadRetry(url, config)` (api/overloadRetry.ts, Web 1.21.12) retries once;
 # `getRwRead(surface, url, config)` (same file, Web 1.24) also marks the surface stale or fresh.
 GET_WRAPPERS: dict[str, int] = {"getWithRwOverloadRetry": 0, "getRwRead": 1}
+# postWaitingOnComputer(serverId, url, body, budget) forwards the runtime POST.
+REQUEST_WRAPPERS = {name: ("GET", index) for name, index in GET_WRAPPERS.items()}
+REQUEST_WRAPPERS["postWaitingOnComputer"] = ("POST", 1)
 RECEIVER_RE = re.compile(
-    r"(?<![\w.$])(?:(api|client|deps)\s*\.\s*(get|post|put|patch|delete)\b|(" + "|".join(GET_WRAPPERS) + r")\b)")
+    r"(?<![\w.$])(?:(api|client|deps|this\.http)\s*\.\s*(get|post|put|patch|delete)\b|"
+    r"(?:this\.)?(" + "|".join(REQUEST_WRAPPERS) + r")\b)")
 # api.request<T>({ method, url, ... }) config form.
 REQUEST_RE = re.compile(r"(?<![\w.$])api\s*\.\s*request\b")
 SKIP_FILE_RE = re.compile(r"(\.test\.|\.spec\.|\.typecheck\.|/__tests__/|/__mocks__/|\.stories\.)")
@@ -94,6 +98,26 @@ INDIRECT_PATHS: dict[tuple[str, str], list[str]] = {
     # Raft Desktop sign-in: `appPost` is the `deps.post` of desktopOAuth / desktopPasskeySignIn (read as calls).
     ("utils/desktopOAuth.ts", "path"): [],
     ("utils/desktopPasskeySignIn.ts", "path"): [],
+    # dataExportApi.ts defines personal and server mounts. Only server owners ask for a summary.
+    ("features/settings/dataExport/dataExportApi.ts", "mount.base"): [
+        "/me/data-exports", "/servers/${id}/data-exports",
+    ],
+    ("features/settings/dataExport/dataExportApi.ts", "`${mount.base}/email-code`"): [
+        "/me/data-exports/email-code", "/servers/${id}/data-exports/email-code",
+    ],
+    ("features/settings/dataExport/dataExportApi.ts", "`${mount.base}/${encodeURIComponent(id)}`"): [
+        "/me/data-exports/${id}", "/servers/${id}/data-exports/${id}",
+    ],
+    ("features/settings/dataExport/dataExportApi.ts", "`${mount.base}/summary`"): [
+        "/servers/${id}/data-exports/summary",
+    ],
+    ("features/settings/dataExport/dataExportApi.ts", "`${mount.base}/${encodeURIComponent(id)}/download`"): [
+        "/me/data-exports/${id}/download", "/servers/${id}/data-exports/${id}/download",
+    ],
+    # AppServerVouchSwitch and McpAppEditor supply the two concrete paths.
+    ("features/apps/AppServerVouchSwitch.tsx", "path"): [
+        "/integrations/clients/${id}/server-vouch", "/mcp/apps/${id}/server-vouch",
+    ],
     # Raft Desktop "this computer": desktopAttachGrant.ts posts the device-authorization steps through it.
     ("components/machine/localComputer/useLocalComputerHost.ts", "url"): [
         "POST /auth/device/authorize", "POST /auth/device/describe", "POST /auth/device/approve", "POST /auth/device/token",
@@ -114,18 +138,18 @@ BUILDERS: set[str] = set()  # names of path-builder objects
 SHARED = "@shared"  # files of packages/shared/src (imported as "@botiverse/raft-shared")
 _CUR_FILE = ""
 _CONST_RE = re.compile(
-    r"(?:^|\n)[ \t]*(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*"
+    r"(?:^|\n)(?:export\s+)?(?:const|let)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*"
     r"(`[^`]*`|'[^'\n]*'|\"[^\"\n]*\")\s*;"
 )
 _FUNC_RE = re.compile(
-    r"(?:^|\n)[ \t]*(?:export\s+)?function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::\s*string)?\s*\{\s*return\s+"
+    r"(?:^|\n)(?:export\s+)?function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::\s*string)?\s*\{\s*return\s+"
     r"(`[^`]*`|'[^'\n]*'|\"[^\"\n]*\")\s*;"
 )
 _ARROW_RE = re.compile(
-    r"(?:^|\n)[ \t]*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*\([^()]*\)\s*(?::\s*string\s*)?=>\s*"
+    r"(?:^|\n)(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*\([^()]*\)\s*(?::\s*string\s*)?=>\s*"
     r"(`[^`]*`|'[^'\n]*'|\"[^\"\n]*\")\s*;"
 )
-_OBJECT_RE = re.compile(r"(?:^|\n)[ \t]*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*\{")
+_OBJECT_RE = re.compile(r"(?:^|\n)(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*\{")
 _MEMBER_RE = re.compile(
     r"\s*([A-Za-z_$][\w$]*)\s*:\s*\((?:[^()]|\([^()]*\))*\)\s*(?::\s*string\s*)?=>\s*"
     r"(`[^`]*`|'[^'\n]*'|\"[^\"\n]*\")\s*$", re.S)
@@ -540,14 +564,21 @@ def _enclosing(lines: list[str], idx: int) -> str:
 
 def _resolve_ident(lines: list[str], idx: int, ident: str) -> str | None:
     pat = re.compile(r"\b(?:const|let)\s+" + re.escape(ident) + r"\b\s*(?::[^=]+)?=\s*(.+)")
+    scope_indent = len(lines[idx]) - len(lines[idx].lstrip())
     for k in range(idx, max(-1, idx - 40), -1):
+        line = lines[k].lstrip()
+        if not line or line.startswith(("//", "/*", "*")):
+            continue
+        indent = len(lines[k]) - len(line)
         m = pat.search(lines[k])
-        if m:
+        if m and indent <= scope_indent:
             text, kk = m.group(1), k
             while ";" not in text and kk + 1 < len(lines) and kk < idx:
                 kk += 1
                 text += " " + lines[kk].strip()
             return text.split(";")[0].strip()
+        if line.startswith("}"):
+            scope_indent = min(scope_indent, indent)
     return None
 
 
@@ -571,14 +602,14 @@ def extract_file(path: str, rel: str) -> list[Call]:
     lines = src.split("\n")
     calls: list[Call] = []
     for m in RECEIVER_RE.finditer(src):
-        if _in_comment(src, m.start()) or re.search(r"\bfunction\s*$", src[max(0, m.start() - 20) : m.start()]):
+        if _in_comment(src, m.start()) or re.search(r"\b(?:function|async)\s*$", src[max(0, m.start() - 20) : m.start()]):
             continue  # a comment, or the wrapper's own declaration
-        method = (m.group(2) or "get").upper()
+        method, path_arg = REQUEST_WRAPPERS.get(m.group(3), ((m.group(2) or "").upper(), 0))
         i = _skip_generic(src, _skip_ws(src, m.end()))
         i = _skip_ws(src, i)
         if i >= len(src) or src[i] != "(":
             continue  # property reference, not a call
-        arg = _read_arg(src, i + 1, GET_WRAPPERS.get(m.group(3) or "", 0))
+        arg = _read_arg(src, i + 1, path_arg)
         line_no = src.count("\n", 0, m.start()) + 1
         enclosing = _enclosing(lines, line_no - 1)
         variants = _branches(arg)
@@ -595,6 +626,8 @@ def extract_file(path: str, rel: str) -> list[Call]:
             res = _resolve_ident(lines, line_no - 1, arg)
             if res:
                 variants = _branches(res)
+            elif rel == "utils/runtimeAuthClient.ts" and m.group(1) == "this.http" and arg == "url":
+                continue  # the relay wrapper forwards the path recorded at each caller
         for v in variants:
             norm = _normalise_with_index(v)
             if norm is None:

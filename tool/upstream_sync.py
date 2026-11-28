@@ -638,18 +638,28 @@ def parse_i18n_catalog(text: str) -> dict[str, str]:
     return out
 
 
-SOCKET_EVENT_RE = re.compile(r"""["']([a-z][a-z0-9_]*(?:[:\-][a-z0-9_\-]+)+)["']""")
+SOCKET_EVENT_RE = re.compile(r"""["']([a-z][a-z0-9_-]*(?::[a-z0-9_\-]+)+)["']""")
+SOCKET_BINDING_RE = re.compile(
+    r"""(?:\.\s*(?:on|once|off|emit)\s*\(\s*|\{\s*event\s*:\s*)(["'][^"']+["'])"""
+)
+SOCKET_EVENT_CONST_RE = re.compile(r"""\bconst\s+(\w+(?:_EVENT|Event))\s*=\s*(["'][^"']+["'])""")
 
 
 def socket_events(text: str) -> set[str]:
-    return {e for e in SOCKET_EVENT_RE.findall(text) if ":" in e and "/" not in e and not e.startswith(("data:", "http"))}
+    return {e for e in SOCKET_EVENT_RE.findall(text) if not e.startswith(("data:", "http"))}
 
 
 ROUTE_DEF_RE = re.compile(r"""(?<![\w.$])(?:\w*[rR]outer|app|r)\s*\.\s*(get|post|put|patch|delete)\s*\(\s*(["'`])([^"'`]+)\2""")
+MOUNT_ROUTE_RE = re.compile(r"""\bmount\.route\(\s*["'](get|post|put|patch|delete)["']\s*,\s*(["'`])([^"'`]+)\2""")
 
 
 def route_defs(text: str) -> set[str]:
-    return {f"{m.group(1).upper()} {m.group(3)}" for m in ROUTE_DEF_RE.finditer(text)}
+    return {
+        f"{m.group(1).upper()} {m.group(3)}"
+        for pattern in (ROUTE_DEF_RE, MOUNT_ROUTE_RE)
+        for m in pattern.finditer(text)
+        if not cp._in_comment(text, m.start())
+    }
 
 
 # ------------------------------------------------------------- UI diff summaries
@@ -726,10 +736,12 @@ def collect_api(ta: Path, tb: Path, ix: OurIndex, changed: dict[str, FileChange]
             other = cp.extract_other(str(root))
             keys = cp.keys(calls, other)
             sites = collections.defaultdict(set)
-            raws = collections.defaultdict(set)
+            raws = collections.defaultdict(lambda: collections.defaultdict(set))
             for c in calls:
-                sites[f"{c.method} {c.key_path}"].add("packages/web/src/" + c.file)
-                raws[f"{c.method} {c.key_path}"].add(re.sub(r"\$\{[^}]*\}", "${}", re.sub(r"\s+", " ", c.raw_path)))
+                key, path = f"{c.method} {c.key_path}", "packages/web/src/" + c.file
+                sites[key].add(path)
+                raw = re.sub(r"\$\{[^}]*\}", "${}", re.sub(r"\s+", " ", c.raw_path))
+                raws[key][raw].add(path)
             for o in other:
                 if o.startswith("RAW "):
                     sites[o].add("packages/web/src/" + o[4:])
@@ -787,9 +799,13 @@ def collect_api(ta: Path, tb: Path, ix: OurIndex, changed: dict[str, FileChange]
                         "recorded": e["status"] if e else None, "ours_calls": ours(k)})
     changed_calls = []
     for k in sorted(ka & kb):
-        if ra.get(k) != rb.get(k):
-            changed_calls.append({"key": k, "files": sorted(sb.get(k, ()))[:3], "area": area_of(k, sb),
-                                  "from": sorted(ra.get(k, ()))[:3], "to": sorted(rb.get(k, ()))[:3],
+        old_raw, new_raw = ra.get(k, {}), rb.get(k, {})
+        removed_raw, added_raw = old_raw.keys() - new_raw.keys(), new_raw.keys() - old_raw.keys()
+        if removed_raw or added_raw:
+            sources = {p for raw in added_raw for p in new_raw[raw]}
+            sources.update(p for raw in removed_raw for p in old_raw[raw])
+            changed_calls.append({"key": k, "files": sorted(sources), "area": area_of(k, {k: sources}),
+                                  "from": sorted(removed_raw), "to": sorted(added_raw),
                                   "recorded": cap[k]["status"] if k in cap else None, "ours_calls": ours(k)})
     touched = collections.OrderedDict()
     for k in sorted(ka & kb):
@@ -1158,22 +1174,34 @@ def collect_styles(mirror, a, b, files: list[FileChange]) -> dict:
     return {"css": css, "dependency_changes": deps, "theme_files": theme_files}
 
 
-def collect_socket(mirror, a, b, hunks, ix: OurIndex) -> dict:
-    ea, eb = set(), set()
-    for p in list_tree(mirror, b, "packages/web/src"):
-        if re.search(r"socket|Socket", p) and p.endswith((".ts", ".tsx")) and ".test." not in p:
-            eb |= socket_events(show(mirror, b, p) or "")
-    for p in list_tree(mirror, a, "packages/web/src"):
-        if re.search(r"socket|Socket", p) and p.endswith((".ts", ".tsx")) and ".test." not in p:
-            ea |= socket_events(show(mirror, a, p) or "")
-    return {"added": [{"event": e, "ours": ix.tokens.get(e, [])[:2]} for e in sorted(eb - ea)],
-            "removed": [{"event": e, "ours": ix.tokens.get(e, [])[:2]} for e in sorted(ea - eb)]}
+def collect_socket(tree: Path) -> dict[str, set[str]]:
+    events = collections.defaultdict(set)
+    web_sources = {
+        rel: cp._strip_comments(Path(path).read_text(encoding="utf-8"))
+        for path, rel in cp._walk(tree / "packages/web/src")
+    }
+    shared = collections.defaultdict(set)
+    for path, _ in cp._walk(tree / "packages/shared/src"):
+        code = cp._strip_comments(Path(path).read_text(encoding="utf-8"))
+        for name, literal in SOCKET_EVENT_CONST_RE.findall(code):
+            shared[name].update(socket_events(literal))
+    for rel, code in web_sources.items():
+        literals = SOCKET_BINDING_RE.findall(code)
+        literals.extend(literal for _, literal in SOCKET_EVENT_CONST_RE.findall(code))
+        for event in socket_events(" ".join(literals)):
+            events[event].add(rel)
+        if "@botiverse/raft-shared" in code:
+            for name in set(re.findall(r"\b\w+(?:_EVENT|Event)\b", code)) & shared.keys():
+                for event in shared[name]:
+                    events[event].add(rel)
+    return events
 
 
 def collect_server_routes(mirror, a, b, files: list[FileChange]) -> list[dict]:
     out = []
     for f in files:
-        if f.category == "server_api" and f.path.endswith(".ts"):
+        is_app_route = f.path.startswith("packages/server/src/apps/") and not _TEST_RE.search(f.path)
+        if (f.category == "server_api" or is_app_route) and f.path.endswith(".ts"):
             ta, tb = show(mirror, a, f.old_path or f.path) or "", show(mirror, b, f.path) or ""
             ra, rb = route_defs(ta), route_defs(tb)
             if ra != rb:
@@ -1203,9 +1231,9 @@ def propose_file_action(fc: FileChange, cp_: dict, summary: dict) -> tuple[str, 
     """-> (action, reason, size, risk) for one changed web UI file."""
     area_leaf = fc.area.split("/")[-1]
     size = sizing(fc.lines)
-    if area_leaf in WEB_ONLY_AREAS:
-        return "skip", f"web-only surface ({area_leaf})", "S", "low"
     mapped = cp_["confidence"] in ("documented", "heuristic")
+    if area_leaf in WEB_ONLY_AREAS:
+        return "discuss", f"{area_leaf} is listed as Web-only; counterpart lookup: {cp_['confidence']}", size, "low"
     if fc.status == "A":
         if mapped:
             return "partial", "new Web file that matches an existing counterpart name; extend it", size, "medium"
@@ -1529,11 +1557,6 @@ def build_decisions(report: dict) -> list[dict]:
         by_area[it["area"]].append(it)
     feature_rows, area_rows = [], []
     for area, items in by_area.items():
-        leaf = area.split("/")[-1]
-        if leaf in WEB_ONLY_AREAS:
-            area_rows.append({"kind": "area", "area": area, "title": f"{area} (web-only surface)", "files": items, "mapped": [], "small": items,
-                              "removed": [], "feature_files": []})
-            continue
         removed = [i for i in items if i["status"] == "D" and not i.get("moved_to")]
         big_new = [i for i in items if i["status"] == "A" and i["lines"] >= 100 and i["cp"]["confidence"] not in ("documented",)]
         big_unmapped = [i for i in items if i["status"] == "M" and i["lines"] >= 150 and i["cp"]["confidence"] in ("none", "doc-only")]
@@ -1620,16 +1643,13 @@ def build_decisions(report: dict) -> list[dict]:
         all_files = r["files"] + r["feature_files"]
         new_files = [i for i in all_files if i["status"] == "A"]
         if leaf in WEB_ONLY_AREAS:
-            action, reason = "skip", "web-only surface (analytics / devtools / embed / feedback SDK / PWA); nothing to mirror"
+            action, reason = "discuss", f"{leaf} is listed as Web-only; check the counterpart and contract evidence above"
         elif not r["mapped"] and r["feature_files"] and len(new_files) * 5 >= len(all_files) * 4:
             # Web 1.24's assistant/ was 34 new files and read "skip: nothing mirrored changed here".
             action, reason = "discuss", (f"new Web feature area ({len(new_files)} of {len(all_files)} files new, "
                                          f"{sum(i['lines'] for i in new_files)} lines) the app has none of; decide it as one feature (see its feature rows)")
         elif not r["mapped"] and not (at["endpoints"] or at["removed_endpoints"] or at["fields"] or at["i18n_added"] or at["i18n_changed"] or at["visual"]):
-            if small_lines <= 150 and not r["feature_files"] and not r["removed"]:
-                action, reason = "skip", "small changes, no counterpart in the app"
-            else:
-                action, reason = "skip", "nothing mirrored changed here; large new/unmapped files are separate feature rows"
+            action, reason = "discuss", f"no counterpart found for {len(r['files'])} files ({small_lines} lines); verify whether this area needs porting"
         elif at["flags"]:
             action, reason = "follow", "; ".join(at["flags"][:2])
         elif effort <= 120 and (r["mapped"] or at["i18n_added"]):
@@ -1803,6 +1823,7 @@ def generate_report(mirror: Path, repo: Path, a: str, b: str, work: Path, keep_t
     extract_tree(mirror, b, tb, EXTRACT_PATHS_NEW)
     try:
         api = collect_api(ta, tb, ix, by_path)
+        old_events, new_events = collect_socket(ta), collect_socket(tb)
         drift = collect_behavior_drift(repo, tb)
         moves = collect_moves(ta, tb, files, ix)
     finally:
@@ -1835,7 +1856,11 @@ def generate_report(mirror: Path, repo: Path, a: str, b: str, work: Path, keep_t
         "web_ui": {"files": ui_items},
         "api": api,
         "server_routes": collect_server_routes(mirror, a, b, files),
-        "socket_events": collect_socket(mirror, a, b, hunks, ix),
+        "socket_events": {
+            kind: [{"event": event, "files": sorted(events[event]), "ours": ix.tokens.get(event, [])[:2]}
+                   for event in sorted(events.keys() - other.keys())]
+            for kind, events, other in (("added", new_events, old_events), ("removed", old_events, new_events))
+        },
         "capabilities_touched": collect_capabilities(ix, web_changed),
         "fields": shapes,
         "wire_candidates": collect_wire_candidates(hunks, files, ix),
@@ -2040,13 +2065,13 @@ def render_markdown(r: dict, limit_ui: int = 80) -> str:
     if r["server_routes"]:
         L.append("### Server route definitions added / removed")
         L.append("")
-        L.append("Route registrations in `packages/server/src/routes` (path relative to the router mount; not all are called by the Web client).")
+        L.append("Route registrations in `packages/server/src/routes` and `packages/server/src/apps`. Paths are relative to their router mounts.")
         L.append("")
         L.append(_tbl(["Route file", "Added", "Removed", "Lines"],
                       [[x["file"], "; ".join(x["added"]) or "-", "; ".join(x["removed"]) or "-", x["lines"]] for x in r["server_routes"]]))
         L.append("")
     se = r["socket_events"]
-    L.append("### Socket events (Web socket modules)")
+    L.append("### Socket events (Web bindings and referenced event constants)")
     L.append("")
     L.append("Added: " + (", ".join(f"`{e['event']}`" + (" (ours: yes)" if e["ours"] else "") for e in se["added"]) or "none"))
     L.append("")
@@ -2184,7 +2209,7 @@ def render_markdown(r: dict, limit_ui: int = 80) -> str:
     L.append("These have no counterpart we can find. Either the app lacks the feature (a gap to discuss) or the mapping is missing "
              "(add a `// Source: Foo.tsx` comment or a capability entry so the next run finds it).")
     L.append("")
-    L.append(", ".join(f"`{x['path'].split('packages/web/src/')[-1]}` ({x['lines']})" for x in unmapped_big[:60]) or "none")
+    L.append(", ".join(f"`{x['path'].split('packages/web/src/')[-1]}` ({x['lines']})" for x in unmapped_big) or "none")
     L.append("")
     L.extend(render_moves(r.get("moves", [])))
     unlisted = r.get("unlisted_modifications", [])

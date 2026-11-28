@@ -97,6 +97,18 @@ class ExtractTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertFalse(calls[0].resolved)
 
+    def test_local_path_is_not_used_as_a_module_base(self):
+        _root, calls = self.extract({
+            'u.ts': (
+                'function poll() {\n'
+                '  const path = "/operations";\n'
+                '  api.get(path);\n'
+                '}\n'
+                'function save(path: string) { api.put(path); }\n'
+            ),
+        })
+        self.assertEqual(cp.keys(calls), ['GET /operations', 'PUT UNRESOLVED:path'])
+
     def test_indirect_table_expands_known_parameter_paths(self):
         _root, calls = self.extract({
             'components/agent/AgentAppAccessTab.tsx': 'const act = async (path: string) => { await api.post(path, {}); };'})

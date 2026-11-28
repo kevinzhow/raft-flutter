@@ -315,6 +315,50 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(keys, ['POST /foo/archive'])
         self.assertFalse(any(self.work.iterdir()))
 
+    def test_generated_report_reads_socket_bindings_and_app_mounts(self):
+        remote, work = make_upstream()
+        old = 'v1.3.0-source.1'
+        new = 'v1.4.0-source.1'
+        watch = 'packages/web/src/store/readProgress.ts'
+        make_release(work, old, {
+            watch: 'const bindings = [{ event: "read_progress:updated" }];\n',
+        })
+        make_release(work, new, {
+            'packages/server/src/apps/artifacts/mount.ts':
+                'mount.route("get", "/:id/links", "links", handler);\n',
+            'packages/web/src/notifications.ts': 'const notificationUrl = "data:image";\n',
+        }, remove=[watch])
+        git(work, 'push', '-q', str(remote), '--tags')
+        report = us.generate_report(remote, self.repo, old, new, self.work)
+        self.assertEqual([e['event'] for e in report['socket_events']['removed']], ['read_progress:updated'])
+        self.assertEqual(report['socket_events']['added'], [])
+        self.assertEqual(report['server_routes'][0]['file'], 'apps/artifacts/mount.ts')
+        self.assertEqual(report['server_routes'][0]['added'], ['GET /:id/links'])
+
+    def test_area_heuristics_keep_counterpart_evidence(self):
+        report = {
+            'web_ui': {'files': [
+                {'id': 'UI-001', 'area': 'feedback', 'status': 'M', 'lines': 24,
+                 'path': 'packages/web/src/feedback/panel.ts',
+                 'cp': {'confidence': 'documented', 'files': ['feedback.dart']}},
+                {'id': 'UI-002', 'area': 'assistant', 'status': 'M', 'lines': 24,
+                 'path': 'packages/web/src/assistant/panel.ts',
+                 'cp': {'confidence': 'none', 'files': []}},
+            ]},
+            'api': {'added': [], 'removed': [], 'changed_path_expr': []},
+            'fields': {'changed': {}},
+            'visual': {'added': [], 'changed': []},
+            'capabilities_touched': [],
+            'behaviour': {'files': []},
+            'behavior_drift': {},
+            'i18n': {'component_dirs': [], 'added': [], 'changed_en': []},
+        }
+        areas = {row['area']: row for row in us.build_decisions(report)}
+        self.assertEqual(areas['feedback']['action'], 'discuss')
+        self.assertIn('1 mirrored', areas['feedback']['what'])
+        self.assertEqual(areas['assistant']['action'], 'discuss')
+        self.assertIn('0 mirrored', areas['assistant']['what'])
+
     def test_ui_counterpart_and_removed_file(self):
         ui = {Path(x['path']).stem: x for x in self.report['web_ui']['files']}
         self.assertEqual(ui['FooPanel']['cp']['confidence'], 'documented')
