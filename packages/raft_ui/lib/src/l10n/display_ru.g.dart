@@ -3814,6 +3814,7 @@ const ruDisplayCatalog = <String, String>{
   "Show all supported": "Показать все поддерживаемые",
   "Show all tasks or only tasks assigned to you": "Показать все задачи или только назначенные вам",
   "Show all {count}": "Показать все ({count})",
+  "Show all": "Показать все",
   "Show each turn": "Показать каждый ход",
   "Show earlier turns": "Показать более ранние ходы",
   "Show fewer": "Свернуть",

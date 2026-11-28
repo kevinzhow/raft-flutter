@@ -3903,6 +3903,7 @@ const jaDisplayCatalog = <String, String>{
   "Show all supported": "対応しているものをすべて表示",
   "Show all tasks or only tasks assigned to you": "すべてのタスクか、自分に割り当てられたタスクだけを表示",
   "Show all {count}": "すべて表示（{count}）",
+  "Show all": "すべて表示",
   "Show each turn": "各ターンを表示",
   "Show earlier turns": "以前のターンを表示",
   "Show fewer": "折りたたむ",

@@ -3894,6 +3894,7 @@ const zhTwDisplayCatalog = <String, String>{
   "Show all supported": "顯示所有支援的執行環境",
   "Show all tasks or only tasks assigned to you": "顯示全部任務或只顯示指派給你的任務",
   "Show all {count}": "顯示全部 {count} 個",
+  "Show all": "顯示全部",
   "Show each turn": "展開每一輪",
   "Show earlier turns": "顯示更早的輪次",
   "Show fewer": "收合",

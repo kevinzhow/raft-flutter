@@ -1701,6 +1701,7 @@ const _sharedEnglishFallbacks = <String>{
   "month",
   "no computer",
   "no update for {days} days",
+  "only a server owner or admin can remove it now. Ask one of them to delete it.",
   "or 1 Agent",
   "or {count} Agents",
   "ran tests or checks {count, plural, one {once} other {# times}}",

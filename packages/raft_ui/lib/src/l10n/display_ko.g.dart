@@ -3873,6 +3873,7 @@ const koDisplayCatalog = <String, String>{
   "Show all supported": "지원되는 항목 모두 보기",
   "Show all tasks or only tasks assigned to you": "모든 작업 또는 나에게 할당된 작업만 표시",
   "Show all {count}": "{count}개 모두 보기",
+  "Show all": "모두 보기",
   "Show each turn": "각 턴 보기",
   "Show earlier turns": "이전 턴 더 보기",
   "Show fewer": "접기",

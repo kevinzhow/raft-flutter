@@ -3880,6 +3880,7 @@ const esDisplayCatalog = <String, String>{
   "Show all comments": "Mostrar todos los comentarios",
   "Show all supported": "Mostrar todos los compatibles",
   "Show all tasks or only tasks assigned to you": "Mostrar todas las tareas o solo las asignadas a ti",
+  "Show all": "Mostrar todo",
   "Show each turn": "Mostrar cada turno",
   "Show earlier turns": "Mostrar turnos anteriores",
   "Show fewer": "Mostrar menos",

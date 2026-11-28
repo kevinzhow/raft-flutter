@@ -3880,6 +3880,7 @@ const ptBrDisplayCatalog = <String, String>{
   "Show all comments": "Mostrar todos os comentários",
   "Show all supported": "Mostrar todos os compatíveis",
   "Show all tasks or only tasks assigned to you": "Mostrar todas as tarefas ou somente as atribuídas a você",
+  "Show all": "Mostrar tudo",
   "Show each turn": "Mostrar cada turno",
   "Show earlier turns": "Mostrar turnos anteriores",
   "Show fewer": "Mostrar menos",
