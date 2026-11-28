@@ -65,7 +65,7 @@ void main() {
         expect(t.takeException(), isNull);
       },
     );
-    for (final layout in RaftConnectedAppsLayout.values) {
+    for (final layout in const [RaftConnectedAppsLayout.grid]) {
       testWidgets(
         '1000 app cards stay lazy ${dark ? 'dark' : 'light'}/$layout',
         (t) async {
@@ -88,8 +88,6 @@ void main() {
                   category: 'all',
                   categories: const [('all', 'All categories')],
                   onCategory: (_) {},
-                  layout: layout,
-                  onLayout: (_) {},
                   rows: [
                     for (var i = 0; i < 1000; i++)
                       RaftConnectedAppRow(

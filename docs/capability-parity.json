@@ -2654,26 +2654,6 @@
   },
   {
    "kind": "endpoint",
-   "id": "GET /messages/channel/:id/by-activity",
-   "area": "channels",
-   "capability": "Page top-level messages by latest thread activity",
-   "background": true,
-   "status": "covered",
-   "webEntry": "packages/web/src/store/channelActivityStore.ts and packages/web/src/features/channel/useForumTimeline.ts",
-   "gate": "channel_thread_sort_v0 and channel threadSort=activity",
-   "flutterEntry": "ChannelActivitySession loads an independent display window with a before cursor. Sequence-based read, sync and context navigation keep their existing paths.",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/channel_activity_session.dart",
-     "needle": "/messages/channel/$id/by-activity"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
    "id": "GET /channels/:id/message-display-settings",
    "area": "channels",
    "capability": "Read the per-channel 'collapse long messages' preference",
@@ -5145,19 +5125,15 @@
   },
   {
    "kind": "ui",
-   "id": "ui:tabs.im-bridges-integrations-mcp-providers",
+   "id": "ui:tabs.im-bridges-integrations-mcp",
    "area": "server-settings-admin",
-   "capability": "Settings tabs: IM Bridges, Applications, MCP Servers, AI Providers with the same guest/flag/capability gates (content audited by other agents)",
+   "capability": "Open IM Bridges, Integrations and MCP settings.",
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/settings/settingsNavigation.ts | Settings nav (SETTINGS_TABS, canOpenSettingsTab)",
    "gate": "guest hides Applications and MCP; providers need flag + manageExternalAuth; IM Bridges needs slack bridge flag",
    "flutterEntry": "workspace_settings.dart gates (!guest, providerEnabled && manageExternalAuth, bridgeEnabled)",
    "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/workspace_settings.dart",
-     "needle": "w.can('manageExternalAuth')"
-    },
     {
      "file": "apps/raft_flutter/lib/features/workspace_settings.dart",
      "needle": "widget.bridgeEnabled"
@@ -5484,54 +5460,6 @@
     {
      "file": "apps/raft_flutter/lib/features/external_agent_setup.dart",
      "needle": "external-agent-revoke-confirm"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "DELETE /provider-connections/:id",
-   "area": "agents-computers-runtimes",
-   "capability": "Delete a provider connection (blocked while agents assigned)",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/ManagedConnectionRow.tsx (api.delete /provider-connections/:id) from packages/web/src/components/settings/ProviderConnectionsSettings.tsx ConnectionRow trash 'Delete connection' (confirm); the section renders only while the AI provider feature is on (featureEnabled)",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "provider_views.dart 'Delete connection' confirm",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Delete connection"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Remove this connection and its encrypted credential"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "DELETE /provider-connections/:id/agents/:id",
-   "area": "agents-computers-runtimes",
-   "capability": "Detach a deleted agent from a provider connection (Assigned agents panel)",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/ManagedConnectionRow.tsx (api.delete /provider-connections/:id/agents/:id) from packages/web/src/components/settings/ProviderConnectionsSettings.tsx AssignedAgentsPanel deleted agent 'Detach'",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "provider_views.dart assigned() > 'Detach deleted agent'",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "/agents/$detachId"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Detach Deleted Agent"
     }
    ],
    "justification": "",
@@ -6033,86 +5961,6 @@
   },
   {
    "kind": "endpoint",
-   "id": "GET /provider-connections",
-   "area": "agents-computers-runtimes",
-   "capability": "List provider connections (settings page, and as the saved-provider picker in agent create/edit)",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/hooks/useProviderConnections.ts | Settings > Provider connections list | RuntimeConfigFields 'Saved providers' select when runtime=builtin (CreateAgentDialog / Edit runtime config) via useProviderConnections",
-   "gate": "settings list: manageExternalAuth; picker: any agent creator/editor",
-   "flutterEntry": "provider_views.dart ProviderConnectionsView list; the saved providers of the Built-in form are the 'Saved providers' group of its provider option source (runtime_form_dialog.dart, provider.saved_connection)",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "'/provider-connections'"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/workspace_settings.dart",
-     "needle": "ProviderConnectionsView("
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/runtime_form_dialog.dart",
-     "needle": "Saved providers"
-    }
-   ],
-   "justification": "The settings list reads the catalog directly. In agent create/edit the v2 runtime form offers the saved connections itself (option group 'Saved providers', value connection:<id>); picking one makes the connection own the provider, key, base URL and image-input fields. Checked against a local v1.21.23 server: a saved connection is listed in the Built-in form, the created agent holds provider {kind: connection, connectionId} and the connection counts it as assigned.",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "GET /provider-connections/:id/agents",
-   "area": "agents-computers-runtimes",
-   "capability": "List agents assigned to a provider connection (with open-agent link)",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/ProviderConnectionsSettings.tsx AssignedAgentsPanel (api.get /provider-connections/:id/agents): 'N agents' expander; the row opens the agent profile (useProfileStore.openProfile)",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "provider_views.dart Assigned agents dialog: active agent row opens the profile after closing the dialog; deleted agents retain the detach action",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Assigned agents"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Agents using"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "w.openProfile(RaftProfileKind.agent, openAgentId!)"
-    }
-   ],
-   "justification": "The active agent row now opens the current workspace profile and rejects a late selection after authority changes. Deleted-agent rows remain non-navigable. Focused action regressions pass; native visual acceptance is pending.",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "GET /provider-connections/:id/models",
-   "area": "agents-computers-runtimes",
-   "capability": "Load a provider connection's model list for Verify (and Test) pickers, with refresh",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/ProviderConnectionsSettings.tsx VerifyProviderConnectionModal model select 'Refresh models' (api.get /provider-connections/:id/models)",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "provider_views.dart verify dialog model picker",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "/models"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Verify on computer"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
    "id": "GET /reminders",
    "area": "agents-computers-runtimes",
    "capability": "List an agent's scheduled reminders (Agent profile > Reminders section; read-only list)",
@@ -6390,38 +6238,6 @@
     }
    ],
    "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "PATCH /provider-connections/:id",
-   "area": "agents-computers-runtimes",
-   "capability": "Edit a provider connection (name, endpoint, image input, new API key) and Enable/Disable it",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/EditProviderConnectionModal.tsx (api.patch name, endpoint, image input, new key) | packages/web/src/components/settings/ManagedConnectionRow.tsx (api.patch {enabled}) | also reachable from the agent runtime-config editor ('Edit saved provider')",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "provider_edit_dialog.dart EditProviderConnectionDialog from provider_views.dart 'Edit connection'; provider_views.dart 'Enable connection' / 'Disable connection' (PATCH {enabled}); 'Edit saved provider' beside the saved-provider picker of the v2 form (runtime_form_dialog.dart)",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_edit_dialog.dart",
-     "needle": "/provider-connections/"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Edit connection"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "'enabled': connection['enabled'] != true"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/runtime_form_dialog.dart",
-     "needle": "editSavedProvider"
-    }
-   ],
-   "justification": "Edit (name, endpoint, image input, new key), the enable/disable switch on each row (a failed switch says 'The provider connection could not be updated.', never the server text) and 'Edit saved provider' from the agent form are all there.",
    "impact": "",
    "size": ""
   },
@@ -6781,69 +6597,6 @@
     }
    ],
    "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "POST /provider-connections",
-   "area": "agents-computers-runtimes",
-   "capability": "Add a provider connection (name, provider, endpoint for gateways, API key, image input)",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/ProviderConnectionsSettings.tsx CreateProviderConnectionModal (api.post /provider-connections), 'Add provider connection'",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete; disabled when no provider options",
-   "flutterEntry": "provider_views.dart create form 'Add'",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "'/provider-connections',"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Image input"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "POST /provider-connections/:id/probes",
-   "area": "agents-computers-runtimes",
-   "capability": "Verify a provider connection on a computer (pick computer + model, run probe, see latency/reply, 'Verify again')",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/settings/ProviderConnectionsSettings.tsx VerifyProviderConnectionModal (api.post /provider-connections/:id/probes) + 'Verified on' chip",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "provider_views.dart 'Verify on computer' + 'Verification history' (extra)",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "/probes"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/provider_views.dart",
-     "needle": "Verify on computer"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "endpoint",
-   "id": "POST /provider-connections/:id/test",
-   "area": "agents-computers-runtimes",
-   "capability": "Send a test message through a provider connection ('Test connection' > model + message > 'Send test')",
-   "background": false,
-   "status": "na",
-   "webEntry": "packages/web/src/components/settings/ProviderConnectionsSettings.tsx TestProviderConnectionModal (api.post /provider-connections/:id/test) is only reachable through ConnectionRow's 'Test connection' button while legacyTestVisible (= !featureEnabled), but ProviderConnectionsSettings returns null when !featureEnabled (line 148), so the button can never be on screen (re-read at v1.24.0)",
-   "gate": "manageExternalAuth capability for add/edit/test/verify/enable/delete",
-   "flutterEntry": "",
-   "flutterRefs": [],
-   "justification": "Dead on Web v1.21.23: the button needs the provider_connections_v0 flag off, and the section does not render with the flag off. The server agrees: with the flag on (the only state where connections exist) POST /provider-connections/:id/test answers 410 provider_connection_retired ('verify on a Computer instead'), checked on a local v1.21.23 server. Flutter offers 'Verify on a computer' (probes), the Web path that replaced it.",
    "impact": "",
    "size": ""
   },
@@ -9911,26 +9664,6 @@
   },
   {
    "kind": "ui",
-   "id": "ui:global-ui.pref-connected-apps-view-mode",
-   "area": "integrations-apps-mcp",
-   "capability": "Apps Grid/List view mode remembered",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/features/apps/IntegrationsSection.tsx updateConnectedAppsViewMode (raft:connected-apps:view-mode)",
-   "gate": "",
-   "flutterEntry": "integrations_views.dart _layoutPreference 'raft:connected-apps:view-mode' (same key)",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
-     "needle": "raft:connected-apps:view-mode"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "ui",
    "id": "ui:global-ui.routes-integration-invite",
    "area": "integrations-apps-mcp",
    "capability": "Open a private integration-app share link (/integration-invites/:token) to review scopes and install the app on a server you manage",
@@ -10173,30 +9906,6 @@
     {
      "file": "apps/raft_flutter/lib/features/connected_app_editor.dart",
      "needle": "Danger zone"
-    }
-   ],
-   "justification": "",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "ui",
-   "id": "ui:integrations.grid-list-view-toggle",
-   "area": "integrations-apps-mcp",
-   "capability": "Switch connected-apps collection between grid and list (remembered)",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/features/apps/connected-apps/ConnectedAppsViewToggle.tsx | ConnectedAppsViewToggle; stored in localStorage",
-   "gate": "",
-   "flutterEntry": "integrations_views.dart setLayout() persisted via DevicePreferences",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
-     "needle": "setLayout"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
-     "needle": "_layoutPreference"
     }
    ],
    "justification": "",
@@ -15748,7 +15457,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/channel_settings.dart",
-     "needle": "Disconnect joint channel"
+     "needle": "Disconnect external channel?"
     }
    ],
    "justification": "Same gate as Web (deleteChannels, not archived); the drawer closes and the fallback channel opens.",

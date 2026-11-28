@@ -9,7 +9,6 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/integrations_views.dart';
-import 'package:raft_flutter/features/provider_views.dart';
 import 'package:raft_flutter/features/billing_view.dart';
 import 'package:raft_flutter/features/labs_view.dart';
 import 'package:raft_flutter/features/server_setup_gate.dart';
@@ -526,137 +525,6 @@ void main() {
   });
 
   testWidgets(
-    'provider verification rejects a mismatched receipt and retries the same request',
-    (tester) async {
-      final (w, a) = (await tester.runAsync(() => _fixture('owner')))!;
-      addTearDown(w.dispose);
-      a.routes['POST /feature-flags/evaluate'] = (_) => {
-        'evaluations': [
-          {'key': 'provider_connections_v0', 'enabled': true},
-        ],
-      };
-      a.routes['GET /provider-connections'] = (_) => {
-        'connections': [
-          {
-            'id': 'p1',
-            'name': 'Provider fixture',
-            'providerId': 'openai',
-            'status': 'configured',
-            'enabled': true,
-            'assignedAgentCount': 0,
-          },
-        ],
-        'providerOptions': <dynamic>[],
-      };
-      a.routes['GET /servers/s1/machines'] = (_) => {
-        'machines': [
-          {
-            'id': 'computer1',
-            'name': 'Computer fixture',
-            'status': 'online',
-            'runtimes': ['builtin'],
-          },
-        ],
-      };
-      a.routes['GET /provider-connections/p1/models'] = (_) => {
-        'models': ['fixture-model'],
-      };
-      var mismatch = true;
-      a.routes['POST /provider-connections/p1/probes'] = (o) {
-        final v = o.data as Map;
-        return {
-          'probe': {
-            'probeRequestId': mismatch ? 'wrong-request' : v['probeRequestId'],
-            'connectionId': 'p1',
-            'computerId': v['computerId'],
-            'runtime': 'builtin',
-            'model': v['model'],
-            'probeKind': 'canary',
-            'outcome': 'success',
-            'verifiedAt': '2026-10-08T00:00:00Z',
-            'closedAt': '2026-10-08T00:00:00Z',
-          },
-          'reply': null,
-        };
-      };
-      await tester.pumpWidget(host(ProviderConnectionsView(controller: w)));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Verify on computer'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Verify on computer'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Verify'));
-      await tester.pumpAndSettle();
-      expect(find.text('Provider verified'), findsNothing);
-      expect(
-        // Web `settings.providers.verifyError`: a failed verification never
-        // shows the internal receipt check.
-        find.textContaining('Verification could not be started.'),
-        findsOneWidget,
-      );
-      mismatch = false;
-      await tester.tap(find.text('Verify'));
-      await tester.pumpAndSettle();
-      expect(find.text('Provider verified'), findsOneWidget);
-      final probes = a.calls
-          .where((o) => o.path.endsWith('/probes') && o.method == 'POST')
-          .toList();
-      expect(probes.length, 2);
-      expect(
-        probes[0].data['probeRequestId'],
-        probes[1].data['probeRequestId'],
-      );
-      expect(probes[0].receiveTimeout, const Duration(seconds: 50));
-    },
-  );
-  testWidgets(
-    'late provider history cannot open a private modal after a role change',
-    (tester) async {
-      final (w, a) = (await tester.runAsync(() => _fixture('owner')))!;
-      addTearDown(w.dispose);
-      a.routes['POST /feature-flags/evaluate'] = (_) => {
-        'evaluations': [
-          {'key': 'provider_connections_v0', 'enabled': true},
-        ],
-      };
-      a.routes['GET /provider-connections'] = (_) => {
-        'connections': w.server?.string('role') == 'owner'
-            ? [
-                {
-                  'id': 'p1',
-                  'name': 'Provider fixture',
-                  'providerId': 'openai',
-                  'status': 'configured',
-                  'enabled': true,
-                  'assignedAgentCount': 0,
-                },
-              ]
-            : <dynamic>[],
-        'providerOptions': <dynamic>[],
-      };
-      final pending = Completer<Map<String, dynamic>>();
-      a.routes['GET /provider-connections/p1/probes'] = (_) => pending.future;
-      await tester.pumpWidget(host(ProviderConnectionsView(controller: w)));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Verification History'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Verification History'));
-      await tester.pump();
-      w.server = RaftRecord({'id': 's1', 'role': 'member'});
-      w.setError(null);
-      await tester.pumpAndSettle();
-      pending.complete({
-        'receipts': [
-          {'model': 'Private previous model', 'outcome': 'success'},
-        ],
-      });
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.textContaining('Private previous model'), findsNothing);
-    },
-  );
-
-  testWidgets(
     'a forbidden management refetch erases previously readable private data',
     (tester) async {
       final (w, a) = (await tester.runAsync(() => _fixture('owner')))!;
@@ -825,25 +693,6 @@ void main() {
     expect(tester.widget<RaftButton>(cont).onPressed, isNotNull);
   });
 
-  testWidgets(
-    'disabled providers never read connections or present credential entry',
-    (tester) async {
-      final (w, a) = (await tester.runAsync(() => _fixture('owner')))!;
-      addTearDown(w.dispose);
-      a.routes['POST /feature-flags/evaluate'] = (_) => {
-        'evaluations': [
-          {'key': 'provider_connections_v0', 'enabled': false},
-        ],
-      };
-      await tester.pumpWidget(host(ProviderConnectionsView(controller: w)));
-      await tester.pumpAndSettle();
-      // ProviderConnectionsSettings renders nothing while the flag is off.
-      expect(find.byType(RaftProviderConnectionsFrame), findsNothing);
-      expect(find.text('Add provider connection'), findsNothing);
-      expect(a.calls.any((c) => c.path == '/provider-connections'), false);
-      expect(a.calls.any((c) => c.path == '/feature-flags/evaluate'), true);
-    },
-  );
   testWidgets('Labs tab reads the canonical readback and writes versioned '
       'enrollment like LabsSection', (tester) async {
     final (w, a) = (await tester.runAsync(() => _fixture('admin')))!;

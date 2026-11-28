@@ -98,20 +98,6 @@ void main() {
     );
   });
 
-  testWidgets('Provider connections: empty box and disabled add', (t) async {
-    await t.pumpWidget(
-      _host(
-        RaftProviderConnectionsFrame(
-          rows: const [],
-          canAdd: false,
-          onAdd: () {},
-        ),
-      ),
-    );
-    expect(find.text('No provider connections yet'), findsOneWidget);
-    expect(find.text('Add provider connection'), findsOneWidget);
-  });
-
   testWidgets('Messaging bridges: failure banner replaces the body', (t) async {
     await t.pumpWidget(
       _host(const RaftMessagingBridgesSection(failed: true, child: Text('x'))),

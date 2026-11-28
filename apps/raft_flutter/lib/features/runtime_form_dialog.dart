@@ -10,8 +10,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart' show WorkspaceEntityKind;
 import 'private_route_guard.dart';
 import 'create_agent_dialog.dart';
-import 'management_support.dart' show managementMap, managementRows;
-import 'provider_edit_dialog.dart';
 import 'runtime_form_hint.dart';
 import 'runtime_form_status_copy.dart';
 
@@ -194,10 +192,12 @@ class RuntimeFormController extends ChangeNotifier {
       'formRevision': ?owner.revision,
     };
     try {
-      return Map<String, dynamic>.from(
-        await _read(
-          '$base/option-sources/${Uri.encodeComponent(id)}',
-          query: query.isEmpty ? null : query,
+      return RuntimeForm.sourceWithoutProviderConnections(
+        Map<String, dynamic>.from(
+          await _read(
+            '$base/option-sources/${Uri.encodeComponent(id)}',
+            query: query.isEmpty ? null : query,
+          ),
         ),
       );
     } catch (e) {
@@ -226,7 +226,7 @@ class RuntimeFormController extends ChangeNotifier {
   /// error (see [isFormRevisionStale]).
   Future<_FetchedForm> _fetch() async {
     final raw = await _read(editing ? '/agents/$agentId/runtime-form' : base);
-    final form = RuntimeForm.parse(raw);
+    final form = RuntimeForm.parse(raw)?.withoutProviderConnections();
     if (form == null) {
       throw const RaftApiException('The runtime form could not be read.');
     }
@@ -381,12 +381,6 @@ class RuntimeFormController extends ChangeNotifier {
     }
   }
 
-  /// Marks [key] with [message] (a failure that belongs to that field).
-  void failField(String key, String message) {
-    serverErrors = {...serverErrors, key: message};
-    _notify();
-  }
-
   /// Re-requests one option source (`?refresh=1` when [refresh]: for a
   /// Computer-reported list that also bypasses the Computer's model-list
   /// cache). The sources keyed by this source's field (v3: a reasoning effort
@@ -418,27 +412,6 @@ class RuntimeFormController extends ChangeNotifier {
     await Future.wait([
       for (final dependent in followers) retry(dependent, refresh: false),
     ]);
-  }
-
-  /// Re-requests every option source of the current form (without a probe
-  /// refresh), e.g. after a saved provider was edited: the connection labels
-  /// and availability come from the server on each request. The user's values
-  /// stay as they are.
-  Future<void> refreshSources() async {
-    final form = definition;
-    if (form == null) return;
-    final generation = _generation;
-    try {
-      final ids = form.sourceRefs.keys.toList();
-      final loaded = await Future.wait([for (final id in ids) source(id)]);
-      if (disposed || !valid() || generation != _generation) return;
-      sources = {...sources, ...Map.fromIterables(ids, loaded)};
-      _notify();
-    } catch (e) {
-      if (disposed || generation != _generation) return;
-      // Anything else leaves the sources already shown in place.
-      await _recoverFromStale(e);
-    }
   }
 
   /// Keys whose value differs from the loaded one.
@@ -566,8 +539,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
   bool moreOpen = false, sawAdvancedValue = false;
   RuntimeFormController get c => widget.form;
 
-  bool editingProvider = false;
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -583,50 +554,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     }
   }
 
-  /// Web `savedConnections.onEdit`: the selected connection's edit dialog.
-  /// Saving refreshes the option sources, so the field shows its new name.
-  Future<void> editSavedProvider(String fieldKey, String connectionId) async {
-    if (editingProvider || !c.valid()) return;
-    editingProvider = true;
-    try {
-      final catalog = managementMap(
-        await c.w.client.get('/provider-connections'),
-      );
-      if (!mounted || !c.valid()) return;
-      final connection = managementRows(catalog['connections'])
-          .where((row) => row['id'] == connectionId)
-          .firstOrNull;
-      if (connection == null) return;
-      final gateway = managementRows(catalog['providerOptions']).any(
-        (option) =>
-            option['id'] == connection['providerId'] &&
-            option['providerKind'] == 'gateway',
-      );
-      await showRaftForm<bool>(
-        context,
-        builder: (_) => EditProviderConnectionDialog(
-          controller: c.w,
-          connection: connection,
-          gateway: gateway,
-          onCompleted: c.refreshSources,
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        c.failField(
-          fieldKey,
-          userErrorText(
-            e,
-            fallback: 'The provider connection could not be updated.',
-            where: 'edit saved provider',
-          ),
-        );
-      }
-    } finally {
-      editingProvider = false;
-    }
-  }
-
   Widget field(RuntimeField f) {
     final d = c.definition!;
     final choices = d.choices(f, c.sources, c.values),
@@ -637,13 +564,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
       return const SizedBox.shrink();
     }
     if (f.kind == 'unsupported' && !f.required) return const SizedBox.shrink();
-    // Saved provider connections (`provider.saved_connection`): a field the
-    // selected connection owns is the connection's, not the user's. Disabled,
-    // "Provided by ...", never required, never submitted.
-    final connected = d.connectionActive(c.sources, c.values);
-    final ownedNow = connected && f.connectionOwned;
-    final selectedConnection = d.selectedConnection(f, c.sources, c.values);
-    final managed = ownedNow ? managedPlaceholder(d) : null;
     final serverError = c.serverErrors[f.key];
     // Edit: a blank secret keeps the stored one, unless a field it is bound to
     // changed; then a new one is required, said at once (Save is disabled).
@@ -655,15 +575,9 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
             : raftText(context, serverError)) ??
         (reentry
             ? runtimeFieldError(context, 'secret_reentry_required')
-            : runtimeFieldError(
-                context,
-                c.validation[f.key],
-                savedConnection: unavailableSelected?['connectionId'] is String,
-              ));
+            : runtimeFieldError(context, c.validation[f.key]));
     final serverHint = f.copy['hint'] as String?;
-    final hint = ownedNow
-        ? managed
-        : secretKept
+    final hint = secretKept
         ? 'Leave blank to keep the saved value.'
         : f.kind == 'string_map'
         ? 'One KEY=value per line.'
@@ -672,8 +586,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         : runtimeFormHintPlain(serverHint);
     // Server hint copy may carry inline Markdown links (https only).
     final linkedHint =
-        !ownedNow &&
-            !secretKept &&
+        !secretKept &&
             f.kind != 'string_map' &&
             serverHint != null &&
             runtimeFormHintHasLinks(serverHint)
@@ -686,8 +599,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     final searchable =
         f.kind == 'select' ||
         (f.kind == 'dependent_select' && !d.freeText(f, c.sources, c.values));
-    // A stored value the current list no longer offers (a retired model, a
-    // removed connection) stays selected, marked, until another is picked.
+    // Keep a retired model selected and mark it as unlisted.
     final text = c.values[f.key] is String ? c.values[f.key] as String : '';
     final unlisted =
         searchable &&
@@ -700,7 +612,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         child: RaftSwitch(
           value: c.values[f.key] == true,
           semanticLabel: raftText(context, f.label),
-          onChanged: widget.busy || ownedNow ? null : (v) => c.change(f, v),
+          onChanged: widget.busy ? null : (v) => c.change(f, v),
         ),
       );
     } else if (f.kind == 'unsupported') {
@@ -754,7 +666,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               description: o['description'] as String?,
               hint: '${o['value']}',
               keywords: '${o['value']}',
-              group: runtimeOptionGroup(context, o),
               enabled: o['unavailable'] != true,
             ),
           // `OptionSource.unavailableOptions`: a disabled group after the
@@ -774,7 +685,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
                     : null,
                 keywords: '${o['value']}',
                 group:
-                    runtimeOptionGroup(context, o) ??
+                    o['group'] as String? ??
                     raftText(context, 'Not available on this computer'),
                 enabled: false,
                 wrapDescription: true,
@@ -793,20 +704,14 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         // ignore: raft_lints/avoid_render_index_assertion -- load() publishes definition and editors in one synchronous block (test/runtime_form_loading_test.dart); boolean and unsupported fields are branched out earlier.
         controller: c.editors[f.key]!,
         semanticLabel: raftText(context, f.label),
-        placeholder: managed ?? f.copy['placeholder'] as String?,
-        enabled: !widget.busy && !ownedNow,
+        placeholder: f.copy['placeholder'] as String?,
+        enabled: !widget.busy,
         invalid: error != null,
         obscure: f.kind == 'secret',
         multiline: f.kind == 'string_map',
         onChanged: (v) => c.changeText(f, v),
       );
     }
-    // v3 keeps a bound connection that is not selectable in
-    // `unavailableOptions`: its pencil still opens it.
-    final connectionId =
-        (selectedConnection?['connectionId'] ??
-                unavailableSelected?['connectionId'])
-            as String?;
     // Every field bound to an option source gets a refresh action: it
     // re-requests the source with `?refresh=1` (for a Computer-reported list
     // that also bypasses the Computer's model-list cache). A non-live source
@@ -814,17 +719,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     final sourceId = f.kind == 'derived_select' ? null : f.sourceId;
     final showRefresh = sourceId != null && status?.retryable != true;
     final refreshing = sourceId != null && c.retrying.contains(sourceId);
-    final pencil = connectionId != null && c.w.can('manageExternalAuth')
-        ? RaftInlineIconButton(
-            key: ValueKey('runtime-${f.key}-edit-provider'),
-            glyph: RaftGlyph.pencil,
-            tooltip: 'Edit saved provider',
-            size: 14,
-            onPressed: widget.busy
-                ? null
-                : () => editSavedProvider(f.key, connectionId),
-          )
-        : null;
     final refresh = showRefresh
         ? RaftInlineIconButton(
             key: ValueKey('runtime-${f.key}-refresh-source'),
@@ -838,11 +732,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         : null;
     return RaftStableField(
       label: f.label,
-      required:
-          d.isRequired(f, c.values) &&
-          f.kind != 'boolean' &&
-          !ownedNow &&
-          !secretKept,
+      required: d.isRequired(f, c.values) && f.kind != 'boolean' && !secretKept,
       hint: hint,
       hintBuilder: linkedHint == null
           ? null
@@ -852,11 +742,7 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               open: widget.openLink,
             ),
       error: error,
-      // The pencil for the selected saved connection: operators who manage
-      // provider connections only (Web `capabilities.manageExternalAuth`).
-      labelAccessory: pencil == null && refresh == null
-          ? null
-          : Row(mainAxisSize: MainAxisSize.min, children: [?refresh, ?pencil]),
+      labelAccessory: refresh,
       belowControl: [
         if (unlisted)
           RaftAgentFieldNote(
@@ -883,31 +769,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
       child: control,
     );
   }
-
-  /// "Provided by ..." for the fields the selected saved connection owns.
-  String managedPlaceholder(RuntimeForm d) {
-    final option = d.fields
-        .map((f) => d.selectedConnection(f, c.sources, c.values))
-        .nonNulls
-        .firstOrNull;
-    return raftFormat(context, 'Provided by “{connection}”', {
-      'connection':
-          option?['label'] ??
-          raftText(
-            context,
-            'This saved provider is unavailable. Select another provider.',
-          ),
-    });
-  }
-
-  /// Option `group` (`provider.saved_connection`): saved connections first,
-  /// then direct setup.
-  String? runtimeOptionGroup(BuildContext context, Map<String, dynamic> o) =>
-      switch (o['group']) {
-        'saved' => raftText(context, 'Saved providers'),
-        'direct' => raftText(context, 'Direct setup'),
-        _ => null,
-      };
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

@@ -31,7 +31,6 @@ class _AppsPreview extends StatefulWidget {
 
 class _AppsPreviewState extends State<_AppsPreview> {
   final search = TextEditingController();
-  var layout = RaftConnectedAppsLayout.grid;
   @override
   void dispose() {
     search.dispose();
@@ -49,8 +48,6 @@ class _AppsPreviewState extends State<_AppsPreview> {
     category: 'all',
     categories: const [('all', 'All categories')],
     onCategory: (_) {},
-    layout: layout,
-    onLayout: (value) => setState(() => layout = value),
     rows: [
       for (var i = 0; i < 1000; i++)
         if ('Application $i'.toLowerCase().contains(search.text.toLowerCase()))

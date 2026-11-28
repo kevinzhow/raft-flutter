@@ -43,7 +43,6 @@ const pending = <String, List<String>>{
     'single-sign-on',
     'member-permissions',
   ],
-  'providers (provider_views.dart)': ['ai-providers'],
 };
 
 Set<String> anchoredIds() {

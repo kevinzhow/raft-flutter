@@ -8,7 +8,6 @@ import 'channel_side_cards.dart';
 import 'lounge_channel_presentation.dart' show loungeHeaderFor;
 import 'management_support.dart' show managementLaunch;
 import 'public_page_live.dart';
-import 'channel_activity_badge.dart';
 
 /// ChatPanel's header of an ordinary, private or joint channel: the name, the
 /// Archived badge and the muted bell (`ActivityMutedBadge`) after it, the
@@ -54,45 +53,40 @@ class WorkspaceChannelHeader extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => channelActivityHeader(
+  Widget build(BuildContext context) => channelSideListener(
     controller,
-    channel,
-    (context, suffix) => channelSideListener(
+    (context) => channelDetailsHeader(
       controller,
-      (context) => channelDetailsHeader(
-        controller,
-        channel,
-        (context, pressed) =>
-            loungeHeaderFor(context, this, settingsPressed: pressed) ??
-            RaftChannelHeader(
-              key: headerKey,
-              name: channel.name,
-              titleSuffix: suffix,
-              description: channel.description,
-              kind: channel.type,
-              workingAgents: workingAgents,
-              onBack: channelBackClosingSide(controller, onBack),
-              backKey: backKey,
-              backLabel: backLabel,
-              onSearch: onSearch,
-              onSettings: onSettings,
-              settingsPressed: pressed,
-              middleActions: channelSideToggles(context, controller),
-              searchLabel: raftText(context, 'Search This Channel'),
-              settingsLabel: raftText(context, 'Channel Details and Settings'),
-              archivedLabel: channel.archived
-                  ? raftText(context, 'Archived')
-                  : null,
-              mutedLabel: channel.flag('activityMuted')
-                  ? raftText(
-                      context,
-                      'Activity muted. Direct mentions can still notify you.',
-                    )
-                  : null,
-              onOpenLink: (url) => openLink(context, url),
-              publicPage: channelOnPublicPage(controller, channel),
-            ),
-      ),
+      channel,
+      (context, pressed) =>
+          loungeHeaderFor(context, this, settingsPressed: pressed) ??
+          RaftChannelHeader(
+            key: headerKey,
+            name: channel.name,
+            description: channel.description,
+            kind: channel.type,
+            workingAgents: workingAgents,
+            onBack: channelBackClosingSide(controller, onBack),
+            backKey: backKey,
+            backLabel: backLabel,
+            onSearch: onSearch,
+            onSettings: onSettings,
+            settingsPressed: pressed,
+            middleActions: channelSideToggles(context, controller),
+            searchLabel: raftText(context, 'Search This Channel'),
+            settingsLabel: raftText(context, 'Channel Details and Settings'),
+            archivedLabel: channel.archived
+                ? raftText(context, 'Archived')
+                : null,
+            mutedLabel: channel.flag('activityMuted')
+                ? raftText(
+                    context,
+                    'Activity muted. Direct mentions can still notify you.',
+                  )
+                : null,
+            onOpenLink: (url) => openLink(context, url),
+            publicPage: channelOnPublicPage(controller, channel),
+          ),
     ),
   );
 }

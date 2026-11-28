@@ -76,7 +76,6 @@ void main() {
                     onOpen: (_) {},
                     onUnarchive: (_) {},
                   ),
-                  RaftProviderConnectionsFrame(rows: const [], onAdd: () {}),
                   RaftMcpServersSection(
                     servers: [
                       RaftMcpServerRow(

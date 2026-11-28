@@ -4,7 +4,6 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/agent_detail_view.dart';
 import 'package:raft_flutter/features/agent_runtime_editor.dart';
 import 'package:raft_flutter/features/fleet_views.dart';
-import 'package:raft_flutter/features/provider_views.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -107,35 +106,7 @@ class _Fixture {
             },
           },
         '/agents/a/workspace-files': () => {'files': []},
-        '/provider-connections': () => {
-          'connections': [
-            {
-              'id': 'p',
-              'name': 'Gateway',
-              'enabled': true,
-              'assignedAgentCount': 2,
-            },
-          ],
-          'providerOptions': [],
-        },
-        '/provider-connections/p/agents': () => {
-          'agents': [
-            {
-              'id': 'a',
-              'name': 'alpha',
-              'runtime': 'codex',
-              'status': 'online',
-            },
-            {
-              'id': 'dead',
-              'name': 'retired',
-              'runtime': 'codex',
-              'deleted': true,
-            },
-          ],
-        },
       });
-    client.flags.add('provider_connections_v0');
     w = AgentPanelWorkspace(client, routes: routes)
       ..server = RaftRecord({'id': 's', 'name': 'Fixture', 'role': 'owner'});
   }
@@ -290,53 +261,6 @@ void main() {
             as Map;
     expect((body['formValues'] as Map)['model'], _model);
     expect(closed, isTrue);
-  });
-
-  testWidgets('alignment299 provider assigned live agent opens its profile', (
-    t,
-  ) async {
-    final f = _Fixture();
-    await f.mount(t, ProviderConnectionsView(controller: f.w));
-    await t.tap(find.text('Assigned agents'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('alpha'));
-    await t.pumpAndSettle();
-    expect(f.w.location.query('profile'), 'agent:a');
-    expect(find.text('Agents using Gateway'), findsNothing);
-  });
-
-  testWidgets(
-    'alignment299 deleted assigned agent stays inert and detachable',
-    (t) async {
-      final f = _Fixture();
-      await f.mount(t, ProviderConnectionsView(controller: f.w));
-      await t.tap(find.text('Assigned agents'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('retired'));
-      await t.pump();
-      expect(f.w.location.query('profile'), isNull);
-      expect(find.text('Agents using Gateway'), findsOneWidget);
-      expect(find.byType(RaftListRow), findsWidgets);
-      final tooltip = find.byWidgetPredicate(
-        (w) => w is RaftTooltip && w.message == 'Detach Deleted Agent',
-      );
-      expect(tooltip, findsOneWidget);
-    },
-  );
-
-  testWidgets('alignment299 assigned-agent dialog closes on authority change', (
-    t,
-  ) async {
-    final f = _Fixture();
-    await f.mount(t, ProviderConnectionsView(controller: f.w));
-    await t.tap(find.text('Assigned agents'));
-    await t.pumpAndSettle();
-    f.client.selectServer('other');
-    f.w.server = RaftRecord({'id': 'other', 'role': 'owner'});
-    f.w.notifyListeners();
-    await t.pumpAndSettle();
-    expect(find.text('Agents using Gateway'), findsNothing);
-    expect(f.w.location.query('profile'), isNull);
   });
 
   testWidgets('alignment299 hosted workspace omits the local path bar', (

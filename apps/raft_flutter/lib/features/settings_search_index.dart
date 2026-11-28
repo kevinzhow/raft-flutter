@@ -360,12 +360,4 @@ const settingsSearchIndex = <SettingsSearchEntry>[
     aliases: ['permissions', 'roles', 'who can'],
     aliasesZh: ['成员权限', '权限', '角色'],
   ),
-  SettingsSearchEntry(
-    id: 'ai-providers',
-    page: 'providers',
-    name: 'Provider connections',
-    description: 'Store a provider credential once, then reuse the connection when creating or editing Agents. Credentials are encrypted and never shown again.',
-    aliases: ['api key', 'anthropic', 'openai', 'claude', 'provider'],
-    aliasesZh: ['AI 提供方', '密钥', 'API 密钥'],
-  ),
 ];

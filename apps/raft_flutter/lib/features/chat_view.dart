@@ -95,7 +95,6 @@ import 'attachment_comment_ref.dart';
 import 'composer_slot.dart';
 import 'workspace_offline_notice.dart';
 import 'dm_read_status.dart';
-import 'channel_activity_session.dart';
 import 'icu_message.dart';
 
 export 'thread_viewport_handle.dart';
@@ -143,7 +142,6 @@ class RaftChatView extends StatefulWidget {
 }
 
 class _RaftChatViewState extends PhonePageState<RaftChatView> {
-  ChannelActivityPresentation get activity => timelineKeys.activity!;
   late MessageReferenceDirectory referenceDirectory;
   late ComposerDirectory composerDirectory;
   late MessageAgentPresentation agentPresentation;
@@ -477,19 +475,23 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return widget.thread ? scope.thread : scope.channel;
   }
 
-  List<RaftMessage> get rows => activity.rowsFor(
-    context,
-    direct: _directTimeline,
-    visible: presentationActive,
-  );
+  List<RaftMessage> get rows {
+    final thread = widget.thread;
+    if (MobileRouteGate.sharedWindow(
+      context,
+      w,
+      direct: _directTimeline,
+      visible: presentationActive,
+    )) {
+      final window = thread ? _messages.threadWindow : _messages.messageWindow;
+      if (window != null && !window.retired) return window.timeline;
+    }
+    return _messages.timeline(thread: thread);
+  }
 
   @override
   void initState() {
     super.initState();
-    timelineKeys.activity = ChannelActivityPresentation(
-      w,
-      thread: widget.thread,
-    )..addListener(sync);
     // Close the anchored reaction picker on window metric changes without a
     // MediaQuery size dependency: that dependency rebuilt the whole timeline
     // on every frame of a window resize.
@@ -514,7 +516,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
     widget.viewportHandle?.bind(this, jumpToBeginning, jumpToOutline);
     bindMessageDirectories();
-    selection = ChannelActivitySelection(activity, () => rows)
+    selection = MessageSelection(w, thread: widget.thread)
       ..addListener(selectionChanged);
     w.services.translations.addListener(chromeChanged);
     bindThreadSearch();
@@ -532,11 +534,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final controllerChanged = oldWidget.controller != w;
     final scopeChanged = controllerChanged || oldWidget.thread != widget.thread;
     if (scopeChanged) {
-      activity.dispose();
-      timelineKeys.activity = ChannelActivityPresentation(
-        w,
-        thread: widget.thread,
-      )..addListener(sync);
       closeReactionPicker();
       bindingRevision++;
       timelineKeys.bodies.cancel();
@@ -565,7 +562,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         composerDirectory.dispose();
         bindComposerDirectory();
       }
-      selection = ChannelActivitySelection(activity, () => rows)
+      selection = MessageSelection(w, thread: widget.thread)
         ..addListener(selectionChanged);
       bindThreadSearch();
       selectionError = null;
@@ -962,7 +959,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   @override
   void dispose() {
     saveReadingAnchor();
-    activity.dispose();
     timelineKeys.progress.dispose();
     MessageHistoryMemory.cancelSample(w, this);
     releaseAgentCollapse(this);
@@ -1171,7 +1167,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       // Web useTranslationBatch: the panel loads the server's translation
       // settings once per server.
       w.services.translations.ensureSettings();
-      activity.update();
       final id = widget.thread ? w.threadChannelId : w.channel?.id;
       final presented = rows;
       for (final row in presented) {
@@ -1186,7 +1181,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           : _messages.channelGeneration;
       final loading = widget.thread
           ? _messages.state.threadLoading
-          : activity.loading;
+          : _messages.state.channelLoading;
       final target = _messages.state.highlightedMessageId;
       // A newly mounted preview can own a still-accepted same-channel window
       // while its permalink GET waits. Publish that accepted window at its
@@ -2795,7 +2790,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   Object get timelineRowStyle => (
     timelineKeys.rowStyle(
       context,
-      authority: (w, workspaceAuthority(w), activity.mode),
+      authority: (w, workspaceAuthority(w)),
       user: w.client.user,
       interactive: canReact,
       day: timeFormatter.dayKey(sourceTimeNow()),
@@ -2902,7 +2897,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   bool standalone(RaftMessage m) =>
-      activity.mode ||
       _messages.threadSummaries[m.id] != null ||
       taskProjection.presentFor(m) != null ||
       taskProjection.taskListFor(m) != null;
@@ -2973,7 +2967,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         index > 0 ? source(messages[index - 1]) : null,
         index + 1 < messages.length ? source(messages[index + 1]) : null,
       ),
-      showDates: !activity.mode,
+      showDates: true,
       dayKey: times.dayKey,
       standalone: standalone,
     );
@@ -2989,7 +2983,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       );
     final dmReadId = dmReadStatusMessageId(w, rows, thread: thread);
     final measuredRows = raftRowExtents.scope(rowExtentScope(context));
-    final loading = thread ? _messages.state.threadLoading : activity.loading;
+    final loading = thread
+        ? _messages.state.threadLoading
+        : _messages.state.channelLoading;
     final empty = rows.isEmpty;
     final taskPlaceholder =
         !loading && empty && isTaskDiscussionSubject(widget.threadParentSlot);
@@ -3031,13 +3027,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         ?contextLoadBanner(),
-                        if (activity.paywallAtTop)
+                        if (RaftHistoryPaywallView.atTop(w))
                           RaftHistoryPaywallView(controller: w)
                         else
                           RaftThreadHistoryTopState(
-                            hasMore: activity.hasMore,
-                            historyLimited: activity.historyLimited,
-                            loadingOlder: activity.loadingOlder,
+                            hasMore: _messages.state.hasMore,
+                            historyLimited: _messages.state.historyLimited,
+                            loadingOlder: _messages.state.loadingOlder,
                             loadingOlderLabel: raftText(
                               context,
                               'Loading older messages...',
@@ -3083,18 +3079,16 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             return RaftMessageTimeline(
               key: ValueKey('chat-list-${thread ? 'thread' : 'channel'}'),
               controller: viewport,
-              hydration: activity.mode
-                  ? null
-                  : (
-                      width: width,
-                      estimate: (i) => raftRowExtents.guess(
-                        messages[i].id,
-                        source(messages[i]).json,
-                        width,
-                      ),
-                      preview: (context, i, extent) =>
-                          previewMessageTile(source(messages[i]), extent),
-                    ),
+              hydration: (
+                width: width,
+                estimate: (i) => raftRowExtents.guess(
+                  messages[i].id,
+                  source(messages[i]).json,
+                  width,
+                ),
+                preview: (context, i, extent) =>
+                    previewMessageTile(source(messages[i]), extent),
+              ),
               retainRow: timelineKeys.retainRows(messages, source),
               trackNeighbourVersions: false,
               rowRevision: (i) => timelineKeys.rowState(
@@ -3122,9 +3116,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               centerIndex: centerIndex(),
               epoch: centerEpoch,
               indexOfId: windowIndexOf,
-              rowBuilder: (context, index) => activity.wrapRow(
-                source(messages[index]),
-                datedTile(
+              rowBuilder: (context, index) => HistoryGapPlaceholder(
+                controller: w,
+                thread: thread,
+                newerId: source(messages[index]).id,
+                child: datedTile(
                   source(messages[index]),
                   index,
                   groupingAt(index),
@@ -3151,11 +3147,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                         aboveComposer: aboveComposer,
                       ),
               ),
-              hasOlder: thread ? w.threadHasMore : activity.hasMore,
+              hasOlder: thread ? w.threadHasMore : _messages.state.hasMore,
               loadingOlder: thread
                   ? _messages.state.loadingOlder
-                  : activity.loadingOlder,
-              onLoadOlder: presentationActive ? activity.older : null,
+                  : _messages.state.loadingOlder,
+              onLoadOlder: presentationActive
+                  ? () => _messages.older(thread: thread)
+                  : null,
               hasNewer: thread
                   ? _messages.threadWindow?.hasNewer == true
                   : _messages.state.hasNewer,
@@ -3177,7 +3175,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                         ),
                       ),
                     )
-                  : activity.allHidden
+                  : RaftHistoryPaywallView.hidesAll(w)
                   ? RaftHistoryPaywallView(
                       controller: w,
                       allHidden: true,

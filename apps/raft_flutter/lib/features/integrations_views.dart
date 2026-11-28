@@ -7,7 +7,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/app_install_expectation.dart';
 import '../data/cause_notice.dart';
-import '../data/device_preferences.dart';
 import '../data/managed_mcp_apps.dart';
 import '../data/raft_location.dart' show RaftProfileKind;
 import '../data/raft_navigation_history.dart';
@@ -175,8 +174,6 @@ RaftConnectedAppBadge? _installBadge(BuildContext context, Object? raw) {
   };
 }
 
-const _layoutPreference = 'raft:connected-apps:view-mode';
-
 /// Settings > Applications (SettingsPanel.tsx IntegrationsSection): the
 /// marketplace, the apps installed on this server and the apps it registered
 /// (GET /integrations/clients, /integrations/marketplace,
@@ -214,10 +211,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   int? marketplaceTotal;
   late final botLinkNotice = CauseNotice(scope: () => authority);
   late final appActionNotice = CauseNotice(scope: () => authority);
-  RaftConnectedAppsLayout layout =
-      DevicePreferences.current?.getString(_layoutPreference) == 'list'
-      ? RaftConnectedAppsLayout.list
-      : RaftConnectedAppsLayout.grid;
 
   /// Web `savingClientId`.
   String? savingId;
@@ -515,15 +508,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     } else {
       unawaited(_loadListings());
     }
-  }
-
-  void setLayout(RaftConnectedAppsLayout next) {
-    setState(() => layout = next);
-    // The preference is optional; the switch works without storage.
-    DevicePreferences.current?.setString(
-      _layoutPreference,
-      next == RaftConnectedAppsLayout.list ? 'list' : 'grid',
-    );
   }
 
   /// The one-time client secret under the filters while the editor is closed
@@ -1835,8 +1819,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         key: ValueKey(('link-preview-consents', authority)),
         workspace: w,
       ),
-      layout: layout,
-      onLayout: setLayout,
       error: actionError ?? error,
       marketplace: listings,
       recommendationServerName: w.server?.name,

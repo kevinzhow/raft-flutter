@@ -48,7 +48,6 @@ abstract final class NavigationRegistry {
     'agents': 'viewAgents',
     'computers': 'viewMachines',
     'members': 'viewMembers',
-    'providers': 'manageExternalAuth',
     'im-bridges': 'manageIntegrations',
     'administration': 'viewServerSettings',
     'billing': 'viewBilling',
@@ -73,11 +72,6 @@ abstract final class NavigationRegistry {
       'workspace-settings',
       RaftRoute.settings,
       settingsTab: 'server',
-    ),
-    NavigationSection(
-      'providers',
-      RaftRoute.settings,
-      settingsTab: 'providers',
     ),
     NavigationSection(
       'integrations',
@@ -143,7 +137,6 @@ abstract final class NavigationRegistry {
       wide: false,
       reason: 'Web v1.24 retired the Settings MCP destination: MCP Apps live on the Apps route, and a legacy mcp link resolves there.',
     ),
-    NavigationSettingsTab('providers'),
     NavigationSettingsTab(
       'computers',
       wide: false,

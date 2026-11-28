@@ -3513,47 +3513,6 @@
       ]
     },
     {
-      "id": "settings.providers",
-      "title": "Settings: AI Providers",
-      "webEntry": "packages/web/src/components/settings/ProviderConnectionsSettings.tsx",
-      "flutterEntry": "apps/raft_flutter/lib/features/provider_views.dart",
-      "states": [
-        {
-          "state": "loading",
-          "web": "yes",
-          "flutter": "yes",
-          "parityCase": [],
-          "status": "gap",
-          "justification": "Web centred Spinner while connections load; no case.",
-          "size": "S",
-          "gapKind": "case-missing"
-        },
-        {
-          "state": "empty",
-          "web": "yes",
-          "flutter": "yes",
-          "parityCase": [],
-          "status": "gap",
-          "justification": "Web \"No provider connections yet.\"; Flutter has the string; no case.",
-          "size": "S",
-          "gapKind": "case-missing"
-        },
-        {
-          "state": "error",
-          "variant": "list load error, assigned agents, models refresh",
-          "web": "yes",
-          "flutter": "yes",
-          "parityCase": [
-            "components.wp6.settings.provider-edit-error"
-          ],
-          "status": "gap",
-          "justification": "Edit modal failure is covered; the list \"Provider connections could not be loaded.\" banner and the assigned-agents loading / error / empty block have no case and \"Loading assigned Agents…\" / \"No Agent holds this assignment anymore\" / \"Models could not be refreshed\" have no Flutter strings.",
-          "size": "M",
-          "gapKind": "impl-diff"
-        }
-      ]
-    },
-    {
       "id": "settings.im-bridges",
       "title": "Settings: IM Bridges (Slack wizard)",
       "webEntry": "packages/web/src/components/settings/IMBridgesSettingsSection.tsx, SlackBridgeSetupWizard.tsx",
@@ -5790,9 +5749,6 @@
       "workspace-settings": [
         "settings.server"
       ],
-      "providers": [
-        "settings.providers"
-      ],
       "integrations": [
         "settings.integrations"
       ],
@@ -5852,9 +5808,6 @@
       "mcp": [
         "agent.mcp",
         "settings.mcp-editor"
-      ],
-      "providers": [
-        "settings.providers"
       ],
       "computers": [
         "settings.computers-row"
@@ -13931,102 +13884,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_edit_dialog.dart#class:EditProviderConnectionDialog": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "apps/raft_flutter/lib/features/provider_edit_dialog.dart#class:_EditProviderConnectionDialogState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_edit_dialog.dart#method:EditProviderConnectionDialog.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/provider_edit_dialog.dart#method:_EditProviderConnectionDialogState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#class:ProviderConnectionsView": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#class:_LoadedDialog": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#class:_LoadedDialogState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#class:_ProviderConnectionsState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:ProviderConnectionsView.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_LoadedDialog.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_LoadedDialogState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_ProviderConnectionsState.assigned": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_ProviderConnectionsState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_ProviderConnectionsState.edit": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_ProviderConnectionsState.history": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/provider_views.dart#method:_ProviderConnectionsState.verify": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/public_attachments.dart#class:PublicAttachments": {
         "role": "unresolved",
@@ -33046,18 +32903,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/provider_edit_view.dart#class:RaftEditProviderDialogView": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "packages/raft_ui/lib/src/provider_edit_view.dart#method:RaftEditProviderDialogView.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/public_page_mark.dart#class:RaftHashGlobePainter": {
         "role": "unresolved",
         "familyRefs": [],
@@ -42400,10 +42245,7 @@
       },
       "apps/raft_flutter/lib/features/channel_footer_widgets.dart#function:threadFooterReplacement": {
         "role": "entry_composition",
-        "familyRefs": [
-          "banner",
-          "button"
-        ],
+        "familyRefs": ["banner", "button"],
         "owner": "Conversation footer / message row",
         "reason": "Existing thread-parent guest/joint/join policy relocated unchanged from ChatView into its footer owner. Canonical SDK footer composition; no baseline, permission or visual-acceptance exception."
       },
@@ -58733,10 +58575,7 @@
       },
       "packages/raft_ui/lib/src/composer_pending_mentions.dart#local-function:CLASS:RaftPendingMentionActionStrip/METHOD:_row/FUNCTION:done": {
         "role": "entry_composition",
-        "familyRefs": [
-          "banner",
-          "button"
-        ],
+        "familyRefs": ["banner", "button"],
         "owner": "Legacy UI Wave 1",
         "reason": "Row helper inside RaftPendingMentionActionStrip (shifted offset after removing deprecated RaftComposerNotice)."
       },

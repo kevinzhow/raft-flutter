@@ -22,11 +22,10 @@ import 'package:raft_flutter/features/integrations_views.dart';
 import 'package:raft_flutter/features/forward_messages_dialog.dart';
 import 'package:raft_flutter/features/managed_agent_launcher.dart';
 import 'package:raft_flutter/features/message_presentation.dart';
-import 'package:raft_flutter/features/provider_edit_dialog.dart';
 import 'package:raft_flutter/features/report_issue.dart';
 import 'package:raft_flutter/features/source_feedback_view.dart';
-import 'package:raft_flutter/features/provider_views.dart';
 import 'package:raft_flutter/features/server_views.dart';
+import 'package:raft_flutter/features/fleet_views.dart' show showCredential;
 import 'package:raft_flutter/features/workspace_menu_invite.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -314,54 +313,6 @@ Future<SurfaceProbe> fromIntegrations(
     isOpen: () => find.byKey(surface).evaluate().isNotEmpty,
     x: find.descendant(of: find.byKey(surface), matching: anyX),
     scrim: _corner,
-  );
-}
-
-/// The provider connections page with the control [tap] pressed.
-Future<SurfaceProbe> fromProviders(
-  WidgetTester t,
-  Size size, {
-  required Finder tap,
-  required Finder surface,
-}) async {
-  ignoreOverflow();
-  await t.pumpWidget(const SizedBox.shrink());
-  final (w, api) = await mountWorkspace(t, size);
-  api.routes['POST /feature-flags/evaluate'] = (_) => {
-    'evaluations': [
-      {'key': 'provider_connections_v0', 'enabled': true},
-    ],
-  };
-  api.routes['GET /provider-connections'] = (_) => {
-    'connections': [
-      {
-        'id': 'p1',
-        'name': 'Provider fixture',
-        'providerId': 'openai',
-        'status': 'configured',
-        'enabled': true,
-        'assignedAgentCount': 0,
-      },
-    ],
-    'providerOptions': <dynamic>[],
-  };
-  api.routes['GET /provider-connections/p1/agents'] = (_) => {'agents': []};
-  api.routes['GET /provider-connections/p1/probes'] = (_) => {'receipts': []};
-  await t.pumpWidget(
-    MaterialApp(
-      theme: raftTheme(),
-      home: Scaffold(body: ProviderConnectionsView(controller: w)),
-    ),
-  );
-  await frames(t, 30);
-  await t.ensureVisible(tap);
-  await t.tap(tap);
-  await frames(t, 30);
-  return SurfaceProbe(
-    isOpen: () => surface.evaluate().isNotEmpty,
-    x: find.descendant(of: surface, matching: anyX),
-    scrim: _corner,
-    dragHandle: _handle,
   );
 }
 
@@ -817,19 +768,12 @@ void registerCloseDialogTests(TestPart part) {
       tap: const ValueKey('connected-apps-register'),
       surface: const ValueKey('connected-app-editor'),
     ),
-    'provider-edit-dialog': (t, size) => fromProviders(
+    'material-alert-dialog': (t, size) => inWorkspace(
       t,
       size,
-      tap: find.byKey(const ValueKey('provider-edit-p1')),
-      surface: find.byType(EditProviderConnectionDialog),
-    ),
-    'material-alert-dialog': (t, size) => fromProviders(
-      t,
-      size,
-      tap: find.text('Assigned agents'),
-      surface: find.byWidgetPredicate(
-        (w) => w is AlertDialog || w is RaftAlertDialog,
-      ),
+      RaftAlertDialog,
+      (context, w) =>
+          unawaited(showCredential(context, 'fixture', controller: w)),
     ),
     'mention-link-dialog': (t, size) async {
       ignoreOverflow();

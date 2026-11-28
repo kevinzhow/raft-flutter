@@ -48,7 +48,6 @@ import 'management_support.dart'
 import 'network_settings.dart';
 import 'storage_settings.dart';
 import 'notification_settings_view.dart';
-import 'provider_views.dart';
 import 'raftbench_page.dart';
 import 'server_views.dart';
 import 'settings_page.dart';
@@ -80,7 +79,6 @@ class WorkspaceSettings extends StatefulWidget {
     this.onMobileLocationChanged,
     this.link = const SettingsLink(),
     this.openLocation,
-    this.providerEnabled = false,
     this.bridgeEnabled = false,
     this.labsEnabled = false,
     this.appVersion,
@@ -119,8 +117,8 @@ class WorkspaceSettings extends StatefulWidget {
   /// global search); the host checks it still owns the page.
   final void Function(RaftLocation location)? openLocation;
 
-  /// Server feature flags (provider connections / Slack bridge / Labs UI).
-  final bool providerEnabled, bridgeEnabled, labsEnabled;
+  /// Server feature flags (Slack bridge and Labs UI).
+  final bool bridgeEnabled, labsEnabled;
 
   /// The running app version shown by About (Web: WEB_APP_VERSION); defaults
   /// to the `RAFT_APP_VERSION` define.
@@ -418,15 +416,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               RaftGlyph.flaskConical,
               (_) => LabsView(controller: w),
               group: WorkspaceSettings.workspace,
-            ),
-          if (widget.providerEnabled && w.can('manageExternalAuth'))
-            RaftSettingsDestination(
-              'providers',
-              'Providers',
-              RaftGlyph.keyRound,
-              (_) => ProviderConnectionsView(controller: w),
-              group: WorkspaceSettings.workspace,
-              scroll: false,
             ),
           // Desktop has a dedicated Computers rail mode; the Settings
           // sub-nav lists it on mobile only (Sidebar.tsx mobileInline); the

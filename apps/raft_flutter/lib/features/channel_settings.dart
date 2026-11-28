@@ -10,7 +10,6 @@ import '../data/channel_roster_invalidations.dart';
 import '../data/resource_snapshot_cache.dart' show stableValue;
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
-import 'channel_activity_session.dart';
 import 'channel_announcement_settings.dart';
 import 'channel_conversion_section.dart';
 import 'channel_details_slack.dart';
@@ -153,7 +152,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     'display': 'Failed to load message display settings.',
     'notification': 'Failed to load Activity mute setting.',
   };
-  late final activity = ChannelActivitySession.of(w);
 
   /// The Slack channel this channel is paired with (Web
   /// `useChannelSlackBridgeEditor`): a section only while the bridge is ready.
@@ -197,7 +195,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     name.addListener(draftChanged);
     description.addListener(draftChanged);
     flagsKnown = cachedServerFlag(w, channelConversionFlag) != null;
-    if (widget.details) activity.addListener(activityChanged);
     load();
     loadFlags();
     ChannelRosterInvalidations.of(w.client).addListener(rosterInvalidated);
@@ -225,10 +222,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     });
   }
 
-  void activityChanged() {
-    if (mounted) setState(() {});
-  }
-
   void rosterInvalidated() {
     if (ChannelRosterInvalidations.of(w.client).value.$2 == widget.channel.id) {
       unawaited(load({'members'}));
@@ -238,7 +231,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   @override
   void dispose() {
     ChannelRosterInvalidations.of(w.client).removeListener(rosterInvalidated);
-    if (widget.details) activity.removeListener(activityChanged);
     name.removeListener(draftChanged);
     description.removeListener(draftChanged);
     editFocus.dispose();
@@ -1612,29 +1604,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (mounted) setState(() {});
   }
 
-  bool orderSaving = false;
-  bool? pendingActivityOrder;
-  Future<void> changeThreadSort(RaftChannel c, bool enabled) async {
-    if (orderSaving) return;
-    setState(() {
-      orderSaving = true;
-      pendingActivityOrder = enabled;
-      error = null;
-    });
-    try {
-      await patchChannel(c, {'threadSort': enabled ? 'activity' : 'time'});
-    } catch (e) {
-      await failWith(e, "Couldn't change the message order.");
-    } finally {
-      if (mounted) {
-        setState(() {
-          orderSaving = false;
-          pendingActivityOrder = null;
-        });
-      }
-    }
-  }
-
   bool visitorVisibleOffered(RaftChannel c) {
     if (!raftCanProjectedChannel(c, 'manageVisitorAccess') ||
         c.archived ||
@@ -1829,12 +1798,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       (p) => p is Map && p['kind'] == 'channel' && p['id'] == c.id,
     );
     final guestSection = visitorVisibleOffered(c);
-    final threadSort =
-        widget.details &&
-        activity.enabled &&
-        cap('editChannelMetadata') &&
-        !archived &&
-        const {'channel', 'private'}.contains(c.type);
     final generation = w.client.generation, serverId = w.server?.id;
 
     final preferences = RaftSheetSection(
@@ -1978,17 +1941,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final stripShown = !dm && !hidesMembers;
     final info = canEdit && !dm;
 
-    final channelRows = [
-      if (threadSort)
-        RaftSheetSwitchRow(
-          key: const Key('channel-settings-thread-sort-switch'),
-          title: 'Sort by latest activity',
-          description: 'Messages with the newest reply move to the bottom, next to the message box. Everyone in this channel sees the same order.',
-          value: pendingActivityOrder ?? c.string('threadSort') == 'activity',
-          onChanged: orderSaving ? null : (value) => changeThreadSort(c, value),
-        ),
-      if (guestSection) visitorVisibleRow(c),
-    ];
+    final channelRows = [if (guestSection) visitorVisibleRow(c)];
     final showSlack = canEdit && !archived && (c.type == 'channel' || private);
     final preferenceGroup = widget.details
         ? raftDetailsSettingsGroup(

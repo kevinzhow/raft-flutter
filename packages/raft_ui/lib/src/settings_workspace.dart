@@ -1,7 +1,5 @@
 // Settings > Workspace pages from the Web client (raft-source 26f77ef):
 // - [RaftServerLabsSection]: SettingsPanel.tsx LabsSection (Labs tab).
-// - [RaftProviderConnectionsFrame]: ProviderConnectionsSettings.tsx page
-//   chrome (header, description, error, loading, empty, list frame).
 // The app supplies data and callbacks; every class list is resolved here.
 import 'card.dart' show RaftCard;
 
@@ -11,7 +9,6 @@ import 'raft_underline.dart';
 import 'system_inset.dart';
 import 'banner.dart';
 import 'components.dart' show RaftButton;
-import 'design_primitives.dart' show RaftSpinner;
 import 'empty_state.dart';
 import 'error_presentation.dart';
 import 'icons.dart';
@@ -274,95 +271,6 @@ class RaftServerLabsSection extends StatelessWidget {
           ),
           RaftCard(padding: const EdgeInsets.all(RaftSpace.x5), child: body),
         ],
-      ),
-    );
-  }
-}
-
-/// ProviderConnectionsSettings: `mx-auto max-w-3xl space-y-4` — the
-/// SectionHeader (KeyRound, Provider connections) with the `sm` Add
-/// connection button, the muted description, the load/action error strip,
-/// then the spinner, the dashed empty box, or the bordered list of [rows].
-class RaftProviderConnectionsFrame extends StatelessWidget {
-  const RaftProviderConnectionsFrame({
-    super.key,
-    required this.rows,
-    this.loading = false,
-    this.error,
-    this.onAdd,
-    this.canAdd = true,
-  });
-  final List<Widget> rows;
-  final bool loading;
-  final String? error;
-
-  /// Null hides the button (no `manageExternalAuth`).
-  final VoidCallback? onAdd;
-
-  /// `disabled={providerOptions.length === 0}`.
-  final bool canAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final text = RaftSettingsText(t);
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 768),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            RaftSettingsSectionHeader(
-              label: 'Provider connections',
-              glyph: RaftGlyph.keyRound,
-              bottom: 0,
-              action: onAdd == null
-                  ? null
-                  : RaftButton(
-                      key: const ValueKey('provider-connections-add'),
-                      label: 'Add provider connection',
-                      glyph: RaftGlyph.plus,
-                      tone: RaftButtonRecipeVariant.default_,
-                      size: RaftButtonRecipeSize.sm,
-                      onPressed: canAdd ? onAdd : null,
-                    ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              raftText(
-                context,
-                'Store a provider credential once, then reuse the connection when creating or editing Agents. Credentials are encrypted and never shown again.',
-              ),
-              style: text.bodyMuted.copyWith(color: t.ui.foregroundMuted),
-            ),
-            if (error != null) ...[
-              const SizedBox(height: 16),
-              RaftErrorBanner(error!, small: true, bold: true),
-            ],
-            const SizedBox(height: 16),
-            if (loading)
-              const SizedBox(height: 128, child: Center(child: RaftSpinner()))
-            else if (rows.isEmpty)
-              RaftEmptyState(
-                glyph: RaftGlyph.keyRound,
-                title: raftText(context, 'No provider connections yet'),
-              )
-            else
-              RaftCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, row) in rows.indexed) ...[
-                      if (i > 0) const RaftSeparator(),
-                      row,
-                    ],
-                  ],
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }

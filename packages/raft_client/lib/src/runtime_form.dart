@@ -190,6 +190,77 @@ class RuntimeForm {
   final Map<String, Map<String, dynamic>> sourceRefs;
   final Map<String, dynamic> stored;
   final List<String> capabilities;
+
+  RuntimeForm withoutProviderConnections() {
+    final cleared = {
+      for (final field in fields)
+        if (field.kind == 'select' &&
+            _isSavedConnectionValue(stored[field.key]))
+          field.key,
+    };
+    if (cleared.isEmpty) return this;
+    final dependent = <String>{};
+    for (final field in dependencyOrder) {
+      if (cleared.contains(field.parent) || dependent.contains(field.parent)) {
+        dependent.add(field.key);
+      }
+    }
+    return RuntimeForm._(
+      runtimeId,
+      schemaVersion,
+      fields,
+      sourceRefs,
+      {
+        for (final entry in stored.entries)
+          if (!dependent.contains(entry.key) || cleared.contains(entry.key))
+            entry.key: cleared.contains(entry.key) ? '' : entry.value,
+      },
+      capabilities,
+      revision,
+      keepRequiresUnchanged,
+      protocolVersion: protocolVersion,
+      editing: editing,
+    );
+  }
+
+  static Map<String, dynamic> sourceWithoutProviderConnections(
+    Map<String, dynamic> source,
+  ) {
+    final next = Map<String, dynamic>.of(source);
+    for (final key in ['options', 'unavailableOptions']) {
+      if (source[key] case final List options) {
+        next[key] = [
+          for (final option in options.whereType<Map>())
+            if (!_isSavedConnectionValue(option['value']) &&
+                _text(option['connectionId']).isEmpty)
+              Map<String, dynamic>.from(option)..removeWhere(
+                (key, value) =>
+                    key == 'group' && (value == 'saved' || value == 'direct'),
+              ),
+        ];
+      }
+    }
+    if (_isSavedConnectionValue(source['defaultValue'])) {
+      next['defaultValue'] = '';
+    }
+    for (final key in [
+      'optionsByValue',
+      'defaultValueByValue',
+      'customValueAllowedByValue',
+    ]) {
+      if (source[key] case final Map values) {
+        next[key] = {
+          for (final entry in values.entries)
+            if (!_isSavedConnectionValue(entry.key)) entry.key: entry.value,
+        };
+      }
+    }
+    return next;
+  }
+
+  static bool _isSavedConnectionValue(Object? value) =>
+      value is String && value.startsWith('connection:');
+
   static const supportedCapabilities = {
     'select.custom_value',
     'choice.labels',

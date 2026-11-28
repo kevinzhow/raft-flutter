@@ -199,8 +199,6 @@ class RaftConnectedAppsSection extends StatelessWidget {
     required this.category,
     required this.categories,
     required this.onCategory,
-    required this.layout,
-    required this.onLayout,
     this.adminNote,
     this.loading = false,
     this.scrollable = false,
@@ -255,8 +253,7 @@ class RaftConnectedAppsSection extends StatelessWidget {
   /// Category value → label (`all` first).
   final List<(String, String)> categories;
   final ValueChanged<String> onCategory;
-  final RaftConnectedAppsLayout layout;
-  final ValueChanged<RaftConnectedAppsLayout> onLayout;
+  static const layout = RaftConnectedAppsLayout.grid;
   final String? error;
   final List<RaftMarketplaceAppTile> marketplace;
   final List<RaftConnectedAppRow> rows;
@@ -687,25 +684,8 @@ class RaftConnectedAppsSection extends StatelessWidget {
         RaftFitGroup(
           firstLine: true,
           moreOrder: 60,
-          moreItem: [
-            if (sortFilter?.menuChoices case final choices?) ...[
-              ...choices,
-              const RaftMenuEntry.separator(),
-            ],
-            for (final (value, label) in [
-              (RaftConnectedAppsLayout.grid, 'Grid view'),
-              (RaftConnectedAppsLayout.list, 'List view'),
-            ])
-              RaftMenuEntry(
-                label: tr(label),
-                checked: value == layout,
-                onPressed: () => onLayout(value),
-              ),
-          ],
-          items: [
-            ?sortFilter,
-            _LayoutToggle(value: layout, onChanged: onLayout),
-          ],
+          moreItem: sortFilter?.menuChoices ?? const [],
+          items: [?sortFilter],
         ),
         RaftFitGroup(
           firstLine: true,
@@ -1111,59 +1091,6 @@ class _SliverCollection extends StatelessWidget {
   }
 }
 
-class _LayoutToggle extends RaftFitItem {
-  const _LayoutToggle({required this.value, required this.onChanged})
-    : super(labelOrder: 10);
-  final RaftConnectedAppsLayout value;
-  final ValueChanged<RaftConnectedAppsLayout> onChanged;
-
-  @override
-  bool get hasLabelForm => true;
-
-  @override
-  Widget buildForm(
-    BuildContext context,
-    RaftFitForm form, {
-    required bool probe,
-    List<RaftMenuEntry> moreEntries = const [],
-  }) {
-    final line = RaftTokens.of(context).desktop
-        ? RaftDesktopMetrics.controlHeight
-        : 32.0;
-    final iconsOnly = form != RaftFitForm.full;
-    return Align(
-      widthFactor: 1,
-      heightFactor: line / (line + 6),
-      child: RaftSegmentedControl<RaftConnectedAppsLayout>(
-        label: raftText(context, 'App layout'),
-        value: value,
-        visualHeight: line,
-        minimumTargetSize: line,
-        iconsOnly: iconsOnly,
-        onChanged: (layout) {
-          if (layout != value) onChanged(layout);
-        },
-        items: [
-          for (final (layout, label, glyph) in const [
-            (RaftConnectedAppsLayout.grid, 'Grid view', RaftGlyph.layoutGrid),
-            (RaftConnectedAppsLayout.list, 'List view', RaftGlyph.list),
-          ])
-            RaftSegmentedOption(
-              value: layout,
-              glyph: glyph,
-              label: label,
-              tooltip: iconsOnly && !probe ? label : null,
-              itemKey: probe
-                  ? null
-                  : ValueKey('connected-apps-view-${layout.name}'),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// ConnectedAppLogo uses the identity avatar recipe in each of its slots.
 class RaftAppLogo extends StatelessWidget {
   const RaftAppLogo({
     super.key,

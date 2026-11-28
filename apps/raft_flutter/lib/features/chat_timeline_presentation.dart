@@ -12,7 +12,6 @@ import '../data/workspace_controller.dart';
 import 'saved_sidebar_entry.dart';
 import 'timeline_row_reuse.dart';
 import 'chat_body_preparation.dart';
-import 'channel_activity_session.dart';
 import 'agent_read_badge.dart';
 import 'agent_read_progress.dart';
 import 'system_message_grouping.dart';
@@ -27,7 +26,6 @@ class ChatTimelinePresentation {
   ChatTimelinePresentation({this.externalRowRevision});
 
   final Object? Function(RaftMessage)? externalRowRevision;
-  ChannelActivityPresentation? activity;
   final progress = AgentReadProgressPresentation();
   final bodies = ChatBodyPreparation();
   Object? _clockSettings;

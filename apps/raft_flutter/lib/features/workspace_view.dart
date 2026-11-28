@@ -686,7 +686,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
   double masterWideWidth = 560, masterCompactWidth = 320;
   Timer? persistPanels;
   bool joiningCommunityFromHelp = false;
-  bool bridgeEnabled = false, providerEnabled = false, labsEnabled = false;
+  bool bridgeEnabled = false, labsEnabled = false;
   String? bridgeScope;
   int bridgeRequest = 0;
   String tr(String source) => raftText(context, source);
@@ -739,7 +739,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       syncBridgeFlag();
     } else {
       bridgeEnabled = mobileHost!.bridgeEnabled;
-      providerEnabled = mobileHost!.providerEnabled;
       labsEnabled = mobileHost!.labsEnabled;
     }
   }
@@ -749,7 +748,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final host = mobileHost;
     if (host != null) {
       bridgeEnabled = host.bridgeEnabled;
-      providerEnabled = host.providerEnabled;
       labsEnabled = host.labsEnabled;
       return;
     }
@@ -769,7 +767,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     // manageExternalAuth (checked by WorkspaceSettings).
     if (w.server == null) {
       bridgeEnabled = false;
-      providerEnabled = false;
       labsEnabled = false;
       return;
     }
@@ -782,19 +779,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
       w.server?.string('role'),
     ];
     bridgeEnabled = FeatureFlagMemory.read(memory, 'slack_bridge_v0') ?? false;
-    providerEnabled =
-        FeatureFlagMemory.read(memory, 'provider_connections_v0') ?? false;
     labsEnabled = FeatureFlagMemory.read(memory, 'server_labs_ui_v0') ?? false;
     () async {
       try {
         final result = await w.client.post(
           '/feature-flags/evaluate',
           data: featureFlagEvaluateBody(
-            keys: [
-              'slack_bridge_v0',
-              'provider_connections_v0',
-              'server_labs_ui_v0',
-            ],
+            keys: ['slack_bridge_v0', 'server_labs_ui_v0'],
             serverId: w.server!.id,
           ),
         );
@@ -802,9 +793,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         final rows = result is Map
             ? result['evaluations'] as List? ?? []
             : const [];
-        final provider = rows.whereType<Map>().any(
-          (f) => f['key'] == 'provider_connections_v0' && f['enabled'] == true,
-        );
         final bridge = rows.whereType<Map>().any(
           (f) => f['key'] == 'slack_bridge_v0' && f['enabled'] == true,
         );
@@ -812,17 +800,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
           (f) => f['key'] == 'server_labs_ui_v0' && f['enabled'] == true,
         );
         FeatureFlagMemory.write(memory, {
-          'provider_connections_v0': provider,
           'slack_bridge_v0': bridge,
           'server_labs_ui_v0': labs,
         });
-        if (provider == providerEnabled &&
-            bridge == bridgeEnabled &&
-            labs == labsEnabled) {
+        if (bridge == bridgeEnabled && labs == labsEnabled) {
           return;
         }
         setState(() {
-          providerEnabled = provider;
           bridgeEnabled = bridge;
           labsEnabled = labs;
         });
@@ -3803,7 +3787,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       onLogout: widget.onLogout,
       presentation: presentation,
       railSide: railSideStore,
-      providerEnabled: providerEnabled,
       bridgeEnabled: bridgeEnabled,
       labsEnabled: labsEnabled,
       wide: wide,

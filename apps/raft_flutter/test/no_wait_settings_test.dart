@@ -11,7 +11,6 @@ import 'package:raft_flutter/features/connected_app_editor.dart';
 import 'package:raft_flutter/features/invite_accept_view.dart';
 import 'package:raft_flutter/features/management_support.dart';
 import 'package:raft_flutter/features/notification_settings_view.dart';
-import 'package:raft_flutter/features/provider_views.dart';
 import 'package:raft_flutter/features/public_server_view.dart';
 import 'package:raft_flutter/features/sidebar_preferences_view.dart';
 import 'package:raft_flutter/features/workspace_settings.dart';
@@ -168,88 +167,6 @@ void main() {
     );
     expect(find.text('Cindy', skipOffstage: false), findsWidgets);
     expect(find.byType(RaftProgressBar), findsNothing);
-  });
-
-  group('provider dialogs open before their data arrives', () {
-    final cases = <(String, String, String, String)>[
-      (
-        'Assigned agents',
-        'Agents using Provider fixture',
-        'agents',
-        'Loading agents…',
-      ),
-      (
-        'Verification History',
-        'Provider verification history',
-        'history',
-        'Loading verification history…',
-      ),
-      (
-        'Verify on computer',
-        'Verify on computer',
-        'verify',
-        'Loading computers…',
-      ),
-    ];
-    for (final (action, title, name, loading) in cases) {
-      testWidgets(name, (t) async {
-        final (w, api) = await _workspace(t);
-        api.routes['POST /feature-flags/evaluate'] = (_) => {
-          'evaluations': [
-            {'key': 'provider_connections_v0', 'enabled': true},
-          ],
-        };
-        api.routes['GET /provider-connections'] = (_) => {
-          'connections': [
-            {
-              'id': 'p1',
-              'name': 'Provider fixture',
-              'providerId': 'openai',
-              'status': 'configured',
-              'enabled': true,
-              'assignedAgentCount': 0,
-            },
-          ],
-          'providerOptions': <dynamic>[],
-        };
-        api.routes['GET /servers/s1/machines'] = (_) => {
-          'machines': [
-            {
-              'id': 'computer1',
-              'name': 'Computer fixture',
-              'status': 'online',
-              'runtimes': ['builtin'],
-            },
-          ],
-        };
-        api.routes['GET /provider-connections/p1/models'] = (_) => {
-          'models': ['fixture-model'],
-        };
-        await t.runAsync(
-          () => w.entityDirectory.refresh(
-            WorkspaceEntityKind.computers,
-            force: true,
-          ),
-        );
-        await t.pumpWidget(_fullPage(ProviderConnectionsView(controller: w)));
-        await frames(t, 20);
-        api.hangAll = true;
-        await t.ensureVisible(find.text(action));
-        await t.tap(find.text(action));
-        await frames(t, 4);
-        expect(find.text(title), findsNWidgets(action == title ? 2 : 1));
-        expect(find.text(loading), findsOneWidget);
-        // Closing never waits for the held request either.
-        await t.tap(
-          find.text('Close').evaluate().isNotEmpty
-              ? find.text('Close')
-              : find.byType(RaftDialogClose),
-        );
-        await frames(t, 20);
-        expect(find.text(title), findsNWidgets(action == title ? 1 : 0));
-        api.hangAll = false;
-      });
-    }
   });
 
   testWidgets('the app editor keeps its App Notifications settings on a '

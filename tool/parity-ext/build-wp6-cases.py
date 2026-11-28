@@ -194,48 +194,6 @@ for plat in ('desktop', 'mobile'):
                  android=[{'type': 'reveal', 'key': 'usage-data-card'}],
                  hint='packages/web/src/components/settings/UsageDataSettings.tsx')
 
-# AI provider connections: EditProviderConnectionModal.
-PROV_HINT = 'packages/web/src/components/settings/EditProviderConnectionModal.tsx'
-GATEWAY = {
-    'id': 'conn-gateway', 'name': 'Team gateway', 'providerId': 'openai-compatible', 'authMethod': 'api_key',
-    'endpointUrl': 'https://llm.example.com/v1', 'supportsImageInput': True, 'enabled': True, 'status': 'ready',
-    'configVersion': 3, 'credentialVersion': 2, 'hasCredential': True, 'assignedAgentCount': 0,
-    'latestVerified': None, 'lastCheckedAt': '2026-06-20T08:00:00.000Z', 'lastErrorCategory': None,
-    'createdAt': '2026-06-01T08:00:00.000Z', 'updatedAt': '2026-06-20T08:00:00.000Z'}
-PRESET = {**GATEWAY, 'id': 'conn-anthropic', 'name': 'Anthropic production', 'providerId': 'anthropic',
-          'endpointUrl': None, 'supportsImageInput': False, 'configVersion': 1, 'credentialVersion': 1}
-CATALOG = {
-    'connections': [GATEWAY, PRESET],
-    'providerOptions': [
-        {'id': 'anthropic', 'label': 'Anthropic', 'providerKind': 'preset'},
-        {'id': 'openai-compatible', 'label': 'OpenAI-compatible', 'providerKind': 'gateway'},
-        {'id': 'anthropic-compatible', 'label': 'Anthropic-compatible', 'providerKind': 'gateway'}]}
-fixture['routeSets']['wp6-providers'] = {'GET /provider-connections': CATALOG}
-fixture['routeSets']['wp6-providers-save-error'] = {
-    'GET /provider-connections': CATALOG, 'PATCH /provider-connections/conn-gateway': {'$status': 500}}
-EDIT_BTN = f'role=button[name="Edit connection"s]'
-EDIT_DIALOG = '[data-testid="provider-connection-edit-dialog"]'
-for plat in ('desktop', 'mobile'):
-    sfx = '' if plat == 'desktop' else '-mobile'
-    settings_add(f'settings.provider-edit{sfx}', f'AI provider edit modal, gateway ({plat})', tab='providers',
-                 platform=plat, flags='providers', route_set='wp6-providers', selector=EDIT_DIALOG,
-                 android_key='provider-connection-edit-dialog', hint=PROV_HINT,
-                 interactions=[{'type': 'click', 'target': f'{EDIT_BTN} >> nth=0'}, {'type': 'wait', 'ms': 300}],
-                 android=[{'type': 'tap', 'key': 'provider-edit-conn-gateway'}])
-    settings_add(f'settings.provider-edit-preset{sfx}', f'AI provider edit modal, preset provider ({plat})',
-                 tab='providers', platform=plat, flags='providers', route_set='wp6-providers',
-                 selector=EDIT_DIALOG, android_key='provider-connection-edit-dialog', hint=PROV_HINT,
-                 interactions=[{'type': 'click', 'target': f'{EDIT_BTN} >> nth=1'}, {'type': 'wait', 'ms': 300}],
-                 android=[{'type': 'tap', 'key': 'provider-edit-conn-anthropic'}])
-settings_add('settings.provider-edit-error', 'AI provider edit modal, save failed', tab='providers',
-             flags='providers', route_set='wp6-providers-save-error', selector=EDIT_DIALOG,
-             android_key='provider-connection-edit-dialog', hint=PROV_HINT,
-             interactions=[{'type': 'click', 'target': f'{EDIT_BTN} >> nth=0'}, {'type': 'wait', 'ms': 300},
-                           {'type': 'click', 'target': f'{EDIT_DIALOG} >> role=button[name="Save changes"s]'},
-                           {'type': 'wait', 'ms': 500}],
-             android=[{'type': 'tap', 'key': 'provider-edit-conn-gateway'},
-                      {'type': 'tap', 'key': 'provider-edit-save'}])
-
 # Slack bridge setup wizard (IMBridgesSettingsSection + SlackBridgeSetupWizard).
 BRIDGE_HINT = 'packages/web/src/components/settings/SlackBridgeSetupWizard.tsx'
 UUID1 = '5b0e8c1a-7d3f-4c2e-9a61-0f2d3c4b5a61'

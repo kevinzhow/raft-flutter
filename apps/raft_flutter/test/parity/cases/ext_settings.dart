@@ -284,7 +284,6 @@ Widget _page(
       onLogout: () async {},
       initialTab: ctx.props['tab'] as String,
       mobileRoot: false,
-      providerEnabled: flags.contains('providers'),
       bridgeEnabled: flags.contains('bridge'),
       labsEnabled: flags.contains('labs'),
       now: () => now,
