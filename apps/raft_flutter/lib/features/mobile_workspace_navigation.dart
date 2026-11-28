@@ -33,7 +33,6 @@ String? mobileWorkspaceRootTabForLocation(
 String mobileWorkspaceBackSection(String section) => switch (section) {
   'computers' ||
   'workspace-settings' ||
-  'providers' ||
   'integrations' ||
   'im-bridges' ||
   'administration' ||

@@ -417,7 +417,6 @@ class WorkspaceNavigation {
 
   static const settingsSections = {
     'workspace-settings',
-    'providers',
     'integrations',
     'im-bridges',
     'administration',

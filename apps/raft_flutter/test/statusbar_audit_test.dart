@@ -315,7 +315,6 @@ const pages = <Page>[
   Page('27-settings-notifications', '/s/alpha/settings/notifications'),
   Page('28-settings-language', '/s/alpha/settings/language-region'),
   Page('29-settings-billing', '/s/alpha/settings/billing'),
-  Page('30-settings-providers', '/s/alpha/settings/providers'),
   Page('31-settings-integrations', '/s/alpha/settings/integrations'),
   Page('32-settings-mcp', '/s/alpha/settings/mcp'),
   Page('33-settings-im-bridges', '/s/alpha/settings/im-bridges'),
