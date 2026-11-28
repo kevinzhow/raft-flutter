@@ -920,34 +920,6 @@
   },
   {
    "kind": "ui",
-   "id": "ui:messages.agent-read-progress",
-   "area": "messages",
-   "capability": "Show Agent read positions and reachability under the latest own message in channels and threads",
-   "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/hooks/useAgentReadProgress.ts | packages/web/src/components/message/AgentReadFaces.tsx | packages/web/src/store/readReceiptStore.ts",
-   "gate": "agent_read_progress_v0; per-agent detail; live edge; outside DMs",
-   "flutterEntry": "AgentReadProgressPresentation, ReadReceipts, RaftMessageReadFaces and RaftMessageReadStatus",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/agent_read_progress.dart",
-     "needle": "class AgentReadProgressPresentation"
-    },
-    {
-     "file": "apps/raft_flutter/lib/data/read_receipts.dart",
-     "needle": "read_progress:watch"
-    },
-    {
-     "file": "packages/raft_ui/lib/src/message_read_faces.dart",
-     "needle": "class RaftMessageReadFaces"
-    }
-   ],
-   "justification": "Mounted conversations share a watch and preserve accepted frontiers during detail refresh. The latest own message warns only about relevant agents that stopped following or muted the channel and have yet to receive it.",
-   "impact": "",
-   "size": ""
-  },
-  {
-   "kind": "ui",
    "id": "ui:messages.avatar-profile-preview",
    "area": "messages",
    "capability": "Hover/click sender avatar opens profile preview card or the agent/member profile",

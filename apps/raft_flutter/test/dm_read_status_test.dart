@@ -26,6 +26,8 @@ Future<(WorkspaceController, MessageAdapter)> openDm(
   List<Map<String, dynamic>>? messages,
   bool receipts = true,
   int peerSeq = 30,
+  String peerKind = 'agent',
+  String peerId = 'ada',
   String channelType = 'dm',
   bool hasNewer = false,
   bool thread = false,
@@ -42,7 +44,7 @@ Future<(WorkspaceController, MessageAdapter)> openDm(
     'type': 'dm',
     if (receipts)
       'peerReadStates': [
-        {'peerKind': 'agent', 'peerId': 'ada', 'maxReadSeq': peerSeq},
+        {'peerKind': peerKind, 'peerId': peerId, 'maxReadSeq': peerSeq},
       ],
   };
   api.routes['GET /agents'] = (_) => [];

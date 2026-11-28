@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
-import 'feature_flag_client_facts.dart';
-import 'message_feature_flags.dart';
 import 'resource_row_reconcile.dart' show rowDeepEquals;
 
 /// Current-server transport and identity needed by read receipts.
@@ -16,27 +14,14 @@ abstract interface class ReadReceiptsAuthority {
 /// Web `readReceiptDomain` PeerReadState: how far one peer has read a scope.
 @immutable
 class PeerReadState {
-  const PeerReadState(
-    this.peerKind,
-    this.peerId,
-    this.maxReadSeq, {
-    this.stoppedFollowing = false,
-    this.mutedChannel = false,
-  });
+  const PeerReadState(this.peerKind, this.peerId, this.maxReadSeq);
   final String peerKind, peerId;
   final int maxReadSeq;
-  final bool stoppedFollowing, mutedChannel;
   String get key => '$peerKind:$peerId';
 
   PeerReadState advance(int? seq) => seq == null || seq <= maxReadSeq
       ? this
-      : PeerReadState(
-          peerKind,
-          peerId,
-          seq,
-          stoppedFollowing: stoppedFollowing,
-          mutedChannel: mutedChannel,
-        );
+      : PeerReadState(peerKind, peerId, seq);
 }
 
 /// Web `ReadReceiptScope`: the peers' own frontiers (small scopes) or an
@@ -87,13 +72,7 @@ ReadReceiptScope? normalizeReadReceiptHydrate(dynamic payload) {
           seq == null) {
         return null;
       }
-      final peer = PeerReadState(
-        kind as String,
-        id,
-        seq,
-        stoppedFollowing: item['stoppedFollowing'] == true,
-        mutedChannel: item['mutedChannel'] == true,
-      );
+      final peer = PeerReadState(kind as String, id, seq);
       if (!seen.add(peer.key)) return null;
       out.add(peer);
     }
@@ -199,17 +178,12 @@ class ReadReceipts extends ChangeNotifier {
   final ReadReceiptsAuthority w;
   final Map<String, ReadReceiptScope> _scopes = {};
   final Map<String, Future<void>> _inFlight = {};
-  final _hydrated = <String, DateTime>{};
+  final _hydrated = <String>{};
   final _detailVersions = <String, int>{};
-  final _watches = <String, int>{};
-  final _pendingProgress = <String, Map<String, int>>{};
-  final _refreshing = <String, Future<void>>{};
   Object? _identity;
   Object? _permissions;
   int _epoch = 0;
   bool _disposed = false;
-  bool _progressEnabled = false, _flagRequested = false;
-  int _flagVersion = 0;
 
   int _scope() {
     final identity = (
@@ -230,11 +204,6 @@ class ReadReceipts extends ChangeNotifier {
       _inFlight.clear();
       _hydrated.clear();
       _detailVersions.clear();
-      _watches.clear();
-      _pendingProgress.clear();
-      _refreshing.clear();
-      _progressEnabled = false;
-      _flagRequested = false;
     }
     return _epoch;
   }
@@ -250,85 +219,10 @@ class ReadReceipts extends ChangeNotifier {
 
   bool wasHydrated(String scopeId) {
     _scope();
-    return _hydrated.containsKey(scopeId);
+    return _hydrated.contains(scopeId);
   }
 
   int get authorityEpoch => _scope();
-
-  bool get progressEnabled {
-    _scope();
-    return _progressEnabled;
-  }
-
-  void ensureProgressFlag({bool refresh = false}) {
-    final epoch = _scope();
-    final server = w.server;
-    if (_disposed ||
-        _flagRequested ||
-        server == null ||
-        server.id != w.client.serverId ||
-        w.client.user == null) {
-      return;
-    }
-    _flagRequested = true;
-    unawaited(_evaluateProgressFlag(epoch, ++_flagVersion, refresh: refresh));
-  }
-
-  Future<void> _evaluateProgressFlag(
-    int epoch,
-    int version, {
-    required bool refresh,
-  }) async {
-    final flags = await MessageFeatureFlags.of(w.client)
-        .evaluate(refresh: refresh);
-    final enabled = flags.contains(RaftFeatureFlags.agentReadProgress);
-    if (_disposed ||
-        _scope() != epoch ||
-        _flagVersion != version ||
-        _progressEnabled == enabled) {
-      return;
-    }
-    _progressEnabled = enabled;
-    notifyListeners();
-  }
-
-  Future<void> hydrateIfStale(String scopeId) {
-    _scope();
-    final request = _inFlight[scopeId];
-    if (request != null) return request;
-    final loaded = _hydrated[scopeId];
-    return loaded != null &&
-            DateTime.now().difference(loaded) < const Duration(minutes: 1)
-        ? Future.value()
-        : hydrate(scopeId);
-  }
-
-  VoidCallback watchProgress(String scopeId) {
-    final epoch = _scope();
-    final count = _watches[scopeId] ?? 0;
-    _watches[scopeId] = count + 1;
-    if (count == 0) {
-      _emitWatch('read_progress:watch', scopeId);
-      unawaited(hydrateIfStale(scopeId));
-    }
-    var released = false;
-    return () {
-      if (released || _disposed || _scope() != epoch) return;
-      released = true;
-      final count = _watches[scopeId]!;
-      if (count > 1) {
-        _watches[scopeId] = count - 1;
-        return;
-      }
-      _watches.remove(scopeId);
-      _hydrated.remove(scopeId);
-      _emitWatch('read_progress:unwatch', scopeId);
-    };
-  }
-
-  void _emitWatch(String name, String scopeId) {
-    w.client.emitSocketEvent(name, {'scopeId': scopeId});
-  }
 
   /// Reuse a current, authorized channel detail, including an absent gate.
   /// A newer accepted detail also retires any older receipt-only request.
@@ -336,14 +230,12 @@ class ReadReceipts extends ChangeNotifier {
     if (_disposed) return;
     _scope();
     _detailVersions[scopeId] = (_detailVersions[scopeId] ?? 0) + 1;
-    _hydrated[scopeId] = DateTime.now();
-    final pending = _pendingProgress.remove(scopeId);
+    _hydrated.add(scopeId);
     final next = normalizeReadReceiptHydrate(data);
     if (next == null) {
       if (_scopes.remove(scopeId) != null) notifyListeners();
     } else {
-      final merged = mergeReadReceiptHydrate(_scopes[scopeId], next);
-      _scopes[scopeId] = pending == null ? merged : _advance(merged, pending);
+      _scopes[scopeId] = mergeReadReceiptHydrate(_scopes[scopeId], next);
       notifyListeners();
     }
   }
@@ -360,10 +252,7 @@ class ReadReceipts extends ChangeNotifier {
     }
     late final Future<void> request;
     request = _fetch(scopeId, epoch, detail).whenComplete(() {
-      if (identical(_inFlight[scopeId], request)) {
-        _inFlight.remove(scopeId);
-        _pendingProgress.remove(scopeId);
-      }
+      if (identical(_inFlight[scopeId], request)) _inFlight.remove(scopeId);
     });
     return _inFlight[scopeId] = request;
   }
@@ -394,8 +283,6 @@ class ReadReceipts extends ChangeNotifier {
     _scope();
     _hydrated.remove(scopeId);
     _inFlight.remove(scopeId);
-    _pendingProgress.remove(scopeId);
-    _refreshing.remove(scopeId);
     _detailVersions[scopeId] = (_detailVersions[scopeId] ?? 0) + 1;
     if (_scopes.remove(scopeId) != null) notifyListeners();
   }
@@ -410,65 +297,20 @@ class ReadReceipts extends ChangeNotifier {
       }
       return;
     }
-    if (event.name == 'server:features-changed') {
-      final payload = event.payload;
-      if (_flagRequested &&
-          payload is Map &&
-          payload['serverId'] == w.server?.id &&
-          (payload['keys'] is! List ||
-              (payload['keys'] as List).contains(
-                RaftFeatureFlags.agentReadProgress,
-              ))) {
-        _flagRequested = false;
-        ensureProgressFlag(refresh: true);
-      }
-      return;
-    }
     if (event.name == 'rooms:joined') {
-      final epoch = _scope();
-      if (_flagRequested) {
-        _flagRequested = false;
-        ensureProgressFlag(refresh: true);
-      }
+      // Web `forgetFreshness`: scope frames may have been missed while the
+      // socket was down, so the next open loads the detail again.
+      _scope();
       _hydrated.clear();
-      final held = _watches.keys.toList();
-      final latest = held.skip(held.length > 8 ? held.length - 8 : 0);
-      for (final id in latest) {
-        _emitWatch('read_progress:watch', id);
-      }
-      for (final id in latest) {
-        _refreshFollowState(id, epoch);
-      }
       return;
     }
-    if (!const {
-      'scope_read:updated',
-      'read_progress:updated',
-      'read_progress:detail_changed',
-      'thread:followers-updated',
-    }.contains(event.name)) {
-      return;
-    }
+    if (event.name != 'scope_read:updated') return;
     final epoch = _scope();
     final payload = event.payload;
     if (payload is! Map) return;
-    final id =
-        payload[event.name == 'thread:followers-updated'
-            ? 'threadChannelId'
-            : 'scopeId'];
+    final id = payload['scopeId'];
     if (id is! String || id.isEmpty) return;
     final current = _scopes[id];
-    if (event.name == 'read_progress:updated') {
-      _consumeProgress(id, payload['peers'], current);
-      return;
-    }
-    if (event.name != 'scope_read:updated') {
-      if (_watches.containsKey(id) &&
-          (_inFlight.containsKey(id) || current?.peers != null)) {
-        _refreshFollowState(id, epoch);
-      }
-      return;
-    }
     // Hydrate presence is the gate: never enable receipts from a frame alone.
     if (current == null) return;
     if (payload['summaryChanged'] == true) {
@@ -506,60 +348,6 @@ class ReadReceipts extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _consumeProgress(String id, Object? raw, ReadReceiptScope? current) {
-    final loading = current == null && _inFlight.containsKey(id);
-    if (raw is! List || (!loading && current?.peers == null)) return;
-    final marks = loading ? (_pendingProgress[id] ??= {}) : <String, int>{};
-    for (final peer in raw.whereType<Map>()) {
-      final agentId = peer['peerId'];
-      final seq = _seq(peer['maxReadSeq']);
-      if (agentId is String &&
-          agentId.isNotEmpty &&
-          seq != null &&
-          seq > (marks[agentId] ?? 0)) {
-        marks[agentId] = seq;
-      }
-    }
-    if (current == null || marks.isEmpty) return;
-    final next = _advance(current, marks);
-    if (identical(next, current)) return;
-    _scopes[id] = next;
-    notifyListeners();
-  }
-
-  ReadReceiptScope _advance(ReadReceiptScope current, Map<String, int> marks) {
-    final peers = current.peers;
-    if (peers == null) return current;
-    List<PeerReadState>? next;
-    for (var index = 0; index < peers.length; index++) {
-      final peer = peers[index];
-      if (peer.peerKind != 'agent') continue;
-      final updated = peer.advance(marks[peer.peerId]);
-      if (!identical(peer, updated)) (next ??= peers.toList())[index] = updated;
-    }
-    return next == null ? current : ReadReceiptScope.peers(next);
-  }
-
-  void _refreshFollowState(String id, int epoch) {
-    final pending = _inFlight[id];
-    if (pending == null) {
-      unawaited(hydrate(id));
-    } else if (!identical(_refreshing[id], pending)) {
-      _refreshing[id] = pending;
-      unawaited(
-        pending.then<void>((_) async {
-          if (_disposed ||
-              _scope() != epoch ||
-              !identical(_refreshing[id], pending)) {
-            return;
-          }
-          _refreshing.remove(id);
-          if (_watches.containsKey(id)) await hydrate(id);
-        }),
-      );
-    }
-  }
-
   @override
   void dispose() {
     _disposed = true;
@@ -567,9 +355,6 @@ class ReadReceipts extends ChangeNotifier {
     _inFlight.clear();
     _hydrated.clear();
     _detailVersions.clear();
-    _watches.clear();
-    _pendingProgress.clear();
-    _refreshing.clear();
     super.dispose();
   }
 }

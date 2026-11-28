@@ -205,7 +205,6 @@ void main() {
       w.addListener(() => workspaceNotifies++);
 
       client.emit('agent:typing', {'agentId': 'ada', 'channelId': 'c1'});
-      client.emit('read_progress:updated', {'scopeId': 'c1', 'peers': []});
       client.emit('scope_read:updated', {
         'scopeId': 'c1',
         'peerKind': 'agent',
@@ -228,13 +227,13 @@ void main() {
         workspaceNotifies,
         0,
         reason:
-            'Measured workspaceNotifies=$workspaceNotifies for 10 non-workspace socket events.',
+            'Measured workspaceNotifies=$workspaceNotifies for 9 non-workspace socket events.',
       );
       expect(
         shellBuilds - baselineShellBuilds,
         0,
         reason:
-            'Measured shellRebuilds=${shellBuilds - baselineShellBuilds} for 10 non-workspace socket events.',
+            'Measured shellRebuilds=${shellBuilds - baselineShellBuilds} for 9 non-workspace socket events.',
       );
     },
   );

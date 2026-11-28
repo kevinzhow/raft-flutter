@@ -7,18 +7,18 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 876 (420 endpoint/network keys, 456 client-side).
+Total capabilities: 875 (420 endpoint/network keys, 455 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 712 |
+| ✅ covered | 711 |
 | ⚠️ partial | 27 |
 | ❌ missing | 1 |
 | ➖ na | 136 |
 
 | Area | ✅ | ⚠️ | ❌ | ➖ |
 | --- | ---: | ---: | ---: | ---: |
-| Messages | 87 | 3 | 0 | 2 |
+| Messages | 86 | 3 | 0 | 2 |
 | Threads | 16 | 0 | 0 | 2 |
 | Channels | 36 | 2 | 0 | 1 |
 | DMs | 6 | 0 | 0 | 0 |
@@ -92,7 +92,6 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Account composer send key: Enter or Cmd/Ctrl+Enter. Shift+Enter inserts a newline. Cmd/Ctrl+Shift+Enter sends as a task where available. IME composition never sends. | `ui:global-ui.shortcut-composer-send` | packages/web/src/features/composer/MessageInput.tsx handleKeyDown (isComposing/229 guard, forceAsTask on meta/ctrl+shift+Enter, (pointer: coarse)+portrait newline) | RaftComposerSendKeyScope reads the signed-in account choice. ComposerSendKeySetting persists it with PATCH /auth/me. |  |
 | ✅ | Cmd/Ctrl+Z immediately after a mention auto-insert (picker or 'mention sender') restores the text and mention set from before the insert | `ui:global-ui.shortcut-composer-undo-mention` | packages/web/src/features/composer/MessageInput.tsx handleKeyDown mentionUndoSnapshotRef (beforeContent/beforeMentions/beforeCursor) | raft_ui composer_mention_undo.dart + RaftComposer.undoMention (picker choice and mention-sender) |  |
 | ✅ | Agent read receipts: 'Read' badge in DMs and per-mention 'Read / Not read yet' state on agent mentions | `ui:messages.agent-read-badge` | packages/web/src/components/message/MessageItem.tsx \| MessageItem showDmReadReceipt \| MentionLink projectAgentReadReceipt[gate: accepted peer frontier; own human sender; DM status on the current live last row; quoted handles display as text] | agentMentionRead projects the mention check and the profile hover card receipt. dmReadStatusMessageId selects the live DM row for RaftMessageReadStatus. | The accepted read frontier drives the mention check and the separate DM line. The mention check appears once the agent reads the message. The hover card shows the known receipt state, and managed App bots carry no receipt. The DM line is restricted to the current live conversation and own human sender. Context windows, pending sends and other senders do not show it. |
-| ✅ | Show Agent read positions and reachability under the latest own message in channels and threads | `ui:messages.agent-read-progress` | packages/web/src/hooks/useAgentReadProgress.ts \| packages/web/src/components/message/AgentReadFaces.tsx \| packages/web/src/store/readReceiptStore.ts[gate: agent_read_progress_v0; per-agent detail; live edge; outside DMs] | AgentReadProgressPresentation, ReadReceipts, RaftMessageReadFaces and RaftMessageReadStatus | Mounted conversations share a watch and preserve accepted frontiers during detail refresh. The latest own message warns only about relevant agents that stopped following or muted the channel and have yet to receive it. |
 | ✅ | Hover/click sender avatar opens profile preview card or the agent/member profile | `ui:messages.avatar-profile-preview` | packages/web/src/components/message/MessageItem.tsx \| MessageSenderAvatar PreviewCard + onNavigateAgent/Human/External[gate: none] | chat_view.dart senderAvatar() + profile_preview.dart |  |
 | ✅ | Long messages collapse with 'Show more' / 'Collapse' toggle (per-channel 'collapse long messages' preference) | `ui:messages.collapse-long-message` | packages/web/src/components/message/CollapsibleMessageContent.tsx \| CollapsibleMessageContent button[gate: preference collapseLongMessages (channel settings)] | raft_ui collapsible.dart used by message rows; preference in channel_settings.dart; channel_repository.dart applies versioned display preferences through the controller facade | Owner decision (Kevin, task #151, 2026-10-17): an unread agent message starts open and a read one starts collapsed, the same on phone and desktop (the read cursor, the same maxReadSeq as the unread count); the reader's toggle wins for the rest of the visit. Web collapses every message over 320px whoever sent it and remembers expansion for the life of the app. Forwarded bundles and action cards never collapse, as on Web. |
 | ✅ | Composer 'Attach media' and 'Attach file' buttons | `ui:messages.composer-attach-buttons` | packages/web/src/features/composer/MessageInput.tsx \| ComposerIconButton ImagePlus / Paperclip[gate: channel write access] | chat_view.dart RaftComposer onAttach/onImagePick -> attach(mediaOnly) |  |

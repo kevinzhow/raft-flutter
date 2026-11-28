@@ -7,13 +7,13 @@ import 'package:flutter_chat_core/flutter_chat_core.dart' as chat;
 import 'package:raft_client/raft_client.dart';
 
 import '../data/personal_presentation.dart';
+import '../data/read_receipts.dart';
 import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import 'saved_sidebar_entry.dart';
 import 'timeline_row_reuse.dart';
 import 'chat_body_preparation.dart';
 import 'agent_read_badge.dart';
-import 'agent_read_progress.dart';
 import 'system_message_grouping.dart';
 import 'timeline_boundary_change.dart';
 import 'timeline_row_hydration.dart';
@@ -26,10 +26,35 @@ class ChatTimelinePresentation {
   ChatTimelinePresentation({this.externalRowRevision});
 
   final Object? Function(RaftMessage)? externalRowRevision;
-  final progress = AgentReadProgressPresentation();
   final bodies = ChatBodyPreparation();
   Object? _clockSettings;
   SourceTimeFormatter? _clock;
+  ReadReceipts? _receipts;
+  VoidCallback? _receiptsChanged;
+
+  /// The mounted timeline follows [ReadReceipts] so a live `scope_read:updated`
+  /// frame repaints the DM read line (`dmReadStatusMessageId`) and the
+  /// per-mention read marks (`agentMentionReadRevision`). Web subscribes from
+  /// each mounted surface rather than the workspace (`useReadReceiptStore`), so
+  /// one scope's frame never rebuilds the other surfaces.
+  void bindReadReceipts(
+    WorkspaceController w, {
+    required VoidCallback changed,
+  }) {
+    final receipts = w.readReceipts;
+    if (identical(_receipts, receipts)) return;
+    releaseReadReceipts();
+    _receipts = receipts;
+    _receiptsChanged = changed;
+    receipts.addListener(changed);
+  }
+
+  void releaseReadReceipts() {
+    final changed = _receiptsChanged;
+    if (changed != null) _receipts?.removeListener(changed);
+    _receipts = null;
+    _receiptsChanged = null;
+  }
 
   SourceTimeFormatter timeFormatter(BuildContext context, RaftRecord? user) {
     final locale = Localizations.localeOf(context).toLanguageTag();
@@ -184,7 +209,6 @@ class ChatTimelinePresentation {
       _rows,
       externalRowRevision?.call(message),
       message.string('messageType') == 'system' ? windowRevision : null,
-      progress.revision(id),
       _messageState(
         w,
         message,

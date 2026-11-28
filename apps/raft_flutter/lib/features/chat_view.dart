@@ -361,7 +361,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       if (!active) {
         closeReactionPicker();
         timelineKeys.bodies.cancel();
-        timelineKeys.progress.dispose();
+        timelineKeys.releaseReadReceipts();
       }
       if (active) sync();
     }
@@ -959,7 +959,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   @override
   void dispose() {
     saveReadingAnchor();
-    timelineKeys.progress.dispose();
+    timelineKeys.releaseReadReceipts();
     MessageHistoryMemory.cancelSample(w, this);
     releaseAgentCollapse(this);
     if (reportedBottomId case final id?) {
@@ -2565,10 +2565,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     m = withoutRetractedParts(m);
     final pending = WorkspaceMessages.isPendingSend(m) || m.retracted;
     if (m.string('messageType') == 'system') {
-      return timelineKeys.progress.system(
-        m.id,
-        systemTile(context, m, rows, referenceDirectory, clock, key),
-      );
+      return systemTile(context, m, rows, referenceDirectory, clock, key);
     }
     final times = timeFormatter;
     final fontSize = timelineMessageBodySize;
@@ -2662,10 +2659,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           ? (at) => openReactionPicker(m, null, at: at)
           : null,
       threadPreview: inlineThreadReplies(m, parentTile: parent),
-      readStatus: dmRead
-          ? const RaftMessageReadStatus()
-          : timelineKeys.progress.status(m.id),
-      bodyTrailing: timelineKeys.progress.faces(m.id),
+      readStatus: dmRead ? const RaftMessageReadStatus() : null,
       taskReference: taskReference(m),
       taskList: messageTaskList(
         w,
@@ -2840,7 +2834,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             MediaQuery.sizeOf(context).width,
           ),
           child: RaftSystemMessageGroup(
-            trailing: timelineKeys.progress.faces(message.id),
             toggleKey: const ValueKey('system-message-group-toggle'),
             summary: systemState.summary,
             expanded: expanded,
@@ -2971,16 +2964,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       dayKey: times.dayKey,
       standalone: standalone,
     );
-    timelineKeys.progress
-      ..bind(w, thread: thread, visible: presentationActive, changed: sync)
-      ..update(
-        w,
-        messages,
-        source,
-        () => systemStates,
-        timelineKeys.boundaryFrom,
-        thread: thread,
-      );
+    timelineKeys.bindReadReceipts(w, changed: sync);
     final dmReadId = dmReadStatusMessageId(w, rows, thread: thread);
     final measuredRows = raftRowExtents.scope(rowExtentScope(context));
     final loading = thread
@@ -3101,7 +3085,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   systemStateAt(i),
                   groupingAt(i),
                   source(messages[i]).id == dmReadId,
-                  timelineKeys.progress.revision(source(messages[i]).id),
                 ),
                 source: source,
                 summaries: _messages.threadSummaries,

@@ -106,9 +106,6 @@ abstract final class RaftFeatureFlags {
   /// featureFlags.ts:174.
   static const continuationsPilot = 'continuations_pilot_v0';
 
-  /// featureFlags.ts:193.
-  static const agentReadProgress = 'agent_read_progress_v0';
-
   /// featureFlags.ts:217.
   static const agentInboxItems = 'agent_inbox_items_v0';
 

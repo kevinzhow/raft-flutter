@@ -184,7 +184,7 @@ void main() {
     expect(evaluations, hasLength(1));
     expect(
       (evaluations.single.data as Map)['keys'],
-      unorderedEquals(['task_v2_conversations_v0', 'agent_read_progress_v0']),
+      unorderedEquals(['task_v2_conversations_v0']),
     );
     expect(find.text('Convert to task'), findsNothing);
     await t.tap(find.text('Create task from message'));

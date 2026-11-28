@@ -36,10 +36,7 @@ class MessageFeatureFlags {
       final response = await _client.post(
         '/feature-flags/evaluate',
         data: featureFlagEvaluateBody(
-          keys: const [
-            RaftFeatureFlags.taskV2Conversations,
-            RaftFeatureFlags.agentReadProgress,
-          ],
+          keys: const [RaftFeatureFlags.taskV2Conversations],
           serverId: serverId,
         ),
       );
