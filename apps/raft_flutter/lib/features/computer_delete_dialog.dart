@@ -52,6 +52,14 @@ List<OthersAgent>? othersAgentsOf(Object error) {
 
 /// Why DELETE refused (MachineDeleteConflictError).
 String _refusal(Object error) {
+  // Source: packages/web/src/features/computer/DeleteComputerDialog.tsx:56-64
+  // at v1.33.1. v1.33 added the `forbidden` reason, checked on the status
+  // before the error code: losing fleet authority between the revoke and the
+  // delete used to read "something went wrong on our side."
+  if (error is RaftApiException && error.status == 403) {
+    return 'only a server owner or admin can remove it now. '
+        'Ask one of them to delete it.';
+  }
   final code = error is RaftApiException ? error.details['code'] : null;
   return switch (code) {
     'MACHINE_HAS_ASSIGNED_AGENTS' =>

@@ -799,7 +799,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
                 if (entities.length > searchEntityPreviewCount)
                   SearchEntityToggle(
                     key: const Key('search-entity-show-all'),
-                    count: entities.length,
                     expanded: entitiesExpanded,
                     onToggle: toggleEntities,
                   ),

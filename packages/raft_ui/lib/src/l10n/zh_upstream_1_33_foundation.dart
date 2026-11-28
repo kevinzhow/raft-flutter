@@ -1,4 +1,7 @@
 const Map<String, String> zhCatalogUpstream133Foundation = <String, String>{
+  "Show all": "显示全部",
+  "only a server owner or admin can remove it now. Ask one of them to delete it.":
+      "现在只有服务器的所有者或管理员能移除它。请找其中一位删除。",
   "Recommended for {server}": "为 {server} 推荐",
   "Sign in again to {runtime}": "需要重新登录 {runtime}",
   "#{channel} has no Artifacts yet. Push one there, then pin it.":

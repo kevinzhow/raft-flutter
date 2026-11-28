@@ -137,7 +137,9 @@ void main() {
       );
       expect(findSearchText('project-5'), findsOneWidget);
       expect(findSearchText('project-6'), findsNothing);
-      await tester.tap(find.text('Show all 7'));
+      // v1.33 dropped the count from the label (`search.showAllEntities`).
+      expect(find.text('Show all 7'), findsNothing);
+      await tester.tap(find.text('Show all'));
       await tester.pumpAndSettle();
       expect(findSearchText('project-6'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());

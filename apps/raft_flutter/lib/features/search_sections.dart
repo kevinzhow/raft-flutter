@@ -82,15 +82,18 @@ class SearchEntityExpansion {
   }
 }
 
+/// Source: packages/web/src/features/search/SearchEntityResultsSection.tsx:82-83
+/// at v1.33.1. v1.33 dropped the count from the collapsed label
+/// (`search.showAllEntities`: "Show all {count}" -> "Show all"); the expanded
+/// label (`search.showFewerEntities`) is unchanged. The count still decides
+/// whether the toggle shows at all, which the callers own.
 class SearchEntityToggle extends StatelessWidget {
   const SearchEntityToggle({
     super.key,
-    required this.count,
     required this.expanded,
     required this.onToggle,
   });
 
-  final int count;
   final bool expanded;
   final VoidCallback onToggle;
 
@@ -102,7 +105,7 @@ class SearchEntityToggle extends StatelessWidget {
       child: RaftButton(
         label: expanded
             ? raftText(context, 'Show fewer')
-            : raftFormat(context, 'Show all {count}', {'count': count}),
+            : raftText(context, 'Show all'),
         glyph: expanded ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
         uiVariant: RaftButtonVariant.ghost,
         uiSize: RaftButtonSize.sm,

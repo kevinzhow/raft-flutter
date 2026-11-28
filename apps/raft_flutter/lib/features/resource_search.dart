@@ -870,7 +870,6 @@ class ResourceSearchResults extends StatelessWidget {
                       entities.length > searchEntityPreviewCount)
                     (_) => SearchEntityToggle(
                       key: const Key('search-entity-show-all'),
-                      count: entities.length,
                       expanded: entitiesExpanded,
                       onToggle: onToggleEntities!,
                     ),

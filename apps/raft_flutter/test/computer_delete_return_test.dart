@@ -33,7 +33,7 @@ class _DeleteFixture {
       final failed = failures > 0;
       if (failed) failures--;
       f.adapter.statuses['DELETE /servers/a/machines/computer-a'] = failed
-          ? 500
+          ? failureStatus
           : 200;
       if (failed) return {'error': 'Computer removal failed'};
       deleted = true;
@@ -49,6 +49,9 @@ class _DeleteFixture {
   };
   bool deleted = false;
   int deletes = 0, failures = 0, revokes = 0;
+
+  /// The status a forced failure answers with.
+  int failureStatus = 500;
   Completer<void>? pending;
 
   Future<void> open(WidgetTester t, {String theme = 'light'}) async {
@@ -261,6 +264,33 @@ void main() {
     expect(h.deletes, 2);
     expect(find.textContaining('Trying again is safe'), findsNothing);
     await h.expectUsableList(t);
+  });
+
+  // Source: packages/web/src/features/computer/DeleteComputerDialog.tsx:56-64
+  // at v1.33.1. v1.33 reads the refusal status before its code, so losing
+  // fleet authority between the revoke and the delete names who can finish
+  // it. Before this the dialog read "something went wrong on our side."
+  testWidgets('a 403 after the revoke says an owner or admin must remove it', (
+    t,
+  ) async {
+    final h = _DeleteFixture()
+      ..failures = 1
+      ..failureStatus = 403;
+    await h.open(t);
+    await h.submit(t);
+    expect(h.deletes, 1);
+    expect(h.deleted, isFalse);
+    expect(
+      find.textContaining(
+        'only a server owner or admin can remove it now. '
+        'Ask one of them to delete it.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('something went wrong on our side'),
+      findsNothing,
+    );
   });
 
   testWidgets('cancelling deletion preserves detail and makes no DELETE', (
