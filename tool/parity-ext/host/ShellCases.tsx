@@ -16,7 +16,7 @@ import {
   AppShellRailSlot as ParityExtShRailSlot,
   AppShellRoot as ParityExtShRoot,
   AppShellSidebarSlot as ParityExtShSidebarSlot,
-} from "raft-ui";
+} from "@botiverse/raft-ui";
 import { LeftRail as ParityExtShLeftRail } from "../src/components/layout/LeftRail";
 import { MobileTabBar as ParityExtShMobileTabBar } from "../src/components/layout/MainLayout";
 import { TitleBarHost as ParityExtShTitleBarHost } from "../src/components/topbar/TitleBarHost";
@@ -36,10 +36,10 @@ import {
   DropdownMenuItemCount as ParityExtShMenuItemCount,
   DropdownMenuSeparator as ParityExtShMenuSeparator,
   DropdownMenuTrigger as ParityExtShMenuTrigger,
-} from "raft-ui";
+} from "@botiverse/raft-ui";
 import ParityExtShToastProvider from "../src/components/LocalizedToastProvider";
 import { useRecentConversationStore as parityExtShRecents } from "../src/store/recentConversationStore";
-import { toast as parityExtShToast } from "raft-ui";
+import { toast as parityExtShToast } from "@botiverse/raft-ui";
 import { Archive as ParityExtShArchive, Bell as ParityExtShBell, Inbox as ParityExtShInbox, Link2 as ParityExtShLink, Search as ParityExtShSearch, Trash2 as ParityExtShTrash } from "lucide-react";
 import parityExtShFixture from "virtual:parity-ext/shell";
 import { useEffect as parityExtShUseEffect } from "react";

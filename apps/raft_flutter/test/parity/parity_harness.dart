@@ -73,7 +73,7 @@ class ParityCase {
   final bool emulatedDeviceScaleFactor;
 }
 
-/// Why a case has no Flutter capture. All of these count as NOT COVERED.
+/// Why a case has no Flutter capture.
 enum ParityGap {
   /// Harness work not done yet; a Flutter implementation may exist.
   harnessTodo,
@@ -87,6 +87,9 @@ enum ParityGap {
   /// The official React baseline does not show the component (e.g. an empty
   /// fixture), so a Flutter match would be meaningless.
   invalidBaseline,
+
+  /// The upstream manifest registers a React reference without a parity gate.
+  referenceOnly,
 }
 
 class ParityUncovered {

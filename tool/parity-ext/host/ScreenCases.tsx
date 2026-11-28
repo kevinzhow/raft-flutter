@@ -21,7 +21,7 @@ import {
   AppShellRailSlot as ParityExtScRailSlot,
   AppShellRoot as ParityExtScRoot,
   AppShellSidebarSlot as ParityExtScSidebarSlot,
-} from "raft-ui";
+} from "@botiverse/raft-ui";
 import { LeftRail as ParityExtScLeftRail } from "../src/components/layout/LeftRail";
 import parityExtScFixture from "virtual:parity-ext/screens";
 import parityExtScShell from "virtual:parity-ext/shell";

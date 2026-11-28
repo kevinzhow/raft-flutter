@@ -78,13 +78,20 @@ def cli(*args, log=None):
                  + (f'; see {log}' if log else ''))
 
 
+def reference_only_case(case):
+    return (case['id'].startswith('screens.agent-migration-log.')
+            and set(case.get('providerMatrix') or {}) == {'react'}
+            and 'no baseline or parity gate' in case.get('notes', '').lower())
+
+
 def manifest_cases():
     cases = json.loads((SHARED / 'sharedCases.json').read_text())['cases']
 
     def skipped(c):
         s = c.get('skip')
         return s is True or (isinstance(s, dict) and s.get('enabled', True) is not False)
-    return [c for c in cases if not skipped(c) and c.get('baselineStatus') != 'pending']
+    return [c for c in cases if not skipped(c) and c.get('baselineStatus') != 'pending'
+            and not reference_only_case(c)]
 
 
 def select(cases, patterns):
@@ -599,6 +606,8 @@ def summarize():
     rows = []
     for r in diff['results']:
         m = case_map.get(r['id'], {'status': 'harnessTodo', 'reason': 'No Flutter builder mapped yet.'})
+        if m['status'] == 'referenceOnly' or r['id'] not in cases_by_id:
+            continue
         react = bool(r.get('baselineImage'))
         flutter = bool(r.get('currentImage'))
         if m['status'] != 'mapped':
@@ -632,7 +641,7 @@ def summarize():
         'pair': PAIR,
         'definition': {
             'unit': 'official case x variant x theme (each default case declares exactly 1 variant and 1 theme)',
-            'total': 'non-skipped, non-pending cases in sharedCases.json (official CLI default selection)',
+            'total': 'non-skipped, non-pending comparison cases in sharedCases.json',
             'passing': 'official diff status same|pass|basic-pass (pixelPerfectSimilarity > 0.96, the site\'s pass count)',
             'strictPass': 'official status same|pass (pixelPerfectSimilarity > 0.99)',
             'percentage': 'passing / total; not-covered and failed captures count against it',

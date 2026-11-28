@@ -14,7 +14,7 @@ import ParityExtErrFormField from "../src/components/ui/FormField";
 import ParityExtErrToastProvider from "../src/components/LocalizedToastProvider";
 import ParityExtErrCreateTask from "../src/components/task/CreateTaskDialog";
 import { useTaskStore as parityExtErrTaskStore } from "../src/store/taskStore";
-import { Button as ParityExtErrButton, Input as ParityExtErrInput, toast as parityExtErrToast } from "raft-ui";
+import { Button as ParityExtErrButton, Input as ParityExtErrInput, toast as parityExtErrToast } from "@botiverse/raft-ui";
 import { RefreshCw as ParityExtErrRefresh } from "lucide-react";
 import { useEffect as parityExtErrUseEffect } from "react";
 import type { ReactNode as ParityExtErrNode } from "react";

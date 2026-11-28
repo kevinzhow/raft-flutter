@@ -12,7 +12,7 @@
 import { ThreadUnreadJumpPill as ParityExtTpPill } from "../src/components/message/ThreadUnreadJumpPill";
 import { useThreadStore as parityExtTpUseThreadStore } from "../src/store/threadStore";
 import { ArrowDown as ParityExtTpArrowDown } from "lucide-react";
-import { Button as ParityExtTpButton } from "raft-ui";
+import { Button as ParityExtTpButton } from "@botiverse/raft-ui";
 
 function parityExtTpProps() {
   const params = new URLSearchParams(window.location.search);
