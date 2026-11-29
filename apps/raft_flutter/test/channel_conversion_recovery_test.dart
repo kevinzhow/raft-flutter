@@ -204,21 +204,24 @@ void main() {
     ]) {
       final (w, a) = (await t.runAsync(fixture))!;
       w.channels = [RaftChannel(channel())];
-      var gate = Future<void>.value();
-      a.routes['POST /feature-flags/evaluate'] = (_) async {
-        await gate;
-        return {
-          'evaluations': [
-            {'key': channelConversionFlag, 'enabled': true},
-          ],
-        };
-      };
+      flagOn(a);
       a.routes['GET /channels/c1'] = (_) => channel(job: job('running'));
+      // Once a job is known the reload reads the job, not the channel, and
+      // the flag is read once per server, so this is the only request the
+      // event puts back on the wire. It answers at once until `slow` is
+      // armed, and then hangs on it.
+      Completer<void>? slow;
+      a.routes['GET /channels/conversion-jobs/j1'] = (_) {
+        final running = {
+          'channel': channel(job: job('running')),
+          'conversionJob': job('running'),
+        };
+        return slow == null ? running : slow!.future.then((_) => running);
+      };
       await t.pumpWidget(strip(w));
       await flush(t);
       expect(k('channel-conversion-strip'), findsOne, reason: event);
-      final slow = Completer<void>();
-      gate = slow.future;
+      slow = Completer<void>();
       (w.client as dynamic).emit(RaftEvent(event, {'channelId': 'c1'}));
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
@@ -227,7 +230,7 @@ void main() {
         findsOne,
         reason: '$event must not blank the conversion while it revalidates',
       );
-      slow.complete();
+      slow!.complete();
       await flush(t);
       await t.pumpWidget(const SizedBox());
       w.dispose();

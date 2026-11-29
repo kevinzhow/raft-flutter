@@ -16,6 +16,15 @@ import 'management_support.dart';
 
 final _observations = Expando<Map<String, ConversionObservation>>();
 
+/// One flag read per server, shared by every conversation.
+///
+/// Web reads `useServerFeatureFlag(EXTERNAL_CHANNELS_FEATURE_FLAG_KEY)`, a
+/// store that fetches once per server and hands the same answer to every
+/// mounted consumer. The strip lives in every conversation now, so a read per
+/// host would be one request per channel opened; this keeps them to one in
+/// flight per server scope.
+final _flagReads = Expando<Map<String, Future<bool>>>();
+
 String _observationScope(WorkspaceController w, String channelId) =>
     '${w.client.generation}|${w.client.user?.id}|${w.server?.id}|${w.server?.string('role')}|$channelId';
 
@@ -255,7 +264,23 @@ class _ChannelConversionHostState
 
   bool same(String source) => mounted && source == authority && manager;
 
-  Future<bool> evaluate() async {
+  /// The flag for this server: the answer already recorded, else one read
+  /// shared with every other conversation asking at the same time.
+  /// Read once per server, failure included: Web's store does not fetch again
+  /// for each consumer that mounts, and the strip is in every conversation
+  /// now, so a read per host would be a request per channel opened. A read
+  /// that failed leaves the flag unresolved, which hides the strip rather than
+  /// asking again on the next channel; `checkStatus` is the way back.
+  ///
+  /// The device's remembered answer seeds the first frame ([initState]) but
+  /// never stands in for the read: a stale flag must not decide what the
+  /// server currently allows.
+  Future<bool> evaluate() => _flagRead.putIfAbsent(_flagScope, _read);
+
+  Map<String, Future<bool>> get _flagRead => _flagReads[w.client] ??= {};
+  String get _flagScope => '${w.server?.id}|${w.client.user?.id}';
+
+  Future<bool> _read() async {
     final result = managementMap(
       await w.client.post(
         '/feature-flags/evaluate',
@@ -278,6 +303,11 @@ class _ChannelConversionHostState
     final source = authority, sequence = revision;
     bool allowed;
     final flagScope = pageIdentity(w);
+    // Web reads the flag from its own store (`useServerFeatureFlag`), which
+    // fetches once per server, not once per mount. The strip lives in every
+    // conversation now, so evaluating on each load would be one request per
+    // channel opened: take the answer already recorded for this server and
+    // only ask when it is unknown.
     try {
       allowed = await evaluate();
       rememberServerFlag(w, channelConversionFlag, allowed, flagScope);
@@ -485,6 +515,9 @@ class _ChannelConversionHostState
   void checkStatus() {
     if (!enabled) return;
     poll?.cancel();
+    // An explicit "look again" also re-reads the flag, so a read that failed
+    // once is not the answer for the rest of the session.
+    _flagRead.remove(_flagScope);
     unawaited(reload());
   }
 
