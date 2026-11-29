@@ -216,7 +216,7 @@ void main() {
           'channel': channel(job: job('running')),
           'conversionJob': job('running'),
         };
-        return slow == null ? running : slow!.future.then((_) => running);
+        return slow == null ? running : slow.future.then((_) => running);
       };
       await t.pumpWidget(strip(w));
       await flush(t);
@@ -230,11 +230,108 @@ void main() {
         findsOne,
         reason: '$event must not blank the conversion while it revalidates',
       );
-      slow!.complete();
+      slow.complete();
       await flush(t);
       await t.pumpWidget(const SizedBox());
       w.dispose();
     }
+  });
+
+  group('the flag the strip is gated on', () {
+    int flagReads(dynamic a) => (a.calls as List)
+        .where((c) => c.path == '/feature-flags/evaluate')
+        .length;
+
+    testWidgets('is read once per server, not once per channel opened', (
+      t,
+    ) async {
+      final (w, a) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      w.channels = [RaftChannel(channel())];
+      flagOn(a);
+      a.routes['GET /channels/c1'] = (_) => channel();
+      for (var i = 0; i < 4; i++) {
+        await t.pumpWidget(strip(w, ValueKey('open$i')));
+        await flush(t);
+      }
+      expect(flagReads(a), 1, reason: 'four channels opened, one flag read');
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a read that fails reads off and is not asked again at once', (
+      t,
+    ) async {
+      final (w, a) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      w.channels = [RaftChannel(channel())];
+      a.statuses['POST /feature-flags/evaluate'] = 503;
+      a.routes['POST /feature-flags/evaluate'] = (_) => {'error': 'down'};
+      a.routes['GET /channels/c1'] = (_) => channel(job: job('running'));
+      await t.pumpWidget(strip(w, const ValueKey('one')));
+      await flush(t);
+      // Web's `undeterminedSnapshot`: unresolved reads off, so nothing shows,
+      // and no error notice either — the flag is not the conversion's status.
+      expect(k('channel-conversion-strip'), findsNothing);
+      expect(k('channel-conversion-error'), findsNothing);
+      expect(k('channel-conversion-connection-warning'), findsNothing);
+      final after = flagReads(a);
+      expect(after, 1);
+      // Opening three more channels inside the stale window asks no more.
+      for (var i = 0; i < 3; i++) {
+        await t.pumpWidget(strip(w, ValueKey('again$i')));
+        await flush(t);
+      }
+      expect(
+        flagReads(a),
+        after,
+        reason: 'a failed read must not be retried per channel opened',
+      );
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a read that failed is tried again once it is stale', (
+      t,
+    ) async {
+      // Web re-reads on returning to the app once the last attempt is older
+      // than SERVER_FEATURE_FLAG_STALE_MS, so the window is what the test has
+      // to move, not the pump clock.
+      var now = DateTime(2026, 11, 29, 12);
+      conversionFlagClock = () => now;
+      addTearDown(() => conversionFlagClock = DateTime.now);
+      final (w, a) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      w.channels = [RaftChannel(channel())];
+      a.statuses['POST /feature-flags/evaluate'] = 503;
+      a.routes['POST /feature-flags/evaluate'] = (_) => {'error': 'down'};
+      a.routes['GET /channels/c1'] = (_) => channel(job: job('running'));
+      a.routes['GET /channels/conversion-jobs/j1'] = (_) => {
+        'channel': channel(job: job('running')),
+        'conversionJob': job('running'),
+      };
+      await t.pumpWidget(strip(w, const ValueKey('one')));
+      await flush(t);
+      expect(k('channel-conversion-strip'), findsNothing);
+      expect(flagReads(a), 1);
+      // The server comes back, but inside the window nothing asks again.
+      a.statuses.remove('POST /feature-flags/evaluate');
+      flagOn(a);
+      await t.pumpWidget(const SizedBox());
+      await flush(t);
+      await t.pumpWidget(strip(w, const ValueKey('two')));
+      await flush(t);
+      expect(flagReads(a), 1, reason: 'still inside the stale window');
+      expect(k('channel-conversion-strip'), findsNothing);
+      // Once the attempt is stale, the next load reads again and the strip
+      // comes back without anyone having to find a hidden button.
+      now = now.add(conversionFlagStaleAfter + const Duration(seconds: 1));
+      await t.pumpWidget(const SizedBox());
+      await flush(t);
+      await t.pumpWidget(strip(w, const ValueKey('three')));
+      await flush(t);
+      expect(flagReads(a), 2, reason: 'the stale attempt is read again');
+      expect(k('channel-conversion-strip'), findsOne);
+      await t.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('a failure with no message to show draws nothing', (t) async {

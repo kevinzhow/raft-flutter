@@ -18,12 +18,33 @@ final _observations = Expando<Map<String, ConversionObservation>>();
 
 /// One flag read per server, shared by every conversation.
 ///
-/// Web reads `useServerFeatureFlag(EXTERNAL_CHANNELS_FEATURE_FLAG_KEY)`, a
-/// store that fetches once per server and hands the same answer to every
-/// mounted consumer. The strip lives in every conversation now, so a read per
-/// host would be one request per channel opened; this keeps them to one in
-/// flight per server scope.
-final _flagReads = Expando<Map<String, Future<bool>>>();
+/// Web reads `useServerFeatureFlag(EXTERNAL_CHANNELS_FEATURE_FLAG_KEY)`, whose
+/// store evaluates once per server and hands the same answer to every mounted
+/// consumer (`store/serverFeatureFlags.ts:1-30`). The strip lives in every
+/// conversation now, so a read per host would be one request per channel
+/// opened.
+final _flagReads = Expando<Map<String, _ServerFlag>>();
+
+/// Web `SERVER_FEATURE_FLAG_STALE_MS` (serverFeatureFlags.ts:298): how old the
+/// last attempt — an answer or a final failure — must be before the flag is
+/// evaluated again on returning to the app.
+const conversionFlagStaleAfter = Duration(minutes: 5);
+
+/// The clock the staleness window is measured on. Tests substitute it to reach
+/// the re-read without waiting five real minutes; the repo's own pattern
+/// (`RequestMeter.clock`, `raftbench_overview_controller.dart`).
+DateTime Function() conversionFlagClock = DateTime.now;
+
+/// Web's per-server row: the read in flight, the answer it resolved to, and
+/// when the last attempt landed.
+class _ServerFlag {
+  Future<(bool, bool)>? inFlight;
+
+  /// Unresolved reads off, as Web's `undeterminedSnapshot` does.
+  bool on = false;
+  bool resolved = false;
+  DateTime? at;
+}
 
 String _observationScope(WorkspaceController w, String channelId) =>
     '${w.client.generation}|${w.client.user?.id}|${w.server?.id}|${w.server?.string('role')}|$channelId';
@@ -266,18 +287,46 @@ class _ChannelConversionHostState
 
   /// The flag for this server: the answer already recorded, else one read
   /// shared with every other conversation asking at the same time.
-  /// Read once per server, failure included: Web's store does not fetch again
-  /// for each consumer that mounts, and the strip is in every conversation
-  /// now, so a read per host would be a request per channel opened. A read
-  /// that failed leaves the flag unresolved, which hides the strip rather than
-  /// asking again on the next channel; `checkStatus` is the way back.
+  /// The flag for this server, and whether that is a real answer.
+  ///
+  /// One read per server: consumers share the one in flight, and an attempt
+  /// that already landed stands for [conversionFlagStaleAfter] before another
+  /// is made. A read that fails resolves off and fail-closed, as Web's
+  /// `undeterminedSnapshot` does, so the strip stays hidden without asking
+  /// again on the next channel opened — and it is read again on the next load
+  /// once the attempt is stale, which `ManagementState` does on returning to
+  /// the app. A failed re-read keeps the answer it had
+  /// (serverFeatureFlags.ts:467-480).
   ///
   /// The device's remembered answer seeds the first frame ([initState]) but
   /// never stands in for the read: a stale flag must not decide what the
   /// server currently allows.
-  Future<bool> evaluate() => _flagRead.putIfAbsent(_flagScope, _read);
+  Future<(bool, bool)> evaluate() {
+    final row = _flagRead.putIfAbsent(_flagScope, _ServerFlag.new);
+    final inFlight = row.inFlight;
+    if (inFlight != null) return inFlight;
+    final at = row.at;
+    if (at != null &&
+        conversionFlagClock().difference(at) < conversionFlagStaleAfter) {
+      return Future.value((row.on, row.resolved));
+    }
+    return row.inFlight =
+        _read()
+            .then((on) {
+              row
+                ..on = on
+                ..resolved = true
+                ..at = conversionFlagClock();
+              return (on, true);
+            })
+            .onError((Object error, StackTrace stack) {
+              row.at = conversionFlagClock();
+              return (row.on, row.resolved);
+            })
+            .whenComplete(() => row.inFlight = null);
+  }
 
-  Map<String, Future<bool>> get _flagRead => _flagReads[w.client] ??= {};
+  Map<String, _ServerFlag> get _flagRead => _flagReads[w.client] ??= {};
   String get _flagScope => '${w.server?.id}|${w.client.user?.id}';
 
   Future<bool> _read() async {
@@ -308,12 +357,13 @@ class _ChannelConversionHostState
     // conversation now, so evaluating on each load would be one request per
     // channel opened: take the answer already recorded for this server and
     // only ask when it is unknown.
-    try {
-      allowed = await evaluate();
+    // A flag read that failed is not an error to report: Web reads the flag
+    // off and shows nothing, and the conversion's own reads are what raise the
+    // "status could not be confirmed" notice.
+    final bool resolved;
+    (allowed, resolved) = await evaluate();
+    if (resolved) {
       rememberServerFlag(w, channelConversionFlag, allowed, flagScope);
-    } catch (e) {
-      if (same(source) && sequence == revision) clearData();
-      rethrow;
     }
     if (!accepts(generation, request) ||
         sequence != revision ||
@@ -411,7 +461,7 @@ class _ChannelConversionHostState
     poll?.cancel();
     bool allowed;
     try {
-      allowed = await evaluate();
+      (allowed, _) = await evaluate();
     } catch (e) {
       if (same(source) && observations[key] == observation) {
         observations.remove(key);
