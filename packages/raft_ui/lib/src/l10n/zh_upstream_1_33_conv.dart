@@ -45,6 +45,9 @@ const Map<String, String> zhCatalogUpstream133Conv = {
       "1 个附件仍在上传。请在频道中等待上传完成或取消上传，然后重试。",
   "{count} attachments are still uploading. Wait for the upload to finish or cancel it in the channel, then retry.":
       "{count} 个附件仍在上传。请在频道中等待上传完成或取消上传，然后重试。",
+  // agent.detail.editProfile.discardTitle, the title the unsaved prompt takes
+  // when it has nothing to save (ChannelOverflowMenu.tsx:489).
+  "Discard changes?": "放弃更改？",
   // channel.edit.deleteChannelTitle / .hideAllTitle / .leaveChannelTitle /
   // .restoreAllTitle ("Archive channel?" is in zh_upstream_1_33_foundation.dart)
   "Delete channel?": "删除频道？",
