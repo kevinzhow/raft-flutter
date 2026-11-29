@@ -53,7 +53,7 @@ void main() {
     api.view = out('claude');
     await mount(t, 'claude');
     expect(find.byKey(notice), findsOneWidget);
-    expect(find.text('Claude Code is not signed in on build-box.'), findsOne);
+    expect(find.text("Claude Code isn't signed in on build-box."), findsOne);
     expect(find.byKey(const ValueKey('runtime-picker-sign-in')), findsOne);
   });
 

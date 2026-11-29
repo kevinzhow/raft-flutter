@@ -283,7 +283,7 @@ void main() {
       final grok = data(t, 'one', 'grok');
       expect(grok.text, 'Back in 3h');
       expect(grok.warn, isTrue);
-      expect(grok.label, contains('Used up · back in 3 hours'));
+      expect(grok.label, contains('Used up · resets in 3 hours'));
     },
   );
 

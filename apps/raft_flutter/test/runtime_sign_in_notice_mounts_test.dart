@@ -238,7 +238,7 @@ void main() {
         await open(t, size: size, platform: platform);
         await pick(t, 'Codex CLI');
         expect(find.byKey(_notice), findsOneWidget);
-        expect(find.text('Codex CLI is not signed in on build-box.'), findsOne);
+        expect(find.text("Codex CLI isn't signed in on build-box."), findsOne);
         expect(find.byKey(const ValueKey('runtime-picker-sign-in')), findsOne);
         await t.ensureVisible(find.widgetWithText(RaftButton, 'Create'));
         await t.tap(find.widgetWithText(RaftButton, 'Create'));
@@ -254,7 +254,7 @@ void main() {
       await pick(t, 'Codex CLI');
       expect(find.byKey(_notice), findsNothing);
       await pick(t, 'Claude Code');
-      expect(find.text('Claude Code is not signed in on build-box.'), findsOne);
+      expect(find.text("Claude Code isn't signed in on build-box."), findsOne);
       await pick(t, 'Codex CLI');
       expect(find.byKey(_notice), findsNothing);
     });
@@ -327,7 +327,7 @@ void main() {
         await open(t, size: size, platform: platform);
         expect(find.byKey(_notice), findsNothing, reason: 'not editing');
         await edit(t);
-        expect(find.text('Codex CLI is not signed in on build-box.'), findsOne);
+        expect(find.text("Codex CLI isn't signed in on build-box."), findsOne);
         final command = find.descendant(
           of: find.byKey(const ValueKey('runtime-command')),
           matching: find.byType(TextField),
@@ -358,7 +358,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Claude Code').last);
       await t.pumpAndSettle();
-      expect(find.text('Claude Code is not signed in on build-box.'), findsOne);
+      expect(find.text("Claude Code isn't signed in on build-box."), findsOne);
     });
 
     testWidgets('a person who may not see the Computer\'s accounts: no '

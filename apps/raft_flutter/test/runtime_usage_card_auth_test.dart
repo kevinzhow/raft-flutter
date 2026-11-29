@@ -470,7 +470,7 @@ void main() {
         find.byKey(const ValueKey('runtime-limit-reset-action')),
         findsOne,
       );
-      expect(find.text('Used up · back in 3 hours'), findsOneWidget);
+      expect(find.text('Used up · resets in 3 hours'), findsOneWidget);
     });
 
     testWidgets('outline (not primary) while the account is healthy', (
@@ -522,7 +522,7 @@ void main() {
       // Reopen the card: the new usage and the note.
       await open(t);
       expect(find.text('Limits reset.'), findsOneWidget);
-      expect(find.text('Used up · back in 3 hours'), findsNothing);
+      expect(find.text('Used up · resets in 3 hours'), findsNothing);
       expect(find.text('10% used · resets in 3 hours'), findsOneWidget);
       // The hint is resolved: the next manual refresh drops the note.
       await tapKey(t, 'runtime-usage-refresh');
