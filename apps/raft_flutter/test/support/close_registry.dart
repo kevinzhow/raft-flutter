@@ -5,6 +5,7 @@ import 'close_registry_apps.dart';
 import 'close_registry_artifacts.dart';
 import 'close_registry_community.dart';
 import 'close_registry_channel_announcement.dart';
+import 'close_registry_channel_conversion.dart';
 import 'close_registry_channel_details.dart';
 import 'close_registry_dialogs.dart';
 import 'close_registry_desktop_browser.dart';
@@ -37,6 +38,7 @@ List<CloseSurface> get allCloseSurfaces => [
   ...panelSurfaces,
   ...communitySurfaces,
   ...channelAnnouncementSurfaces,
+  ...channelConversionSurfaces,
   ...channelDetailsSurfaces,
   ...dialogSurfaces,
   ...actionCardSurfaces,
