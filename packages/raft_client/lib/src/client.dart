@@ -2652,6 +2652,24 @@ class RaftClient {
   /// context 404 reported it (Web `useHiddenHistoryStore`).
   final hiddenHistory = HiddenHistoryStore();
 
+  /// The query of `GET /messages/channel/:id` as Web sends it
+  /// (`store/channelPageQuery.ts`). [messagePage] and [peekMessagePage] share
+  /// it so a retained page is found under the same cache key it was stored by.
+  static Map<String, Object> messagePageQuery({
+    int limit = 50,
+    BigInt? before,
+    BigInt? after,
+  }) => {
+    'limit': limit,
+    'threadPreviewChars': 200,
+    if (before != null) 'before': before.toString(),
+    if (after != null) 'after': after.toString(),
+  };
+
+  /// The retained [messagePage] for [id], without a request.
+  Object? peekMessagePage(String id, {int limit = 50}) =>
+      peekGet('/messages/channel/$id', query: messagePageQuery(limit: limit));
+
   Future<Map<String, dynamic>> messagePage(
     String id, {
     BigInt? before,
@@ -2661,12 +2679,7 @@ class RaftClient {
     final page = Map<String, dynamic>.from(
       await get(
         '/messages/channel/$id',
-        query: {
-          'limit': limit,
-          'threadPreviewChars': 200,
-          if (before != null) 'before': before.toString(),
-          if (after != null) 'after': after.toString(),
-        },
+        query: messagePageQuery(limit: limit, before: before, after: after),
       ),
     );
     hiddenHistory.recordPage(id, page);

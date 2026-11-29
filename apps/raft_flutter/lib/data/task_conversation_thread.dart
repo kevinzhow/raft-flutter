@@ -52,10 +52,7 @@ bool taskConversationOpened(
     return false;
   }
   if (!seed || !request.current) return false;
-  final retained = m.transport.client.peekGet(
-    '/messages/channel/$id',
-    query: {'limit': 50},
-  );
+  final retained = m.transport.client.peekMessagePage(id);
   if (retained is! Map<String, dynamic> || retained['messages'] is! List) {
     return false;
   }
