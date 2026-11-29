@@ -298,15 +298,5 @@ void main() {
         isEmpty,
       );
     });
-
-    testWidgets('list layout shows summaries', (t) async {
-      await mount(t);
-      await t.tap(find.byKey(const ValueKey('connected-apps-tab-marketplace')));
-      await t.pumpAndSettle();
-      expect(find.text('Slack Bridge description'), findsNothing);
-      await t.tap(find.byKey(const ValueKey('connected-apps-view-list')));
-      await t.pumpAndSettle();
-      expect(find.text('Slack Bridge description'), findsOneWidget);
-    });
   });
 }

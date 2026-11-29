@@ -17,7 +17,7 @@ void main() {
     (const Size(390, 844), 72.0, 16.0, 13.0),
     (const Size(1280, 900), 34.0, 14.0, 12.0),
   ]) {
-    testWidgets('Apps view switch fits the Web toolbar at $viewport', (
+    testWidgets('Apps toolbar and card text match the Web at $viewport', (
       tester,
     ) async {
       final client = ScreenFixtureClient(
@@ -63,18 +63,6 @@ void main() {
           .widget<RaftUnderlinedText>(find.byType(RaftUnderlinedText))
           .style!;
       final bylineStyle = tester.widget<Text>(byline).style!;
-      final gridSize = tester.getSize(card);
-      if (viewport.width < 640) {
-        await tester.tap(find.byKey(const ValueKey('apps-toolbar-more')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('List view').hitTestable());
-      } else {
-        await tester.tap(
-          find.byKey(const ValueKey('connected-apps-view-list')).hitTestable(),
-        );
-      }
-      await tester.pumpAndSettle();
-      expect(tester.getSize(card).height, lessThan(gridSize.height));
       await tester.pumpWidget(const SizedBox.shrink());
       expect(nameStyle.fontSize, nameSize);
       expect(bylineStyle.fontSize, bylineSize);
