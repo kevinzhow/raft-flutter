@@ -291,6 +291,7 @@ export 'src/task_head_editor.dart';
 export 'src/task_conversation_parts.dart';
 
 export 'src/popover_surface.dart';
+export 'src/popover_panel.dart';
 export 'src/recipes/popover.g.dart' show RaftPopoverRecipe;
 export 'src/conversation_finder.dart';
 export 'src/reduced_motion.dart';
