@@ -310,20 +310,19 @@ class _ChannelConversionHostState
         conversionFlagClock().difference(at) < conversionFlagStaleAfter) {
       return Future.value((row.on, row.resolved));
     }
-    return row.inFlight =
-        _read()
-            .then((on) {
-              row
-                ..on = on
-                ..resolved = true
-                ..at = conversionFlagClock();
-              return (on, true);
-            })
-            .onError((Object error, StackTrace stack) {
-              row.at = conversionFlagClock();
-              return (row.on, row.resolved);
-            })
-            .whenComplete(() => row.inFlight = null);
+    return row.inFlight = _read()
+        .then((on) {
+          row
+            ..on = on
+            ..resolved = true
+            ..at = conversionFlagClock();
+          return (on, true);
+        })
+        .onError((Object error, StackTrace stack) {
+          row.at = conversionFlagClock();
+          return (row.on, row.resolved);
+        })
+        .whenComplete(() => row.inFlight = null);
   }
 
   Map<String, _ServerFlag> get _flagRead => _flagReads[w.client] ??= {};
