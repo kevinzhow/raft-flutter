@@ -179,13 +179,17 @@ void main() {
       },
     );
 
-    testWidgets('the server group names the group', (t) async {
+    // Web v1.33 RuntimeFormV2FieldControl.tsx:113 always titles the group
+    // itself; the saved-provider group names went with provider connections.
+    testWidgets('a server group does not rename the unavailable group', (
+      t,
+    ) async {
       serve(model: (_) => withUnavailable(group: 'saved'));
       await mount(t);
       await t.tap(runtimeKey('runtime-model'));
       await settle(t);
-      expect(find.text('Saved providers'), findsOneWidget);
-      expect(find.text('Not available on this computer'), findsNothing);
+      expect(find.text('Not available on this computer'), findsOneWidget);
+      expect(find.text('Saved providers'), findsNothing);
     });
 
     testWidgets(
