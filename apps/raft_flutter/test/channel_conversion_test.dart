@@ -36,12 +36,8 @@ Future<void> flush(WidgetTester t) async {
 }
 
 /// The strip above the timeline for channel `c1`.
-Widget strip(dynamic w) => host(
-  ChannelConversionHost(
-    controller: w,
-    channel: RaftChannel(channel()),
-  ),
-);
+Widget strip(dynamic w) =>
+    host(ChannelConversionHost(controller: w, channel: RaftChannel(channel())));
 
 /// Cancel connecting: the popover's action, then its confirmation.
 Future<void> cancelConnecting(WidgetTester t) async {
@@ -49,9 +45,7 @@ Future<void> cancelConnecting(WidgetTester t) async {
   await flush(t);
   await t.tap(find.text('Cancel connecting'));
   await flush(t);
-  await t.tap(
-    find.byKey(const ValueKey('channel-conversion-cancel-confirm')),
-  );
+  await t.tap(find.byKey(const ValueKey('channel-conversion-cancel-confirm')));
   await flush(t);
 }
 

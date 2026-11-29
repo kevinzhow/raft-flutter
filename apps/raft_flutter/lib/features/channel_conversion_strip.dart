@@ -37,7 +37,6 @@ const _stepsTop = 12.0, _stepGap = 8.0;
 /// Only reached when the callout scale carries no size of its own.
 const _calloutFallbackSize = 14.0;
 
-
 /// A channel being made an external channel, at the top of its conversation
 /// (Kirby, design DRI, 2026-11-19). Conversion starts on its own when someone
 /// connects outside people or another server, so it is a status of the
@@ -224,11 +223,9 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
     key: const ValueKey('channel-conversion-error'),
     content: (context, style) => Text(
       failed
-          ? raftFormat(
-              context,
-              "Couldn't finish connecting outside. {error}",
-              {'error': error},
-            )
+          ? raftFormat(context, "Couldn't finish connecting outside. {error}", {
+              'error': error,
+            })
           : error,
       style: style,
     ),
@@ -340,9 +337,7 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
                     ExcludeSemantics(
                       child: Text(
                         percent.format(progress / 100),
-                        key: const ValueKey(
-                          'channel-conversion-strip-percent',
-                        ),
+                        key: const ValueKey('channel-conversion-strip-percent'),
                         textAlign: TextAlign.end,
                         style: t
                             .scale(
@@ -363,8 +358,7 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
                       label: raftText(context, 'View'),
                       uiVariant: RaftButtonVariant.ghost,
                       uiSize: RaftButtonSize.md,
-                      onPressed: () =>
-                          menu.isOpen ? menu.close() : menu.open(),
+                      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
                     ),
                   ],
                 ),
@@ -458,9 +452,8 @@ class _ConversionSteps extends StatelessWidget {
     final current = !paused && index == stage;
     final label = raftText(context, current ? entry.current : entry.name);
     // `h-[1lh]`: the mark's slot is one line of the step's own text.
-    final lineHeight = MediaQuery.textScalerOf(
-      context,
-    ).scale((style.fontSize ?? _calloutFallbackSize) * (style.height ?? 1));
+    final lineHeight = MediaQuery.textScalerOf(context)
+        .scale((style.fontSize ?? _calloutFallbackSize) * (style.height ?? 1));
     final color = complete
         ? t.colors['foreground-muted']
         : current
@@ -496,7 +489,9 @@ class _ConversionSteps extends StatelessWidget {
                   : RaftIcon(RaftGlyph.circle, size: _markSize, color: color),
             ),
           ),
-          Expanded(child: Text(label, style: style.copyWith(color: color))),
+          Expanded(
+            child: Text(label, style: style.copyWith(color: color)),
+          ),
         ],
       ),
     );

@@ -78,6 +78,7 @@ class RaftCreateChannelDialogView extends StatelessWidget {
   });
   final TextEditingController name, description, search;
   final String visibility;
+
   /// Each visibility is offered only to whoever may create it
   /// (`createPublicChannels` / `createPrivateChannels`); External creates a
   /// private channel, so it needs the private one.

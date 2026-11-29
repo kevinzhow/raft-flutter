@@ -255,14 +255,16 @@ void main() {
           channelName: 'launch-week',
           job: job(
             status: 'failed',
-            error: 'Channel conversion is paused because 2 attachment '
+            error:
+                'Channel conversion is paused because 2 attachment '
                 'uploads are still in progress.',
             progress: const {
               'errorCode': 'channel_conversion_uploads_in_flight',
               'uploadCount': 2,
             },
           ),
-          error: 'Channel conversion is paused because 2 attachment uploads '
+          error:
+              'Channel conversion is paused because 2 attachment uploads '
               'are still in progress.',
           onRetry: () {},
         ),
@@ -301,10 +303,7 @@ void main() {
       ),
     );
     await t.pump();
-    expect(
-      find.textContaining('One attachment is still uploading.'),
-      findsOne,
-    );
+    expect(find.textContaining('One attachment is still uploading.'), findsOne);
   });
 
   testWidgets('Cancel asks before it cancels, and Keep connecting backs out', (
@@ -326,10 +325,7 @@ void main() {
     await t.tap(find.text('Cancel connecting'));
     await flush(t);
     expect(find.text('Cancel connecting?'), findsOne);
-    expect(
-      find.text('#launch-week goes back to how it was before.'),
-      findsOne,
-    );
+    expect(find.text('#launch-week goes back to how it was before.'), findsOne);
     expect(byKey('channel-conversion-popover'), findsNothing);
     await t.tap(find.text('Keep connecting'));
     await flush(t);

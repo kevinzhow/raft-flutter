@@ -359,6 +359,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   late final twoStep =
       cachedServerFlag(w, RaftFeatureFlags.externalChannels) == true ||
       widget.prefilledVisibility == 'external';
+
   /// Web `canCreatePublic` / `canCreatePrivate` (CreateChannelDialog.tsx:172).
   bool get canCreatePublic => w.can('createPublicChannels');
   bool get canCreatePrivate => w.can('createPrivateChannels');

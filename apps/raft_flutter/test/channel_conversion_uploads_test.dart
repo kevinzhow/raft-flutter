@@ -46,9 +46,7 @@ void main() {
     };
     expect(w.can('federateChannels'), isFalse);
     await t.pumpWidget(
-      host(
-        ChannelConversionUploadsSection(controller: w, channelId: 'c1'),
-      ),
+      host(ChannelConversionUploadsSection(controller: w, channelId: 'c1')),
     );
     await flush(t);
     expect(find.text('u1.png'), findsOne);
@@ -65,9 +63,7 @@ void main() {
       'uploads': active,
     };
     await t.pumpWidget(
-      host(
-        ChannelConversionUploadsSection(controller: w, channelId: 'c1'),
-      ),
+      host(ChannelConversionUploadsSection(controller: w, channelId: 'c1')),
     );
     await flush(t);
     expect(find.text('u1.png'), findsOne);
@@ -80,7 +76,8 @@ void main() {
     expect(
       find.text('u1.png'),
       findsNothing,
-      reason: 'the settings must not keep offering Cancel upload for a '
+      reason:
+          'the settings must not keep offering Cancel upload for a '
           'session the server has already closed',
     );
     await t.pumpWidget(const SizedBox());
@@ -94,9 +91,7 @@ void main() {
       'uploads': [upload('u1')],
     };
     await t.pumpWidget(
-      host(
-        ChannelConversionUploadsSection(controller: w, channelId: 'c1'),
-      ),
+      host(ChannelConversionUploadsSection(controller: w, channelId: 'c1')),
     );
     await flush(t);
     expect(find.text('Uploads still in progress'), findsNothing);

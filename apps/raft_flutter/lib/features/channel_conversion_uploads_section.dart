@@ -196,7 +196,8 @@ class _ChannelConversionUploadsSectionState
                 uiVariant: RaftButtonVariant.outline,
                 uiSize: RaftButtonSize.md,
                 disabled: cancelBusyId == upload['uploadId'],
-                onPressed: () => run(() => cancelUpload(upload), refresh: false),
+                onPressed: () =>
+                    run(() => cancelUpload(upload), refresh: false),
               ),
             ],
           ),

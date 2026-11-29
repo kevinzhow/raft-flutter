@@ -7,10 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-Widget host(
-  Widget prompt, {
-  Locale? locale,
-}) => MaterialApp(
+Widget host(Widget prompt, {Locale? locale}) => MaterialApp(
   theme: raftTheme(),
   home: Scaffold(
     body: locale == null
@@ -45,25 +42,26 @@ void main() {
     expect(find.text('Save and close'), findsOne);
   });
 
-  testWidgets('with nothing to save it is a question, titled Discard changes?', (
-    t,
-  ) async {
-    await t.pumpWidget(
-      host(
-        RaftUnsavedChangesPrompt(
-          message: 'A Joint invitation has not been sent.',
-          onKeepEditing: () {},
-          onDiscard: () {},
+  testWidgets(
+    'with nothing to save it is a question, titled Discard changes?',
+    (t) async {
+      await t.pumpWidget(
+        host(
+          RaftUnsavedChangesPrompt(
+            message: 'A Joint invitation has not been sent.',
+            onKeepEditing: () {},
+            onDiscard: () {},
+          ),
         ),
-      ),
-    );
-    await t.pump();
-    expect(find.text('Discard changes?'), findsOne);
-    expect(find.text('Discard'), findsOne);
-    expect(find.text('Unsaved changes'), findsNothing);
-    expect(find.text('Discard changes'), findsNothing);
-    expect(find.text('Save and close'), findsNothing);
-  });
+      );
+      await t.pump();
+      expect(find.text('Discard changes?'), findsOne);
+      expect(find.text('Discard'), findsOne);
+      expect(find.text('Unsaved changes'), findsNothing);
+      expect(find.text('Discard changes'), findsNothing);
+      expect(find.text('Save and close'), findsNothing);
+    },
+  );
 
   testWidgets('the close × keeps editing, and is gone while a save runs', (
     t,

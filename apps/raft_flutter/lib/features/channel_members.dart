@@ -54,9 +54,7 @@ bool isLocalChannelMember(Map<String, dynamic> member, RaftChannel channel) {
 bool channelMemberAddable(Map<String, dynamic> member, RaftChannel channel) {
   if (member['role'] != 'guest') return true;
   final bound = member['guestChannel'];
-  return channel.type != 'joint' &&
-      bound is Map &&
-      bound['id'] == channel.id;
+  return channel.type != 'joint' && bound is Map && bound['id'] == channel.id;
 }
 
 /// Web `useChannelMembers` + `useAgentDisplayState`: the roster snapshot with

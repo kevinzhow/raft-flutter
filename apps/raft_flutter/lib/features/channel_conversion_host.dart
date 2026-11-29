@@ -2,13 +2,13 @@
 // and ChannelConversionStrip.tsx (the `enabled` gate) at v1.33.1-source.1
 // (da842d091).
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/feature_flag_client_facts.dart';
+import '../data/resource_row_reconcile.dart' show rowDeepEquals;
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'channel_conversion_strip.dart';
@@ -134,7 +134,10 @@ class _ChannelConversionHostState
       _observations[w.client] ??= {};
   ConversionObservation? get pending => observations[scopeKey];
 
-  bool enabled = false, uncertain = false, cancelBusy = false, retryBusy = false;
+  bool enabled = false,
+      uncertain = false,
+      cancelBusy = false,
+      retryBusy = false;
   ChannelConversionSnapshot snapshot = const ChannelConversionSnapshot(
     'idle',
     {},
@@ -180,7 +183,7 @@ class _ChannelConversionHostState
           ['joined', 'archivedAt', 'channelCapabilities'].any(
             (key) =>
                 changed.containsKey(key) &&
-                jsonEncode(changed[key]) != jsonEncode(old.json[key]),
+                !rowDeepEquals(changed[key], old.json[key]),
           );
       if (event.name != 'channel:updated' || changesPolicy) {
         revision++;

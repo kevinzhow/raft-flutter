@@ -110,9 +110,8 @@ ParityCase _stripCase(String id) {
                       bottom: BorderSide(color: ui.lineSeam),
                     ),
                   ),
-                  padding: const EdgeInsetsDirectional.only(
-                    end: _headerPadEnd,
-                  ).add(EdgeInsetsDirectional.only(start: pad)),
+                  padding: const EdgeInsetsDirectional.only(end: _headerPadEnd)
+                      .add(EdgeInsetsDirectional.only(start: pad)),
                   alignment: AlignmentDirectional.centerStart,
                   child: RaftCssText(
                     '#$channelName',

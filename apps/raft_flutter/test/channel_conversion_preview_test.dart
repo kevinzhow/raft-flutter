@@ -71,7 +71,9 @@ void main() {
             await t.pump(const Duration(milliseconds: 30));
           }
           expect(
-            find.text('Conversion canceled. The original channel was restored.'),
+            find.text(
+              'Conversion canceled. The original channel was restored.',
+            ),
             findsOneWidget,
           );
           expect(t.takeException(), isNull);

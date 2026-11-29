@@ -35,7 +35,9 @@ RaftButton button(String label) => RaftButton(
 
 void main() {
   testWidgets('two actions fit a 390px notice', (t) async {
-    await t.pumpWidget(host(390, [button('Cancel connecting'), button('Retry')]));
+    await t.pumpWidget(
+      host(390, [button('Cancel connecting'), button('Retry')]),
+    );
     await t.pump();
     expect(t.takeException(), isNull);
     expect(find.text('Cancel connecting'), findsOne);
@@ -45,7 +47,9 @@ void main() {
   });
 
   testWidgets('two actions fit a 360px notice', (t) async {
-    await t.pumpWidget(host(360, [button('Cancel connecting'), button('Retry')]));
+    await t.pumpWidget(
+      host(360, [button('Cancel connecting'), button('Retry')]),
+    );
     await t.pump();
     expect(t.takeException(), isNull);
   });

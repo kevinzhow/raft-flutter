@@ -28,9 +28,7 @@ void main() {
   registerCloseTests(channelConversionSurfaces, {
     'channel-conversion-steps': (t, size) async {
       await mountHost(t, size, (_) => _strip());
-      await t.tap(
-        find.byKey(const ValueKey('channel-conversion-strip-view')),
-      );
+      await t.tap(find.byKey(const ValueKey('channel-conversion-strip-view')));
       await frames(t, 15);
       return SurfaceProbe(
         isOpen: openWhile(
@@ -41,9 +39,7 @@ void main() {
     },
     'channel-conversion-cancel-confirm': (t, size) async {
       await mountHost(t, size, (_) => _strip());
-      await t.tap(
-        find.byKey(const ValueKey('channel-conversion-strip-view')),
-      );
+      await t.tap(find.byKey(const ValueKey('channel-conversion-strip-view')));
       await frames(t, 15);
       await t.tap(find.text('Cancel connecting'));
       await frames(t, 15);

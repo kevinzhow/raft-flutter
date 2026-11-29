@@ -5,7 +5,7 @@ import 'package:raft_ui/raft_ui.dart';
 import 'channel_conversion_strip.dart';
 
 @RaftPreviews('Channel conversion strip', size: Size(800, 260))
-@RaftPreviews('Channel conversion strip phone', size: Size(390, 320))
+@RaftPreviews('Channel conversion strip phone', size: Size(390, 560))
 Widget channelConversionPreview() => const _ConversionPreview();
 
 /// The strip above the timeline in each of the states a conversion reaches.
@@ -27,8 +27,8 @@ class _ConversionPreviewState extends State<_ConversionPreview> {
   };
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    child: Column(
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (state == 'canceled')
@@ -76,7 +76,6 @@ class _ConversionPreviewState extends State<_ConversionPreview> {
           ],
         ),
       ),
-      ],
-    ),
+    ],
   );
 }

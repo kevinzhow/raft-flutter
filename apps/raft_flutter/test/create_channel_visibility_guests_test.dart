@@ -35,27 +35,34 @@ void main() {
     test('a choice the viewer may create is kept', () {
       for (final requested in ['public', 'private', 'external']) {
         expect(
-          channelCreateVisibility(
-            requested,
-            canPublic: true,
-            canPrivate: true,
-          ),
+          channelCreateVisibility(requested, canPublic: true, canPrivate: true),
           requested,
           reason: requested,
         );
       }
     });
 
-    test('neither capability leaves the choice alone, for the server to refuse', () {
-      expect(
-        channelCreateVisibility('public', canPublic: false, canPrivate: false),
-        'public',
-      );
-      expect(
-        channelCreateVisibility('private', canPublic: false, canPrivate: false),
-        'private',
-      );
-    });
+    test(
+      'neither capability leaves the choice alone, for the server to refuse',
+      () {
+        expect(
+          channelCreateVisibility(
+            'public',
+            canPublic: false,
+            canPrivate: false,
+          ),
+          'public',
+        );
+        expect(
+          channelCreateVisibility(
+            'private',
+            canPublic: false,
+            canPrivate: false,
+          ),
+          'private',
+        );
+      },
+    );
 
     test('external is not a visibility either capability renames', () {
       expect(
@@ -78,11 +85,10 @@ void main() {
     test('the shared projection itself still carries everyone', () {
       // Adding to a channel that already exists is a different rule, so the
       // projection the add-members picker shares must not drop guests.
-      final candidates = channelMemberCandidatesFrom(
-        const [],
-        [member('bob'), member('vera', role: 'guest')],
-        'alice',
-      );
+      final candidates = channelMemberCandidatesFrom(const [], [
+        member('bob'),
+        member('vera', role: 'guest'),
+      ], 'alice');
       expect(candidates.map((c) => c.id), ['bob', 'vera']);
     });
 
@@ -94,21 +100,16 @@ void main() {
       );
       // A prefilled id (an action card's initialHumans) that no offered,
       // loaded member matches is left out, as AddMembersDialog does.
-      expect(
-        channelCreateHumanIds({'bob', 'vera', 'stranger'}, offered),
-        ['bob'],
-      );
+      expect(channelCreateHumanIds({'bob', 'vera', 'stranger'}, offered), [
+        'bob',
+      ]);
     });
 
     test('a member of another server in the roster is still offered', () {
-      final candidates = channelMemberCandidatesFrom(
-        const [],
-        [
-          {'userId': 'kim', 'name': 'kim', 'role': 'admin'},
-          {'userId': 'lee', 'name': 'lee'},
-        ],
-        'alice',
-      );
+      final candidates = channelMemberCandidatesFrom(const [], [
+        {'userId': 'kim', 'name': 'kim', 'role': 'admin'},
+        {'userId': 'lee', 'name': 'lee'},
+      ], 'alice');
       expect(candidates.map((c) => c.id), ['kim', 'lee']);
     });
   });

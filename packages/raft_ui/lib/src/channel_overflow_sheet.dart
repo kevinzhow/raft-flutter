@@ -1401,7 +1401,10 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
         scopesRoute: true,
         namesRoute: true,
         explicitChildNodes: true,
-        label: raftText(context, canSave ? 'Unsaved changes' : 'Discard changes?'),
+        label: raftText(
+          context,
+          canSave ? 'Unsaved changes' : 'Discard changes?',
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
           child: RaftDialogSurface(

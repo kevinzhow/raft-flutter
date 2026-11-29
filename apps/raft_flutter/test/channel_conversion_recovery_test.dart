@@ -55,17 +55,20 @@ Widget strip(dynamic w, [Key? key]) => host(
   ),
 );
 
-String notice(String key) =>
-    k(key).evaluate().isEmpty ? '' : find.descendant(
-      of: k(key),
-      matching: find.byType(Text),
-    ).evaluate().map((e) => (e.widget as Text).data ?? '').join(' | ');
+String notice(String key) => k(key).evaluate().isEmpty
+    ? ''
+    : find
+          .descendant(of: k(key), matching: find.byType(Text))
+          .evaluate()
+          .map((e) => (e.widget as Text).data ?? '')
+          .join(' | ');
 
 int channelReads(dynamic a) =>
     (a.calls as List).where((c) => c.path == '/channels/c1').length;
 
-int jobReads(dynamic a) =>
-    (a.calls as List).where((c) => c.path == '/channels/conversion-jobs/j1').length;
+int jobReads(dynamic a) => (a.calls as List)
+    .where((c) => c.path == '/channels/conversion-jobs/j1')
+    .length;
 
 void main() {
   testWidgets('a read that fails says so and keeps reading', (t) async {
@@ -96,44 +99,45 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('an unconfirmed command reaches the unknown outcome and slows down', (
-    t,
-  ) async {
-    final (w, a) = (await t.runAsync(fixture))!;
-    addTearDown(w.dispose);
-    w.channels = [RaftChannel(channel())];
-    flagOn(a);
-    a.routes['GET /channels/c1'] = (_) =>
-        channel(job: job('failed', error: 'Verification needs attention.'));
-    a.statuses['POST /channels/conversion-jobs/j1/retry'] = 502;
-    a.routes['POST /channels/conversion-jobs/j1/retry'] = (_) => {
-      'error': 'boom',
-    };
-    await t.pumpWidget(strip(w));
-    await flush(t);
-    await t.tap(k('channel-conversion-retry'));
-    await flush(t);
-    expect(
-      notice('channel-conversion-connection-warning'),
-      contains('Reconnecting'),
-    );
-    await t.pump(conversionConfirmWindow + const Duration(seconds: 1));
-    await flush(t);
-    expect(
-      notice('channel-conversion-connection-warning'),
-      contains("We haven't received confirmation yet"),
-      reason: 'the window must finish, not restart on every read',
-    );
-    final before = channelReads(a);
-    await t.pump(const Duration(seconds: 10));
-    await flush(t);
-    expect(
-      channelReads(a) - before,
-      lessThan(5),
-      reason: 'an outcome already unknown is read at the slow cadence',
-    );
-    await t.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'an unconfirmed command reaches the unknown outcome and slows down',
+    (t) async {
+      final (w, a) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      w.channels = [RaftChannel(channel())];
+      flagOn(a);
+      a.routes['GET /channels/c1'] = (_) =>
+          channel(job: job('failed', error: 'Verification needs attention.'));
+      a.statuses['POST /channels/conversion-jobs/j1/retry'] = 502;
+      a.routes['POST /channels/conversion-jobs/j1/retry'] = (_) => {
+        'error': 'boom',
+      };
+      await t.pumpWidget(strip(w));
+      await flush(t);
+      await t.tap(k('channel-conversion-retry'));
+      await flush(t);
+      expect(
+        notice('channel-conversion-connection-warning'),
+        contains('Reconnecting'),
+      );
+      await t.pump(conversionConfirmWindow + const Duration(seconds: 1));
+      await flush(t);
+      expect(
+        notice('channel-conversion-connection-warning'),
+        contains("We haven't received confirmation yet"),
+        reason: 'the window must finish, not restart on every read',
+      );
+      final before = channelReads(a);
+      await t.pump(const Duration(seconds: 10));
+      await flush(t);
+      expect(
+        channelReads(a) - before,
+        lessThan(5),
+        reason: 'an outcome already unknown is read at the slow cadence',
+      );
+      await t.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('two quick presses on Retry send one retry', (t) async {
     final (w, a) = (await t.runAsync(fixture))!;
@@ -245,47 +249,48 @@ void main() {
     expect(k('channel-conversion-strip'), findsNothing);
   });
 
-  testWidgets('the line grows with the system text size instead of cutting it', (
-    t,
-  ) async {
-    Future<double> boxAt(double scale) async {
-      // The scaler goes inside the app: a MaterialApp builds its own
-      // MediaQuery from the view and would drop an outer one.
-      await t.pumpWidget(
-        host(
-          MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-            child: SizedBox(
-              width: 390,
-              child: ChannelConversionStrip(
-                channelName: 'launch-week',
-                job: job('running'),
+  testWidgets(
+    'the line grows with the system text size instead of cutting it',
+    (t) async {
+      Future<double> boxAt(double scale) async {
+        // The scaler goes inside the app: a MaterialApp builds its own
+        // MediaQuery from the view and would drop an outer one.
+        await t.pumpWidget(
+          host(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: SizedBox(
+                width: 390,
+                child: ChannelConversionStrip(
+                  channelName: 'launch-week',
+                  job: job('running'),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await t.pump();
-      expect(t.takeException(), isNull, reason: 'no overflow at ${scale}x');
-      return t.getSize(k('channel-conversion-strip')).height;
-    }
+        );
+        await t.pump();
+        expect(t.takeException(), isNull, reason: 'no overflow at ${scale}x');
+        return t.getSize(k('channel-conversion-strip')).height;
+      }
 
-    // One 40px line plus its 1px seam while the text fits in it; 2.0x is the
-    // size at which the title's line box exactly fills the 40.
-    expect(await boxAt(1), 41);
-    expect(await boxAt(1.3), 41);
-    expect(await boxAt(2), 41);
-    // Past that the box is a minimum, not a cage (AGENTS.md 文字缩放:
-    // 布局重排而不是裁切), and the title is never cut.
-    final huge = await boxAt(3.1);
-    expect(huge, greaterThan(41));
-    expect(
-      t.getSize(k('channel-conversion-strip-title')).height,
-      lessThanOrEqualTo(huge - 1),
-      reason: 'the seam is the only pixel between the title and the edge',
-    );
-    await t.pumpWidget(const SizedBox());
-  });
+      // One 40px line plus its 1px seam while the text fits in it; 2.0x is the
+      // size at which the title's line box exactly fills the 40.
+      expect(await boxAt(1), 41);
+      expect(await boxAt(1.3), 41);
+      expect(await boxAt(2), 41);
+      // Past that the box is a minimum, not a cage (AGENTS.md 文字缩放:
+      // 布局重排而不是裁切), and the title is never cut.
+      final huge = await boxAt(3.1);
+      expect(huge, greaterThan(41));
+      expect(
+        t.getSize(k('channel-conversion-strip-title')).height,
+        lessThanOrEqualTo(huge - 1),
+        reason: 'the seam is the only pixel between the title and the edge',
+      );
+      await t.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('each of the five steps is its own thing to read', (t) async {
     final semantics = t.ensureSemantics();
