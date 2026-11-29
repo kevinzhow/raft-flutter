@@ -4,6 +4,10 @@ import 'package:test/test.dart';
 void main() {
   const members = {
     'viewServerProfile',
+    // v1.33 split one create capability in two and kept `createChannels` as
+    // their retired union (shared/src/serverPermissions.ts:98-101, 178-205).
+    'createPublicChannels',
+    'createPrivateChannels',
     'createChannels',
     'joinPublicChannels',
     'addChannelMembers',
@@ -17,7 +21,7 @@ void main() {
   test(
     'serverPermissions.ts separates role grants from channel visibility',
     () {
-      expect(raftServerCapabilities, hasLength(41));
+      expect(raftServerCapabilities, hasLength(43));
       for (final role in [
         'owner',
         'admin',
