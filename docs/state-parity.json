@@ -773,6 +773,55 @@
       ]
     },
     {
+     "id": "channel.conversion-strip",
+     "title": "Channel conversion strip (connecting with people outside)",
+     "webEntry": "packages/web/src/components/channel/ChannelConversionStrip.tsx",
+     "flutterEntry": "apps/raft_flutter/lib/features/channel_conversion_strip.dart",
+     "states": [
+      {
+       "state": "loading",
+       "variant": "running, the five steps and the percentage",
+       "web": "yes",
+       "flutter": "yes",
+       "parityCase": [
+        "components.channel.conversion-strip.running",
+        "components.channel.conversion-strip.running.dark",
+        "components.channel.conversion-strip.complete"
+       ],
+       "status": "covered",
+       "justification": "A conversion under way is the strip's only resting state; the bar gives way under a 560px conversation (components.channel.conversion-strip.phone, .phone-360)."
+      },
+      {
+       "state": "error",
+       "variant": "failed, with Retry and Cancel connecting",
+       "web": "yes",
+       "flutter": "yes",
+       "parityCase": [
+        "components.channel.conversion-strip.failed"
+       ],
+       "status": "covered",
+       "justification": "The failure replaces the strip with a PanelNotice carrying the worker's own words, or the counted 'uploads still going' sentence."
+      },
+      {
+       "state": "partial",
+       "variant": "the status could not be confirmed (reconnecting, then outcome unknown)",
+       "web": "yes",
+       "flutter": "yes",
+       "parityCase": [],
+       "status": "intentional",
+       "justification": "Web registers no case for the unconfirmed notice. Covered by channel_conversion_strip_test.dart ('a conversion whose status cannot be read pauses the steps', 'a warning that has lasted says the outcome is unknown') and modelled in TLA+ (NoStaleFailureWhileUnconfirmed)."
+      },
+      {
+       "state": "empty",
+       "web": "no",
+       "flutter": "missing",
+       "parityCase": [],
+       "status": "na",
+       "justification": "Done takes the strip away by itself; there is nothing to show when no conversion is under way."
+      }
+     ]
+    },
+    {
       "id": "shell.announcements",
       "title": "Announcement modal",
       "webEntry": "packages/web/src/components/../components/AnnouncementModal.tsx",
@@ -59709,7 +59758,7 @@
     },
     "entries": {
       "surface:apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command": {"owner": "W33-CONV", "kind": "surface", "declarationRefs": ["apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command"], "mountStatus": "source_reviewed", "reason": "Retry and Cancel connecting send their command and show what it answered (Web useChannelConversionController.ts handleRetry / handleCancel)."},
-      "surface:apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel": {"owner": "W33-CONV", "kind": "surface", "declarationRefs": ["apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel"], "mountStatus": "source_reviewed", "reason": "Cancel connecting asks before it cancels (Web ChannelConversionStrip.tsx ConfirmDialog)."},
+      "surface:apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel": {"owner": "W33-CONV", "kind": "surface", "declarationRefs": ["apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel"], "mountStatus": "source_reviewed", "lifecycleScreenId": "channel.conversion-strip", "reason": "Cancel connecting asks before it cancels (Web ChannelConversionStrip.tsx ConfirmDialog)."},
       "surface:apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run": {
         "owner": "WP-GAPS-1",
         "kind": "surface_factory",

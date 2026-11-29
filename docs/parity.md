@@ -332,6 +332,40 @@ overflow columns and the doubled chat floor behind a folded thread, which
 reserved room beside a thread that stands in the conversation's own slot.
 (Covered by `test/channel_side_fit_guard_test.dart`.)
 
+## Channel conversion strip: what is left against Web v1.33.1 (W33-CONV, 2026-11-29)
+
+All seven official `components.channel.conversion-strip.*` cases pass
+(0.9612 to 0.9874 pixel similarity). Three gaps stay, none of them the
+strip's own doing, and each is owned elsewhere:
+
+- **The four 800px cases lose about 0.7 points to the harness, not the
+  widget.** Web captured `.running`, `.running.dark`, `.complete` and
+  `.failed` with `pointerMedia.desktopDensity`, so it used its desktop type
+  scale; the official Flutter harness pins every case to
+  `TargetPlatform.android` and stays on the touch scale. Forcing pointer mode
+  in the case file lifts `.running` to about 0.988 and leaves the three narrow
+  cases bit-identical. The fix is either `pointer: "coarse"` on these four
+  cases in `sharedCases.json` or a harness rule for a viewport of 768 or more
+  with no declared pointer; both are shared files, so this is a follow-up
+  after the wave, not a package change.
+- **`.failed` sits at 0.9612 because `RaftPanelNotice` is four CSS pixels
+  shorter than Web's.** Pre-existing: the margin-block fix W33-CONV made to
+  that component moved this case by 0.0000, which is what shows the gap is the
+  notice's own box model. Five other surfaces use the component.
+- **`RaftSpinner`'s rest frame differs from Web's.** With animations disabled
+  Flutter paints keyframe 0, so the first square is fully opaque, while Web
+  holds all four squares at the dim base opacity. 16 by 16 CSS pixels, in
+  every case with a spinner, in every package.
+
+Everything else is cross-engine text rasterisation: every text band in the
+narrow cases matches at offset 0,0 with a mean absolute error of 2.5 to 6.6
+out of 255.
+
+Two behaviours of the strip have no official case and are covered by widget
+tests instead, by Web's own choice of cases: the unconfirmed notice
+("Reconnecting", then "Outcome unknown" after ten seconds) and the counted
+"uploads still going" sentence.
+
 ## Visual suite levels and looks (owner scope 2026-10-24)
 
 The visual suite has three explicit levels, because a theme change can move any of them:

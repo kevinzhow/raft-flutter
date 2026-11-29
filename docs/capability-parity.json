@@ -3004,7 +3004,7 @@
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/channel/CreateChannelDialog.tsx",
-   "gate": "createChannels",
+   "gate": "createPublicChannels / createPrivateChannels",
    "flutterEntry": "create_channel_dialog.dart (channel_form_fields.dart)",
    "flutterRefs": [
     {
@@ -11256,15 +11256,15 @@
    "status": "covered",
    "webEntry": "packages/web/src/utils/directAttachmentUpload.ts | MessageInput recoverable-uploads banner 'Cancel upload' | JointAttachmentUploadSection 'Cancel upload' | pending chip remove during upload",
    "gate": "channel member who owns the session",
-   "flutterEntry": "composer unfinished-uploads banner 'Cancel upload' (recoverable_uploads_banner.dart), removing a chip that owns a session (UploadDraft.discardRemote), and the Joint conversion section",
+   "flutterEntry": "composer unfinished-uploads banner 'Cancel upload' (recoverable_uploads_banner.dart), removing a chip that owns a session (UploadDraft.discardRemote), and the channel settings' unfinished-uploads section",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/attachment_direct_upload.dart",
      "needle": "Future<void> cancel(String uploadId)"
     },
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "'/attachments/upload-sessions/${upload['uploadId']}'"
+     "file": "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart",
+     "needle": "'/attachments/upload-sessions/$id'"
     }
    ],
    "justification": "Web MessageInput removeFile + RecoverableUploadCancelButton + JointAttachmentUploadSection.",
@@ -11432,14 +11432,14 @@
    "status": "covered",
    "webEntry": "packages/web/src/utils/directAttachmentUpload.ts | MessageInput recoverable-uploads Banner ('One unfinished upload' + 'Cancel upload') | JointAttachmentUploadSection in channel settings",
    "gate": "channel member; direct upload enabled",
-   "flutterEntry": "recoverable_uploads_banner.dart RecoverableUploads.refresh (composer banner) and the Joint conversion section",
+   "flutterEntry": "recoverable_uploads_banner.dart RecoverableUploads.refresh (composer banner) and channel_conversion_uploads_section.dart in the channel settings",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/attachment_direct_upload.dart",
      "needle": "/active"
     },
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
+     "file": "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart",
      "needle": "/active"
     }
    ],
@@ -15384,12 +15384,12 @@
    "capability": "Poll a channel-conversion job's status",
    "background": true,
    "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | JointConversionSection polls the background job for an existing conversion",
+   "webEntry": "packages/web/src/store/channelStore.ts | useChannelConversionController reads the job as a fallback behind channel:updated",
    "gate": "external_channels_v1 and an existing conversion job",
-   "flutterEntry": "channel_conversion_section.dart poll",
+   "flutterEntry": "channel_conversion_host.dart: the strip's fallback read (10s for a running job, 1s while a command hunts its receipt)",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
+     "file": "apps/raft_flutter/lib/features/channel_conversion_host.dart",
      "needle": "/channels/conversion-jobs/${snapshot.job['id']}"
     }
    ],
@@ -15487,17 +15487,17 @@
    "capability": "Cancel an in-progress channel conversion",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | JointConversionSection 'Cancel conversion' button (when canCancel)",
+   "webEntry": "packages/web/src/store/channelStore.ts | ChannelConversionStrip 'Cancel connecting' (when canCancel), after its ConfirmDialog",
    "gate": "external_channels_v1 and an existing conversion job",
-   "flutterEntry": "channel_conversion_section.dart 'Cancel conversion' action",
+   "flutterEntry": "channel_conversion_strip.dart 'Cancel connecting' in View's popover (and in the failure notice) -> channel_conversion_host.dart command('cancel'), after its confirmation",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
+     "file": "apps/raft_flutter/lib/features/channel_conversion_host.dart",
      "needle": "/channels/conversion-jobs/$jobId/$kind"
     },
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "Cancel Conversion"
+     "file": "apps/raft_flutter/lib/features/channel_conversion_strip.dart",
+     "needle": "'Cancel connecting'"
     }
    ],
    "justification": "",
@@ -15511,17 +15511,17 @@
    "capability": "Retry a failed channel conversion",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | JointConversionSection 'Retry conversion' button when status=failed",
+   "webEntry": "packages/web/src/store/channelStore.ts | ChannelConversionStrip PanelNotice 'Retry' when the job failed",
    "gate": "external_channels_v1 and a failed conversion job",
-   "flutterEntry": "channel_conversion_section.dart 'Retry conversion' action",
+   "flutterEntry": "channel_conversion_strip.dart 'Retry' in the failure notice -> channel_conversion_host.dart command('retry'), with no confirmation",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
+     "file": "apps/raft_flutter/lib/features/channel_conversion_host.dart",
      "needle": "/channels/conversion-jobs/$jobId/$kind"
     },
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "Retry Conversion"
+     "file": "apps/raft_flutter/lib/features/channel_conversion_strip.dart",
+     "needle": "'Retry'"
     }
    ],
    "justification": "",
@@ -15607,13 +15607,17 @@
    "capability": "In-progress joint conversion status, retry/cancel, and active attachment uploads",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/components/channel/JointConversionSection.tsx + packages/web/src/components/channel/JointAttachmentUploadSection.tsx in the settings drawer",
+   "webEntry": "packages/web/src/components/channel/ChannelConversionStrip.tsx above the timeline (ChatPanel.tsx:1981) + packages/web/src/components/channel/JointAttachmentUploadSection.tsx in the settings drawer",
    "gate": "external_channels_v1 + federateChannels; only existing jobs",
-   "flutterEntry": "channel_conversion_section.dart ChannelConversionSection (Cancel upload per active upload)",
+   "flutterEntry": "channel_conversion_strip.dart: the strip above the timeline (running, failed, unconfirmed, the five steps and Cancel connecting); the unfinished uploads stay in the settings (channel_conversion_uploads_section.dart)",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "Cancel Upload"
+     "file": "apps/raft_flutter/lib/features/channel_conversion_strip.dart",
+     "needle": "'Connecting with people outside…'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart",
+     "needle": "'Cancel upload'"
     }
    ],
    "justification": "",
