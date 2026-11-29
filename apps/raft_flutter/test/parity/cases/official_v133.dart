@@ -37,15 +37,6 @@ const _casesByArea = <String, List<String>>{
     'screens.guest.rail.saved.dark',
     'screens.guest.saved.empty',
   ],
-  'components.channel.conversion-strip.': [
-    'components.channel.conversion-strip.complete',
-    'components.channel.conversion-strip.failed',
-    'components.channel.conversion-strip.long-name-zh',
-    'components.channel.conversion-strip.phone',
-    'components.channel.conversion-strip.phone-360',
-    'components.channel.conversion-strip.running',
-    'components.channel.conversion-strip.running.dark',
-  ],
   'components.runtime-form.create.': [
     'components.runtime-form.create.builtin',
     'components.runtime-form.create.claude',

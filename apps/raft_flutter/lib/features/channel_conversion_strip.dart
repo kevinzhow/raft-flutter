@@ -255,7 +255,11 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
     final percent = NumberFormat.percentPattern(
       Localizations.maybeLocaleOf(context)?.toLanguageTag(),
     )..maximumFractionDigits = 0;
-    return DecoratedBox(
+    // `border-b` on the wrapper of an `h-10` row: the seam is a border-box
+    // edge under the 40px line, so the strip is 41px tall in all. A
+    // DecoratedBox would paint it inside the 40 and sit the seam one pixel
+    // high; Container insets its child by the border instead.
+    return Container(
       key: const ValueKey('channel-conversion-strip'),
       decoration: BoxDecoration(
         color: t.colors['layer-canvas'],

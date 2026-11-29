@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'channel_conversion_progress.dart';
+import 'channel_conversion_strip.dart';
 
-@RaftPreviews('Channel conversion', size: Size(420, 440))
-@RaftPreviews('Channel conversion phone', size: Size(320, 600))
+@RaftPreviews('Channel conversion strip', size: Size(800, 260))
+@RaftPreviews('Channel conversion strip phone', size: Size(390, 320))
 Widget channelConversionPreview() => const _ConversionPreview();
 
+/// The strip above the timeline in each of the states a conversion reaches.
 class _ConversionPreview extends StatefulWidget {
   const _ConversionPreview();
   @override
@@ -15,48 +16,66 @@ class _ConversionPreview extends StatefulWidget {
 }
 
 class _ConversionPreviewState extends State<_ConversionPreview> {
-  String status = 'running';
+  String state = 'running';
+
+  Map<String, dynamic> get job => {
+    'id': 'preview',
+    'status': state == 'failed' ? 'failed' : 'running',
+    'phase': state == 'complete' ? 'done' : 'move_parent_messages',
+    'canCancel': true,
+    'progress': const <String, dynamic>{},
+  };
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: RaftPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            raftText(context, 'Joint channel conversion'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          ChannelConversionProgress(
-            status: status,
-            phase: status == 'done' ? 'done' : 'prepare',
-            error: status == 'failed'
-                ? 'Verification needs attention. Retry or cancel eligible work.'
-                : null,
-          ),
-          RaftToggleGroup<String>(
-            value: {status},
-            onChanged: (next) {
-              if (next.isNotEmpty) setState(() => status = next.first);
-            },
-            items: [
-              for (final choice in ['running', 'failed', 'done', 'canceled'])
-                RaftToggleGroupItem(value: choice, label: choice),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (status == 'failed')
-            RaftButton.text(
-              onPressed: () => setState(() => status = 'running'),
-              child: Text(raftText(context, 'Retry Conversion')),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (state == 'canceled')
+        Padding(
+          padding: const EdgeInsets.all(RaftSpace.x4),
+          child: Text(
+            raftText(
+              context,
+              'Conversion canceled. The original channel was restored.',
             ),
-          if (status == 'running' || status == 'failed')
-            RaftButton.text(
-              onPressed: () => setState(() => status = 'canceled'),
-              child: Text(raftText(context, 'Cancel Conversion')),
-            ),
-        ],
+          ),
+        )
+      else
+        ChannelConversionStrip(
+          channelName: 'launch-week',
+          job: state == 'admitted' ? const {} : job,
+          admissionPending: state == 'admitted',
+          connectionWarning: state == 'unconfirmed',
+          observationSettled: state == 'unknown',
+          error: state == 'failed'
+              ? "Verifying history found 3 messages that didn't copy."
+              : null,
+          onRetry: () => setState(() => state = 'running'),
+          onCancel: () async => setState(() => state = 'canceled'),
+          onCheckStatus: () => setState(() => state = 'running'),
+        ),
+      Padding(
+        padding: const EdgeInsets.all(RaftSpace.x4),
+        child: RaftToggleGroup<String>(
+          value: {state},
+          onChanged: (next) {
+            if (next.isNotEmpty) setState(() => state = next.first);
+          },
+          items: [
+            for (final choice in [
+              'running',
+              'complete',
+              'failed',
+              'admitted',
+              'unconfirmed',
+              'unknown',
+            ])
+              RaftToggleGroupItem(value: choice, label: choice),
+          ],
+        ),
       ),
+      ],
     ),
   );
 }

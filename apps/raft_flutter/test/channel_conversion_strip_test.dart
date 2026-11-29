@@ -75,8 +75,8 @@ void main() {
     expect(find.text('45%'), findsOne);
     expect(byKey('channel-conversion-strip-progress'), findsOne);
     expect(find.text('View'), findsOne);
-    // 40px tall with a mouse, whatever the width.
-    expect(t.getSize(byKey('channel-conversion-strip')).height, 40);
+    // One 40px line plus the 1px seam under it, whatever the width.
+    expect(t.getSize(byKey('channel-conversion-strip')).height, 41);
     expect(byKey('channel-conversion-error'), findsNothing);
   });
 
@@ -91,7 +91,7 @@ void main() {
     expect(byKey('channel-conversion-strip-progress'), findsNothing);
     expect(find.text('45%'), findsOne);
     expect(find.text('View'), findsOne);
-    expect(t.getSize(byKey('channel-conversion-strip')).height, 40);
+    expect(t.getSize(byKey('channel-conversion-strip')).height, 41);
   });
 
   testWidgets('100% reads as three digits and done is the last step', (
