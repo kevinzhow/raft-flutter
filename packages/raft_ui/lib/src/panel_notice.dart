@@ -1,7 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart'
-    show BoxConstraints, BoxParentData, RenderShiftedBox;
+    show
+        BoxConstraints,
+        BoxHitTestEntry,
+        BoxHitTestResult,
+        BoxParentData,
+        RenderShiftedBox;
 import 'package:flutter/widgets.dart';
 
 import 'recipe_surface.dart';
@@ -161,6 +166,17 @@ class _RenderPanelNoticeActions extends RenderShiftedBox {
     if (value == _maxWidth) return;
     _maxWidth = value;
     markNeedsLayout();
+  }
+
+  /// The actions overhang the reported box by [_overhang] at the top and the
+  /// bottom, so a press on the painted button must land even though it is
+  /// outside this box. Without this, the top and bottom six pixels of every
+  /// action look pressable and are not.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!hitTestChildren(result, position: position)) return false;
+    result.add(BoxHitTestEntry(this, position));
+    return true;
   }
 
   @override

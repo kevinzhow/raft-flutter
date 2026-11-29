@@ -155,7 +155,7 @@ void main() {
           channelMemberAddable({
             'userId': 'kim',
             'name': 'kim',
-            if (role != null) 'role': role,
+            'role': ?role,
           }, channel()),
           isTrue,
           reason: '$role',

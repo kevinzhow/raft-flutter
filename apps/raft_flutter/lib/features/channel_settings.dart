@@ -863,7 +863,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       // The conversion's own progress is the strip above the timeline now
       // (Web v1.33 ChatPanel.tsx:1981); only its unfinished uploads stay in
       // the settings, and the section hides itself when there are none.
-      lead: info
+      // Web mounts it at the very top of the panel, outside every other gate
+      // (EditChannelDialog.tsx:1169): an upload under way comes first.
+      lead: !dm
           ? ChannelConversionUploadsSection(
               key: ValueKey('conversion-uploads-${w.server?.id}-${c.id}'),
               controller: w,
@@ -1981,7 +1983,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                           if (mounted) setState(() => jointDraft = draft);
                         },
                       ),
-                    if (info)
+                    if (!dm)
                       ChannelConversionUploadsSection(
                         key: ValueKey(
                           'conversion-uploads-${w.server?.id}-${c.id}',

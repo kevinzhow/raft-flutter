@@ -113,13 +113,19 @@ class _ChannelConversionHostState
   Map<String, Object?> captureSnapshot() => {
     'enabled': enabled,
     'uncertain': uncertain,
+    'settled': settled,
     'snapshot': snapshot,
   };
   @override
   bool restoreSnapshot(Map<String, Object?> fields) {
     enabled = fields['enabled'] as bool;
-    uncertain = fields['uncertain'] as bool;
     snapshot = fields['snapshot'] as ChannelConversionSnapshot;
+    uncertain = fields['uncertain'] as bool;
+    settled = fields['settled'] as bool? ?? false;
+    // Every read comes back through here, so the window is only ever topped
+    // up, never restarted: restarting it on each read is what kept an
+    // unconfirmed command saying "reconnecting" for ever.
+    _syncConfirmWindow();
     return true;
   }
 
@@ -179,12 +185,15 @@ class _ChannelConversionHostState
       if (event.name != 'channel:updated' || changesPolicy) {
         revision++;
         authorityRevision++;
-        // A roster change keeps the strip while it revalidates; a real access
-        // change reaches the channel row and the authority itself.
-        if (event.name == 'channel:members-updated') {
-          revalidateAuthority();
-        } else {
+        // Web never takes the strip away for one of these: it re-reads and
+        // lets the answer decide. A real access change reaches the channel row
+        // and so the snapshot identity, which blanks it on its own; until then
+        // the conversion stays on screen while it revalidates. A removed
+        // channel is the one case with nothing left to show.
+        if (event.name == 'channel:removed') {
           refreshAuthority();
+        } else {
+          revalidateAuthority();
         }
       } else {
         reload();
@@ -201,17 +210,41 @@ class _ChannelConversionHostState
   }
 
   /// The observation notice is bounded; the truth of the command is not.
+  ///
+  /// The window runs from when the command left, not from this mount, so
+  /// reopening the channel on a conversion whose answer went missing ten
+  /// seconds ago says the outcome is unknown at once instead of starting the
+  /// wait again (Web `useConversionObservationNotice(pendingCommand.startedAt)`).
   void setUncertain(bool active) {
-    if (active == uncertain) return;
-    uncertain = active;
-    confirmWindow?.cancel();
-    confirmWindow = null;
     if (!active) {
+      uncertain = false;
       settled = false;
+      confirmWindow?.cancel();
+      confirmWindow = null;
       return;
     }
-    settled = false;
-    confirmWindow = Timer(conversionConfirmWindow, () {
+    uncertain = true;
+    _syncConfirmWindow();
+  }
+
+  /// Arms the window once and leaves it alone after that. What is left of it
+  /// is measured from when the command went out, so coming back to a channel
+  /// whose answer went missing long ago says the outcome is unknown at once
+  /// instead of waiting all over again.
+  void _syncConfirmWindow() {
+    if (!uncertain || settled || confirmWindow != null) return;
+    final startedAt = pending?.startedAt;
+    final left =
+        conversionConfirmWindow -
+        (startedAt == null
+            ? Duration.zero
+            : DateTime.now().difference(startedAt));
+    if (left <= Duration.zero) {
+      settled = true;
+      return;
+    }
+    confirmWindow = Timer(left, () {
+      confirmWindow = null;
       if (!mounted || !uncertain) return;
       setState(() => settled = true);
     });
@@ -281,16 +314,19 @@ class _ChannelConversionHostState
       if (pending == null) setUncertain(false);
       schedule();
     } catch (e) {
-      if (same(source) && e is FormatException) clearData();
-      if (same(source) &&
-          e is RaftApiException &&
-          [401, 403, 404].contains(e.status)) {
-        clearData();
-      }
-      // Connectivity is an observation failure, not a new job state.
-      if (same(source) && e is! FormatException && e is! RaftApiException) {
-        setUncertain(true);
-        schedule();
+      final denied =
+          e is RaftApiException && [401, 403, 404].contains(e.status);
+      if (same(source)) {
+        if (e is FormatException || denied) {
+          clearData();
+        } else {
+          // Anything else — a dropped connection, a 5xx, a timeout — is a
+          // failed observation, not a new job state: say so and read again
+          // sooner. The client wraps transport failures as RaftApiException
+          // too, so the type alone cannot tell them apart.
+          setUncertain(true);
+          schedule();
+        }
       }
       rethrow;
     }
@@ -307,6 +343,7 @@ class _ChannelConversionHostState
 
   void schedule() {
     poll?.cancel();
+    if (!mounted) return;
     if (!enabled || (pending == null && !uncertain && !snapshot.active)) return;
     poll = Timer(interval, () {
       if (!mounted) return;
@@ -326,23 +363,10 @@ class _ChannelConversionHostState
     final jobId = snapshot.job['id'];
     if (kind == 'retry' && snapshot.job['status'] != 'failed') return;
     if (kind == 'cancel' && !snapshot.canCancel) return;
-    bool allowed;
-    try {
-      allowed = await evaluate();
-    } catch (e) {
-      if (same(source)) {
-        clearData();
-        if (mounted) setState(() {});
-      }
-      return;
-    }
-    if (!same(source) || !allowed) {
-      if (same(source)) {
-        clearData();
-        if (mounted) setState(() {});
-      }
-      return;
-    }
+    // The record is taken before anything is awaited, the way Web's
+    // `beginConversionObservation` is synchronous: a second press in the same
+    // frame finds the command already in flight and does nothing, instead of
+    // sending it twice.
     final observation = ConversionObservation(
       token: conversionCommandIdentity(),
       kind: kind,
@@ -352,6 +376,25 @@ class _ChannelConversionHostState
     observations[key] = observation;
     revision++;
     poll?.cancel();
+    bool allowed;
+    try {
+      allowed = await evaluate();
+    } catch (e) {
+      if (same(source) && observations[key] == observation) {
+        observations.remove(key);
+        clearData();
+        if (mounted) setState(() {});
+      }
+      return;
+    }
+    if (!same(source) || !allowed) {
+      if (same(source) && observations[key] == observation) {
+        observations.remove(key);
+        clearData();
+        if (mounted) setState(() {});
+      }
+      return;
+    }
     if (mounted) {
       setState(() {
         error = null;
@@ -418,6 +461,14 @@ class _ChannelConversionHostState
     if (enabled && pending == null && error == null) await reload();
   }
 
+  /// What the strip says went wrong. Web reads the error as a truth test, so
+  /// an empty string is no failure to report and draws no notice.
+  String? get _shownError {
+    final job = snapshot.job['error'];
+    final shown = error ?? (job is String ? job : null);
+    return shown == null || shown.isEmpty ? null : shown;
+  }
+
   /// Web's own fallbacks for a refused command.
   String conversionError(RaftApiException e, String kind) => userErrorText(
     e,
@@ -445,7 +496,12 @@ class _ChannelConversionHostState
     if (!inProgress) return const SizedBox.shrink();
     final awaitingReceipt = pending != null && pending!.kind != 'cancel';
     final cancelObservation = pending != null && pending!.kind == 'cancel';
-    final admissionPending = awaitingReceipt && snapshot.job.isEmpty;
+    // Web `admissionPending` is the notice hook's `pending`, set for the whole
+    // time a start or retry is looking for its receipt. A failed receipt this
+    // command has not answered yet is evidence of the attempt before it, never
+    // a terminal answer for this one, so it does not show while it is in
+    // flight (useChannelConversionController.ts:408).
+    final admissionPending = awaitingReceipt;
     return ChannelConversionStrip(
       key: const ValueKey('channel-conversion'),
       channelName: widget.channel.name,
@@ -455,12 +511,7 @@ class _ChannelConversionHostState
       observationSettled: settled,
       // While the outcome is unconfirmed the notice says so; an old failure is
       // not an answer for the command in flight.
-      error: uncertain || admissionPending
-          ? null
-          : error ??
-                (snapshot.job['error'] is String
-                    ? snapshot.job['error'] as String
-                    : null),
+      error: uncertain || admissionPending ? null : _shownError,
       retryBusy: retryBusy,
       cancelBusy: cancelBusy,
       onRetry: cancelObservation || (awaitingReceipt && !retryBusy)

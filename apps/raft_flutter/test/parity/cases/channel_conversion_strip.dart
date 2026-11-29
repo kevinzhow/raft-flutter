@@ -71,12 +71,19 @@ ParityCase _stripCase(String id) {
     // The Web element bounds are fractional CSS pixels; enclose them in whole
     // CSS pixels before density, as the other official element crops do.
     encloseElementCrop: true,
-    widgets: const [
+    // What this case really renders, so the coverage report credits nothing
+    // the case never builds: a failure is a notice with no strip, and the bar
+    // gives way under a 560px conversation.
+    widgets: [
       'raft_flutter:ChannelConversionStrip',
-      'raft_ui:RaftPanelNotice',
-      'raft_ui:RaftProgressBar',
-      'raft_ui:RaftSpinner',
       'raft_ui:RaftButton',
+      if (id.endsWith('.failed'))
+        'raft_ui:RaftPanelNotice'
+      else ...[
+        'raft_ui:RaftSpinner',
+        if (!id.contains('.phone') && !id.contains('.long-name-zh'))
+          'raft_ui:RaftProgressBar',
+      ],
     ],
     build: (ctx) {
       // `md:` is Tailwind's viewport breakpoint (768px), the same one the

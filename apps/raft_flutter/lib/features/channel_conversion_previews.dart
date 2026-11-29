@@ -46,7 +46,8 @@ class _ConversionPreviewState extends State<_ConversionPreview> {
           channelName: 'launch-week',
           job: state == 'admitted' ? const {} : job,
           admissionPending: state == 'admitted',
-          connectionWarning: state == 'unconfirmed',
+          // An unknown outcome is a warning that has lasted, so both are on.
+          connectionWarning: state == 'unconfirmed' || state == 'unknown',
           observationSettled: state == 'unknown',
           error: state == 'failed'
               ? "Verifying history found 3 messages that didn't copy."

@@ -122,10 +122,17 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
   /// own counted sentence, every other failure is the server's own words.
   String? displayError(BuildContext context) {
     final error = widget.error;
+    // Web reads the error as a truth test, so an empty string is no failure
+    // to report and draws no notice.
+    if (error != null && error.isEmpty) return null;
     final count = conversionUploadsInFlight(
       error,
       switch (widget.job['progress']) {
         final Map<String, dynamic> it => it,
+        // A map that arrived with a looser type still carries the count.
+        final Map<Object?, Object?> it => {
+          for (final entry in it.entries) '${entry.key}': entry.value,
+        },
         _ => const {},
       },
     );
@@ -190,14 +197,15 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
   Widget _connectionWarning(BuildContext context) => RaftPanelNotice(
     key: const ValueKey('channel-conversion-connection-warning'),
     content: (context, style) => Text(
-      raftText(
-        context,
-        widget.observationSettled
-            ? "We haven't received confirmation yet. View the latest status; "
-                  'background checks will continue.'
-            : 'Conversion status could not be confirmed. Reconnecting; the '
-                  'last known progress is preserved.',
-      ),
+      widget.observationSettled
+          ? raftText(
+              context,
+              "We haven't received confirmation yet. View the latest status; background checks will continue.",
+            )
+          : raftText(
+              context,
+              'Conversion status could not be confirmed. Reconnecting; the last known progress is preserved.',
+            ),
       style: style,
     ),
     actions: [
@@ -276,8 +284,12 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
         builder: (context, menu, _) => KeyedSubtree(
           key: anchorKey,
           child: LayoutBuilder(
-            builder: (context, constraints) => SizedBox(
-              height: _stripHeight,
+            // `h-10` is the line's height at the system's own size. The box
+            // grows with the text instead of cutting it: our rule is to
+            // reflow, not to clip (AGENTS.md 文字缩放), and the announcement
+            // strip beside it does the same with the same Web row.
+            builder: (context, constraints) => ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _stripHeight),
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: wide ? _stripPadStartWide : _stripPadStart,
@@ -311,6 +323,7 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
                     // conversation, read from the strip's own width.
                     if (constraints.maxWidth > _barHidesAtOrUnder)
                       Semantics(
+                        container: true,
                         label: title,
                         value: '$progress%',
                         child: SizedBox(
@@ -412,6 +425,10 @@ class _ConversionSteps extends StatelessWidget {
     final style = t.scale(RaftTypeScale.callout);
     return Semantics(
       container: true,
+      // Web's `<ol aria-label="Steps">` with five `<li>`: the group names
+      // itself and every step stays its own stop, instead of the five being
+      // read as one sentence.
+      explicitChildNodes: true,
       label: raftText(context, 'Steps'),
       child: Padding(
         // `mt-3` over the description, `stack-y-2` between the steps.
@@ -450,6 +467,7 @@ class _ConversionSteps extends StatelessWidget {
         ? t.colors['foreground']
         : t.colors['foreground-hint'];
     return Semantics(
+      container: true,
       label: raftFormat(context, '{step}, {state}', {
         'step': label,
         'state': raftText(

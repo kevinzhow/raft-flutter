@@ -100,10 +100,16 @@ class ConversionObservation {
     required this.kind,
     required this.baseline,
     required this.previousCommandId,
-  });
+    DateTime? startedAt,
+  }) : startedAt = startedAt ?? DateTime.now();
   final String token, kind;
   final ChannelConversionSnapshot baseline;
   final String? previousCommandId;
+
+  /// When the command left, so a mount that finds the record again knows how
+  /// much of the confirmation window is left rather than starting it over
+  /// (Web `useConversionObservationNotice(pendingCommand.startedAt)`).
+  final DateTime startedAt;
   bool settles(ChannelConversionSnapshot next) {
     if (next.command['id'] == token) {
       if (next.command['status'] == 'failed') return true;

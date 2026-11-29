@@ -94,17 +94,33 @@ int? conversionUploadsInFlight(String? error, Map<String, dynamic> progress) {
       _uploadsInFlightWordings.any((it) => it.hasMatch(text));
   if (!named) return null;
   final persisted = progress['uploadCount'];
-  // Web reads `progress?.uploadCount ?` as a truth test, so a zero or absent
-  // count falls back to the message.
-  if (persisted == null || (persisted is num && persisted == 0)) {
-    return _countFromError(text);
+  // Web reads `progress?.uploadCount ?` as a truth test, so 0, "", false, null
+  // and absent all fall through to the sentence.
+  final truthy = switch (persisted) {
+    null => false,
+    final num it => it != 0,
+    final String it => it.isNotEmpty,
+    final bool it => it,
+    _ => true,
+  };
+  if (!truthy) return _countFromError(text);
+  // `typeof === "number" && Number.isInteger(n) && n > 0`: a 3.0 on the wire
+  // is the integer 3 in JavaScript, and so is 1e1.
+  if (persisted is num &&
+      persisted > 0 &&
+      persisted.toDouble() == persisted.roundToDouble()) {
+    return persisted.toInt();
   }
-  return persisted is int && persisted > 0 ? persisted : 1;
+  return 1;
 }
+
+/// The biggest integer JavaScript can tell apart from its neighbours, which is
+/// what Web's `Number.isSafeInteger` bounds the counted sentence by.
+const _safeInteger = 9007199254740991;
 
 int _countFromError(String error) {
   final count = int.tryParse(_uploadCountInError.firstMatch(error)?[1] ?? '');
-  return count != null && count > 0 ? count : 1;
+  return count != null && count > 0 && count <= _safeInteger ? count : 1;
 }
 
 String conversionPhaseLabel(String phase) => switch (phase) {

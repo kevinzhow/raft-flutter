@@ -1,10 +1,13 @@
 // Source: botiverse/web packages/web/src/components/channel/JointAttachmentUploadSection.tsx
 // and ActiveUploadRow.tsx at v1.33.1-source.1 (da842d091), mounted in
 // features/channel/EditChannelDialog.tsx:755.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/attachment_direct_upload.dart';
 import '../data/workspace_controller.dart';
 import 'channel_conversion_host.dart' show channelConversionInProgress;
 import 'management_support.dart';
@@ -45,11 +48,14 @@ class _ChannelConversionUploadsSectionState
   RaftChannel? get currentChannel =>
       w.channels.where((c) => c.id == widget.channelId).firstOrNull;
 
-  /// Web `showCompletedJointSettings || conversionInProgress`: a finished
-  /// external channel, or one still being connected.
+  /// Web `showCompletedJointSettings || conversionInProgress`
+  /// (EditChannelDialog.tsx:754): a finished external channel, or one still
+  /// being connected. No capability term: the person whose own upload is
+  /// holding the conversion up is often an ordinary member, and they are the
+  /// only one who can cancel it.
   bool get applies {
     final channel = currentChannel;
-    if (channel == null || !w.can('federateChannels')) return false;
+    if (channel == null) return false;
     return channel.type == 'joint' || channelConversionInProgress(w, channel);
   }
 
@@ -68,11 +74,27 @@ class _ChannelConversionUploadsSectionState
   List<Map<String, dynamic>> uploads = [];
   final canceled = <String>{};
   String? cancelBusyId;
+  StreamSubscription<UploadSessionChange>? sessions;
 
   @override
   void initState() {
     super.initState();
     startManagement();
+    // Web `subscribeAttachmentUploadChanged`: the composer finishing or
+    // cancelling an upload is what takes its row away. Without this the
+    // settings keep offering Cancel upload for a session the server has
+    // already closed.
+    sessions = UploadSessionEvents.changes.listen((change) {
+      if (!mounted || !applies) return;
+      if (change.canceled) canceled.add(change.uploadId);
+      unawaited(reload());
+    });
+  }
+
+  @override
+  void dispose() {
+    sessions?.cancel();
+    super.dispose();
   }
 
   @override
