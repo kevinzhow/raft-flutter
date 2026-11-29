@@ -9,6 +9,7 @@
 // guest_other_channel).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/features/channel_members.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
 
 Map<String, dynamic> member(String id, {String role = 'member'}) => {
@@ -65,20 +66,31 @@ void main() {
   });
 
   group('guests are never a new channel\'s first members', () {
-    test('a guest is not offered in the picker', () {
+    test('a guest is not offered in the create picker', () {
+      final members = [member('bob'), member('vera', role: 'guest')];
+      final candidates = channelCreateCandidates(
+        channelMemberCandidatesFrom(const [], members, 'alice'),
+        members,
+      );
+      expect(candidates.map((c) => c.id), ['bob']);
+    });
+
+    test('the shared projection itself still carries everyone', () {
+      // Adding to a channel that already exists is a different rule, so the
+      // projection the add-members picker shares must not drop guests.
       final candidates = channelMemberCandidatesFrom(
         const [],
         [member('bob'), member('vera', role: 'guest')],
         'alice',
       );
-      expect(candidates.map((c) => c.id), ['bob']);
+      expect(candidates.map((c) => c.id), ['bob', 'vera']);
     });
 
     test('a guest the picker never offered is not sent either', () {
-      final offered = channelMemberCandidatesFrom(
-        const [],
-        [member('bob'), member('vera', role: 'guest')],
-        'alice',
+      final members = [member('bob'), member('vera', role: 'guest')];
+      final offered = channelCreateCandidates(
+        channelMemberCandidatesFrom(const [], members, 'alice'),
+        members,
       );
       // A prefilled id (an action card's initialHumans) that no offered,
       // loaded member matches is left out, as AddMembersDialog does.
@@ -98,6 +110,57 @@ void main() {
         'alice',
       );
       expect(candidates.map((c) => c.id), ['kim', 'lee']);
+    });
+  });
+
+  group('adding to a channel that already exists', () {
+    RaftChannel channel({String type = 'channel', String id = 'c1'}) =>
+        RaftChannel({'id': id, 'type': type, 'name': 'work'});
+    Map<String, dynamic> guest(String bound) => {
+      'userId': 'vera',
+      'name': 'vera',
+      'role': 'guest',
+      'guestChannel': {'id': bound},
+    };
+
+    test('a guest may be added to the one channel they are bound to', () {
+      expect(channelMemberAddable(guest('c1'), channel()), isTrue);
+    });
+
+    test('a guest may not be added to any other channel', () {
+      expect(channelMemberAddable(guest('other'), channel()), isFalse);
+    });
+
+    test('a guest may not be added to a joint channel, even their own', () {
+      expect(
+        channelMemberAddable(guest('c1'), channel(type: 'joint')),
+        isFalse,
+      );
+    });
+
+    test('a guest with no bound channel may not be added anywhere', () {
+      expect(
+        channelMemberAddable({
+          'userId': 'vera',
+          'name': 'vera',
+          'role': 'guest',
+        }, channel()),
+        isFalse,
+      );
+    });
+
+    test('anyone who is not a guest may be added', () {
+      for (final role in ['owner', 'admin', 'member', null]) {
+        expect(
+          channelMemberAddable({
+            'userId': 'kim',
+            'name': 'kim',
+            if (role != null) 'role': role,
+          }, channel()),
+          isTrue,
+          reason: '$role',
+        );
+      }
     });
   });
 

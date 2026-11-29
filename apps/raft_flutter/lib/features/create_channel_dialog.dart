@@ -131,6 +131,29 @@ String channelCreateVisibility(
   _ => requested,
 };
 
+/// Web `isAddableToNewChannel` (utils/channelLocalMembership.ts:42-44): who
+/// may be offered as a first member of a channel being created. A new channel
+/// is never a guest's bound channel, so v1.33's createChannel refuses any
+/// guest among its first members (403 `guest_other_channel`, server
+/// channelService.ts:493-496) and the create pickers leave guests out.
+///
+/// Adding someone to a channel that already exists is a different rule
+/// ([channelMemberAddable]), so this one is applied by the create surfaces,
+/// not by the shared candidate projection.
+List<ChannelMemberCandidate> channelCreateCandidates(
+  List<ChannelMemberCandidate> candidates,
+  Iterable<Map<String, dynamic>> members,
+) {
+  final guests = {
+    for (final m in members)
+      if (m['role'] == 'guest') '${m['userId'] ?? m['id']}',
+  };
+  return [
+    for (final c in candidates)
+      if (c.kind != 'human' || !guests.contains(c.id)) c,
+  ];
+}
+
 /// Web `chosenHumanIds` (CreateChannelDialog.tsx:247-256): the people a create
 /// takes are only the picked ids that resolve to a loaded member the picker
 /// offers. A prefilled guest, or an id outside a partly loaded directory, is
@@ -174,11 +197,7 @@ List<ChannelMemberCandidate> channelMemberCandidatesFrom(
       ),
   if (members != null)
     for (final m in members)
-      // A new channel is never a guest's bound channel, so v1.33's
-      // createChannel refuses any guest among its first members (403
-      // `guest_other_channel`, server channelService.ts:493-496) and the
-      // create pickers leave guests out (Web `isAddableToNewChannel`).
-      if ((m['userId'] ?? m['id']) != me && m['role'] != 'guest')
+      if ((m['userId'] ?? m['id']) != me)
         ChannelMemberCandidate(
           kind: 'human',
           id: '${m['userId'] ?? m['id']}',
@@ -366,7 +385,10 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   late final Set<String> agentIds = {...widget.prefilledAgentIds};
   late final Set<String> humanIds = {...widget.prefilledHumanIds};
   late final ChannelCandidateFeed _feed = ChannelCandidateFeed(w);
-  List<ChannelMemberCandidate> get candidates => _feed.value;
+  List<ChannelMemberCandidate> get candidates => channelCreateCandidates(
+    _feed.value,
+    w.services.entityDirectory.rows(WorkspaceEntityKind.members),
+  );
   bool submitting = false, unarchiving = false;
 
   /// Pair the new channel with a Slack channel (Web

@@ -92,8 +92,14 @@ class CreateJointChannelDialog extends StatefulWidget {
     final agents = managementRows(values[0])
         .where((a) => a['deletedAt'] == null)
         .toList();
+    // Web CreateJointChannelDialog.tsx:95 filters with
+    // `isAddableToNewChannel` too: a new channel is never a guest's bound one.
     final users = managementRows(values[1])
-        .where((u) => (u['userId'] ?? u['id']) != w.client.user?.id)
+        .where(
+          (u) =>
+              (u['userId'] ?? u['id']) != w.client.user?.id &&
+              u['role'] != 'guest',
+        )
         .toList();
     Future<Map<String, dynamic>> post(
       String path,
