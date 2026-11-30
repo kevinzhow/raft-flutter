@@ -6,522 +6,96 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftSidebarItemRecipe].
-class RaftSidebarItemRecipeStyle {
-  const RaftSidebarItemRecipeStyle({
-    required this.sidebarItem,
-    required this.sidebarItemIcon,
-    required this.sidebarItemChannelIcon,
-    required this.sidebarItemContent,
-    required this.sidebarItemTitle,
-    required this.sidebarItemSubtitle,
-    required this.sidebarItemMeta,
-    required this.sidebarItemStatus,
-    required this.sidebarItemIndicator,
-    required this.sidebarItemMetaIcon,
-    required this.sidebarItemAside,
-    required this.sidebarItemCount,
-    required this.sidebarItemCountSeparator,
-    required this.sidebarItemThreadCount,
-  });
-
-  /// Slot `sidebarItem`.
-  final RaftSlotStyle sidebarItem;
-
-  /// Slot `sidebarItemIcon`.
-  final RaftSlotStyle sidebarItemIcon;
-
-  /// Slot `sidebarItemChannelIcon`.
-  final RaftSlotStyle sidebarItemChannelIcon;
-
-  /// Slot `sidebarItemContent`.
-  final RaftSlotStyle sidebarItemContent;
-
-  /// Slot `sidebarItemTitle`.
-  final RaftSlotStyle sidebarItemTitle;
-
-  /// Slot `sidebarItemSubtitle`.
-  final RaftSlotStyle sidebarItemSubtitle;
-
-  /// Slot `sidebarItemMeta`.
-  final RaftSlotStyle sidebarItemMeta;
-
-  /// Slot `sidebarItemStatus`.
-  final RaftSlotStyle sidebarItemStatus;
-
-  /// Slot `sidebarItemIndicator`.
-  final RaftSlotStyle sidebarItemIndicator;
-
-  /// Slot `sidebarItemMetaIcon`.
-  final RaftSlotStyle sidebarItemMetaIcon;
-
-  /// Slot `sidebarItemAside`.
-  final RaftSlotStyle sidebarItemAside;
-
-  /// Slot `sidebarItemCount`.
-  final RaftSlotStyle sidebarItemCount;
-
-  /// Slot `sidebarItemCountSeparator`.
-  final RaftSlotStyle sidebarItemCountSeparator;
-
-  /// Slot `sidebarItemThreadCount`.
-  final RaftSlotStyle sidebarItemThreadCount;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'sidebarItem': sidebarItem,
-    'sidebarItemIcon': sidebarItemIcon,
-    'sidebarItemChannelIcon': sidebarItemChannelIcon,
-    'sidebarItemContent': sidebarItemContent,
-    'sidebarItemTitle': sidebarItemTitle,
-    'sidebarItemSubtitle': sidebarItemSubtitle,
-    'sidebarItemMeta': sidebarItemMeta,
-    'sidebarItemStatus': sidebarItemStatus,
-    'sidebarItemIndicator': sidebarItemIndicator,
-    'sidebarItemMetaIcon': sidebarItemMetaIcon,
-    'sidebarItemAside': sidebarItemAside,
-    'sidebarItemCount': sidebarItemCount,
-    'sidebarItemCountSeparator': sidebarItemCountSeparator,
-    'sidebarItemThreadCount': sidebarItemThreadCount,
-  };
+class RaftSidebarItemRecipeStyle extends RaftRecipeSlots {
+  RaftSidebarItemRecipeStyle({
+    required RaftSlotStyle sidebarItem,
+    required RaftSlotStyle sidebarItemIcon,
+    required RaftSlotStyle sidebarItemChannelIcon,
+    required RaftSlotStyle sidebarItemContent,
+    required RaftSlotStyle sidebarItemTitle,
+    required RaftSlotStyle sidebarItemSubtitle,
+    required RaftSlotStyle sidebarItemMeta,
+    required RaftSlotStyle sidebarItemStatus,
+    required RaftSlotStyle sidebarItemIndicator,
+    required RaftSlotStyle sidebarItemMetaIcon,
+    required RaftSlotStyle sidebarItemAside,
+    required RaftSlotStyle sidebarItemCount,
+    required RaftSlotStyle sidebarItemCountSeparator,
+    required RaftSlotStyle sidebarItemThreadCount,
+  }) : super([
+         sidebarItem,
+         sidebarItemIcon,
+         sidebarItemChannelIcon,
+         sidebarItemContent,
+         sidebarItemTitle,
+         sidebarItemSubtitle,
+         sidebarItemMeta,
+         sidebarItemStatus,
+         sidebarItemIndicator,
+         sidebarItemMetaIcon,
+         sidebarItemAside,
+         sidebarItemCount,
+         sidebarItemCountSeparator,
+         sidebarItemThreadCount,
+       ], RaftSidebarItemRecipe.slotNames);
+  const RaftSidebarItemRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get sidebarItem => slotAt(0);
+  RaftSlotStyle get sidebarItemIcon => slotAt(1);
+  RaftSlotStyle get sidebarItemChannelIcon => slotAt(2);
+  RaftSlotStyle get sidebarItemContent => slotAt(3);
+  RaftSlotStyle get sidebarItemTitle => slotAt(4);
+  RaftSlotStyle get sidebarItemSubtitle => slotAt(5);
+  RaftSlotStyle get sidebarItemMeta => slotAt(6);
+  RaftSlotStyle get sidebarItemStatus => slotAt(7);
+  RaftSlotStyle get sidebarItemIndicator => slotAt(8);
+  RaftSlotStyle get sidebarItemMetaIcon => slotAt(9);
+  RaftSlotStyle get sidebarItemAside => slotAt(10);
+  RaftSlotStyle get sidebarItemCount => slotAt(11);
+  RaftSlotStyle get sidebarItemCountSeparator => slotAt(12);
+  RaftSlotStyle get sidebarItemThreadCount => slotAt(13);
 }
 
-/// raft-ui recipe `sidebarItemRecipe` (`dist/components/sidebar/sidebar-item.recipe.mjs`, index.mjs:4540).
-///
-/// Used by: SidebarItem, SidebarItemAside, SidebarItemChannelIcon, SidebarItemContent, SidebarItemCount, SidebarItemCountSeparator, SidebarItemIcon, SidebarItemIndicator, SidebarItemMeta, SidebarItemMetaIcon, SidebarItemStatus, SidebarItemSubtitle, SidebarItemThreadCount, SidebarItemTitle.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftSidebarItemRecipe {
   static const String recipeName = 'sidebarItemRecipe';
-  static const List<String> slotNames = [
-    'sidebarItem',
-    'sidebarItemIcon',
-    'sidebarItemChannelIcon',
-    'sidebarItemContent',
-    'sidebarItemTitle',
-    'sidebarItemSubtitle',
-    'sidebarItemMeta',
-    'sidebarItemStatus',
-    'sidebarItemIndicator',
-    'sidebarItemMetaIcon',
-    'sidebarItemAside',
-    'sidebarItemCount',
-    'sidebarItemCountSeparator',
-    'sidebarItemThreadCount',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [
     RaftRecipeAxis('interactive', ['true', 'false'], 'true', false),
     RaftRecipeAxis('wrap', ['false', 'true'], 'false', false),
     RaftRecipeAxis('stacked', ['false', 'true'], 'false', false),
   ];
-
   static RaftSidebarItemRecipeStyle resolve({
     bool? interactive,
     bool? wrap,
     bool? stacked,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
+  }) => RaftSidebarItemRecipeStyle._(
+    _r.eval(
       [interactive?.toString(), wrap?.toString(), stacked?.toString()],
       states,
       tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftSidebarItemRecipeStyle(
-      sidebarItem: s[0],
-      sidebarItemIcon: s[1],
-      sidebarItemChannelIcon: s[2],
-      sidebarItemContent: s[3],
-      sidebarItemTitle: s[4],
-      sidebarItemSubtitle: s[5],
-      sidebarItemMeta: s[6],
-      sidebarItemStatus: s[7],
-      sidebarItemIndicator: s[8],
-      sidebarItemMetaIcon: s[9],
-      sidebarItemAside: s[10],
-      sidebarItemCount: s[11],
-      sidebarItemCountSeparator: s[12],
-      sidebarItemThreadCount: s[13],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+    ),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [
-      1621,
-      1400,
-      2725,
-      1864,
-      2613,
-      1904,
-      2433,
-      1862,
-      933,
-      2497,
-      2247,
-      503,
-      504,
-      505,
-      2017,
-      502,
-      2366,
-      2308,
-      849,
-      810,
-      872,
-      820,
-      828,
-      840,
-      850,
-      841,
-      853,
-      821,
-      865,
-      830,
-      831,
-      1637,
-      1466,
-      2468,
-      940,
-      2412,
-      2555,
-      686,
-      675,
-      2009,
-      2088,
-      1995,
-      1938,
-      1942,
-      1946,
-      1456,
-      2622,
-      1453,
-      2598,
-      1948,
-      1935,
-      1134,
-      1146,
-      1122,
-      1123,
-      1124,
-      1125,
-      1126,
-      2177,
-      2176,
-      2183,
-      2182,
-      694,
-      2180,
-      2181,
-      1120,
-      2178,
-      2179,
-      1133,
-    ],
-    [1400, 2499, 1864, 1869, 348, 2527, 2080, 2600, 352, 357, 1558],
-    [1400, 2499, 1864, 1869, 474, 2527, 2080, 2600, 478, 490, 1558],
-    [1701, 2116, 1400, 1401, 1863, 1464, 2613],
-    [937, 2116, 2498, 2681, 1552],
-    [937, 2116, 1401, 2681, 2500, 2597, 1455, 2603, 1558],
-    [2132, 2499, 1454, 2616, 1455, 2556, 2600, 1558],
-    [2499, 1847, 1864],
-    [
-      2499,
-      1864,
-      1869,
-      1462,
-      1728,
-      474,
-      494,
-      2519,
-      2123,
-      2471,
-      940,
-      2260,
-      936,
-      2621,
-      1853,
-      1856,
-      2446,
-      2450,
-      487,
-      490,
-    ],
-    [1847, 2517, 2499, 1864, 1869, 474, 2600, 477, 1558],
-    [1400, 2499, 1864, 1464],
-    [
-      2499,
-      1656,
-      2123,
-      1864,
-      1869,
-      1462,
-      2471,
-      940,
-      2400,
-      2412,
-      1095,
-      884,
-      2621,
-      1853,
-      1856,
-      2446,
-      2450,
-      1454,
-      2616,
-      1449,
-      2556,
-      2654,
-    ],
-    [2154, 2232],
-    [1847, 1864, 1463, 350, 348, 364],
-    [1701, 2116, 1401, 2613],
-    [
-      1621,
-      1400,
-      2725,
-      2613,
-      1904,
-      2433,
-      1862,
-      933,
-      2497,
-      2247,
-      503,
-      504,
-      505,
-      2017,
-      502,
-      2366,
-      2308,
-      849,
-      810,
-      872,
-      820,
-      828,
-      840,
-      850,
-      841,
-      853,
-      821,
-      865,
-      830,
-      831,
-      1466,
-      2468,
-      940,
-      2555,
-      686,
-      675,
-      2009,
-      1938,
-      1942,
-      1946,
-      1456,
-      2622,
-      1453,
-      2598,
-      1948,
-      1935,
-      1134,
-      1146,
-      1122,
-      1123,
-      1124,
-      1125,
-      1126,
-      2177,
-      2176,
-      2183,
-      2182,
-      694,
-      2180,
-      2181,
-      1120,
-      2178,
-      2179,
-      1133,
-      1673,
-      1866,
-      2728,
-      2097,
-      2427,
-      2089,
-      1996,
-      64,
-      65,
-      66,
-      87,
-    ],
-    [
-      1621,
-      1400,
-      2725,
-      1864,
-      2613,
-      1904,
-      2433,
-      1862,
-      933,
-      2497,
-      2247,
-      503,
-      504,
-      505,
-      2017,
-      502,
-      2366,
-      2308,
-      849,
-      810,
-      872,
-      820,
-      828,
-      840,
-      850,
-      841,
-      853,
-      821,
-      865,
-      830,
-      831,
-      1637,
-      1466,
-      2468,
-      940,
-      2412,
-      2555,
-      686,
-      675,
-      2009,
-      2088,
-      1995,
-      1938,
-      1942,
-      1946,
-      1456,
-      2622,
-      1453,
-      2598,
-      1948,
-      1935,
-      1134,
-      1146,
-      1122,
-      1123,
-      1124,
-      1125,
-      1126,
-      2177,
-      2176,
-      993,
-    ],
-    [
-      1621,
-      1400,
-      2725,
-      2613,
-      1904,
-      2433,
-      1862,
-      933,
-      2497,
-      2247,
-      503,
-      504,
-      505,
-      2017,
-      502,
-      2366,
-      2308,
-      849,
-      810,
-      872,
-      820,
-      828,
-      840,
-      850,
-      841,
-      853,
-      821,
-      865,
-      830,
-      831,
-      1466,
-      2468,
-      940,
-      2555,
-      686,
-      675,
-      2009,
-      1938,
-      1942,
-      1946,
-      1456,
-      2622,
-      1453,
-      2598,
-      1948,
-      1935,
-      1134,
-      1146,
-      1122,
-      1123,
-      1124,
-      1125,
-      1126,
-      2177,
-      2176,
-      993,
-      1673,
-      1866,
-      2728,
-      2097,
-      2427,
-      2089,
-      1996,
-      64,
-      65,
-      66,
-      87,
-    ],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [0, 1, 2, 14, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [15, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [15, 1, 2, 14, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [16, 1, 2, 14, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [17, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [17, 1, 2, 14, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    '8QYNDgtzaWRlYmFySXRlbQ/IAAsESWNvbhbIAA8GQ2hhbm5lbIgWABLJABYGb250ZW50EMgA'
+    'EgVUaXRsZRPIABADU3VidIgTyQBeBE1ldGERyQAjBXRhdHVzFMkAgAduZGljYXRvcskASog2'
+    'iILJAG8AQYgLyQAQBUNvdW50Gc0AEARTZXBhcohPyQDVBVRocmVhZJAfL4oBQAEBFYUCAgIF'
+    'B24DAQkDBAgBAQGqAQsIdAoBBwIBCQEIAQMMBwwxAwEDNWYZAoAcCAEHAQz+AQEwBIAKDgYB'
+    'AQJWBj8QExEcG3cGA4gOEwMjHwMEBAIvAQ0IPwgBCBMHCRYWiDWAAA0xDw0wOiIMDwYNBBID'
+    'GoAQBRECCBwBKYAzXgoDBQEgGywDEkVAM4gBS4IBTnBJJHVpEBESVw9sax4WIhcZHB8dIBgh'
+    'GhtBPXMnbnwUE1ZZVFBRUjmFATZ/U08xMissLS4vYWBnZhVkZSpiYzALM3dLTQR7WIABBgc/'
+    'kAwACYgMLgsNPwdEXDM0SjyCAQUmXHaHAT4JJlw0hwF4fjiBAT8IXnc3gwE4fYABPwN3RksU'
+    'gDYUOkUJDnpddCdqJYQBR0hxcgwNCUZ5iE4EgAEKPwSAWAQ8FndCXYAnBXQnbW4pI5gkgEQU'
+    'NX2GAQJfaAZGSzsFBAgERFw0ggFLiN3ZANyA24ja2QDYCENMiQFbb1pVAIE2AD38AS0BKEP3'
+    'AJAAKMkAiB8DAA8QEQABAAIEAw4ABAAFAAYABwAIAAkACgALAAwADQ==',
+  );
 }

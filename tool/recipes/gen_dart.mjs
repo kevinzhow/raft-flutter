@@ -12,6 +12,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cascade } from './lib/cascade.mjs';
+import { chunkDartString, encodeRecipeTables, encodeUtilityTable } from './lib/pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -68,51 +69,6 @@ const num = (v) => {
 };
 const snake = (s) => s.replace(/\$/g, '_').replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
 
-// Value pool: identical ASTs share one top-level const.
-const pool = new Map();
-const poolDecls = [];
-function dv(n) {
-  switch (n.t) {
-    case 'num': return n.u ? `CssNum(${num(n.v)}, ${str(n.u)})` : `CssNum(${num(n.v)})`;
-    case 'kw': return `CssKeyword(${str(n.v)})`;
-    case 'str': return `CssString(${str(n.v)})`;
-    case 'color': {
-      const hex = `0x${n.argb.toString(16).padStart(8, '0').toUpperCase()}`;
-      const src = n.src && !/^#/.test(n.src) && n.src.length < 60 ? n.src : null;
-      const fit = src ? literalFits[src] : null;
-      if (fit) {
-        const [r, g, b] = fit.rgb.map((x) => x.toFixed(6));
-        return `CssColor(${hex}, ${str(src)}, Color.from(alpha: ${fit.alpha.toFixed(6)}, red: ${r}, green: ${g}, blue: ${b}))`;
-      }
-      return `CssColor(${hex}${src ? `, ${str(src)}` : ''})`;
-    }
-    case 'var': {
-      const args = [str(n.name)];
-      if (n.fb || n.token) args.push(n.fb ? ref(n.fb) : 'null');
-      if (n.token) args.push(str(n.token));
-      return `CssVar(${args.join(', ')})`;
-    }
-    case 'fn': return `CssFunction(${str(n.name)}, [${n.args.map(ref).join(', ')}])`;
-    case 'calc': return `CssCalc(${ref(n.e)})`;
-    case 'op': return `CssOp(${str(n.op)}, ${ref(n.a)}, ${ref(n.b)})`;
-    case 'seq': return `CssSeq([${n.items.map(ref).join(', ')}])`;
-    case 'list': return `CssList([${n.items.map(ref).join(', ')}])`;
-    case 'slash': return 'CssSlash()';
-    case 'unset': return 'CssUnset()';
-    default: throw new Error(`unknown node ${JSON.stringify(n)}`);
-  }
-}
-function ref(n) {
-  const code = dv(n);
-  if (code.length < 24) return code;
-  if (!pool.has(code)) {
-    const name = `_v${pool.size}`;
-    pool.set(code, name);
-    poolDecls.push(`const ${name} = ${code};`);
-  }
-  return pool.get(code);
-}
-
 const written = new Set();
 function write(path, content) {
   mkdirSync(dirname(path), { recursive: true });
@@ -121,37 +77,24 @@ function write(path, content) {
 }
 
 // ---------------------------------------------------------- utilities
-const STATUS = { resolved: 'resolved', descendant: 'descendant', marker: 'marker', 'no-css': 'noCss' };
-const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
 {
-  const rows = model.utilities.map((u) => {
-    const layers = u.layers.map((l) => {
-      const decls = l.decls.map((d) => `RaftDecl(${str(d.prop)}, ${ref(d.value)}${d.important ? ', true' : ''})`);
-      return `RaftLayer(${str(l.target)}, [${l.atoms.map(str).join(', ')}], ${specInt(l.spec)}, [${decls.join(', ')}])`;
-    });
-    return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, [${layers.join(', ')}]),`;
-  });
-  const registered = Object.entries(model.registered).map(([k, v]) => `  ${str(k)}: ${v ? ref(v) : 'null'},`);
+  const packed = encodeUtilityTable(model.utilities, model.registered, literalFits);
   const body = [
     HEADER('Tailwind utility table.'),
-    "import 'dart:ui' show Color;",
-    '',
     "import 'recipe_runtime.dart';",
+    '',
+    'final _table = raftDecodeUtilityTable(_data);',
     '',
     '/// Every class used by a raft-ui recipe, compiled by Tailwind v4 into',
     '/// cascade layers (index = class id used by the recipe tables).',
-    'const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[',
-    ...rows,
-    '];',
+    'List<RaftUtility> get raftRecipeUtilities => _table.utilities;',
     '',
     '/// `@property` registered custom properties (initial values).',
-    'const Map<String, CssValue?> raftRecipeRegistered = <String, CssValue?>{',
-    ...registered,
-    '};',
+    'Map<String, CssValue?> get raftRecipeRegistered => _table.registered;',
     '',
-    'const RaftRecipeEngine raftRecipeEngine = RaftRecipeEngine(raftRecipeUtilities, raftRecipeRegistered);',
+    'RaftRecipeEngine get raftRecipeEngine => _table.engine;',
     '',
-    ...poolDecls,
+    `const String _data = ${chunkDartString(packed, 74)};`,
     '',
   ].join('\n');
   write(join(outDir, 'recipe_utilities.g.dart'), body);
@@ -165,7 +108,12 @@ const registry = [];
 for (const r of model.recipes) {
   const C = r.dartClass;
   const file = `${snake(r.name)}.g.dart`;
-  const L = [HEADER(`Recipe \`${r.name}\`.`), "import 'recipe_runtime.dart';", "import 'recipe_utilities.g.dart';", ''];
+  const L = [
+    HEADER(`Recipe \`${r.name}\`.`),
+    "import 'recipe_runtime.dart';",
+    "import 'recipe_utilities.g.dart';",
+    '',
+  ];
   const params = [];
   const values = [];
   for (const a of r.axes) {
@@ -178,47 +126,26 @@ for (const r of model.recipes) {
       values.push(`${p}?.toString()`);
     } else {
       const E = `${C}${pascal(a.key)}`;
-      L.push(`/// \`${a.key}\` axis of \`${r.name}\`${a.default ? ` (default \`${a.default}\`)` : ''}.`);
-      L.push(`enum ${E} {`);
-      L.push(a.values.map((v) => `  ${ident(v)}(${str(v)})`).join(',\n') + ';');
-      L.push('');
-      L.push(`  const ${E}(this.css);`);
-      L.push('');
-      L.push('  /// Variant value as written in the raft-ui source.');
-      L.push('  final String css;');
-      L.push('}');
-      L.push('');
+      const enumVals = a.values.map((v) => `${ident(v)}(${str(v)})`).join(', ');
+      L.push(`enum ${E} { ${enumVals}; const ${E}(this.css); final String css; }`);
       params.push(`${E}? ${p}`);
       values.push(`${p}?.css`);
     }
   }
   const slotIds = r.slots.map((s) => ident(s));
-  L.push(`/// Resolved slots of [${C}].`);
-  L.push(`class ${C}Style {`);
-  L.push(`  const ${C}Style({${slotIds.map((s) => `required this.${s}`).join(', ')}});`);
-  L.push('');
-  for (const [i, s] of slotIds.entries()) L.push(`  /// Slot \`${r.slots[i]}\`.\n  final RaftSlotStyle ${s};`);
-  L.push('');
-  L.push(`  Map<String, RaftSlotStyle> get slots => {${r.slots.map((s, i) => `${str(s)}: ${slotIds[i]}`).join(', ')}};`);
+  L.push(`class ${C}Style extends RaftRecipeSlots {`);
+  L.push(`  ${C}Style({${slotIds.map((s) => `required RaftSlotStyle ${s}`).join(', ')}}) : super([${slotIds.join(', ')}], ${C}.slotNames);`);
+  L.push(`  const ${C}Style._(super.slots, super.names);`);
+  for (const [i, s] of slotIds.entries()) L.push(`  RaftSlotStyle get ${s} => slotAt(${i});`);
   L.push('}');
-  L.push('');
-  const comps = r.exportedComponents.length ? `\n///\n/// Used by: ${r.exportedComponents.join(', ')}.` : '';
-  L.push(`/// raft-ui recipe \`${r.name}\` (\`${r.region}\`, index.mjs:${r.line}).${comps}`);
-  L.push('///');
-  L.push('/// Class lists are the exact tailwind-variants + tailwind-merge output for');
-  L.push('/// every variant combination; [resolve] applies the CSS cascade for [states].');
   L.push(`abstract final class ${C} {`);
   L.push(`  static const String recipeName = ${str(r.name)};`);
-  L.push(`  static const List<String> slotNames = [${r.slots.map(str).join(', ')}];`);
-  L.push(`  static const List<RaftRecipeAxis> axes = [`);
-  for (const a of r.axes) {
-    L.push(`    RaftRecipeAxis(${str(a.key)}, [${a.values.map(str).join(', ')}], ${a.default != null ? str(a.default) : 'null'}, ${a.allowsUnset}),`);
-  }
-  L.push('  ];');
-  L.push('');
+  L.push('  static List<String> get slotNames => _r.slotNames;');
+  L.push(`  static const List<RaftRecipeAxis> axes = [${r.axes.map((a) => `RaftRecipeAxis(${str(a.key)}, [${a.values.map(str).join(', ')}], ${a.default != null ? str(a.default) : 'null'}, ${a.allowsUnset})`).join(', ')}];`);
   const bindings = packBindings[r.name] ?? [];
+  let bindingArg = '';
   if (bindings.length) {
-    L.push('  static const List<RaftRecipePackBinding> _packBindings = [');
+    const bindingItems = [];
     for (const binding of bindings) {
       if (!r.slots.includes(binding.slot)) throw new Error(`Unknown slot: ${r.name}/${binding.slot}`);
       for (const [property, value] of Object.entries(binding.properties)) {
@@ -227,31 +154,23 @@ for (const r of model.recipes) {
         if (binding.target) opts.push(`target: ${str(binding.target)}`);
         if (value.unit !== undefined) opts.push(`unit: ${str(value.unit)}`);
         if (binding.props) {
-          for (const [key, value] of Object.entries(binding.props)) {
-            if (!r.axes.some((a) => a.key === key && a.values.includes(value))) throw new Error(`Invalid binding axis: ${r.name}/${key}=${value}`);
+          for (const [key, val] of Object.entries(binding.props)) {
+            if (!r.axes.some((a) => a.key === key && a.values.includes(val))) throw new Error(`Invalid binding axis: ${r.name}/${key}=${val}`);
           }
-          opts.push(`props: {${Object.entries(binding.props).map(([k,v]) => `${str(k)}: ${str(v)}`).join(', ')}}`);
+          opts.push(`props: {${Object.entries(binding.props).map(([k, v]) => `${str(k)}: ${str(v)}`).join(', ')}}`);
         }
         for (const key of ['when', 'unless']) if (binding[key]) opts.push(`${key}: [${binding[key].map(str).join(', ')}]`);
-        L.push(`    RaftRecipePackBinding(${str(binding.slot)}, ${str(property)}, RaftRecipeTokenKind.${value.kind}, ${str(value.token)}${opts.length ? ', ' + opts.join(', ') : ''}),`);
+        bindingItems.push(`RaftRecipePackBinding(${str(binding.slot)}, ${str(property)}, RaftRecipeTokenKind.${value.kind}, ${str(value.token)}${opts.length ? ', ' + opts.join(', ') : ''})`);
       }
     }
-    L.push('  ];', '');
+    bindingArg = `, const [${bindingItems.join(', ')}]`;
   }
   const paramList = [...params, 'RaftRecipeStates states = RaftRecipeStates.none', 'RaftTokenResolver? tokens'];
-  L.push(`  static ${C}Style resolve({${paramList.join(', ')}}) {`);
-  const bindingArgs = `recipeName: recipeName, slotNames: slotNames${bindings.length ? ', bindings: _packBindings' : ''}`;
-  L.push(`    final s = raftResolveRecipe(raftRecipeEngine, axes, _lists, _combos, [${values.join(', ')}], states, tokens, ${bindingArgs});`);
-  L.push(`    return ${C}Style(${slotIds.map((s, i) => `${s}: s[${i}]`).join(', ')});`);
-  L.push('  }');
-  L.push('');
-  L.push('  /// Resolve by raw tailwind-variants props (`{\'size\': \'md\'}`); for tooling and tests.');
-  L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) {');
-  L.push(`    final s = raftResolveRecipe(raftRecipeEngine, axes, _lists, _combos, [for (final a in axes) props[a.name]], states, tokens, ${bindingArgs});`);
-  L.push('    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};');
-  L.push('  }');
-  L.push('');
-  // local class-list pool
+  const valuesArg = values.length ? `[${values.join(', ')}]` : 'const []';
+  L.push(`  static ${C}Style resolve({${paramList.join(', ')}}) => ${C}Style._(_r.eval(${valuesArg}, states, tokens), slotNames);`);
+  L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _r.evalProps(props, states: states, tokens: tokens);');
+
+  // local class-list pool + projected slot tables
   const local = new Map();
   const lists = [];
   const combos = r.combos.map((c) =>
@@ -264,15 +183,8 @@ for (const r of model.recipes) {
       return local.get(g);
     }),
   );
-  L.push('  /// Distinct class lists (indices into [raftRecipeUtilities]).');
-  L.push('  static const List<List<int>> _lists = [');
-  for (const l of lists) L.push(`    [${l.join(', ')}],`);
-  L.push('  ];');
-  L.push('');
-  L.push('  /// Per combination (mixed radix over [axes]): class list per slot.');
-  L.push('  static const List<List<int>> _combos = [');
-  for (let i = 0; i < combos.length; i += 16) L.push(`    ${combos.slice(i, i + 16).map((c) => `[${c.join(', ')}]`).join(', ')},`);
-  L.push('  ];');
+  const packed = encodeRecipeTables(r.slots, r.axes, lists, combos);
+  L.push(`  static final _r = RaftCompiledRecipe(raftRecipeEngine, recipeName, axes, ${chunkDartString(packed, 72)}${bindingArg});`);
   L.push('}');
   L.push('');
   write(join(outDir, file), L.join('\n'));
@@ -399,4 +311,4 @@ const languageVersion = /^environment:\s*\n\s+sdk:\s*['"]?\^?(\d+\.\d+)/m.exec(
 )?.[1];
 if (!languageVersion) throw new Error('Cannot read the repository Dart language version');
 execFileSync(dart, ['format', `--language-version=${languageVersion}`, outDir], { cwd: repo, stdio: 'pipe' });
-console.log(`gen_dart: ${model.recipes.length} recipe classes, ${model.utilities.length} utilities, ${pool.size} pooled values`);
+console.log(`gen_dart: ${model.recipes.length} recipe classes, ${model.utilities.length} utilities (packed)`);

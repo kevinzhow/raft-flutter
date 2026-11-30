@@ -76,9 +76,6 @@ void bindTasksPageLive(WorkspaceController controller, TasksPageStore store) {
   _live[store] = (client: client, sub: sub);
 }
 
-/// The id of the task open beside the list (or pushed over it), or null.
-typedef CurrentTaskId = String? Function();
-
 class TasksPage extends StatefulWidget {
   const TasksPage({
     super.key,

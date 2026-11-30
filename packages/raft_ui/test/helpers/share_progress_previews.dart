@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'raft_ui.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 /// The three ways the incoming-share page can show a copy that is still
 /// running (docs/parity.md). Previews and the widget tests render real

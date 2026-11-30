@@ -6,7 +6,6 @@ import 'dart:math' as math;
 // (recipe format, strict parse for storing, lenient read for drawing). The art
 // is human_avatar_data.dart (generated), drawn by human_pixel_avatar.dart.
 
-const raftHumanAvatarScheme = 'pixel-human:';
 const _prefix = 'pixel-human:v1:';
 const _autoSuffix = '/auto';
 const _maxValueLength = 128;

@@ -4329,14 +4329,10 @@
    "status": "covered",
    "webEntry": "Sidebar (background hydrate) and sidebar menus",
    "gate": "",
-   "flutterEntry": "workspace_controller.dart sidebar-order load; sidebar_preferences_view.dart",
+   "flutterEntry": "workspace_controller.dart sidebar-order load",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/workspace_controller.dart",
-     "needle": "sidebar-order"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/sidebar_preferences_view.dart",
      "needle": "sidebar-order"
     }
    ],

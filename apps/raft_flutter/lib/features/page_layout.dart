@@ -238,38 +238,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Page body limits from the source's settings forms, independent of viewport.
-class RaftSettingsSection extends StatelessWidget {
-  const RaftSettingsSection({
-    super.key,
-    required this.title,
-    required this.child,
-    this.description,
-  });
-  final String title;
-  final String? description;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: RaftTypography.heading(t, size: 14, line: 21)),
-        if (description != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            description!,
-            style: RaftTypography.body(t, size: 12, line: 18, color: t.muted),
-          ),
-        ],
-        const SizedBox(height: 12),
-        child,
-      ],
-    );
-  }
-}
-
 /// Standalone routes wear the same Web PanelHeader as the workspace panels
 /// below md (no Web counterpart: these pages are native-only).
 PreferredSizeWidget raftPageAppBar(

@@ -20,7 +20,6 @@ import 'feedback_workspace.dart'
 import 'icons.dart';
 import 'indicators.dart';
 import 'localization.dart';
-import 'panel_layout.dart' show raftCssBaseline;
 import 'recipe_surface.dart';
 import 'recipes/button_variants.g.dart'
     show RaftButtonRecipeSize, RaftButtonRecipeVariant;
@@ -849,6 +848,3 @@ class RaftFeedbackHeaderButton extends StatelessWidget {
     onPressed: onPressed,
   );
 }
-
-/// Exposed for the CSS baseline of inline text next to the chips.
-double raftFeedbackBaseline(TextStyle style) => raftCssBaseline(style);

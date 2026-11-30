@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 
+import 'helpers/notification_settings_card.dart';
+
 void main() {
   for (final dark in raftThemeMatrix([false, true])) {
     testWidgets(

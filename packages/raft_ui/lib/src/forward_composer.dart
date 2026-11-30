@@ -3,7 +3,6 @@
 // ForwardComposerTargetList.tsx). The app owns targets, search and sending.
 import 'raft/checkbox.dart' show RaftCheckbox;
 import 'raft/ui_tokens.dart';
-import 'text_selection_toolbar.dart';
 import 'hover_region.dart';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -410,33 +409,6 @@ Widget raftForwardTargetIcon({
         ? RaftGlyph.lock
         : RaftGlyph.hash,
     size: 14,
-  );
-}
-
-/// The note editor (Web mounts MessageInput variant="compact",
-/// maxLength 4000) as a themed multi-line field.
-class RaftForwardNoteField extends StatelessWidget {
-  const RaftForwardNoteField({
-    super.key,
-    required this.controller,
-    this.hint,
-    this.enabled = true,
-    this.autofocus = false,
-  });
-  final TextEditingController controller;
-  final String? hint;
-  final bool enabled, autofocus;
-  @override
-  Widget build(BuildContext context) => TextField(
-    contextMenuBuilder: RaftTextSelectionToolbar.editableText,
-    autofillHints: null,
-    controller: controller,
-    autofocus: autofocus,
-    enabled: enabled,
-    maxLength: 4000,
-    minLines: 1,
-    maxLines: 5,
-    decoration: InputDecoration(hintText: hint, counterText: ''),
   );
 }
 

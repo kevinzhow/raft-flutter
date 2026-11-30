@@ -6,132 +6,44 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftToastActionRecipe].
-class RaftToastActionRecipeStyle {
-  const RaftToastActionRecipeStyle({
-    required this.root,
-    required this.content,
-    required this.loadingIndicator,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `loadingIndicator`.
-  final RaftSlotStyle loadingIndicator;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'content': content,
-    'loadingIndicator': loadingIndicator,
-  };
+class RaftToastActionRecipeStyle extends RaftRecipeSlots {
+  RaftToastActionRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle content,
+    required RaftSlotStyle loadingIndicator,
+  }) : super([
+         root,
+         content,
+         loadingIndicator,
+       ], RaftToastActionRecipe.slotNames);
+  const RaftToastActionRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get content => slotAt(1);
+  RaftSlotStyle get loadingIndicator => slotAt(2);
 }
 
-/// raft-ui recipe `toastAction` (`dist/components/toast/toast.mjs`, index.mjs:18837).
-///
-/// Used by: ToastAction.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftToastActionRecipe {
   static const String recipeName = 'toastAction';
-  static const List<String> slotNames = ['root', 'content', 'loadingIndicator'];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftToastActionRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftToastActionRecipeStyle(
-      root: s[0],
-      content: s[1],
-      loadingIndicator: s[2],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftToastActionRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [
-      2433,
-      2235,
-      1847,
-      2499,
-      1864,
-      1869,
-      2729,
-      2483,
-      940,
-      933,
-      2260,
-      1456,
-      2587,
-      1449,
-      2605,
-      1338,
-      2684,
-      2200,
-      723,
-      711,
-      717,
-      751,
-      729,
-      692,
-      2243,
-      2248,
-      2250,
-      1424,
-      1426,
-      1360,
-      1357,
-      777,
-      781,
-      1039,
-      1041,
-      472,
-      474,
-      74,
-      458,
-    ],
-    [2433, 2747, 1847, 1864, 1869, 1474, 1040],
-    [2346, 691, 1849, 2747, 1400, 1864, 1869],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'kwF/AwRyb290B2NvbnRlbnQQbG9hZGluZ0luZGljYXRvci5KgAMOAtkBARMGBgYWGgSYAQdj'
+    'AQGpAhMDKBgCFwcS9QICDwXLAiMIBQIKVlcyEFgSTy0SAycmIBsoHR4sJw4NJBkpGCoSKx8I'
+    'BgcKCQUhIiMWFxQTCwwPEQIDAAEHJi0SGx0eGhAHJQQcLRUdHgAAAAEAAg==',
+  );
 }

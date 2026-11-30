@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/sidebar_preferences_view.dart';
+
+import '../test/helpers/sidebar_preferences_view.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 Future<void> _until(WidgetTester tester, bool Function() ready) async {

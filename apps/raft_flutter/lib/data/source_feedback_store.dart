@@ -61,9 +61,6 @@ const sourceFeedbackAttachmentTypes = [
   'image/webp',
 ];
 
-/// ComposerInput `maxLength={10_000}` / TextareaCounter limit.
-const sourceFeedbackMessageLimit = 10000;
-
 /// A locally picked file (the File the Web input yields).
 @immutable
 class SourceFeedbackFile {
@@ -754,10 +751,7 @@ class SourceFeedbackStore extends ChangeNotifier {
       final result = _Detail.parse(
         await get(
           '/product-feedback/tickets/${Uri.encodeComponent(id)}',
-          query: {
-            'comment_limit': 100,
-            'comment_cursor': ?cursor,
-          },
+          query: {'comment_limit': 100, 'comment_cursor': ?cursor},
         ),
         id,
         cursor,
@@ -866,9 +860,7 @@ class SourceFeedbackStore extends ChangeNotifier {
   List<SourceFeedbackPending> _progress(
     List<SourceFeedbackPending> items,
     double value,
-  ) => [
-    for (final item in items) item.copyWith(progress: value.clamp(0, 1)),
-  ];
+  ) => [for (final item in items) item.copyWith(progress: value.clamp(0, 1))];
 
   /// Shared chooser check: the combined list must pass, else nothing is
   /// added and the banner explains why.
@@ -881,10 +873,13 @@ class SourceFeedbackStore extends ChangeNotifier {
       ...selected,
     ]);
     if (problem != null) return (current, problem);
-    return ([
-      ...current,
-      for (final file in selected) SourceFeedbackPending(_nextId(), file),
-    ], null);
+    return (
+      [
+        ...current,
+        for (final file in selected) SourceFeedbackPending(_nextId(), file),
+      ],
+      null,
+    );
   }
 
   // ------------------------------------------------------------ create
@@ -977,7 +972,11 @@ class SourceFeedbackStore extends ChangeNotifier {
     final abort = _createAbort = SourceFeedbackAbort();
     final submission = _createSubmission = _stableSubmission(
       _createSubmission,
-      jsonEncode([newKind, message, for (final f in files) _fileFingerprint(f)]),
+      jsonEncode([
+        newKind,
+        message,
+        for (final f in files) _fileFingerprint(f),
+      ]),
     );
     notifyListeners();
     bool live() => !abort.aborted && _accepts(scope) && _createAbort == abort;
@@ -1193,9 +1192,7 @@ class SourceFeedbackStore extends ChangeNotifier {
         _upsert(result.ticket);
         _actionAbort = null;
       } else {
-        _tickets = [
-          for (final t in _tickets) t.id == id ? result.ticket : t,
-        ];
+        _tickets = [for (final t in _tickets) t.id == id ? result.ticket : t];
         _inboxCloseAbort = null;
       }
       closing = false;

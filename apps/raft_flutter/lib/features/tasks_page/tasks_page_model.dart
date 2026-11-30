@@ -830,13 +830,6 @@ TasksPageTab? parseTasksPageTab(String? value) => switch (value) {
   _ => null,
 };
 
-ServerTaskSort? parseServerTaskSort(String? value) {
-  for (final s in ServerTaskSort.values) {
-    if (s.wire == value) return s;
-  }
-  return null;
-}
-
 /// A `?status=` value the page knows.
 String? parseBoardStatus(String value) =>
     boardStatuses.contains(value) ? value : null;

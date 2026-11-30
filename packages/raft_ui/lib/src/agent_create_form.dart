@@ -30,16 +30,13 @@ import 'form_presentation.dart';
 import 'dialog_card.dart' show RaftModalBackdrop;
 import 'overlays/dialog.dart' show RaftDialog, RaftDialogSlots, showRaftDialog;
 import 'icons.dart';
-import 'raft/checkbox.dart' show RaftCheckbox;
 import 'list_items.dart' show RaftSectionEyebrow;
 import 'localization.dart';
-import 'recipe_surface.dart';
 import 'panel_layout.dart' show RaftCssText;
 import 'recipes/recipe_runtime.dart';
 import 'recipes/token_binding.dart';
 import 'recipes/banner.g.dart';
 import 'recipes/button_variants.g.dart';
-import 'recipes/card.g.dart';
 import 'recipes/select.g.dart';
 import 'theme.dart';
 
@@ -48,9 +45,6 @@ RaftRecipeStates _states(RaftTokens t, [Set<String> flags = const {}]) =>
 
 /// Tailwind spacing scale step (`--spacing: 0.25rem`): `gap-1` = 4px.
 const double _tw = 4;
-
-/// Modal.tsx backdrop: `bg-layer-backdrop`.
-Color raftAgentModalBarrier(RaftTokens t) => t.colors['layer-backdrop']!;
 
 /// Opens [builder] like Web `Modal`: full-window backdrop that does not close
 /// on tap (closeOnBackdrop=false), Escape closes, content scrolls inside a
@@ -758,17 +752,6 @@ class RaftAgentDialogFooter extends StatelessWidget {
   }
 }
 
-/// Height of a `size="lg"` button from the button recipe.
-double raftAgentLgButtonHeight(BuildContext context) {
-  final t = RaftTokens.of(context);
-  return RaftButtonRecipe.resolve(
-        variant: RaftButtonRecipeVariant.outline,
-        size: RaftButtonRecipeSize.lg,
-        tokens: RaftRecipeTokens(t),
-      ).root.height ??
-      40;
-}
-
 /// Footer action button (`size="lg"`): outline for Cancel, accent for the
 /// primary action. Uses the shared raft control.
 class RaftAgentDialogButton extends StatelessWidget {
@@ -823,237 +806,8 @@ class RaftAgentDialogButton extends StatelessWidget {
 /// rhythm (`space-y-1`).
 const double raftAgentFormGap = _tw; // form `space-y-1`
 
-/// `gap-2` between inline choice chips.
-const double raftAgentChipGap = 2 * _tw;
-
 /// `mt-4` between a notice and its footer (needs-computer card).
 const double raftAgentSectionGap = 4 * _tw;
-
-/// Web `<Card variant="option" render={<label />}>` holding a Checkbox leading
-/// slot, a `CardTitle` and an optional `CardDescription`
-/// (RuntimeConfigFields Fast mode / Load local Pi extensions).
-class RaftAgentOptionCard extends StatelessWidget {
-  const RaftAgentOptionCard({
-    super.key,
-    required this.checked,
-    required this.title,
-    required this.onChanged,
-    this.description,
-  });
-  final bool checked;
-  final String title;
-  final String? description;
-  final ValueChanged<bool>? onChanged;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final tokens = RaftRecipeTokens(t);
-    final card = RaftCardRecipe.resolve(
-      variant: RaftCardRecipeVariant.option,
-      states: _states(t),
-      tokens: tokens,
-    );
-    final gap = card.header.columnGap ?? 12;
-    final rowGap = card.header.rowGap ?? 0;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onChanged == null ? null : () => onChanged!(!checked),
-      child: RaftRecipeBox(
-        style: card.root.withCssUsedBorderWidths(),
-        tokens: tokens,
-        applyText: false,
-        width: double.infinity,
-        padding: card.header.padding,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            RaftCheckbox(
-              value: checked,
-              onChanged: onChanged,
-              semanticLabel: raftText(context, title),
-            ),
-            SizedBox(width: gap),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  RaftCssText(
-                    raftText(context, title),
-                    style: card.title
-                        .textStyle(tokens)
-                        .copyWith(
-                          leadingDistribution: TextLeadingDistribution.even,
-                        ),
-                  ),
-                  if (description != null) ...[
-                    SizedBox(height: rowGap),
-                    RaftCssText(
-                      raftText(context, description!),
-                      style: card.description
-                          .textStyle(tokens)
-                          .copyWith(
-                            leadingDistribution: TextLeadingDistribution.even,
-                          ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Web `KeyValueInputRow` list + `KeyValueAddButton`: name input, `=`, value
-/// input and a danger icon button per row, then a ghost "Add variable" button.
-class RaftAgentKeyValueRows extends StatefulWidget {
-  const RaftAgentKeyValueRows({
-    super.key,
-    required this.entries,
-    required this.onChanged,
-    this.enabled = true,
-    this.hint,
-  });
-
-  /// `mb-2 -mt-1 text-xs text-foreground-muted` line above the rows.
-  final String? hint;
-
-  /// The rows when mounted; later edits are reported through [onChanged] and
-  /// owned by this widget's text controllers.
-  final List<MapEntry<String, String>> entries;
-  final ValueChanged<List<MapEntry<String, String>>> onChanged;
-  final bool enabled;
-  @override
-  State<RaftAgentKeyValueRows> createState() => _RaftAgentKeyValueRowsState();
-}
-
-class _RaftAgentKeyValueRowsState extends State<RaftAgentKeyValueRows> {
-  final keys = <TextEditingController>[], values = <TextEditingController>[];
-
-  @override
-  void initState() {
-    super.initState();
-    for (final e in widget.entries) {
-      keys.add(TextEditingController(text: e.key));
-      values.add(TextEditingController(text: e.value));
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in [...keys, ...values]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  void report() => widget.onChanged([
-    for (var i = 0; i < keys.length; i++)
-      MapEntry(keys[i].text, values[i].text),
-  ]);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    String tr(String s) => raftText(context, s);
-    final rows = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 2 * _tw, // space-y-2
-      children: [
-        for (var i = 0; i < keys.length; i++)
-          Row(
-            key: ValueKey('env-row-${keys[i].hashCode}'),
-            spacing: 2 * _tw, // gap-2
-            children: [
-              Expanded(
-                flex: 1,
-                child: RaftAgentTextInput(
-                  key: ValueKey('env-key-$i'),
-                  controller: keys[i],
-                  semanticLabel: tr('Environment variable name'),
-                  placeholder: tr('KEY'),
-                  enabled: widget.enabled,
-                  onChanged: (_) => report(),
-                ),
-              ),
-              RaftCssText(
-                '=',
-                style: TextStyle(color: t.colors['foreground-muted']),
-              ),
-              Expanded(
-                flex: 2,
-                child: RaftAgentTextInput(
-                  key: ValueKey('env-value-$i'),
-                  controller: values[i],
-                  semanticLabel: raftFormat(context, 'Value for {name}', {
-                    'name': keys[i].text.isEmpty
-                        ? tr('environment variable')
-                        : keys[i].text,
-                  }),
-                  placeholder: tr('value'),
-                  enabled: widget.enabled,
-                  onChanged: (_) => report(),
-                ),
-              ),
-              RaftIconButton(
-                key: ValueKey('env-remove-$i'),
-                glyph: RaftGlyph.trash2,
-                tooltip: tr('Remove Environment Variable'),
-                visualSize: 24,
-                minimumTargetSize: 24,
-                glyphSize: 14,
-                variant: RaftControlVariant.danger,
-                onPressed: widget.enabled
-                    ? () {
-                        setState(() {
-                          keys.removeAt(i).dispose();
-                          values.removeAt(i).dispose();
-                        });
-                        report();
-                      }
-                    : null,
-              ),
-            ],
-          ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: RaftButton(
-            key: const ValueKey('env-add'),
-            label: tr('Add variable'),
-            glyph: RaftGlyph.plus,
-            tone: RaftButtonRecipeVariant.ghost,
-            size: RaftButtonRecipeSize.sm,
-            onPressed: widget.enabled
-                ? () {
-                    setState(() {
-                      keys.add(TextEditingController());
-                      values.add(TextEditingController());
-                    });
-                    report();
-                  }
-                : null,
-          ),
-        ),
-      ],
-    );
-    if (widget.hint == null) return rows;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2 * _tw),
-          child: RaftCssText(
-            raftText(context, widget.hint!),
-            style: TextStyle(fontSize: 12, height: 16 / 12, color: t.muted),
-          ),
-        ),
-        rows,
-      ],
-    );
-  }
-}
 
 // Internal bridge for the canonical Dialog namespace. Hidden from raft_ui.dart;
 // the old public widget remains a compatibility adapter, with one current paint.

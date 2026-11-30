@@ -4,7 +4,6 @@ import 'package:raft_sync/raft_sync.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/thread_search.dart';
 import 'package:raft_flutter/data/user_activity.dart';
-import 'package:raft_flutter/data/workspace_message_windows.dart';
 
 /// Preserve raw-client calls and overridable query/command calls separately.
 abstract interface class WorkspaceTransportPort {
@@ -100,31 +99,6 @@ abstract interface class WorkspaceWindowFactsPort {
   Object historyTicket(String channelId);
 }
 
-/// D4. Delayed page writes retain MessageWindowRequest's owner and current
-/// checks. No replacement ticket type or new fence algorithm is introduced.
-abstract interface class WorkspaceWindowWritePort {
-  MessageWindowRequest request(
-    String id, {
-    bool thread = false,
-    bool checkNavigation = false,
-    bool Function()? allowed,
-  });
-  void acceptRows(
-    MessageWindowRequest request,
-    String id,
-    Iterable<Map<String, dynamic>> rows, {
-    Iterable<String>? visible,
-    bool replace = false,
-    bool authoritative = false,
-  });
-  Future<void> saveWindow(
-    String id, {
-    bool thread = false,
-    bool coalesce = false,
-  });
-  void rejectHistoryRead(String id);
-}
-
 /// D4, consumed by D6. Optimistic reactions remain memory-only and include the
 /// open thread-parent copy. D6 retains its existing async admission checks.
 abstract interface class WorkspaceReactionWritePort {
@@ -133,12 +107,6 @@ abstract interface class WorkspaceReactionWritePort {
     String messageId,
     List<Map<String, dynamic>> reactions,
   );
-}
-
-/// D4, consumed by D5. The original single delivery observer calls this once;
-/// borrowed editors do not register an additional source observer.
-abstract interface class WorkspaceDeliveryProjectionPort {
-  void deliveryChanged(String scope, RaftMessage? accepted);
 }
 
 /// D4 complete commands. Routing to a source is an explicit binding chosen

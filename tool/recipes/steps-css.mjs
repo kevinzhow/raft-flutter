@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Independent published-CSS model. Never renumbers or writes the tv registry.
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {homedir} from 'node:os';
 import {resolve,join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import postcss from 'postcss';
 import {createCompiler,splitOutput} from './lib/tailwind.mjs';
 import {parseStepsCss,resolveSteps,stepsConfigurations,stepsEnvironments,STEPS_SLOTS,bindStepsThemeGlobals} from './lib/steps-css.mjs';
+import {chunkDartString,encodeMatrix,encodeUtilityTable} from './lib/pack.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const arg=(name,fallback)=>{const i=process.argv.indexOf('--'+name);return i<0?fallback:process.argv[i+1];};
 const source=arg('source',process.env.RAFT_UI_SOURCE);if(!source)throw Error('Set pinned RAFT_UI_SOURCE or --source');
@@ -59,38 +62,25 @@ for(const [ci,c]of configs.entries()){
 }
 const unmatched=rules.filter(r=>!hits.has(r.order));if(unmatched.length)throw Error('Unmatched published CSS rules: '+unmatched.map(r=>r.selector+'@'+r.line).join(', '));
 const quote=s=>"'"+String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\$/g,'\\$').replace(/\n/g,'\\n')+"'";
-const num=n=>Number.isInteger(n)?String(n):String(Number(n.toPrecision(15)));
-const v=n=>{
- switch(n.t){
-  case'num':return `CssNum(${num(n.v)}, ${quote(n.u)})`;
-  case'kw':return `CssKeyword(${quote(n.v)})`;
-  case'str':return `CssString(${quote(n.v)})`;
-  case'color':return `CssColor(0x${n.argb.toString(16).padStart(8,'0')})`;
-  case'var':return `CssVar(${quote(n.name)}, ${n.fb?v(n.fb):'null'}${n.token?', '+quote(n.token):''})`;
-  case'fn':return `CssFunction(${quote(n.name)}, [${n.args.map(v)}])`;
-  case'calc':return `CssCalc(${v(n.e)})`;
-  case'op':return `CssOp(${quote(n.op)}, ${v(n.a)}, ${v(n.b)})`;
-  case'seq':return `CssSeq([${n.items.map(v)}])`;
-  case'list':return `CssList([${n.items.map(v)}])`;
-  case'slash':return 'CssSlash()';
-  case'unset':throw Error('Unexpected unset in generated Steps CSS');
-  default:throw Error('Unknown CssValue AST kind '+n.t);
- }
-};
+const utilObjs=utility.map((u,i)=>({
+ name:u.name,order:i,status:'resolved',
+ layers:u.layers.map(l=>({target:'self',atoms:l.atoms,spec:[0,0,0],decls:l.decls.map(([p,n])=>({prop:p,value:pool[n],important:false}))})),
+}));
+const utilPacked=encodeUtilityTable(utilObjs,{});
+const listsPacked=encodeMatrix(lists,STEPS_SLOTS.length);
 const axisDart=axes.map(a=>`    RaftRecipeAxis(${quote(a.name)}, [${a.values.map(quote)}], ${quote(a.defaultValue)}, false),`).join('\n');
-let dart=`// GENERATED from published raft-ui ${pkg.version} Steps CSS; do not edit.\n// Source SHA256 ${sha(css)}\n// Regenerate with tool/recipes/run. No tv recipe or global utility indices.\n// ignore_for_file: type=lint\nimport 'recipe_runtime.dart';\n\nenum RaftStepsCssStatus { wait, process, finish, error }\nenum RaftStepsCssOrientation { horizontal, vertical }\n\nabstract final class RaftStepsCssRecipe {\n  // Registry metadata describes CSS model axes, not a tailwind-variants recipe.\n  static const String recipeName = 'stepsCss';\n  static const List<RaftRecipeAxis> axes = [\n${axisDart}\n  ];\n  static const sourceSha256 = '${sha(css)}';\n  static const slotNames = ${JSON.stringify(STEPS_SLOTS).replaceAll('"',"'")};\n  static Map<String, RaftSlotStyle> resolve({\n    RaftStepsCssStatus status = RaftStepsCssStatus.${defaults.status},\n    RaftStepsCssOrientation orientation = RaftStepsCssOrientation.${defaults.orientation},\n    bool last = ${defaults.last}, bool clickable = ${defaults.clickable}, bool disabled = ${defaults.disabled},\n    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens,\n  }) {\n    final index = ((((orientation.index * 4 + status.index) * 2 + (last ? 1 : 0)) * 2 + (clickable ? 1 : 0)) * 2 + (disabled ? 1 : 0));\n    final list = _lists[index];\n    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: _engine.resolveSlot([list[i]], states, tokens)};\n  }\n}\n\n`;
-for(const [i,value]of pool.entries())dart+=`const _v${i} = ${v(value)};\n`;
-dart+='\nconst _utilities = <RaftUtility>[\n';
-for(const [i,u]of utility.entries()){
- dart+=`  RaftUtility(${quote(u.name)}, ${i}, RaftUtilityStatus.resolved, [\n`;
- for(const l of u.layers)dart+=`    RaftLayer('self', [${l.atoms.map(quote)}], 0, [${l.decls.map(([p,n])=>`RaftDecl(${quote(p)}, _v${n})`).join(',')}]),\n`;
- dart+='  ]),\n';
-}
-dart+='];\nconst _engine = RaftRecipeEngine(_utilities, {});\nconst _lists = <List<int>>[\n'+lists.map(l=>'  ['+l.join(',')+'],').join('\n')+'\n];\n';
+let dart=`// GENERATED from published raft-ui ${pkg.version} Steps CSS; do not edit.\n// Source SHA256 ${sha(css)}\n// Regenerate with tool/recipes/run. No tv recipe or global utility indices.\n// ignore_for_file: type=lint\nimport 'recipe_runtime.dart';\n\nenum RaftStepsCssStatus { wait, process, finish, error }\nenum RaftStepsCssOrientation { horizontal, vertical }\n\nabstract final class RaftStepsCssRecipe {\n  // Registry metadata describes CSS model axes, not a tailwind-variants recipe.\n  static const String recipeName = 'stepsCss';\n  static const List<RaftRecipeAxis> axes = [\n${axisDart}\n  ];\n  static const sourceSha256 = '${sha(css)}';\n  static const slotNames = ${JSON.stringify(STEPS_SLOTS).replaceAll('"',"'")};\n  static Map<String, RaftSlotStyle> resolve({\n    RaftStepsCssStatus status = RaftStepsCssStatus.${defaults.status},\n    RaftStepsCssOrientation orientation = RaftStepsCssOrientation.${defaults.orientation},\n    bool last = ${defaults.last}, bool clickable = ${defaults.clickable}, bool disabled = ${defaults.disabled},\n    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens,\n  }) {\n    final index = ((((orientation.index * 4 + status.index) * 2 + (last ? 1 : 0)) * 2 + (clickable ? 1 : 0)) * 2 + (disabled ? 1 : 0));\n    final list = _lists[index];\n    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: _engine.resolveSlot([list[i]], states, tokens)};\n  }\n}\n\nfinal _engine = raftDecodeUtilityTable(_utilData).engine;\nfinal _lists = raftDecodeMatrix(_listData, ${STEPS_SLOTS.length});\nconst _utilData = ${chunkDartString(utilPacked, 74)};\nconst _listData = ${chunkDartString(listsPacked, 74)};\n`;
 // Intermediate Dart imports its installed sibling runtime. Keep the preview
 // under Dart's tool-data directory so root analysis only sees the installed file.
 const out=resolve(root,arg('out','.dart_tool/recipe-build/steps-css'));mkdirSync(out,{recursive:true});
-writeFileSync(join(out,'steps_css.g.dart'),dart);
+const outFile=join(out,'steps_css.g.dart');
+writeFileSync(outFile,dart);
+const flutterVersion=JSON.parse(readFileSync(join(root,'.fvmrc'),'utf8')).flutter;
+const dartName=process.platform==='win32'?'dart.exe':'dart';
+const dartBin=process.env.RAFT_DART_BIN??[join(root,'.fvm/flutter_sdk/bin',dartName),join(homedir(),'flutter-sdks/versions',flutterVersion,'bin',dartName),join(homedir(),'fvm/versions',flutterVersion,'bin',dartName)].find(existsSync);
+const langVer=/^environment:\s*\n\s+sdk:\s*['"]?\^?(\d+\.\d+)/m.exec(readFileSync(join(root,'pubspec.yaml'),'utf8'))?.[1];
+if(dartBin&&langVer)execFileSync(dartBin,['format',`--language-version=${langVer}`,outFile],{cwd:root,stdio:'pipe'});
+dart=readFileSync(outFile,'utf8');
 writeFileSync(join(out,'steps_css_cases.g.json'),JSON.stringify({source:{version:pkg.version,sha256:sha(css)},stylePool,cases:fixtures})+'\n');
 writeFileSync(join(out,'coverage.json'),JSON.stringify({source:{version:pkg.version,sha256:sha(css)},ruleCount:rules.length,matchedRules:hits.size,selectors:rules.map(({selector,line,atoms})=>({selector,line,atoms})),configurations:configs.length,environments:envs.length,slots:STEPS_SLOTS,fixtures:fixtures.length,values:pool.length,utilities:utility.length,stylePool:stylePool.length},null,2)+'\n');
 if(process.argv.includes('--write')){

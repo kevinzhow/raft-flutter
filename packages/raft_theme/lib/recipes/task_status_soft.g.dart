@@ -6,7 +6,6 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// `status` axis of `taskStatusSoft`.
 enum RaftTaskStatusSoftRecipeStatus {
   backlog('backlog'),
   todo('todo'),
@@ -16,30 +15,19 @@ enum RaftTaskStatusSoftRecipeStatus {
   closed('closed');
 
   const RaftTaskStatusSoftRecipeStatus(this.css);
-
-  /// Variant value as written in the raft-ui source.
   final String css;
 }
 
-/// Resolved slots of [RaftTaskStatusSoftRecipe].
-class RaftTaskStatusSoftRecipeStyle {
-  const RaftTaskStatusSoftRecipeStyle({required this.base});
-
-  /// Slot `base`.
-  final RaftSlotStyle base;
-
-  Map<String, RaftSlotStyle> get slots => {'base': base};
+class RaftTaskStatusSoftRecipeStyle extends RaftRecipeSlots {
+  RaftTaskStatusSoftRecipeStyle({required RaftSlotStyle base})
+    : super([base], RaftTaskStatusSoftRecipe.slotNames);
+  const RaftTaskStatusSoftRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get base => slotAt(0);
 }
 
-/// raft-ui recipe `taskStatusSoft` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:20772).
-///
-/// Used by: TaskCardStatus.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftTaskStatusSoftRecipe {
   static const String recipeName = 'taskStatusSoft';
-  static const List<String> slotNames = ['base'];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [
     RaftRecipeAxis(
       'status',
@@ -48,65 +36,23 @@ abstract final class RaftTaskStatusSoftRecipe {
       true,
     ),
   ];
-
   static RaftTaskStatusSoftRecipeStyle resolve({
     RaftTaskStatusSoftRecipeStatus? status,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [status?.css],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftTaskStatusSoftRecipeStyle(base: s[0]);
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftTaskStatusSoftRecipeStyle._(
+    _r.eval([status?.css], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [],
-    [933, 1851, 1854],
-    [932],
-    [930],
-    [931],
-    [929],
-    [928],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0],
-    [1],
-    [2],
-    [3],
-    [4],
-    [5],
-    [6],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'KQkBBGJhc2UIoAcBiAAOlgcDBwADBQYHAQQBAgEDgBEAAIABBAIDBAUG',
+  );
 }

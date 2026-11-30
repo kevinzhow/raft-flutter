@@ -8,7 +8,6 @@
 // shared PLAN_CONFIG maxChannels is -1 for every plan, so Web never reaches it.
 import 'package:raft_client/raft_client.dart';
 
-import '../data/source_time_formatter.dart';
 import '../data/workspace_controller.dart';
 import 'agent_lounge.dart' show isLoungeChannel;
 
@@ -77,7 +76,3 @@ ChannelFooterKind? channelFooterKind(WorkspaceController w, DateTime now) {
 
 bool canBoundGuestPost(RaftChannel channel) =>
     channel.joined && const {'private', 'joint'}.contains(channel.type);
-
-/// Formats [ends] for the grace banner copy.
-String channelGraceDeadlineLabel(SourceTimeFormatter formatter, String ends) =>
-    formatter.mediumDateTime(ends, followPreference: false);

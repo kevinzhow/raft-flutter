@@ -1252,31 +1252,6 @@ class RaftAppEditorActionLine extends StatelessWidget {
   }
 }
 
-/// `flex-col gap-2 sm:flex-row sm:items-end`: a field with its button.
-class RaftAppEditorInlineForm extends StatelessWidget {
-  const RaftAppEditorInlineForm({
-    super.key,
-    required this.field,
-    required this.action,
-  });
-  final Widget field, action;
-  @override
-  Widget build(BuildContext context) => raftBreakpointWidth(context) >= 640
-      ? Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: RaftSpace.x2,
-          children: [
-            Expanded(child: field),
-            action,
-          ],
-        )
-      : Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: RaftSpace.x2,
-          children: [field, action],
-        );
-}
-
 /// The one-time webhook signing secret strip.
 class RaftAppEditorSigningSecret extends StatelessWidget {
   const RaftAppEditorSigningSecret({

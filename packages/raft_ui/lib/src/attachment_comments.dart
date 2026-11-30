@@ -381,24 +381,3 @@ class _CommentCard extends StatelessWidget {
     );
   }
 }
-
-/// Full-height host for the comments panel opened from an attachment
-/// preview on touch layouts (Material ancestor for the composer field).
-///
-/// The page background reaches the screen bottom; the composer inside pads
-/// itself by the system inset.
-class RaftAttachmentCommentsPage extends StatelessWidget {
-  const RaftAttachmentCommentsPage({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final color = RaftTokens.of(context).colors['layer-panel']!;
-    return RaftNavigationBarStyle(
-      background: color,
-      child: Material(
-        color: color,
-        child: SafeArea(bottom: false, child: child),
-      ),
-    );
-  }
-}

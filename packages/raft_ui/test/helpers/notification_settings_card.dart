@@ -1,16 +1,6 @@
 import 'package:flutter/material.dart';
-
-import 'raft/checkbox.dart' show RaftCheckbox;
-
 import 'package:flutter/rendering.dart';
-
-import 'icons.dart';
-import 'error_presentation.dart' show RaftErrorBanner;
-import 'localization.dart';
-import 'components.dart';
-import 'settings_layout.dart';
-import 'theme.dart';
-import '../recipes.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 /// SettingsPanel.tsx DesktopNativeNotificationsCard mounted composition: a
 /// SectionHeader (Bell) over a card holding the title, description and status

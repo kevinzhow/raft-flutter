@@ -6,96 +6,43 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftActivityInboxSidebarRecipe].
-class RaftActivityInboxSidebarRecipeStyle {
-  const RaftActivityInboxSidebarRecipeStyle({
-    required this.sidebar,
-    required this.sidebarBody,
-    required this.sidebarContent,
-  });
-
-  /// Slot `sidebar`.
-  final RaftSlotStyle sidebar;
-
-  /// Slot `sidebarBody`.
-  final RaftSlotStyle sidebarBody;
-
-  /// Slot `sidebarContent`.
-  final RaftSlotStyle sidebarContent;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'sidebar': sidebar,
-    'sidebarBody': sidebarBody,
-    'sidebarContent': sidebarContent,
-  };
+class RaftActivityInboxSidebarRecipeStyle extends RaftRecipeSlots {
+  RaftActivityInboxSidebarRecipeStyle({
+    required RaftSlotStyle sidebar,
+    required RaftSlotStyle sidebarBody,
+    required RaftSlotStyle sidebarContent,
+  }) : super([
+         sidebar,
+         sidebarBody,
+         sidebarContent,
+       ], RaftActivityInboxSidebarRecipe.slotNames);
+  const RaftActivityInboxSidebarRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get sidebar => slotAt(0);
+  RaftSlotStyle get sidebarBody => slotAt(1);
+  RaftSlotStyle get sidebarContent => slotAt(2);
 }
 
-/// raft-ui recipe `activityInboxSidebar` (`dist/components/activity-inbox/activity-inbox-sidebar.recipe.mjs`, index.mjs:23754).
-///
-/// Used by: ActivityInboxSidebar.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftActivityInboxSidebarRecipe {
   static const String recipeName = 'activityInboxSidebar';
-  static const List<String> slotNames = [
-    'sidebar',
-    'sidebarBody',
-    'sidebarContent',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftActivityInboxSidebarRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftActivityInboxSidebarRecipeStyle(
-      sidebar: s[0],
-      sidebarBody: s[1],
-      sidebarContent: s[2],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftActivityInboxSidebarRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [2499, 1939, 1998, 2705, 956, 954, 910],
-    [910],
-    [2412, 408, 407, 58, 60, 406, 409, 410, 2015, 59, 62, 405, 63, 61, 411, 73],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'YwkDB3NpZGViYXILoAcEQm9keQ6gCwlDb250ZW50FzoBiAACCswCkAcvAfMDLALXBzsRjQNX'
+    'zgEDBxUREhYQDw4BDhAUCgkAAggLDBMBBAcFAw0GAAAAAQAC',
+  );
 }

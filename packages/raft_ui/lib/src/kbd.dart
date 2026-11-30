@@ -29,23 +29,3 @@ class RaftKbd extends StatelessWidget {
     );
   }
 }
-
-/// raft-ui `KbdGroup`: keys shown together (`inline-flex items-center gap-1`).
-class RaftKbdGroup extends StatelessWidget {
-  const RaftKbdGroup({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context), rt = t.recipeTokens;
-    final group = RaftKbdRecipe.resolve(
-      states: t.recipeStates(responsive: true),
-      tokens: rt,
-    ).group;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: group.columnGap ?? 0,
-      children: children,
-    );
-  }
-}

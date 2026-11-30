@@ -368,30 +368,3 @@ class _ReplyRow extends StatelessWidget {
           },
         );
 }
-
-/// Mounted AvatarSlot compact-list frame: 20px, one-pixel border. The host
-/// supplies authorized artwork; this frame performs no identity lookup.
-class RaftInlineReplyAvatar extends StatelessWidget {
-  const RaftInlineReplyAvatar({
-    super.key,
-    required this.child,
-    this.circular = false,
-  });
-  final Widget child;
-  final bool circular;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Container(
-      width: 20,
-      height: 20,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.colors['fill-muted'],
-        border: Border.all(color: t.colors['line-muted']!, width: 1),
-        borderRadius: BorderRadius.circular(circular ? 10 : 4),
-      ),
-      child: child,
-    );
-  }
-}

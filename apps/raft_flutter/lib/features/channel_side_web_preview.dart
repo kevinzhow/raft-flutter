@@ -18,10 +18,6 @@ import 'channel_side_flags.dart';
 // the side area (channel_side_area.dart) reads [WebPreviewStore.pageFor] to
 // place it.
 
-/// As an Artifact's card: a page needs a document's width beside the messages
-/// (Web `WEB_PREVIEW_MIN_WIDTH`).
-const webPreviewMinWidth = 480;
-
 /// The phone frame's width: an iPhone 12-16's CSS width (Web
 /// `WEB_PREVIEW_PHONE_WIDTH`).
 const webPreviewPhoneWidth = 390.0;

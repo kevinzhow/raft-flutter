@@ -10,6 +10,7 @@
 //
 // The algorithms mirror tool/recipes/lib/{css-value,cascade}.mjs; parity is
 // checked by test/recipes/recipe_parity_test.dart.
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
@@ -1582,6 +1583,360 @@ List<RaftShadowLayer> raftShadowLayers(CssValue? v) {
         color: RaftColorRef.fromCss(colorNode) ?? const RaftCurrentColor(),
       ),
     );
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ packed tables
+
+/// Base class for generated typed recipe style objects.
+abstract class RaftRecipeSlots {
+  const RaftRecipeSlots(this._slots, this._names);
+  final List<RaftSlotStyle> _slots;
+  final List<String> _names;
+
+  @protected
+  RaftSlotStyle slotAt(int index) => _slots[index];
+
+  Map<String, RaftSlotStyle> get slots => Map.fromIterables(_names, _slots);
+}
+
+/// Decoded Tailwind utility table and `@property` registrations.
+final class RaftUtilityTable {
+  RaftUtilityTable(this.utilities, this.registered)
+    : engine = RaftRecipeEngine(utilities, registered);
+  final List<RaftUtility> utilities;
+  final Map<String, CssValue?> registered;
+  final RaftRecipeEngine engine;
+}
+
+/// Compact runtime representation of a generated tailwind-variants recipe.
+///
+/// Each slot stores only the projected combination table over the subset of
+/// [axes] that actually affects that slot, avoiding Cartesian blowup.
+final class RaftCompiledRecipe {
+  RaftCompiledRecipe(
+    this.engine,
+    this.recipeName,
+    this.axes,
+    this._packed, [
+    this.bindings = const [],
+  ]);
+
+  final RaftRecipeEngine engine;
+  final String recipeName;
+  final List<RaftRecipeAxis> axes;
+  final String _packed;
+  final List<RaftRecipePackBinding> bindings;
+
+  late final _DecodedRecipe _data = _decodeRecipe(_packed, axes);
+
+  List<String> get slotNames => _data.slotNames;
+
+  List<RaftSlotStyle> eval(
+    List<String?> values,
+    RaftRecipeStates states,
+    RaftTokenResolver? tokens,
+  ) {
+    final data = _data;
+    final opts = [
+      for (var k = 0; k < axes.length; k++) axes[k].optionIndex(values[k]),
+    ];
+    final cache = _generatedSlotTemplates[engine] ??=
+        RaftLruCache<_SlotTemplateKey, RaftSlotStyle>(512);
+    final props = Map<String, String?>.unmodifiable({
+      for (var i = 0; i < axes.length; i++)
+        axes[i].name:
+            values[i] ?? (axes[i].allowsUnset ? null : axes[i].defaultValue),
+    });
+    final contextStates = RaftRecipeStates(
+      Set.unmodifiable(states.flags),
+      states.viewportWidth,
+      states.viewportHeight,
+      states.containerWidth,
+    );
+    return [
+      for (var s = 0; s < data.slotNames.length; s++)
+        _resolveProjectedSlot(
+          s,
+          opts,
+          data,
+          cache,
+          props,
+          contextStates,
+          states,
+          tokens,
+        ),
+    ];
+  }
+
+  RaftSlotStyle _resolveProjectedSlot(
+    int slotIndex,
+    List<int> opts,
+    _DecodedRecipe data,
+    RaftLruCache<_SlotTemplateKey, RaftSlotStyle> cache,
+    Map<String, String?> props,
+    RaftRecipeStates contextStates,
+    RaftRecipeStates states,
+    RaftTokenResolver? tokens,
+  ) {
+    final mask = data.slotMasks[slotIndex];
+    var projIdx = 0;
+    for (var k = 0; k < axes.length; k++) {
+      if ((mask & (1 << k)) != 0) {
+        projIdx = projIdx * axes[k].optionCount + opts[k];
+      }
+    }
+    final classes = data.lists[data.slotTables[slotIndex][projIdx]];
+    return _bindRecipePack(
+      _bindSlotTemplate(
+        cache.putIfAbsent(
+          _SlotTemplateKey(classes, states),
+          () => engine.resolveSlot(classes, states),
+        ),
+        tokens,
+      ),
+      RaftRecipeContext(
+        recipeName,
+        data.slotNames[slotIndex],
+        props,
+        contextStates,
+      ),
+      bindings,
+    );
+  }
+
+  Map<String, RaftSlotStyle> evalProps(
+    Map<String, String?> props, {
+    RaftRecipeStates states = RaftRecipeStates.none,
+    RaftTokenResolver? tokens,
+  }) {
+    final s = eval([for (final a in axes) props[a.name]], states, tokens);
+    final names = slotNames;
+    return {for (var i = 0; i < names.length; i++) names[i]: s[i]};
+  }
+}
+
+final class _DecodedRecipe {
+  _DecodedRecipe(this.slotNames, this.lists, this.slotMasks, this.slotTables);
+  final List<String> slotNames;
+  final List<List<int>> lists;
+  final List<int> slotMasks;
+  final List<List<int>> slotTables;
+}
+
+final class _BinReader {
+  _BinReader(this.buf) : _bd = ByteData.sublistView(buf);
+  final Uint8List buf;
+  final ByteData _bd;
+  var pos = 0;
+
+  int byte() => buf[pos++];
+
+  int u() {
+    var v = 0;
+    var shift = 0;
+    while (true) {
+      final b = buf[pos++];
+      v |= (b & 0x7F) << shift;
+      if (b < 0x80) return v;
+      shift += 7;
+    }
+  }
+
+  int s() {
+    final v = u();
+    return (v & 1) == 0 ? (v >>> 1) : -((v >>> 1) + 1);
+  }
+
+  int u32() {
+    final v = _bd.getUint32(pos, Endian.big);
+    pos += 4;
+    return v;
+  }
+
+  double f64() {
+    final v = _bd.getFloat64(pos, Endian.big);
+    pos += 8;
+    return v;
+  }
+
+  String str() {
+    final len = u();
+    final s = utf8.decode(buf.sublist(pos, pos + len));
+    pos += len;
+    return s;
+  }
+}
+
+Uint8List _lzDecode(Uint8List src) {
+  final r = _BinReader(src);
+  final out = Uint8List(r.u());
+  var op = 0;
+  while (r.pos < src.length) {
+    final b = r.byte();
+    if (b < 0x80) {
+      final len = b + 1;
+      out.setRange(op, op + len, src, r.pos);
+      r.pos += len;
+      op += len;
+    } else {
+      int len;
+      int dist;
+      if (b < 0xC0) {
+        len = ((b >> 3) & 7) + 3;
+        dist = (((b & 7) << 8) | r.byte()) + 1;
+      } else {
+        len = (b & 0x3F) + 3;
+        if (len == 66) len += r.u();
+        dist = ((r.byte() << 8) | r.byte()) + 1;
+      }
+      for (var k = 0; k < len; k++) {
+        out[op] = out[op - dist];
+        op++;
+      }
+    }
+  }
+  return out;
+}
+
+/// Decodes a packed utility table emitted by `tool/recipes/lib/pack.mjs`.
+RaftUtilityTable raftDecodeUtilityTable(String encoded) {
+  final r = _BinReader(_lzDecode(base64Decode(encoded)));
+  final strs = [for (var i = r.u(); i > 0; i--) r.str()];
+  final valCount = r.u();
+  final vals = <CssValue>[];
+  for (var i = 0; i < valCount; i++) {
+    vals.add(switch (r.byte()) {
+      0 => CssNum(r.s().toDouble(), strs[r.u()]),
+      1 => CssNum(r.f64(), strs[r.u()]),
+      2 => CssKeyword(strs[r.u()]),
+      3 => CssString(strs[r.u()]),
+      4 => () {
+        final argb = r.u32();
+        final si = r.u();
+        final src = si == 0 ? null : strs[si - 1];
+        final paint = r.byte() == 1
+            ? Color.from(
+                alpha: r.f64(),
+                red: r.f64(),
+                green: r.f64(),
+                blue: r.f64(),
+              )
+            : null;
+        return CssColor(argb, src, paint);
+      }(),
+      5 => () {
+        final name = strs[r.u()];
+        final fi = r.u();
+        final ti = r.u();
+        return CssVar(
+          name,
+          fi == 0 ? null : vals[fi - 1],
+          ti == 0 ? null : strs[ti - 1],
+        );
+      }(),
+      6 => CssFunction(strs[r.u()], [
+        for (var k = r.u(); k > 0; k--) vals[r.u()],
+      ]),
+      7 => CssCalc(vals[r.u()]),
+      8 => CssOp(strs[r.u()], vals[r.u()], vals[r.u()]),
+      9 => CssSeq([for (var k = r.u(); k > 0; k--) vals[r.u()]]),
+      10 => CssList([for (var k = r.u(); k > 0; k--) vals[r.u()]]),
+      11 => const CssSlash(),
+      _ => const CssUnset(),
+    });
+  }
+  final utilCount = r.u();
+  final utilities = <RaftUtility>[];
+  var prevName = Uint8List(0);
+  for (var i = 0; i < utilCount; i++) {
+    final pref = r.u();
+    final suff = r.u();
+    final cur = Uint8List(pref + suff);
+    cur.setRange(0, pref, prevName);
+    cur.setRange(pref, pref + suff, r.buf, r.pos);
+    r.pos += suff;
+    prevName = cur;
+    final name = utf8.decode(cur);
+    final order = r.s();
+    final meta = r.u();
+    final status = RaftUtilityStatus.values[meta & 3];
+    final layerCount = meta >> 2;
+    final layers = <RaftLayer>[];
+    for (var li = 0; li < layerCount; li++) {
+      final target = strs[r.u()];
+      final spec = r.u();
+      final atoms = [for (var a = r.u(); a > 0; a--) strs[r.u()]];
+      final declCount = r.u();
+      final decls = <RaftDecl>[];
+      for (var di = 0; di < declCount; di++) {
+        final prop = strs[r.u()];
+        final vi = r.u();
+        decls.add(RaftDecl(prop, vals[vi >> 1], (vi & 1) == 1));
+      }
+      layers.add(RaftLayer(target, atoms, spec, decls));
+    }
+    utilities.add(RaftUtility(name, order, status, layers));
+  }
+  final regCount = r.u();
+  final registered = <String, CssValue?>{};
+  for (var i = 0; i < regCount; i++) {
+    final name = strs[r.u()];
+    final vi = r.u();
+    registered[name] = vi == 0 ? null : vals[vi - 1];
+  }
+  return RaftUtilityTable(
+    List<RaftUtility>.unmodifiable(utilities),
+    Map<String, CssValue?>.unmodifiable(registered),
+  );
+}
+
+_DecodedRecipe _decodeRecipe(String encoded, List<RaftRecipeAxis> axes) {
+  final r = _BinReader(_lzDecode(base64Decode(encoded)));
+  final slotCount = r.u();
+  final slotNames = List<String>.unmodifiable([
+    for (var i = 0; i < slotCount; i++) r.str(),
+  ]);
+  final palLen = r.u();
+  final palette = List<int>.filled(palLen, 0);
+  var prev = 0;
+  for (var i = 0; i < palLen; i++) {
+    prev += r.u();
+    palette[i] = prev;
+  }
+  final lists = [
+    for (var i = r.u(); i > 0; i--)
+      [for (var j = r.u(); j > 0; j--) palette[r.u()]],
+  ];
+  final slotMasks = List<int>.filled(slotCount, 0);
+  final slotTables = List<List<int>>.filled(slotCount, const []);
+  for (var s = 0; s < slotCount; s++) {
+    final mask = r.u();
+    slotMasks[s] = mask;
+    var size = 1;
+    for (var k = 0; k < axes.length; k++) {
+      if ((mask & (1 << k)) != 0) size *= axes[k].optionCount;
+    }
+    slotTables[s] = [for (var j = 0; j < size; j++) r.u()];
+  }
+  return _DecodedRecipe(slotNames, lists, slotMasks, slotTables);
+}
+
+/// Decodes a column-RLE integer matrix (used by generated CSS adapters).
+List<List<int>> raftDecodeMatrix(String encoded, int cols) {
+  final r = _BinReader(_lzDecode(base64Decode(encoded)));
+  final rows = r.u();
+  final out = List.generate(rows, (_) => List<int>.filled(cols, 0));
+  for (var c = 0; c < cols; c++) {
+    var row = 0;
+    while (row < rows) {
+      final run = r.u();
+      final val = r.u();
+      for (var k = 0; k < run; k++) {
+        out[row++][c] = val;
+      }
+    }
   }
   return out;
 }

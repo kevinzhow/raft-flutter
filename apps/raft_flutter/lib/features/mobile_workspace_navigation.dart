@@ -5,8 +5,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/mobile_tabbar_preferences.dart';
 import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
-import '../data/raft_location.dart';
-import '../data/workspace_navigation.dart';
 import 'system_notification_center.dart';
 
 /// Route-level mobile navigation, following MainLayout.tsx's root/detail cuts.
@@ -23,12 +21,6 @@ String? mobileWorkspaceRootTab(
     _ => null,
   };
 }
-
-/// Root visibility comes from the accepted URL, never a retained data window.
-String? mobileWorkspaceRootTabForLocation(
-  RaftLocation location, {
-  Set<String> tabs = const {},
-}) => (WorkspaceNavigation(initial: location)..mobileTabs = tabs).mobileRootTab;
 
 String mobileWorkspaceBackSection(String section) => switch (section) {
   'computers' ||

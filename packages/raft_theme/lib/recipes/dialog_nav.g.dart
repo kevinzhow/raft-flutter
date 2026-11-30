@@ -6,76 +6,36 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftDialogNavRecipe].
-class RaftDialogNavRecipeStyle {
-  const RaftDialogNavRecipeStyle({required this.root, required this.content});
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  Map<String, RaftSlotStyle> get slots => {'root': root, 'content': content};
+class RaftDialogNavRecipeStyle extends RaftRecipeSlots {
+  RaftDialogNavRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle content,
+  }) : super([root, content], RaftDialogNavRecipe.slotNames);
+  const RaftDialogNavRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get content => slotAt(1);
 }
 
-/// raft-ui recipe `dialogNav` (`dist/components/dialog/dialog.mjs`, index.mjs:2381).
-///
-/// Used by: DialogNav.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftDialogNavRecipe {
   static const String recipeName = 'dialogNav';
-  static const List<String> slotNames = ['root', 'content'];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftDialogNavRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftDialogNavRecipeStyle(root: s[0], content: s[1]);
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftDialogNavRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [2499, 2704, 956, 954, 2417, 1939],
-    [1400, 1404, 1463],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'LSwCBHJvb3QHY29udGVudAm6BwK8AwQ73APeA1LNAQIGBwgBAAYFAwIDBAAAAAE=',
+  );
 }

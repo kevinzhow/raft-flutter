@@ -6,111 +6,42 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftDragRecipe].
-class RaftDragRecipeStyle {
-  const RaftDragRecipeStyle({
-    required this.lift,
-    required this.placeholder,
-    required this.hint,
-  });
-
-  /// Slot `lift`.
-  final RaftSlotStyle lift;
-
-  /// Slot `placeholder`.
-  final RaftSlotStyle placeholder;
-
-  /// Slot `hint`.
-  final RaftSlotStyle hint;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'lift': lift,
-    'placeholder': placeholder,
-    'hint': hint,
-  };
+class RaftDragRecipeStyle extends RaftRecipeSlots {
+  RaftDragRecipeStyle({
+    required RaftSlotStyle lift,
+    required RaftSlotStyle placeholder,
+    required RaftSlotStyle hint,
+  }) : super([lift, placeholder, hint], RaftDragRecipe.slotNames);
+  const RaftDragRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get lift => slotAt(0);
+  RaftSlotStyle get placeholder => slotAt(1);
+  RaftSlotStyle get hint => slotAt(2);
 }
 
-/// raft-ui recipe `drag` (`dist/components/drag/drag.recipe.mjs`, index.mjs:16974).
-///
-/// Used by: DragLift, DragRefusalHint, DropPlaceholder, TaskDropPlaceholder.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftDragRecipe {
   static const String recipeName = 'drag';
-  static const List<String> slotNames = ['lift', 'placeholder', 'hint'];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [
     RaftRecipeAxis('opaque', ['true', 'false'], null, true),
   ];
-
   static RaftDragRecipeStyle resolve({
     bool? opaque,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [opaque?.toString()],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftDragRecipeStyle(lift: s[0], placeholder: s[1], hint: s[2]);
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftDragRecipeStyle._(
+    _r.eval([opaque?.toString()], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [2346, 2538, 2463, 915, 2496, 2445, 2449],
-    [2346, 975, 2463, 941, 945, 955, 896],
-    [
-      2346,
-      1399,
-      2640,
-      1895,
-      2743,
-      1961,
-      2461,
-      2401,
-      2414,
-      1456,
-      2588,
-      914,
-      2605,
-      2496,
-      2445,
-      2449,
-    ],
-    [2346, 975, 2463, 941, 945, 955, 910, 881],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2],
-    [0, 3, 2],
-    [0, 1, 2],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'aVQDBGxpZnQLcGxhY2Vob2xkZXIEaGludBrxBg8OBAEaBAoUqAM5twNCgQM3DR8EDAIhKjIR'
+    'I2cEBw0VEwQUEBEHDQgTBQYHARANCRgLGQwSDg8KFgMXgBgACJgYCQIAAAABAQMBAAI=',
+  );
 }

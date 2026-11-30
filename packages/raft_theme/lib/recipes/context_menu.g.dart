@@ -6,238 +6,74 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftContextMenuRecipe].
-class RaftContextMenuRecipeStyle {
-  const RaftContextMenuRecipeStyle({
-    required this.trigger,
-    required this.positioner,
-    required this.content,
-    required this.item,
-    required this.radioItem,
-    required this.submenuTrigger,
-    required this.itemLabel,
-    required this.footer,
-    required this.label,
-    required this.shortcut,
-    required this.separator,
-    required this.indicator,
-  });
-
-  /// Slot `trigger`.
-  final RaftSlotStyle trigger;
-
-  /// Slot `positioner`.
-  final RaftSlotStyle positioner;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `item`.
-  final RaftSlotStyle item;
-
-  /// Slot `radioItem`.
-  final RaftSlotStyle radioItem;
-
-  /// Slot `submenuTrigger`.
-  final RaftSlotStyle submenuTrigger;
-
-  /// Slot `itemLabel`.
-  final RaftSlotStyle itemLabel;
-
-  /// Slot `footer`.
-  final RaftSlotStyle footer;
-
-  /// Slot `label`.
-  final RaftSlotStyle label;
-
-  /// Slot `shortcut`.
-  final RaftSlotStyle shortcut;
-
-  /// Slot `separator`.
-  final RaftSlotStyle separator;
-
-  /// Slot `indicator`.
-  final RaftSlotStyle indicator;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'trigger': trigger,
-    'positioner': positioner,
-    'content': content,
-    'item': item,
-    'radioItem': radioItem,
-    'submenuTrigger': submenuTrigger,
-    'itemLabel': itemLabel,
-    'footer': footer,
-    'label': label,
-    'shortcut': shortcut,
-    'separator': separator,
-    'indicator': indicator,
-  };
+class RaftContextMenuRecipeStyle extends RaftRecipeSlots {
+  RaftContextMenuRecipeStyle({
+    required RaftSlotStyle trigger,
+    required RaftSlotStyle positioner,
+    required RaftSlotStyle content,
+    required RaftSlotStyle item,
+    required RaftSlotStyle radioItem,
+    required RaftSlotStyle submenuTrigger,
+    required RaftSlotStyle itemLabel,
+    required RaftSlotStyle footer,
+    required RaftSlotStyle label,
+    required RaftSlotStyle shortcut,
+    required RaftSlotStyle separator,
+    required RaftSlotStyle indicator,
+  }) : super([
+         trigger,
+         positioner,
+         content,
+         item,
+         radioItem,
+         submenuTrigger,
+         itemLabel,
+         footer,
+         label,
+         shortcut,
+         separator,
+         indicator,
+       ], RaftContextMenuRecipe.slotNames);
+  const RaftContextMenuRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get trigger => slotAt(0);
+  RaftSlotStyle get positioner => slotAt(1);
+  RaftSlotStyle get content => slotAt(2);
+  RaftSlotStyle get item => slotAt(3);
+  RaftSlotStyle get radioItem => slotAt(4);
+  RaftSlotStyle get submenuTrigger => slotAt(5);
+  RaftSlotStyle get itemLabel => slotAt(6);
+  RaftSlotStyle get footer => slotAt(7);
+  RaftSlotStyle get label => slotAt(8);
+  RaftSlotStyle get shortcut => slotAt(9);
+  RaftSlotStyle get separator => slotAt(10);
+  RaftSlotStyle get indicator => slotAt(11);
 }
 
-/// raft-ui recipe `contextMenu` (`dist/components/context-menu/context-menu.mjs`, index.mjs:5593).
-///
-/// Used by: ContextMenuCheckboxItem, ContextMenuContent, ContextMenuFooter, ContextMenuItem, ContextMenuItemLabel, ContextMenuLabel, ContextMenuPopup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuSubmenuTrigger, ContextMenuTrigger.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftContextMenuRecipe {
   static const String recipeName = 'contextMenu';
-  static const List<String> slotNames = [
-    'trigger',
-    'positioner',
-    'content',
-    'item',
-    'radioItem',
-    'submenuTrigger',
-    'itemLabel',
-    'footer',
-    'label',
-    'shortcut',
-    'separator',
-    'indicator',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftContextMenuRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftContextMenuRecipeStyle(
-      trigger: s[0],
-      positioner: s[1],
-      content: s[2],
-      item: s[3],
-      radioItem: s[4],
-      submenuTrigger: s[5],
-      itemLabel: s[6],
-      footer: s[7],
-      label: s[8],
-      shortcut: s[9],
-      separator: s[10],
-      indicator: s[11],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftContextMenuRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [2483],
-    [1862, 2746, 2247],
-    [
-      1400,
-      1404,
-      1911,
-      2252,
-      2247,
-      2125,
-      1462,
-      2462,
-      915,
-      2261,
-      2598,
-      2496,
-      2445,
-      2449,
-    ],
-    [
-      1400,
-      2725,
-      993,
-      2483,
-      1864,
-      2613,
-      2247,
-      2675,
-      2113,
-      1467,
-      2461,
-      2402,
-      2430,
-      1456,
-      2587,
-      1453,
-      2598,
-      1783,
-      1237,
-      1160,
-      1185,
-      1187,
-      472,
-      474,
-      327,
-      360,
-      1177,
-    ],
-    [
-      1400,
-      2725,
-      993,
-      2483,
-      1864,
-      2613,
-      2247,
-      2675,
-      2113,
-      1467,
-      2461,
-      2402,
-      2430,
-      1456,
-      2587,
-      1453,
-      2598,
-      1783,
-      1237,
-      1275,
-      1185,
-      1187,
-      472,
-      474,
-      327,
-      360,
-      1177,
-    ],
-    [2116, 1401, 2681, 2613],
-    [2403, 2417, 2637, 2603, 2556],
-    [2402, 2381, 2274, 1456, 2588, 1449, 2600],
-    [2132, 1673, 2116, 2468, 933, 2260, 2497, 1852, 1454, 2616, 1455, 2600],
-    [177, 2158, 1680, 940, 918],
-    [2346, 2132, 1400, 2499, 1864, 1869, 2517, 2598, 478],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    '1QInDAd0cmlnZ2VyCnBvc2l0aW9uZXIHY29udGVudARpdGVtCXJhZGlvSYAJCA5zdWJtZW51'
+    'VJgwAAmIHQ1MYWJlbAZmb290ZXIFbIgMEQhzaG9ydGN1dAlzZXBhcmF0b4ApA25kaWOICX9K'
+    'sQGWASFwAgS1AwMPBzWnAREIAjImfQEDLQQBAQEGBc4BB2dFCgIFKsoBAwkHGlkFCAENSCMV'
+    'AQ4NDwQMAQYPDQECEicfAQoCAwoDFSYGLBULATgDH0koDhETIikoJRk2BitAOTM0GxFICjgg'
+    'QyhGIxo1LzIYPhVAHQ8LDQ4DBAIBAgzRABsAEKAbNwQkEkdDBTAxRUI9By8uLBg/FEEMJhsk'
+    'NwgqOh4WRBdBBQAnHAkHCS0mETsgITxABQAAAAEAAgADgAEMBAAFAAYABwAIAAkACg==',
+  );
 }

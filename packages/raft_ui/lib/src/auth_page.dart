@@ -1045,65 +1045,6 @@ TextStyle _helper(RaftTokens t, Color color) => RaftTypography.heading(
   weight: FontWeight.w400,
 ).copyWith(color: color);
 
-/// AccountIdentitySetupPage username group: `flex items-stretch
-/// overflow-hidden rounded-md border border-line-field bg-layer-panel
-/// theme-brutal:rounded-none theme-brutal:border-2 theme-brutal:border-black
-/// theme-brutal:bg-white theme-brutal:shadow-brutal-sm`, "@" addon `border-r
-/// border-line-hairline bg-soft-signal px-3 font-mono text-base font-bold
-/// text-foreground-muted theme-brutal:border-r-2 theme-brutal:border-black
-/// theme-brutal:text-black/60`.
-class RaftAuthHandleGroup extends StatelessWidget {
-  const RaftAuthHandleGroup({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final border = BorderSide(color: t.semantic.lineField);
-    return Container(
-      decoration: BoxDecoration(
-        color: t.panel,
-        border: Border.fromBorderSide(border),
-        borderRadius: BorderRadius.circular(6),
-        boxShadow: null,
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: t.colors['layer-input-addon'],
-                border: Border(
-                  right: BorderSide(color: t.semantic.lineHairline),
-                ),
-              ),
-              child: Text(
-                '@',
-                style:
-                    RaftTypography.mono(
-                      t,
-                      size: t.size('type.inputAddon.size', fallback: 13),
-                      line: t.size('type.inputAddon.line', fallback: 20),
-                      color: t.colors['foreground-input-addon'],
-                    ).copyWith(
-                      fontWeight:
-                          t.size('type.inputAddon.weight', fallback: 400) >= 600
-                          ? FontWeight.w700
-                          : FontWeight.w400,
-                    ),
-              ),
-            ),
-            Expanded(child: child),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// "Profile picture" block: label `mb-1 text-sm font-bold
 /// text-foreground-strong`; `flex items-center gap-3` with the 56px avatar
 /// tile (`theme-brutal:shadow-brutal-sm`) and an sm outline "Upload" button
@@ -2084,20 +2025,6 @@ class RaftAuthHandleInput extends StatelessWidget {
     onChanged: onChanged,
   );
 }
-
-/// InputDecoration for an input inside [RaftAuthHandleGroup]: `border-0
-/// bg-transparent shadow-none`, input recipe padding (py-2 px-3).
-InputDecoration raftAuthGroupedInputDecoration({String? hintText}) =>
-    InputDecoration(
-      hintText: hintText,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      filled: false,
-      border: InputBorder.none,
-      enabledBorder: InputBorder.none,
-      focusedBorder: InputBorder.none,
-      errorBorder: InputBorder.none,
-      focusedErrorBorder: InputBorder.none,
-    );
 
 /// SignedInAs: `{prefix} <strong>{email}</strong>` (the description of the
 /// choose-server page).

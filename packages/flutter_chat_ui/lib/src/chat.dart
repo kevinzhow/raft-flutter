@@ -1,12 +1,7 @@
 import 'package:cross_cache/cross_cache.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'chat_animated_list/chat_animated_list.dart';
-import 'chat_message/chat_message_internal.dart';
-import 'composer.dart';
-import 'utils/composer_height_notifier.dart';
-import 'utils/load_more_notifier.dart';
 import 'utils/typedefs.dart';
 
 /// The main widget that orchestrates the chat UI.
@@ -156,8 +151,6 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
         Provider.value(value: widget.onMessageLongPress),
         Provider.value(value: widget.onMessageSecondaryTap),
         Provider.value(value: widget.onAttachmentTap),
-        ChangeNotifierProvider(create: (_) => ComposerHeightNotifier()),
-        ChangeNotifierProvider(create: (_) => LoadMoreNotifier()),
       ],
       child: Container(
         color: widget.decoration != null
@@ -167,8 +160,8 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
         child: Stack(
           children: [
             _builders.chatAnimatedListBuilder?.call(context, _buildItem) ??
-                ChatAnimatedList(itemBuilder: _buildItem),
-            _builders.composerBuilder?.call(context) ?? const Composer(),
+                const SizedBox.shrink(),
+            _builders.composerBuilder?.call(context) ?? const SizedBox.shrink(),
           ],
         ),
       ),
@@ -183,17 +176,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     MessagesGroupingMode? messagesGroupingMode,
     int? messageGroupingTimeoutInSeconds,
     bool? isRemoved,
-  }) {
-    return ChatMessageInternal(
-      key: ValueKey(message.id),
-      message: message,
-      index: index,
-      animation: animation,
-      messagesGroupingMode: messagesGroupingMode,
-      messageGroupingTimeoutInSeconds: messageGroupingTimeoutInSeconds,
-      isRemoved: isRemoved,
-    );
-  }
+  }) => const SizedBox.shrink();
 
   void _updateTheme() {
     _theme = widget.theme ?? ChatTheme.light();

@@ -6,120 +6,53 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftEmptyStateRecipe].
-class RaftEmptyStateRecipeStyle {
-  const RaftEmptyStateRecipeStyle({
-    required this.root,
-    required this.content,
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.actions,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `icon`.
-  final RaftSlotStyle icon;
-
-  /// Slot `title`.
-  final RaftSlotStyle title;
-
-  /// Slot `description`.
-  final RaftSlotStyle description;
-
-  /// Slot `actions`.
-  final RaftSlotStyle actions;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'content': content,
-    'icon': icon,
-    'title': title,
-    'description': description,
-    'actions': actions,
-  };
+class RaftEmptyStateRecipeStyle extends RaftRecipeSlots {
+  RaftEmptyStateRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle content,
+    required RaftSlotStyle icon,
+    required RaftSlotStyle title,
+    required RaftSlotStyle description,
+    required RaftSlotStyle actions,
+  }) : super([
+         root,
+         content,
+         icon,
+         title,
+         description,
+         actions,
+       ], RaftEmptyStateRecipe.slotNames);
+  const RaftEmptyStateRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get content => slotAt(1);
+  RaftSlotStyle get icon => slotAt(2);
+  RaftSlotStyle get title => slotAt(3);
+  RaftSlotStyle get description => slotAt(4);
+  RaftSlotStyle get actions => slotAt(5);
 }
 
-/// raft-ui recipe `emptyState` (`dist/components/empty-state/empty-state.mjs`, index.mjs:18230).
-///
-/// Used by: EmptyState, EmptyStateActions, EmptyStateContent, EmptyStateDescription, EmptyStateIcon, EmptyStateTitle.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftEmptyStateRecipe {
   static const String recipeName = 'emptyState';
-  static const List<String> slotNames = [
-    'root',
-    'content',
-    'icon',
-    'title',
-    'description',
-    'actions',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftEmptyStateRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftEmptyStateRecipeStyle(
-      root: s[0],
-      content: s[1],
-      icon: s[2],
-      title: s[3],
-      description: s[4],
-      actions: s[5],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftEmptyStateRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [1400, 2725, 2116, 1404, 1864, 1869, 2407, 2068, 2416, 2590],
-    [1400, 2725, 1984, 2116, 1404, 1864, 1466, 2590, 294, 295],
-    [1991, 1847, 1864, 1869, 474, 2600, 483],
-    [1989, 2725, 1980, 2590, 2583, 1456, 2609, 1449, 2603],
-    [2156, 2725, 2590, 2617, 307, 306, 310, 308, 309, 1965, 2587, 2600],
-    [2150],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'nAEPBgRyb290B2NvbnRlbnQEaYAIFAV0aXRsZQtkZXNjcmlwdGlvbgdhY4gGBnMkpgIBCwGA'
+    'AC2kAQmVBwQtBwr9AhEFYA8EBQJNMCIG+wEJpwEEAwoDBghsBgoJIxcKDxAaFhsegAoAE4AL'
+    'MA0eAAEHFQ4PEAcfCAkUIxIeHAwhCyAMGSMeIgMCBgQFER0fARgAAAABAAIAAwAEAAU=',
+  );
 }

@@ -16,7 +16,6 @@ import 'computer_runtime_limit_reset_dialog.dart';
 import 'icu_message.dart';
 
 const claudeLimitResetFlag = 'claude_limit_reset';
-const claudeLimitResetKinds = ['five_hour', 'weekly', 'fable', 'full'];
 
 /// Web `useServerFeatureFlag(CLAUDE_LIMIT_RESET_FEATURE_FLAG_KEY)`: off until
 /// evaluated and on failure; evaluated once per account / server.

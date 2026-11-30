@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'appearance_section.dart';
+import 'package:raft_flutter/features/appearance_section.dart';
 
 @RaftPreviews('Public Appearance', size: Size(390, 844))
 Widget publicAppearanceReferencePreview() => const _PublicAppearancePreview();

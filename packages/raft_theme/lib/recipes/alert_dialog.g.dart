@@ -6,166 +6,60 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftAlertDialogRecipe].
-class RaftAlertDialogRecipeStyle {
-  const RaftAlertDialogRecipeStyle({
-    required this.overlay,
-    required this.content,
-    required this.header,
-    required this.body,
-    required this.footer,
-    required this.title,
-    required this.description,
-  });
-
-  /// Slot `overlay`.
-  final RaftSlotStyle overlay;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `header`.
-  final RaftSlotStyle header;
-
-  /// Slot `body`.
-  final RaftSlotStyle body;
-
-  /// Slot `footer`.
-  final RaftSlotStyle footer;
-
-  /// Slot `title`.
-  final RaftSlotStyle title;
-
-  /// Slot `description`.
-  final RaftSlotStyle description;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'overlay': overlay,
-    'content': content,
-    'header': header,
-    'body': body,
-    'footer': footer,
-    'title': title,
-    'description': description,
-  };
+class RaftAlertDialogRecipeStyle extends RaftRecipeSlots {
+  RaftAlertDialogRecipeStyle({
+    required RaftSlotStyle overlay,
+    required RaftSlotStyle content,
+    required RaftSlotStyle header,
+    required RaftSlotStyle body,
+    required RaftSlotStyle footer,
+    required RaftSlotStyle title,
+    required RaftSlotStyle description,
+  }) : super([
+         overlay,
+         content,
+         header,
+         body,
+         footer,
+         title,
+         description,
+       ], RaftAlertDialogRecipe.slotNames);
+  const RaftAlertDialogRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get overlay => slotAt(0);
+  RaftSlotStyle get content => slotAt(1);
+  RaftSlotStyle get header => slotAt(2);
+  RaftSlotStyle get body => slotAt(3);
+  RaftSlotStyle get footer => slotAt(4);
+  RaftSlotStyle get title => slotAt(5);
+  RaftSlotStyle get description => slotAt(6);
 }
 
-/// raft-ui recipe `alertDialog` (`dist/components/alert-dialog/alert-dialog.mjs`, index.mjs:662).
-///
-/// Used by: AlertDialogBody, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogTitle.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftAlertDialogRecipe {
   static const String recipeName = 'alertDialog';
-  static const List<String> slotNames = [
-    'overlay',
-    'content',
-    'header',
-    'body',
-    'footer',
-    'title',
-    'description',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [
     RaftRecipeAxis('nested', ['false', 'true'], null, true),
   ];
-
   static RaftAlertDialogRecipeStyle resolve({
     bool? nested,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [nested?.toString()],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftAlertDialogRecipeStyle(
-      overlay: s[0],
-      content: s[1],
-      header: s[2],
-      body: s[3],
-      footer: s[4],
-      title: s[5],
-      description: s[6],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftAlertDialogRecipeStyle._(
+    _r.eval([nested?.toString()], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [1399, 1849, 2741, 908],
-    [
-      1399,
-      2642,
-      1897,
-      2741,
-      1489,
-      2717,
-      190,
-      2247,
-      1954,
-      2251,
-      2464,
-      915,
-      2598,
-      2496,
-      2445,
-      2449,
-    ],
-    [1489, 1497, 1864, 2116, 1466, 2396, 2377, 265, 267],
-    [2116, 2396, 2380, 2271, 1393, 1456, 2622, 2603],
-    [
-      1400,
-      2116,
-      1864,
-      1870,
-      1318,
-      1320,
-      1316,
-      1317,
-      2188,
-      1466,
-      2396,
-      2271,
-      1393,
-      630,
-    ],
-    [1907, 2116, 2598, 1456, 2609, 1449],
-    [1907, 1456, 2622, 2603],
-    [1399, 1849, 2741, 909],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6],
-    [0, 1, 2, 3, 4, 5, 6],
-    [7, 1, 2, 3, 4, 5, 6],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'wwF/BwdvdmVybGF5B2NvbnRlbnQGaGVhZGVyBGJvZHkGZm9vdGVyBXRpdGxlC2Rlc2NyaXB0'
+    'aW9uLL4BSwLrApYCAQaRAwEBAkkGATEHChcI4AIPBhsKL6IBSDsEFGoDEDEEDyBmBQYNFEsY'
+    'CAQMEysEEAwpFisRKgAbGBwjBiUkISIqCRESFBkQIB4BAggZIB8dCw8oJg4NGRQVCQoHCBoQ'
+    'IB0LAwYXGSUPJw4EF4AaiEMQBQEAAAcAAQACAAMABAAFAAY=',
+  );
 }

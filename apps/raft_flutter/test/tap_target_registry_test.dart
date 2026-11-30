@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_flutter/data/tap_target_registry.dart';
+
+import 'helpers/tap_target_registry.dart';
 
 // Static half of the tap-target guard (the widget half is
 // tap_target_matrix_test.dart): a file under lib/ that builds a message

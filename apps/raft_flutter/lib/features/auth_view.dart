@@ -23,8 +23,6 @@ import 'social_sign_in_failure.dart';
 
 bool isValidAuthEmail(String value) =>
     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());
-String? authEmailError(String value) =>
-    isValidAuthEmail(value) ? null : 'Invalid email format';
 String? authOriginError(String value) {
   final uri = Uri.tryParse(value.trim());
   return uri != null &&

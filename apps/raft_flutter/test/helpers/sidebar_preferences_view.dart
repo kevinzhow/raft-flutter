@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import '../data/workspace_controller.dart';
-import '../data/workspace_entity_directory.dart';
-import 'management_support.dart';
+import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/data/workspace_entity_directory.dart';
+import 'package:raft_flutter/features/management_support.dart';
 
 class SidebarPreferencesView extends StatefulWidget {
   const SidebarPreferencesView({super.key, required this.controller});

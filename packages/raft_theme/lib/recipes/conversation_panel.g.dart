@@ -6,99 +6,46 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftConversationPanelRecipe].
-class RaftConversationPanelRecipeStyle {
-  const RaftConversationPanelRecipeStyle({
-    required this.root,
-    required this.content,
-    required this.tabs,
-    required this.footer,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `tabs`.
-  final RaftSlotStyle tabs;
-
-  /// Slot `footer`.
-  final RaftSlotStyle footer;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'content': content,
-    'tabs': tabs,
-    'footer': footer,
-  };
+class RaftConversationPanelRecipeStyle extends RaftRecipeSlots {
+  RaftConversationPanelRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle content,
+    required RaftSlotStyle tabs,
+    required RaftSlotStyle footer,
+  }) : super([
+         root,
+         content,
+         tabs,
+         footer,
+       ], RaftConversationPanelRecipe.slotNames);
+  const RaftConversationPanelRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get content => slotAt(1);
+  RaftSlotStyle get tabs => slotAt(2);
+  RaftSlotStyle get footer => slotAt(3);
 }
 
-/// raft-ui recipe `conversationPanel` (`dist/components/conversation-panel/conversation-panel.recipe.mjs`, index.mjs:5263).
-///
-/// Used by: ConversationPanelContent, ConversationPanelFooter, ConversationPanelRoot, ConversationPanelTabs, ProfilePanelBody.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftConversationPanelRecipe {
   static const String recipeName = 'conversationPanel';
-  static const List<String> slotNames = ['root', 'content', 'tabs', 'footer'];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftConversationPanelRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftConversationPanelRecipeStyle(
-      root: s[0],
-      content: s[1],
-      tabs: s[2],
-      footer: s[3],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftConversationPanelRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [1400, 1678, 2098, 2116, 1401, 1404, 910, 1456, 2598],
-    [1400, 2098, 2116, 1401, 1404, 910],
-    [2499, 942, 954, 910, 144, 143, 1930, 2011, 142, 2010],
-    [2378, 910],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'XBQEBHJvb3QHY29udGVudAR0YWJzBmaAEShlchOOAQEB/gUgDL4DAQM03gH8AVABVxKGAnlj'
+    'BAkGCg4PBwgDCRIGBpAIFQoRBAUDAgELDQAMAhADAAAAAQACAAM=',
+  );
 }

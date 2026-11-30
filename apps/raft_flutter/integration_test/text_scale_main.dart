@@ -20,7 +20,9 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/platform/app_services.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/source_time_formatter.dart';
-import 'package:raft_flutter/features/page_alignment_fixtures.dart';
+
+import '../test/helpers/page_alignment_fixtures.dart';
+
 import 'package:raft_flutter/main.dart' as app;
 import 'package:raft_flutter/platform/native_sharing.dart';
 import 'package:raft_flutter/platform/android_performance_hint.dart';

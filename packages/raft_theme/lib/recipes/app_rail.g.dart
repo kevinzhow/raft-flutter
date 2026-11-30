@@ -6,214 +6,63 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftAppRailRecipe].
-class RaftAppRailRecipeStyle {
-  const RaftAppRailRecipeStyle({
-    required this.root,
-    required this.header,
-    required this.nav,
-    required this.footer,
-    required this.item,
-    required this.itemIcon,
-    required this.itemLabel,
-    required this.itemBadge,
-    required this.itemIndicator,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `header`.
-  final RaftSlotStyle header;
-
-  /// Slot `nav`.
-  final RaftSlotStyle nav;
-
-  /// Slot `footer`.
-  final RaftSlotStyle footer;
-
-  /// Slot `item`.
-  final RaftSlotStyle item;
-
-  /// Slot `itemIcon`.
-  final RaftSlotStyle itemIcon;
-
-  /// Slot `itemLabel`.
-  final RaftSlotStyle itemLabel;
-
-  /// Slot `itemBadge`.
-  final RaftSlotStyle itemBadge;
-
-  /// Slot `itemIndicator`.
-  final RaftSlotStyle itemIndicator;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'header': header,
-    'nav': nav,
-    'footer': footer,
-    'item': item,
-    'itemIcon': itemIcon,
-    'itemLabel': itemLabel,
-    'itemBadge': itemBadge,
-    'itemIndicator': itemIndicator,
-  };
+class RaftAppRailRecipeStyle extends RaftRecipeSlots {
+  RaftAppRailRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle header,
+    required RaftSlotStyle nav,
+    required RaftSlotStyle footer,
+    required RaftSlotStyle item,
+    required RaftSlotStyle itemIcon,
+    required RaftSlotStyle itemLabel,
+    required RaftSlotStyle itemBadge,
+    required RaftSlotStyle itemIndicator,
+  }) : super([
+         root,
+         header,
+         nav,
+         footer,
+         item,
+         itemIcon,
+         itemLabel,
+         itemBadge,
+         itemIndicator,
+       ], RaftAppRailRecipe.slotNames);
+  const RaftAppRailRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get header => slotAt(1);
+  RaftSlotStyle get nav => slotAt(2);
+  RaftSlotStyle get footer => slotAt(3);
+  RaftSlotStyle get item => slotAt(4);
+  RaftSlotStyle get itemIcon => slotAt(5);
+  RaftSlotStyle get itemLabel => slotAt(6);
+  RaftSlotStyle get itemBadge => slotAt(7);
+  RaftSlotStyle get itemIndicator => slotAt(8);
 }
 
-/// raft-ui recipe `appRail` (`dist/components/app-rail/app-rail.recipe.mjs`, index.mjs:3904).
-///
-/// Used by: AppRailFooter, AppRailHeader, AppRailItem, AppRailItemBadge, AppRailItemIcon, AppRailItemIndicator, AppRailItemLabel, AppRailNav, AppRailRoot.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftAppRailRecipe {
   static const String recipeName = 'appRail';
-  static const List<String> slotNames = [
-    'root',
-    'header',
-    'nav',
-    'footer',
-    'item',
-    'itemIcon',
-    'itemLabel',
-    'itemBadge',
-    'itemIndicator',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftAppRailRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftAppRailRecipeStyle(
-      root: s[0],
-      header: s[1],
-      nav: s[2],
-      footer: s[3],
-      item: s[4],
-      itemIcon: s[5],
-      itemLabel: s[6],
-      itemBadge: s[7],
-      itemIndicator: s[8],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) =>
+      RaftAppRailRecipeStyle._(_r.eval(const [], states, tokens), slotNames);
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [1400, 2538, 1404, 1864, 2483, 2691, 956, 954, 913, 2604, 616],
-    [2433, 1400, 2725, 2499, 1864, 1869, 1639, 942, 954, 609],
-    [
-      1400,
-      2725,
-      1401,
-      1404,
-      1864,
-      2417,
-      1465,
-      2382,
-      2275,
-      1395,
-      613,
-      608,
-      2038,
-      2066,
-      2036,
-      745,
-      733,
-      742,
-      758,
-      752,
-      729,
-      732,
-    ],
-    [1400, 2725, 2499, 1404, 1864, 1869, 1673, 1465, 2275, 611, 2038, 2057],
-    [
-      2433,
-      1847,
-      2499,
-      1864,
-      1869,
-      2247,
-      1360,
-      1358,
-      474,
-      2503,
-      2463,
-      941,
-      963,
-      2604,
-      480,
-      1784,
-      696,
-      1071,
-      1070,
-      1074,
-      1075,
-      1077,
-      1439,
-      615,
-    ],
-    [2433, 1847, 1864, 1869],
-    [2539],
-    [
-      691,
-      183,
-      188,
-      1847,
-      1864,
-      1869,
-      1654,
-      2119,
-      2471,
-      2399,
-      885,
-      2621,
-      1853,
-      1856,
-      2446,
-      2450,
-      1454,
-      2572,
-      1449,
-      1882,
-      2556,
-    ],
-    [2346, 691, 188, 183],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'pwISCQRyb290BmhlYWRlcgNuYXYGZoAPB2VyBGl0ZW0IiAQESWNvbgmICARMYWJlbJAJBUJh'
+    'ZGdlDZAcf25kaWNhdG9yTrcBBZ4CBoABAQICAgFLBSEDAQkDBwZ/HBwBDAIHawEDAQKZAgIj'
+    'BQEDIwoFC64BDxNvPwYDCAUNmgECEwk1gAEcRyQREhANBA0IDBAEIwERECARRiIJCyJGJDBD'
+    'TBgXFEoJCj4iTUQwMSkWFwUWIk0jJDA9KDs5DSEHBDQ2MxAODxIRDA0MgCALJDAxKyg5BjQ1'
+    'GD4tgC0dOCAfAkVBFRlKAywLGxocHR4lCAQ+LTAxAUcVCgABgAgTKjdCPBNLLi8/QCdJJjJI'
+    'BDoKAQCAAA4BAAIAAwAEAAUABgAHAAg=',
+  );
 }

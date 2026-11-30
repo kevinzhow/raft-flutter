@@ -34,10 +34,10 @@ void main() {
       'apps/raft_flutter/lib/platform/system_proxy_bootstrap.dart',
     );
     expect(boot, contains('installGlobally()'));
-    // Avatars and other third-party image loaders create plain HttpClient()s;
-    // only the override covers them.
-    final chatUi = read('packages/flutter_chat_ui/lib/src/avatar.dart');
-    expect(chatUi, contains('CachedNetworkImage'));
+    // Third-party clients (such as flutter_chat_ui's CrossCache) create plain
+    // HttpClient()s; only the global override covers them.
+    final chatUi = read('packages/flutter_chat_ui/lib/src/chat.dart');
+    expect(chatUi, contains('CrossCache()'));
   });
 
   test('the media player opens http(s) only with the proxy decision wired', () {

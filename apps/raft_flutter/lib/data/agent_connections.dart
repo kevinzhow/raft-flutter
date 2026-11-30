@@ -5,8 +5,6 @@
 // provider. Nothing here reads the network.
 import 'package:raft_client/raft_client.dart';
 
-const agentConnectionProvider = 'github';
-
 /// `AGENT_MISSING_AT_PROVIDER_CODE`.
 const agentMissingAtProviderCode = 'agent_connection_agent_missing_at_provider';
 

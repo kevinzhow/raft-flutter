@@ -6,18 +6,14 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// `variant` axis of `tabs` (default `default`).
 enum RaftTabsRecipeVariant {
   default_('default'),
   underline('underline');
 
   const RaftTabsRecipeVariant(this.css);
-
-  /// Variant value as written in the raft-ui source.
   final String css;
 }
 
-/// `placement` axis of `tabs` (default `top`).
 enum RaftTabsRecipePlacement {
   top('top'),
   bottom('bottom'),
@@ -25,78 +21,43 @@ enum RaftTabsRecipePlacement {
   right('right');
 
   const RaftTabsRecipePlacement(this.css);
-
-  /// Variant value as written in the raft-ui source.
   final String css;
 }
 
-/// Resolved slots of [RaftTabsRecipe].
-class RaftTabsRecipeStyle {
-  const RaftTabsRecipeStyle({
-    required this.root,
-    required this.list,
-    required this.background,
-    required this.tab,
-    required this.content,
-    required this.label,
-    required this.panel,
-    required this.indicator,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `list`.
-  final RaftSlotStyle list;
-
-  /// Slot `background`.
-  final RaftSlotStyle background;
-
-  /// Slot `tab`.
-  final RaftSlotStyle tab;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `label`.
-  final RaftSlotStyle label;
-
-  /// Slot `panel`.
-  final RaftSlotStyle panel;
-
-  /// Slot `indicator`.
-  final RaftSlotStyle indicator;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'list': list,
-    'background': background,
-    'tab': tab,
-    'content': content,
-    'label': label,
-    'panel': panel,
-    'indicator': indicator,
-  };
+class RaftTabsRecipeStyle extends RaftRecipeSlots {
+  RaftTabsRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle list,
+    required RaftSlotStyle background,
+    required RaftSlotStyle tab,
+    required RaftSlotStyle content,
+    required RaftSlotStyle label,
+    required RaftSlotStyle panel,
+    required RaftSlotStyle indicator,
+  }) : super([
+         root,
+         list,
+         background,
+         tab,
+         content,
+         label,
+         panel,
+         indicator,
+       ], RaftTabsRecipe.slotNames);
+  const RaftTabsRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get list => slotAt(1);
+  RaftSlotStyle get background => slotAt(2);
+  RaftSlotStyle get tab => slotAt(3);
+  RaftSlotStyle get content => slotAt(4);
+  RaftSlotStyle get label => slotAt(5);
+  RaftSlotStyle get panel => slotAt(6);
+  RaftSlotStyle get indicator => slotAt(7);
 }
 
-/// raft-ui recipe `tabs` (`dist/components/tabs/tabs.mjs`, index.mjs:19200).
-///
-/// Used by: SortableTabsList, SortableTabsTab, Tabs, TabsLabel, TabsList, TabsPanel, TabsTab.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftTabsRecipe {
   static const String recipeName = 'tabs';
-  static const List<String> slotNames = [
-    'root',
-    'list',
-    'background',
-    'tab',
-    'content',
-    'label',
-    'panel',
-    'indicator',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [
     RaftRecipeAxis('variant', ['default', 'underline'], 'default', false),
     RaftRecipeAxis(
@@ -106,503 +67,31 @@ abstract final class RaftTabsRecipe {
       false,
     ),
   ];
-
   static RaftTabsRecipeStyle resolve({
     RaftTabsRecipeVariant? variant,
     RaftTabsRecipePlacement? placement,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [variant?.css, placement?.css],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftTabsRecipeStyle(
-      root: s[0],
-      list: s[1],
-      background: s[2],
-      tab: s[3],
-      content: s[4],
-      label: s[5],
-      panel: s[6],
-      indicator: s[7],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftTabsRecipeStyle._(
+    _r.eval([variant?.css, placement?.css], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [2725],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1463,
-      1864,
-      2254,
-      2257,
-      1096,
-    ],
-    [1776],
-    [
-      2433,
-      1862,
-      1400,
-      2499,
-      997,
-      2650,
-      2483,
-      603,
-      1864,
-      2729,
-      2247,
-      1060,
-      1016,
-      1456,
-      2587,
-      1457,
-      2603,
-      2658,
-      1365,
-      1376,
-      723,
-      729,
-      1439,
-      472,
-      474,
-      490,
-      460,
-      1185,
-      1187,
-      1661,
-      2042,
-      1869,
-      1465,
-      2463,
-      941,
-      963,
-      2403,
-      738,
-      714,
-      1785,
-      697,
-      1131,
-      1128,
-      1134,
-      1146,
-      1138,
-      1139,
-      1121,
-      1179,
-    ],
-    [2433, 2747, 1847, 1864, 1474],
-    [],
-    [2247],
-    [2725, 1400, 1404],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1463,
-      2237,
-      1864,
-      2254,
-      2257,
-      1096,
-    ],
-    [2725, 1400, 1866],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1463,
-      1404,
-      1867,
-      2255,
-      2256,
-      1097,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2499,
-      997,
-      2650,
-      2483,
-      603,
-      1864,
-      2729,
-      2247,
-      1060,
-      1016,
-      1456,
-      2587,
-      1457,
-      2603,
-      2658,
-      1365,
-      1376,
-      723,
-      729,
-      1439,
-      472,
-      474,
-      490,
-      460,
-      1185,
-      1187,
-      1661,
-      2042,
-      1465,
-      2463,
-      941,
-      963,
-      2403,
-      738,
-      714,
-      1785,
-      697,
-      1131,
-      1128,
-      1134,
-      1146,
-      1138,
-      1139,
-      1121,
-      1179,
-      1873,
-    ],
-    [2247, 2116, 1401],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1463,
-      2237,
-      1404,
-      1867,
-      2255,
-      2256,
-      1097,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1470,
-      1864,
-      2254,
-      2257,
-      1096,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2499,
-      997,
-      2650,
-      2483,
-      603,
-      1864,
-      1465,
-      2729,
-      2247,
-      1060,
-      1016,
-      1456,
-      2587,
-      1457,
-      2603,
-      2658,
-      1365,
-      1376,
-      723,
-      729,
-      1439,
-      472,
-      474,
-      490,
-      460,
-      1185,
-      1187,
-      1648,
-      1869,
-      2468,
-      940,
-      933,
-      2397,
-      739,
-      712,
-      1798,
-      701,
-      1145,
-      1141,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1470,
-      2237,
-      1864,
-      2254,
-      2257,
-      1096,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2499,
-      997,
-      2650,
-      2483,
-      603,
-      1864,
-      1465,
-      2729,
-      2247,
-      1060,
-      1016,
-      1456,
-      2587,
-      1457,
-      2603,
-      2658,
-      1365,
-      1376,
-      723,
-      729,
-      1439,
-      472,
-      474,
-      490,
-      460,
-      1185,
-      1187,
-      1648,
-      1869,
-      2468,
-      940,
-      933,
-      2397,
-      739,
-      712,
-      1798,
-      701,
-      1145,
-      1142,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      1404,
-      1867,
-      2255,
-      2256,
-      1097,
-      1462,
-      956,
-      954,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2499,
-      997,
-      2650,
-      2483,
-      603,
-      1864,
-      1465,
-      2729,
-      2247,
-      1060,
-      1016,
-      1456,
-      2587,
-      1457,
-      2603,
-      2658,
-      1365,
-      1376,
-      723,
-      729,
-      1439,
-      472,
-      474,
-      490,
-      460,
-      1185,
-      1187,
-      2468,
-      940,
-      933,
-      739,
-      712,
-      1798,
-      701,
-      1145,
-      1873,
-      1662,
-      2405,
-      1140,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2726,
-      1980,
-      2258,
-      2729,
-      2482,
-      253,
-      1910,
-      2237,
-      1404,
-      1867,
-      2255,
-      2256,
-      1097,
-      1462,
-      950,
-      954,
-    ],
-    [
-      2433,
-      1862,
-      1400,
-      2499,
-      997,
-      2650,
-      2483,
-      603,
-      1864,
-      1465,
-      2729,
-      2247,
-      1060,
-      1016,
-      1456,
-      2587,
-      1457,
-      2603,
-      2658,
-      1365,
-      1376,
-      723,
-      729,
-      1439,
-      472,
-      474,
-      490,
-      460,
-      1185,
-      1187,
-      2468,
-      940,
-      933,
-      739,
-      712,
-      1798,
-      701,
-      1145,
-      1873,
-      1662,
-      2405,
-      1143,
-    ],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 2],
-    [7, 8, 2, 3, 4, 5, 6, 2],
-    [9, 10, 2, 11, 4, 5, 12, 2],
-    [9, 13, 2, 11, 4, 5, 12, 2],
-    [0, 14, 2, 15, 4, 5, 6, 2],
-    [7, 16, 2, 17, 4, 5, 6, 2],
-    [9, 18, 2, 19, 4, 5, 12, 2],
-    [9, 20, 2, 21, 4, 5, 12, 2],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    '+ARbCARyb290BGxpc3QKYmFja2dyb3VuZAN0YWIHY29udGVudAVsYWJlbAVwYW5lbAlpbmRp'
+    'Y2F0b3Jf/QHPAQwCEHFeBAsCCQYJAcIBBwEJBAIHIhMsJAEYBwMDBAGIACcCASEGArIBCxgB'
+    'AyMRAQUBAgUErgENAXIJDTEPAgIBAgQlRj5KeQoHiCsniwEGAhweBQ4BEFgQLwhDAQMSFgFb'
+    'D1E9K1xETV1UAEMyPklMGAE5MYARFFYVWVUFPl1IFxYvVzBYWikqCgsuAoByIycoN0VBM1IQ'
+    'FE8MCToGHBsdJR4fGiYFUV48PjUAAUgDWystEMgAUABHiFGAFAA/yQAUBC1ASksZ3QBkzgBj'
+    'BUIDSEYsEckAW5BHyAC+ADSIbAAqsFcAM9EAWAs2QVMPDk4NCDsHJCHIAJMANJCo5wA7ASIS'
+    'uDuYzgETEtwAPYA7kDoEQjhQIBO4PZjFATER6AA+JCMCAAcJCQMBCAoNDhASFAACAwMDCwsP'
+    'ERMVAAQABQIGBgwMAAI=',
+  );
 }

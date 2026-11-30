@@ -198,15 +198,3 @@ List<ResourceSender> quickSwitcherSenders({
   });
   return all;
 }
-
-/// Source `getSearchEntityUsage`-free helper for the channel filter: joined
-/// and public channels by id, `#name`.
-Map<String, String> quickSwitcherChannelOptions(
-  Iterable<Map<String, dynamic>> channels,
-) => {
-  for (final channel in channels)
-    if (channel['id'] is String &&
-        channel['type'] != 'dm' &&
-        channel['type'] != 'thread')
-      channel['id'] as String: '#${channel['name'] ?? ''}',
-};

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'helpers/notification_settings_card.dart';
+
 // Chat-area error rows use the Web Banner (`intent="warning"`), not hand-rolled
 // red text: the action card, the forward composer, the mention-action notice,
 // the notification settings card and the selection bar.

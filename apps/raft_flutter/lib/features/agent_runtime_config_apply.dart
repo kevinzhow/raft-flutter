@@ -31,15 +31,6 @@ AgentConfigApply? agentConfigApplyOf(Object? response) {
   };
 }
 
-/// Web `newSession`: a runtime switch, or a Codex model change since
-/// `thread/resume` pins the model (the server clears the session).
-bool runtimeConfigStartsNewSession({
-  required bool runtimeSwitched,
-  required String runtime,
-  required String? model,
-  required String? initialModel,
-}) => runtimeSwitched || (runtime == 'codex' && model != initialModel);
-
 /// Web `canRestartAgent && !agent.deletedAt`: `canControlAgentRuntime`
 /// (a managed agent, not a bounded projection; its creator or anyone with
 /// `controlAgentRuntime`).

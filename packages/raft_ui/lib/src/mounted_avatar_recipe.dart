@@ -65,13 +65,6 @@ class RaftAvatarPresence {
         };
 }
 
-/// The 0.7.1 presence lights as RGB (light mode), kept for callers that compare against the busy / offline
-/// colours without a theme.
-abstract final class RaftAvatarStatusPrimitives {
-  static const busy = Color(0xffffd440);
-  static const offline = Color(0xffc0b9b1);
-}
-
 /// AvatarSlot contexts over the raft-ui 0.7.1 sticker avatar: the slot fixes the outer extent (RAFT_AVATAR_SPEC
 /// `!size-9` ...), the text, placeholder icon and badge follow the nearest raft-ui size class.
 @immutable

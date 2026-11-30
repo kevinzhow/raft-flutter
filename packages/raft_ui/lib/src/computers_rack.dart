@@ -32,7 +32,6 @@ enum RaftRackLayout { list, phone, card }
 const double raftRackGap = 12;
 const double raftRackIdentityWidth = 252;
 const double raftRackCellWidth = 80;
-const double raftRackOtherWidth = 40;
 const double raftRackActionWidth = 184;
 const double raftRackMenuWidth = 32;
 

@@ -15,7 +15,9 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/source_time_formatter.dart';
-import 'package:raft_flutter/features/page_alignment_fixtures.dart';
+
+import '../test/helpers/page_alignment_fixtures.dart';
+
 import 'package:raft_flutter/main.dart' as app;
 import 'package:raft_flutter/platform/android_performance_hint.dart';
 import 'package:raft_flutter/platform/app_services.dart';

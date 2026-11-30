@@ -322,16 +322,6 @@ RaftPreparedBody raftPrepareBody(String content) {
   ]);
 }
 
-/// A copy keeps the line break between the bodies of a list that share one
-/// selection area (see [RaftMessageBody.joinsAmbientSelection]).
-class RaftJoinedSelection extends StatelessWidget {
-  const RaftJoinedSelection({super.key, required this.child});
-  final Widget child;
-  @override
-  Widget build(BuildContext context) =>
-      _JoinedSelection(separator: '\n', child: child);
-}
-
 /// Seeds the caches [RaftMessageBody] reads, so building [content] parses
 /// nothing.
 void raftAdoptPreparedBody(String content, RaftPreparedBody body) {

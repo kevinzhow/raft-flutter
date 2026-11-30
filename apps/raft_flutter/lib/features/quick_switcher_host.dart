@@ -14,7 +14,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'artifacts/artifact_models.dart';
 import 'artifacts/artifact_viewer_page.dart' show openWorkspaceArtifact;
-import 'conversation_finder_model.dart';
 import 'private_route_guard.dart';
 import 'quick_switcher.dart';
 import 'quick_switcher_model.dart';
@@ -421,22 +420,6 @@ class QuickSwitcherHost {
       return;
     }
     await _openPeer(entity.id, entity.kind == 'agent', authority);
-  }
-
-  /// The sidebar "Find a conversation…" box opened [result]: a channel or DM
-  /// as it is, a person or agent without a DM through a new one. Only a
-  /// search records what was opened for "Frequently used".
-  Future<void> openFinderResult(ConversationMatch result) async {
-    final authority = directoryAuthority(w);
-    if (result.kind == 'channel' || result.kind == 'dm') {
-      final channel = [
-        ...w.channels,
-        ...w.dms,
-      ].where((c) => c.id == result.id).firstOrNull;
-      if (channel != null) await actions.openConversation(channel);
-      return;
-    }
-    await _openPeer(result.id, result.kind == 'agent', authority);
   }
 
   Future<void> _openPeer(String id, bool agent, String authority) async {

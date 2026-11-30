@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_flutter/features/channel_conversion_previews.dart';
+
+import 'helpers/channel_conversion_previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 
 void main() {

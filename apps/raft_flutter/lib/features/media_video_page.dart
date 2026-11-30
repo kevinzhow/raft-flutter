@@ -27,12 +27,6 @@ abstract final class MediaBrowserFlags {
   static bool? phoneLayout;
 }
 
-/// A touch device, whatever its window size (a phone held sideways, an
-/// unfolded foldable, a tablet). Its video cards show the poster only and open
-/// the viewer to play; a narrow desktop window keeps desktop viewer chrome.
-bool phoneMediaLayout(BuildContext context) =>
-    MediaBrowserFlags.phoneLayout ?? RaftInteraction.of(context).touch;
-
 /// A video up to this size prepares by itself once its page has rested; a
 /// larger one waits for the first Play (the cards' rule).
 const mediaVideoAutoPrepareBytes = 24 * 1024 * 1024;

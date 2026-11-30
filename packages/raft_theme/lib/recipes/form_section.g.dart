@@ -6,112 +6,49 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftFormSectionRecipe].
-class RaftFormSectionRecipeStyle {
-  const RaftFormSectionRecipeStyle({
-    required this.root,
-    required this.head,
-    required this.titleRow,
-    required this.title,
-    required this.description,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `head`.
-  final RaftSlotStyle head;
-
-  /// Slot `titleRow`.
-  final RaftSlotStyle titleRow;
-
-  /// Slot `title`.
-  final RaftSlotStyle title;
-
-  /// Slot `description`.
-  final RaftSlotStyle description;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'head': head,
-    'titleRow': titleRow,
-    'title': title,
-    'description': description,
-  };
+class RaftFormSectionRecipeStyle extends RaftRecipeSlots {
+  RaftFormSectionRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle head,
+    required RaftSlotStyle titleRow,
+    required RaftSlotStyle title,
+    required RaftSlotStyle description,
+  }) : super([
+         root,
+         head,
+         titleRow,
+         title,
+         description,
+       ], RaftFormSectionRecipe.slotNames);
+  const RaftFormSectionRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get head => slotAt(1);
+  RaftSlotStyle get titleRow => slotAt(2);
+  RaftSlotStyle get title => slotAt(3);
+  RaftSlotStyle get description => slotAt(4);
 }
 
-/// raft-ui recipe `formSection` (`dist/components/form-section/form-section.mjs`, index.mjs:3173).
-///
-/// Used by: FormSection.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftFormSectionRecipe {
   static const String recipeName = 'formSection';
-  static const List<String> slotNames = [
-    'root',
-    'head',
-    'titleRow',
-    'title',
-    'description',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftFormSectionRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftFormSectionRecipeStyle(
-      root: s[0],
-      head: s[1],
-      titleRow: s[2],
-      title: s[3],
-      description: s[4],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftFormSectionRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [1400, 1404, 1460, 2429, 1394, 642, 641],
-    [1400, 2116, 1404, 1463],
-    [1400, 2116, 1864, 1466],
-    [1907, 2116, 1401, 1456, 2597, 1449, 2603],
-    [1907, 1456, 2597, 2600],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'aRQFBHJvb3QEaGVhZAh0aXRsZVJvdwWQCDILZGVzY3JpcHRpb24SgQUB8AUGAQMtBwQDA44D'
+    'K9EBuQKoAQMDBQcDBQgOAgEABAMNBQmABBgLCgcMDQQHDwYRBAwHDxAAAAABAAIAAwAE',
+  );
 }

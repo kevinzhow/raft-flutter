@@ -7,9 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'attachment_comment_scope.dart';
 import 'attachment_lightbox.dart';
-import 'design_primitives.dart' show RaftSpinner;
 import 'icons.dart';
-import 'localization.dart';
 import 'panel_layout.dart' show RaftPanelHeaderBar;
 import 'shortcut_platform.dart';
 import 'system_inset.dart';
@@ -330,56 +328,5 @@ class _RaftAttachmentPreviewShellState
             backgroundColor: raftLightboxBackdropOf(t),
             child: scoped,
           );
-  }
-}
-
-/// Web `HtmlPreviewBody` before the sandboxed frame reports its link
-/// inventory: the white frame under `bg-layer-panel/75` and the centred "Preparing interactive preview…" chip.
-class RaftPreviewPreparing extends StatelessWidget {
-  const RaftPreviewPreparing({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final panel = t.panel;
-    final rule = 1.0;
-    return ColoredBox(
-      color: Colors.white,
-      child: ColoredBox(
-        color: panel.withValues(alpha: panel.a * .75),
-        child: Center(
-          child: DefaultTextHeightBehavior(
-            textHeightBehavior: raftCssTextHeightBehavior,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: panel,
-                border: Border.all(color: t.colors['line-muted']!, width: rule),
-                boxShadow: t.themeShadows.sm.outer,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    label: raftText(context, 'Loading'),
-                    child: const RaftSpinner(),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    raftText(context, 'Preparing interactive preview…'),
-                    style: TextStyle(
-                      fontFamily: t.headingFont,
-                      fontSize: 12,
-                      height: 16 / 12,
-                      fontWeight: FontWeight.w700,
-                      color: t.strong,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

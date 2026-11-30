@@ -3300,29 +3300,6 @@ class RaftPanelErrorStrip extends StatelessWidget {
   }
 }
 
-/// Detail-panel error line (`text-xs font-bold`).
-class RaftPanelError extends StatelessWidget {
-  const RaftPanelError(this.message, {super.key});
-  final String message;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-        child: RaftCssText(
-          message,
-          style: RaftPanelText.caption(t).copyWith(
-            fontWeight: FontWeight.w700,
-            color: t.colors['danger-strong'] ?? t.strong,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Generic centred loading / message state of a panel body.
 class RaftPanelMessage extends StatelessWidget {
   const RaftPanelMessage(this.message, {super.key, this.action});

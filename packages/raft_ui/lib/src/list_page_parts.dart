@@ -9,13 +9,10 @@ import 'components.dart' show RaftAvatar, RaftAvatarKind;
 import 'control_typography.dart';
 import 'design_primitives.dart';
 import 'page_recipes.dart' show RaftSearchHomeRecipe;
-import 'dialog_card.dart' show RaftRecipeButton;
 import 'icons.dart';
 import 'indicators.dart';
 import 'list_items.dart';
 import 'localization.dart';
-import 'recipes/button_variants.g.dart'
-    show RaftButtonRecipeSize, RaftButtonRecipeVariant;
 import 'system_inset.dart';
 import 'theme.dart';
 
@@ -96,65 +93,6 @@ class RaftSearchHomeAction extends StatelessWidget {
   }
 }
 
-/// SelectionPopover header: `border-b px-3 py-2`, 10px bold
-/// title and an optional Clear action.
-class RaftSelectionPopoverHeader extends StatelessWidget {
-  const RaftSelectionPopoverHeader({
-    super.key,
-    required this.title,
-    this.onClear,
-  });
-  final String title;
-  final VoidCallback? onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final style = TextStyle(
-      fontFamily: t.bodyFont,
-      fontSize: 10,
-      height: 16 / 10,
-      fontWeight: FontWeight.w700,
-      color: t.muted,
-    );
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.colors['line-muted']!)),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(title, style: style)),
-          if (onClear != null)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClear,
-              child: Text(raftText(context, 'Clear'), style: style),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// SelectionPopover search slot: `border-b px-2 py-2` around the field.
-class RaftSelectionPopoverSearchSlot extends StatelessWidget {
-  const RaftSelectionPopoverSearchSlot({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.colors['line-muted']!)),
-      ),
-      child: child,
-    );
-  }
-}
-
 /// TasksPanel loading: five `SkeletonRow` cards (`gap-2 rounded border p-3`,
 /// lines w-1/2 and w-3/4) in the `p-4` viewport.
 class RaftTaskLoadingList extends StatelessWidget {
@@ -201,26 +139,6 @@ class RaftTaskLoadingList extends StatelessWidget {
       ],
     );
   }
-}
-
-/// MessageSearchPage Load More: `flex justify-center py-4` around a
-/// `Button size=sm outline`.
-class RaftSearchLoadMore extends StatelessWidget {
-  const RaftSearchLoadMore({super.key, required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Center(
-      child: RaftRecipeButton(
-        label: raftText(context, 'Load more'),
-        variant: RaftButtonRecipeVariant.outline,
-        size: RaftButtonRecipeSize.sm,
-        onPressed: onPressed,
-      ),
-    ),
-  );
 }
 
 /// SelectionPopover row leading slot (`size-5`): a 20px avatar, or the empty

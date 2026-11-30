@@ -6,112 +6,49 @@
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
-/// Resolved slots of [RaftMaterialProgressRecipe].
-class RaftMaterialProgressRecipeStyle {
-  const RaftMaterialProgressRecipeStyle({
-    required this.root,
-    required this.determinate,
-    required this.arc,
-    required this.arrow,
-    required this.indeterminate,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `determinate`.
-  final RaftSlotStyle determinate;
-
-  /// Slot `arc`.
-  final RaftSlotStyle arc;
-
-  /// Slot `arrow`.
-  final RaftSlotStyle arrow;
-
-  /// Slot `indeterminate`.
-  final RaftSlotStyle indeterminate;
-
-  Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'determinate': determinate,
-    'arc': arc,
-    'arrow': arrow,
-    'indeterminate': indeterminate,
-  };
+class RaftMaterialProgressRecipeStyle extends RaftRecipeSlots {
+  RaftMaterialProgressRecipeStyle({
+    required RaftSlotStyle root,
+    required RaftSlotStyle determinate,
+    required RaftSlotStyle arc,
+    required RaftSlotStyle arrow,
+    required RaftSlotStyle indeterminate,
+  }) : super([
+         root,
+         determinate,
+         arc,
+         arrow,
+         indeterminate,
+       ], RaftMaterialProgressRecipe.slotNames);
+  const RaftMaterialProgressRecipeStyle._(super.slots, super.names);
+  RaftSlotStyle get root => slotAt(0);
+  RaftSlotStyle get determinate => slotAt(1);
+  RaftSlotStyle get arc => slotAt(2);
+  RaftSlotStyle get arrow => slotAt(3);
+  RaftSlotStyle get indeterminate => slotAt(4);
 }
 
-/// raft-ui recipe `materialProgress` (`dist/components/pull-to-refresh/pull-to-refresh-material-progress.mjs`, index.mjs:28620).
-///
-/// Used by: PullToRefreshIndicator.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftMaterialProgressRecipe {
   static const String recipeName = 'materialProgress';
-  static const List<String> slotNames = [
-    'root',
-    'determinate',
-    'arc',
-    'arrow',
-    'indeterminate',
-  ];
+  static List<String> get slotNames => _r.slotNames;
   static const List<RaftRecipeAxis> axes = [];
-
   static RaftMaterialProgressRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return RaftMaterialProgressRecipeStyle(
-      root: s[0],
-      determinate: s[1],
-      arc: s[2],
-      arrow: s[3],
-      indeterminate: s[4],
-    );
-  }
-
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
+  }) => RaftMaterialProgressRecipeStyle._(
+    _r.eval(const [], states, tokens),
+    slotNames,
+  );
   static Map<String, RaftSlotStyle> resolveProps(
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
-
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
-  static const List<List<int>> _lists = [
-    [2509, 2499, 2253, 2610],
-    [2676, 1366, 1376, 2138, 2231, 1151],
-    [1390, 2546, 688],
-    [1389],
-    [1390, 2546, 689],
-  ];
-
-  /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4],
-  ];
+  }) => _r.evalProps(props, states: states, tokens: tokens);
+  static final _r = RaftCompiledRecipe(
+    raftRecipeEngine,
+    recipeName,
+    axes,
+    'YB4FBHJvb3QLZGV0ZXJtaW5hdGUDYXJjBWFycm93DWluyAAXJw+wBQHOA9cBCg0B7AVdFvYB'
+    'CiVAQgUECwoJDQYOAwQHCAIDBgwAAQWABQoBAAAAAQACAAMABA==',
+  );
 }

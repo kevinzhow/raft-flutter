@@ -14,7 +14,9 @@ import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/fleet_views.dart';
 import 'package:raft_flutter/features/integrations_views.dart';
 import 'package:raft_flutter/features/management_support.dart';
-import 'package:raft_flutter/features/sidebar_preferences_view.dart';
+
+import 'helpers/sidebar_preferences_view.dart';
+
 import 'package:raft_flutter/features/workspace_settings.dart';
 import 'package:raft_flutter/platform/client_release_notes.dart';
 import 'package:raft_ui/raft_ui.dart';

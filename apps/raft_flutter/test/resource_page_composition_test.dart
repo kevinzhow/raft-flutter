@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/page_alignment_fixtures.dart';
+
+import 'helpers/page_alignment_fixtures.dart';
+
 import 'package:raft_flutter/features/resource_cards.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/page_layout.dart';

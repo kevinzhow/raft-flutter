@@ -509,14 +509,3 @@ class _TasksLaneRowsState extends State<TasksLaneRows> {
     );
   }
 }
-
-/// The ids on screen, top to bottom: each group's merged rows, the first
-/// place of a task winning.
-List<String> tasksListOrder(TasksPageStore store, List<List<LaneSpec>> groups) {
-  final seen = <String>{};
-  return [
-    for (final group in groups)
-      for (final task in store.laneView(group).tasks)
-        if (seen.add('${task['id']}')) '${task['id']}',
-  ];
-}

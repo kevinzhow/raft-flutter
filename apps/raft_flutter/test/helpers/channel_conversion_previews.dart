@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'channel_conversion_progress.dart';
+import 'package:raft_flutter/features/channel_conversion_progress.dart';
 
 @RaftPreviews('Channel conversion', size: Size(420, 440))
 @RaftPreviews('Channel conversion phone', size: Size(320, 600))
