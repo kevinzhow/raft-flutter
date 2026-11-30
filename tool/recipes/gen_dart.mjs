@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cascade } from './lib/cascade.mjs';
-import { chunkDartString, encodeRecipeTables, encodeUtilityTable } from './lib/pack.mjs';
+import { encodeRecipeBundle, encodeUtilityTable } from './lib/pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -76,43 +76,20 @@ function write(path, content) {
   written.add(path);
 }
 
-// ---------------------------------------------------------- utilities
-{
-  const packed = encodeUtilityTable(model.utilities, model.registered, literalFits);
-  const body = [
-    HEADER('Tailwind utility table.'),
-    "import 'recipe_runtime.dart';",
-    '',
-    'final _table = raftDecodeUtilityTable(_data);',
-    '',
-    '/// Every class used by a raft-ui recipe, compiled by Tailwind v4 into',
-    '/// cascade layers (index = class id used by the recipe tables).',
-    'List<RaftUtility> get raftRecipeUtilities => _table.utilities;',
-    '',
-    '/// `@property` registered custom properties (initial values).',
-    'Map<String, CssValue?> get raftRecipeRegistered => _table.registered;',
-    '',
-    'RaftRecipeEngine get raftRecipeEngine => _table.engine;',
-    '',
-    `const String _data = ${chunkDartString(packed, 74)};`,
-    '',
-  ].join('\n');
-  write(join(outDir, 'recipe_utilities.g.dart'), body);
-}
-
 // ------------------------------------------------------------- recipes
 const isTheme = (a) => a.key === 'theme' && a.values.join(',') === 'brutal,elegant' && !a.allowsUnset;
 const isBool = (a) => a.values.length === 2 && a.values.includes('true') && a.values.includes('false');
 const barrel = [];
-const registry = [];
-for (const r of model.recipes) {
+const bundleEntries = [];
+for (const [recipeIndex, r] of model.recipes.entries()) {
   const C = r.dartClass;
   const file = `${snake(r.name)}.g.dart`;
   const L = [
-    HEADER(`Recipe \`${r.name}\`.`),
+    '// GENERATED — do not edit. Regenerate with `tool/recipes/run`.',
+    '// ignore_for_file: type=lint',
+    '// dart format off',
     "import 'recipe_runtime.dart';",
     "import 'recipe_utilities.g.dart';",
-    '',
   ];
   const params = [];
   const values = [];
@@ -136,39 +113,45 @@ for (const r of model.recipes) {
   L.push(`class ${C}Style extends RaftRecipeSlots {`);
   L.push(`  ${C}Style({${slotIds.map((s) => `required RaftSlotStyle ${s}`).join(', ')}}) : super([${slotIds.join(', ')}], ${C}.slotNames);`);
   L.push(`  const ${C}Style._(super.slots, super.names);`);
-  for (const [i, s] of slotIds.entries()) L.push(`  RaftSlotStyle get ${s} => slotAt(${i});`);
+  L.push(`  ${slotIds.map((s, i) => `RaftSlotStyle get ${s} => slotAt(${i});`).join(' ')}`);
   L.push('}');
   L.push(`abstract final class ${C} {`);
   L.push(`  static const String recipeName = ${str(r.name)};`);
   L.push('  static List<String> get slotNames => _r.slotNames;');
-  L.push(`  static const List<RaftRecipeAxis> axes = [${r.axes.map((a) => `RaftRecipeAxis(${str(a.key)}, [${a.values.map(str).join(', ')}], ${a.default != null ? str(a.default) : 'null'}, ${a.allowsUnset})`).join(', ')}];`);
+  L.push('  static List<RaftRecipeAxis> get axes => _r.axes;');
   const bindings = packBindings[r.name] ?? [];
-  let bindingArg = '';
-  if (bindings.length) {
-    const bindingItems = [];
-    for (const binding of bindings) {
-      if (!r.slots.includes(binding.slot)) throw new Error(`Unknown slot: ${r.name}/${binding.slot}`);
-      for (const [property, value] of Object.entries(binding.properties)) {
-        if (!['number', 'color', 'shadow'].includes(value.kind)) throw new Error(`Invalid binding kind: ${value.kind}`);
-        const opts = [];
-        if (binding.target) opts.push(`target: ${str(binding.target)}`);
-        if (value.unit !== undefined) opts.push(`unit: ${str(value.unit)}`);
-        if (binding.props) {
-          for (const [key, val] of Object.entries(binding.props)) {
-            if (!r.axes.some((a) => a.key === key && a.values.includes(val))) throw new Error(`Invalid binding axis: ${r.name}/${key}=${val}`);
-          }
-          opts.push(`props: {${Object.entries(binding.props).map(([k, v]) => `${str(k)}: ${str(v)}`).join(', ')}}`);
+  const bindingRecords = [];
+  for (const binding of bindings) {
+    if (!r.slots.includes(binding.slot)) throw new Error(`Unknown slot: ${r.name}/${binding.slot}`);
+    for (const [property, value] of Object.entries(binding.properties)) {
+      if (!['number', 'color', 'shadow'].includes(value.kind)) throw new Error(`Invalid binding kind: ${value.kind}`);
+      if (binding.props) {
+        for (const [key, val] of Object.entries(binding.props)) {
+          if (!r.axes.some((a) => a.key === key && a.values.includes(val))) throw new Error(`Invalid binding axis: ${r.name}/${key}=${val}`);
         }
-        for (const key of ['when', 'unless']) if (binding[key]) opts.push(`${key}: [${binding[key].map(str).join(', ')}]`);
-        bindingItems.push(`RaftRecipePackBinding(${str(binding.slot)}, ${str(property)}, RaftRecipeTokenKind.${value.kind}, ${str(value.token)}${opts.length ? ', ' + opts.join(', ') : ''})`);
       }
+      bindingRecords.push({
+        slot: binding.slot,
+        property,
+        kind: value.kind,
+        token: value.token,
+        ...(binding.target ? { target: binding.target } : {}),
+        ...(value.unit !== undefined ? { unit: value.unit } : {}),
+        ...(binding.props ? { props: binding.props } : {}),
+        ...(binding.when ? { when: binding.when } : {}),
+        ...(binding.unless ? { unless: binding.unless } : {}),
+      });
     }
-    bindingArg = `, const [${bindingItems.join(', ')}]`;
   }
   const paramList = [...params, 'RaftRecipeStates states = RaftRecipeStates.none', 'RaftTokenResolver? tokens'];
   const valuesArg = values.length ? `[${values.join(', ')}]` : 'const []';
   L.push(`  static ${C}Style resolve({${paramList.join(', ')}}) => ${C}Style._(_r.eval(${valuesArg}, states, tokens), slotNames);`);
   L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _r.evalProps(props, states: states, tokens: tokens);');
+  L.push(`  static final _r = raftCompiledRecipe(${recipeIndex});`);
+  L.push('}');
+  L.push('');
+  write(join(outDir, file), L.join('\n'));
+  barrel.push(`export '${file}';`);
 
   // local class-list pool + projected slot tables
   const local = new Map();
@@ -183,13 +166,43 @@ for (const r of model.recipes) {
       return local.get(g);
     }),
   );
-  const packed = encodeRecipeTables(r.slots, r.axes, lists, combos);
-  L.push(`  static final _r = RaftCompiledRecipe(raftRecipeEngine, recipeName, axes, ${chunkDartString(packed, 72)}${bindingArg});`);
-  L.push('}');
-  L.push('');
-  write(join(outDir, file), L.join('\n'));
-  barrel.push(`export '${file}';`);
-  registry.push(`  ${str(r.name)}: ${C}.resolveProps,`);
+  bundleEntries.push({
+    name: r.name,
+    slots: r.slots,
+    axes: r.axes,
+    bindings: bindingRecords,
+    lists,
+    combos,
+  });
+}
+
+// ---------------------------------------------------------- utilities + bundle
+{
+  const packedUtils = encodeUtilityTable(model.utilities, model.registered, literalFits);
+  const packedRecipes = encodeRecipeBundle(bundleEntries);
+  const body = [
+    HEADER('Tailwind utility table & recipe bundle.'),
+    "import 'recipe_runtime.dart';",
+    '',
+    'final _table = raftDecodeUtilityTable(_data);',
+    'final raftRecipeBundle = RaftRecipeBundle(_table.engine, _recipeData);',
+    '',
+    '/// Every class used by a raft-ui recipe, compiled by Tailwind v4 into',
+    '/// cascade layers (index = class id used by the recipe tables).',
+    'List<RaftUtility> get raftRecipeUtilities => _table.utilities;',
+    '',
+    '/// `@property` registered custom properties (initial values).',
+    'Map<String, CssValue?> get raftRecipeRegistered => _table.registered;',
+    '',
+    'RaftRecipeEngine get raftRecipeEngine => _table.engine;',
+    '',
+    'RaftCompiledRecipe raftCompiledRecipe(int index) => raftRecipeBundle.at(index);',
+    '',
+    `const String _data = '${packedUtils}';`,
+    `const String _recipeData = '${packedRecipes}';`,
+    '',
+  ].join('\n');
+  write(join(outDir, 'recipe_utilities.g.dart'), body);
 }
 
 write(
@@ -197,7 +210,7 @@ write(
   [
     HEADER('Barrel and registry.'),
     "import 'recipe_runtime.dart';",
-    ...model.recipes.map((r) => `import '${snake(r.name)}.g.dart';`),
+    "import 'recipe_utilities.g.dart';",
     '',
     "export 'recipe_utilities.g.dart';",
     ...barrel,
@@ -205,9 +218,7 @@ write(
     'typedef RaftRecipeResolver = Map<String, RaftSlotStyle> Function(Map<String, String?> props, {RaftRecipeStates states, RaftTokenResolver? tokens});',
     '',
     '/// tailwind-variants recipe name -> resolver.',
-    'const Map<String, RaftRecipeResolver> raftRecipes = {',
-    ...registry,
-    '};',
+    'Map<String, RaftRecipeResolver> get raftRecipes => raftRecipeBundle.resolvers;',
     '',
   ].join('\n'),
 );

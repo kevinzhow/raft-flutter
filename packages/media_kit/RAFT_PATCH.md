@@ -12,6 +12,7 @@ media_kit 1.2.6 observes `audio-device-list` during `NativePlayer` initializatio
 
 - `lib/src/player/native/player/real.dart`: remove `audio-device-list` from the initialization observe map. The handler that parses the property stays, so a later explicit observe still works. `idle-active` stays, so initialization still completes. Playback and `audio-device` are unchanged.
 - `lib/src/player/native/core/initializer_isolate.dart`: one `ignore` comment above `Future.delayed(Duration.zero)`. That wait follows a blocking `mpv_wait_event` and yields once per wake-up. The comment does not change behavior. Vendoring places the file under `packages/*/lib`, so the repo lint sees the upstream line.
+- Dead platform/FFI/binding pruning: Raft only runs `media_kit` on desktop Linux/Windows (`video_player` handles macOS/iOS/Android). Unused `lib/src/player/web/` runtime (stubbed for web compilation), Android JNI helpers, unused `lib/ffi/{arena,utf16}.dart`, unused `lib/generated/libmpv/bindings.dart` symbols/constants, and boilerplate doc comments are pruned while keeping the public Dart API and active libmpv ABI intact.
 
 ## Re-applying on upgrade
 

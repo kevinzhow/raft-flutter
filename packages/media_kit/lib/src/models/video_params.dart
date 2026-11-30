@@ -1,76 +1,42 @@
-/// This file is a part of media_kit (https://github.com/media-kit/media-kit).
-///
-/// Copyright © 2021 & onwards, Hitesh Kumar Saini <saini123hitesh@gmail.com>.
-/// All rights reserved.
-/// Use of this source code is governed by MIT license that can be found in the LICENSE file.
-
-/// {@template video_params}
-///
-/// VideoParams
-/// -----------
-///
-/// Video parameters, as output by the decoder (with overrides like aspect etc. applied). This has a number of sub-properties.
-///
-/// {@endtemplate}
 class VideoParams {
-  /// The pixel format as string. This uses the same names as used in other places of mpv.
   final String? pixelformat;
 
-  /// The underlying pixel format as string. This is relevant for some cases of hardware decoding and unavailable otherwise.
   final String? hwPixelformat;
 
-  /// Video size as integers, with no aspect correction applied.
   final int? w;
 
-  /// Video size as integers, with no aspect correction applied.
   final int? h;
 
-  /// Video size as integers, scaled for correct aspect ratio.
   final int? dw;
 
-  /// Video size as integers, scaled for correct aspect ratio.
   final int? dh;
 
-  /// Display aspect ratio as float.
   final double? aspect;
 
-  /// Pixel aspect ratio as float.
   final double? par;
 
-  /// The colormatrix in use as string.
   final String? colormatrix;
 
-  /// The colorlevels in use as string.
   final String? colorlevels;
 
-  /// The colorspace in use as string.
   final String? primaries;
 
-  /// The gamma function in use as string.
   final String? gamma;
 
-  /// The video file's tagged signal peak as float.
   final double? sigPeak;
 
-  /// The light type in use as string.
   final String? light;
 
-  /// Chroma location as string.
   final String? chromaLocation;
 
-  /// Intended display rotation in degrees (clockwise).
   final int? rotate;
 
-  /// Source file stereo 3D mode.
   final String? stereoIn;
 
-  /// Average bits-per-pixel as integer. Subsampled planar formats use a different resolution, which is the reason this value can sometimes be odd or confusing. Can be unavailable with some formats.
   final int? averageBpp;
 
-  /// Alpha type. If the format has no alpha channel, this will be unavailable (but in future releases, it could change to no). If alpha is present, this is set to straight or premul.
   final String? alpha;
 
-  /// {@macro video_params}
   const VideoParams({
     this.pixelformat,
     this.hwPixelformat,
@@ -142,7 +108,8 @@ class VideoParams {
       alpha.hashCode;
 
   @override
-  String toString() => 'VideoParams('
+  String toString() =>
+      'VideoParams('
       'pixelformat: $pixelformat, '
       'hwPixelformat: $hwPixelformat, '
       'w: $w, '

@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../tool/testing/system_fonts.dart';
 
-import 'package:raft_ui/activity_selected_previews.dart';
+import 'previews/activity_selected_previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 

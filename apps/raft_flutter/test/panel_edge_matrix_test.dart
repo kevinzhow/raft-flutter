@@ -4,9 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/desktop_master_detail.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/task_surface_previews.dart';
 import 'package:raft_ui/test_themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../packages/raft_ui/test/previews/task_surface_previews.dart';
 
 import 'message_presentation_test.dart' show fixture;
 import 'support/panel_edge_registry.dart';

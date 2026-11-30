@@ -374,31 +374,16 @@ export function encodeUtilityTable(utilities, registered = {}, literalFits = {})
   return toBase64(lzEncode(buf));
 }
 
-export function encodeRecipeTables(slots, axes, lists, combos) {
-  const buf = [];
-  writeU(buf, slots.length);
-  for (const s of slots) writeStr(buf, s);
+const BINDING_KIND_ID = { number: 0, color: 1, shadow: 2 };
 
-  const palette = [...new Set(lists.flat())].sort((a, b) => a - b);
-  const palIdx = new Map(palette.map((ci, i) => [ci, i]));
-  writeU(buf, palette.length);
-  let prev = 0;
-  for (const ci of palette) {
-    writeU(buf, ci - prev);
-    prev = ci;
-  }
-
-  writeU(buf, lists.length);
-  for (const lst of lists) {
-    writeU(buf, lst.length);
-    for (const ci of lst) writeU(buf, palIdx.get(ci));
-  }
-
+export function projectRecipeSlots(slots, axes, combos) {
   const optCounts = axes.map((a) => a.values.length + (a.allowsUnset ? 1 : 0));
   const nAxes = axes.length;
   const strides = new Array(nAxes).fill(1);
   for (let k = nAxes - 2; k >= 0; k--) strides[k] = strides[k + 1] * optCounts[k + 1];
   const nCombos = combos.length;
+  const slotMasks = [];
+  const slotTables = [];
 
   for (let s = 0; s < slots.length; s++) {
     let mask = 0;
@@ -420,21 +405,151 @@ export function encodeRecipeTables(slots, axes, lists, combos) {
       }
       if (varies) mask |= 1 << k;
     }
-    writeU(buf, mask);
+    slotMasks.push(mask);
     const depAxes = [];
     for (let k = 0; k < nAxes; k++) if ((mask >> k) & 1) depAxes.push(k);
+    const table = [];
     const emitProj = (ai, comboIdx) => {
       if (ai === depAxes.length) {
-        writeU(buf, combos[comboIdx][s]);
+        table.push(combos[comboIdx][s]);
         return;
       }
       const k = depAxes[ai];
       for (let o = 0; o < optCounts[k]; o++) emitProj(ai + 1, comboIdx + o * strides[k]);
     };
     emitProj(0, 0);
+    slotTables.push(table);
+  }
+  return { slotMasks, slotTables };
+}
+
+export function encodeRecipeBundle(entries) {
+  const freq = new Map([['', 0]]);
+  const bump = (s) => freq.set(s, (freq.get(s) ?? 0) + 1);
+
+  for (const e of entries) {
+    bump(e.name);
+    for (const s of e.slots) bump(s);
+    for (const a of e.axes) {
+      bump(a.key);
+      for (const v of a.values) bump(v);
+      if (a.default != null) bump(a.default);
+    }
+    for (const b of e.bindings ?? []) {
+      bump(b.slot);
+      bump(b.property);
+      bump(b.token);
+      if (b.target && b.target !== 'self') bump(b.target);
+      if (b.unit !== undefined && b.unit !== 'px') bump(b.unit);
+      for (const [k, v] of Object.entries(b.props ?? {})) {
+        bump(k);
+        bump(v);
+      }
+      for (const w of b.when ?? []) bump(w);
+      for (const u of b.unless ?? []) bump(u);
+    }
   }
 
+  const strs = [...freq.keys()].sort((a, b) => (freq.get(b) - freq.get(a)) || (a < b ? -1 : a > b ? 1 : 0));
+  const strId = new Map(strs.map((s, i) => [s, i]));
+
+  const entryBufs = entries.map((e) => {
+    const eb = [];
+    writeU(eb, e.slots.length);
+    for (const s of e.slots) writeU(eb, strId.get(s));
+
+    writeU(eb, e.axes.length);
+    for (const a of e.axes) {
+      writeU(eb, strId.get(a.key));
+      writeU(eb, a.values.length);
+      for (const v of a.values) writeU(eb, strId.get(v));
+      const hasDefault = a.default != null;
+      eb.push((a.allowsUnset ? 1 : 0) | (hasDefault ? 2 : 0));
+      if (hasDefault) writeU(eb, strId.get(a.default));
+    }
+
+    const bindings = e.bindings ?? [];
+    writeU(eb, bindings.length);
+    for (const b of bindings) {
+      const kindId = BINDING_KIND_ID[b.kind];
+      if (kindId === undefined) throw new Error(`Invalid binding kind: ${b.kind}`);
+      const target = b.target ?? 'self';
+      const unit = b.unit ?? 'px';
+      const props = Object.entries(b.props ?? {});
+      const when = b.when ?? [];
+      const unless = b.unless ?? [];
+      const flags =
+        kindId |
+        (target !== 'self' ? 4 : 0) |
+        (unit !== 'px' ? 8 : 0) |
+        (props.length ? 16 : 0) |
+        (when.length ? 32 : 0) |
+        (unless.length ? 64 : 0);
+      writeU(eb, strId.get(b.slot));
+      writeU(eb, strId.get(b.property));
+      eb.push(flags);
+      writeU(eb, strId.get(b.token));
+      if (target !== 'self') writeU(eb, strId.get(target));
+      if (unit !== 'px') writeU(eb, strId.get(unit));
+      if (props.length) {
+        writeU(eb, props.length);
+        for (const [k, v] of props) {
+          writeU(eb, strId.get(k));
+          writeU(eb, strId.get(v));
+        }
+      }
+      if (when.length) {
+        writeU(eb, when.length);
+        for (const w of when) writeU(eb, strId.get(w));
+      }
+      if (unless.length) {
+        writeU(eb, unless.length);
+        for (const u of unless) writeU(eb, strId.get(u));
+      }
+    }
+
+    const palette = [...new Set(e.lists.flat())].sort((a, b) => a - b);
+    const palIdx = new Map(palette.map((ci, i) => [ci, i]));
+    writeU(eb, palette.length);
+    let prev = 0;
+    for (const ci of palette) {
+      writeU(eb, ci - prev);
+      prev = ci;
+    }
+
+    writeU(eb, e.lists.length);
+    for (const lst of e.lists) {
+      writeU(eb, lst.length);
+      for (const ci of lst) writeU(eb, palIdx.get(ci));
+    }
+
+    const { slotMasks, slotTables } = e.slotMasks
+      ? { slotMasks: e.slotMasks, slotTables: e.slotTables }
+      : projectRecipeSlots(e.slots, e.axes, e.combos);
+    for (let s = 0; s < e.slots.length; s++) {
+      writeU(eb, slotMasks[s]);
+      for (const idx of slotTables[s]) writeU(eb, idx);
+    }
+    return eb;
+  });
+
+  const buf = [];
+  writeU(buf, strs.length);
+  for (const s of strs) writeStr(buf, s);
+
+  writeU(buf, entries.length);
+  for (let i = 0; i < entries.length; i++) {
+    writeU(buf, strId.get(entries[i].name));
+    writeU(buf, entryBufs[i].length);
+  }
+  for (const eb of entryBufs) {
+    for (let i = 0; i < eb.length; i++) buf.push(eb[i]);
+  }
   return toBase64(lzEncode(buf));
+}
+
+export function encodeRecipeTables(slots, axes, lists, combos) {
+  return encodeRecipeBundle([{ name: '', slots, axes, lists, combos, bindings: [] }]);
 }
 
 export function encodeMatrix(matrix, cols) {

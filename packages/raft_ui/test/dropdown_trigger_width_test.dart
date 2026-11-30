@@ -5,7 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/dropdown_menu_role_previews.dart';
+
+import 'previews/dropdown_menu_role_previews.dart';
 
 bool _realFontsLoaded = false;
 

@@ -635,6 +635,17 @@ def render(pack: dict) -> str:
     return json.dumps(pack, indent=2, ensure_ascii=False) + '\n'
 
 
+def _dart_string(text: str) -> str:
+    escaped = (
+        text.replace('\\', '\\\\')
+            .replace("'", "\\'")
+            .replace('$', '\\$')
+            .replace('\r', '\\r')
+            .replace('\n', '\\n')
+    )
+    return "'" + escaped + "'"
+
+
 def render_pack_dart(pack: dict) -> str:
     header = (
         "// GENERATED - do not edit. Regenerate with `tool/theme-adapters/build_raft_pack.py`.\n"
@@ -649,19 +660,17 @@ def render_pack_dart(pack: dict) -> str:
         "library;\n\n"
     )
     body = render(pack)
-    quote = "'" * 3
-    if quote in body:
-        raise SystemExit("the pack contains a triple quote")
     return (
         header
         + "const String raftThemePackId = '" + pack["id"] + "';\n\n"
-        + "const String raftThemePackJson = r" + quote + body + quote + ";\n"
+        + "const String raftThemePackJson =\n    " + _dart_string(body) + ";\n"
     )
 
 
 def render_names_dart(roles: list[str], geometry: list[str]) -> str:
-    def block(items: list[str]) -> str:
-        return "\n".join("  '" + item + "'," for item in items)
+    for item in (*roles, *geometry):
+        if ' ' in item or '\n' in item:
+            raise SystemExit(f"contract name contains whitespace: {item!r}")
 
     header = (
         "// GENERATED - do not edit. Regenerate with `tool/theme-adapters/build_raft_pack.py`.\n"
@@ -669,6 +678,8 @@ def render_names_dart(roles: list[str], geometry: list[str]) -> str:
         "// Every name a theme pack may set a value for. A pack that misspells one is\n"
         "// rejected with its JSON path instead of being silently ignored, so a\n"
         "// designer sees the typo rather than a theme that quietly did nothing.\n"
+        "//\n"
+        "// ignore_for_file: lines_longer_than_80_chars\n"
         "library;\n\n"
     )
     return (
@@ -677,9 +688,11 @@ def render_names_dart(roles: list[str], geometry: list[str]) -> str:
         + "/// names the ported components read directly. Palette entries are not\n"
         + "/// roles; they live under `palette` and a role refers to one as\n"
         + "/// `{palette.x.y}`.\n"
-        + "const Set<String> raftColorRoles = {\n" + block(roles) + "\n};\n\n"
+        + "final Set<String> raftColorRoles = Set.unmodifiable(\n  "
+        + _dart_string(' '.join(roles)) + "\n      .split(' '),\n);\n\n"
         + "/// Numeric tokens: radii, stroke widths, sizes, density and spacing.\n"
-        + "const Set<String> raftGeometryTokens = {\n" + block(geometry) + "\n};\n"
+        + "final Set<String> raftGeometryTokens = Set.unmodifiable(\n  "
+        + _dart_string(' '.join(geometry)) + "\n      .split(' '),\n);\n"
     )
 
 

@@ -231,13 +231,13 @@ void defineSurfaceAudits(
   }
 }
 
-/// Every preview in lib/ must be in the surface list.
+/// Every preview in test/previews/ must be in the surface list.
 void expectSurfaceListComplete() {
   test('every @RaftPreviews preview is in the audit surface list', () {
-    final lib = Directory('${_baselineFile().parent.parent.path}/lib');
+    final previews = Directory('${_baselineFile().parent.path}/previews');
     final listed = {for (final s in auditSurfaces) s.fn};
     final found = <String>{};
-    for (final f in lib.listSync().whereType<File>().where(
+    for (final f in previews.listSync().whereType<File>().where(
       (f) =>
           f.path.endsWith('_previews.dart') ||
           f.path.endsWith('/previews.dart'),

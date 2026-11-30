@@ -844,28 +844,33 @@ def header(keys):
     return HEADER.format(sources=', '.join(SOURCES[k] for k in keys))
 
 
+def _pack_lines(items, indent='  ', sep=' ', width=160):
+    lines, cur = [], []
+    cur_len = len(indent)
+    for item in items:
+        add = (len(sep) if cur else 0) + len(item)
+        if cur and cur_len + add > width:
+            lines.append(indent + sep.join(cur))
+            cur, cur_len = [item], len(indent) + len(item)
+        else:
+            cur.append(item)
+            cur_len += add
+    if cur:
+        lines.append(indent + sep.join(cur))
+    return lines
+
+
 def emit_primitives(m: Model):
     lines = [header(['foundation', 'styles']), "import 'dart:ui';", '',
-             '/// Tier 1: raw brutal ramps (`--color-brutal-{hue}-{step}`) and the Tailwind',
-             '/// `--color-black` / `--color-white` atoms. Names are the CSS names in lowerCamel',
-             '/// without the `color-` prefix. Theme-scoped colours (ink ramp, families) live in',
-             '/// [RaftSemanticColors]; never reach for a ramp where a semantic token exists.',
+             '/// Tier 1: raw brutal ramps (`--color-brutal-{hue}-{step}`) and `--color-black`/`--color-white`.',
              'abstract final class RaftPrimitiveColors {']
     scope = m.scopes['brutal']
-    for name in m.ramps:
-        c = parse_color(scope.resolve(name))
-        lines.append(f'  /// `{name}: {doc_css(m.ramps[name])}`')
-        lines.append(f'  static const {camel(name, "color-")} = {dart_color(c)};')
-    for name in ('--color-black', '--color-white'):
-        lines.append(f'  /// `{name}: {m.theme_vars[name]}` (raft-ui styles.css @theme)')
-        lines.append(f'  static const {camel(name, "color-")} = {dart_color(parse_color(scope.resolve(name)))};')
-    lines.append('')
-    lines.append('  /// Every primitive keyed by its CSS custom-property name.')
+    all_names = [*m.ramps, '--color-black', '--color-white']
+    decls = [f'static const {camel(n, "color-")} = {dart_color(parse_color(scope.resolve(n)))};' for n in all_names]
+    lines += _pack_lines(decls)
     lines.append('  static const Map<String, Color> byCssName = {')
-    for name in [*m.ramps, '--color-black', '--color-white']:
-        lines.append(f"    '{name}': {camel(name, 'color-')},")
-    lines.append('  };')
-    lines.append('}')
+    lines += _pack_lines([f"'{n}': {camel(n, 'color-')}," for n in all_names], indent='    ')
+    lines += ['  };', '}']
     return '\n'.join(lines) + '\n'
 
 
@@ -874,36 +879,19 @@ def emit_color_class(m: Model, cls, names, doc, extra_doc=None, drop_prefix=None
     RaftLight / RaftDark through packages/raft_ui/lib/src/tokens/raft_token_mapping.dart (hand-written)."""
     lines = [f'/// {doc}', '@immutable', f'class {cls} {{', f'  const {cls}({{']
     fields = [(n, camel(n, drop_prefix)) for n in names]
-    for _, f in fields:
-        lines.append(f'    required this.{f},')
-    lines.append('  });')
-    lines.append('')
-    lines.append('  /// Builds the tier from a map keyed by CSS custom-property name (without `--`); throws')
-    lines.append('  /// a [StateError] naming the first missing key, so no field can be left unmapped.')
-    lines.append(f'  factory {cls}.fromCssMap(Map<String, Color> map) {{')
-    lines.append("    Color of(String key) => map[key] ?? (throw StateError('" + cls + ": no value for $key'));")
-    lines.append(f'    return {cls}(')
-    for n, f in fields:
-        lines.append(f"      {f}: of('{n[2:]}'),")
-    lines.append('    );')
-    lines.append('  }')
-    lines.append('')
-    for n, f in fields:
-        lines.append(f'  /// `{n}`' + (f' — {extra_doc(n)}' if extra_doc else ''))
-        lines.append(f'  final Color {f};')
-    lines.append('')
-    lines.append('  /// Every CSS name of this tier, in field order (without the leading `--`).')
+    lines += _pack_lines([f'required this.{f},' for _, f in fields], indent='    ')
+    lines += ['  });',
+              f'  factory {cls}.fromCssMap(Map<String, Color> map) {{',
+              "    Color of(String key) => map[key] ?? (throw StateError('" + cls + ": no value for $key'));",
+              f'    return {cls}(']
+    lines += _pack_lines([f"{f}: of('{n[2:]}')," for n, f in fields], indent='      ')
+    lines += ['    );', '  }']
+    lines += [f'  final Color {", ".join(f for _, f in fields[i:i + 8])};' for i in range(0, len(fields), 8)]
     lines.append('  static const List<String> cssNames = [')
-    for n, _ in fields:
-        lines.append(f"    '{n[2:]}',")
-    lines.append('  ];')
-    lines.append('')
-    lines.append('  /// All tokens keyed by CSS custom-property name (without the leading `--`).')
-    lines.append('  Map<String, Color> toCssMap() => {')
-    for n, f in fields:
-        lines.append(f"    '{n[2:]}': {f},")
-    lines.append('  };')
-    lines.append('}')
+    lines += _pack_lines([f"'{n[2:]}'," for n, _ in fields], indent='    ')
+    lines += ['  ];', '  Map<String, Color> toCssMap() => {']
+    lines += _pack_lines([f"'{n[2:]}': {f}," for n, f in fields], indent='    ')
+    lines += ['  };', '}']
     return lines
 
 
@@ -1042,36 +1030,19 @@ def emit_shadows(m: Model):
     lines = [header(['foundation', 'web', 'tailwind']),
              "import 'package:flutter/painting.dart';", "import 'package:flutter/foundation.dart';", SHADOW_RUNTIME]
     names = m.shadow_names()
-    lines += ['/// `--theme-shadow-*` (Tailwind `shadow-raft-*`): the field schema of the 0.5.52 control and',
-              '/// overlay shadows. Raft 0.7.1 has no control shadows; raft_token_mapping.dart fills these',
-              '/// from [RaftLight] / [RaftDark] (`xs`/`sm`/`md` empty, `lg`/`xl` the float elevation).',
-              '@immutable',
-              'class RaftThemeShadows {', '  const RaftThemeShadows({']
-    lines += [f'    required this.{camel(n, "theme-shadow-")},' for n in names]
-    lines += ['  });']
-    lines += [f'  /// `{n}`\n  final RaftShadow {camel(n, "theme-shadow-")};' for n in names]
-    lines.append('')
-    lines.append('  /// Every CSS name, in field order (without the leading `--`).')
-    lines.append('  static const List<String> cssNames = [')
-    lines += [f"    '{n[2:]}'," for n in names]
-    lines.append('  ];')
-    lines.append('')
-    lines.append('  Map<String, RaftShadow> toCssMap() => {')
-    lines += [f"    '{n[2:]}': {camel(n, 'theme-shadow-')}," for n in names]
-    lines.append('  };')
-    lines.append('}')
-    lines.append('')
-    lines.append('/// Product (`packages/web/src/index.css` @theme) shadows and the Tailwind default')
-    lines.append('/// shadow scale. Theme-invariant.')
-    lines.append('abstract final class RaftProductShadows {')
+    fields = [camel(n, 'theme-shadow-') for n in names]
+    lines += ['/// `--theme-shadow-*`: field schema filled from [RaftLight] / [RaftDark] via raft_token_mapping.dart.',
+              '@immutable', 'class RaftThemeShadows {',
+              f"  const RaftThemeShadows({{{', '.join(f'required this.{f}' for f in fields)}}});",
+              f"  final RaftShadow {', '.join(fields)};",
+              f"  static const List<String> cssNames = [{', '.join(repr(n[2:]) for n in names)}];",
+              f"  Map<String, RaftShadow> toCssMap() => {{{', '.join(f'{n[2:]!r}: {f}' for n, f in zip(names, fields))}}};",
+              '}', '', 'abstract final class RaftProductShadows {']
     tw = [n for n in m.tw_default if re.match(r'--(inset-)?shadow-', n)]
+    scope = m.scopes['brutal']
     for n in [*m.product_shadow_names(), *tw]:
-        scope = m.scopes['brutal']
-        layers = parse_shadows(scope.resolve(n))
-        lines.append(f'  /// `{n}: {doc_css(scope.decls[n])}`')
-        lines.append(f'  static const {camel(n)} = RaftShadow([')
-        lines += [f'    {dart_shadow(s)},' for s in layers]
-        lines.append('  ]);')
+        layers = ', '.join(dart_shadow(s) for s in parse_shadows(scope.resolve(n)))
+        lines.append(f'  static const {camel(n)} = RaftShadow([{layers}]);')
     lines.append('}')
     return '\n'.join(lines) + '\n'
 
@@ -1079,95 +1050,74 @@ def emit_shadows(m: Model):
 def emit_metrics(m: Model):
     lines = [header(['foundation', 'fonts', 'styles', 'tailwind']),
              "import 'package:flutter/animation.dart';", "import 'package:flutter/foundation.dart';", '']
-    metric = m.metric_names()
-    lines += ['/// Per-theme non-colour axes: field + card-title metrics and font stacks, as a field',
-              '/// schema. raft_token_mapping.dart fills the metrics from [RaftLight] / [RaftDark];',
-              '/// the fonts are the bundled Space Grotesk / Space Mono (token_set.dart).',
-              '/// [headingFont]/[sansFont]/[monoFont] are the bundled Flutter asset',
-              '/// families for the first face of each CSS stack.',
+    metric = [camel(n) for n in m.metric_names()]
+    all_req = [*metric, 'headingFontStack', 'sansFontStack', 'monoFontStack', 'headingFont', 'sansFont', 'monoFont']
+    lines += ['/// Per-theme non-colour axes: field + card-title metrics and font stacks.',
               '@immutable', 'class RaftThemeMetrics {', '  const RaftThemeMetrics({']
-    lines += [f'    required this.{camel(n)},' for n in metric]
-    lines += ['    required this.headingFontStack,', '    required this.sansFontStack,', '    required this.monoFontStack,',
-              '    required this.headingFont,', '    required this.sansFont,', '    required this.monoFont,', '  });']
-    for n in metric:
-        lines.append(f'  /// `{n}`' + (' (px)' if 'weight' not in n else ' (CSS weight)'))
-        lines.append(f'  final double {camel(n)};')
-    lines += ['  /// `--heading-font` CSS stack.', '  final List<String> headingFontStack;',
-              '  /// `--sans-font` CSS stack.', '  final List<String> sansFontStack;',
-              '  /// `--mono-font` CSS stack.', '  final List<String> monoFontStack;',
-              '  final String headingFont;', '  final String sansFont;', '  final String monoFont;']
-    lines.append('}')
-    lines.append('')
+    lines += _pack_lines([f'required this.{f},' for f in all_req], indent='    ')
+    lines += ['  });',
+              f"  final double {', '.join(metric)};",
+              '  final List<String> headingFontStack, sansFontStack, monoFontStack;',
+              '  final String headingFont, sansFont, monoFont;',
+              '}', '']
     lines += emit_scale(m)
     return '\n'.join(lines) + '\n'
 
 
 def emit_scale(m: Model):
     tv = m.theme_vars
-    lines = ['/// Tailwind 4 @theme scale (tailwindcss 4.3.3 theme.css + raft-ui/product @theme),',
-             f'/// converted to logical px at a {fmt_num(ROOT_FONT_SIZE)}px root font size.',
-             'abstract final class RaftScale {']
-    sp = parse_length(tv['--spacing'])
-    lines += [f"  /// `--spacing: {tv['--spacing']}`. Utility `p-N` = N * spacing.",
-              f'  static const double spacing = {fmt_double(sp)};',
-              '  static double space(num step) => spacing * step;', '']
+    lines = [f'/// Tailwind 4 @theme scale converted to logical px at {fmt_num(ROOT_FONT_SIZE)}px root.',
+             'abstract final class RaftScale {',
+             f"  static const double spacing = {fmt_double(parse_length(tv['--spacing']))};",
+             '  static double space(num step) => spacing * step;']
 
     def group(prefix):
         return [n for n in tv if n.startswith(prefix) and '--' not in n[len(prefix):]]
     for prefix, label in (('--radius-', 'radius'), ('--breakpoint-', 'breakpoint'), ('--container-', 'container'),
                           ('--blur-', 'blur')):
-        names = group(prefix)
+        items = [f"'{n[len(prefix):]}': {fmt_double(parse_length(tv[n]))}," for n in group(prefix)]
         lines.append(f'  static const Map<String, double> {label} = {{')
-        for n in names:
-            lines.append(f"    '{n[len(prefix):]}': {fmt_double(parse_length(tv[n]))}, // {tv[n]}")
+        lines += _pack_lines(items, indent='    ')
         lines.append('  };')
-    # text sizes with line heights
-    lines.append('  /// `--text-{size}` font size and `--text-{size}--line-height` (absolute px).')
-    lines.append('  static const Map<String, RaftTextStep> text = {')
+    text_items = []
     for n in [n for n in tv if re.fullmatch(r'--text-[a-z0-9]+', n)]:
         v = tv[n]
         if 'var(' in v:
-            continue  # field/card-title metrics: per theme, see RaftThemeMetrics
+            continue
         size = parse_length(v)
         lh_raw = tv.get(n + '--line-height')
         lh = eval_number(lh_raw) * size if lh_raw else None
-        lines.append(f"    '{n[7:]}': RaftTextStep({fmt_double(size)}, {fmt_double(lh) if lh is not None else 'null'}), "
-                     f"// {v} / {lh_raw}")
+        text_items.append(f"'{n[7:]}': RaftTextStep({fmt_double(size)}, {fmt_double(lh) if lh is not None else 'null'}),")
+    lines.append('  static const Map<String, RaftTextStep> text = {')
+    lines += _pack_lines(text_items, indent='    ')
     lines.append('  };')
     lines.append('  static const Map<String, int> fontWeight = {')
-    for n in [n for n in tv if n.startswith('--font-weight-') and 'var(' not in tv[n]]:
-        lines.append(f"    '{n[14:]}': {int(float(tv[n]))},")
+    lines += _pack_lines([f"'{n[14:]}': {int(float(tv[n]))}," for n in tv if n.startswith('--font-weight-') and 'var(' not in tv[n]], indent='    ')
     lines.append('  };')
-    lines.append('  /// `--leading-*` unitless line-height factors.')
     lines.append('  static const Map<String, double> leading = {')
-    for n in [n for n in tv if n.startswith('--leading-')]:
-        lines.append(f"    '{n[10:]}': {fmt_double(float(tv[n]))},")
+    lines += _pack_lines([f"'{n[10:]}': {fmt_double(float(tv[n]))}," for n in tv if n.startswith('--leading-')], indent='    ')
     lines.append('  };')
-    lines.append('  /// `--tracking-*` letter-spacing in em (multiply by font size).')
     lines.append('  static const Map<String, double> trackingEm = {')
-    for n in [n for n in tv if n.startswith('--tracking-')]:
-        lines.append(f"    '{n[11:]}': {fmt_double(parse_length(tv[n]))},")
+    lines += _pack_lines([f"'{n[11:]}': {fmt_double(parse_length(tv[n]))}," for n in tv if n.startswith('--tracking-')], indent='    ')
     lines.append('  };')
-    lines.append('  /// `--ease-*` timing functions.')
     lines.append('  static const Map<String, Cubic> ease = {')
+    ease_items = []
     for n in [n for n in tv if n.startswith('--ease-')]:
         mm = re.fullmatch(r'cubic-bezier\(([^)]*)\)', tv[n])
         a = [fmt_double(float(x)) for x in mm.group(1).split(',')]
-        lines.append(f"    '{n[7:]}': Cubic({', '.join(a)}),")
+        ease_items.append(f"'{n[7:]}': Cubic({', '.join(a)}),")
+    lines += _pack_lines(ease_items, indent='    ')
     lines.append('  };')
     d = tv['--default-transition-duration']
     mm = re.fullmatch(r'cubic-bezier\(([^)]*)\)', tv['--default-transition-timing-function'])
-    lines.append(f'  /// `--default-transition-duration: {d}`')
     lines.append(f'  static const Duration defaultTransitionDuration = Duration(milliseconds: {int(float(d[:-2]))});')
-    lines.append(f"  /// `--default-transition-timing-function: {tv['--default-transition-timing-function']}`")
     lines.append(f"  static const Cubic defaultTransitionCurve = Cubic({', '.join(fmt_double(float(x)) for x in mm.group(1).split(','))});")
-    lines.append(f"  /// `--border-width-3: {tv['--border-width-3']}` (product @theme)")
     lines.append(f"  static const double borderWidth3 = {fmt_double(parse_length(tv['--border-width-3']))};")
     lines.append('}')
-    lines += ['', '/// A Tailwind text step: font size and absolute line height (px).', '@immutable',
-              'class RaftTextStep {', '  const RaftTextStep(this.fontSize, this.lineHeight);',
-              '  final double fontSize;', '  final double? lineHeight;',
-              '  /// Flutter `TextStyle.height` factor.', '  double? get height => lineHeight == null ? null : lineHeight! / fontSize;',
+    lines += ['', '@immutable', 'class RaftTextStep {',
+              '  const RaftTextStep(this.fontSize, this.lineHeight);',
+              '  final double fontSize; final double? lineHeight;',
+              '  double? get height => lineHeight == null ? null : lineHeight! / fontSize;',
               '}']
     return lines
 
@@ -1470,34 +1420,19 @@ def emit_raft_tokens():
     metrics = [*m.names('dimension'), *m.names('fontWeight'), *m.names('number')]
     for mode, cls, what in (('light', 'RaftLight', 'light'), ('dark', 'RaftDark', 'dark')):
         lines += [f'/// Every raft-ui {RAFT_UI_VERSION} token resolved for the {what} mode (`tokens.json`).',
-                  '///',
-                  '/// Names are the official token names in lowerCamel (`--layer-canvas` ->',
-                  '/// [layerCanvas]), not the 0.5.52 names; see [RaftDeprecatedTokenNames]. Opaque colours',
-                  "/// use the Chromium-exact oklch conversion of `tool/gen-tokens` (docs/design-tokens.md).",
-                  '/// Translucent colours keep the authored alpha exactly and are not yet fitted to a',
-                  '/// Chrome oracle. [RaftTokenSet] maps it onto the legacy field names.',
                   f'abstract final class {cls} {{']
-        for n in colors:
-            t = m.tokens[n]
-            src = raw_doc(m, t.raw(mode))
-            lines.append(f'  /// `--{n}`: `{src}`' + (f' — {" ".join(t.desc.split())}' if t.desc else ''))
-            lines.append(f'  static const Color {camel(n)} = {dart_color(m.color(mode, n))};')
+        lines += _pack_lines([f'static const Color {camel(n)} = {dart_color(m.color(mode, n))};' for n in colors])
         for n in shadows:
             t = m.tokens[n]
-            lines.append(f'  /// `--{n}`: `{doc_css(t.raw(mode), 140)}`' + (f' — {" ".join(t.desc.split())}' if t.desc else ''))
-            lines.append(f'  static const RaftShadow {camel(n)} = RaftShadow([')
-            lines += [f'    {dart_shadow(s)},' for s in parse_shadows(t.raw(mode))]
-            lines.append('  ]);')
+            layers = ', '.join(dart_shadow(s) for s in parse_shadows(t.raw(mode)))
+            lines.append(f'  static const RaftShadow {camel(n)} = RaftShadow([{layers}]);')
+        metric_decls = []
         for n in metrics:
             t = m.tokens[n]
             raw = t.raw(mode)
-            if t.kind == 'dimension':
-                lines.append(f'  /// `--{n}`: `{raw_doc(m, raw)}`')
-                lines.append(f'  static const double {camel(n)} = {fmt_double(dimension_px(raw, m, mode))};')
-            else:
-                lines.append(f'  /// `--{n}`: `{raw}` (CSS weight)')
-                lines.append(f'  static const double {camel(n)} = {fmt_double(float(raw))};')
-        lines.append('')
+            val = dimension_px(raw, m, mode) if t.kind == 'dimension' else float(raw)
+            metric_decls.append(f'static const double {camel(n)} = {fmt_double(val)};')
+        lines += _pack_lines(metric_decls)
         for n in m.names('duration'):
             raw = m.tokens[n].raw(mode)
             if raw['unit'] != 'ms': raise SystemExit(f'gen-tokens: unsupported duration unit {raw}')
@@ -1508,94 +1443,71 @@ def emit_raft_tokens():
             lines.append(f'  static const Cubic {camel(n)} = Cubic({", ".join(fmt_double(x) for x in pts)});')
         for kind, dtype, label in [('duration', 'Duration', 'durations'), ('cubicBezier', 'Cubic', 'easings')]:
             lines.append(f'  static const Map<String, {dtype}> {label} = {{')
-            lines += [f"    '{n}': {camel(n)}," for n in m.names(kind)]
+            lines += _pack_lines([f"'{n}': {camel(n)}," for n in m.names(kind)], indent='    ', sep='    ')
             lines.append('  };')
-        lines.append('  /// Every colour keyed by its CSS custom-property name (without `--`).')
         lines.append('  static const Map<String, Color> colors = {')
-        lines += [f"    '{n}': {camel(n)}," for n in colors]
+        lines += _pack_lines([f"'{n}': {camel(n)}," for n in colors], indent='    ', sep='    ')
         lines.append('  };')
-        lines.append('')
-        lines.append('  /// Every shadow (`elevation-*`, `focus-ring`) keyed by CSS name.')
         lines.append('  static const Map<String, RaftShadow> shadows = {')
-        lines += [f"    '{n}': {camel(n)}," for n in shadows]
+        lines += _pack_lines([f"'{n}': {camel(n)}," for n in shadows], indent='    ', sep='    ')
         lines.append('  };')
-        lines.append('')
-        lines.append('  /// Every dimension / font-weight token keyed by CSS name (px or CSS weight).')
         lines.append('  static const Map<String, double> metrics = {')
-        lines += [f"    '{n}': {camel(n)}," for n in metrics]
-        lines.append('  };')
-        lines += ['}', '']
+        lines += _pack_lines([f"'{n}': {camel(n)}," for n in metrics], indent='    ', sep='    ')
+        lines += ['  };', '}', '']
 
-    lines += ['/// Legacy aliases published in the current source (removed upstream in 0.57).',
-              '/// `deprecated`), keyed by CSS name without `--` -> the current name. Resolve through',
-              '/// this table; never rename by hand: `layer-panel` is now `layer-canvas`, while the old',
-              '/// `layer-canvas` has no successor.',
-              'abstract final class RaftDeprecatedTokenNames {',
-              '  static const Map<String, String> byCssName = {']
-    lines += [f"    '{n}': '{d['to']}'," for n, d in m.deprecated.items() if d['to']]
-    lines += ['  };', '',
-              '  /// Former names that were dropped without a successor (controls cast no shadow).',
-              '  static const Set<String> removed = {']
-    lines += [f"    '{n}'," for n, d in m.deprecated.items() if not d['to']]
+    lines += ['abstract final class RaftDeprecatedTokenNames {', '  static const Map<String, String> byCssName = {']
+    lines += _pack_lines([f"'{n}': '{d['to']}'," for n, d in m.deprecated.items() if d['to']], indent='    ')
+    lines += ['  };', '  static const Set<String> removed = {']
+    lines += _pack_lines([f"'{n}'," for n, d in m.deprecated.items() if not d['to']], indent='    ')
     lines += ['  };', '}', '']
 
-    lines += ['/// Published desktop dimension overrides: width >= 768px AND pointer: fine.',
-              '/// Touch screens retain the base metrics at every width.',
-              'abstract final class RaftDesktopMetrics {']
+    lines += ['abstract final class RaftDesktopMetrics {']
+    desk_dims = []
     for n in m.names('dimension'):
         value = dimension_px(m.tokens[n].desktop if m.tokens[n].desktop is not None else m.tokens[n].light, m, desktop=True)
-        lines.append(f'  static const double {camel(n)} = {fmt_double(value)};')
+        desk_dims.append(f'static const double {camel(n)} = {fmt_double(value)};')
+    lines += _pack_lines(desk_dims)
     lines.append('  static const Map<String, double> byCssName = {')
-    lines += [f"    '{n}': {camel(n)}," for n in m.names('dimension')]
+    lines += _pack_lines([f"'{n}': {camel(n)}," for n in m.names('dimension')], indent='    ')
     lines += ['  };', '}', '']
 
-    lines += ['/// `--radius-*` of styles.css @theme: pixels are hard, containers are soft.',
-              'abstract final class RaftRadius {']
-    for n, v in m.radii().items():
-        lines.append(f'  /// `--radius-{n}: {fmt_num(v)}px`')
-        lines.append(f'  static const double {camel(n)} = {fmt_double(v)};')
+    lines += ['abstract final class RaftRadius {']
+    lines += _pack_lines([f'static const double {camel(n)} = {fmt_double(v)};' for n, v in m.radii().items()])
     lines.append('  static const Map<String, double> byName = {')
-    lines += [f"    '{n}': {camel(n)}," for n in m.radii()]
+    lines += _pack_lines([f"'{n}': {camel(n)}," for n in m.radii()], indent='    ')
     lines += ['  };', '}', '']
 
-    lines += ['/// One `--text-*` style of styles.css @theme. Line height is absolute px; weight and',
-              '/// letter spacing (em, multiply by the font size) are null when the style does not set them.',
-              '@immutable', 'class RaftTypeStyle {',
+    lines += ['@immutable', 'class RaftTypeStyle {',
               '  const RaftTypeStyle(this.fontSize, this.lineHeight, {this.fontWeight, this.letterSpacingEm});',
-              '  final double fontSize;', '  final double lineHeight;', '  final int? fontWeight;',
-              '  final double? letterSpacingEm;', '  /// Flutter `TextStyle.height` factor.',
+              '  final double fontSize, lineHeight; final int? fontWeight; final double? letterSpacingEm;',
               '  double get height => lineHeight / fontSize;', '}', '',
-              '/// The Raft type scale (`--text-hero` ... `--text-mono-code`).',
               'abstract final class RaftTypeScale {']
     styles = m.type_styles()
+    style_decls = []
     for n, (size, lh, weight, tracking, _) in styles.items():
         extra = ''.join([f', fontWeight: {weight}' if weight is not None else '',
                          f', letterSpacingEm: {fmt_double(tracking)}' if tracking is not None else ''])
-        lines.append(f'  /// `--text-{n}`')
-        lines.append(f'  static const RaftTypeStyle {camel(n)} = RaftTypeStyle({fmt_double(size)}, {fmt_double(lh)}{extra});')
+        style_decls.append(f'static const RaftTypeStyle {camel(n)} = RaftTypeStyle({fmt_double(size)}, {fmt_double(lh)}{extra});')
+    lines += _pack_lines(style_decls)
     lines.append('  static const Map<String, RaftTypeStyle> byName = {')
-    lines += [f"    '{n}': {camel(n)}," for n in styles]
+    lines += _pack_lines([f"'{n}': {camel(n)}," for n in styles], indent='    ')
     lines += ['  };', '}', '']
 
-    lines += ['/// Desktop type (`@media (width >= 48rem) and (pointer: fine)` of styles.css): size and line height',
-              '/// of the slots that change; weight and tracking stay those of [RaftTypeScale]. A phone and a touch',
-              '/// screen at any width keep the base scale.',
-              'abstract final class RaftDesktopTypeScale {']
+    lines += ['abstract final class RaftDesktopTypeScale {']
     desk = m.desktop_type_styles()
+    desk_decls = []
     for n, (size, lh) in desk.items():
         w, t = styles[n][2], styles[n][3]
         extra = ''.join([f', fontWeight: {w}' if w is not None else '',
                          f', letterSpacingEm: {fmt_double(t)}' if t is not None else ''])
-        lines.append(f'  /// `--text-{n}` on desktop')
-        lines.append(f'  static const RaftTypeStyle {camel(n)} = RaftTypeStyle({fmt_double(size)}, {fmt_double(lh)}{extra});')
+        desk_decls.append(f'static const RaftTypeStyle {camel(n)} = RaftTypeStyle({fmt_double(size)}, {fmt_double(lh)}{extra});')
+    lines += _pack_lines(desk_decls)
     lines.append('  static const Map<String, RaftTypeStyle> byName = {')
-    lines += [f"    '{n}': {camel(n)}," for n in desk]
+    lines += _pack_lines([f"'{n}': {camel(n)}," for n in desk], indent='    ')
     lines += ['  };', '}', '']
 
-    lines += ['/// `--ease-*` of styles.css @theme.', 'abstract final class RaftEase {']
-    for n, (pts, css) in m.eases().items():
-        lines.append(f'  /// `--ease-{n}: {css}`')
-        lines.append(f"  static const Cubic {camel(n)} = Cubic({', '.join(fmt_double(x) for x in pts)});")
+    lines += ['abstract final class RaftEase {']
+    lines += _pack_lines([f"static const Cubic {camel(n)} = Cubic({', '.join(fmt_double(x) for x in pts)});" for n, (pts, _) in m.eases().items()])
     lines.append('}')
     return '\n'.join(lines) + '\n'
 

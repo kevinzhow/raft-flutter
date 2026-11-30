@@ -1,9 +1,3 @@
-/// This file is a part of media_kit (https://github.com/media-kit/media-kit).
-///
-/// Copyright © 2021 & onwards, Hitesh Kumar Saini <saini123hitesh@gmail.com>.
-/// All rights reserved.
-/// Use of this source code is governed by MIT license that can be found in the LICENSE file.
-
 import 'package:media_kit/src/models/track.dart';
 import 'package:media_kit/src/models/playlist.dart';
 import 'package:media_kit/src/models/audio_device.dart';
@@ -11,88 +5,53 @@ import 'package:media_kit/src/models/audio_params.dart';
 import 'package:media_kit/src/models/video_params.dart';
 import 'package:media_kit/src/models/playlist_mode.dart';
 
-/// {@template player_state}
-///
-/// PlayerState
-/// -----------
-///
-/// Instantaneous state of the [Player].
-///
-/// {@endtemplate}
 class PlayerState {
-  /// Currently opened [Media]s.
   final Playlist playlist;
 
-  /// Whether playing or not.
   final bool playing;
 
-  /// Whether end of currently playing [Media] has been reached.
   final bool completed;
 
-  /// Current playback position.
   final Duration position;
 
-  /// Current playback duration.
   final Duration duration;
 
-  /// Current volume.
   final double volume;
 
-  /// Current playback rate.
   final double rate;
 
-  /// Current pitch.
   final double pitch;
 
-  /// Whether buffering or not.
   final bool buffering;
 
-  /// Current buffer position.
-  /// This indicates how much of the stream has been decoded & cached by the demuxer.
   final Duration buffer;
 
-  /// Current buffering percentage
   final double bufferingPercentage;
 
-  /// Current playlist mode.
   final PlaylistMode playlistMode;
 
-  /// Whether playlist is shuffled or not.
   final bool shuffle;
 
-  /// Audio parameters of the currently playing [Media].
-  /// e.g. sample rate, channels, etc.
   final AudioParams audioParams;
 
-  /// Video parameters of the currently playing [Media].
-  /// e.g. width, height, rotation, etc.
   final VideoParams videoParams;
 
-  /// Audio bitrate of the currently playing [Media].
   final double? audioBitrate;
 
-  /// Currently selected [AudioDevice].
   final AudioDevice audioDevice;
 
-  /// Currently available [AudioDevice]s.
   final List<AudioDevice> audioDevices;
 
-  /// Currently selected video, audio & subtitle track.
   final Track track;
 
-  /// Currently available video, audio & subtitle tracks.
   final Tracks tracks;
 
-  /// Currently playing video's width.
   final int? width;
 
-  /// Currently playing video's height.
   final int? height;
 
-  /// Currently displayed subtitle.
   final List<String> subtitle;
 
-  /// {@macro player_state}
   const PlayerState({
     this.playlist = const Playlist([]),
     this.playing = false,
@@ -172,7 +131,8 @@ class PlayerState {
   }
 
   @override
-  String toString() => 'Player('
+  String toString() =>
+      'Player('
       'playlist: $playlist, '
       'playing: $playing, '
       'completed: $completed, '

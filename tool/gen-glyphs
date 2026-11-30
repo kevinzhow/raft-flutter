@@ -573,8 +573,87 @@ def geometry_ident(key):
     return '_' + parts[0] + ''.join(p[:1].upper() + p[1:] for p in parts[1:]) + 'V' + version.replace('.', '_')
 
 
+_LZ_ALPHA = ''.join(chr(c) for c in range(33, 127) if chr(c) not in "'\\$~")
+_KIND_CODES = {'path': 'p', 'circle': 'c', 'ellipse': 'e', 'rect': 'r', 'line': 'l', 'polyline': 'y', 'polygon': 'g'}
+
+
+def _encode_nodes(nodes):
+    parts = []
+    for node in nodes:
+        tag, a = node['tag'], node['attrs']
+        head = _KIND_CODES[tag] + ('F' if node.get('fill') == 'currentColor' else '')
+        if 'strokeWidth' in node:
+            head += f"@{node['strokeWidth']}"
+        if tag == 'path':
+            body = a['d']
+        elif tag in ('polyline', 'polygon'):
+            body = ','.join(_points(a['points']))
+        elif tag == 'rect':
+            rx, ry = a.get('rx'), a.get('ry')
+            rx, ry = rx or ry or '0', ry or rx or '0'
+            body = ','.join([_num(a.get(k, '0')) for k in ('x', 'y', 'width', 'height')] + [_num(rx), _num(ry)])
+        else:
+            order = {'circle': ('cx', 'cy', 'r'), 'ellipse': ('cx', 'cy', 'rx', 'ry'),
+                     'line': ('x1', 'y1', 'x2', 'y2')}[tag]
+            body = ','.join(_num(a.get(k, '0')) for k in order)
+        if any(c in body for c in '|;\n~'):
+            raise GlyphError(f'unexpected delimiter in {body!r}')
+        parts.append(f'{head}:{body}')
+    return ';'.join(parts)
+
+
+def _lz_pack(data: str) -> str:
+    if '~' in data or any(ord(c) > 0xFFFF for c in data):
+        raise GlyphError('unsupported character in packed glyph stream')
+    b = len(_LZ_ALPHA)
+    max_dist, max_len = b * b - 1, b + 3
+    out, table, i, n = [], {}, 0, len(data)
+    while i < n:
+        best_len = best_dist = 0
+        if i + 4 <= n:
+            for pos in reversed(table.get(data[i:i + 4], ())[-32:]):
+                dist = i - pos
+                if dist > max_dist:
+                    break
+                l, limit = 4, min(max_len, n - i)
+                while l < limit and data[pos + l] == data[i + l]:
+                    l += 1
+                if l > best_len:
+                    best_len, best_dist = l, dist
+                    if l == max_len:
+                        break
+        if best_len >= 5:
+            out.append('~' + _LZ_ALPHA[best_dist // b] + _LZ_ALPHA[best_dist % b] + _LZ_ALPHA[best_len - 4])
+            for k in range(i, min(i + best_len, n - 3)):
+                table.setdefault(data[k:k + 4], []).append(k)
+            i += best_len
+        else:
+            if i + 4 <= n:
+                table.setdefault(data[i:i + 4], []).append(i)
+            out.append(data[i])
+            i += 1
+    return ''.join(out)
+
+
+def _dart_chunks(text: str, width: int = 160) -> list[str]:
+    esc = {'\\': '\\\\', "'": "\\'", '$': '\\$', '\n': '\\n', '\r': '\\r', '\t': '\\t'}
+    chunks, cur = [], []
+    cur_len = 0
+    for ch in text:
+        tok = esc.get(ch, ch)
+        if cur_len + len(tok) > width and cur:
+            chunks.append("  '" + ''.join(cur) + "'")
+            cur, cur_len = [], 0
+        cur.append(tok)
+        cur_len += len(tok)
+    if cur:
+        chunks.append("  '" + ''.join(cur) + "'")
+    return chunks
+
+
 def render(doc):
     entries, used = build_model(doc)
+    used_idx = {key: i for i, key in enumerate(used)}
     src = doc['sources']
     lines = [
         '// GENERATED — do not edit. Regenerate with `tool/gen-glyphs`.',
@@ -592,58 +671,91 @@ def render(doc):
         '/// docs/glyph-mapping.md and `tool/gen-glyphs --list`.',
         'enum RaftGlyph {',
     ]
+    row = []
     for i, e in enumerate(entries):
-        icon = doc['icons'][e['key']]
-        doc_lines = [f"lucide `{icon['icon']}` {icon['version']}."]
-        if e['web']:
-            more = f" (+{len(e['web']) - 1} more)" if len(e['web']) > 1 else ''
-            doc_lines.append(f"Web: {e['web'][0].removeprefix('packages/web/src/')}{more}.")
-        if e['raftUi']:
-            more = f" (+{len(e['raftUi']) - 1} more)" if len(e['raftUi']) > 1 else ''
-            doc_lines.append(f"raft-ui: {e['raftUi'][0]}{more}.")
-        if e['legacy']:
-            doc_lines.append('Legacy Flutter name; no Web import uses it.')
-        if e['host']:
-            doc_lines.append('Flutter-only glyph drawn by the raft-ui 0.7.1 parity specimens (icon-tile); geometry from the parity host lucide-react.')
-        elif e['flutter']:
-            doc_lines.append('Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.')
-        if e['filled']:
-            doc_lines.append(f"Filled with currentColor as in {', '.join(c.removeprefix('packages/web/src/') for c in e['citations'])}.")
-        for d in doc_lines:
-            lines.append(f'  /// {d}')
-        args = [geometry_ident(e['key']), dart_str(icon['icon']), dart_str(icon['version'])]
+        args = [str(used_idx[e['key']])]
         if e['filled']:
             args.append('filled: true')
-        if 'smallNodes' in icon: args.append(f'smallNodes: {geometry_ident(e["key"])}Small')
-        lines.append(f"  {e['name']}({', '.join(args)}){';' if i == len(entries) - 1 else ','}")
+        item = f"{e['name']}({', '.join(args)}){';' if i == len(entries) - 1 else ','}"
+        row.append(item)
+        if len(' '.join(row)) >= 110 or i == len(entries) - 1:
+            lines.append('  ' + ' '.join(row))
+            row = []
     lines += [
         '',
-        '  const RaftGlyph(this._nodes, this.lucideName, this.lucideVersion, {this.filled = false, List<_LucideNode>? smallNodes}) : _smallNodes = smallNodes;',
-        '  final List<_LucideNode> _nodes;',
-        '  final List<_LucideNode>? _smallNodes;',
-        '',
-        '  /// Lucide icon file name (kebab-case) the geometry comes from.',
-        '  final String lucideName;',
-        '',
-        '  /// lucide-react version the geometry comes from.',
-        '  final String lucideVersion;',
-        '',
-        '  /// True when the Web renders this glyph with `fill="currentColor"`.',
+        '  const RaftGlyph(this._g, {this.filled = false});',
+        '  final int _g;',
         '  final bool filled;',
+        '  List<_LucideNode> get _nodes => _glyphGeo(_g).$3;',
+        '  List<_LucideNode>? get _smallNodes => _glyphGeo(_g).$4;',
+        '  String get lucideName => _glyphGeo(_g).$1;',
+        '  String get lucideVersion => _glyphGeo(_g).$2;',
         '}',
         '',
+        'String _lzUnpack(String s) {',
+        f"  const a = r'{_LZ_ALPHA}';",
+        '  final out = <int>[];',
+        '  for (var i = 0; i < s.length;) {',
+        '    final c = s.codeUnitAt(i);',
+        '    if (c == 126) {',
+        f'      final d = a.indexOf(s[i + 1]) * {len(_LZ_ALPHA)} + a.indexOf(s[i + 2]);',
+        '      final n = a.indexOf(s[i + 3]) + 4;',
+        '      final p = out.length - d;',
+        '      for (var k = 0; k < n; k++) out.add(out[p + k]);',
+        '      i += 4;',
+        '    } else {',
+        '      out.add(c);',
+        '      i++;',
+        '    }',
+        '  }',
+        '  return String.fromCharCodes(out);',
+        '}',
+        '',
+        'typedef _GlyphGeo = (String, String, List<_LucideNode>, List<_LucideNode>?);',
+        'late final List<String> _glyphRows = _lzUnpack(_glyphPacked).split(\'\\n\');',
+        f'final List<_GlyphGeo?> _glyphCache = List<_GlyphGeo?>.filled({len(used)}, null);',
+        '',
+        '_GlyphGeo _glyphGeo(int i) => _glyphCache[i] ??= _parseGlyph(_glyphRows[i]);',
+        '',
+        '_GlyphGeo _parseGlyph(String row) {',
+        "  final p = row.split('|');",
+        '  return (p[0], p[1], _parseNodes(p[2]), p.length > 3 ? _parseNodes(p[3]) : null);',
+        '}',
+        '',
+        'List<_LucideNode> _parseNodes(String spec) => [',
+        "  for (final s in spec.split(';')) _parseNode(s),",
+        '];',
+        '',
+        '_LucideNode _parseNode(String s) {',
+        "  final c = s.indexOf(':');",
+        '  final h = s.substring(0, c), b = s.substring(c + 1);',
+        "  final at = h.indexOf('@');",
+        '  final sw = at < 0 ? null : double.parse(h.substring(at + 1));',
+        "  final fill = (at < 0 ? h : h.substring(0, at)).contains('F');",
+        '  return switch (h[0]) {',
+        "    'p' => fill || sw != null ? _LucideNode(_LucideKind.path, const [], d: b, fill: fill, strokeWidth: sw) : _LucideNode.path(b),",
+        '    final k => _LucideNode(',
+        "      switch (k) { 'c' => _LucideKind.circle, 'e' => _LucideKind.ellipse, 'r' => _LucideKind.rect, 'l' => _LucideKind.line, 'y' => _LucideKind.polyline, _ => _LucideKind.polygon },",
+        "      [for (final v in b.split(',')) double.parse(v)],",
+        '      fill: fill,',
+        '      strokeWidth: sw,',
+        '    ),',
+        '  };',
+        '}',
+        '',
+        'const _glyphPacked =',
     ]
+    rows = []
     for key in used:
         icon = doc['icons'][key]
-        lines.append(f'// {icon["icon"]}.js lucide-react {icon["version"]} sha256 {icon["sha256"][:16]}')
-        lines.append(f'const {geometry_ident(key)} = <_LucideNode>[')
-        for node in icon['nodes']:
-            lines.append(f'  {dart_node(node)},')
-        lines.append('];')
+        row_s = f"{icon['icon']}|{icon['version']}|{_encode_nodes(icon['nodes'])}"
         if 'smallNodes' in icon:
-            lines.append(f'const {geometry_ident(key)}Small = <_LucideNode>[')
-            lines += [f'  {dart_node(node)},' for node in icon['smallNodes']]
-            lines.append('];')
+            row_s += '|' + _encode_nodes(icon['smallNodes'])
+        rows.append(row_s)
+    packed = _lz_pack('\n'.join(rows))
+    chunks = _dart_chunks(packed, 160)
+    chunks[-1] += ';'
+    lines.extend(chunks)
     return '\n'.join(lines) + '\n'
 
 

@@ -1615,30 +1615,31 @@ final class RaftUtilityTable {
 /// Each slot stores only the projected combination table over the subset of
 /// [axes] that actually affects that slot, avoiding Cartesian blowup.
 final class RaftCompiledRecipe {
-  RaftCompiledRecipe(
+  RaftCompiledRecipe._(
     this.engine,
     this.recipeName,
+    this.slotNames,
     this.axes,
-    this._packed, [
-    this.bindings = const [],
-  ]);
+    this.bindings,
+    this._lists,
+    this._slotMasks,
+    this._slotTables,
+  );
 
   final RaftRecipeEngine engine;
   final String recipeName;
+  final List<String> slotNames;
   final List<RaftRecipeAxis> axes;
-  final String _packed;
   final List<RaftRecipePackBinding> bindings;
-
-  late final _DecodedRecipe _data = _decodeRecipe(_packed, axes);
-
-  List<String> get slotNames => _data.slotNames;
+  final List<List<int>> _lists;
+  final List<int> _slotMasks;
+  final List<List<int>> _slotTables;
 
   List<RaftSlotStyle> eval(
     List<String?> values,
     RaftRecipeStates states,
     RaftTokenResolver? tokens,
   ) {
-    final data = _data;
     final opts = [
       for (var k = 0; k < axes.length; k++) axes[k].optionIndex(values[k]),
     ];
@@ -1656,11 +1657,10 @@ final class RaftCompiledRecipe {
       states.containerWidth,
     );
     return [
-      for (var s = 0; s < data.slotNames.length; s++)
-        _resolveProjectedSlot(
+      for (var s = 0; s < slotNames.length; s++)
+        _evalProjectedSlot(
           s,
           opts,
-          data,
           cache,
           props,
           contextStates,
@@ -1670,24 +1670,23 @@ final class RaftCompiledRecipe {
     ];
   }
 
-  RaftSlotStyle _resolveProjectedSlot(
+  RaftSlotStyle _evalProjectedSlot(
     int slotIndex,
     List<int> opts,
-    _DecodedRecipe data,
     RaftLruCache<_SlotTemplateKey, RaftSlotStyle> cache,
     Map<String, String?> props,
     RaftRecipeStates contextStates,
     RaftRecipeStates states,
     RaftTokenResolver? tokens,
   ) {
-    final mask = data.slotMasks[slotIndex];
+    final mask = _slotMasks[slotIndex];
     var projIdx = 0;
     for (var k = 0; k < axes.length; k++) {
       if ((mask & (1 << k)) != 0) {
         projIdx = projIdx * axes[k].optionCount + opts[k];
       }
     }
-    final classes = data.lists[data.slotTables[slotIndex][projIdx]];
+    final classes = _lists[_slotTables[slotIndex][projIdx]];
     return _bindRecipePack(
       _bindSlotTemplate(
         cache.putIfAbsent(
@@ -1696,12 +1695,7 @@ final class RaftCompiledRecipe {
         ),
         tokens,
       ),
-      RaftRecipeContext(
-        recipeName,
-        data.slotNames[slotIndex],
-        props,
-        contextStates,
-      ),
+      RaftRecipeContext(recipeName, slotNames[slotIndex], props, contextStates),
       bindings,
     );
   }
@@ -1712,17 +1706,142 @@ final class RaftCompiledRecipe {
     RaftTokenResolver? tokens,
   }) {
     final s = eval([for (final a in axes) props[a.name]], states, tokens);
-    final names = slotNames;
-    return {for (var i = 0; i < names.length; i++) names[i]: s[i]};
+    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
   }
 }
 
-final class _DecodedRecipe {
-  _DecodedRecipe(this.slotNames, this.lists, this.slotMasks, this.slotTables);
-  final List<String> slotNames;
-  final List<List<int>> lists;
-  final List<int> slotMasks;
-  final List<List<int>> slotTables;
+/// Shared LZ77-packed bundle of all generated recipes, decoded lazily per recipe.
+final class RaftRecipeBundle {
+  RaftRecipeBundle(this.engine, this._encoded);
+
+  final RaftRecipeEngine engine;
+  final String _encoded;
+
+  late final _DecodedRecipeBundle _bundle = _decodeRecipeBundle(_encoded);
+  late final List<RaftCompiledRecipe?> _recipes =
+      List<RaftCompiledRecipe?>.filled(_bundle.names.length, null);
+  late final Map<
+    String,
+    Map<String, RaftSlotStyle> Function(
+      Map<String, String?> props, {
+      RaftRecipeStates states,
+      RaftTokenResolver? tokens,
+    })
+  >
+  resolvers = Map.unmodifiable({
+    for (var i = 0; i < _bundle.names.length; i++)
+      _bundle.names[i]: (
+        Map<String, String?> props, {
+        RaftRecipeStates states = RaftRecipeStates.none,
+        RaftTokenResolver? tokens,
+      }) => at(i).evalProps(props, states: states, tokens: tokens),
+  });
+
+  RaftCompiledRecipe at(int index) =>
+      _recipes[index] ??= _bundle.decodeAt(engine, index);
+}
+
+final class _DecodedRecipeBundle {
+  _DecodedRecipeBundle(this.strs, this.names, this.offsets, this.buf);
+  final List<String> strs;
+  final List<String> names;
+  final List<int> offsets;
+  final Uint8List buf;
+
+  RaftCompiledRecipe decodeAt(RaftRecipeEngine engine, int index) {
+    final r = _BinReader(buf)..pos = offsets[index];
+    final slotCount = r.u();
+    final slotNames = List<String>.unmodifiable([
+      for (var i = 0; i < slotCount; i++) strs[r.u()],
+    ]);
+    final axisCount = r.u();
+    final axes = List<RaftRecipeAxis>.unmodifiable([
+      for (var i = 0; i < axisCount; i++)
+        () {
+          final name = strs[r.u()];
+          final vals = List<String>.unmodifiable([
+            for (var j = r.u(); j > 0; j--) strs[r.u()],
+          ]);
+          final flags = r.byte();
+          final def = (flags & 2) != 0 ? strs[r.u()] : null;
+          return RaftRecipeAxis(name, vals, def, (flags & 1) != 0);
+        }(),
+    ]);
+    final bindingCount = r.u();
+    final bindings = bindingCount == 0
+        ? const <RaftRecipePackBinding>[]
+        : List<RaftRecipePackBinding>.unmodifiable([
+            for (var i = 0; i < bindingCount; i++)
+              () {
+                final slot = strs[r.u()];
+                final prop = strs[r.u()];
+                final flags = r.byte();
+                final kind = RaftRecipeTokenKind.values[flags & 3];
+                final token = strs[r.u()];
+                final target = (flags & 4) != 0 ? strs[r.u()] : 'self';
+                final unit = (flags & 8) != 0 ? strs[r.u()] : 'px';
+                final props = (flags & 16) != 0
+                    ? Map<String, String>.unmodifiable({
+                        for (var j = r.u(); j > 0; j--)
+                          strs[r.u()]: strs[r.u()],
+                      })
+                    : const <String, String>{};
+                final when = (flags & 32) != 0
+                    ? List<String>.unmodifiable([
+                        for (var j = r.u(); j > 0; j--) strs[r.u()],
+                      ])
+                    : const <String>[];
+                final unless = (flags & 64) != 0
+                    ? List<String>.unmodifiable([
+                        for (var j = r.u(); j > 0; j--) strs[r.u()],
+                      ])
+                    : const <String>[];
+                return RaftRecipePackBinding(
+                  slot,
+                  prop,
+                  kind,
+                  token,
+                  target: target,
+                  unit: unit,
+                  props: props,
+                  when: when,
+                  unless: unless,
+                );
+              }(),
+          ]);
+    final palLen = r.u();
+    final palette = List<int>.filled(palLen, 0);
+    var prev = 0;
+    for (var i = 0; i < palLen; i++) {
+      prev += r.u();
+      palette[i] = prev;
+    }
+    final lists = [
+      for (var i = r.u(); i > 0; i--)
+        [for (var j = r.u(); j > 0; j--) palette[r.u()]],
+    ];
+    final slotMasks = List<int>.filled(slotCount, 0);
+    final slotTables = List<List<int>>.filled(slotCount, const []);
+    for (var s = 0; s < slotCount; s++) {
+      final mask = r.u();
+      slotMasks[s] = mask;
+      var size = 1;
+      for (var k = 0; k < axes.length; k++) {
+        if ((mask & (1 << k)) != 0) size *= axes[k].optionCount;
+      }
+      slotTables[s] = [for (var j = 0; j < size; j++) r.u()];
+    }
+    return RaftCompiledRecipe._(
+      engine,
+      names[index],
+      slotNames,
+      axes,
+      bindings,
+      lists,
+      slotMasks,
+      slotTables,
+    );
+  }
 }
 
 final class _BinReader {
@@ -1892,35 +2011,24 @@ RaftUtilityTable raftDecodeUtilityTable(String encoded) {
   );
 }
 
-_DecodedRecipe _decodeRecipe(String encoded, List<RaftRecipeAxis> axes) {
-  final r = _BinReader(_lzDecode(base64Decode(encoded)));
-  final slotCount = r.u();
-  final slotNames = List<String>.unmodifiable([
-    for (var i = 0; i < slotCount; i++) r.str(),
-  ]);
-  final palLen = r.u();
-  final palette = List<int>.filled(palLen, 0);
-  var prev = 0;
-  for (var i = 0; i < palLen; i++) {
-    prev += r.u();
-    palette[i] = prev;
+_DecodedRecipeBundle _decodeRecipeBundle(String encoded) {
+  final buf = _lzDecode(base64Decode(encoded));
+  final r = _BinReader(buf);
+  final strs = [for (var i = r.u(); i > 0; i--) r.str()];
+  final count = r.u();
+  final names = List<String>.filled(count, '');
+  final lengths = List<int>.filled(count, 0);
+  for (var i = 0; i < count; i++) {
+    names[i] = strs[r.u()];
+    lengths[i] = r.u();
   }
-  final lists = [
-    for (var i = r.u(); i > 0; i--)
-      [for (var j = r.u(); j > 0; j--) palette[r.u()]],
-  ];
-  final slotMasks = List<int>.filled(slotCount, 0);
-  final slotTables = List<List<int>>.filled(slotCount, const []);
-  for (var s = 0; s < slotCount; s++) {
-    final mask = r.u();
-    slotMasks[s] = mask;
-    var size = 1;
-    for (var k = 0; k < axes.length; k++) {
-      if ((mask & (1 << k)) != 0) size *= axes[k].optionCount;
-    }
-    slotTables[s] = [for (var j = 0; j < size; j++) r.u()];
+  final offsets = List<int>.filled(count, 0);
+  var off = r.pos;
+  for (var i = 0; i < count; i++) {
+    offsets[i] = off;
+    off += lengths[i];
   }
-  return _DecodedRecipe(slotNames, lists, slotMasks, slotTables);
+  return _DecodedRecipeBundle(strs, names, offsets, buf);
 }
 
 /// Decodes a column-RLE integer matrix (used by generated CSS adapters).

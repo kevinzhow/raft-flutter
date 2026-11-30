@@ -1,24 +1,9 @@
-/// This file is a part of media_kit (https://github.com/media-kit/media-kit).
-///
-/// Copyright © 2021 & onwards, Hitesh Kumar Saini <saini123hitesh@gmail.com>.
-/// All rights reserved.
-/// Use of this source code is governed by MIT license that can be found in the LICENSE file.
 import 'package:collection/collection.dart';
 
-/// {@template _track}
-///
-/// Track
-/// -----
-///
-/// A video, audio or subtitle track available in [Media].
-/// This may be selected for output in [Player].
-///
-/// {@endtemplate}
 abstract class _Track {
   final String id;
   final String? title;
   final String? language;
-  // ----------------------------------------
   final bool? image; /* image */
   final bool? albumart; /* albumart */
   final bool? isDefault; /* default */
@@ -34,9 +19,7 @@ abstract class _Track {
   final int? rotate; /* demux-rotate */
   final double? par; /* demux-par */
   final int? audiochannels; /* audio-channels */
-  // ----------------------------------------
 
-  /// {@macro _track}
   const _Track(
     this.id,
     this.title,
@@ -76,7 +59,8 @@ abstract class _Track {
   }
 
   @override
-  String toString() => '$runtimeType('
+  String toString() =>
+      '$runtimeType('
       '$id, '
       '$title, '
       '$language, '
@@ -98,16 +82,7 @@ abstract class _Track {
       ')';
 }
 
-/// {@template video_track}
-///
-/// VideoTrack
-/// ----------
-///
-/// A video available in [Media].
-/// This may be selected for output in [Player].
-/// {@endtemplate}
 class VideoTrack extends _Track {
-  /// {@macro video_track}
   const VideoTrack(
     super.id,
     super.title,
@@ -129,26 +104,14 @@ class VideoTrack extends _Track {
     super.audiochannels,
   });
 
-  /// No video track. Disables video output.
   factory VideoTrack.no() => VideoTrack('no', null, null);
 
-  /// Default video track. Selects the first video track.
   factory VideoTrack.auto() => VideoTrack('auto', null, null);
 }
 
-/// {@template audio_track}
-///
-/// AudioTrack
-/// ----------
-///
-/// An audio available in [Media].
-/// This may be selected for output in [Player].
-/// {@endtemplate}
 class AudioTrack extends _Track {
-  /// Whether the audio track is loaded from URI.
   final bool uri;
 
-  /// {@macro audio_track}
   const AudioTrack(
     super.id,
     super.title,
@@ -171,28 +134,12 @@ class AudioTrack extends _Track {
     this.uri = false,
   });
 
-  /// No audio track. Disables audio output.
   factory AudioTrack.no() => AudioTrack('no', null, null);
 
-  /// Default audio track. Selects the first audio track.
   factory AudioTrack.auto() => AudioTrack('auto', null, null);
 
-  /// [AudioTrack] loaded with URI.
-  ///
-  /// This factory constructor may be used to load external audio as URI.
-  ///
-  /// **NOTE:** External audio track is automatically unloaded upon playback completion.
-  factory AudioTrack.uri(
-    String uri, {
-    String? title,
-    String? language,
-  }) =>
-      AudioTrack(
-        uri,
-        title,
-        language,
-        uri: true,
-      );
+  factory AudioTrack.uri(String uri, {String? title, String? language}) =>
+      AudioTrack(uri, title, language, uri: true);
 
   @override
   bool operator ==(Object other) {
@@ -209,22 +156,11 @@ class AudioTrack extends _Track {
   int get hashCode => 0x3 ^ id.hashCode ^ uri.hashCode;
 }
 
-/// {@template subtitle_track}
-///
-/// SubtitleTrack
-/// -------------
-///
-/// A subtitle available in [Media].
-/// This may be selected for output in [Player].
-/// {@endtemplate}
 class SubtitleTrack extends _Track {
-  /// Whether the subtitle track is loaded from URI.
   final bool uri;
 
-  /// Whether the audio track is loaded from data.
   final bool data;
 
-  /// {@macro subtitle_track}
   const SubtitleTrack(
     super.id,
     super.title,
@@ -248,34 +184,14 @@ class SubtitleTrack extends _Track {
     this.data = false,
   });
 
-  /// No subtitle track. Disables subtitle output.
   factory SubtitleTrack.no() => SubtitleTrack('no', null, null);
 
-  /// Default subtitle track. Selects the first subtitle track.
   factory SubtitleTrack.auto() => SubtitleTrack('auto', null, null);
 
-  /// [SubtitleTrack] loaded with URI.
-  ///
-  /// This factory constructor may be used to load external subtitles e.g. SRT, WebVTT etc. as URI.
-  ///
-  /// **NOTE:** External audio track is automatically unloaded upon playback completion.
-  factory SubtitleTrack.uri(
-    String uri, {
-    String? title,
-    String? language,
-  }) =>
+  factory SubtitleTrack.uri(String uri, {String? title, String? language}) =>
       SubtitleTrack(uri, title, language, uri: true);
 
-  /// [SubtitleTrack] loaded with data.
-  ///
-  /// This factory constructor may be used to load external subtitles e.g. SRT, WebVTT etc. as data.
-  ///
-  /// **NOTE:** External audio track is automatically unloaded upon playback completion.
-  factory SubtitleTrack.data(
-    String data, {
-    String? title,
-    String? language,
-  }) =>
+  factory SubtitleTrack.data(String data, {String? title, String? language}) =>
       SubtitleTrack(data, title, language, data: true);
 
   @override
@@ -293,26 +209,13 @@ class SubtitleTrack extends _Track {
   int get hashCode => 0x3 ^ id.hashCode ^ uri.hashCode ^ data.hashCode;
 }
 
-// For composition in [PlayerState] & [PlayerStreams] classes.
-
-/// {@template track}
-///
-/// Track
-/// -----
-///
-/// Currently selected tracks.
-/// {@endtemplate}
 class Track {
-  /// Currently selected video track.
   final VideoTrack video;
 
-  /// Currently selected audio track.
   final AudioTrack audio;
 
-  /// Currently selected subtitle track.
   final SubtitleTrack subtitle;
 
-  /// {@macro track}
   const Track({
     this.video = const VideoTrack('auto', null, null),
     this.audio = const AudioTrack('auto', null, null),
@@ -350,24 +253,13 @@ class Track {
       'Track(video: $video, audio: $audio, subtitle: $subtitle)';
 }
 
-/// {@template tracks}
-///
-/// Tracks
-/// ------
-///
-/// Currently available tracks.
-/// {@endtemplate}
 class Tracks {
-  /// Currently available video tracks.
   final List<VideoTrack> video;
 
-  /// Currently available audio tracks.
   final List<AudioTrack> audio;
 
-  /// Currently available subtitle tracks.
   final List<SubtitleTrack> subtitle;
 
-  /// {@macro tracks}
   const Tracks({
     this.video = const [
       VideoTrack('auto', null, null),

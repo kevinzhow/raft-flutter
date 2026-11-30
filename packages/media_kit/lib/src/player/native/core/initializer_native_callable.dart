@@ -1,8 +1,3 @@
-/// This file is a part of media_kit (https://github.com/media-kit/media-kit).
-///
-/// Copyright © 2021 & onwards, Hitesh Kumar Saini <saini123hitesh@gmail.com>.
-/// All rights reserved.
-/// Use of this source code is governed by MIT license that can be found in the LICENSE file.
 import 'dart:collection';
 import 'dart:ffi';
 
@@ -10,30 +5,18 @@ import 'package:media_kit/ffi/ffi.dart';
 import 'package:media_kit/generated/libmpv/bindings.dart' as generated;
 import 'package:synchronized/synchronized.dart';
 
-/// {@template initializer_native_callable}
-///
-/// InitializerNativeCallable
-/// -------------------------
-/// Initializes [Pointer<mpv_handle>] & notifies about events through the supplied callback.
-///
-/// {@endtemplate}
 class InitializerNativeCallable {
-  /// Singleton instance.
   static InitializerNativeCallable? _instance;
 
-  /// {@macro initializer}
   InitializerNativeCallable._(this.mpv);
 
-  /// {@macro initializer}
   factory InitializerNativeCallable(generated.MPV mpv) {
     _instance ??= InitializerNativeCallable._(mpv);
     return _instance!;
   }
 
-  /// Generated libmpv C API bindings.
   final generated.MPV mpv;
 
-  /// Creates [Pointer<mpv_handle>].
   Future<Pointer<generated.mpv_handle>> create(
     Future<void> Function(Pointer<generated.mpv_event>) callback, {
     Map<String, String> options = const {},
@@ -56,15 +39,12 @@ class InitializerNativeCallable {
     return ctx;
   }
 
-  /// Disposes [Pointer<mpv_handle>].
   void dispose(Pointer<generated.mpv_handle> ctx) {
     _locks.remove(ctx.address);
     _eventCallbacks.remove(ctx.address);
 
-    // Clear the wakeup callback in libmpv before closing NativeCallable
-    // to prevent libmpv from invoking a deleted callback
     mpv.mpv_set_wakeup_callback(ctx, nullptr, nullptr);
-    
+
     _wakeUpNativeCallables.remove(ctx.address)?.close();
   }
 

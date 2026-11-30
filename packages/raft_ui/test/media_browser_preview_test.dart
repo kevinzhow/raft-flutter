@@ -2,7 +2,9 @@
 // chrome is reachable and readable, targets are at least 44 dp.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_ui/media_browser_previews.dart';
+
+import 'previews/media_browser_previews.dart';
+
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 

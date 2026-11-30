@@ -78,116 +78,30 @@ class RaftShadow {
   bool get hasInset => layers.any((l) => l.inset);
 }
 
-/// `--theme-shadow-*` (Tailwind `shadow-raft-*`): the field schema of the 0.5.52 control and
-/// overlay shadows. Raft 0.7.1 has no control shadows; raft_token_mapping.dart fills these
-/// from [RaftLight] / [RaftDark] (`xs`/`sm`/`md` empty, `lg`/`xl` the float elevation).
+/// `--theme-shadow-*`: field schema filled from [RaftLight] / [RaftDark] via raft_token_mapping.dart.
 @immutable
 class RaftThemeShadows {
-  const RaftThemeShadows({
-    required this.xs,
-    required this.sm,
-    required this.md,
-    required this.lg,
-    required this.xl,
-  });
-  /// `--theme-shadow-xs`
-  final RaftShadow xs;
-  /// `--theme-shadow-sm`
-  final RaftShadow sm;
-  /// `--theme-shadow-md`
-  final RaftShadow md;
-  /// `--theme-shadow-lg`
-  final RaftShadow lg;
-  /// `--theme-shadow-xl`
-  final RaftShadow xl;
-
-  /// Every CSS name, in field order (without the leading `--`).
-  static const List<String> cssNames = [
-    'theme-shadow-xs',
-    'theme-shadow-sm',
-    'theme-shadow-md',
-    'theme-shadow-lg',
-    'theme-shadow-xl',
-  ];
-
-  Map<String, RaftShadow> toCssMap() => {
-    'theme-shadow-xs': xs,
-    'theme-shadow-sm': sm,
-    'theme-shadow-md': md,
-    'theme-shadow-lg': lg,
-    'theme-shadow-xl': xl,
-  };
+  const RaftThemeShadows({required this.xs, required this.sm, required this.md, required this.lg, required this.xl});
+  final RaftShadow xs, sm, md, lg, xl;
+  static const List<String> cssNames = ['theme-shadow-xs', 'theme-shadow-sm', 'theme-shadow-md', 'theme-shadow-lg', 'theme-shadow-xl'];
+  Map<String, RaftShadow> toCssMap() => {'theme-shadow-xs': xs, 'theme-shadow-sm': sm, 'theme-shadow-md': md, 'theme-shadow-lg': lg, 'theme-shadow-xl': xl};
 }
 
-/// Product (`packages/web/src/index.css` @theme) shadows and the Tailwind default
-/// shadow scale. Theme-invariant.
 abstract final class RaftProductShadows {
-  /// `--shadow-brutal: 4px 4px 0px #141111`
-  static const shadowBrutal = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(4.0, 4.0), blur: 0.0, spread: 0.0, color: Color(0xff141111)),
-  ]);
-  /// `--shadow-brutal-sm: 2px 2px 0px #141111`
-  static const shadowBrutalSm = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(2.0, 2.0), blur: 0.0, spread: 0.0, color: Color(0xff141111)),
-  ]);
-  /// `--shadow-brutal-lg: 6px 6px 0px #141111`
-  static const shadowBrutalLg = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(6.0, 6.0), blur: 0.0, spread: 0.0, color: Color(0xff141111)),
-  ]);
-  /// `--shadow-brutal-hover: 2px 2px 0px #141111`
-  static const shadowBrutalHover = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(2.0, 2.0), blur: 0.0, spread: 0.0, color: Color(0xff141111)),
-  ]);
-  /// `--shadow-brutal-active: 1px 1px 0px #141111`
-  static const shadowBrutalActive = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(1.0, 1.0), blur: 0.0, spread: 0.0, color: Color(0xff141111)),
-  ]);
-  /// `--shadow-soft-popover: 0 4px 12px rgba(0, 0, 0, 0.08)`
-  static const shadowSoftPopover = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 4.0), blur: 12.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.08)),
-  ]);
-  /// `--shadow-2xs: 0 1px rgb(0 0 0 / 0.05)`
-  static const shadow2xs = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 0.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05)),
-  ]);
-  /// `--shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05)`
-  static const shadowXs = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 2.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05)),
-  ]);
-  /// `--shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)`
-  static const shadowSm = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 3.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-    RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 2.0, spread: -1.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-  ]);
-  /// `--shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)`
-  static const shadowMd = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 4.0), blur: 6.0, spread: -1.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-    RaftCssShadow(inset: false, offset: Offset(0.0, 2.0), blur: 4.0, spread: -2.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-  ]);
-  /// `--shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)`
-  static const shadowLg = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 10.0), blur: 15.0, spread: -3.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-    RaftCssShadow(inset: false, offset: Offset(0.0, 4.0), blur: 6.0, spread: -4.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-  ]);
-  /// `--shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`
-  static const shadowXl = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 20.0), blur: 25.0, spread: -5.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-    RaftCssShadow(inset: false, offset: Offset(0.0, 8.0), blur: 10.0, spread: -6.0, color: Color.fromRGBO(0, 0, 0, 0.1)),
-  ]);
-  /// `--shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25)`
-  static const shadow2xl = RaftShadow([
-    RaftCssShadow(inset: false, offset: Offset(0.0, 25.0), blur: 50.0, spread: -12.0, color: Color.fromRGBO(0, 0, 0, 0.25)),
-  ]);
-  /// `--inset-shadow-2xs: inset 0 1px rgb(0 0 0 / 0.05)`
-  static const insetShadow2xs = RaftShadow([
-    RaftCssShadow(inset: true, offset: Offset(0.0, 1.0), blur: 0.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05)),
-  ]);
-  /// `--inset-shadow-xs: inset 0 1px 1px rgb(0 0 0 / 0.05)`
-  static const insetShadowXs = RaftShadow([
-    RaftCssShadow(inset: true, offset: Offset(0.0, 1.0), blur: 1.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05)),
-  ]);
-  /// `--inset-shadow-sm: inset 0 2px 4px rgb(0 0 0 / 0.05)`
-  static const insetShadowSm = RaftShadow([
-    RaftCssShadow(inset: true, offset: Offset(0.0, 2.0), blur: 4.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05)),
-  ]);
+  static const shadowBrutal = RaftShadow([RaftCssShadow(inset: false, offset: Offset(4.0, 4.0), blur: 0.0, spread: 0.0, color: Color(0xff141111))]);
+  static const shadowBrutalSm = RaftShadow([RaftCssShadow(inset: false, offset: Offset(2.0, 2.0), blur: 0.0, spread: 0.0, color: Color(0xff141111))]);
+  static const shadowBrutalLg = RaftShadow([RaftCssShadow(inset: false, offset: Offset(6.0, 6.0), blur: 0.0, spread: 0.0, color: Color(0xff141111))]);
+  static const shadowBrutalHover = RaftShadow([RaftCssShadow(inset: false, offset: Offset(2.0, 2.0), blur: 0.0, spread: 0.0, color: Color(0xff141111))]);
+  static const shadowBrutalActive = RaftShadow([RaftCssShadow(inset: false, offset: Offset(1.0, 1.0), blur: 0.0, spread: 0.0, color: Color(0xff141111))]);
+  static const shadowSoftPopover = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 4.0), blur: 12.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.08))]);
+  static const shadow2xs = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 0.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05))]);
+  static const shadowXs = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 2.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05))]);
+  static const shadowSm = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 3.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.1)), RaftCssShadow(inset: false, offset: Offset(0.0, 1.0), blur: 2.0, spread: -1.0, color: Color.fromRGBO(0, 0, 0, 0.1))]);
+  static const shadowMd = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 4.0), blur: 6.0, spread: -1.0, color: Color.fromRGBO(0, 0, 0, 0.1)), RaftCssShadow(inset: false, offset: Offset(0.0, 2.0), blur: 4.0, spread: -2.0, color: Color.fromRGBO(0, 0, 0, 0.1))]);
+  static const shadowLg = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 10.0), blur: 15.0, spread: -3.0, color: Color.fromRGBO(0, 0, 0, 0.1)), RaftCssShadow(inset: false, offset: Offset(0.0, 4.0), blur: 6.0, spread: -4.0, color: Color.fromRGBO(0, 0, 0, 0.1))]);
+  static const shadowXl = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 20.0), blur: 25.0, spread: -5.0, color: Color.fromRGBO(0, 0, 0, 0.1)), RaftCssShadow(inset: false, offset: Offset(0.0, 8.0), blur: 10.0, spread: -6.0, color: Color.fromRGBO(0, 0, 0, 0.1))]);
+  static const shadow2xl = RaftShadow([RaftCssShadow(inset: false, offset: Offset(0.0, 25.0), blur: 50.0, spread: -12.0, color: Color.fromRGBO(0, 0, 0, 0.25))]);
+  static const insetShadow2xs = RaftShadow([RaftCssShadow(inset: true, offset: Offset(0.0, 1.0), blur: 0.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05))]);
+  static const insetShadowXs = RaftShadow([RaftCssShadow(inset: true, offset: Offset(0.0, 1.0), blur: 1.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05))]);
+  static const insetShadowSm = RaftShadow([RaftCssShadow(inset: true, offset: Offset(0.0, 2.0), blur: 4.0, spread: 0.0, color: Color.fromRGBO(0, 0, 0, 0.05))]);
 }
