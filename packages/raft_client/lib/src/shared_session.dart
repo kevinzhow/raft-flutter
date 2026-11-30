@@ -1,7 +1,6 @@
 part of 'client.dart';
 
-/// Trusted in-process desktop engines share one credential owner. Children
-/// retain normal HTTP/socket/stream transports but never rotate or persist.
+/// Trusted in-process desktop engines share one credential owner; children never rotate or persist.
 abstract interface class SharedSessionAuthority {
   Stream<SharedSessionSnapshot?> get changes;
   Future<SharedSessionSnapshot?> read();
@@ -10,8 +9,7 @@ abstract interface class SharedSessionAuthority {
   Future<SharedSessionSnapshot> synchronizeUser();
 }
 
-/// Memory-only credential handoff. Never serialize into URLs, arguments,
-/// diagnostics or storage. Epoch binds a window to one accepted login.
+/// Memory-only credential handoff; epoch binds a window to one accepted login.
 class SharedSessionSnapshot {
   const SharedSessionSnapshot({
     required this.origin,
@@ -27,11 +25,9 @@ class SharedSessionSnapshot {
 }
 
 extension SharedClientSession on RaftClient {
-  /// Read only by the primary desktop broker over a paired native channel.
   Session? get sessionForSharing => _closed ? null : _session;
 
-  /// Ends the primary session with the same revocation policy as its own
-  /// transport. A rejected credential is never an explicit logout POST.
+  /// A rejected credential is never an explicit logout POST.
   Future<void> endSharedSession(SessionEndReason reason) =>
       reason == SessionEndReason.userRequested
       ? logout(reason: reason)
@@ -42,19 +38,19 @@ extension SharedClientSession on RaftClient {
     void Function(bool)? onLocalSession,
   ) async {
     if (_sharedRevoked) return false;
-    final authentication = ++_authenticationGeneration;
+    final auth = ++_authenticationGeneration;
     _generation++;
     lastEndReason = null;
     final snapshot = await sharedSessionAuthority!.read();
-    if (_closed || authentication != _authenticationGeneration) return false;
+    if (_closed || auth != _authenticationGeneration) return false;
     if (snapshot == null || !_acceptSharedSession(snapshot)) return false;
     final cached = cachedFirst && user != null;
     onLocalSession?.call(cached);
     if (cached) {
-      _sessionValidated = _validateRestoredSession(authentication);
+      _sessionValidated = _validateRestoredSession(auth);
       return true;
     }
-    await _validateRestoredSession(authentication);
+    await _validateRestoredSession(auth);
     return signedIn;
   }
 
@@ -64,19 +60,18 @@ extension SharedClientSession on RaftClient {
       _retireSharedSession();
       return false;
     }
-    final previous = _sharedSnapshot;
+    final prev = _sharedSnapshot;
     if (next.origin != origin ||
         next.principal == null ||
-        previous != null &&
-            (previous.epoch != next.epoch ||
-                previous.principal != next.principal)) {
+        prev != null &&
+            (prev.epoch != next.epoch || prev.principal != next.principal)) {
       _retireSharedSession();
       return false;
     }
-    if (previous != null && next.revision < previous.revision) return false;
-    if (previous != null &&
-        (next.credentialRevision > previous.credentialRevision ||
-            next.session.accessToken != previous.session.accessToken)) {
+    if (prev != null && next.revision < prev.revision) return false;
+    if (prev != null &&
+        (next.credentialRevision > prev.credentialRevision ||
+            next.session.accessToken != prev.session.accessToken)) {
       _lastRotatedAt = DateTime.now();
     }
     _sharedSnapshot = next;

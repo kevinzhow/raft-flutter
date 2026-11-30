@@ -4,25 +4,20 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:app_links/app_links.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/widgets.dart' show Locale;
-import 'package:crypto/crypto.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'app_window.dart';
 import 'oauth_return_page.dart';
 
-/// The browser came back with the server's `error` instead of a code
-/// (`completeMobileOAuthProviderCallback`: `expired`, `request_not_pending`,
-/// `provider_cancelled`, `account_conflict`, `registration_disabled`,
-/// `provider_exchange_failed`, or the provider's own `error`). [code] is
-/// untrusted: lower-cased and kept only when it is a plain token.
 class OAuthCallbackFailure extends RaftApiException {
   OAuthCallbackFailure(String? code)
-    : code = _token.hasMatch(code ?? '') ? code!.toLowerCase() : null,
+    : code = _tok.hasMatch(code ?? '') ? code!.toLowerCase() : null,
       super('Authentication was not completed. Return to Raft and try again.');
-  static final _token = RegExp(r'^[A-Za-z0-9_.-]{1,64}$');
+  static final _tok = RegExp(r'^[A-Za-z0-9_.-]{1,64}$');
   @override
   final String? code;
 }
@@ -32,10 +27,10 @@ class OAuthHandoff {
   final String code, verifier;
 }
 
-String _randomProof() {
-  final random = Random.secure();
+String _proof() {
+  final r = Random.secure();
   return base64Url
-      .encode(List.generate(32, (_) => random.nextInt(256)))
+      .encode(List.generate(32, (_) => r.nextInt(256)))
       .replaceAll('=', '');
 }
 
@@ -43,8 +38,6 @@ String oauthCodeChallenge(String verifier) => base64Url
     .encode(sha256.convert(ascii.encode(verifier)).bytes)
     .replaceAll('=', '');
 
-/// Proof keys and handoff codes live in this flow only and never enter app cache.
-/// Desktop callbacks use the exact nonce-bound loopback contract of the server.
 class NativeOAuthBroker {
   NativeOAuthBroker({
     Future<void> Function(Uri)? launch,
@@ -53,47 +46,36 @@ class NativeOAuthBroker {
     this.helpDelay = const Duration(seconds: 3),
     this.locale,
     Future<void> Function()? presentWindow,
-  }) : _presentWindow = presentWindow ?? presentAppWindow,
+  }) : _present = presentWindow ?? presentAppWindow,
        _launch = launch ?? _open,
        _android = android ?? Platform.isAndroid;
+
   final Future<void> Function(Uri) _launch;
-
-  /// The app's display locale: the browser's "return to Raft" page is shown in
-  /// it (Chinese for `zh`, otherwise English).
   final Locale? locale;
-
-  /// Brings the app's window to the front once the browser has handed back the
-  /// result of a desktop sign-in (the browser is in front until then).
-  final Future<void> Function() _presentWindow;
-
-  /// How long a desktop sign-in waits for the browser before the page offers
-  /// the link (a `launchUrl` that returned true can still open nothing, e.g.
-  /// the Linux AppImage when GIO cannot exec the browser).
+  final Future<void> Function() _present;
   final Duration helpDelay;
-
-  /// The authorization URL while the page should show "Browser didn't open?"
-  /// (the launcher failed, or [helpDelay] passed without a callback); null
-  /// otherwise. The URL carries the provider's state: it is shown only to the
-  /// copy / open-again actions and is never logged.
-  // ignore: raft_lints/avoid_unreleased_resource -- Process-wide singleton, never torn down.
+  // ignore: raft_lints/avoid_unreleased_resource -- Process-wide singleton.
   final ValueNotifier<Uri?> helpUrl = ValueNotifier<Uri?>(null);
-  Uri? _url;
-  Timer? _helpTimer;
   final Stream<Uri>? links;
   final bool _android;
-  HttpServer? _server;
-  StreamSubscription<Uri>? _subscription;
-  Completer<String>? _completion;
-  String? _nonce, _provider;
+  Uri? _url, returnUri;
+  Timer? _tm;
+  HttpServer? _srv;
+  StreamSubscription<Uri>? _sub;
+  Completer<String>? _done;
+  String? _nonce, _prov;
   bool _closed = false;
 
-  /// The user (or the host) cancelled this attempt: nothing to report.
   bool get cancelled => _closed;
-  Uri? returnUri;
-  static Future<void> _open(Uri uri) async {
-    if (!['http', 'https'].contains(uri.scheme) ||
-        uri.host.isEmpty ||
-        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+
+  static bool _httpUri(Uri? u) =>
+      u != null &&
+      (u.isScheme('http') || u.isScheme('https')) &&
+      u.host.isNotEmpty;
+
+  static Future<void> _open(Uri u) async {
+    if (!_httpUri(u) ||
+        !await launchUrl(u, mode: LaunchMode.externalApplication)) {
       throw const RaftApiException(
         'Could not open the authentication browser.',
       );
@@ -105,80 +87,72 @@ class NativeOAuthBroker {
     String provider, {
     String mode = 'login',
   }) async {
-    if (_closed || _completion != null) {
+    if (_closed || _done != null) {
       throw const RaftApiException(
         'The authentication attempt is no longer active.',
       );
     }
-    _completion = Completer<String>();
-    final completion = _completion!.future;
-    unawaited(completion.then<void>((_) {}, onError: (Object e) {}));
-    _provider = provider;
-    final verifier = _randomProof();
+    final c = _done = Completer<String>();
+    unawaited(c.future.then<void>((_) {}, onError: (Object _) {}));
+    _prov = provider;
+    final verifier = _proof();
     try {
       if (_android) {
         returnUri = Uri.parse('raft://oauth/callback');
-        _subscription = (links ?? AppLinks().uriLinkStream).listen(
-          (uri) {
-            if (uri.scheme != 'raft' ||
-                uri.host != 'oauth' ||
-                uri.path != '/callback') {
-              return;
+        _sub = (links ?? AppLinks().uriLinkStream).listen(
+          (u) {
+            if (u.scheme == 'raft' &&
+                u.host == 'oauth' &&
+                u.path == '/callback') {
+              _accept(u.queryParameters, mode);
             }
-            _accept(uri.queryParameters, mode);
           },
-          onError: (_) {
-            _fail('Could not receive the authentication callback.');
-          },
+          onError: (_) =>
+              _fail('Could not receive the authentication callback.'),
         );
       } else {
-        _nonce = _randomProof();
-        _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        _nonce = _proof();
+        _srv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
         returnUri = Uri.parse(
-          'http://127.0.0.1:${_server!.port}/auth/done#state=$_nonce',
+          'http://127.0.0.1:${_srv!.port}/auth/done#state=$_nonce',
         );
-        _server!.listen(
-          (request) => _desktop(request, mode),
+        _srv!.listen(
+          (r) => _desktop(r, mode),
           onError: (_) =>
               _fail('The authentication callback could not be received.'),
         );
       }
       if (_closed) throw const RaftApiException('Authentication cancelled.');
+      final link = mode == 'link';
       final started = await client.request(
         'POST',
-        mode == 'link'
+        link
             ? '/auth/mobile/oauth/$provider/link/start'
             : '/auth/mobile/oauth/start',
-        authorized: mode == 'link',
+        authorized: link,
         data: {
-          if (mode != 'link') 'provider': provider,
+          if (!link) 'provider': provider,
           'mode': mode,
-          // Opt in to "sign in and connect" when the email already has an
-          // account (Web `buildSocialAuthStartUrl` `linkOnConflict=1`).
-          if (mode != 'link') 'linkOnConflict': true,
+          if (!link) 'linkOnConflict': true,
           'returnUri': returnUri.toString(),
           'codeChallenge': oauthCodeChallenge(verifier),
         },
       );
       if (_closed) throw const RaftApiException('Authentication cancelled.');
       final url = Uri.tryParse(started['authorizationUrl'] ?? '');
-      if (url == null ||
-          !['http', 'https'].contains(url.scheme) ||
-          url.host.isEmpty) {
+      if (!_httpUri(url)) {
         throw const RaftApiException(
           'The server did not return a valid authentication address.',
         );
       }
       _url = url;
-      if (!_android) _helpTimer = Timer(helpDelay, _showHelp);
+      if (!_android) _tm = Timer(helpDelay, _showHelp);
       try {
-        await _launch(url);
+        await _launch(url!);
       } catch (_) {
-        // The browser did not open: keep waiting (the link can be opened by
-        // hand, the loopback / deep link completes the same attempt).
         _showHelp();
       }
-      final code = await completion.timeout(
+      final code = await c.future.timeout(
         const Duration(minutes: 10),
         onTimeout: () => throw const RaftApiException(
           'Authentication expired. Start again.',
@@ -187,127 +161,123 @@ class NativeOAuthBroker {
       return OAuthHandoff(code, verifier);
     } finally {
       _clearHelp();
-      await _closeResources();
-      _completion = null;
-      _nonce = null;
-      _provider = null;
+      await _close();
+      _done = null;
+      _nonce = _prov = null;
       returnUri = null;
     }
   }
 
   void _showHelp() {
-    final completion = _completion;
-    if (_closed || completion == null || completion.isCompleted) return;
-    helpUrl.value = _url;
+    if (!_closed && _done != null && !_done!.isCompleted) helpUrl.value = _url;
   }
 
   void _clearHelp() {
-    _helpTimer?.cancel();
-    _helpTimer = null;
-    _url = null;
-    helpUrl.value = null;
+    _tm?.cancel();
+    _tm = null;
+    _url = helpUrl.value = null;
   }
 
-  /// Tries the system browser again with the same attempt (same URL).
   Future<void> openAgain() async {
-    final url = _url;
-    if (_closed || url == null) return;
+    final u = _url;
+    if (_closed || u == null) return;
     try {
-      await _launch(url);
+      await _launch(u);
     } catch (_) {
       _showHelp();
     }
   }
 
-  void _accept(Map<String, String> params, String mode) {
-    if (_completion == null || _completion!.isCompleted) return;
-    if (params['provider'] != _provider || params['mode'] != mode) return;
-    if (params['error'] != null) {
-      _completion!.completeError(OAuthCallbackFailure(params['error']));
+  void _accept(Map<String, String> p, String mode) {
+    if (_done == null || _done!.isCompleted) return;
+    if (p['provider'] != _prov || p['mode'] != mode) return;
+    if (p['error'] != null) {
+      _done!.completeError(OAuthCallbackFailure(p['error']));
       return;
     }
-    final code = params['code'];
+    final code = p['code'];
     if (code != null && code.isNotEmpty && code.length <= 2048) {
-      _completion!.complete(code);
+      _done!.complete(code);
     }
   }
 
-  Future<void> _desktop(HttpRequest request, String mode) async {
-    Map<String, String>? accepted;
-    final origin = 'http://127.0.0.1:${_server?.port}';
-    request.response.headers.set('Cache-Control', 'no-store');
-    request.response.headers.set('X-Content-Type-Options', 'nosniff');
-    if (request.method == 'GET' && request.uri.path == '/auth/done') {
-      final page = OAuthReturnPage.render(
+  Future<void> _desktop(HttpRequest req, String mode) async {
+    Map<String, String>? acc;
+    final res = req.response;
+    res.headers
+      ..set('Cache-Control', 'no-store')
+      ..set('X-Content-Type-Options', 'nosniff');
+    if (req.method == 'GET' && req.uri.path == '/auth/done') {
+      final p = OAuthReturnPage.render(
         languageCode: locale?.languageCode,
-        error: _callbackError(request.uri),
+        error: _errParam(req.uri),
       );
-      request.response.headers.contentType = ContentType.html;
-      request.response.headers.set('Content-Security-Policy', page.csp);
-      request.response.headers.set('Referrer-Policy', 'no-referrer');
-      request.response.write(page.html);
-    } else if (request.method == 'POST' &&
-        request.uri.path == '/auth/callback' &&
-        (request.headers.value('Origin') == null ||
-            request.headers.value('Origin') == origin)) {
+      res.headers
+        ..contentType = ContentType.html
+        ..set('Content-Security-Policy', p.csp)
+        ..set('Referrer-Policy', 'no-referrer');
+      res.write(p.html);
+    } else if (req.method == 'POST' &&
+        req.uri.path == '/auth/callback' &&
+        (req.headers.value('Origin') == null ||
+            req.headers.value('Origin') == 'http://127.0.0.1:${_srv?.port}')) {
       try {
-        final bytes = <int>[];
-        await for (final chunk in request) {
-          bytes.addAll(chunk);
-          if (bytes.length > 8192) throw const FormatException('too large');
+        final b = <int>[];
+        await for (final c in req) {
+          b.addAll(c);
+          if (b.length > 8192) throw const FormatException('too large');
         }
-        final payload = jsonDecode(utf8.decode(bytes));
-        if (payload is! Map ||
-            payload['state'] != _nonce ||
-            payload['provider'] != _provider ||
-            payload['mode'] != mode) {
-          request.response.statusCode = 403;
+        final m = jsonDecode(utf8.decode(b));
+        if (m is! Map ||
+            m['state'] != _nonce ||
+            m['provider'] != _prov ||
+            m['mode'] != mode) {
+          res.statusCode = 403;
         } else {
-          accepted = {
-            for (final e in payload.entries)
+          acc = {
+            for (final e in m.entries)
               if (e.value is String) '${e.key}': e.value as String,
           };
-          request.response.statusCode = 200;
+          res.statusCode = 200;
         }
       } catch (_) {
-        request.response.statusCode = 400;
+        res.statusCode = 400;
       }
     } else {
-      request.response.statusCode = 404;
+      res.statusCode = 404;
     }
-    await request.response.close();
-    if (accepted != null) {
-      _accept(accepted, mode);
-      unawaited(_presentWindow().catchError((Object _) {}));
+    await res.close();
+    if (acc != null) {
+      _accept(acc, mode);
+      unawaited(_present().catchError((Object _) {}));
     }
   }
 
-  /// The callback's `error` parameter; a malformed query is just "no error".
-  static String? _callbackError(Uri uri) {
+  static String? _errParam(Uri u) {
     try {
-      return uri.queryParameters['error'];
+      return u.queryParameters['error'];
     } on FormatException {
       return null;
     }
   }
 
-  void _fail(String message) {
-    if (_completion != null && !_completion!.isCompleted) {
-      _completion!.completeError(RaftApiException(message));
+  void _fail(String m) {
+    if (_done != null && !_done!.isCompleted) {
+      _done!.completeError(RaftApiException(m));
     }
   }
 
-  Future<void> _closeResources() async {
-    await _subscription?.cancel();
-    _subscription = null;
-    await _server?.close(force: true);
-    _server = null;
+  Future<void> _close() async {
+    await _sub?.cancel();
+    _sub = null;
+    await _srv?.close(force: true);
+    _srv = null;
   }
 
   Future<void> cancel() async {
     _closed = true;
     _clearHelp();
     _fail('Authentication cancelled.');
-    await _closeResources();
+    await _close();
   }
 }

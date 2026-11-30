@@ -1,30 +1,22 @@
 part of 'client.dart';
 
-/// `POST /channels/:id/read` only. `read-all` stays on Dio's chain.
-final RegExp _channelReadPath = RegExp(r'^/channels/[^/]+/read$');
+final _channelReadPath = RegExp(r'^/channels/[^/]+/read$');
 
-/// Dio queues every interceptor, and the send after them, as its own
-/// event-loop turn (`Future(() => ...)`). A channel read is decided on the
-/// live-message turn; a timer already waiting 10ms can run before those
-/// turns and observe that the adapter was never asked. This path runs the
-/// same interceptors, then hands the POST to the adapter before the caller
-/// yields. An interceptor that actually waits (the proxy gate) still waits,
-/// and the adapter is entered on the continuation of that wait, not on a
-/// further timer.
+/// Runs `POST /channels/:id/read` interceptors synchronously into the adapter
+/// so a live-message turn enters the adapter before yielding.
 bool _channelReadStaysOnThisTurn(
   Dio http,
   String method,
   String path, {
   required dynamic data,
   required void Function(int, int)? onSendProgress,
-}) {
-  if (method != 'POST' || onSendProgress != null) return false;
-  if (data is FormData || data is Stream) return false;
-  if (!_channelReadPath.hasMatch(path)) return false;
-  return !http.interceptors.any(
-    (interceptor) => interceptor is QueuedInterceptor,
-  );
-}
+}) =>
+    method == 'POST' &&
+    onSendProgress == null &&
+    data is! FormData &&
+    data is! Stream &&
+    _channelReadPath.hasMatch(path) &&
+    !http.interceptors.any((i) => i is QueuedInterceptor);
 
 Future<Response<dynamic>> _dispatchChannelRead(
   Dio http, {
@@ -36,9 +28,7 @@ Future<Response<dynamic>> _dispatchChannelRead(
   required Duration? receiveTimeout,
   required CancelToken? cancelToken,
 }) {
-  // Dio refuses a token that is already cancelled before any interceptor.
-  final cancelled = cancelToken?.cancelError;
-  if (cancelled != null) return Future<Response<dynamic>>.error(cancelled);
+  if (cancelToken?.cancelError case final err?) return Future.error(err);
   final options =
       Options(
         method: method,
@@ -62,10 +52,9 @@ class _ChannelReadChain {
 
   Future<Response<dynamic>> open(RequestOptions options) {
     final prepared = _prepare(options, 0);
-    if (prepared is Future) {
-      return (prepared as Future<Object?>).then(_afterPrepare);
-    }
-    return _afterPrepare(prepared);
+    return prepared is Future
+        ? (prepared as Future<Object?>).then(_afterPrepare)
+        : _afterPrepare(prepared);
   }
 
   Object? _prepare(RequestOptions options, int index) {
@@ -73,55 +62,51 @@ class _ChannelReadChain {
       final step = _ReadStep();
       Object? result;
       try {
-        final dynamic onRequest = _interceptors[i].onRequest;
-        result = onRequest(options, step);
-      } catch (error, stack) {
-        if (!step.isCompleted) step.reject(_asDio(error, stack, options));
+        final dynamic fn = _interceptors[i].onRequest;
+        result = fn(options, step);
+      } catch (e, s) {
+        if (!step.isCompleted) step.reject(_asDio(e, s, options));
       }
       final settled = step.settled;
       if (!step.isCompleted) {
-        _observe(result, options, (error) {
-          if (!step.isCompleted) step.reject(error);
+        _observe(result, options, (e) {
+          if (!step.isCompleted) step.reject(e);
         });
-        final next = i + 1;
-        return settled.then((_) => _continue(step, next));
+        return settled.then((_) {
+          final b = _branch(step);
+          return b is RequestOptions ? _prepare(b, i + 1) : b;
+        });
       }
-      final branched = _branch(step);
-      if (branched is! RequestOptions) return branched;
-      options = branched;
+      final b = _branch(step);
+      if (b is! RequestOptions) return b;
+      options = b;
     }
     return options;
   }
 
-  Object? _continue(_ReadStep step, int index) {
-    final branched = _branch(step);
-    if (branched is! RequestOptions) return branched;
-    return _prepare(branched, index);
-  }
-
-  Object? _branch(_ReadStep step) {
-    final outcome = step.outcome;
-    if (outcome is RequestOptions) return outcome;
-    if (outcome is Response) {
-      return _Stopped.response(outcome, follow: step.follow);
-    }
-    if (outcome is DioException) {
-      return _Stopped.error(outcome, follow: step.follow);
-    }
-    throw StateError('A read interceptor finished without a request.');
-  }
+  Object? _branch(_ReadStep step) => switch (step.outcome) {
+    final RequestOptions o => o,
+    final Response r => (response: r, error: null, follow: step.follow),
+    final DioException e => (response: null, error: e, follow: step.follow),
+    _ => throw StateError('A read interceptor finished without a request.'),
+  };
 
   Future<Response<dynamic>> _afterPrepare(Object? prepared) {
-    if (prepared is _Stopped) return _finishStopped(prepared);
+    if (prepared case (
+      response: final Response<dynamic>? res,
+      error: final DioException? err,
+      follow: final bool follow,
+    )) {
+      if (res != null) return follow ? _responses(res) : Future.value(res);
+      return follow ? _errors(err!) : Future.error(err!);
+    }
     if (prepared is! RequestOptions) {
-      return Future<Response<dynamic>>.error(
+      return Future.error(
         StateError('Read dispatch stopped without a request.'),
       );
     }
-    // A cancel that lands while an interceptor is still waiting never starts
-    // the exchange, including the retry after a 401 refresh.
-    final cancelled = prepared.cancelToken?.cancelError;
-    if (cancelled != null) return Future<Response<dynamic>>.error(cancelled);
+    if (prepared.cancelToken?.cancelError case final err?)
+      return Future.error(err);
     Future<ResponseBody> pending;
     try {
       pending = _http.httpClientAdapter.fetch(
@@ -129,35 +114,21 @@ class _ChannelReadChain {
         _body(prepared),
         prepared.cancelToken?.whenCancel,
       );
-    } catch (error, stack) {
-      pending = Future<ResponseBody>.error(_asDio(error, stack, prepared));
+    } catch (e, s) {
+      pending = Future.error(_asDio(e, s, prepared));
     }
     return _finish(prepared, pending);
-  }
-
-  Future<Response<dynamic>> _finishStopped(_Stopped stopped) {
-    final response = stopped.response;
-    if (response != null) {
-      if (!stopped.follow) return Future<Response<dynamic>>.value(response);
-      return _responses(response, 0);
-    }
-    final error = stopped.error!;
-    if (!stopped.follow) return Future<Response<dynamic>>.error(error);
-    return _errors(error, 0);
   }
 
   Future<Response<dynamic>> _finish(
     RequestOptions options,
     Future<ResponseBody> pending,
   ) async {
-    final Response<dynamic> response;
     try {
-      response = await _decode(options, pending);
-    } catch (error, stack) {
-      final dio = error is DioException ? error : _asDio(error, stack, options);
-      return _errors(dio, 0);
+      return await _responses(await _decode(options, pending));
+    } catch (e, s) {
+      return _errors(e is DioException ? e : _asDio(e, s, options));
     }
-    return _responses(response, 0);
   }
 
   Future<Response<dynamic>> _decode(
@@ -173,7 +144,7 @@ class _ChannelReadChain {
     final response = Response<dynamic>(
       headers: headers,
       requestOptions: options,
-      redirects: body.redirects ?? const <RedirectRecord>[],
+      redirects: body.redirects ?? const [],
       isRedirect: body.isRedirect,
       statusCode: body.statusCode,
       statusMessage: body.statusMessage,
@@ -201,71 +172,65 @@ class _ChannelReadChain {
     return response;
   }
 
-  Future<Response<dynamic>> _responses(
-    Response<dynamic> response,
-    int index,
-  ) async {
-    for (var i = index; i < _interceptors.length; i++) {
+  Future<Response<dynamic>> _responses(Response<dynamic> response) async {
+    for (final interceptor in _interceptors) {
       final step = _ResponseStep();
       Object? result;
       try {
-        final dynamic onResponse = _interceptors[i].onResponse;
-        result = onResponse(response, step);
-      } catch (error, stack) {
-        if (!step.isCompleted) {
-          step.reject(_asDio(error, stack, response.requestOptions));
-        }
+        final dynamic fn = interceptor.onResponse;
+        result = fn(response, step);
+      } catch (e, s) {
+        if (!step.isCompleted)
+          step.reject(_asDio(e, s, response.requestOptions));
       }
       final settled = step.settled;
       if (!step.isCompleted) {
-        _observe(result, response.requestOptions, (error) {
-          if (!step.isCompleted) step.reject(error);
+        _observe(result, response.requestOptions, (e) {
+          if (!step.isCompleted) step.reject(e);
         });
         await settled;
       }
-      final outcome = step.outcome;
-      if (outcome is Response) {
-        if (step.stop) return outcome;
-        response = outcome;
+      final out = step.outcome;
+      if (out is Response) {
+        if (step.stop) return out;
+        response = out;
         continue;
       }
-      final error = outcome is DioException
-          ? outcome
+      final err = out is DioException
+          ? out
           : _asDio(
-              outcome ?? 'missing response',
+              out ?? 'missing response',
               StackTrace.current,
               response.requestOptions,
             );
-      if (step.stop) throw error;
-      return _errors(error, 0);
+      if (step.stop) throw err;
+      return _errors(err);
     }
     return response;
   }
 
-  Future<Response<dynamic>> _errors(DioException error, int index) async {
-    for (var i = index; i < _interceptors.length; i++) {
+  Future<Response<dynamic>> _errors(DioException error) async {
+    for (final interceptor in _interceptors) {
       final step = _ErrorStep();
       Object? result;
       try {
-        final dynamic onError = _interceptors[i].onError;
-        result = onError(error, step);
-      } catch (thrown, stack) {
-        if (!step.isCompleted) {
-          step.next(_asDio(thrown, stack, error.requestOptions));
-        }
+        final dynamic fn = interceptor.onError;
+        result = fn(error, step);
+      } catch (e, s) {
+        if (!step.isCompleted) step.next(_asDio(e, s, error.requestOptions));
       }
       final settled = step.settled;
       if (!step.isCompleted) {
-        _observe(result, error.requestOptions, (failure) {
-          if (!step.isCompleted) step.next(failure);
+        _observe(result, error.requestOptions, (e) {
+          if (!step.isCompleted) step.next(e);
         });
         await settled;
       }
-      final outcome = step.outcome;
-      if (outcome is Response) return outcome;
-      if (outcome is DioException) {
-        if (step.stop) throw outcome;
-        error = outcome;
+      final out = step.outcome;
+      if (out is Response) return out;
+      if (out is DioException) {
+        if (step.stop) throw out;
+        error = out;
         continue;
       }
       throw error;
@@ -274,38 +239,29 @@ class _ChannelReadChain {
   }
 }
 
-class _Stopped {
-  _Stopped.response(this.response, {required this.follow}) : error = null;
-  _Stopped.error(this.error, {required this.follow}) : response = null;
-  final Response<dynamic>? response;
-  final DioException? error;
-  final bool follow;
-}
-
 class _ReadStep extends RequestInterceptorHandler {
   Object? outcome;
   bool follow = false;
   Future<void> get settled =>
       future.then((_) {}, onError: (Object _, StackTrace _) {});
-
   @override
-  void next(RequestOptions requestOptions) {
-    outcome = requestOptions;
-    super.next(requestOptions);
+  void next(RequestOptions o) {
+    outcome = o;
+    super.next(o);
   }
 
   @override
-  void resolve(Response<dynamic> response, [bool callFollowing = false]) {
-    outcome = response;
-    follow = callFollowing;
-    super.resolve(response, callFollowing);
+  void resolve(Response<dynamic> r, [bool f = false]) {
+    outcome = r;
+    follow = f;
+    super.resolve(r, f);
   }
 
   @override
-  void reject(DioException error, [bool callFollowing = false]) {
-    outcome = error;
-    follow = callFollowing;
-    super.reject(error, callFollowing);
+  void reject(DioException e, [bool f = false]) {
+    outcome = e;
+    follow = f;
+    super.reject(e, f);
   }
 }
 
@@ -314,25 +270,24 @@ class _ResponseStep extends ResponseInterceptorHandler {
   bool stop = false;
   Future<void> get settled =>
       future.then((_) {}, onError: (Object _, StackTrace _) {});
-
   @override
-  void next(Response<dynamic> response) {
-    outcome = response;
-    super.next(response);
+  void next(Response<dynamic> r) {
+    outcome = r;
+    super.next(r);
   }
 
   @override
-  void resolve(Response<dynamic> response) {
-    outcome = response;
+  void resolve(Response<dynamic> r) {
+    outcome = r;
     stop = true;
-    super.resolve(response);
+    super.resolve(r);
   }
 
   @override
-  void reject(DioException error, [bool callFollowing = false]) {
-    outcome = error;
-    stop = !callFollowing;
-    super.reject(error, callFollowing);
+  void reject(DioException e, [bool f = false]) {
+    outcome = e;
+    stop = !f;
+    super.reject(e, f);
   }
 }
 
@@ -341,24 +296,23 @@ class _ErrorStep extends ErrorInterceptorHandler {
   bool stop = false;
   Future<void> get settled =>
       future.then((_) {}, onError: (Object _, StackTrace _) {});
-
   @override
-  void next(DioException error) {
-    outcome = error;
-    super.next(error);
+  void next(DioException e) {
+    outcome = e;
+    super.next(e);
   }
 
   @override
-  void resolve(Response<dynamic> response) {
-    outcome = response;
-    super.resolve(response);
+  void resolve(Response<dynamic> r) {
+    outcome = r;
+    super.resolve(r);
   }
 
   @override
-  void reject(DioException error, [bool callFollowing = false]) {
-    outcome = error;
-    stop = !callFollowing;
-    super.reject(error, callFollowing);
+  void reject(DioException e, [bool f = false]) {
+    outcome = e;
+    stop = !f;
+    super.reject(e, f);
   }
 }
 
@@ -370,26 +324,24 @@ Stream<Uint8List>? _body(RequestOptions options) {
   }
   final bytes = Uint8List.fromList(utf8.encode(encoded));
   options.headers[Headers.contentLengthHeader] = '${bytes.length}';
-  return Stream<Uint8List>.value(bytes);
+  return Stream.value(bytes);
 }
 
 void _observe(
   Object? result,
   RequestOptions options,
-  void Function(DioException error) fail,
+  void Function(DioException) fail,
 ) {
   if (result is! Future) return;
   unawaited(
     result.then(
       (_) {},
-      onError: (Object error, StackTrace stack) {
-        fail(_asDio(error, stack, options));
-      },
+      onError: (Object e, StackTrace s) => fail(_asDio(e, s, options)),
     ),
   );
 }
 
-DioException _asDio(Object error, StackTrace stack, RequestOptions options) {
-  if (error is DioException) return error;
-  return DioException(requestOptions: options, error: error, stackTrace: stack);
-}
+DioException _asDio(Object error, StackTrace stack, RequestOptions options) =>
+    error is DioException
+    ? error
+    : DioException(requestOptions: options, error: error, stackTrace: stack);

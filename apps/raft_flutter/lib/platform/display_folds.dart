@@ -5,10 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Set to true when the stable engine includes flutter/flutter#193025.
 const kRaftEngineReportsIosFolds = false;
+const _hinges = {'none', 'unknown', 'closed', 'partiallyOpen', 'fullyOpen'};
+const _kinds = {'division', 'occlusion'};
 
-/// A native layout snapshot, in the Flutter view's logical coordinates.
 @immutable
 class FoldSnapshot {
   const FoldSnapshot({
@@ -23,123 +23,104 @@ class FoldSnapshot {
 
   static FoldSnapshot? parse(Object? payload) {
     if (payload is! Map) return null;
-    double? number(Object? value) =>
-        value is num && value.isFinite ? value.toDouble() : null;
-    final width = number(payload['viewWidth']);
-    final height = number(payload['viewHeight']);
-    final hinge = payload['hinge'];
-    final raw = payload['regions'];
-    if (width == null ||
-        height == null ||
-        width <= 0 ||
-        height <= 0 ||
-        !const [
-          'none',
-          'unknown',
-          'closed',
-          'partiallyOpen',
-          'fullyOpen',
-        ].contains(hinge) ||
+    double? n(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
+    final w = n(payload['viewWidth']), h = n(payload['viewHeight']);
+    final hinge = payload['hinge'], raw = payload['regions'];
+    if (w == null ||
+        h == null ||
+        w <= 0 ||
+        h <= 0 ||
+        !_hinges.contains(hinge) ||
         raw is! List) {
       return null;
     }
     final regions = <({String kind, bool active, Rect bounds})>[];
-    for (final region in raw) {
-      if (region is! Map) return null;
-      final x = number(region['x']);
-      final y = number(region['y']);
-      final w = number(region['w']);
-      final h = number(region['h']);
-      final kind = region['kind'];
-      final active = region['active'];
+    for (final r in raw) {
+      if (r is! Map) return null;
+      final x = n(r['x']), y = n(r['y']), rw = n(r['w']), rh = n(r['h']);
+      final k = r['kind'], a = r['active'];
       if (x == null ||
           y == null ||
-          w == null ||
-          h == null ||
-          !const ['division', 'occlusion'].contains(kind) ||
-          active is! bool) {
+          rw == null ||
+          rh == null ||
+          !_kinds.contains(k) ||
+          a is! bool) {
         return null;
       }
       regions.add((
-        kind: kind as String,
-        active: active,
-        bounds: Rect.fromLTWH(x, y, w, h),
+        kind: k as String,
+        active: a,
+        bounds: Rect.fromLTWH(x, y, rw, rh),
       ));
     }
     return FoldSnapshot(
       hinge: hinge as String,
       regions: List.unmodifiable(regions),
-      viewSize: Size(width, height),
+      viewSize: Size(w, h),
     );
   }
 }
 
-/// Matches the engine's reserved-region mapping, including active cutouts when flat.
 List<DisplayFeature> raftFoldFeatures(FoldSnapshot snapshot) {
   if (snapshot.hinge == 'closed' || snapshot.hinge == 'none') return const [];
-  return [
-    for (final region in snapshot.regions)
-      if (region.active &&
-          !region.bounds.isEmpty &&
-          (region.kind == 'occlusion' ||
-              (region.kind == 'division' && snapshot.hinge == 'partiallyOpen')))
-        if (!region.bounds.intersect(Offset.zero & snapshot.viewSize).isEmpty)
-          DisplayFeature(
-            bounds: region.bounds.intersect(Offset.zero & snapshot.viewSize),
-            type: region.kind == 'division'
-                ? DisplayFeatureType.fold
-                : DisplayFeatureType.cutout,
-            state: region.kind == 'division'
-                ? DisplayFeatureState.postureHalfOpened
-                : DisplayFeatureState.unknown,
-          ),
-  ];
+  final view = Offset.zero & snapshot.viewSize;
+  final out = <DisplayFeature>[];
+  for (final r in snapshot.regions) {
+    final div = r.kind == 'division';
+    if (!r.active || r.bounds.isEmpty) continue;
+    if (r.kind != 'occlusion' && !(div && snapshot.hinge == 'partiallyOpen')) {
+      continue;
+    }
+    final b = r.bounds.intersect(view);
+    if (!b.isEmpty) {
+      out.add(
+        DisplayFeature(
+          bounds: b,
+          type: div ? DisplayFeatureType.fold : DisplayFeatureType.cutout,
+          state: div
+              ? DisplayFeatureState.postureHalfOpened
+              : DisplayFeatureState.unknown,
+        ),
+      );
+    }
+  }
+  return out;
 }
 
-// EventChannel reports activation failures through FlutterError rather than its
-// stream. Handle the same channel protocol here so an unavailable bridge stays
-// an empty feature list, including in hosts that do not register iOS plugins.
 Stream<Object?> _nativeFoldEvents() {
-  const channel = EventChannel('app.raft/display-folds');
-  final methods = MethodChannel(
-    channel.name,
-    channel.codec,
-    channel.binaryMessenger,
-  );
-  late StreamController<Object?> events;
-  events = StreamController<Object?>(
+  const ch = EventChannel('app.raft/display-folds');
+  final m = MethodChannel(ch.name, ch.codec, ch.binaryMessenger);
+  late StreamController<Object?> ev;
+  ev = StreamController<Object?>(
     onListen: () async {
-      channel.binaryMessenger.setMessageHandler(channel.name, (message) async {
-        if (message == null) {
-          await events.close();
+      ch.binaryMessenger.setMessageHandler(ch.name, (msg) async {
+        if (msg == null) {
+          await ev.close();
         } else {
           try {
-            events.add(channel.codec.decodeEnvelope(message));
-          } catch (error, stack) {
-            events.addError(error, stack);
+            ev.add(ch.codec.decodeEnvelope(msg));
+          } catch (e, st) {
+            ev.addError(e, st);
           }
         }
         return null;
       });
       try {
-        await methods.invokeMethod<void>('listen');
-      } catch (error, stack) {
-        if (!events.isClosed) events.addError(error, stack);
+        await m.invokeMethod<void>('listen');
+      } catch (e, st) {
+        if (!ev.isClosed) ev.addError(e, st);
       }
     },
     onCancel: () async {
-      channel.binaryMessenger.setMessageHandler(channel.name, null);
+      ch.binaryMessenger.setMessageHandler(ch.name, null);
       try {
-        await methods.invokeMethod<void>('cancel');
-      } catch (_) {
-        // The listener is gone; a missing bridge has no resources to release.
-      }
+        await m.invokeMethod<void>('cancel');
+      } catch (_) {}
     },
   );
-  return events.stream;
+  return ev.stream;
 }
 
-/// Supplies iOS folds above the Navigator until the engine owns this data.
 class RaftNativeDisplayFeatures extends StatefulWidget {
   const RaftNativeDisplayFeatures({
     super.key,
@@ -153,18 +134,17 @@ class RaftNativeDisplayFeatures extends StatefulWidget {
   final bool engineReportsIosFolds;
 
   @override
-  State<RaftNativeDisplayFeatures> createState() =>
-      _RaftNativeDisplayFeaturesState();
+  State<RaftNativeDisplayFeatures> createState() => _FoldState();
 }
 
-class _RaftNativeDisplayFeaturesState extends State<RaftNativeDisplayFeatures> {
-  StreamSubscription<Object?>? _subscription;
-  FoldSnapshot? _snapshot;
-  List<DisplayFeature> _features = const [];
+class _FoldState extends State<RaftNativeDisplayFeatures> {
+  StreamSubscription<Object?>? _sub;
+  FoldSnapshot? _snap;
+  List<DisplayFeature> _feats = const [];
   // ignore: raft_lints/avoid_imperative_notice_state -- Suppresses duplicate debug logs; no user-visible notice state.
-  bool _loggedError = false;
+  bool _logged = false;
 
-  bool get _ownsFeatures =>
+  bool get _owns =>
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.iOS &&
       !widget.engineReportsIosFolds;
@@ -176,76 +156,68 @@ class _RaftNativeDisplayFeaturesState extends State<RaftNativeDisplayFeatures> {
   }
 
   void _subscribe() {
-    if (!_ownsFeatures) return;
-    final Stream<Object?> stream = widget.snapshots ?? _nativeFoldEvents();
-    _subscription = stream.listen((event) {
-      final snapshot = event is FoldSnapshot
-          ? event
-          : FoldSnapshot.parse(event);
-      if (snapshot == null) {
-        _failed('Invalid display-fold snapshot');
+    if (!_owns) return;
+    final Stream<Object?> s = widget.snapshots ?? _nativeFoldEvents();
+    _sub = s.listen((e) {
+      final snap = e is FoldSnapshot ? e : FoldSnapshot.parse(e);
+      if (snap == null) {
+        _fail('Invalid display-fold snapshot');
       } else {
-        setState(() => _snapshot = snapshot);
+        setState(() => _snap = snap);
       }
-    }, onError: (Object error) => _failed(error));
+    }, onError: (Object e) => _fail(e));
   }
 
-  void _failed(Object error) {
-    if (!_loggedError) {
-      _loggedError = true;
-      debugPrint('Display folds unavailable: $error');
+  void _fail(Object e) {
+    if (!_logged) {
+      _logged = true;
+      debugPrint('Display folds unavailable: $e');
     }
-    setState(() => _snapshot = null);
+    setState(() => _snap = null);
   }
 
   @override
-  void didUpdateWidget(RaftNativeDisplayFeatures oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.snapshots != widget.snapshots ||
-        oldWidget.engineReportsIosFolds != widget.engineReportsIosFolds) {
-      _subscription?.cancel();
-      _snapshot = null;
+  void didUpdateWidget(RaftNativeDisplayFeatures old) {
+    super.didUpdateWidget(old);
+    if (old.snapshots != widget.snapshots ||
+        old.engineReportsIosFolds != widget.engineReportsIosFolds) {
+      _sub?.cancel();
+      _snap = null;
       _subscribe();
     }
   }
 
   @override
   void dispose() {
-    _subscription?.cancel();
+    _sub?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_ownsFeatures) return widget.child;
-    final media = MediaQuery.of(context);
-    final snapshot = _snapshot;
-    final next = <DisplayFeature>[];
-    if (snapshot != null &&
-        (snapshot.viewSize.width - media.size.width).abs() <= 1 &&
-        (snapshot.viewSize.height - media.size.height).abs() <= 1) {
-      for (final feature in raftFoldFeatures(snapshot)) {
-        final rect = feature.bounds;
-        next.add(
+    if (!_owns) return widget.child;
+    final mq = MediaQuery.of(context);
+    final s = _snap, sz = mq.size;
+    final next = <DisplayFeature>[
+      if (s != null &&
+          (s.viewSize.width - sz.width).abs() <= 1 &&
+          (s.viewSize.height - sz.height).abs() <= 1)
+        for (final f in raftFoldFeatures(s))
           DisplayFeature(
             bounds: Rect.fromLTRB(
-              rect.left,
-              rect.top,
-              rect.right == snapshot.viewSize.width
-                  ? media.size.width
-                  : rect.right,
-              rect.bottom == snapshot.viewSize.height
-                  ? media.size.height
-                  : rect.bottom,
+              f.bounds.left,
+              f.bounds.top,
+              f.bounds.right == s.viewSize.width ? sz.width : f.bounds.right,
+              f.bounds.bottom == s.viewSize.height
+                  ? sz.height
+                  : f.bounds.bottom,
             ),
-            type: feature.type,
-            state: feature.state,
+            type: f.type,
+            state: f.state,
           ),
-        );
-      }
-    }
-    if (!listEquals(_features, next)) _features = List.unmodifiable(next);
-    Widget child = widget.child;
+    ];
+    if (!listEquals(_feats, next)) _feats = List.unmodifiable(next);
+    var child = widget.child;
     if (!kReleaseMode && const bool.fromEnvironment('RAFT_FOLD_DEBUG')) {
       child = Stack(
         fit: StackFit.passthrough,
@@ -253,14 +225,14 @@ class _RaftNativeDisplayFeaturesState extends State<RaftNativeDisplayFeatures> {
           child,
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _FoldPainter(_features)),
+              child: CustomPaint(painter: _FoldPainter(_feats)),
             ),
           ),
         ],
       );
     }
     return MediaQuery(
-      data: media.copyWith(displayFeatures: _features),
+      data: mq.copyWith(displayFeatures: _feats),
       child: child,
     );
   }
@@ -273,13 +245,12 @@ class _FoldPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // ds-allow: diagnostic feature rectangles, debug/profile builds only.
-    final paint = Paint()..color = const Color(0x66FF0066);
-    for (final feature in features) {
-      canvas.drawRect(feature.bounds, paint);
+    final p = Paint()..color = const Color(0x66FF0066);
+    for (final f in features) {
+      canvas.drawRect(f.bounds, p);
     }
   }
 
   @override
-  bool shouldRepaint(_FoldPainter oldDelegate) =>
-      !identical(features, oldDelegate.features);
+  bool shouldRepaint(_FoldPainter old) => !identical(features, old.features);
 }

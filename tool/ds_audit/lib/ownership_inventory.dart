@@ -1,6 +1,9 @@
 /// Resolved design-system ownership inventory. References are not mount proof.
 library;
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
@@ -20,6 +23,7 @@ class OwnershipInventory {
   final dynamicEdges = <Map<String, Object?>>[];
   final stateUses = <String, Map<String, Object?>>{};
   final recipes = <String, Map<String, Object?>>{};
+  final bundleRecipeAxes = <String, Map<String, List<String>>>{};
   final stateAtoms = <String, String>{};
   final files = <String>{};
 
@@ -107,7 +111,15 @@ class OwnershipInventory {
     'stateUses': [
       for (final id in stateUses.keys.toList()..sort()) stateUses[id],
     ],
-    'recipes': recipes,
+    'recipes': {
+      for (final e in recipes.entries)
+        e.key: {
+          ...e.value,
+          if ((e.value['axes'] as Map?)?.isEmpty ?? true)
+            if (bundleRecipeAxes.containsKey(e.key))
+              'axes': bundleRecipeAxes[e.key],
+        },
+    },
     'stateAtoms': stateAtoms,
     'mountEvidence': 'NOT_PROVEN_BY_RESOLVED_REFERENCES',
   };
@@ -155,6 +167,83 @@ class RecipeMetadataVisitor extends RecursiveAstVisitor<void> {
     }
     if (name != null) inventory.recipes[name] = {'file': file, 'axes': axes};
     super.visitClassDeclaration(node);
+  }
+
+  @override
+  void visitTopLevelVariableDeclaration(TopLevelVariableDeclaration node) {
+    for (final v in node.variables.variables) {
+      if (v.name.lexeme == '_recipeData' && v.initializer is StringLiteral) {
+        final raw = (v.initializer as StringLiteral).stringValue;
+        if (raw != null) _decodeBundleAxes(raw, inventory.bundleRecipeAxes);
+      }
+    }
+    super.visitTopLevelVariableDeclaration(node);
+  }
+}
+
+void _decodeBundleAxes(
+  String encoded,
+  Map<String, Map<String, List<String>>> out,
+) {
+  final src = base64Decode(encoded);
+  var p = 0;
+  int u(Uint8List b) {
+    var v = 0, s = 0;
+    while (true) {
+      final x = b[p++];
+      v |= (x & 0x7F) << s;
+      if ((x & 0x80) == 0) return v;
+      s += 7;
+    }
+  }
+
+  final buf = Uint8List(u(src));
+  var op = 0;
+  while (p < src.length) {
+    final b = src[p++];
+    if (b < 0x80) {
+      final len = b + 1;
+      buf.setRange(op, op + len, src, p);
+      p += len;
+      op += len;
+    } else {
+      var len = b < 0xC0 ? ((b >> 3) & 7) + 3 : (b & 0x3F) + 3;
+      if (b >= 0xC0 && len == 66) len += u(src);
+      final dist = b < 0xC0
+          ? (((b & 7) << 8) | src[p++]) + 1
+          : ((src[p++] << 8) | src[p++]) + 1;
+      for (var k = 0; k < len; k++) {
+        buf[op] = buf[op - dist];
+        op++;
+      }
+    }
+  }
+  p = 0;
+  String readStr() {
+    final n = u(buf);
+    final s = p;
+    p += n;
+    return utf8.decode(Uint8List.sublistView(buf, s, p));
+  }
+
+  final strs = [for (var i = u(buf); i > 0; i--) readStr()];
+  final count = u(buf);
+  final names = [for (var i = 0; i < count; i++) (strs[u(buf)], u(buf))];
+  var off = p;
+  for (final (name, len) in names) {
+    p = off;
+    off += len;
+    for (var i = u(buf); i > 0; i--) {
+      u(buf);
+    }
+    final axes = <String, List<String>>{};
+    for (var i = u(buf); i > 0; i--) {
+      final axisName = strs[u(buf)];
+      final vals = [for (var j = u(buf); j > 0; j--) strs[u(buf)]];
+      if ((buf[p++] & 2) != 0) u(buf);
+      axes[axisName] = vals;
+    }
+    out[name] = axes;
   }
 }
 

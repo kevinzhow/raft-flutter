@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 
 import 'video_frame_probe_mpv.dart';
 
-/// What one probe of a video yields: its first picture and its real shape.
 @immutable
 class VideoFrameInfo {
   const VideoFrameInfo({
@@ -16,25 +15,12 @@ class VideoFrameInfo {
     this.duration = Duration.zero,
     this.jpeg,
   });
-
-  /// The displayed size in pixels (the stored size with [rotation] applied).
-  final int width, height;
-
-  /// The rotation the container asks for, in degrees (0, 90, 180, 270). Already
-  /// folded into [width], [height] and [jpeg]; kept for the record.
-  final int rotation;
+  final int width, height, rotation;
   final Duration duration;
-
-  /// The first picture, JPEG, the longest edge at most `maxEdge` pixels, upright.
-  /// Null when only the shape could be read.
   final Uint8List? jpeg;
-
   bool get valid => width > 0 && height > 0;
 }
 
-/// The real shape of a video: what a card lays itself out with, and what is
-/// remembered (in memory and next to the poster on disk) so the second view
-/// of a card has its final box in the first frame.
 @immutable
 class VideoShape {
   const VideoShape({
@@ -51,11 +37,8 @@ class VideoShape {
     duration: info.duration,
   );
 
-  /// The displayed size in pixels (rotation applied).
-  final int width, height;
-  final int rotation;
+  final int width, height, rotation;
   final Duration duration;
-
   double get aspect => width / height;
   bool get valid => width > 0 && height > 0;
 
@@ -70,22 +53,19 @@ class VideoShape {
     ),
   );
 
-  /// Null for anything that is not a valid stored shape.
   static VideoShape? fromBytes(Uint8List bytes) {
     try {
       final json = jsonDecode(utf8.decode(bytes));
       if (json is! Map) return null;
-      final width = json['w'], height = json['h'];
-      if (width is! int || height is! int || width <= 0 || height <= 0) {
-        return null;
-      }
-      final rotation = json['r'], duration = json['d'];
+      final w = json['w'], h = json['h'];
+      if (w is! int || h is! int || w <= 0 || h <= 0) return null;
+      final r = json['r'], d = json['d'];
       return VideoShape(
-        width: width,
-        height: height,
-        rotation: rotation is int ? rotation : 0,
+        width: w,
+        height: h,
+        rotation: r is int ? r : 0,
         // ds-allow: the length of the video, not a motion duration
-        duration: Duration(milliseconds: duration is int && duration > 0 ? duration : 0),
+        duration: Duration(milliseconds: d is int && d > 0 ? d : 0),
       );
     } on Object {
       return null;
@@ -103,36 +83,18 @@ class VideoShape {
   int get hashCode => Object.hash(width, height, rotation, duration);
 }
 
-/// Why a probe produced nothing.
-enum VideoFrameFailure {
-  /// The host answered 401, 403 or 410: the signature expired. Sign again.
-  expired,
-
-  /// The probe was cancelled (the card scrolled away).
-  cancelled,
-
-  /// Anything else: no network, an undecodable file, a codec the platform lacks,
-  /// the byte or time budget spent.
-  failed,
-}
+enum VideoFrameFailure { expired, cancelled, failed }
 
 class VideoFrameException implements Exception {
   const VideoFrameException(this.kind, [this.message]);
   final VideoFrameFailure kind;
   final String? message;
   @override
-  String toString() => 'VideoFrameException($kind${message == null ? '' : ': $message'})';
+  String toString() =>
+      'VideoFrameException($kind${message == null ? '' : ': $message'})';
 }
 
-/// Reads the first picture and the shape of a video from its URL without
-/// downloading it: the platform reads only the byte ranges it needs (the
-/// container header and the first key frame) and gives up past [maxBytes].
-///
-/// Android: `MediaMetadataRetriever`. iOS and macOS: `AVURLAsset` with
-/// `AVAssetImageGenerator`. Windows and Linux: a one-off muted libmpv player
-/// (`video_frame_probe_mpv.dart`). [id] names the request for [cancel].
 abstract interface class VideoFrameProbe {
-  /// Throws a [VideoFrameException].
   Future<VideoFrameInfo> probe({
     required String id,
     required Uri url,
@@ -142,13 +104,10 @@ abstract interface class VideoFrameProbe {
     int maxBytes = 16 * 1024 * 1024,
   });
 
-  /// Stops the probe named [id] (a no-op when it already ended).
   Future<void> cancel(String id);
 
-  /// The probe of this platform, or null where there is none (web).
   static VideoFrameProbe? get platform {
-    final override = debugOverride;
-    if (override != null) return override();
+    if (debugOverride != null) return debugOverride!();
     if (kIsWeb) return null;
     return _platform ??= switch (defaultTargetPlatform) {
       TargetPlatform.android ||
@@ -160,18 +119,10 @@ abstract interface class VideoFrameProbe {
   }
 
   static VideoFrameProbe? _platform;
-
-  /// Test seam: the probe handed to every card without an explicit one.
   @visibleForTesting
   static VideoFrameProbe? Function()? debugOverride;
 }
 
-/// The Android / iOS / macOS bridge, channel `app.raft/video-frame`:
-///
-/// * `probe` `{id, url, headers, maxEdge, timeoutMs, maxBytes}` returns
-///   `{jpeg: Uint8List?, width, height, rotation, durationMs}`; fails with a
-///   `PlatformException` whose code is `expired`, `cancelled` or `failed`.
-/// * `cancel` `{id}`.
 class ChannelVideoFrameProbe implements VideoFrameProbe {
   const ChannelVideoFrameProbe();
   static const channel = MethodChannel('app.raft/video-frame');
@@ -186,7 +137,7 @@ class ChannelVideoFrameProbe implements VideoFrameProbe {
     int maxBytes = 16 * 1024 * 1024,
   }) async {
     try {
-      final result = await channel.invokeMapMethod<String, Object?>('probe', {
+      final res = await channel.invokeMapMethod<String, Object?>('probe', {
         'id': id,
         'url': url.toString(),
         'headers': headers,
@@ -194,20 +145,20 @@ class ChannelVideoFrameProbe implements VideoFrameProbe {
         'timeoutMs': timeout.inMilliseconds,
         'maxBytes': maxBytes,
       });
-      final width = (result?['width'] as num?)?.toInt() ?? 0;
-      final height = (result?['height'] as num?)?.toInt() ?? 0;
-      if (result == null || width <= 0 || height <= 0) {
+      final w = (res?['width'] as num?)?.toInt() ?? 0;
+      final h = (res?['height'] as num?)?.toInt() ?? 0;
+      if (res == null || w <= 0 || h <= 0) {
         throw const VideoFrameException(VideoFrameFailure.failed, 'no size');
       }
       return VideoFrameInfo(
-        width: width,
-        height: height,
-        rotation: (result['rotation'] as num?)?.toInt() ?? 0,
+        width: w,
+        height: h,
+        rotation: (res['rotation'] as num?)?.toInt() ?? 0,
         // ds-allow: the length of the video, not a motion duration
         duration: Duration(
-          milliseconds: (result['durationMs'] as num?)?.toInt() ?? 0,
+          milliseconds: (res['durationMs'] as num?)?.toInt() ?? 0,
         ),
-        jpeg: result['jpeg'] as Uint8List?,
+        jpeg: res['jpeg'] as Uint8List?,
       );
     } on PlatformException catch (error) {
       throw VideoFrameException(switch (error.code) {
@@ -225,9 +176,9 @@ class ChannelVideoFrameProbe implements VideoFrameProbe {
     try {
       await channel.invokeMethod<void>('cancel', {'id': id});
     } on PlatformException {
-      // best effort
+      // Best effort.
     } on MissingPluginException {
-      // best effort
+      // Best effort.
     }
   }
 }

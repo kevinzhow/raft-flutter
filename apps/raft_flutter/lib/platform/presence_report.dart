@@ -1,23 +1,3 @@
-// Source: packages/web/src/notifications/presenceReport.ts at
-// v1.24.0-source.1 (1d689caf); the mobile flavour follows botiverse/mobile
-// SocketIoRealtimeClient.emitPresenceActivity (foreground = active,
-// idleSeconds 0).
-//
-// `presence:activity` (docs/contracts/notifications.md §1.3, §5) tells the
-// server whether the user is using THIS device, so a phone stays quiet while
-// they are at a computer ("Phone alerts"):
-//   - desktop: input in the Raft window (pointer, key, wheel) within the
-//     last 3 minutes. A Flutter desktop cannot see the rest of the system, so
-//     a person working in another app counts as away 3 minutes after their
-//     last input here (Web's documented approximation for a browser tab; it
-//     only ever lets a phone alert through). `locked` is always false;
-//     `ackAlerts` while the server notification consumer runs here.
-//   - mobile: the app in the foreground.
-// Cadence (Web `createPresenceReporter`): a change of active is sent at once,
-// including the moment the last input turns 3 minutes old; input that moved
-// on by 30 s since the last report too; while connected the state is re-sent
-// every 60 s; on every (re)connect it is sent again. Nothing is queued while
-// disconnected.
 import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
@@ -49,167 +29,132 @@ class PresenceReporter {
   }) : timers = timers ?? const _RealTimers(),
        now = now ?? DateTime.now;
 
-  /// Mobile: foreground is active; no input tracking.
   final bool mobile;
   final PresenceTimers timers;
   final DateTime Function() now;
-
   RaftClient? _client;
-  StreamSubscription<RaftEvent>? _events;
-  bool _attended = false, _ackAlerts = false, _disposed = false;
-  DateTime? _lastInputAt;
-  String? _reported;
-  DateTime? _reportedInputAt, _sentAt;
-  Object? _heartbeat, _crossing;
-
-  /// The last payload sent (tests and diagnostics).
+  StreamSubscription<RaftEvent>? _ev;
+  bool _att = false, _ack = false, _dead = false;
+  DateTime? _last, _repIn, _sentAt;
+  String? _rep;
+  Object? _hb, _cr;
   Map<String, Object?>? lastSent;
+
+  Object? _stop(Object? h) {
+    if (h != null) timers.cancel(h);
+    return null;
+  }
 
   void bind(RaftClient? client) {
     if (identical(client, _client)) return;
-    unawaited(_events?.cancel());
-    _stopHeartbeat();
-    _reported = null;
+    unawaited(_ev?.cancel());
+    _hb = _stop(_hb);
+    _rep = null;
     _sentAt = null;
     _client = client;
-    _events = client?.events.listen((event) {
-      if (event.name == 'connected' || event.name == 'disconnected') {
-        _reported = null;
-        _evaluate();
+    _ev = client?.events.listen((e) {
+      if (e.name == 'connected' || e.name == 'disconnected') {
+        _rep = null;
+        _eval();
       }
     });
-    if (client?.connected == true) _evaluate();
+    if (client?.connected == true) _eval();
   }
 
-  /// The window / app is in front of the user. On a desktop, coming to the
-  /// front is itself an interaction.
   void setAttended(bool attended) {
-    if (attended && !_attended && !mobile) _lastInputAt = now();
-    _attended = attended;
-    _evaluate();
+    if (attended && !_att && !mobile) _last = now();
+    _att = attended;
+    _eval();
   }
 
-  /// A press, a key, a wheel turn in the window (desktop).
   void input() {
     if (mobile) return;
-    _lastInputAt = now();
-    _evaluate();
+    _last = now();
+    _eval();
   }
 
-  /// The server notification consumer runs here (desktop).
   void setAckAlerts(bool value) {
-    if (value == _ackAlerts) return;
-    _ackAlerts = value;
-    _evaluate();
+    if (value == _ack) return;
+    _ack = value;
+    _eval();
   }
 
   Duration? get _idle {
-    final last = _lastInputAt;
-    if (mobile) return _attended ? Duration.zero : null;
-    if (last == null) return null;
-    final idle = now().difference(last);
-    return idle.isNegative ? Duration.zero : idle;
+    if (mobile) return _att ? Duration.zero : null;
+    if (_last == null) return null;
+    final d = now().difference(_last!);
+    return d.isNegative ? Duration.zero : d;
   }
 
-  bool get active {
-    if (mobile) return _attended;
-    final idle = _idle;
-    return idle != null && idle < activeInputWindow;
-  }
+  bool get active =>
+      mobile ? _att : (_idle ?? activeInputWindow) < activeInputWindow;
 
-  String get _stateKey => '$active:$_ackAlerts';
-
-  void _stopHeartbeat() {
-    final h = _heartbeat;
-    if (h != null) timers.cancel(h);
-    _heartbeat = null;
-  }
-
-  void _stopCrossing() {
-    final c = _crossing;
-    if (c != null) timers.cancel(c);
-    _crossing = null;
-  }
+  String get _key => '$active:$_ack';
 
   void _send() {
-    _stopHeartbeat();
-    final client = _client;
-    if (_disposed || client == null) return;
-    final idle = _idle;
-    final payload = mobile
-        ? <String, Object?>{'active': active, 'idleSeconds': active ? 0 : null}
+    _hb = _stop(_hb);
+    final c = _client;
+    if (_dead || c == null) return;
+    final a = active, d = _idle;
+    final p = mobile
+        ? <String, Object?>{'active': a, 'idleSeconds': a ? 0 : null}
         : <String, Object?>{
-            'active': active,
-            // Rounded up: never claim input more recent than it was.
-            'idleSeconds': idle == null
-                ? null
-                : (idle.inMilliseconds / 1000).ceil(),
+            'active': a,
+            'idleSeconds': d == null ? null : (d.inMilliseconds / 1000).ceil(),
             'locked': false,
-            'attended': _attended,
-            if (_ackAlerts) 'ackAlerts': true,
+            'attended': _att,
+            if (_ack) 'ackAlerts': true,
           };
-    if (!client.emitSocketEvent(presenceActivityEvent, payload)) {
-      // Never queued; the next connect re-reports.
-      _reported = null;
+    if (!c.emitSocketEvent(presenceActivityEvent, p)) {
+      _rep = null;
       _sentAt = null;
       return;
     }
-    lastSent = payload;
-    _reported = _stateKey;
-    _reportedInputAt = _lastInputAt;
+    lastSent = p;
+    _rep = _key;
+    _repIn = _last;
     _sentAt = now();
-    // A phone in the background has nothing to keep fresh (botiverse/mobile).
-    if (mobile && !active) return;
-    _heartbeat = timers.start(presenceHeartbeat, () {
-      _heartbeat = null;
+    if (mobile && !a) return;
+    _hb = timers.start(presenceHeartbeat, () {
+      _hb = null;
       _send();
     });
   }
 
-  void _evaluate() {
-    if (_disposed) return;
-    // Nothing is measured for a socket that is not there: the next connect
-    // evaluates again (and arms the timers).
+  void _eval() {
+    if (_dead) return;
     if (_client?.connected != true) {
-      _stopCrossing();
-      _stopHeartbeat();
-      _reported = null;
+      _cr = _stop(_cr);
+      _hb = _stop(_hb);
+      _rep = null;
       _sentAt = null;
       return;
     }
-    final isActive = active;
-    final last = _lastInputAt;
-    if (!isActive || mobile) {
-      _stopCrossing();
-    } else if (_crossing == null && last != null) {
-      // Fires as the last input turns 3 minutes old.
-      _crossing = timers.start(
-        last.add(activeInputWindow).difference(now()),
-        () {
-          _crossing = null;
-          _evaluate();
-        },
-      );
+    final last = _last;
+    if (!active || mobile) {
+      _cr = _stop(_cr);
+    } else if (_cr == null && last != null) {
+      _cr = timers.start(last.add(activeInputWindow).difference(now()), () {
+        _cr = null;
+        _eval();
+      });
     }
-    final reportedInput = _reportedInputAt, sentAt = _sentAt;
-    if (_reported != _stateKey) {
-      _send();
-    } else if (!mobile &&
-        last != null &&
-        reportedInput != null &&
-        last.difference(reportedInput) >= presenceInputReportStep) {
-      _send();
-    } else if (sentAt != null &&
-        now().difference(sentAt) >= presenceHeartbeat) {
+    final ri = _repIn, sa = _sentAt;
+    if (_rep != _key ||
+        (!mobile &&
+            last != null &&
+            ri != null &&
+            last.difference(ri) >= presenceInputReportStep) ||
+        (sa != null && now().difference(sa) >= presenceHeartbeat)) {
       _send();
     }
   }
 
   void dispose() {
-    _disposed = true;
-    _stopHeartbeat();
-    _stopCrossing();
-    unawaited(_events?.cancel());
+    _dead = true;
+    _hb = _stop(_hb);
+    _cr = _stop(_cr);
+    unawaited(_ev?.cancel());
     _client = null;
   }
 }

@@ -7,23 +7,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Opt-in frame/route phase tracing for release and profile investigations.
-/// Enable with --dart-define=RAFT_ROUTE_FRAME_DIAGNOSTICS=true. Normal builds
-/// install no observer, timer or extra render object. Never records identity,
-/// URI, message content or private network addresses.
+typedef _D = RouteFrameDiagnostics;
+
 abstract final class RouteFrameDiagnostics {
   static const enabled = bool.fromEnvironment('RAFT_ROUTE_FRAME_DIAGNOSTICS');
   static String screen = 'startup';
   static final _pending = <Map<String, Object?>>[];
-  static Timer? _flushTimer;
+  static Timer? _timer;
   static final _scopes = <String, int>{};
-  static int _begin = 0;
-  static int drawStarted = 0;
-  static int _dropped = 0;
+  static int _begin = 0, drawStarted = 0, _dropped = 0;
 
   static int now() => developer.Timeline.now;
   static void initialize(WidgetsBinding binding) {
-    if (!enabled || _flushTimer != null) return;
+    if (!enabled || _timer != null) return;
     binding.addTimingsCallback((frames) {
       for (final f in frames) {
         _add({
@@ -38,7 +34,7 @@ abstract final class RouteFrameDiagnostics {
       }
     });
     // ignore: raft_lints/avoid_unreviewed_idle_work, raft_lints/avoid_unreleased_resource -- 3 s flush of the opt-in route frame probe; only created when the diagnostics flag is on, never in a normal run, and it lives for the whole run by design.
-    _flushTimer = Timer.periodic(const Duration(seconds: 3), (_) => _flush());
+    _timer = Timer.periodic(const Duration(seconds: 3), (_) => _flush());
   }
 
   static void begin() {
@@ -61,11 +57,7 @@ abstract final class RouteFrameDiagnostics {
 
   static void scope(String name, int start) {
     if (!enabled) return;
-    _scopes.update(
-      name,
-      (v) => v + now() - start,
-      ifAbsent: () => now() - start,
-    );
+    _scopes[name] = (_scopes[name] ?? 0) + now() - start;
   }
 
   static void location(String next) {
@@ -74,31 +66,34 @@ abstract final class RouteFrameDiagnostics {
     _add({'kind': 'route', 'screen': next, 'start': now()});
   }
 
-  static void _add(Map<String, Object?> row) {
-    if (_pending.length < 800) {
-      _pending.add(row);
-    } else {
-      _dropped++;
-    }
+  static void _measure(String name, void Function() fn) {
+    final s = now();
+    fn();
+    scope(name, s);
   }
 
+  static void _add(Map<String, Object?> r) =>
+      _pending.length < 800 ? _pending.add(r) : _dropped++;
+
+  static void _log(Map<String, Object?> r) =>
+      debugPrintSynchronously('RAFT_ROUTE_PERF ${jsonEncode(r)}');
+
   static void _flush() {
-    // Bounded batches, outside the measured frame cycle. Timer never requests
-    // a frame and the observer disappears from a normal release build.
-    if (_flushTimer == null || _pending.isEmpty) return;
+    if (_timer == null || _pending.isEmpty) return;
     final rows = List.of(_pending);
     _pending.clear();
-    final start = now();
-    final dropped = _dropped;
+    final start = now(), dropped = _dropped;
     _dropped = 0;
-    for (final row in rows) {
-      debugPrintSynchronously('RAFT_ROUTE_PERF ${jsonEncode(row)}');
+    for (final r in rows) {
+      _log(r);
     }
-    // Export time is observable: consumers can exclude frames overlapping a
-    // flush and cannot mistake a full buffer for a complete measurement.
-    debugPrintSynchronously(
-      'RAFT_ROUTE_PERF ${jsonEncode({'kind': 'probeFlush', 'start': start, 'end': now(), 'records': rows.length, 'dropped': dropped})}',
-    );
+    _log({
+      'kind': 'probeFlush',
+      'start': start,
+      'end': now(),
+      'records': rows.length,
+      'dropped': dropped,
+    });
   }
 }
 
@@ -106,36 +101,20 @@ final class RouteFramePipelineOwner extends PipelineOwner {
   RouteFramePipelineOwner() : super(onSemanticsUpdate: (_) {});
 
   @override
-  void flushLayout() {
-    final start = RouteFrameDiagnostics.now();
-    RouteFrameDiagnostics.scope(
-      'widgetBuildUs',
-      RouteFrameDiagnostics.drawStarted,
-    );
+  void flushLayout() => _D._measure('layoutUs', () {
+    _D.scope('widgetBuildUs', _D.drawStarted);
     super.flushLayout();
-    RouteFrameDiagnostics.scope('layoutUs', start);
-  }
+  });
 
   @override
-  void flushCompositingBits() {
-    final start = RouteFrameDiagnostics.now();
-    super.flushCompositingBits();
-    RouteFrameDiagnostics.scope('compositingUs', start);
-  }
+  void flushCompositingBits() =>
+      _D._measure('compositingUs', super.flushCompositingBits);
 
   @override
-  void flushPaint() {
-    final start = RouteFrameDiagnostics.now();
-    super.flushPaint();
-    RouteFrameDiagnostics.scope('paintUs', start);
-  }
+  void flushPaint() => _D._measure('paintUs', super.flushPaint);
 
   @override
-  void flushSemantics() {
-    final start = RouteFrameDiagnostics.now();
-    super.flushSemantics();
-    RouteFrameDiagnostics.scope('semanticsUs', start);
-  }
+  void flushSemantics() => _D._measure('semanticsUs', super.flushSemantics);
 }
 
 class RouteFrameProbe extends SingleChildRenderObjectWidget {
@@ -146,16 +125,9 @@ class RouteFrameProbe extends SingleChildRenderObjectWidget {
 
 class _RouteFrameProbe extends RenderProxyBox {
   @override
-  void performLayout() {
-    final start = RouteFrameDiagnostics.now();
-    super.performLayout();
-    RouteFrameDiagnostics.scope('pageLayoutUs', start);
-  }
+  void performLayout() => _D._measure('pageLayoutUs', super.performLayout);
 
   @override
-  void paint(PaintingContext context, Offset offset) {
-    final start = RouteFrameDiagnostics.now();
-    super.paint(context, offset);
-    RouteFrameDiagnostics.scope('pagePaintUs', start);
-  }
+  void paint(PaintingContext context, Offset offset) =>
+      _D._measure('pagePaintUs', () => super.paint(context, offset));
 }

@@ -23,17 +23,16 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
       states: states,
       tokens: tokens,
     );
-    // The gap above a footer is the header's `mb-4`, with or without text.
-    final footerMargin = hasDescription
-        ? RaftWebDialogCardRecipe.resolve(
-            states: states,
-            tokens: tokens,
-          ).header.margin.bottom
-        : product.header.margin.bottom;
-    final root = product.root;
+    final footerGap =
+        d.footerGap ??
+        (hasDescription
+            ? RaftWebDialogCardRecipe.resolve(
+                states: states,
+                tokens: tokens,
+              ).header.margin.bottom
+            : product.header.margin.bottom);
     final contentInset = product.body.padding;
     final header = product.header;
-    final title = product.title;
     final body = KeyedSubtree(key: _body, child: d.child!);
     final footer = d.footer == null
         ? null
@@ -41,68 +40,59 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
     final actions = d.cardActions == null
         ? null
         : KeyedSubtree(key: _actions, child: d.cardActions!);
+    final titleText = raftText(context, d.title! as String);
     if (RaftFormFrame.sheetOf(context)) {
-      if (d.sheetCommit case final commit?) {
-        final title = raftText(context, d.title! as String);
-        return Semantics(
-          scopesRoute: true,
-          namesRoute: true,
-          explicitChildNodes: true,
-          role: SemanticsRole.dialog,
-          label: title,
-          child: RaftFormSheet(
-            title: title,
-            onClose: d.closeEnabled ? d.onClose : null,
-            titleGlyph: d.titleGlyph,
-            closeButton: d.showClose
-                ? RaftPanelAction(
-                    glyph: RaftGlyph.x,
-                    tooltip: 'Close',
-                    onPressed: d.closeEnabled
-                        ? raftGuardedClose(context, d.onClose)
-                        : null,
-                  )
-                : const SizedBox.shrink(),
-            body: body,
-            commit: commit,
-            showHandle: false,
-          ),
-        );
-      }
-      return RaftFormSheet(
-        title: raftText(context, d.title! as String),
+      final commit = d.sheetCommit;
+      final closeBtn = !d.showClose
+          ? const SizedBox.shrink()
+          : commit != null
+          ? RaftPanelAction(
+              glyph: RaftGlyph.x,
+              tooltip: 'Close',
+              onPressed: d.closeEnabled
+                  ? raftGuardedClose(context, d.onClose)
+                  : null,
+            )
+          : RaftDialogClose._product(
+              onPressed: raftGuardedClose(context, d.onClose),
+              enabled: d.closeEnabled,
+            );
+      final sheet = RaftFormSheet(
+        title: titleText,
         onClose: d.closeEnabled ? d.onClose : null,
-        closeButton: d.showClose
-            ? RaftDialogClose._product(
-                onPressed: raftGuardedClose(context, d.onClose),
-                enabled: d.closeEnabled,
-              )
-            : const SizedBox.shrink(),
         titleGlyph: d.titleGlyph,
+        closeButton: closeBtn,
         body: body,
-        footer: footer ?? actions,
+        commit: commit,
+        footer: commit == null ? footer ?? actions : null,
+        showHandle: commit == null,
       );
+      return commit == null
+          ? sheet
+          : Semantics(
+              scopesRoute: true,
+              namesRoute: true,
+              explicitChildNodes: true,
+              role: SemanticsRole.dialog,
+              label: titleText,
+              child: sheet,
+            );
     }
     final base = RaftDialogSurfaceRecipe.resolve(
       states: states,
       tokens: tokens,
     ).root;
     final combined = base.copyWith(
-      properties: {...base.properties, ...root.properties},
+      properties: {...base.properties, ...product.root.properties},
     );
     final media = MediaQuery.of(context);
     final scrollPlatform = ScrollConfiguration.of(context).getPlatform(context);
-    final desktopScrollbar = switch (scrollPlatform) {
-      TargetPlatform.linux ||
-      TargetPlatform.macOS ||
-      TargetPlatform.windows => true,
-      _ => false,
-    };
+    final desktopScrollbar =
+        scrollPlatform == TargetPlatform.linux ||
+        scrollPlatform == TargetPlatform.macOS ||
+        scrollPlatform == TargetPlatform.windows;
     final scrollbarTheme = ScrollbarTheme.of(context);
     final thickness = scrollbarTheme.thickness;
-    final scrollbarInset = Directionality.of(context) == TextDirection.ltr
-        ? media.padding.right
-        : media.padding.left;
     final scrollbarGutter =
         [
           thickness?.resolve(<WidgetState>{}),
@@ -111,12 +101,13 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
           thickness?.resolve({WidgetState.hovered, WidgetState.dragged}),
         ].whereType<double>().fold(12.0, math.max) +
         2 * math.max(0.0, scrollbarTheme.crossAxisMargin ?? 2) +
-        scrollbarInset;
+        (Directionality.of(context) == TextDirection.ltr
+            ? media.padding.right
+            : media.padding.left);
     Widget titleContent = Text(
-      raftText(context, d.title! as String),
-      // A route without a Material ancestor hands down Flutter's fallback
-      // style (double yellow underline): the title never inherits a decoration.
-      style: title.text(
+      titleText,
+      // Never inherit fallback underline decoration on routes without Material.
+      style: product.title.text(
         tokens,
         base: DefaultTextStyle.of(context).style
             .copyWith(decoration: TextDecoration.none),
@@ -175,7 +166,7 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
         if (includeHeading) heading,
         body,
         if (includeFooter && footer != null) ...[
-          SizedBox(height: d.footerGap ?? footerMargin),
+          SizedBox(height: footerGap),
           footer,
         ],
       ],
@@ -189,7 +180,7 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
       namesRoute: true,
       explicitChildNodes: true,
       role: SemanticsRole.dialog,
-      label: raftText(context, d.title! as String),
+      label: titleText,
       child: Material(
         type: MaterialType.transparency,
         child: RaftTapSlopHost(
@@ -200,9 +191,6 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
               surfaceStyle: combined,
               child: Material(
                 type: MaterialType.transparency,
-                // Web pads the ScrollArea content, not the surface. At large
-                // text sizes split that same inset across the pinned parts
-                // and the scrolling content so close/actions stay reachable.
                 child: Padding(
                   padding: scaled ? EdgeInsets.zero : contentInset,
                   child: Column(
@@ -217,9 +205,7 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                           ),
                         Flexible(
                           child: SingleChildScrollView(
-                            // Desktop scrollbars overlay the content. Leave room
-                            // for their track (including safe-area inset) so
-                            // scaled actions remain clickable while scrolling.
+                            // Leave room for overlaying desktop scrollbars.
                             padding:
                                 EdgeInsets.fromLTRB(
                                   contentInset.left,
@@ -250,14 +236,12 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(height: d.footerGap ?? footerMargin),
+                                SizedBox(height: footerGap),
                                 footer,
                               ],
                             ),
                           ),
-                      ] else if (capped) ...[
-                        // The popup is capped at `100dvh - 2rem`; its content
-                        // (heading, body, footer) scrolls inside it.
+                      ] else if (capped)
                         Flexible(
                           child: SingleChildScrollView(
                             child: scrollingContent(
@@ -265,12 +249,12 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                               includeFooter: true,
                             ),
                           ),
-                        ),
-                      ] else ...[
+                        )
+                      else ...[
                         heading,
                         body,
                         if (footer != null) ...[
-                          SizedBox(height: d.footerGap ?? footerMargin),
+                          SizedBox(height: footerGap),
                           footer,
                         ],
                       ],
@@ -290,15 +274,11 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
         ),
       ),
     );
-    // Web Modal scrolls the entire natural-height card. An enclosing Modal or
-    // form frame already supplies that scrollport; a bare dialog route needs
-    // one here. Above the default text size, cap the surface and scroll its
-    // content: an explicit action row stays visible, otherwise the heading
-    // does. Forms can also pin their footer for keyboard and submit access.
     return LayoutBuilder(
       builder: (context, box) {
+        final framed = RaftFormFrame.framedOf(context);
         final hasOuterPadding =
-            RaftFormFrame.framedOf(context) ||
+            framed ||
             context.findAncestorWidgetOfExactType<RaftModalBackdrop>() != null;
         final horizontalMargin = hasOuterPadding
             ? 0.0
@@ -312,50 +292,30 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
         );
         final scaled = RaftScaled.grows(context);
         final keyboard = media.viewInsets.bottom;
-        if (!box.hasBoundedHeight) {
-          if (!scaled) {
-            // Inside a modal backdrop the popup is capped at `100dvh - 2rem`
-            // and scrolls its own content (raft-ui Dialog).
-            final cap = RaftModalCardCap.of(context);
-            return Align(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: cap == null
-                  ? card(scaled: false, maxWidth: maxWidth)
-                  : ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: cap),
-                      child: card(
-                        scaled: false,
-                        maxWidth: maxWidth,
-                        capped: true,
-                      ),
+        if (!box.hasBoundedHeight && !scaled) {
+          final cap = RaftModalCardCap.of(context);
+          return Align(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: cap == null
+                ? card(scaled: false, maxWidth: maxWidth)
+                : ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: cap),
+                    child: card(
+                      scaled: false,
+                      maxWidth: maxWidth,
+                      capped: true,
                     ),
-            );
-          }
-          final available =
-              (media.size.height -
-                      RaftSpace.x4 * 2 -
-                      media.padding.vertical -
-                      keyboard)
-                  .clamp(0.0, double.infinity);
-          return Padding(
-            padding: EdgeInsets.only(bottom: keyboard),
-            child: Align(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: available),
-                child: card(scaled: true, maxWidth: maxWidth),
-              ),
-            ),
+                  ),
           );
         }
-        // The presented form frame already supplies its outer safe-area and
-        // 16px margins. A bare card supplies those margins itself.
-        final margin = RaftFormFrame.framedOf(context)
-            ? 0.0
-            : RaftSpace.x4 * 2 + media.padding.vertical;
-        final available = (box.maxHeight - margin - keyboard).clamp(
+        final vMargin = !box.hasBoundedHeight || !framed
+            ? RaftSpace.x4 * 2 + media.padding.vertical
+            : 0.0;
+        final baseHeight = box.hasBoundedHeight
+            ? box.maxHeight
+            : media.size.height;
+        final available = (baseHeight - vMargin - keyboard).clamp(
           0.0,
           double.infinity,
         );

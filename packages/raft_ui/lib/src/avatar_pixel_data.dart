@@ -1,4 +1,3 @@
-// Source: Web v1.24 packages/shared/assets/pixelAvatars.json and PixelAvatar.tsx.
 // Artwork palette is avatar-specific source data, independent of theme tokens.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -10,8 +9,6 @@ class RaftPixelAvatarData {
   final List<String> rows;
 }
 
-// GENERATED-BEGIN (tool/gen_avatar_pixel_data.py)
-// pixelAvatars.json version 3.
 const raftPixelAvatarPalette = <String, String>{
   '_': 'transparent',
   'K': '#141111',
@@ -27,854 +24,121 @@ const raftPixelAvatarPalette = <String, String>{
   'G': '#9DCAAA',
   'D': '#B07A4E',
 };
-const raftPixelAvatarPresets = <String, RaftPixelAvatarData>{
-  'robot': RaftPixelAvatarData('#27CCF3', [
-    '_KKKKKK_',
-    'KCKWWKCK',
-    'KWKWWKWK',
-    'KKKKKKKK',
-    '_KWKKWK_',
-    '_KKKKKK_',
-    '_KK__KK_',
-    '_KK__KK_',
-  ]),
-  'antenna': RaftPixelAvatarData('#FFD440', [
-    '___RR___',
-    '___KK___',
-    '_KKKKKK_',
-    'KWWWWWWK',
-    'KWKWWKWK',
-    'KWWWWWWK',
-    'KWWKKWWK',
-    '_KKKKKK_',
-  ]),
-  'visor': RaftPixelAvatarData('#FE7DA8', [
-    '_KKKKKK_',
-    'KWWWWWWK',
-    'KKKKKKKK',
-    'KCWCCCCK',
-    'KKKKKKKK',
-    'KWWWWWWK',
-    'KWKWWKWK',
-    '_KKKKKK_',
-  ]),
-  'drone': RaftPixelAvatarData('#27CCF3', [
-    'KKK__KKK',
-    '_K____K_',
-    '_KKKKKK_',
-    'KOOOOOOK',
-    'KOKOOKOK',
-    'KOOOOOOK',
-    '_KKKKKK_',
-    '________',
-  ]),
-  'tv': RaftPixelAvatarData('#F8A16F', [
-    '_K____K_',
-    '__K__K__',
-    'KKKKKKKK',
-    'KCCCCCCK',
-    'KCKCCKCK',
-    'KCCKKCCK',
-    'KKKKKKKK',
-    '_K____K_',
-  ]),
-  'led': RaftPixelAvatarData('#A9D877', [
-    '_KKKKKK_',
-    'KBBBBBBK',
-    'KBCBBCBK',
-    'KBCBBCBK',
-    'KBBBBBBK',
-    'KBBWWBBK',
-    '_KKKKKK_',
-    '_KK__KK_',
-  ]),
-  'catbot': RaftPixelAvatarData('#BBAFE6', [
-    'K______K',
-    'KPK__KPK',
-    'KKKKKKKK',
-    'KWWWWWWK',
-    'KWKWWKWK',
-    'KWWWWWWK',
-    'KWWKKWWK',
-    '_KKKKKK_',
-  ]),
-  'boxbot': RaftPixelAvatarData('#F97264', [
-    '________',
-    '_KKKKKK_',
-    '_KWWWWK_',
-    'BKCWWCKB',
-    'BKWWWWKB',
-    '_KWKKWK_',
-    '_KWWWWK_',
-    '_KKKKKK_',
-  ]),
-  'cat': RaftPixelAvatarData('#FFD440', [
-    'K______K',
-    'KK____KK',
-    'KYKYYKYK',
-    'KYYYYYYK',
-    'KYKYYKYK',
-    '_KYYYYK_',
-    '__KYYK__',
-    '___KK___',
-  ]),
-  'dog': RaftPixelAvatarData('#27CCF3', [
-    '__KKKK__',
-    'KKWWWWKK',
-    'KDWWWWDK',
-    'KDKWWKDK',
-    'KDWWWWDK',
-    '_KWKKWK_',
-    '__KWWK__',
-    '___KK___',
-  ]),
-  'fox': RaftPixelAvatarData('#27CCF3', [
-    'K______K',
-    'KOK__KOK',
-    'KOOKKOOK',
-    'KOKOOKOK',
-    'KWOOOOWK',
-    '_KWWWWK_',
-    '__KWWK__',
-    '___KK___',
-  ]),
-  'frog': RaftPixelAvatarData('#BBAFE6', [
-    '_KK__KK_',
-    'KWWKKWWK',
-    'KWKLLKWK',
-    'KLLLLLLK',
-    'KLKKKKLK',
-    'KLLLLLLK',
-    '_KLLLLK_',
-    '__KKKK__',
-  ]),
-  'bunny': RaftPixelAvatarData('#27CCF3', [
-    'KWK__KWK',
-    'KPK__KPK',
-    'KPKKKKPK',
-    'KWWWWWWK',
-    'KWKWWKWK',
-    'KWWPPWWK',
-    '_KWWWWK_',
-    '__KKKK__',
-  ]),
-  'bear': RaftPixelAvatarData('#A9D877', [
-    'KK____KK',
-    'KDKKKKDK',
-    'KDDDDDDK',
-    'KDKDDKDK',
-    'KDWWWWDK',
-    'KDWKKWDK',
-    '_KDDDDK_',
-    '__KKKK__',
-  ]),
-  'penguin': RaftPixelAvatarData('#27CCF3', [
-    '__KKKK__',
-    '_KKKKKK_',
-    'KKWWWWKK',
-    'KWKWWKWK',
-    'KWWOOWWK',
-    'KKWWWWKK',
-    '_KWWWWK_',
-    '__OKKO__',
-  ]),
-  'owl': RaftPixelAvatarData('#576574', [
-    'KK____KK',
-    'KDKKKKDK',
-    'KWWDDWWK',
-    'KWKDDKWK',
-    'KDDYYDDK',
-    'KDDDDDDK',
-    '_KDDDDK_',
-    '__KKKK__',
-  ]),
-  'alien': RaftPixelAvatarData('#A9D877', [
-    '_KKKKKK_',
-    'KGGGGGGK',
-    'KGKKKKGK',
-    'KGGGGGGK',
-    '_KGGGGK_',
-    '__KGGK__',
-    '__KGGK__',
-    '_KK__KK_',
-  ]),
-  'star': RaftPixelAvatarData('#FFD440', [
-    '___KK___',
-    '___KK___',
-    'KKKKKKKK',
-    '_KYYYYK_',
-    '__KYYK__',
-    '_KYKKYK_',
-    'KYK__KYK',
-    'KK____KK',
-  ]),
-  'rocket': RaftPixelAvatarData('#576574', [
-    '___KK___',
-    '__KRRK__',
-    '__KWWK__',
-    '__KCCK__',
-    '__KWWK__',
-    '_KKWWKK_',
-    'KRKWWKRK',
-    'KK_OO_KK',
-  ]),
-  'planet': RaftPixelAvatarData('#BBAFE6', [
-    '________',
-    '__KKKK__',
-    '_KOOWOK_',
-    'KYYYYYYK',
-    'KKOOOOKK',
-    '_KOOOOK_',
-    '__KKKK__',
-    '________',
-  ]),
-  'moon': RaftPixelAvatarData('#576574', [
-    '__KKK___',
-    '_KYYK_Y_',
-    'KYYK____',
-    'KYYK____',
-    'KYYK___K',
-    'KYYYKKYK',
-    '_KYYYYK_',
-    '__KKKK__',
-  ]),
-  'ufo': RaftPixelAvatarData('#BBAFE6', [
-    '________',
-    '__KKKK__',
-    '_KCWCCK_',
-    'KKKKKKKK',
-    'KWYWWYWK',
-    '_KKKKKK_',
-    '__YYYY__',
-    '_YYYYYY_',
-  ]),
-  'astronaut': RaftPixelAvatarData('#F8A16F', [
-    '__KKKK__',
-    '_KWWWWK_',
-    'KWKKKKWK',
-    'KWKCCKWK',
-    'KWKKKKWK',
-    'KWWWWWWK',
-    '_KKKKKK_',
-    'KWWRRWWK',
-  ]),
-  'satellite': RaftPixelAvatarData('#BBAFE6', [
-    '___K____',
-    '____K___',
-    'KKKKKKKK',
-    'KCKWWKCK',
-    'KCKWWKCK',
-    'KKKKKKKK',
-    '___KK___',
-    '________',
-  ]),
-  'bell': RaftPixelAvatarData('#576574', [
-    '___KK___',
-    '__KYYK__',
-    '_KYYYYK_',
-    '_KYYYYK_',
-    '_KYYYYK_',
-    'KYYYYYYK',
-    'KKKKKKKK',
-    '___KK___',
-  ]),
-  'terminal': RaftPixelAvatarData('#FE7DA8', [
-    '________',
-    'KKKKKKKK',
-    'KRYLWWWK',
-    'KKKKKKKK',
-    'KLKKKKKK',
-    'KKLKKKKK',
-    'KLKKLLKK',
-    'KKKKKKKK',
-  ]),
-  'bulb': RaftPixelAvatarData('#BBAFE6', [
-    '__KKKK__',
-    '_KYYYYK_',
-    'KYWYYYYK',
-    'KYYYYYYK',
-    '_KYYYYK_',
-    '__KYYK__',
-    '__KKKK__',
-    '__KBBK__',
-  ]),
-  'magnifier': RaftPixelAvatarData('#FFD440', [
-    '_KKKK___',
-    'KWCCCK__',
-    'KCCCCK__',
-    'KCCCCK__',
-    '_KKKKK__',
-    '____KDK_',
-    '_____KDK',
-    '______KK',
-  ]),
-  'pencil': RaftPixelAvatarData('#27CCF3', [
-    '_____KK_',
-    '____KPPK',
-    '___KWWK_',
-    '__KYYK__',
-    '_KYYK___',
-    'KDDK____',
-    'KDK_____',
-    'KK______',
-  ]),
-  'plane': RaftPixelAvatarData('#27CCF3', [
-    '______KK',
-    '____KKWK',
-    '__KKWWWK',
-    'KKWWWWKK',
-    '_KKWWKWK',
-    '___KKKWK',
-    '____KWK_',
-    '_____K__',
-  ]),
-  'clipboard': RaftPixelAvatarData('#F8A16F', [
-    '__KKKK__',
-    'KKKBBKKK',
-    'KWWWWWWK',
-    'KLWKKKWK',
-    'KWWWWWWK',
-    'KLWKKKWK',
-    'KWWWWWWK',
-    'KKKKKKKK',
-  ]),
-  'floppy': RaftPixelAvatarData('#FFD440', [
-    'KKKKKKK_',
-    'KBWWKWBK',
-    'KBWWKWBK',
-    'KBBBBBBK',
-    'KBWWWWBK',
-    'KBWKKKBK',
-    'KBWWWWBK',
-    'KKKKKKKK',
-  ]),
-  'onigiri': RaftPixelAvatarData('#A9D877', [
-    '___KK___',
-    '__KWWK__',
-    '__KWWK__',
-    '_KWWWWK_',
-    '_KWWWWK_',
-    'KWKKKKWK',
-    'KWKKKKWK',
-    'KKKKKKKK',
-  ]),
-  'donut': RaftPixelAvatarData('#27CCF3', [
-    '__KKKK__',
-    '_KPYPPK_',
-    'KPPPPCPK',
-    'KPWKKPPK',
-    'KPPKKPYK',
-    'KCPPPPPK',
-    '_KPPWPK_',
-    '__KKKK__',
-  ]),
-  'icecream': RaftPixelAvatarData('#27CCF3', [
-    '__KKKK__',
-    '_KPPWPK_',
-    'KPPPPPPK',
-    'KPPPPPPK',
-    'KKKKKKKK',
-    '_KDKDDK_',
-    '__KDDK__',
-    '___KK___',
-  ]),
-  'strawberry': RaftPixelAvatarData('#BBAFE6', [
-    '___KK___',
-    '_KKLLKK_',
-    'KRLLLLRK',
-    'KRYRRYRK',
-    'KRRRRRRK',
-    '_KYRRYK_',
-    '__KRRK__',
-    '___KK___',
-  ]),
-  'pizza': RaftPixelAvatarData('#27CCF3', [
-    'KKKKKKKK',
-    'KDDDDDDK',
-    'KYYRYYYK',
-    '_KRYYRK_',
-    '_KYYYYK_',
-    '__KRYK__',
-    '__KYYK__',
-    '___KK___',
-  ]),
-  'egg': RaftPixelAvatarData('#FE7DA8', [
-    '________',
-    '__KKK___',
-    '_KWWWKK_',
-    'KWWYYWWK',
-    'KWWYOWWK',
-    '_KWWWWWK',
-    '__KKKKK_',
-    '________',
-  ]),
-  'cookie': RaftPixelAvatarData('#F8A16F', [
-    '__KKKK__',
-    '_KDDDDK_',
-    'KDKDDDDK',
-    'KDDDDKDK',
-    'KDDKDDDK',
-    'KDDDDDKK',
-    '_KDKDDK_',
-    '__KKKK__',
-  ]),
-  'cupcake': RaftPixelAvatarData('#FFD440', [
-    '___KK___',
-    '__KRRK__',
-    '_KPPPPK_',
-    'KPPWPPPK',
-    'KKKKKKKK',
-    '_KDKDKK_',
-    '_KDKDKK_',
-    '__KKKK__',
-  ]),
-  'crown': RaftPixelAvatarData('#FFD440', [
-    '________',
-    '_K_KK_K_',
-    '_KKKKKK_',
-    '_KYYYYK_',
-    '_KYYYYK_',
-    'KKKKKKKK',
-    'KYYYYYYK',
-    'KKKKKKKK',
-  ]),
-  'diamond': RaftPixelAvatarData('#27CCF3', [
-    '___KK___',
-    '__KCCK__',
-    '_KCWCCK_',
-    'KCWCCCCK',
-    'KCCCCCCK',
-    '_KCCCCK_',
-    '__KCCK__',
-    '___KK___',
-  ]),
-  'heart': RaftPixelAvatarData('#FE7DA8', [
-    '________',
-    '_KK__KK_',
-    'KRRKKRRK',
-    'KRRRRRRK',
-    'KRRRRRRK',
-    '_KRRRRK_',
-    '__KRRK__',
-    '___KK___',
-  ]),
-  'sword': RaftPixelAvatarData('#BBAFE6', [
-    '___KK___',
-    '__KWCK__',
-    '__KWCK__',
-    '_KKWCKK_',
-    'KYYYYYYK',
-    '_KKDDKK_',
-    '__KDDK__',
-    '__KYYK__',
-  ]),
-  'shield': RaftPixelAvatarData('#576574', [
-    'KKKKKKKK',
-    'KCCYYCCK',
-    'KCCYYCCK',
-    'KYYYYYYK',
-    'KCCYYCCK',
-    '_KCYYCK_',
-    '__KYYK__',
-    '___KK___',
-  ]),
-  'potion': RaftPixelAvatarData('#BBAFE6', [
-    '__KKKK__',
-    '__KDDK__',
-    '__KWWK__',
-    '_KWWWWK_',
-    'KLLLLLLK',
-    'KWLLLLLK',
-    'KLLLWLLK',
-    '_KKKKKK_',
-  ]),
-  'key': RaftPixelAvatarData('#BBAFE6', [
-    '________',
-    '_KKK____',
-    'KYYYKKKK',
-    'KYKYYYYK',
-    'KYYYKYYK',
-    '_KKK_KKK',
-    '________',
-    '________',
-  ]),
-  'chest': RaftPixelAvatarData('#27CCF3', [
-    '________',
-    '_KKKKKK_',
-    'KDDDDDDK',
-    'KKKYYKKK',
-    'KDDYYDDK',
-    'KDDDDDDK',
-    'KDDDDDDK',
-    'KKKKKKKK',
-  ]),
-  'sun': RaftPixelAvatarData('#F97264', [
-    '_K_KK_K_',
-    'K_KYYK_K',
-    '_KYYYYK_',
-    'KYYYYYYK',
-    'KYYYYYYK',
-    '_KYYYYK_',
-    'K_KYYK_K',
-    '_K_KK_K_',
-  ]),
-  'cloud': RaftPixelAvatarData('#27CCF3', [
-    '________',
-    '__KK____',
-    '_KWWKK__',
-    'KWWWWWK_',
-    'KWWWWWWK',
-    'KWWWWWWK',
-    '_KKKKKK_',
-    '________',
-  ]),
-  'bolt': RaftPixelAvatarData('#576574', [
-    '___KKKK_',
-    '__KYYK__',
-    '_KYYK___',
-    'KYYYYYK_',
-    '_KKYYK__',
-    '__KYK___',
-    '_KYK____',
-    '_KK_____',
-  ]),
-  'umbrella': RaftPixelAvatarData('#27CCF3', [
-    '___KK___',
-    '_KKRRKK_',
-    'KRRWRRRK',
-    'KKKKKKKK',
-    '____K___',
-    '____K___',
-    '__K_K___',
-    '___K____',
-  ]),
-  'rainbow': RaftPixelAvatarData('#27CCF3', [
-    '________',
-    '__KKKK__',
-    '_KRRRRK_',
-    'KRYYYYRK',
-    'KRYKKYRK',
-    'KRY__YRK',
-    'KKK__KKK',
-    '________',
-  ]),
-  'snowman': RaftPixelAvatarData('#27CCF3', [
-    '__KKKK__',
-    '__KKKK__',
-    'KKKKKKKK',
-    'KWWWWWWK',
-    'KWKWWKWK',
-    'KWWOWWWK',
-    'KRRRRRRK',
-    '_KKKKKK_',
-  ]),
-  'raincloud': RaftPixelAvatarData('#576574', [
-    '__KK____',
-    '_KWWKK__',
-    'KWWWWWK_',
-    'KWWWWWWK',
-    '_KKKKKK_',
-    '_C_C_C__',
-    'C_C_C___',
-    '_C_C_C__',
-  ]),
-  'partlysunny': RaftPixelAvatarData('#27CCF3', [
-    '___KKKK_',
-    '__KYYYYK',
-    '_KKKYYYK',
-    'KWWWKYYK',
-    'KWWWWKKK',
-    'KWWWWWWK',
-    '_KKKKKK_',
-    '________',
-  ]),
-  'tree': RaftPixelAvatarData('#A9D877', [
-    '___KK___',
-    '__KGGK__',
-    '_KGGGGK_',
-    'KGGGGGGK',
-    'KGGGGGGK',
-    '_KKGGKK_',
-    '__KOOK__',
-    '___KK___',
-  ]),
-  'mushroom': RaftPixelAvatarData('#FE7DA8', [
-    '__KKKK__',
-    '_KRWWRK_',
-    'KRRWWRRK',
-    'KRRRRRRK',
-    '_KKKKKK_',
-    '__KWWK__',
-    '__KWWK__',
-    '_KKKKKK_',
-  ]),
-  'cactus': RaftPixelAvatarData('#FFD440', [
-    '___KK___',
-    '__KLLKK_',
-    '_KKLLKLK',
-    'KLKLLLLK',
-    'KLLLLKK_',
-    '_KKLLK__',
-    '_KOOOOK_',
-    '__KKKK__',
-  ]),
-  'tulip': RaftPixelAvatarData('#A9D877', [
-    '_K_KK_K_',
-    'KPKPPKPK',
-    'KPPPPPPK',
-    '_KPPPPK_',
-    '__KLLK__',
-    'KLKLLKLK',
-    '_KLLLLK_',
-    '__KKKK__',
-  ]),
-  'sunflower': RaftPixelAvatarData('#27CCF3', [
-    '_K_KK_K_',
-    'KYKYYKYK',
-    '_KYDDYK_',
-    'KYDDDDYK',
-    'KYDDDDYK',
-    '_KYDDYK_',
-    'KYKYYKYK',
-    '_K_KK_K_',
-  ]),
-  'pine': RaftPixelAvatarData('#BBAFE6', [
-    '___KK___',
-    '__KGGK__',
-    '_KGGGGK_',
-    '__KGGK__',
-    '_KGGGGK_',
-    'KGGGGGGK',
-    'KKKDDKKK',
-    '___KK___',
-  ]),
-  'leaf': RaftPixelAvatarData('#27CCF3', [
-    '_____KKK',
-    '___KKOOK',
-    '__KOOOOK',
-    '_KOOOKOK',
-    '_KOOKOK_',
-    '_KOKOK__',
-    '_KKKK___',
-    'K_______',
-  ]),
-  'sprout': RaftPixelAvatarData('#27CCF3', [
-    'KK____KK',
-    'KLK__KLK',
-    'KLLKKLLK',
-    '_KKLLKK_',
-    '__KLLK__',
-    '_KKKKKK_',
-    '_KOOOOK_',
-    '__KKKK__',
-  ]),
-  'ghost': RaftPixelAvatarData('#BBAFE6', [
-    '__KKKK__',
-    '_KWWWWK_',
-    'KWKWWKWK',
-    'KWWWWWWK',
-    'KWWWWWWK',
-    'KWWKKWWK',
-    'KWKWWKWK',
-    'K_K__K_K',
-  ]),
-  'skull': RaftPixelAvatarData('#F8A16F', [
-    '_KKKKKK_',
-    'KWWWWWWK',
-    'KWKWWKWK',
-    'KWWWWWWK',
-    '_KWWWWK_',
-    '_KWKWKK_',
-    '__KKKK__',
-    '___KK___',
-  ]),
-  'eye': RaftPixelAvatarData('#BBAFE6', [
-    '________',
-    '__KKKK__',
-    '_KWWWWK_',
-    'KWWKKWWK',
-    'KWWKKWWK',
-    '_KWWWWK_',
-    '__KKKK__',
-    '________',
-  ]),
-  'flame': RaftPixelAvatarData('#F8A16F', [
-    '___K____',
-    '__KRK___',
-    '__KRKK__',
-    '_KORRRK_',
-    '_KOORRK_',
-    'KYOOORK_',
-    'KYYOOK__',
-    '_KKKK___',
-  ]),
-  'pumpkin': RaftPixelAvatarData('#BBAFE6', [
-    '___KK___',
-    '___KLK__',
-    '_KKKKKK_',
-    'KOOOOOOK',
-    'KOKOOKOK',
-    'KOOOOOOK',
-    'KOKKKKOK',
-    '_KKKKKK_',
-  ]),
-  'bat': RaftPixelAvatarData('#F8A16F', [
-    '________',
-    'K_K__K_K',
-    'KKKKKKKK',
-    'KKWKKWKK',
-    'KKKKKKKK',
-    'K_KKKK_K',
-    '___KK___',
-    '________',
-  ]),
-  'wizard': RaftPixelAvatarData('#BBAFE6', [
-    '___KK___',
-    '___KBK__',
-    '__KBBK__',
-    '__KYBBK_',
-    '_KBBBBK_',
-    '_KBBBYK_',
-    'KBBBBBBK',
-    'KKKKKKKK',
-  ]),
-  'spider': RaftPixelAvatarData('#FE7DA8', [
-    '___KK___',
-    '___KK___',
-    'K_KKKK_K',
-    '_KKKKKK_',
-    'KKWKKWKK',
-    '_KKKKKK_',
-    'K_KKKK_K',
-    'K______K',
-  ]),
-  'finch': RaftPixelAvatarData('#D7F3FB', [
-    '__KKKK__',
-    '_KCCCCK_',
-    'KCWCCWCK',
-    'KCKCCKCK',
-    'KCCOOCCK',
-    '_KCCCCK_',
-    '_KCKKCK_',
-    '__K__K__',
-  ]),
-  'mug': RaftPixelAvatarData('#F8EEDF', [
-    '___KK___',
-    '__K__K__',
-    'KKKKKK__',
-    'KDDDDKKK',
-    'KWDDKK_K',
-    'KDDDDKKK',
-    'KDKKDK__',
-    '_KKKKK__',
-  ]),
-  'ottie': RaftPixelAvatarData('#DDEFF2', [
-    '_KK__KK_',
-    'KDDKKDDK',
-    'KDDDDDDK',
-    'KDKDDKDK',
-    'KWWWWWWK',
-    'KWWKKWWK',
-    '_KWWWWK_',
-    '__KKKK__',
-  ]),
-};
 
-/// Reserved keys: never picked at random or listed in the picker.
+const _presetData = '''
+robot|#27CCF3|_KKKKKK_KCKWWKCKKWKWWKWKKKKKKKKK_KWKKWK__KKKKKK__KK__KK__KK__KK_
+antenna|#FFD440|___RR______KK____KKKKKK_KWWWWWWKKWKWWKWKKWWWWWWKKWWKKWWK_KKKKKK_
+visor|#FE7DA8|_KKKKKK_KWWWWWWKKKKKKKKKKCWCCCCKKKKKKKKKKWWWWWWKKWKWWKWK_KKKKKK_
+drone|#27CCF3|KKK__KKK_K____K__KKKKKK_KOOOOOOKKOKOOKOKKOOOOOOK_KKKKKK_________
+tv|#F8A16F|_K____K___K__K__KKKKKKKKKCCCCCCKKCKCCKCKKCCKKCCKKKKKKKKK_K____K_
+led|#A9D877|_KKKKKK_KBBBBBBKKBCBBCBKKBCBBCBKKBBBBBBKKBBWWBBK_KKKKKK__KK__KK_
+catbot|#BBAFE6|K______KKPK__KPKKKKKKKKKKWWWWWWKKWKWWKWKKWWWWWWKKWWKKWWK_KKKKKK_
+boxbot|#F97264|_________KKKKKK__KWWWWK_BKCWWCKBBKWWWWKB_KWKKWK__KWWWWK__KKKKKK_
+cat|#FFD440|K______KKK____KKKYKYYKYKKYYYYYYKKYKYYKYK_KYYYYK___KYYK_____KK___
+dog|#27CCF3|__KKKK__KKWWWWKKKDWWWWDKKDKWWKDKKDWWWWDK_KWKKWK___KWWK_____KK___
+fox|#27CCF3|K______KKOK__KOKKOOKKOOKKOKOOKOKKWOOOOWK_KWWWWK___KWWK_____KK___
+frog|#BBAFE6|_KK__KK_KWWKKWWKKWKLLKWKKLLLLLLKKLKKKKLKKLLLLLLK_KLLLLK___KKKK__
+bunny|#27CCF3|KWK__KWKKPK__KPKKPKKKKPKKWWWWWWKKWKWWKWKKWWPPWWK_KWWWWK___KKKK__
+bear|#A9D877|KK____KKKDKKKKDKKDDDDDDKKDKDDKDKKDWWWWDKKDWKKWDK_KDDDDK___KKKK__
+penguin|#27CCF3|__KKKK___KKKKKK_KKWWWWKKKWKWWKWKKWWOOWWKKKWWWWKK_KWWWWK___OKKO__
+owl|#576574|KK____KKKDKKKKDKKWWDDWWKKWKDDKWKKDDYYDDKKDDDDDDK_KDDDDK___KKKK__
+alien|#A9D877|_KKKKKK_KGGGGGGKKGKKKKGKKGGGGGGK_KGGGGK___KGGK____KGGK___KK__KK_
+star|#FFD440|___KK______KK___KKKKKKKK_KYYYYK___KYYK___KYKKYK_KYK__KYKKK____KK
+rocket|#576574|___KK_____KRRK____KWWK____KCCK____KWWK___KKWWKK_KRKWWKRKKK_OO_KK
+planet|#BBAFE6|__________KKKK___KOOWOK_KYYYYYYKKKOOOOKK_KOOOOK___KKKK__________
+moon|#576574|__KKK____KYYK_Y_KYYK____KYYK____KYYK___KKYYYKKYK_KYYYYK___KKKK__
+ufo|#BBAFE6|__________KKKK___KCWCCK_KKKKKKKKKWYWWYWK_KKKKKK___YYYY___YYYYYY_
+astronaut|#F8A16F|__KKKK___KWWWWK_KWKKKKWKKWKCCKWKKWKKKKWKKWWWWWWK_KKKKKK_KWWRRWWK
+satellite|#BBAFE6|___K________K___KKKKKKKKKCKWWKCKKCKWWKCKKKKKKKKK___KK___________
+bell|#576574|___KK_____KYYK___KYYYYK__KYYYYK__KYYYYK_KYYYYYYKKKKKKKKK___KK___
+terminal|#FE7DA8|________KKKKKKKKKRYLWWWKKKKKKKKKKLKKKKKKKKLKKKKKKLKKLLKKKKKKKKKK
+bulb|#BBAFE6|__KKKK___KYYYYK_KYWYYYYKKYYYYYYK_KYYYYK___KYYK____KKKK____KBBK__
+magnifier|#FFD440|_KKKK___KWCCCK__KCCCCK__KCCCCK___KKKKK______KDK______KDK______KK
+pencil|#27CCF3|_____KK_____KPPK___KWWK___KYYK___KYYK___KDDK____KDK_____KK______
+plane|#27CCF3|______KK____KKWK__KKWWWKKKWWWWKK_KKWWKWK___KKKWK____KWK______K__
+clipboard|#F8A16F|__KKKK__KKKBBKKKKWWWWWWKKLWKKKWKKWWWWWWKKLWKKKWKKWWWWWWKKKKKKKKK
+floppy|#FFD440|KKKKKKK_KBWWKWBKKBWWKWBKKBBBBBBKKBWWWWBKKBWKKKBKKBWWWWBKKKKKKKKK
+onigiri|#A9D877|___KK_____KWWK____KWWK___KWWWWK__KWWWWK_KWKKKKWKKWKKKKWKKKKKKKKK
+donut|#27CCF3|__KKKK___KPYPPK_KPPPPCPKKPWKKPPKKPPKKPYKKCPPPPPK_KPPWPK___KKKK__
+icecream|#27CCF3|__KKKK___KPPWPK_KPPPPPPKKPPPPPPKKKKKKKKK_KDKDDK___KDDK_____KK___
+strawberry|#BBAFE6|___KK____KKLLKK_KRLLLLRKKRYRRYRKKRRRRRRK_KYRRYK___KRRK_____KK___
+pizza|#27CCF3|KKKKKKKKKDDDDDDKKYYRYYYK_KRYYRK__KYYYYK___KRYK____KYYK_____KK___
+egg|#FE7DA8|__________KKK____KWWWKK_KWWYYWWKKWWYOWWK_KWWWWWK__KKKKK_________
+cookie|#F8A16F|__KKKK___KDDDDK_KDKDDDDKKDDDDKDKKDDKDDDKKDDDDDKK_KDKDDK___KKKK__
+cupcake|#FFD440|___KK_____KRRK___KPPPPK_KPPWPPPKKKKKKKKK_KDKDKK__KDKDKK___KKKK__
+crown|#FFD440|_________K_KK_K__KKKKKK__KYYYYK__KYYYYK_KKKKKKKKKYYYYYYKKKKKKKKK
+diamond|#27CCF3|___KK_____KCCK___KCWCCK_KCWCCCCKKCCCCCCK_KCCCCK___KCCK_____KK___
+heart|#FE7DA8|_________KK__KK_KRRKKRRKKRRRRRRKKRRRRRRK_KRRRRK___KRRK_____KK___
+sword|#BBAFE6|___KK_____KWCK____KWCK___KKWCKK_KYYYYYYK_KKDDKK___KDDK____KYYK__
+shield|#576574|KKKKKKKKKCCYYCCKKCCYYCCKKYYYYYYKKCCYYCCK_KCYYCK___KYYK_____KK___
+potion|#BBAFE6|__KKKK____KDDK____KWWK___KWWWWK_KLLLLLLKKWLLLLLKKLLLWLLK_KKKKKK_
+key|#BBAFE6|_________KKK____KYYYKKKKKYKYYYYKKYYYKYYK_KKK_KKK________________
+chest|#27CCF3|_________KKKKKK_KDDDDDDKKKKYYKKKKDDYYDDKKDDDDDDKKDDDDDDKKKKKKKKK
+sun|#F97264|_K_KK_K_K_KYYK_K_KYYYYK_KYYYYYYKKYYYYYYK_KYYYYK_K_KYYK_K_K_KK_K_
+cloud|#27CCF3|__________KK_____KWWKK__KWWWWWK_KWWWWWWKKWWWWWWK_KKKKKK_________
+bolt|#576574|___KKKK___KYYK___KYYK___KYYYYYK__KKYYK____KYK____KYK_____KK_____
+umbrella|#27CCF3|___KK____KKRRKK_KRRWRRRKKKKKKKKK____K_______K_____K_K______K____
+rainbow|#27CCF3|__________KKKK___KRRRRK_KRYYYYRKKRYKKYRKKRY__YRKKKK__KKK________
+snowman|#27CCF3|__KKKK____KKKK__KKKKKKKKKWWWWWWKKWKWWKWKKWWOWWWKKRRRRRRK_KKKKKK_
+raincloud|#576574|__KK_____KWWKK__KWWWWWK_KWWWWWWK_KKKKKK__C_C_C__C_C_C____C_C_C__
+partlysunny|#27CCF3|___KKKK___KYYYYK_KKKYYYKKWWWKYYKKWWWWKKKKWWWWWWK_KKKKKK_________
+tree|#A9D877|___KK_____KGGK___KGGGGK_KGGGGGGKKGGGGGGK_KKGGKK___KOOK_____KK___
+mushroom|#FE7DA8|__KKKK___KRWWRK_KRRWWRRKKRRRRRRK_KKKKKK___KWWK____KWWK___KKKKKK_
+cactus|#FFD440|___KK_____KLLKK__KKLLKLKKLKLLLLKKLLLLKK__KKLLK___KOOOOK___KKKK__
+tulip|#A9D877|_K_KK_K_KPKPPKPKKPPPPPPK_KPPPPK___KLLK__KLKLLKLK_KLLLLK___KKKK__
+sunflower|#27CCF3|_K_KK_K_KYKYYKYK_KYDDYK_KYDDDDYKKYDDDDYK_KYDDYK_KYKYYKYK_K_KK_K_
+pine|#BBAFE6|___KK_____KGGK___KGGGGK___KGGK___KGGGGK_KGGGGGGKKKKDDKKK___KK___
+leaf|#27CCF3|_____KKK___KKOOK__KOOOOK_KOOOKOK_KOOKOK__KOKOK___KKKK___K_______
+sprout|#27CCF3|KK____KKKLK__KLKKLLKKLLK_KKLLKK___KLLK___KKKKKK__KOOOOK___KKKK__
+ghost|#BBAFE6|__KKKK___KWWWWK_KWKWWKWKKWWWWWWKKWWWWWWKKWWKKWWKKWKWWKWKK_K__K_K
+skull|#F8A16F|_KKKKKK_KWWWWWWKKWKWWKWKKWWWWWWK_KWWWWK__KWKWKK___KKKK_____KK___
+eye|#BBAFE6|__________KKKK___KWWWWK_KWWKKWWKKWWKKWWK_KWWWWK___KKKK__________
+flame|#F8A16F|___K______KRK_____KRKK___KORRRK__KOORRK_KYOOORK_KYYOOK___KKKK___
+pumpkin|#BBAFE6|___KK______KLK___KKKKKK_KOOOOOOKKOKOOKOKKOOOOOOKKOKKKKOK_KKKKKK_
+bat|#F8A16F|________K_K__K_KKKKKKKKKKKWKKWKKKKKKKKKKK_KKKK_K___KK___________
+wizard|#BBAFE6|___KK______KBK____KBBK____KYBBK__KBBBBK__KBBBYK_KBBBBBBKKKKKKKKK
+spider|#FE7DA8|___KK______KK___K_KKKK_K_KKKKKK_KKWKKWKK_KKKKKK_K_KKKK_KK______K
+finch|#D7F3FB|__KKKK___KCCCCK_KCWCCWCKKCKCCKCKKCCOOCCK_KCCCCK__KCKKCK___K__K__
+mug|#F8EEDF|___KK_____K__K__KKKKKK__KDDDDKKKKWDDKK_KKDDDDKKKKDKKDK___KKKKK__
+ottie|#DDEFF2|_KK__KK_KDDKKDDKKDDDDDDKKDKDDKDKKWWWWWWKKWWKKWWK_KWWWWK___KKKK__
+''';
+
+final raftPixelAvatarPresets = Map<String, RaftPixelAvatarData>.unmodifiable({
+  for (final line in _presetData.trim().split('\n'))
+    if (line.split('|') case [final k, final bg, final g])
+      k: RaftPixelAvatarData(
+        bg,
+        List<String>.unmodifiable([
+          for (var i = 0; i < 64; i += 8) g.substring(i, i + 8),
+        ]),
+      ),
+});
+
+const _seriesData = '''
+bots:robot,antenna,visor,drone,tv,led,catbot,boxbot
+critters:cat,dog,fox,frog,bunny,bear,penguin,owl
+space:alien,star,rocket,planet,moon,ufo,astronaut,satellite
+desk:bell,terminal,bulb,magnifier,pencil,plane,clipboard,floppy
+food:onigiri,donut,icecream,strawberry,pizza,egg,cookie,cupcake
+quest:crown,diamond,heart,sword,shield,potion,key,chest
+weather:sun,cloud,bolt,umbrella,rainbow,snowman,raincloud,partlysunny
+plants:tree,mushroom,cactus,tulip,sunflower,pine,leaf,sprout
+spooky:ghost,skull,eye,flame,pumpkin,bat,wizard,spider
+''';
+
+final raftPixelAvatarSeries = List<(String, List<String>)>.unmodifiable([
+  for (final line in _seriesData.trim().split('\n'))
+    if (line.split(':') case [final name, final items])
+      (name, List<String>.unmodifiable(items.split(','))),
+]);
+
 const raftReservedPixelAvatarKeys = <String>['finch', 'mug', 'ottie'];
-
-/// The picker's themed sets of eight, in picker order.
-const raftPixelAvatarSeries = <(String, List<String>)>[
-  (
-    'bots',
-    ['robot', 'antenna', 'visor', 'drone', 'tv', 'led', 'catbot', 'boxbot'],
-  ),
-  (
-    'critters',
-    ['cat', 'dog', 'fox', 'frog', 'bunny', 'bear', 'penguin', 'owl'],
-  ),
-  (
-    'space',
-    [
-      'alien',
-      'star',
-      'rocket',
-      'planet',
-      'moon',
-      'ufo',
-      'astronaut',
-      'satellite',
-    ],
-  ),
-  (
-    'desk',
-    [
-      'bell',
-      'terminal',
-      'bulb',
-      'magnifier',
-      'pencil',
-      'plane',
-      'clipboard',
-      'floppy',
-    ],
-  ),
-  (
-    'food',
-    [
-      'onigiri',
-      'donut',
-      'icecream',
-      'strawberry',
-      'pizza',
-      'egg',
-      'cookie',
-      'cupcake',
-    ],
-  ),
-  (
-    'quest',
-    ['crown', 'diamond', 'heart', 'sword', 'shield', 'potion', 'key', 'chest'],
-  ),
-  (
-    'weather',
-    [
-      'sun',
-      'cloud',
-      'bolt',
-      'umbrella',
-      'rainbow',
-      'snowman',
-      'raincloud',
-      'partlysunny',
-    ],
-  ),
-  (
-    'plants',
-    [
-      'tree',
-      'mushroom',
-      'cactus',
-      'tulip',
-      'sunflower',
-      'pine',
-      'leaf',
-      'sprout',
-    ],
-  ),
-  (
-    'spooky',
-    ['ghost', 'skull', 'eye', 'flame', 'pumpkin', 'bat', 'wizard', 'spider'],
-  ),
-];
 const raftDefaultPixelAvatarKey = 'robot';
-// GENERATED-END
 
 /// The reserved key every personal assistant carries (`pixel:ottie`).
 const raftOttieAvatarKey = 'ottie';
 
 /// Matches JavaScript UTF-16 hashString + mulberry32, including overflow.
-///
 /// A key this build does not know draws the default avatar, never nothing.
 RaftPixelAvatarData raftPixelAvatarData(String key) {
   if (!key.startsWith('random:')) {
@@ -911,11 +175,13 @@ RaftPixelAvatarData raftPixelAvatarData(String key) {
     (c['C']!, 'W'),
   ];
   final scheme = schemes[(random() * schemes.length).floor()];
-  final rows = <String>[];
-  for (var y = 0; y < 8; y++) {
-    final left = List.generate(4, (_) => random() < .45 ? scheme.$2 : '_');
-    rows.add([...left, ...left.reversed].join());
-  }
+  final rows = <String>[
+    for (var y = 0; y < 8; y++)
+      (() {
+        final left = List.generate(4, (_) => random() < .45 ? scheme.$2 : '_');
+        return [...left, ...left.reversed].join();
+      })(),
+  ];
   return RaftPixelAvatarData(scheme.$1, List.unmodifiable(rows));
 }
 

@@ -1,43 +1,35 @@
-// Form primitives painted from raft-ui recipes: Field (label / description /
-// error), Input, Textarea + counter, InputGroup (prefixed / slug input), and
-// the Web client's legacy `.input-brutal` chrome (packages/web/src/index.css).
-
-import 'text_selection_toolbar.dart';
-import 'hover_region.dart';
-import 'tap_slop.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import 'icons.dart';
 import 'focus_visible.dart';
+import 'hover_region.dart';
+import 'icons.dart';
+import 'input_group_size.dart';
+import 'kbd.dart';
+import 'label.dart';
 import 'localization.dart' show raftText;
+import 'panel_layout.dart' show RaftCssLineBox;
+import 'raft/blink_snap.dart';
+import 'raft/button.dart' show RaftButton, RaftButtonSize, RaftButtonVariant;
+import 'raft/css_box.dart';
+import 'raft/ui_tokens.dart';
 import 'recipe_surface.dart';
 import 'recipes/field.g.dart' as gen;
 import 'recipes/input.g.dart';
 import 'recipes/input_group.g.dart';
-import 'input_group_size.dart';
 import 'recipes/label.g.dart';
-import 'kbd.dart';
-import 'recipes/recipe_runtime.dart';
 import 'recipes/recipe_router.dart' show resolveAuthoredClasses;
+import 'recipes/recipe_runtime.dart';
 import 'recipes/textarea.g.dart';
 import 'recipes/textarea_counter.g.dart';
-import 'label.dart';
-import 'panel_layout.dart' show RaftCssLineBox;
-import 'raft/button.dart' show RaftButton, RaftButtonVariant, RaftButtonSize;
-import 'raft/blink_snap.dart';
-import 'raft/css_box.dart';
-import 'raft/ui_tokens.dart';
-import 'theme.dart';
-import 'dialog_card.dart' show RaftTextSteps;
-
+import 'tap_slop.dart';
 import 'text_scaling.dart' show RaftScaled;
+import 'text_selection_toolbar.dart';
+import 'theme.dart';
 
-/// Web `FormField` over raft-ui `Field` / `FieldLabel` / `FieldDescription` / `FieldError`: the label (with the
-/// required `*` or `(optional)` marker), the control, then the error or the hint, in the `field` recipe's
-/// `gap-1.5` column. [compact] is `size="sm"`.
+const double _tw = 4;
+
 class RaftField extends StatelessWidget {
   const RaftField({
     super.key,
@@ -58,66 +50,23 @@ class RaftField extends StatelessWidget {
     this.hintBuilder,
   });
 
-  final String label;
+  final String label, optionalLabel;
+  final String? hint, error, counter;
   final Widget child;
-  final bool required, optional;
-  final String optionalLabel;
-  final String? hint, error;
-
-  /// Opt in: draws the hint itself in the message row's description [style]
-  /// (a hint with inline links). Never replaces an error.
-  final Widget Function(BuildContext context, TextStyle style)? hintBuilder;
-
-  /// `size="compact"`: the `sm` label step.
-  final bool compact;
-
-  /// A small control beside the label (`flex items-center gap-1`) and a secondary action pushed to its far end.
-  final Widget? labelAccessory, labelAction;
-
-  /// Persistent end-aligned text on the message row (a character counter), and whether that row keeps its height
-  /// when empty (`StableField`: nothing below moves when a hint or an error appears).
-  final String? counter;
-  final bool reserveMessage;
-
-  /// Nodes after the control, inside the field (status lines, inline retry actions).
+  final Widget? labelAccessory, labelAction, belowDescription;
   final List<Widget> belowControl;
-
-  /// Web `StableField` `belowDescription` (`pb-4 empty:hidden`): a notice after
-  /// the message row. A notice that renders nothing leaves no box and no gap
-  /// behind; shown, it keeps 16 below so the next field holds its distance.
-  final Widget? belowDescription;
-
-  Widget _withBelowDescription(Widget field, double gap) {
-    final below = belowDescription;
-    if (below == null) return field;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        field,
-        _RaftEmptyHidden(
-          key: const ValueKey('field-below-description'),
-          top: gap,
-          bottom: _tw * 4,
-          child: below,
-        ),
-      ],
-    );
-  }
+  final bool required, optional, compact, reserveMessage;
+  final Widget Function(BuildContext context, TextStyle style)? hintBuilder;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     final states = t.recipeStates(
       responsive: true,
       extra: [if (error != null) 'group/field:data-invalid'],
     );
-    final size = compact
-        ? gen.RaftFieldRecipeSize.sm
-        : gen.RaftFieldRecipeSize.md;
     final f = gen.RaftFieldRecipe.resolve(
-      size: size,
+      size: compact ? gen.RaftFieldRecipeSize.sm : gen.RaftFieldRecipeSize.md,
       states: states,
       tokens: rt,
     );
@@ -142,16 +91,14 @@ class RaftField extends StatelessWidget {
       ),
     );
     final message = error ?? hint;
+    final descStyle = f.description.text(rt, base: base);
     final messageText = message == null
         ? null
         : error == null && hintBuilder != null
-        ? hintBuilder!(context, f.description.text(rt, base: base))
+        ? hintBuilder!(context, descStyle)
         : Text(
             raftText(context, message),
-            style: (error != null ? f.error : f.description).text(
-              rt,
-              base: base,
-            ),
+            style: error != null ? f.error.text(rt, base: base) : descStyle,
           );
     final counterText = counter == null
         ? null
@@ -162,41 +109,30 @@ class RaftField extends StatelessWidget {
               tokens: rt,
             ).root.text(rt, base: base),
           );
-    Widget? messageRow;
-    if (reserveMessage || counterText != null) {
-      messageRow = ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _tw * 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child:
-                  messageText ??
-                  ExcludeSemantics(
-                    child: Text(' ', style: f.description.text(rt, base: base)),
-                  ),
+    final messageRow = reserveMessage || counterText != null
+        ? ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _tw * 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child:
+                      messageText ??
+                      ExcludeSemantics(child: Text('\u00a0', style: descStyle)),
+                ),
+                if (counterText != null) ...[
+                  const SizedBox(width: _tw * 2),
+                  counterText,
+                ],
+              ],
             ),
-            if (counterText != null) ...[
-              const SizedBox(width: _tw * 2),
-              counterText,
-            ],
-          ],
-        ),
-      );
-    } else {
-      messageRow = messageText;
-    }
-    final column = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: f.root.rowGap ?? 0,
-      children: [
-        if (labelAccessory == null && labelAction == null)
-          labelText
-        else if (reserveMessage && labelAccessory != null)
-          // StableField: the accessory sits at the end of the label row without making the row taller than its
-          // label (the pack's `space.fieldLabelAccessoryOutset` is how far it pokes out above and below).
-          Row(
+          )
+        : messageText;
+    final gap = f.root.rowGap ?? 0;
+    final labelRow = labelAccessory == null && labelAction == null
+        ? labelText
+        : reserveMessage && labelAccessory != null
+        ? Row(
             spacing: _tw * 2,
             children: [
               Expanded(child: labelText),
@@ -218,12 +154,7 @@ class RaftField extends StatelessWidget {
               ),
             ],
           )
-        else
-          // The action sits at the far end (`justify-between`): a loose
-          // label next to a Spacer would split the free space with it and
-          // leave the action in the middle of the row.
-          // Web v1.24 FormField: `grid-cols-[minmax(0,1fr)_auto] gap-x-2`.
-          Row(
+        : Row(
             spacing: labelAction == null ? _tw : _tw * 2,
             children: [
               Expanded(
@@ -236,14 +167,19 @@ class RaftField extends StatelessWidget {
                 ),
               ),
               if (labelAction != null)
-                // Drawn at the end of the label row, reached after the control:
-                // Tab and screen readers get to the field before its action.
+                // Reached after the control in focus order.
                 FocusTraversalOrder(
                   order: const NumericFocusOrder(2),
                   child: labelAction!,
                 ),
             ],
-          ),
+          );
+    final column = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
+      children: [
+        labelRow,
         if (labelAction == null)
           child
         else
@@ -253,20 +189,27 @@ class RaftField extends StatelessWidget {
           Semantics(liveRegion: error != null, child: messageRow),
       ],
     );
-    return _withBelowDescription(
-      labelAction == null
-          ? column
-          : FocusTraversalGroup(
-              policy: OrderedTraversalPolicy(),
-              child: column,
-            ),
-      f.root.rowGap ?? 0,
+    final field = labelAction == null
+        ? column
+        : FocusTraversalGroup(policy: OrderedTraversalPolicy(), child: column);
+    final below = belowDescription;
+    if (below == null) return field;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        field,
+        _RaftEmptyHidden(
+          key: const ValueKey('field-below-description'),
+          top: gap,
+          bottom: _tw * 4,
+          child: below,
+        ),
+      ],
     );
   }
 }
 
-/// `empty:hidden` with padding: [top] above and [bottom] below the child, both
-/// gone when the child lays out to no height.
 class _RaftEmptyHidden extends SingleChildRenderObjectWidget {
   const _RaftEmptyHidden({
     super.key,
@@ -281,27 +224,34 @@ class _RaftEmptyHidden extends SingleChildRenderObjectWidget {
       _RenderEmptyHidden(top, bottom);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderEmptyHidden r) {
-    r
-      ..top = top
-      ..bottom = bottom;
-  }
+  void updateRenderObject(BuildContext context, _RenderEmptyHidden r) => r
+    ..top = top
+    ..bottom = bottom;
 }
 
 class _RenderEmptyHidden extends RenderShiftedBox {
   _RenderEmptyHidden(this._top, this._bottom) : super(null);
   double _top, _bottom;
   set top(double v) {
-    if (v == _top) return;
-    _top = v;
-    markNeedsLayout();
+    if (v != _top) {
+      _top = v;
+      markNeedsLayout();
+    }
   }
 
   set bottom(double v) {
-    if (v == _bottom) return;
-    _bottom = v;
-    markNeedsLayout();
+    if (v != _bottom) {
+      _bottom = v;
+      markNeedsLayout();
+    }
   }
+
+  Size _sizeFor(BoxConstraints c, Size childSize) => c.constrain(
+    Size(
+      c.hasBoundedWidth ? c.maxWidth : childSize.width,
+      childSize.height == 0 ? 0 : childSize.height + _top + _bottom,
+    ),
+  );
 
   @override
   void performLayout() {
@@ -311,15 +261,11 @@ class _RenderEmptyHidden extends RenderShiftedBox {
       return;
     }
     c.layout(constraints.loosen(), parentUsesSize: true);
-    final empty = c.size.height == 0;
-    final pad = empty ? 0.0 : _top + _bottom;
-    size = constraints.constrain(
-      Size(
-        constraints.hasBoundedWidth ? constraints.maxWidth : c.size.width,
-        c.size.height + pad,
-      ),
+    size = _sizeFor(constraints, c.size);
+    (c.parentData! as BoxParentData).offset = Offset(
+      0,
+      c.size.height == 0 ? 0 : _top,
     );
-    (c.parentData! as BoxParentData).offset = Offset(0, empty ? 0 : _top);
   }
 
   @override
@@ -335,36 +281,13 @@ class _RenderEmptyHidden extends RenderShiftedBox {
   }
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final c = child;
-    if (c == null) return constraints.constrain(Size.zero);
-    final s = c.getDryLayout(constraints.loosen());
-    return constraints.constrain(
-      Size(
-        constraints.hasBoundedWidth ? constraints.maxWidth : s.width,
-        s.height == 0 ? 0 : s.height + _top + _bottom,
-      ),
-    );
-  }
+  Size computeDryLayout(BoxConstraints constraints) => child == null
+      ? constraints.constrain(Size.zero)
+      : _sizeFor(constraints, child!.getDryLayout(constraints.loosen()));
 }
 
-/// Tailwind spacing scale step (`--spacing: 0.25rem`): `gap-1` = 4px.
-const double _tw = 4;
+enum RaftInputChrome { recipe, legacy }
 
-/// Text input chrome.
-enum RaftInputChrome {
-  /// raft-ui `Input` recipe (default).
-  recipe,
-
-  /// Web legacy `.input-brutal` class: `border border-line-field
-  /// bg-layer-panel px-3 py-2 font-display text-foreground-strong
-  /// shadow-raft-xs`, focus `border-line-strong shadow-raft-sm`. Invalid adds
-  /// the Web callsite classes `!border-brutal-red ring-2 ring-brutal-red/60`.
-  legacy,
-}
-
-/// Single- or multi-line text input painted from the raft-ui `Input` recipe
-/// (or the legacy Web chrome); editing is a collapsed [TextField].
 class RaftTextInput extends StatefulWidget {
   const RaftTextInput({
     super.key,
@@ -405,35 +328,14 @@ class RaftTextInput extends StatefulWidget {
   final TextEditingController? controller;
   final String? initialValue, hintText, semanticLabel;
   final bool readOnly, enabled, invalid, obscureText, autofocus, autocorrect;
-
-  /// Follow raft-ui's keyboard-only focus-ring paint while retaining editor focus.
-  final bool focusRingFollowsInputModality;
-
-  /// Key of the inner [TextField] (tests and focus lookups).
+  final bool mono, numeric, upperCase, focusRingFollowsInputModality;
   final Key? fieldKey;
-
-  /// A glyph at the start of the box: the Web's `pl-9` input with an absolutely placed
-  /// `left-3` icon (`size-3.5`, muted).
   final RaftGlyph? leadingGlyph;
-
-  /// A widget at the end of the box, inside the border (a combobox chevron).
   final Widget? trailing;
   final VoidCallback? onTap;
-
-  /// Keys the input receives before it handles them itself.
   final KeyEventResult Function(FocusNode node, KeyEvent event)? onKeyEvent;
-
-  /// Callsite `h-*` on the input: a fixed box height that grows with large text (null: the recipe's `h-11`).
   final double? height;
-
-  /// Callsite type step on the input (`text-sm`, a [RaftTextSteps] value).
   final (double, double)? textStep;
-
-  /// `font-mono`; [numeric] is `inputMode="numeric"` (digits only); [upperCase] capitalises typed text.
-  final bool mono, numeric, upperCase;
-
-  /// Callsite overrides layered on the recipe (e.g. `px-2 py-1`,
-  /// `text-xs font-mono`).
   final EdgeInsets? padding;
   final TextStyle? style;
   final RaftInputChrome chrome;
@@ -450,9 +352,15 @@ class RaftTextInput extends StatefulWidget {
 }
 
 mixin _FieldInteraction<T extends StatefulWidget> on State<T> {
-  FocusNode? _owned;
+  FocusNode? _ownedFocus;
+  TextEditingController? _ownedController;
   FocusNode? get externalFocus;
-  FocusNode get focus => externalFocus ?? (_owned ??= FocusNode());
+  TextEditingController? get externalController;
+  String? get initialText;
+  FocusNode get focus => externalFocus ?? (_ownedFocus ??= FocusNode());
+  TextEditingController get controller =>
+      externalController ??
+      (_ownedController ??= TextEditingController(text: initialText));
   bool hovered = false;
 
   @override
@@ -466,7 +374,8 @@ mixin _FieldInteraction<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     focus.removeListener(_changed);
-    _owned?.dispose();
+    _ownedFocus?.dispose();
+    _ownedController?.dispose();
     super.dispose();
   }
 
@@ -478,22 +387,50 @@ mixin _FieldInteraction<T extends StatefulWidget> on State<T> {
   );
 }
 
+TextStyle _fieldTextStyle(
+  BuildContext context,
+  RaftTokens t,
+  RaftSlotStyle slot, {
+  (double, double)? textStep,
+  double? lineHeight,
+  bool mono = false,
+  FontWeight? weight,
+  Color? color,
+  TextStyle? extra,
+}) {
+  var s = slot.text(t.recipeTokens, base: DefaultTextStyle.of(context).style);
+  if (textStep != null) {
+    s = s.copyWith(fontSize: textStep.$1, height: textStep.$2 / textStep.$1);
+  }
+  if (lineHeight != null || mono || weight != null || color != null) {
+    s = s.copyWith(
+      height: lineHeight,
+      fontFamily: mono ? t.monoFont : null,
+      fontWeight: weight,
+      color: color,
+    );
+  }
+  return extra == null ? s : s.merge(extra);
+}
+
+Color _placeholderColor(RaftTokens t, RaftSlotStyle slot) =>
+    slot.target('::placeholder')?.color?.resolve(t.recipeTokens) ??
+    t.semantic.foregroundPlaceholder;
+
 class _RaftTextInputState extends State<RaftTextInput>
     with _FieldInteraction<RaftTextInput> {
   @override
   FocusNode? get externalFocus => widget.focusNode;
-  TextEditingController? _ownedController;
-  TextEditingController get controller =>
-      widget.controller ??
-      (_ownedController ??= TextEditingController(text: widget.initialValue));
+  @override
+  TextEditingController? get externalController => widget.controller;
+  @override
+  String? get initialText => widget.initialValue;
   bool _keyboardRing = true;
 
   @override
   void initState() {
     super.initState();
     if (widget.focusRingFollowsInputModality) _observeModality(true);
-    // Programmatic focus (autofocus) places the caret at the end without the
-    // touch selection handles, like a focused Web input.
     void caretToEnd() {
       if (!controller.selection.isValid) {
         controller.selection = TextSelection.collapsed(
@@ -505,7 +442,7 @@ class _RaftTextInputState extends State<RaftTextInput>
     if (widget.controller == null) {
       caretToEnd();
     } else {
-      // A caller's controller may have listeners that rebuild: not while this widget is being built.
+      // Avoid notifying caller's controller listeners during build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) caretToEnd();
       });
@@ -513,23 +450,25 @@ class _RaftTextInputState extends State<RaftTextInput>
   }
 
   @override
-  void didUpdateWidget(RaftTextInput oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.focusRingFollowsInputModality !=
+  void didUpdateWidget(RaftTextInput old) {
+    super.didUpdateWidget(old);
+    if (old.focusRingFollowsInputModality !=
         widget.focusRingFollowsInputModality) {
       _observeModality(widget.focusRingFollowsInputModality);
     }
   }
 
   void _observeModality(bool observe) {
-    final modality = RaftFocusVisible.shared;
+    final m = RaftFocusVisible.shared;
     if (observe) {
-      _keyboardRing = modality.keyboard;
-      modality.acquire();
-      modality.addListener(_modalityChanged);
+      _keyboardRing = m.keyboard;
+      m
+        ..acquire()
+        ..addListener(_modalityChanged);
     } else {
-      modality.removeListener(_modalityChanged);
-      modality.release();
+      m
+        ..removeListener(_modalityChanged)
+        ..release();
     }
   }
 
@@ -548,126 +487,10 @@ class _RaftTextInputState extends State<RaftTextInput>
   @override
   void dispose() {
     if (widget.focusRingFollowsInputModality) _observeModality(false);
-    _ownedController?.dispose();
     super.dispose();
   }
 
-  /// The Raft look: raft-ui `Input` painted from the generated `input` recipe
-  /// (`h-11 px-3 py-0`, `rounded-control border-[1.5px] border-line-strong
-  /// bg-layer-card`, `focus:shadow-focus`, `data-invalid`, `disabled`).
-  /// The callsite classes (`px-2 py-1`, `h-10`, `text-sm`, `font-mono`, `pl-9`) are the widget's
-  /// [RaftTextInput.padding], [RaftTextInput.height], [RaftTextInput.textStep], [RaftTextInput.mono],
-  /// [RaftTextInput.leadingGlyph].
-  Widget _buildRecipe(BuildContext context, RaftTokens t) {
-    final glyph = widget.leadingGlyph;
-    // A field with a leading icon is the Web's `InputGroup` with an icon addon.
-    if (glyph != null) {
-      return RaftInputGroup(
-        leading: RaftInputGroupAddon.icon(glyph),
-        controller: controller,
-        hintText: widget.hintText,
-        readOnly: widget.readOnly,
-        enabled: widget.enabled,
-        invalid: widget.invalid,
-        onChanged: widget.onChanged,
-        onSubmitted: widget.onSubmitted,
-        focusNode: focus,
-        inputFormatters: widget.inputFormatters,
-        semanticLabel: widget.semanticLabel,
-        autofocus: widget.autofocus,
-        maxLength: widget.maxLength,
-        mono: widget.mono,
-        fieldKey: widget.fieldKey,
-      );
-    }
-    final rt = t.recipeTokens;
-    final focused = focus.hasFocus;
-    final s = RaftInputRecipe.resolve(
-      states: t.recipeStates(
-        responsive: true,
-        hovered: hovered,
-        disabled: !widget.enabled,
-        extra: [
-          if (focused) RaftRecipeStates.focus,
-          if (focused &&
-              (!widget.focusRingFollowsInputModality || _keyboardRing))
-            RaftRecipeStates.focusVisible,
-          if (widget.invalid) 'data-invalid',
-        ],
-      ),
-      tokens: rt,
-    ).root;
-    var textStyle = s.text(rt, base: DefaultTextStyle.of(context).style);
-    final step = widget.textStep;
-    if (step != null) {
-      textStyle = textStyle.copyWith(
-        fontSize: step.$1,
-        height: step.$2 / step.$1,
-      );
-    }
-    if (widget.mono) textStyle = textStyle.copyWith(fontFamily: t.monoFont);
-    textStyle = textStyle.merge(widget.style);
-    final placeholder =
-        s.target('::placeholder')?.color?.resolve(rt) ??
-        t.semantic.foregroundPlaceholder;
-    Widget field = _editable(textStyle, placeholder);
-    if (widget.onKeyEvent != null) {
-      field = Focus(
-        canRequestFocus: false,
-        onKeyEvent: widget.onKeyEvent,
-        child: field,
-      );
-    }
-    final trailing = widget.trailing;
-    if (trailing != null) {
-      field = Row(
-        children: [
-          Expanded(child: field),
-          const SizedBox(width: _tw * 2),
-          trailing,
-        ],
-      );
-    }
-    final box = RaftRecipeBox(
-      // A callsite padding lets the height follow the content (`h-11` is not applied there).
-      style: widget.padding == null
-          ? s
-          : s.copyWith(properties: {...s.properties}..remove('height')),
-      tokens: rt,
-      applyText: false,
-      growWithText: true,
-      applyOpacity: false,
-      height: widget.height,
-      padding: widget.padding,
-      decorationOverride: (d) => raftSnapBorder(context, d),
-      // An `<input>` centres its line in a box taller than the line; with no height of its own the box follows it.
-      child: Align(
-        alignment: Alignment.centerLeft,
-        heightFactor: 1,
-        child: SizedBox(width: double.infinity, child: field),
-      ),
-    );
-    return Semantics(
-      label: widget.semanticLabel,
-      child: hoverRegion(
-        RaftTapSlopGuard(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: widget.enabled
-                ? () {
-                    focus.requestFocus();
-                    widget.onTap?.call();
-                  }
-                : null,
-            child: box,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _editable(TextStyle textStyle, Color placeholder) => TextField(
+  Widget _editable(TextStyle style, Color placeholder) => TextField(
     contextMenuBuilder: RaftTextSelectionToolbar.editableText,
     key: widget.fieldKey,
     controller: controller,
@@ -694,30 +517,21 @@ class _RaftTextInputState extends State<RaftTextInput>
       if (widget.maxLength != null)
         LengthLimitingTextInputFormatter(widget.maxLength),
     ],
-    style: textStyle,
-    strutStyle: StrutStyle.fromTextStyle(textStyle, forceStrutHeight: true),
-    cursorColor: textStyle.color,
+    style: style,
+    strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+    cursorColor: style.color,
     decoration: _bare(
       hintText: widget.hintText,
-      hintStyle: textStyle.copyWith(color: placeholder),
+      hintStyle: style.copyWith(color: placeholder),
     ),
   );
 
-  /// The Web's legacy `.input-brutal` chrome (explicit `chrome: legacy`).
-  Widget _buildLegacyChrome(BuildContext context, RaftTokens t) {
-    final rt = t.recipeTokens;
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     final focused = focus.hasFocus;
-    final base = DefaultTextStyle.of(context).style;
-    late final RaftSlotStyle s;
-    final BoxDecoration legacyDecoration;
-    late final TextStyle textStyle;
-    late final Color placeholder;
-    const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
-    {
-      // Source index.css .input-brutal includes the complete shadow-raft-xs
-      // (or focus shadow-raft-sm). The explicit invalid ring remains a
-      // caller override; no global recipe or renderer changes are required.
-      s = resolveAuthoredClasses(
+    if (widget.chrome == RaftInputChrome.legacy) {
+      final s = resolveAuthoredClasses(
         [
           'border',
           focused ? 'border-line-strong' : 'border-line-field',
@@ -728,16 +542,15 @@ class _RaftTextInputState extends State<RaftTextInput>
         rt,
       );
       final red = t.product.brutalRed;
-      textStyle = raftCssText
-          .merge(base)
+      final style = raftCssText
+          .merge(DefaultTextStyle.of(context).style)
           .copyWith(
             fontFamily: t.headingFont,
             color: t.semantic.foregroundStrong,
           )
           .merge(widget.style);
-      placeholder = t.semantic.foregroundPlaceholder;
-      final shadow = (focused ? t.themeShadows.sm : t.themeShadows.xs);
-      legacyDecoration = BoxDecoration(
+      final shadow = focused ? t.themeShadows.sm : t.themeShadows.xs;
+      final legacyDecoration = BoxDecoration(
         color: t.semantic.layerPanel,
         border: Border.all(
           width: 1,
@@ -760,35 +573,120 @@ class _RaftTextInputState extends State<RaftTextInput>
             BoxShadow(color: red.withValues(alpha: .6), spreadRadius: 2),
         ],
       );
+      return Semantics(
+        label: widget.semanticLabel,
+        child: hoverRegion(
+          RaftRecipeBox(
+            style: s,
+            tokens: rt,
+            padding:
+                widget.padding ??
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            applyText: false,
+            decorationOverride: (_) => legacyDecoration,
+            child: RaftCssOverflowY(
+              child: _editable(style, t.semantic.foregroundPlaceholder),
+            ),
+          ),
+        ),
+      );
     }
-    final field = _editable(textStyle, placeholder);
-    final box = RaftRecipeBox(
-      style: s,
+    if (widget.leadingGlyph case final glyph?) {
+      return RaftInputGroup(
+        leading: RaftInputGroupAddon.icon(glyph),
+        controller: controller,
+        hintText: widget.hintText,
+        readOnly: widget.readOnly,
+        enabled: widget.enabled,
+        invalid: widget.invalid,
+        onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        focusNode: focus,
+        inputFormatters: widget.inputFormatters,
+        semanticLabel: widget.semanticLabel,
+        autofocus: widget.autofocus,
+        maxLength: widget.maxLength,
+        mono: widget.mono,
+        fieldKey: widget.fieldKey,
+      );
+    }
+    final s = RaftInputRecipe.resolve(
+      states: t.recipeStates(
+        responsive: true,
+        hovered: hovered,
+        disabled: !widget.enabled,
+        extra: [
+          if (focused) RaftRecipeStates.focus,
+          if (focused &&
+              (!widget.focusRingFollowsInputModality || _keyboardRing))
+            RaftRecipeStates.focusVisible,
+          if (widget.invalid) 'data-invalid',
+        ],
+      ),
       tokens: rt,
-      padding: widget.padding ?? padding,
-      applyText: false,
-      decorationOverride: (_) => legacyDecoration,
-      // An `<input>` centres its line in a box taller than the line (a fixed
-      // `h-8` with no vertical padding); a TextField only fills its own line
-      // and would sit at the top. With a loose height this is the field itself.
-      child: RaftCssOverflowY(child: field),
+    ).root;
+    final style = _fieldTextStyle(
+      context,
+      t,
+      s,
+      textStep: widget.textStep,
+      mono: widget.mono,
+      extra: widget.style,
     );
-    return Semantics(label: widget.semanticLabel, child: hoverRegion(box));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    if (widget.chrome == RaftInputChrome.recipe) {
-      return _buildRecipe(context, t);
+    Widget field = _editable(style, _placeholderColor(t, s));
+    if (widget.onKeyEvent != null) {
+      field = Focus(
+        canRequestFocus: false,
+        onKeyEvent: widget.onKeyEvent,
+        child: field,
+      );
     }
-    return _buildLegacyChrome(context, t);
+    if (widget.trailing case final trailing?) {
+      field = Row(
+        children: [
+          Expanded(child: field),
+          const SizedBox(width: _tw * 2),
+          trailing,
+        ],
+      );
+    }
+    return Semantics(
+      label: widget.semanticLabel,
+      child: hoverRegion(
+        RaftTapSlopGuard(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: widget.enabled
+                ? () {
+                    focus.requestFocus();
+                    widget.onTap?.call();
+                  }
+                : null,
+            child: RaftRecipeBox(
+              style: widget.padding == null
+                  ? s
+                  : s.copyWith(properties: {...s.properties}..remove('height')),
+              tokens: rt,
+              applyText: false,
+              growWithText: true,
+              applyOpacity: false,
+              height: widget.height,
+              padding: widget.padding,
+              decorationOverride: (d) => raftSnapBorder(context, d),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                heightFactor: 1,
+                child: SizedBox(width: double.infinity, child: field),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
-/// raft-ui `Textarea` (+ optional `TextareaCounter` is a separate widget).
-/// Height is `max(min-h-24, rows × line-height + padding + border)`; [minHeight] makes it an auto-growing
-/// field (`field-sizing-content`) with that `min-h-*` instead.
 class RaftTextarea extends StatefulWidget {
   const RaftTextarea({
     super.key,
@@ -813,32 +711,17 @@ class RaftTextarea extends StatefulWidget {
     this.growsWithScale = false,
   });
 
-  /// Callsite type classes merged over the recipe text (`font-mono
-  /// text-xs`); the row height follows the merged line height.
   final TextStyle? textStyle;
-
-  /// Key of the inner [TextField].
   final Key? fieldKey;
   final TextEditingController? controller;
   final String? initialValue, hintText, semanticLabel;
   final int rows;
-  final bool readOnly, enabled, invalid, autofocus, mono;
+  final int? maxLength;
+  final bool readOnly, enabled, invalid, autofocus, mono, growsWithScale;
   final ValueChanged<String>? onChanged;
   final FocusNode? focusNode;
-
-  /// Callsite type step (`text-sm`, a [RaftTextSteps] value) and `leading-*` (a line-height multiplier).
   final (double, double)? textStep;
-  final double? lineHeight;
-
-  /// Callsite `min-h-*`: the box grows with its text from this height instead of holding [rows].
-  final double? minHeight;
-
-  /// Above the default text size the rows are a minimum and the box grows with its text, instead of holding a
-  /// bounded height (a dialog's description field).
-  final bool growsWithScale;
-
-  /// Enforced limit (`maxLength`); the counter is [RaftTextareaCounter].
-  final int? maxLength;
+  final double? lineHeight, minHeight;
 
   @override
   State<RaftTextarea> createState() => _RaftTextareaState();
@@ -848,21 +731,14 @@ class _RaftTextareaState extends State<RaftTextarea>
     with _FieldInteraction<RaftTextarea> {
   @override
   FocusNode? get externalFocus => widget.focusNode;
-  TextEditingController? _ownedController;
-  TextEditingController get controller =>
-      widget.controller ??
-      (_ownedController ??= TextEditingController(text: widget.initialValue));
-
   @override
-  void dispose() {
-    _ownedController?.dispose();
-    super.dispose();
-  }
+  TextEditingController? get externalController => widget.controller;
+  @override
+  String? get initialText => widget.initialValue;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     var s = RaftTextareaRecipe.resolve(
       states: t.recipeStates(
         responsive: true,
@@ -875,7 +751,6 @@ class _RaftTextareaState extends State<RaftTextarea>
       ),
       tokens: rt,
     ).root;
-    // Above the default text size the rows are a minimum (`min-h-*`): the box grows with the text it holds.
     final scaled = widget.growsWithScale && RaftScaled.grows(context);
     final grows = widget.minHeight != null || scaled;
     if (widget.minHeight != null) {
@@ -886,35 +761,27 @@ class _RaftTextareaState extends State<RaftTextarea>
         },
       );
     }
-    var style = s.text(rt, base: DefaultTextStyle.of(context).style);
-    final step = widget.textStep;
-    if (step != null) {
-      style = style.copyWith(fontSize: step.$1, height: step.$2 / step.$1);
-    }
-    if (widget.lineHeight != null) {
-      style = style.copyWith(height: widget.lineHeight);
-    }
-    if (widget.mono) style = style.copyWith(fontFamily: t.monoFont);
-    style = style.merge(widget.textStyle);
+    final style = _fieldTextStyle(
+      context,
+      t,
+      s,
+      textStep: widget.textStep,
+      lineHeight: widget.lineHeight,
+      mono: widget.mono,
+      extra: widget.textStyle,
+    );
     final line =
         (style.height ?? 1.5) *
         MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14);
     final chrome = s.padding.vertical + s.borderWidth.vertical;
-    final height = grows
-        ? null
-        : [
-            s.minHeight ?? 0,
-            widget.rows * line + chrome,
-          ].reduce((a, b) => a > b ? a : b);
+    final minH = s.minHeight ?? 0, rowH = widget.rows * line + chrome;
     return Semantics(
       label: widget.semanticLabel,
       child: hoverRegion(
         RaftRecipeBox(
           style: s,
           tokens: rt,
-          height: height,
-          // This expanding input owns its scaled row height. Keeping that
-          // bound avoids an infinite editor in a scrolling form at large text.
+          height: grows ? null : (minH > rowH ? minH : rowH),
           applyText: false,
           decorationOverride: (d) => raftSnapBorder(context, d),
           child: TextField(
@@ -943,12 +810,7 @@ class _RaftTextareaState extends State<RaftTextarea>
             cursorColor: style.color,
             decoration: _bare(
               hintText: widget.hintText,
-              hintStyle: style.copyWith(
-                // Tailwind preflight `::placeholder`: currentColor at 50%.
-                color:
-                    s.target('::placeholder')?.color?.resolve(rt) ??
-                    t.semantic.foregroundPlaceholder,
-              ),
+              hintStyle: style.copyWith(color: _placeholderColor(t, s)),
             ),
           ),
         ),
@@ -957,7 +819,6 @@ class _RaftTextareaState extends State<RaftTextarea>
   }
 }
 
-/// raft-ui `TextareaCounter`: `length/limit`, danger once over the limit.
 class RaftTextareaCounter extends StatelessWidget {
   const RaftTextareaCounter({
     super.key,
@@ -967,14 +828,11 @@ class RaftTextareaCounter extends StatelessWidget {
   });
 
   final int length, limit;
-
-  /// Inside an invalid Field (`group/field:data-invalid`).
   final bool fieldInvalid;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     final s = RaftTextareaCounterRecipe.resolve(
       overLimit: length > limit,
       states: t.recipeStates(
@@ -992,8 +850,6 @@ class RaftTextareaCounter extends StatelessWidget {
   }
 }
 
-/// An `InputGroupAddon` of a [RaftInputGroup]: a text (`InputGroupAddon.Text`), an icon, or a control the
-/// group hosts without padding (the section emoji button).
 class RaftInputGroupAddon {
   const RaftInputGroupAddon.text(String this.text) : glyph = null, child = null;
   const RaftInputGroupAddon.icon(RaftGlyph this.glyph)
@@ -1007,9 +863,6 @@ class RaftInputGroupAddon {
   final Widget? child;
 }
 
-/// raft-ui `InputGroup`: one bordered box holding an optional leading addon, the control and an optional trailing
-/// addon, `InputGroupAddon` / `InputGroupAddon.Text` / `InputGroupInput` of the Web. [clearLabel] and [onClear]
-/// add the inline-end clear button while the field holds text, [kbd] the key hint after it.
 class RaftInputGroup extends StatefulWidget {
   const RaftInputGroup({
     super.key,
@@ -1048,46 +901,22 @@ class RaftInputGroup extends StatefulWidget {
     this.fitHint = false,
   });
 
-  /// Key of the inline-end clear button (a test's or a focus lookup's handle).
-  final Key? clearKey;
-
-  /// `InputGroup size`: the recipe default is `lg` (the forms' 44px); FitToolbarSearch is `md` (32px, 34px with a mouse).
+  final Key? fieldKey, clearKey;
   final RaftInputGroupRecipeSize? size;
-  final bool snapBorderToDevicePixels;
-  final bool useEmbeddedControlRecipe;
-  final bool snapLikeBlink;
-  final bool fitHint;
+  final bool snapBorderToDevicePixels, useEmbeddedControlRecipe, snapLikeBlink;
+  final bool fitHint, readOnly, enabled, invalid, autofocus, mono, flat;
+  final bool clearOnEscape;
   final RaftInputGroupAddon? leading, trailing;
-
-  /// `variant="container"` addons are a muted block with a hairline seam (`SlugInput`); the default ones sit on
-  /// the group's own fill.
   final RaftInputGroupRecipeVariant variant;
   final TextEditingController? controller;
-  final String? initialValue, hintText, semanticLabel;
-  final bool readOnly, enabled, invalid, autofocus;
+  final String? initialValue, hintText, semanticLabel, clearLabel, kbd;
   final ValueChanged<String>? onChanged, onSubmitted;
   final FocusNode? focusNode;
   final List<TextInputFormatter>? inputFormatters;
   final int? maxLength;
-
-  /// The control's `font-bold` / `font-medium` class over the recipe weight; [mono] is `font-mono`.
   final FontWeight? controlWeight;
-  final bool mono;
-
-  /// Callsite `text-*`, `bg-*`, `border-*` and `shadow-none` classes on the group.
   final Color? textColor, backgroundColor, borderColor;
-  final bool flat;
-
-  /// The inline-end clear button (shown while there is text) and the `Kbd` hint after it.
-  final String? clearLabel, kbd;
   final VoidCallback? onClear;
-
-  /// raft-ui FitToolbarSearch: Escape in a field that holds text runs [onClear] and stops there (it closes
-  /// nothing around the field); in an empty field, or while an IME is composing, Escape passes on.
-  final bool clearOnEscape;
-
-  /// Key of the inner [TextField] (tests and focus lookups).
-  final Key? fieldKey;
 
   @override
   State<RaftInputGroup> createState() => _RaftInputGroupState();
@@ -1097,10 +926,10 @@ class _RaftInputGroupState extends State<RaftInputGroup>
     with _FieldInteraction<RaftInputGroup> {
   @override
   FocusNode? get externalFocus => widget.focusNode;
-  TextEditingController? _ownedController;
-  TextEditingController get controller =>
-      widget.controller ??
-      (_ownedController ??= TextEditingController(text: widget.initialValue));
+  @override
+  TextEditingController? get externalController => widget.controller;
+  @override
+  String? get initialText => widget.initialValue;
 
   bool get _usesEmbeddedControls =>
       widget.useEmbeddedControlRecipe || widget.snapBorderToDevicePixels;
@@ -1127,51 +956,42 @@ class _RaftInputGroupState extends State<RaftInputGroup>
   @override
   void dispose() {
     controller.removeListener(_textChanged);
-    _ownedController?.dispose();
     super.dispose();
   }
 
-  /// The Raft look: raft-ui `inputGroup` from the generated recipe (`h-11 overflow-hidden rounded-control
-  /// border-[1.5px] border-line-strong bg-layer-card`, `has-focus-visible:shadow-focus`), its `addon` / `text` /
-  /// `control` slots, the default and `container` variants.
   Widget _buildRecipe(BuildContext context, RaftTokens t) {
     final rt = t.recipeTokens;
-    final focused = focus.hasFocus;
-    final disabled = !widget.enabled;
-    RaftInputGroupRecipeStyle resolve(RaftInputGroupRecipeAlign align) {
-      final states = t.recipeStates(
-        responsive: true,
-        hovered: hovered,
-        disabled: disabled,
-        extra: [
-          if (focused) RaftRecipeStates.focusWithin,
-          if (_usesEmbeddedControls && focused && !disabled)
-            'has:focus-visible',
-          if (widget.invalid) 'has:data-slot=input-group-control+data-invalid',
-          if (disabled) 'has:data-slot=input-group-control+disabled',
-        ],
-      );
-      final size = widget.size;
-      return size == null
-          ? RaftInputGroupRecipe.resolve(
-              align: align,
-              variant: widget.variant,
-              states: states,
-              tokens: rt,
-            )
-          : resolveSizedInputGroup(
-              size: size,
-              align: align,
-              variant: widget.variant,
-              states: states,
-              tokens: rt,
-            );
-    }
+    final focused = focus.hasFocus, disabled = !widget.enabled;
+    final states = t.recipeStates(
+      responsive: true,
+      hovered: hovered,
+      disabled: disabled,
+      extra: [
+        if (focused) RaftRecipeStates.focusWithin,
+        if (_usesEmbeddedControls && focused && !disabled) 'has:focus-visible',
+        if (widget.invalid) 'has:data-slot=input-group-control+data-invalid',
+        if (disabled) 'has:data-slot=input-group-control+disabled',
+      ],
+    );
+    RaftInputGroupRecipeStyle resolve(RaftInputGroupRecipeAlign align) =>
+        widget.size == null
+        ? RaftInputGroupRecipe.resolve(
+            align: align,
+            variant: widget.variant,
+            states: states,
+            tokens: rt,
+          )
+        : resolveSizedInputGroup(
+            size: widget.size!,
+            align: align,
+            variant: widget.variant,
+            states: states,
+            tokens: rt,
+          );
 
     final start = resolve(RaftInputGroupRecipeAlign.inlineStart);
     final end = resolve(RaftInputGroupRecipeAlign.inlineEnd);
     final container = widget.variant == RaftInputGroupRecipeVariant.container;
-    // `[--ig-addon-fg]` / `[--ig-text-fg]` turn `foreground-disabled` on a disabled group.
     final addonInk = disabled ? t.colors['foreground-disabled'] : null;
     Widget box(RaftSlotStyle slot, Widget child, {EdgeInsets? padding}) =>
         RaftRecipeBox(
@@ -1183,16 +1003,12 @@ class _RaftInputGroupState extends State<RaftInputGroup>
           child: child,
         );
     Widget addon(RaftInputGroupAddon a, RaftInputGroupRecipeStyle g) {
-      final child = a.child;
-      if (child != null) return box(g.addon, child, padding: EdgeInsets.zero);
-      final text = a.text;
-      if (text != null) {
-        final style = g.text.text(rt, base: DefaultTextStyle.of(context).style);
+      if (a.child case final c?)
+        return box(g.addon, c, padding: EdgeInsets.zero);
+      if (a.text case final txt?) {
+        final s = g.text.text(rt, base: DefaultTextStyle.of(context).style);
         return ExcludeSemantics(
-          child: box(
-            g.text,
-            Text(text, style: style.copyWith(color: addonInk)),
-          ),
+          child: box(g.text, Text(txt, style: s.copyWith(color: addonInk))),
         );
       }
       final svg = g.addon.target("& > svg:not([class*='size-'])");
@@ -1225,24 +1041,23 @@ class _RaftInputGroupState extends State<RaftInputGroup>
       if (widget.kbd != null) RaftKbd(widget.kbd!),
       if (embeddedClear) _clearButton(embeddedButton, clearGlyph),
     ];
-    final trailing = widget.trailing;
-    final control = start.control;
-    final defaultStart = widget.leading != null && !container;
-    final defaultEnd = (trailing != null || actions.isNotEmpty) && !container;
+    final trailing = widget.trailing, control = start.control;
     var padding = control.padding;
-    if (defaultStart) padding = padding.copyWith(left: 0);
-    if (defaultEnd) padding = padding.copyWith(right: 0);
-    var style = control
-        .text(rt, base: DefaultTextStyle.of(context).style)
-        .copyWith(
-          fontWeight: widget.controlWeight,
-          fontFamily: widget.mono ? t.monoFont : null,
-        );
-    if (widget.textColor != null)
-      style = style.copyWith(color: widget.textColor);
-    final placeholder =
-        control.target('::placeholder')?.color?.resolve(rt) ??
-        t.semantic.foregroundPlaceholder;
+    if (widget.leading != null && !container) {
+      padding = padding.copyWith(left: 0);
+    }
+    if ((trailing != null || actions.isNotEmpty) && !container) {
+      padding = padding.copyWith(right: 0);
+    }
+    final style = _fieldTextStyle(
+      context,
+      t,
+      control,
+      mono: widget.mono,
+      weight: widget.controlWeight,
+      color: widget.textColor,
+    );
+    final placeholder = _placeholderColor(t, control);
     Widget field(String? hint) => TextField(
       contextMenuBuilder: RaftTextSelectionToolbar.editableText,
       autofillHints: null,
@@ -1273,11 +1088,11 @@ class _RaftInputGroupState extends State<RaftInputGroup>
       ),
     );
     final hint = widget.hintText;
-    final controlField = widget.fitHint && hint != null
+    final fitHintActive = widget.fitHint && hint != null;
+    final controlField = fitHintActive
         ? LayoutBuilder(
-            builder: (context, constraints) => field(
-              _fitInputHint(context, hint, style, constraints.maxWidth),
-            ),
+            builder: (context, c) =>
+                field(_fitInputHint(context, hint, style, c.maxWidth)),
           )
         : field(hint);
     Widget fieldColumn = Align(
@@ -1292,7 +1107,6 @@ class _RaftInputGroupState extends State<RaftInputGroup>
           : controlField,
     );
     if (widget.snapLikeBlink && widget.enabled) {
-      // The editable column owns the full height between the addons.
       fieldColumn = TextFieldTapRegion(
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -1303,7 +1117,7 @@ class _RaftInputGroupState extends State<RaftInputGroup>
       );
     }
     final row = Row(
-      crossAxisAlignment: widget.fitHint && hint != null
+      crossAxisAlignment: fitHintActive
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.stretch,
       children: [
@@ -1327,58 +1141,63 @@ class _RaftInputGroupState extends State<RaftInputGroup>
           ),
       ],
     );
-    final box0 = RaftRecipeBox(
-      style: start.root,
-      tokens: rt,
-      width: double.infinity,
-      clip: true,
-      decorationOverride: (d) {
-        d = raftSnapBorder(
-          context,
-          d,
-          snapToDevicePixels: widget.snapBorderToDevicePixels,
-        );
-        final border = d.border;
-        return d.copyWith(
-          color: widget.backgroundColor ?? d.color,
-          // A caller's border override is the read-only group's frame: `border-line-hairline` in raft-ui 0.7.0.
-          border: widget.borderColor == null || border is! Border
-              ? border
-              : Border.all(color: t.ui.lineHairline, width: border.top.width),
-          boxShadow: widget.flat ? const [] : d.boxShadow,
-        );
-      },
-      child: widget.fitHint && hint != null ? row : IntrinsicHeight(child: row),
+    return Semantics(
+      label: widget.semanticLabel,
+      child: hoverRegion(
+        RaftRecipeBox(
+          style: start.root,
+          tokens: rt,
+          width: double.infinity,
+          clip: true,
+          decorationOverride: (d) {
+            d = raftSnapBorder(
+              context,
+              d,
+              snapToDevicePixels: widget.snapBorderToDevicePixels,
+            );
+            final border = d.border;
+            return d.copyWith(
+              color: widget.backgroundColor ?? d.color,
+              border: widget.borderColor == null || border is! Border
+                  ? border
+                  : Border.all(
+                      color: t.ui.lineHairline,
+                      width: border.top.width,
+                    ),
+              boxShadow: widget.flat ? const [] : d.boxShadow,
+            );
+          },
+          child: fitHintActive ? row : IntrinsicHeight(child: row),
+        ),
+      ),
     );
-    return Semantics(label: widget.semanticLabel, child: hoverRegion(box0));
   }
 
-  Widget _clearButton(RaftSlotStyle? button, RaftSlotStyle? glyph) {
-    return RaftButton(
-      key: widget.clearKey,
-      label: '',
-      glyph: RaftGlyph.x,
-      uiVariant: RaftButtonVariant.ghost,
-      uiSize: _usesEmbeddedControls
-          ? RaftButtonSize.iconMd
-          : RaftButtonSize.iconSm,
-      visualWidth: button?.width,
-      physicalHeight: button?.height,
-      glyphSize: glyph?.width,
-      styleBuilder: button == null
-          ? null
-          : (_, _, style) => style.copyWith(
-              properties: {
-                ...style.properties,
-                for (final entry in button.properties.entries)
-                  if (entry.key.endsWith('-radius')) entry.key: entry.value,
-              },
-            ),
-      tooltip: widget.clearLabel,
-      semanticLabel: widget.clearLabel,
-      onPressed: widget.onClear,
-    );
-  }
+  Widget _clearButton(RaftSlotStyle? button, RaftSlotStyle? glyph) =>
+      RaftButton(
+        key: widget.clearKey,
+        label: '',
+        glyph: RaftGlyph.x,
+        uiVariant: RaftButtonVariant.ghost,
+        uiSize: _usesEmbeddedControls
+            ? RaftButtonSize.iconMd
+            : RaftButtonSize.iconSm,
+        visualWidth: button?.width,
+        physicalHeight: button?.height,
+        glyphSize: glyph?.width,
+        styleBuilder: button == null
+            ? null
+            : (_, _, style) => style.copyWith(
+                properties: {
+                  ...style.properties,
+                  for (final e in button.properties.entries)
+                    if (e.key.endsWith('-radius')) e.key: e.value,
+                },
+              ),
+        tooltip: widget.clearLabel,
+        semanticLabel: widget.clearLabel,
+        onPressed: widget.onClear,
+      );
 
   KeyEventResult _escapeClears(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent ||
@@ -1398,15 +1217,15 @@ class _RaftInputGroupState extends State<RaftInputGroup>
       : _buildControl(context);
 
   Widget _buildControl(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final group = _buildRecipe(context, t);
-    if (!widget.clearOnEscape) return group;
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _escapeClears,
-      child: group,
-    );
+    final group = _buildRecipe(context, RaftTokens.of(context));
+    return widget.clearOnEscape
+        ? Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: _escapeClears,
+            child: group,
+          )
+        : group;
   }
 }
 
@@ -1437,20 +1256,17 @@ String _fitInputHint(
 
   try {
     if (fits(hint)) return hint;
-    final wordEnds = _hintWords
-        .allMatches(hint)
-        .map((match) => match.end)
-        .toSet();
+    final wordEnds = _hintWords.allMatches(hint).map((m) => m.end).toSet();
     final graphemes = hint.characters.toList();
     var cut = hint.length;
     String? fallback;
-    for (var index = graphemes.length - 1; index > 0; index--) {
-      cut -= graphemes[index].length;
+    for (var i = graphemes.length - 1; i > 0; i--) {
+      cut -= graphemes[i].length;
       final candidate = '${hint.substring(0, cut).trimRight()}…';
       if (!fits(candidate)) continue;
       if (wordEnds.contains(cut) ||
-          (_unspacedHintScript.hasMatch(graphemes[index - 1]) &&
-              _unspacedHintScript.hasMatch(graphemes[index]))) {
+          (_unspacedHintScript.hasMatch(graphemes[i - 1]) &&
+              _unspacedHintScript.hasMatch(graphemes[i]))) {
         return candidate;
       }
       fallback ??= candidate;
@@ -1461,8 +1277,6 @@ String _fitInputHint(
   }
 }
 
-/// `PrefixedInput` of the Web: an [RaftInputGroup] with a leading text addon (`InputGroupAddon.Text
-/// variant="container"`), an icon addon or a hosted control.
 class RaftPrefixedInput extends StatelessWidget {
   const RaftPrefixedInput({
     super.key,
@@ -1486,23 +1300,15 @@ class RaftPrefixedInput extends StatelessWidget {
     this.maxLength,
   });
 
-  /// `InputGroupAddon` holding an icon (`<Search size={14} />`) instead of the text [prefix].
   final RaftGlyph? leadingIcon;
-
-  /// The control's `font-bold` / `font-medium` class over the recipe weight.
   final FontWeight? controlWeight;
-
-  /// `InputGroupAddon className="p-0"` holding a control (the section emoji button) instead of the text [prefix].
   final Widget? leading;
   final RaftInputGroupRecipeVariant variant;
   final int? maxLength;
   final String prefix;
   final TextEditingController? controller;
   final String? initialValue, hintText, semanticLabel;
-  final bool readOnly, enabled, invalid;
-
-  /// InputGroupInput `autoFocus`: the control takes focus when mounted.
-  final bool autofocus;
+  final bool readOnly, enabled, invalid, autofocus;
   final ValueChanged<String>? onChanged, onSubmitted;
   final FocusNode? focusNode;
   final List<TextInputFormatter>? inputFormatters;
@@ -1532,7 +1338,6 @@ class RaftPrefixedInput extends StatelessWidget {
   );
 }
 
-/// Web `SlugInput`: [RaftPrefixedInput] with the `/` prefix.
 class RaftSlugInput extends StatelessWidget {
   const RaftSlugInput({
     super.key,
@@ -1566,9 +1371,6 @@ class RaftSlugInput extends StatelessWidget {
   );
 }
 
-/// The editable text of an input that sits inside chrome another component draws (a finder box, a combobox's
-/// input group, a popover's search row, the emoji picker's header): a text field with no border, fill or padding
-/// of its own, the Raft text selection toolbar and none of the theme's input decoration.
 class RaftBareInput extends StatelessWidget {
   const RaftBareInput({
     super.key,
@@ -1624,8 +1426,6 @@ class RaftBareInput extends StatelessWidget {
   );
 }
 
-/// A decoration that paints nothing: the recipe box owns the chrome, so no
-/// theme border, fill or content padding may leak in.
 InputDecoration _bare({String? hintText, TextStyle? hintStyle}) =>
     InputDecoration(
       isCollapsed: true,

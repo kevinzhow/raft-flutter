@@ -1,15 +1,3 @@
-// Source: packages/shared/src/notificationCopy.ts and
-// packages/web/src/notifications/localizeNotification.ts at v1.24.0-source.1
-// (1d689caf). Server notification text in the display language
-// (docs/contracts/notifications.md §1.5): the server sends the English text
-// and, for each fixed phrase in it, the key and positional args it was
-// rendered from (`localization`). A key this build lacks, or args that do
-// not fill the message, keep the server's English, so nothing ever shows a
-// raw id. Names and message text are args and are never translated.
-library;
-
-/// key -> English template (the catalog key of its Chinese, see
-/// zh_upstream_1_24_notif.dart).
 const notificationCopy = <String, String>{
   'push.preview.hidden.title': 'Raft',
   'push.preview.hidden.message': 'You have a new message',
@@ -50,58 +38,40 @@ const notificationCopy = <String, String>{
 
 typedef NotificationText = ({String title, String? subtitle, String body});
 
-/// The display language's text of [key] with [args], or null to keep the
-/// English. [translate] maps an English template to its translation
-/// (identity for English).
+final _ph = RegExp(r'\{(\d+)\}');
+
 String? localizeNotificationKey(
   String key,
   List<String> args,
   String Function(String english) translate,
 ) {
-  final template = notificationCopy[key];
-  if (template == null) return null;
-  final message = translate(template);
-  for (final match in RegExp(r'\{(\d+)\}').allMatches(message)) {
-    if (int.parse(match[1]!) >= args.length) return null;
-  }
-  // One pass: an arg is never read as a placeholder.
-  final text = message.replaceAllMapped(
-    RegExp(r'\{(\d+)\}'),
-    (m) => args[int.parse(m[1]!)],
-  );
-  return text.trim().isEmpty ? null : text;
+  final t = notificationCopy[key];
+  if (t == null) return null;
+  final m = translate(t);
+  if (_ph.allMatches(m).any((x) => int.parse(x[1]!) >= args.length))
+    return null;
+  final s = m.replaceAllMapped(_ph, (x) => args[int.parse(x[1]!)]);
+  return s.trim().isEmpty ? null : s;
 }
 
-List<String> _args(Object? value) => [
-  if (value is List)
-    for (final item in value)
-      if (item is String) item,
-];
-
-String _bound(String value, int max) {
-  final collapsed = value.replaceAll(RegExp(r'\s+'), ' ').trim();
-  return collapsed.length <= max
-      ? collapsed
-      : '${collapsed.substring(0, max - 1)}…';
+String _bound(String v, int max) {
+  final s = v.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return s.length <= max ? s : '${s.substring(0, max - 1)}…';
 }
 
-/// Title / subtitle / body with every keyed part localized; the rest (and any
-/// part that cannot be) as sent.
 NotificationText localizeNotificationText(
   NotificationText text,
   Object? localization,
   String Function(String english) translate,
 ) {
   if (localization is! Map) return text;
-  String part(String value, String name, int max) {
-    final key = localization['${name}Key'];
-    if (key is! String || key.isEmpty) return value;
-    final localized = localizeNotificationKey(
-      key,
-      _args(localization['${name}Args']),
-      translate,
-    );
-    return localized == null ? value : _bound(localized, max);
+  String part(String v, String n, int max) {
+    final k = localization['${n}Key'], a = localization['${n}Args'];
+    if (k is! String || k.isEmpty) return v;
+    final r = localizeNotificationKey(k, [
+      if (a is List) ...a.whereType<String>(),
+    ], translate);
+    return r == null ? v : _bound(r, max);
   }
 
   return (
@@ -113,6 +83,5 @@ NotificationText localizeNotificationText(
   );
 }
 
-/// `formatPushSurfaceTitle`: a mobile banner's title carries its context.
 String joinNotificationTitle(String title, String? subtitle) =>
     subtitle == null || subtitle.isEmpty ? title : '$title · $subtitle';

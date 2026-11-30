@@ -1,10 +1,4 @@
-// List and section primitives from the Web client's components/ui:
-// SurfaceListItem (raft-ui Card + product overrides), AvatarListRow,
-// SectionEyebrow and SectionHeader. Class lists are cited per widget.
-
 import 'dart:math' as math;
-
-import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,60 +6,41 @@ import 'package:flutter/rendering.dart';
 import 'design_primitives.dart';
 import 'focus_visible.dart';
 import 'form_controls.dart';
+import 'icons.dart';
+import 'localization.dart' show raftText;
 import 'menu_action_row.dart';
+import 'page_tokens.dart';
+import 'panel_layout.dart';
 import 'popover_surface.dart';
 import 'raft/button.dart';
+import 'raft/list_row.dart';
 import 'raft/ui_tokens.dart';
 import 'raft_underline.dart';
-import 'recipes/web_selection_panel.g.dart';
-import 'recipes/web_selection_row.g.dart';
-import 'icons.dart';
-import 'recipes/button_variants.g.dart';
-
 import 'recipe_surface.dart';
 import 'recipes/card.g.dart';
 import 'recipes/popover.g.dart';
 import 'recipes/recipe_router.dart'
     show raftPopoverSurfaceClasses, resolveRecipeClasses;
 import 'recipes/recipe_runtime.dart';
-import 'panel_layout.dart';
-import 'text_measure.dart';
-import 'text_scaling.dart' show RaftScaled;
+import 'recipes/web_selection_panel.g.dart';
+import 'recipes/web_selection_row.g.dart';
 import 'space.dart';
-import 'localization.dart' show raftText;
-import 'raft/list_row.dart';
-import 'page_tokens.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// CSS block box holding one inline-level child (e.g. an `inline-flex`
-/// button inside a `<div>`): the child sits on the line box's baseline
-/// together with the inherited strut, so the box is as tall as CSS makes it.
-class RaftInlineBox extends StatelessWidget {
-  const RaftInlineBox({super.key, required this.child});
-  final Widget child;
+Widget _inlineBox(BuildContext context, Widget child) => Row(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.baseline,
+  textBaseline: TextBaseline.alphabetic,
+  children: [
+    Text(
+      '\u200B',
+      style: raftCssText.merge(DefaultTextStyle.of(context).style),
+    ),
+    Flexible(child: child),
+  ],
+);
 
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.baseline,
-    textBaseline: TextBaseline.alphabetic,
-    children: [
-      // The strut: an empty inline run in the inherited font / line-height.
-      Text('​', style: raftCssText.merge(DefaultTextStyle.of(context).style)),
-      // Loose: the child keeps its natural width, but a line that is wider
-      // than the box (an action row at a large text size) can wrap.
-      Flexible(child: child),
-    ],
-  );
-}
-
-/// Web `AvatarListRow` (`align="center"`, v1.21.12): a [RaftCard.item]
-/// with `px-3 py-2`, avatar, name (`truncate text-sm font-semibold
-/// text-foreground-muted`) +
-/// subtitle (`text-xs font-mono text-foreground-hint`) in a
-/// baseline-aligned wrap, and right content (`flex shrink-0 items-center
-/// gap-1.5`).
 class RaftAvatarListRow extends StatelessWidget {
   const RaftAvatarListRow({
     super.key,
@@ -79,200 +54,53 @@ class RaftAvatarListRow extends StatelessWidget {
     this.background,
   });
 
-  /// Callsite surface fill (see [RaftCard.background]).
   final Color? background;
   final Widget avatar;
   final String name;
   final String? subtitle;
-  final List<Widget> rightContent;
-
-  /// Separate click targets outside the row button.
-  final List<Widget> actionContent;
+  final List<Widget> rightContent, actionContent;
   final VoidCallback? onTap;
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    if (t.option('avatarListRow.style', or: 'recipe') == 'raft') {
-      // raft-ui `ListRow`: the caller puts the rows in a `ListRowGroup`.
-      Widget gapped(List<Widget> items) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            items[i],
-          ],
-        ],
-      );
-      return RaftListRow(
-        selected: selected,
-        interactive: onTap != null,
-        onPressed: onTap,
-        children: [
-          avatar,
-          RaftListRowBody(
-            children: [
-              RaftListRowTitle(name),
-              if (subtitle != null) RaftListRowMeta(subtitle!),
-            ],
-          ),
-          if (rightContent.isNotEmpty) gapped(rightContent),
-          if (actionContent.isNotEmpty) gapped(actionContent),
-        ],
-      );
-    }
-    final s = t.semantic;
-    final nameStyle = TextStyle(
-      fontSize: 14,
-      height: 20 / 14,
-      fontWeight: FontWeight.w600,
-      color: s.foregroundMuted,
-    );
-    final subtitleStyle = TextStyle(
-      fontFamily: t.monoFont,
-      fontWeight: FontWeight.w400,
-      fontSize: 12,
-      height: 16 / 12,
-      color: t.colors['foreground-hint']!,
-    );
-    List<Widget> gapped(List<Widget> items) => [
-      for (var i = 0; i < items.length; i++) ...[
-        if (i > 0) const SizedBox(width: 6),
-        items[i],
-      ],
-    ];
-    // `flex min-w-0 flex-wrap items-baseline gap-x-2`: one baseline-aligned
-    // line when name + subtitle fit, otherwise the subtitle wraps below and
-    // the name truncates to the line.
-    // Above the default text size the name wraps instead of truncating and the
-    // right content stacks under the identity.
-    final grows = RaftScaled.grows(context);
-    Widget nameText() => Text(
-      name,
-      maxLines: grows ? null : 1,
-      softWrap: grows,
-      overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
-      style: nameStyle,
-    );
-    final text = subtitle == null
-        ? nameText()
-        : LayoutBuilder(
-            builder: (context, constraints) {
-              final scale = MediaQuery.textScalerOf(context);
-              double widthOf(String v, TextStyle st) => raftTextWidth(
-                TextSpan(
-                  text: v,
-                  style: DefaultTextStyle.of(context).style.merge(st),
-                ),
-                textScaler: scale,
-                maxLines: 1,
-              );
-              final fits =
-                  widthOf(name, nameStyle) +
-                      8 +
-                      widthOf(subtitle!, subtitleStyle) <=
-                  constraints.maxWidth;
-              final sub = Text(subtitle!, style: subtitleStyle);
-              return fits
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [nameText(), const SizedBox(width: 8), sub],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [nameText(), sub],
-                    );
-            },
-          );
-    if (grows && (rightContent.isNotEmpty || actionContent.isNotEmpty)) {
-      return RaftCard.item(
-        selected: selected,
-        onTap: onTap,
-        background: background,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    Widget gapped(List<Widget> items) =>
+        Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: items);
+    return RaftListRow(
+      selected: selected,
+      interactive: onTap != null,
+      onPressed: onTap,
+      children: [
+        avatar,
+        RaftListRowBody(
           children: [
-            Row(
-              children: [
-                avatar,
-                const SizedBox(width: 12),
-                Expanded(child: text),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [...rightContent, ...actionContent],
-            ),
+            RaftListRowTitle(name),
+            if (subtitle != null) RaftListRowMeta(subtitle!),
           ],
         ),
-      );
-    }
-    return RaftCard.item(
-      selected: selected,
-      onTap: onTap,
-      background: background,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        children: [
-          avatar,
-          const SizedBox(width: 12),
-          Expanded(child: text),
-          if (rightContent.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            Row(mainAxisSize: MainAxisSize.min, children: gapped(rightContent)),
-          ],
-          if (actionContent.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: gapped(actionContent),
-            ),
-          ],
-        ],
-      ),
+        if (rightContent.isNotEmpty) gapped(rightContent),
+        if (actionContent.isNotEmpty) gapped(actionContent),
+      ],
     );
   }
 }
 
-/// Web `SectionEyebrow`: `text-xs font-bold text-foreground-muted` (sentence
-/// case, no tracking: decision 0002).
 class RaftSectionEyebrow extends StatelessWidget {
   const RaftSectionEyebrow(this.label, {super.key, this.color, this.trailing});
-
   final String label;
-
-  /// Callsite colour override (e.g. `!text-black`).
   final Color? color;
-
-  /// Inline spans after the label (e.g. the SectionHeader count).
   final List<InlineSpan>? trailing;
 
-  /// SectionEyebrow: `text-footnote font-bold text-foreground-hint` in the
-  /// v1.21.23 look (13/18), `text-xs ... muted` (12/16) before; both come from
-  /// the pack (`type.sectionEyebrow.*`, `foreground-eyebrow`).
   static TextStyle style(RaftTokens t, {Color? color}) =>
       t.sectionEyebrow(color: color);
 
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Text.rich(
-      TextSpan(text: label, children: trailing),
-      style: style(t, color: color),
-    );
-  }
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(text: label, children: trailing),
+    style: style(RaftTokens.of(context), color: color),
+  );
 }
 
-/// Web `SectionHeader`: `flex items-center justify-between gap-2` with
-/// optional icon, a [RaftSectionEyebrow] label + count (`ml-2 font-mono
-/// text-foreground-placeholder`) and an action
-/// in a `shrink-0` block.
 class RaftSectionHeader extends StatelessWidget {
   const RaftSectionHeader({
     super.key,
@@ -282,20 +110,15 @@ class RaftSectionHeader extends StatelessWidget {
     this.action,
     this.wrap = false,
   });
-
   final String label;
-  final Widget? icon;
-
+  final Widget? icon, action;
   final int? count;
-  final Widget? action;
-
-  /// Callsite `flex-wrap gap-y-2`: the action drops under the label when the
-  /// two do not fit on one line.
   final bool wrap;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final slot = t.typeSlot('mono-meta');
     final left = Row(
       mainAxisSize: wrap ? MainAxisSize.min : MainAxisSize.max,
       children: [
@@ -315,14 +138,10 @@ class RaftSectionHeader extends StatelessWidget {
                     const WidgetSpan(child: SizedBox(width: 8)),
                     TextSpan(
                       text: '$count',
-                      // `font-mono text-mono-meta font-normal
-                      // text-foreground-hint` (12/16, 12/18 with a mouse).
                       style: TextStyle(
                         fontFamily: t.monoFont,
-                        fontSize: t.typeSlot('mono-meta').fontSize,
-                        height:
-                            t.typeSlot('mono-meta').lineHeight /
-                            t.typeSlot('mono-meta').fontSize,
+                        fontSize: slot.fontSize,
+                        height: slot.lineHeight / slot.fontSize,
                         fontWeight: FontWeight.w400,
                         color: t.colors['foreground-hint'],
                       ),
@@ -334,10 +153,7 @@ class RaftSectionHeader extends StatelessWidget {
     );
     if (wrap) {
       return RaftAutoMarginWrap(
-        children: [
-          left,
-          if (action != null) RaftInlineBox(child: action!),
-        ],
+        children: [left, if (action != null) _inlineBox(context, action!)],
       );
     }
     return Row(
@@ -345,15 +161,13 @@ class RaftSectionHeader extends StatelessWidget {
         Expanded(child: left),
         if (action != null) ...[
           const SizedBox(width: 8),
-          RaftInlineBox(child: action!),
+          _inlineBox(context, action!),
         ],
       ],
     );
   }
 }
 
-/// The pinned Web `details` frame: a control-radius hairline with compact
-/// padding, distinct from the enclosing container-radius Card.
 class RaftDisclosureCard extends StatelessWidget {
   const RaftDisclosureCard({super.key, required this.child});
   final Widget child;
@@ -381,20 +195,6 @@ class RaftDisclosureCard extends StatelessWidget {
   }
 }
 
-/// Section header that opens and closes the content below it.
-///
-/// Collapsed it is a single [RaftSectionHeader] row (label, optional icon,
-/// count and action); expanded the same row stays in place and sits above
-/// [children]. The chevron turns a quarter turn, the way the sidebar's
-/// sections do, and the row is one button for pointer, keyboard and screen
-/// readers (`expanded` state, `label, count` name).
-///
-/// Opening and closing are animated instead of jumping: the content slides
-/// open from under the header while it fades in, and folds back the same way
-/// (shortened to zero under `MediaQuery.disableAnimations`). The caller owns
-/// [expanded] (see `SidebarDisclosureStore` for the device-local memory
-/// pattern) and the content; this widget owns the disclosure affordance and
-/// its motion.
 class RaftCollapsibleSectionHeader extends StatefulWidget {
   const RaftCollapsibleSectionHeader({
     super.key,
@@ -413,27 +213,13 @@ class RaftCollapsibleSectionHeader extends StatefulWidget {
   }) : assert(labelWidget == null || labelSpan == null);
 
   final String label;
-  final bool expanded;
+  final bool expanded, leadingDisclosure;
   final ValueChanged<bool> onExpandedChanged;
   final List<Widget> children;
-  final Widget? icon;
+  final Widget? icon, action, labelWidget;
   final int? count;
-
-  /// Stays outside the disclosure target so it keeps its own action.
-  final Widget? action;
-
-  /// A rich summary, such as a permission name followed by its description.
-  /// The plain label remains the disclosure's accessible name.
-  final Widget? labelWidget;
-
-  /// Inline summary copy. With [leadingDisclosure], the marker occupies only
-  /// the first line, matching HTML `summary`; wrapped lines use the full width.
-  /// The plain [label] remains the accessible name.
   final InlineSpan? labelSpan;
-  final bool leadingDisclosure;
   final Key? disclosureKey;
-
-  /// Gap between the header row and [children] while expanded.
   final double gap;
 
   @override
@@ -444,29 +230,20 @@ class RaftCollapsibleSectionHeader extends StatefulWidget {
 class _RaftCollapsibleSectionHeaderState
     extends State<RaftCollapsibleSectionHeader>
     with SingleTickerProviderStateMixin {
+  static const _openDuration = Duration(milliseconds: 240);
+  static const _closeDuration = Duration(milliseconds: 200);
+
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: _openDuration,
     reverseDuration: _closeDuration,
     value: widget.expanded ? 1 : 0,
   );
-
-  // Long enough to read as motion rather than a jump, short enough that the
-  // section still feels immediate under the thumb.
-  static const Duration _openDuration = Duration(milliseconds: 240);
-  static const Duration _closeDuration = Duration(milliseconds: 200);
-
-  /// Height of the body as a fraction of its laid-out size: the disclosure
-  /// opens from zero under the header and folds back to it. It decelerates on
-  /// the way open and starts gently on the way closed.
   late final CurvedAnimation _size = CurvedAnimation(
     parent: _controller,
     curve: const Cubic(.2, 0, 0, 1),
     reverseCurve: const Cubic(.4, 0, .7, 1),
   );
-
-  /// The content fades a beat behind the height, so rows do not pop while the
-  /// gap is still opening, and lingers a beat on the way out.
   late final CurvedAnimation _fade = CurvedAnimation(
     parent: _controller,
     curve: const Interval(.1, 1, curve: Curves.easeOut),
@@ -477,18 +254,10 @@ class _RaftCollapsibleSectionHeaderState
   void didUpdateWidget(RaftCollapsibleSectionHeader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.expanded == widget.expanded) return;
-    // `MediaQuery.disableAnimations` turns the fold into a cut.
-    final reducedMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    _controller.duration = reducedMotion ? Duration.zero : _openDuration;
-    _controller.reverseDuration = reducedMotion
-        ? Duration.zero
-        : _closeDuration;
-    if (widget.expanded) {
-      _controller.forward();
-    } else {
-      _controller.reverse();
-    }
+    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    _controller.duration = reduced ? Duration.zero : _openDuration;
+    _controller.reverseDuration = reduced ? Duration.zero : _closeDuration;
+    widget.expanded ? _controller.forward() : _controller.reverse();
   }
 
   @override
@@ -502,9 +271,9 @@ class _RaftCollapsibleSectionHeaderState
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
-    // The chevron turns over the same beat as the fold it announces.
-    final duration = reducedMotion ? Duration.zero : _openDuration;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _openDuration;
     final label = Expanded(
       child:
           widget.labelWidget ??
@@ -523,12 +292,6 @@ class _RaftCollapsibleSectionHeaderState
         size: 12,
         color: t.semantic.foregroundMuted,
       ),
-    );
-    final leadingMarker = Padding(
-      padding: EdgeInsets.only(
-        top: widget.labelWidget == null ? 0 : RaftSpace.x1,
-      ),
-      child: marker,
     );
     final inline = widget.leadingDisclosure && widget.labelSpan != null;
     final header = inline
@@ -565,7 +328,16 @@ class _RaftCollapsibleSectionHeaderState
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.center,
             children: widget.leadingDisclosure
-                ? [leadingMarker, const SizedBox(width: RaftSpace.x1), label]
+                ? [
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: widget.labelWidget == null ? 0 : RaftSpace.x1,
+                      ),
+                      child: marker,
+                    ),
+                    const SizedBox(width: RaftSpace.x1),
+                    label,
+                  ]
                 : [label, const SizedBox(width: RaftSpace.x2), marker],
           );
     final semanticLabel = widget.count == null
@@ -617,8 +389,6 @@ class _RaftCollapsibleSectionHeaderState
             ],
           ],
         ),
-        // The body leaves the tree only once it is fully folded, so a closed
-        // section stays one row for layout, tests and screen readers.
         ListenableBuilder(
           listenable: _controller,
           child: Padding(
@@ -626,12 +396,8 @@ class _RaftCollapsibleSectionHeaderState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < widget.children.length; i++) ...[
-                  if (i > 0) SizedBox(height: widget.gap),
-                  widget.children[i],
-                ],
-              ],
+              spacing: widget.gap,
+              children: widget.children,
             ),
           ),
           builder: (context, child) => _controller.isDismissed
@@ -647,11 +413,6 @@ class _RaftCollapsibleSectionHeaderState
   }
 }
 
-/// Web `ui/MenuItem`: source action-row metrics (compact at height <= 600),
-/// with a57b9dab retaining raft-ui `Button` (variant ghost, size sm) and
-/// `flex w-full items-center gap-2 px-3 py-2 text-sm text-left
-/// font-medium text-foreground-strong hover:bg-fill-muted
-/// hover:!border-transparent disabled:text-foreground-muted`.
 class RaftMenuButtonItem extends StatelessWidget {
   const RaftMenuButtonItem({
     super.key,
@@ -667,13 +428,10 @@ class RaftMenuButtonItem extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget? icon, trailing;
   final FocusNode? focusNode;
-
-  /// Callsite `border-t border-black/10` separator.
   final bool topDivider;
 
-  /// The action row is shared with dropdown menus; this adapter retains its
-  /// own activation, focus, semantics and accessible touch-target ownership.
-  Widget _buildRaft(BuildContext context) => Semantics(
+  @override
+  Widget build(BuildContext context) => Semantics(
     role: SemanticsRole.menuItem,
     child: RaftInteractive(
       onPressed: onPressed,
@@ -690,104 +448,8 @@ class RaftMenuButtonItem extends StatelessWidget {
       ),
     ),
   );
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    if (t.option('menuItem.style', or: 'recipe') == 'raft') {
-      return _buildRaft(context);
-    }
-    final rt = t.recipeTokens;
-    final enabled = onPressed != null;
-    return Semantics(
-      role: SemanticsRole.menuItem,
-      child: RaftInteractive(
-        onPressed: onPressed,
-        focusNode: focusNode,
-        button: false,
-        builder: (context, st) {
-          final s = RaftButtonRecipe.resolve(
-            variant: RaftButtonRecipeVariant.ghost,
-            size: RaftButtonRecipeSize.sm,
-            states: t.recipeStates(
-              hovered: st.hovered,
-              pressed: st.pressed,
-              focusVisible: st.focusVisible,
-              disabled: !enabled,
-            ),
-            tokens: rt,
-          ).root;
-          final hover = st.hovered && enabled;
-          final ink = !enabled
-              ? (t.semantic.foregroundMuted)
-              : (t.semantic.foregroundStrong);
-          final side = (s.border(rt) ?? const Border()).top;
-          final dividerColor = RaftPrimitiveColors.black.withValues(alpha: .1);
-          return RaftRecipeBox(
-            style: s,
-            tokens: rt,
-            overflowCenter: true,
-            width: double.infinity,
-            // Same max-height:600px condition as navigation compact rows.
-            height: t.size(
-              MediaQuery.sizeOf(context).height <= 600
-                  ? 'size.menuActionRowCompact'
-                  : 'size.menuActionRow',
-              fallback: s.height ?? 28,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decorationOverride: (d) {
-              final color = topDivider ? dividerColor : Colors.transparent;
-              BorderSide sideOf(double w) =>
-                  w <= 0 ? BorderSide.none : BorderSide(color: color, width: w);
-              return d.copyWith(
-                color: hover ? (t.semantic.fillMuted) : d.color,
-                border: Border(
-                  top: sideOf(topDivider ? 1 : side.width),
-                  left: sideOf(side.width),
-                  right: sideOf(side.width),
-                  bottom: sideOf(side.width),
-                ),
-              );
-            },
-            child: Builder(
-              builder: (context) {
-                final base = DefaultTextStyle.of(context).style.copyWith(
-                  fontSize: 14,
-                  height: 20 / 14,
-                  fontWeight: FontWeight.w500,
-                  color: ink,
-                );
-                return DefaultTextStyle(
-                  style: base,
-                  child: Row(
-                    children: [
-                      if (icon != null) ...[icon!, const SizedBox(width: 8)],
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (trailing != null) ...[
-                        const SizedBox(width: 8),
-                        trailing!,
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
 }
 
-/// One row of [RaftSelectionPopover].
 @immutable
 class RaftSelectionOption {
   const RaftSelectionOption({
@@ -802,19 +464,11 @@ class RaftSelectionOption {
   });
   final String label;
   final bool checked, disabled, italic, reserveLeadingSlot;
-
-  /// Key of the option row (tests and parity interactions).
   final Key? rowKey;
   final VoidCallback onTap;
   final Widget? leading;
 }
 
-/// Web `ui/SelectionPopover`: raft-ui `Card` with the default className
-/// (`border border-line-muted bg-layer-panel shadow-raft-sm`), a header (`px-3 py-2
-/// border-b`, `text-[10px] font-bold uppercase tracking-wide
-/// text-foreground-muted` title + Clear), an optional search `Input`
-/// (`w-full px-2 py-1 text-xs font-mono` in a `px-2 py-2 border-b` band) and
-/// `h-9` option rows (`px-3 text-xs font-bold border-b`) with a 12px check.
 class RaftSelectionPopover extends StatelessWidget {
   const RaftSelectionPopover({
     super.key,
@@ -833,29 +487,16 @@ class RaftSelectionPopover extends StatelessWidget {
     this.snapShadowToDevicePixels = false,
   });
 
-  final String title;
+  final String title, clearLabel, searchPlaceholder, emptyLabel;
   final List<RaftSelectionOption> options;
-
-  /// Shows the Clear action when non-null (`showClear && onClear`).
   final VoidCallback? onClear;
-  final bool showHeader;
-  final String clearLabel, searchPlaceholder, emptyLabel;
-
-  /// Searchable when non-null.
+  final bool showHeader, snapShadowToDevicePixels;
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
   final FocusNode? searchFocusNode;
-
-  /// Explicit width; null = `min-w-[220px]` content width.
   final double? width;
-
-  /// Final Card surface recipe for a caller's Source `className` composition.
-  /// Null uses SelectionPopover's product default. The supplied recipe replaces
-  /// that surface only; header, search, options and their interaction stay live.
   final RaftSlotStyle? surfaceStyle;
-  final bool snapShadowToDevicePixels;
 
-  /// Current Web `SelectionPopoverSections` inside the caller's surface.
   Widget _buildRaft(BuildContext context, RaftTokens t) {
     final rt = t.recipeTokens;
     final slots = RaftWebSelectionPanelRecipe.resolve(
@@ -863,9 +504,6 @@ class RaftSelectionPopover extends StatelessWidget {
       tokens: rt,
     );
     final surface = surfaceStyle ?? slots.root;
-    // SelectionPopoverSections brings no minimum of its own. The positioned
-    // source inherits PopoverContent's generated minimum unless its caller
-    // supplies another surface (for example SidebarSortMenu's smaller one).
     final minimumWidth =
         surface.minWidth ??
         RaftPopoverRecipe.resolve(
@@ -943,8 +581,6 @@ class RaftSelectionPopover extends StatelessWidget {
           applyText: false,
           child: SingleChildScrollView(
             primary: false,
-            // ScrollArea's contentClassName is a separate source slot: its
-            // inset belongs inside the scroller, not on the caller surface.
             child: RaftRecipeBox(
               style: slots.content,
               tokens: rt,
@@ -989,7 +625,6 @@ class RaftSelectionPopover extends StatelessWidget {
       return _buildRaft(context, t);
     }
     final s = t.semantic;
-
     final divider = BorderSide(color: s.lineMuted);
     final eyebrow = TextStyle(
       fontSize: 10,
@@ -997,7 +632,21 @@ class RaftSelectionPopover extends StatelessWidget {
       fontWeight: FontWeight.w700,
       color: s.foregroundMuted,
     );
-    final card = surfaceStyle ?? _selectionPopoverSurface(t);
+    final card =
+        surfaceStyle ??
+        resolveRecipeClasses(
+          [
+            ...raftPopoverSurfaceClasses(
+              RaftCardRecipe.resolve(
+                states: t.recipeStates(),
+                tokens: t.recipeTokens,
+              ).root.classes,
+            ),
+            'min-w-[220px]',
+          ],
+          t.recipeStates(),
+          t.recipeTokens,
+        );
     final radius =
         card.borderRadius?.resolve(Directionality.of(context)) ??
         BorderRadius.zero;
@@ -1017,7 +666,7 @@ class RaftSelectionPopover extends StatelessWidget {
       fontSize: 12,
       height: 16 / 12,
     );
-    Widget body = Column(
+    final body = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1029,10 +678,19 @@ class RaftSelectionPopover extends StatelessWidget {
               children: [
                 Expanded(child: Text(title, style: eyebrow)),
                 if (onClear != null)
-                  _ClearAction(
-                    label: clearLabel,
-                    style: eyebrow,
-                    onTap: onClear!,
+                  RaftInteractive(
+                    onPressed: onClear,
+                    builder: (context, state) => CustomPaint(
+                      foregroundPainter: state.focusVisible
+                          ? _SelectionFocusOutline(s.lineStrong)
+                          : null,
+                      child: Text(
+                        clearLabel,
+                        style: eyebrow.copyWith(
+                          color: state.hovered ? s.foregroundStrong : null,
+                        ),
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -1041,16 +699,13 @@ class RaftSelectionPopover extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(border: Border(bottom: divider)),
-            // Source Input is inline in the inherited Card text line. The
-            // official caller's Inter 16px/24px line expands by 1px; use the
-            // actual ancestor/recipe font metrics rather than a theme offset.
             child: RaftCssInlineBox(
               lineText: card.text(
                 t.recipeTokens,
                 base: DefaultTextStyle.of(context).style,
               ),
               childText: inputText,
-              height: 16 + 8 + (2),
+              height: 26,
               child: RaftTextInput(
                 controller: searchController,
                 focusNode: searchFocusNode,
@@ -1094,9 +749,6 @@ class RaftSelectionPopover extends StatelessWidget {
         ),
       ],
     );
-    // HTML autoFocus moves focus into a newly mounted popup even when the
-    // trigger owns focus. A fresh scope gives Flutter's real TextField the
-    // same admission; Tab may still leave into the owner's scope.
     return _SelectionFocusScope(
       child: RaftRecipeBox(
         style: card,
@@ -1104,28 +756,10 @@ class RaftSelectionPopover extends StatelessWidget {
         width: width,
         clip: true,
         padding: EdgeInsets.zero,
-        // An explicit caller recipe owns its shadows.
-        decorationOverride: null,
         child: ClipRRect(borderRadius: contentRadius, child: body),
       ),
     );
   }
-}
-
-// Exact Card/default SelectionPopover composition (SelectionPopover.tsx:117).
-// Placement belongs to the popup owner; this recipe owns surface appearance.
-RaftSlotStyle _selectionPopoverSurface(RaftTokens tokens) {
-  final card = RaftCardRecipe.resolve(
-    states: tokens.recipeStates(),
-    tokens: tokens.recipeTokens,
-  ).root;
-  // The Card classes with the Popover content treatment.
-  final classes = [...raftPopoverSurfaceClasses(card.classes), 'min-w-[220px]'];
-  return resolveRecipeClasses(
-    classes,
-    tokens.recipeStates(),
-    tokens.recipeTokens,
-  );
 }
 
 class _SelectionFocusScope extends StatefulWidget {
@@ -1150,37 +784,6 @@ class _SelectionFocusScopeState extends State<_SelectionFocusScope> {
       FocusScope(node: scope, child: widget.child);
 }
 
-class _ClearAction extends StatelessWidget {
-  const _ClearAction({
-    required this.label,
-    required this.style,
-    required this.onTap,
-  });
-  final String label;
-  final TextStyle style;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return RaftInteractive(
-      onPressed: onTap,
-      builder: (context, state) => CustomPaint(
-        foregroundPainter: state.focusVisible
-            ? _SelectionFocusOutline(t.semantic.lineStrong)
-            : null,
-        child: Text(
-          label,
-          style: style.copyWith(
-            color: state.hovered ? t.semantic.foregroundStrong : null,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// The product's unstyled buttons inherit index.css *:focus-visible:
-// outline 2px line-strong, offset 2px. It affects paint, never row layout.
 class _SelectionFocusOutline extends CustomPainter {
   const _SelectionFocusOutline(this.color);
   final Color color;
@@ -1196,92 +799,82 @@ class _SelectionFocusOutline extends CustomPainter {
   bool shouldRepaint(_SelectionFocusOutline old) => old.color != color;
 }
 
-class _SelectionRow extends StatefulWidget {
+class _SelectionRow extends StatelessWidget {
   const _SelectionRow({super.key, required this.option, required this.last});
   final RaftSelectionOption option;
   final bool last;
-  @override
-  State<_SelectionRow> createState() => _SelectionRowState();
-}
 
-class _SelectionRowState extends State<_SelectionRow> {
   @override
   Widget build(BuildContext context) => RaftInteractive(
-    onPressed: widget.option.disabled ? null : widget.option.onTap,
-    checked: widget.option.checked,
-    builder: (context, state) => buildRow(context, state),
-  );
-
-  Widget buildRow(BuildContext context, RaftInteractionState state) {
-    final t = RaftTokens.of(context);
-    final s = t.semantic;
-    final o = widget.option;
-
-    final ink = o.disabled ? (s.foregroundMuted) : (s.foregroundStrong);
-    final bg = !o.disabled && state.hovered ? (s.fillMuted) : (s.layerPanel);
-    final leading = o.leading;
-    final label = o.italic
-        ? Text(
-            o.label,
-            softWrap: false,
-            style: TextStyle(
-              height: 2,
-              fontStyle: FontStyle.italic,
-              color: s.foregroundMuted,
-            ),
-          )
-        : Text(
-            o.label,
-            maxLines: 1,
-            softWrap: false,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(height: 2),
-          );
-    return CustomPaint(
-      foregroundPainter: state.focusVisible
-          ? _SelectionFocusOutline(s.lineStrong)
-          : null,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: bg,
-          border: widget.last
-              ? null
-              : Border(bottom: BorderSide(color: s.lineMuted)),
-        ),
-        child: DefaultTextStyle.merge(
-          style: TextStyle(
-            fontSize: 12,
-            height: 16 / 12,
-            fontWeight: FontWeight.w700,
-            color: ink,
-          ),
-          child: Row(
-            children: [
-              if (o.reserveLeadingSlot || leading != null) ...[
-                SizedBox.square(dimension: 20, child: Center(child: leading)),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Align(alignment: Alignment.centerLeft, child: label),
+    onPressed: option.disabled ? null : option.onTap,
+    checked: option.checked,
+    builder: (context, state) {
+      final s = RaftTokens.of(context).semantic;
+      final o = option;
+      final ink = o.disabled ? s.foregroundMuted : s.foregroundStrong;
+      final bg = !o.disabled && state.hovered ? s.fillMuted : s.layerPanel;
+      final label = o.italic
+          ? Text(
+              o.label,
+              softWrap: false,
+              style: TextStyle(
+                height: 2,
+                fontStyle: FontStyle.italic,
+                color: s.foregroundMuted,
               ),
-              if (o.checked) ...[
-                const SizedBox(width: 8),
-                RaftIcon(RaftGlyph.check, size: 12, color: ink),
+            )
+          : Text(
+              o.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(height: 2),
+            );
+      return CustomPaint(
+        foregroundPainter: state.focusVisible
+            ? _SelectionFocusOutline(s.lineStrong)
+            : null,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: bg,
+            border: last
+                ? null
+                : Border(bottom: BorderSide(color: s.lineMuted)),
+          ),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(
+              fontSize: 12,
+              height: 16 / 12,
+              fontWeight: FontWeight.w700,
+              color: ink,
+            ),
+            child: Row(
+              children: [
+                if (o.reserveLeadingSlot || o.leading != null) ...[
+                  SizedBox.square(
+                    dimension: 20,
+                    child: Center(child: o.leading),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Align(alignment: Alignment.centerLeft, child: label),
+                ),
+                if (o.checked) ...[
+                  const SizedBox(width: 8),
+                  RaftIcon(RaftGlyph.check, size: 12, color: ink),
+                ],
               ],
-            ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
-/// CSS `flex flex-wrap gap-x-[spacing] gap-y-[runSpacing] items-center` whose
-/// FIRST child carries `mr-auto`: the lead takes the left of the first line,
-/// the remaining children sit at its right edge, and children that do not fit
-/// wrap onto following lines, left-aligned.
 class RaftAutoMarginWrap extends MultiChildRenderObjectWidget {
   const RaftAutoMarginWrap({
     super.key,
@@ -1294,7 +887,6 @@ class RaftAutoMarginWrap extends MultiChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
       _RenderAutoMarginWrap(spacing, runSpacing);
-
   @override
   void updateRenderObject(
     BuildContext context,
@@ -1365,7 +957,6 @@ class _RenderAutoMarginWrap extends RenderBox
       final lineWidth =
           line.fold<double>(0, (w, c) => w + sizes[c]!.width) +
           _spacing * (line.length - 1);
-      // `mr-auto` of the first child pushes the rest to the right edge.
       final margin = i == 0 && line.length > 1 ? maxWidth - lineWidth : 0.0;
       var x = 0.0;
       for (var j = 0; j < line.length; j++) {
@@ -1386,26 +977,16 @@ class _RenderAutoMarginWrap extends RenderBox
   @override
   Size computeDryLayout(BoxConstraints constraints) =>
       _arrange(constraints, position: false);
-
   @override
-  void performLayout() {
-    size = _arrange(constraints, position: true);
-  }
-
+  void performLayout() => size = _arrange(constraints, position: true);
   @override
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
-
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
 }
 
-/// The popover's search row: `flex h-10 items-center gap-2 border-b
-/// border-line-hairline px-3 text-foreground-hint` (`md:pointer-fine:h-control`:
-/// 34 with a mouse from 768), the focus ring drawn inside the edge
-/// (`keyboard:has-focus-visible:shadow-[inset_0_0_0_2px_var(--foreground)]`):
-/// it shows for keyboard focus only.
 class _RaftSearchRow extends StatefulWidget {
   const _RaftSearchRow({
     required this.controller,
@@ -1436,9 +1017,7 @@ class _RaftSearchRowState extends State<_RaftSearchRow> {
 
   void sync() {
     final next = node.hasFocus && RaftFocusVisible.shared.keyboard;
-    if (mounted && focused != next) {
-      setState(() => focused = next);
-    }
+    if (mounted && focused != next) setState(() => focused = next);
   }
 
   @override
@@ -1452,8 +1031,7 @@ class _RaftSearchRowState extends State<_RaftSearchRow> {
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     final slots = RaftWebSelectionPanelRecipe.resolve(
       states: t.recipeStates(
         responsive: true,
@@ -1501,16 +1079,13 @@ class _RaftSearchRowState extends State<_RaftSearchRow> {
   }
 }
 
-/// `h-9 w-full rounded-control px-2.5 text-callout`: medium, bold when checked,
-/// a 20px leading slot, a trailing 16px check, `hover:bg-brand-soft`.
 class _RaftSelectionRow extends StatelessWidget {
   const _RaftSelectionRow({super.key, required this.option});
   final RaftSelectionOption option;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     final o = option;
     return RaftInteractive(
       onPressed: o.disabled ? null : o.onTap,

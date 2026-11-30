@@ -11,46 +11,15 @@ RaftBannerRecipeStyle raftBannerSlots(
   bool hasButton = false,
 }) {
   final foreground = t.colors['foreground-banner-body'] ?? t.muted;
+  final callout = t.typeSlot('callout');
+  final bodySize = callout.fontSize;
+  final bodyLine = callout.lineHeight;
   final desc = {
     ...source.description.properties,
     'color': CssColor(foreground.toARGB32(), null, foreground),
+    'font-size': CssNum(bodySize, 'px'),
+    'line-height': CssNum(bodyLine, 'px'),
   };
-  // `banner.style`: the Raft banner (raft-ui 0.7 `banner`) paints every
-  // density from the same box (`rounded-container ring-1 ring-inset`) and only
-  // changes padding, gap and text size; the recipe look keeps the generated
-  // `sm` / `lg` rules.
-  final byToken = t.option('banner.style', or: 'recipe') == 'raft';
-  if (size != RaftBannerRecipeSize.md && !byToken)
-    return RaftBannerRecipeStyle(
-      root: source.root,
-      title: source.title,
-      description: RaftSlotStyle(
-        desc,
-        source.description.targets,
-        source.description.classes,
-        t.recipeTokens,
-      ),
-      action: source.action,
-      close: source.close,
-    );
-  // raft-ui `banner` sizes: `sm` px-3 py-2 gap-x-2 text-footnote (13/18),
-  // `md` px-3.5 py-3, `lg` px-4 py-3.5; only `sm` changes the text.
-  final small = size == RaftBannerRecipeSize.sm;
-  // raft-ui 0.95.3: the root is `text-callout` at every density (14/20 by
-  // touch, 14/22 with a mouse from 768), `sm` only tightens the padding.
-  final callout = t.typeSlot('callout');
-  final bodySize = byToken
-      ? callout.fontSize
-      : small
-      ? t.typeSlot('footnote').fontSize
-      : t.size('type.bannerBody.size', fallback: 13);
-  final bodyLine = byToken
-      ? callout.lineHeight
-      : small
-      ? t.typeSlot('footnote').lineHeight
-      : t.size('type.bannerBody.line', fallback: 16);
-  desc['font-size'] = CssNum(bodySize, 'px');
-  desc['line-height'] = CssNum(bodyLine, 'px');
   final root = {...source.root.properties};
   final color = t.colors['line-banner'] ?? t.line;
   final border = t.size('stroke.bannerBorder', fallback: 0);
@@ -64,50 +33,49 @@ RaftBannerRecipeStyle raftBannerSlots(
         _ => 'fill-muted',
       }]!;
   root['background-color'] = CssColor(fill.toARGB32(), null, fill);
+  final inlinePad = switch (size) {
+    RaftBannerRecipeSize.sm => 12.0,
+    RaftBannerRecipeSize.lg => 16.0,
+    _ => t.size('space.bannerInline', fallback: 12),
+  };
+  final blockPad = switch (size) {
+    // `has-[>banner-action,>banner-close]:py-[calc((--banner-button - 1lh)/2 + 4px)]`
+    RaftBannerRecipeSize.sm =>
+      hasButton ? ((t.desktop ? 34 : 32) - bodyLine) / 2 + 4 : 8.0,
+    RaftBannerRecipeSize.lg => 14.0,
+    _ => 12.0,
+  };
   for (final side in ['top', 'right', 'bottom', 'left']) {
     root['border-$side-width'] = CssNum(border, 'px');
     root['border-$side-style'] = const CssKeyword('solid');
     root['border-$side-color'] = CssColor(color.toARGB32(), null, color);
     root['padding-$side'] = CssNum(
-      side == 'left' || side == 'right'
-          ? switch (size) {
-              RaftBannerRecipeSize.sm when byToken => 12,
-              RaftBannerRecipeSize.lg when byToken => 16,
-              _ => t.size('space.bannerInline', fallback: 12),
-            }
-          : switch (size) {
-              // `has-[>banner-action,>banner-close]:py-[calc((--banner-button
-              // - 1lh)/2 + 4px)]`, --banner-button 32 (34 with a mouse).
-              RaftBannerRecipeSize.sm when byToken =>
-                hasButton ? ((t.desktop ? 34 : 32) - bodyLine) / 2 + 4 : 8,
-              RaftBannerRecipeSize.lg when byToken => 14,
-              _ => 12,
-            },
+      side == 'left' || side == 'right' ? inlinePad : blockPad,
       'px',
     );
   }
+  final radius = CssNum(t.size('radius.banner', fallback: 4), 'px');
   for (final corner in [
     'top-left',
     'top-right',
     'bottom-left',
     'bottom-right',
   ]) {
-    root['border-$corner-radius'] = CssNum(
-      t.size('radius.banner', fallback: 4),
-      'px',
-    );
+    root['border-$corner-radius'] = radius;
   }
   root['column-gap'] = CssNum(
-    small && byToken ? 8 : t.size('space.bannerGap', fallback: 8),
+    size == RaftBannerRecipeSize.sm
+        ? 8
+        : t.size('space.bannerGap', fallback: 8),
     'px',
   );
   root['font-size'] = CssNum(bodySize, 'px');
-  root['line-height'] = CssNum(byToken || small ? bodyLine : 20, 'px');
+  root['line-height'] = CssNum(bodyLine, 'px');
   root['letter-spacing'] = CssNum(
     t.size('type.bannerBody.tracking', fallback: 0),
     'px',
   );
-  if (ring > 0)
+  if (ring > 0) {
     root['box-shadow'] = CssSeq([
       const CssKeyword('inset'),
       const CssNum(0),
@@ -116,6 +84,7 @@ RaftBannerRecipeStyle raftBannerSlots(
       CssNum(ring, 'px'),
       CssColor(color.toARGB32(), null, color),
     ]);
+  }
   return RaftBannerRecipeStyle(
     root: RaftSlotStyle(
       root,

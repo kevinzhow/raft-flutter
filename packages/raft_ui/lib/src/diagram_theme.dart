@@ -1,347 +1,127 @@
 import 'package:mermaid_core/mermaid_core.dart' as core;
 
+const _palette = '''
+#ffffff|#0a0c10|#f5f0e8|#202a38|#141111|#f0f3f6|#57534e|#9ea7b3|#000000|#f5f3ef|hsl(0, 0%, 90%)
+hsl(220, 0%, 15.0980392157%)|hsl(36.9230769231, 39.3939393939%, 68.5294117647%)
+hsl(215, 27.2727272727%, 0%)|hsl(0, 0%, 75%)|hsl(220, 23.0769230769%, 0%)
+hsl(66.9230769231, 39.3939393939%, 68.5294117647%)|hsl(245, 27.2727272727%, 0%)
+hsl(96.9230769231, 39.3939393939%, 68.5294117647%)|hsl(275, 27.2727272727%, 0%)
+hsl(126.9230769231, 39.3939393939%, 68.5294117647%)|hsl(305, 27.2727272727%, 0%)
+hsl(156.9230769231, 39.3939393939%, 68.5294117647%)|hsl(335, 27.2727272727%, 0%)
+hsl(186.9230769231, 39.3939393939%, 68.5294117647%)|hsl(5, 27.2727272727%, 0%)
+hsl(246.9230769231, 39.3939393939%, 75%)|hsl(65, 27.2727272727%, 25%)
+hsl(306.9230769231, 39.3939393939%, 68.5294117647%)|hsl(125, 27.2727272727%, 0%)
+hsl(336.9230769231, 39.3939393939%, 68.5294117647%)|hsl(155, 27.2727272727%, 0%)
+hsl(6.9230769231, 39.3939393939%, 68.5294117647%)|hsl(185, 27.2727272727%, 0%)
+rgb(48.6363636364, 72.9545454545, 111.8636363636)|rgb(63.75, 63.75, 63.75)
+rgb(55.9318181819, 48.6363636364, 111.8636363636)
+rgb(87.5454545455, 48.6363636364, 111.8636363636)
+rgb(111.8636363636, 48.6363636364, 104.5681818182)
+rgb(111.8636363636, 48.6363636364, 72.9545454545)
+rgb(111.8636363636, 55.9318181819, 48.6363636364)
+rgb(83.0681818181, 88.8636363636, 38.6363636364)
+rgb(176.7613636364, 173.8636363637, 208.6363636363)
+rgb(48.6363636364, 111.8636363636, 55.9318181819)
+rgb(48.6363636364, 111.8636363636, 87.5454545455)
+rgb(48.6363636364, 104.5681818182, 111.8636363636)
+hsl(36.9230769231, 39.3939393939%, 58.5294117647%)|hsl(215, 27.2727272727%, 10%)|hsl(0, 0%, 65%)
+hsl(220, 23.0769230769%, 10%)|hsl(66.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(245, 27.2727272727%, 10%)|hsl(96.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(275, 27.2727272727%, 10%)|hsl(126.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(305, 27.2727272727%, 10%)|hsl(156.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(335, 27.2727272727%, 10%)|hsl(186.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(5, 27.2727272727%, 10%)|hsl(246.9230769231, 39.3939393939%, 65%)
+hsl(65, 27.2727272727%, 35%)|hsl(306.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(125, 27.2727272727%, 10%)|hsl(336.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(155, 27.2727272727%, 10%)|hsl(6.9230769231, 39.3939393939%, 58.5294117647%)
+hsl(185, 27.2727272727%, 10%)|hsl(36.9230769231, 39.3939393939%, 83.5294117647%)
+hsl(215, 27.2727272727%, 7.2549019608%)|hsl(96.9230769231, 39.3939393939%, 83.5294117647%)
+hsl(275, 27.2727272727%, 7.2549019608%)|hsl(-23.0769230769, 39.3939393939%, 83.5294117647%)
+hsl(155, 27.2727272727%, 7.2549019608%)|hsl(156.9230769231, 39.3939393939%, 93.5294117647%)
+hsl(335, 27.2727272727%, 17.2549019608%)|hsl(96.9230769231, 39.3939393939%, 73.5294117647%)
+hsl(-23.0769230769, 39.3939393939%, 73.5294117647%)
+hsl(156.9230769231, 39.3939393939%, 83.5294117647%)|hsl(335, 27.2727272727%, 7.2549019608%)
+black|hsl(215, 27.2727272727%, 42.2549019608%)|hsl(220, 23.0769230769%, 30.0980392157%)
+hsl(185, 27.2727272727%, 42.2549019608%)|hsl(-23.0769230769, 39.3939393939%, 68.5294117647%)
+hsl(155, 27.2727272727%, 42.2549019608%)|hsl(-53.0769230769, 39.3939393939%, 68.5294117647%)
+hsl(125, 27.2727272727%, 42.2549019608%)|hsl(275, 27.2727272727%, 42.2549019608%)
+hsl(335, 27.2727272727%, 42.2549019608%)|rgb(176.6363636363, 152.1477272727, 117.8636363636)
+rgb(195.9615384615, 184.1538461538, 160.5384615384)
+rgb(176.6363636363, 122.7613636363, 117.8636363636)
+rgb(176.6363636363, 117.8636363636, 142.3522727272)
+rgb(176.6363636363, 117.8636363636, 171.7386363636)
+rgb(142.3522727272, 176.6363636363, 117.8636363636)
+rgb(117.8636363636, 176.6363636363, 152.1477272727)
+hsl(100.9230769231, 39.3939393939%, 93.5294117647%)|hsl(279, 27.2727272727%, 17.2549019608%)
+hsl(-27.0769230769, 39.3939393939%, 93.5294117647%)|hsl(151, 27.2727272727%, 17.2549019608%)
+hsl(164.9230769231, 39.3939393939%, 93.5294117647%)|hsl(343, 27.2727272727%, 17.2549019608%)
+#faf5ed|#252f3d|#fffaf2|#2a3442|#fffff7|#2f3947|#0f0c0c|#ebeef1|#0a0707|#e6e9ec|#050202|#e1e4e7
+hsl(36.9230769231, 39.3939393939%, NaN%)|hsl(215, 27.2727272727%, NaN%)|#f2f2f2
+hsl(36.9230769231, 39.3939393939%, 100%)|hsl(215, 27.2727272727%, 12.2549019608%)
+hsl(36.9230769231, 39.3939393939%, 98.5294117647%)
+hsl(36.9230769231, 39.3939393939%, 63.5294117647%)|hsl(0, 0%, 70%)
+hsl(96.9230769231, 39.3939393939%, 63.5294117647%)
+hsl(-23.0769230769, 39.3939393939%, 63.5294117647%)
+hsl(156.9230769231, 39.3939393939%, 63.5294117647%)
+''';
+
+const _roles = '''
+background=0,1 primaryColor=2,3 primaryTextColor=4,5 primaryBorderColor=6,7 secondaryColor=2,3
+lineColor=4,5 arrowheadColor=8,9 textColor=4,5 nodeBorder=6,7 mainBkg=2,3 clusterBkg=0,1
+clusterBorder=10,11 titleColor=4,5 edgeLabelBackground=0,1 cScale0=12,13 cScale1=12,13
+cScale2=14,15 cScale3=16,17 cScale4=18,19 cScale5=20,21 cScale6=22,23 cScale7=24,25
+cScale8=26,27 cScale9=28,29 cScale10=30,31 cScale11=32,33 cScaleInv0=34,0 cScaleInv1=34,0
+cScaleInv2=35,0 cScaleInv3=36,0 cScaleInv4=37,0 cScaleInv5=38,0 cScaleInv6=39,0 cScaleInv7=40,0
+cScaleInv8=41,42 cScaleInv9=43,0 cScaleInv10=44,0 cScaleInv11=45,0 cScaleLabel0=4,5
+cScaleLabel1=4,5 cScaleLabel2=4,5 cScaleLabel3=4,5 cScaleLabel4=4,5 cScaleLabel5=4,5
+cScaleLabel6=4,5 cScaleLabel7=4,5 cScaleLabel8=4,5 cScaleLabel9=4,5 cScaleLabel10=4,5
+cScaleLabel11=4,5 cScalePeer0=46,47 cScalePeer1=46,47 cScalePeer2=48,49 cScalePeer3=50,51
+cScalePeer4=52,53 cScalePeer5=54,55 cScalePeer6=56,57 cScalePeer7=58,59 cScalePeer8=60,61
+cScalePeer9=62,63 cScalePeer10=64,65 cScalePeer11=66,67 pie1=2,3 pie2=2,3 pie3=0,1 pie4=68,69
+pie5=68,69 pie6=10,15 pie7=70,71 pie8=72,73 pie9=74,75 pie10=76,19 pie11=77,31 pie12=78,79
+pieStrokeColor=80,80 pieOuterStrokeColor=80,80 pieSectionTextColor=4,5 pieLegendTextColor=4,5
+pieTitleTextColor=4,5 git0=12,81 git1=12,81 git2=14,82 git3=32,83 git4=84,85 git5=86,87
+git6=18,88 git7=22,89 gitInv0=34,90 gitInv1=34,90 gitInv2=35,91 gitInv3=45,92 gitInv4=44,93
+gitInv5=43,94 gitInv6=37,95 gitInv7=39,96 gitBranchLabel0=4,80 gitBranchLabel1=4,80
+gitBranchLabel2=4,80 gitBranchLabel3=4,80 gitBranchLabel4=4,80 gitBranchLabel5=4,80
+gitBranchLabel6=4,80 gitBranchLabel7=4,80 commitLabelColor=4,5 commitLabelBackground=2,3
+tagLabelColor=4,5 tagLabelBackground=2,3 tagLabelBorder=6,7 actorBkg=2,3 actorBorder=6,7
+actorTextColor=4,5 actorLineColor=6,7 signalColor=4,5 signalTextColor=4,5 labelBoxBkgColor=2,3
+labelBoxBorderColor=6,7 labelTextColor=4,5 loopTextColor=4,5 noteBkgColor=2,3
+noteBorderColor=6,7 noteTextColor=4,5 activationBkgColor=2,3 activationBorderColor=68,69
+fillType0=2,3 fillType1=2,3 fillType2=97,98 fillType3=97,98 fillType4=99,100 fillType5=99,100
+fillType6=101,102 fillType7=101,102 quadrant1Fill=2,3 quadrant2Fill=103,104
+quadrant3Fill=105,106 quadrant4Fill=107,108 quadrant1TextFill=4,5 quadrant2TextFill=109,110
+quadrant3TextFill=111,112 quadrant4TextFill=113,114 quadrantPointFill=115,116
+quadrantPointTextFill=4,5 quadrantXAxisTextFill=4,5 quadrantYAxisTextFill=4,5
+quadrantInternalBorderStrokeFill=6,7 quadrantExternalBorderStrokeFill=6,7 quadrantTitleFill=4,5
+attributeBackgroundColorOdd=0,0 attributeBackgroundColorEven=117,117 rowOdd=118,119
+rowEven=120,69 venn1=121,13 venn2=121,13 venn3=122,15 venn4=123,19 venn5=124,31 venn6=123,19
+venn7=125,23 venn8=125,23 vennTitleTextColor=4,5 vennSetTextColor=4,5 requirementBackground=2,3
+requirementBorderColor=6,7 requirementTextColor=4,5 relationColor=4,5
+relationLabelBackground=2,13 relationLabelColor=4,5
+''';
+
+(Map<String, String>, Map<String, String>) _decodeRoles() {
+  final p = _palette.trim().replaceAll('\n', '|').split('|');
+  final light = <String, String>{};
+  final dark = <String, String>{};
+  for (final token in _roles.trim().split(RegExp(r'\s+'))) {
+    final eq = token.indexOf('=');
+    final k = token.substring(0, eq);
+    final parts = token.substring(eq + 1).split(',');
+    light[k] = p[int.parse(parts[0])];
+    dark[k] = p[int.parse(parts[1])];
+  }
+  return (Map.unmodifiable(light), Map.unmodifiable(dark));
+}
+
+final _decoded = _decodeRoles();
+
 /// Primitive values resolved by the mounted pinned Web Mermaid renderer.
-/// Source commit 26f77ef97c40d3d91aa2c5e42b0fd66b8bf39fe6; ui 0.5.27.
-/// The original Mermaid renderer themeVariables receipts and generator are
-/// retained with the reproducible paired visual fixtures.
 abstract final class DiagramPrimitive {
-  static const light = <String, String>{
-    "background": "#ffffff",
-    "primaryColor": "#f5f0e8",
-    "primaryTextColor": "#141111",
-    "primaryBorderColor": "#57534e",
-    "secondaryColor": "#f5f0e8",
-    "lineColor": "#141111",
-    "arrowheadColor": "#000000",
-    "textColor": "#141111",
-    "nodeBorder": "#57534e",
-    "mainBkg": "#f5f0e8",
-    "clusterBkg": "#ffffff",
-    "clusterBorder": "hsl(0, 0%, 90%)",
-    "titleColor": "#141111",
-    "edgeLabelBackground": "#ffffff",
-    "cScale0": "hsl(36.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale1": "hsl(36.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale2": "hsl(0, 0%, 75%)",
-    "cScale3": "hsl(66.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale4": "hsl(96.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale5": "hsl(126.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale6": "hsl(156.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale7": "hsl(186.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale8": "hsl(246.9230769231, 39.3939393939%, 75%)",
-    "cScale9": "hsl(306.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale10": "hsl(336.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScale11": "hsl(6.9230769231, 39.3939393939%, 68.5294117647%)",
-    "cScaleInv0": "rgb(48.6363636364, 72.9545454545, 111.8636363636)",
-    "cScaleInv1": "rgb(48.6363636364, 72.9545454545, 111.8636363636)",
-    "cScaleInv2": "rgb(63.75, 63.75, 63.75)",
-    "cScaleInv3": "rgb(55.9318181819, 48.6363636364, 111.8636363636)",
-    "cScaleInv4": "rgb(87.5454545455, 48.6363636364, 111.8636363636)",
-    "cScaleInv5": "rgb(111.8636363636, 48.6363636364, 104.5681818182)",
-    "cScaleInv6": "rgb(111.8636363636, 48.6363636364, 72.9545454545)",
-    "cScaleInv7": "rgb(111.8636363636, 55.9318181819, 48.6363636364)",
-    "cScaleInv8": "rgb(83.0681818181, 88.8636363636, 38.6363636364)",
-    "cScaleInv9": "rgb(48.6363636364, 111.8636363636, 55.9318181819)",
-    "cScaleInv10": "rgb(48.6363636364, 111.8636363636, 87.5454545455)",
-    "cScaleInv11": "rgb(48.6363636364, 104.5681818182, 111.8636363636)",
-    "cScaleLabel0": "#141111",
-    "cScaleLabel1": "#141111",
-    "cScaleLabel2": "#141111",
-    "cScaleLabel3": "#141111",
-    "cScaleLabel4": "#141111",
-    "cScaleLabel5": "#141111",
-    "cScaleLabel6": "#141111",
-    "cScaleLabel7": "#141111",
-    "cScaleLabel8": "#141111",
-    "cScaleLabel9": "#141111",
-    "cScaleLabel10": "#141111",
-    "cScaleLabel11": "#141111",
-    "cScalePeer0": "hsl(36.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer1": "hsl(36.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer2": "hsl(0, 0%, 65%)",
-    "cScalePeer3": "hsl(66.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer4": "hsl(96.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer5": "hsl(126.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer6": "hsl(156.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer7": "hsl(186.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer8": "hsl(246.9230769231, 39.3939393939%, 65%)",
-    "cScalePeer9": "hsl(306.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer10": "hsl(336.9230769231, 39.3939393939%, 58.5294117647%)",
-    "cScalePeer11": "hsl(6.9230769231, 39.3939393939%, 58.5294117647%)",
-    "pie1": "#f5f0e8",
-    "pie2": "#f5f0e8",
-    "pie3": "#ffffff",
-    "pie4": "hsl(36.9230769231, 39.3939393939%, 83.5294117647%)",
-    "pie5": "hsl(36.9230769231, 39.3939393939%, 83.5294117647%)",
-    "pie6": "hsl(0, 0%, 90%)",
-    "pie7": "hsl(96.9230769231, 39.3939393939%, 83.5294117647%)",
-    "pie8": "hsl(-23.0769230769, 39.3939393939%, 83.5294117647%)",
-    "pie9": "hsl(156.9230769231, 39.3939393939%, 93.5294117647%)",
-    "pie10": "hsl(96.9230769231, 39.3939393939%, 73.5294117647%)",
-    "pie11": "hsl(-23.0769230769, 39.3939393939%, 73.5294117647%)",
-    "pie12": "hsl(156.9230769231, 39.3939393939%, 83.5294117647%)",
-    "pieStrokeColor": "black",
-    "pieOuterStrokeColor": "black",
-    "pieSectionTextColor": "#141111",
-    "pieLegendTextColor": "#141111",
-    "pieTitleTextColor": "#141111",
-    "git0": "hsl(36.9230769231, 39.3939393939%, 68.5294117647%)",
-    "git1": "hsl(36.9230769231, 39.3939393939%, 68.5294117647%)",
-    "git2": "hsl(0, 0%, 75%)",
-    "git3": "hsl(6.9230769231, 39.3939393939%, 68.5294117647%)",
-    "git4": "hsl(-23.0769230769, 39.3939393939%, 68.5294117647%)",
-    "git5": "hsl(-53.0769230769, 39.3939393939%, 68.5294117647%)",
-    "git6": "hsl(96.9230769231, 39.3939393939%, 68.5294117647%)",
-    "git7": "hsl(156.9230769231, 39.3939393939%, 68.5294117647%)",
-    "gitInv0": "rgb(48.6363636364, 72.9545454545, 111.8636363636)",
-    "gitInv1": "rgb(48.6363636364, 72.9545454545, 111.8636363636)",
-    "gitInv2": "rgb(63.75, 63.75, 63.75)",
-    "gitInv3": "rgb(48.6363636364, 104.5681818182, 111.8636363636)",
-    "gitInv4": "rgb(48.6363636364, 111.8636363636, 87.5454545455)",
-    "gitInv5": "rgb(48.6363636364, 111.8636363636, 55.9318181819)",
-    "gitInv6": "rgb(87.5454545455, 48.6363636364, 111.8636363636)",
-    "gitInv7": "rgb(111.8636363636, 48.6363636364, 72.9545454545)",
-    "gitBranchLabel0": "#141111",
-    "gitBranchLabel1": "#141111",
-    "gitBranchLabel2": "#141111",
-    "gitBranchLabel3": "#141111",
-    "gitBranchLabel4": "#141111",
-    "gitBranchLabel5": "#141111",
-    "gitBranchLabel6": "#141111",
-    "gitBranchLabel7": "#141111",
-    "commitLabelColor": "#141111",
-    "commitLabelBackground": "#f5f0e8",
-    "tagLabelColor": "#141111",
-    "tagLabelBackground": "#f5f0e8",
-    "tagLabelBorder": "#57534e",
-    "actorBkg": "#f5f0e8",
-    "actorBorder": "#57534e",
-    "actorTextColor": "#141111",
-    "actorLineColor": "#57534e",
-    "signalColor": "#141111",
-    "signalTextColor": "#141111",
-    "labelBoxBkgColor": "#f5f0e8",
-    "labelBoxBorderColor": "#57534e",
-    "labelTextColor": "#141111",
-    "loopTextColor": "#141111",
-    "noteBkgColor": "#f5f0e8",
-    "noteBorderColor": "#57534e",
-    "noteTextColor": "#141111",
-    "activationBkgColor": "#f5f0e8",
-    "activationBorderColor":
-        "hsl(36.9230769231, 39.3939393939%, 83.5294117647%)",
-    "fillType0": "#f5f0e8",
-    "fillType1": "#f5f0e8",
-    "fillType2": "hsl(100.9230769231, 39.3939393939%, 93.5294117647%)",
-    "fillType3": "hsl(100.9230769231, 39.3939393939%, 93.5294117647%)",
-    "fillType4": "hsl(-27.0769230769, 39.3939393939%, 93.5294117647%)",
-    "fillType5": "hsl(-27.0769230769, 39.3939393939%, 93.5294117647%)",
-    "fillType6": "hsl(164.9230769231, 39.3939393939%, 93.5294117647%)",
-    "fillType7": "hsl(164.9230769231, 39.3939393939%, 93.5294117647%)",
-    "quadrant1Fill": "#f5f0e8",
-    "quadrant2Fill": "#faf5ed",
-    "quadrant3Fill": "#fffaf2",
-    "quadrant4Fill": "#fffff7",
-    "quadrant1TextFill": "#141111",
-    "quadrant2TextFill": "#0f0c0c",
-    "quadrant3TextFill": "#0a0707",
-    "quadrant4TextFill": "#050202",
-    "quadrantPointFill": "hsl(36.9230769231, 39.3939393939%, NaN%)",
-    "quadrantPointTextFill": "#141111",
-    "quadrantXAxisTextFill": "#141111",
-    "quadrantYAxisTextFill": "#141111",
-    "quadrantInternalBorderStrokeFill": "#57534e",
-    "quadrantExternalBorderStrokeFill": "#57534e",
-    "quadrantTitleFill": "#141111",
-    "attributeBackgroundColorOdd": "#ffffff",
-    "attributeBackgroundColorEven": "#f2f2f2",
-    "rowOdd": "hsl(36.9230769231, 39.3939393939%, 100%)",
-    "rowEven": "hsl(36.9230769231, 39.3939393939%, 98.5294117647%)",
-    "venn1": "hsl(36.9230769231, 39.3939393939%, 63.5294117647%)",
-    "venn2": "hsl(36.9230769231, 39.3939393939%, 63.5294117647%)",
-    "venn3": "hsl(0, 0%, 70%)",
-    "venn4": "hsl(96.9230769231, 39.3939393939%, 63.5294117647%)",
-    "venn5": "hsl(-23.0769230769, 39.3939393939%, 63.5294117647%)",
-    "venn6": "hsl(96.9230769231, 39.3939393939%, 63.5294117647%)",
-    "venn7": "hsl(156.9230769231, 39.3939393939%, 63.5294117647%)",
-    "venn8": "hsl(156.9230769231, 39.3939393939%, 63.5294117647%)",
-    "vennTitleTextColor": "#141111",
-    "vennSetTextColor": "#141111",
-    "requirementBackground": "#f5f0e8",
-    "requirementBorderColor": "#57534e",
-    "requirementTextColor": "#141111",
-    "relationColor": "#141111",
-    "relationLabelBackground": "#f5f0e8",
-    "relationLabelColor": "#141111",
-  };
-  static const dark = <String, String>{
-    "background": "#0a0c10",
-    "primaryColor": "#202a38",
-    "primaryTextColor": "#f0f3f6",
-    "primaryBorderColor": "#9ea7b3",
-    "secondaryColor": "#202a38",
-    "lineColor": "#f0f3f6",
-    "arrowheadColor": "#f5f3ef",
-    "textColor": "#f0f3f6",
-    "nodeBorder": "#9ea7b3",
-    "mainBkg": "#202a38",
-    "clusterBkg": "#0a0c10",
-    "clusterBorder": "hsl(220, 0%, 15.0980392157%)",
-    "titleColor": "#f0f3f6",
-    "edgeLabelBackground": "#0a0c10",
-    "cScale0": "hsl(215, 27.2727272727%, 0%)",
-    "cScale1": "hsl(215, 27.2727272727%, 0%)",
-    "cScale2": "hsl(220, 23.0769230769%, 0%)",
-    "cScale3": "hsl(245, 27.2727272727%, 0%)",
-    "cScale4": "hsl(275, 27.2727272727%, 0%)",
-    "cScale5": "hsl(305, 27.2727272727%, 0%)",
-    "cScale6": "hsl(335, 27.2727272727%, 0%)",
-    "cScale7": "hsl(5, 27.2727272727%, 0%)",
-    "cScale8": "hsl(65, 27.2727272727%, 25%)",
-    "cScale9": "hsl(125, 27.2727272727%, 0%)",
-    "cScale10": "hsl(155, 27.2727272727%, 0%)",
-    "cScale11": "hsl(185, 27.2727272727%, 0%)",
-    "cScaleInv0": "#ffffff",
-    "cScaleInv1": "#ffffff",
-    "cScaleInv2": "#ffffff",
-    "cScaleInv3": "#ffffff",
-    "cScaleInv4": "#ffffff",
-    "cScaleInv5": "#ffffff",
-    "cScaleInv6": "#ffffff",
-    "cScaleInv7": "#ffffff",
-    "cScaleInv8": "rgb(176.7613636364, 173.8636363637, 208.6363636363)",
-    "cScaleInv9": "#ffffff",
-    "cScaleInv10": "#ffffff",
-    "cScaleInv11": "#ffffff",
-    "cScaleLabel0": "#f0f3f6",
-    "cScaleLabel1": "#f0f3f6",
-    "cScaleLabel2": "#f0f3f6",
-    "cScaleLabel3": "#f0f3f6",
-    "cScaleLabel4": "#f0f3f6",
-    "cScaleLabel5": "#f0f3f6",
-    "cScaleLabel6": "#f0f3f6",
-    "cScaleLabel7": "#f0f3f6",
-    "cScaleLabel8": "#f0f3f6",
-    "cScaleLabel9": "#f0f3f6",
-    "cScaleLabel10": "#f0f3f6",
-    "cScaleLabel11": "#f0f3f6",
-    "cScalePeer0": "hsl(215, 27.2727272727%, 10%)",
-    "cScalePeer1": "hsl(215, 27.2727272727%, 10%)",
-    "cScalePeer2": "hsl(220, 23.0769230769%, 10%)",
-    "cScalePeer3": "hsl(245, 27.2727272727%, 10%)",
-    "cScalePeer4": "hsl(275, 27.2727272727%, 10%)",
-    "cScalePeer5": "hsl(305, 27.2727272727%, 10%)",
-    "cScalePeer6": "hsl(335, 27.2727272727%, 10%)",
-    "cScalePeer7": "hsl(5, 27.2727272727%, 10%)",
-    "cScalePeer8": "hsl(65, 27.2727272727%, 35%)",
-    "cScalePeer9": "hsl(125, 27.2727272727%, 10%)",
-    "cScalePeer10": "hsl(155, 27.2727272727%, 10%)",
-    "cScalePeer11": "hsl(185, 27.2727272727%, 10%)",
-    "pie1": "#202a38",
-    "pie2": "#202a38",
-    "pie3": "#0a0c10",
-    "pie4": "hsl(215, 27.2727272727%, 7.2549019608%)",
-    "pie5": "hsl(215, 27.2727272727%, 7.2549019608%)",
-    "pie6": "hsl(220, 23.0769230769%, 0%)",
-    "pie7": "hsl(275, 27.2727272727%, 7.2549019608%)",
-    "pie8": "hsl(155, 27.2727272727%, 7.2549019608%)",
-    "pie9": "hsl(335, 27.2727272727%, 17.2549019608%)",
-    "pie10": "hsl(275, 27.2727272727%, 0%)",
-    "pie11": "hsl(155, 27.2727272727%, 0%)",
-    "pie12": "hsl(335, 27.2727272727%, 7.2549019608%)",
-    "pieStrokeColor": "black",
-    "pieOuterStrokeColor": "black",
-    "pieSectionTextColor": "#f0f3f6",
-    "pieLegendTextColor": "#f0f3f6",
-    "pieTitleTextColor": "#f0f3f6",
-    "git0": "hsl(215, 27.2727272727%, 42.2549019608%)",
-    "git1": "hsl(215, 27.2727272727%, 42.2549019608%)",
-    "git2": "hsl(220, 23.0769230769%, 30.0980392157%)",
-    "git3": "hsl(185, 27.2727272727%, 42.2549019608%)",
-    "git4": "hsl(155, 27.2727272727%, 42.2549019608%)",
-    "git5": "hsl(125, 27.2727272727%, 42.2549019608%)",
-    "git6": "hsl(275, 27.2727272727%, 42.2549019608%)",
-    "git7": "hsl(335, 27.2727272727%, 42.2549019608%)",
-    "gitInv0": "rgb(176.6363636363, 152.1477272727, 117.8636363636)",
-    "gitInv1": "rgb(176.6363636363, 152.1477272727, 117.8636363636)",
-    "gitInv2": "rgb(195.9615384615, 184.1538461538, 160.5384615384)",
-    "gitInv3": "rgb(176.6363636363, 122.7613636363, 117.8636363636)",
-    "gitInv4": "rgb(176.6363636363, 117.8636363636, 142.3522727272)",
-    "gitInv5": "rgb(176.6363636363, 117.8636363636, 171.7386363636)",
-    "gitInv6": "rgb(142.3522727272, 176.6363636363, 117.8636363636)",
-    "gitInv7": "rgb(117.8636363636, 176.6363636363, 152.1477272727)",
-    "gitBranchLabel0": "black",
-    "gitBranchLabel1": "black",
-    "gitBranchLabel2": "black",
-    "gitBranchLabel3": "black",
-    "gitBranchLabel4": "black",
-    "gitBranchLabel5": "black",
-    "gitBranchLabel6": "black",
-    "gitBranchLabel7": "black",
-    "commitLabelColor": "#f0f3f6",
-    "commitLabelBackground": "#202a38",
-    "tagLabelColor": "#f0f3f6",
-    "tagLabelBackground": "#202a38",
-    "tagLabelBorder": "#9ea7b3",
-    "actorBkg": "#202a38",
-    "actorBorder": "#9ea7b3",
-    "actorTextColor": "#f0f3f6",
-    "actorLineColor": "#9ea7b3",
-    "signalColor": "#f0f3f6",
-    "signalTextColor": "#f0f3f6",
-    "labelBoxBkgColor": "#202a38",
-    "labelBoxBorderColor": "#9ea7b3",
-    "labelTextColor": "#f0f3f6",
-    "loopTextColor": "#f0f3f6",
-    "noteBkgColor": "#202a38",
-    "noteBorderColor": "#9ea7b3",
-    "noteTextColor": "#f0f3f6",
-    "activationBkgColor": "#202a38",
-    "activationBorderColor": "hsl(215, 27.2727272727%, 7.2549019608%)",
-    "fillType0": "#202a38",
-    "fillType1": "#202a38",
-    "fillType2": "hsl(279, 27.2727272727%, 17.2549019608%)",
-    "fillType3": "hsl(279, 27.2727272727%, 17.2549019608%)",
-    "fillType4": "hsl(151, 27.2727272727%, 17.2549019608%)",
-    "fillType5": "hsl(151, 27.2727272727%, 17.2549019608%)",
-    "fillType6": "hsl(343, 27.2727272727%, 17.2549019608%)",
-    "fillType7": "hsl(343, 27.2727272727%, 17.2549019608%)",
-    "quadrant1Fill": "#202a38",
-    "quadrant2Fill": "#252f3d",
-    "quadrant3Fill": "#2a3442",
-    "quadrant4Fill": "#2f3947",
-    "quadrant1TextFill": "#f0f3f6",
-    "quadrant2TextFill": "#ebeef1",
-    "quadrant3TextFill": "#e6e9ec",
-    "quadrant4TextFill": "#e1e4e7",
-    "quadrantPointFill": "hsl(215, 27.2727272727%, NaN%)",
-    "quadrantPointTextFill": "#f0f3f6",
-    "quadrantXAxisTextFill": "#f0f3f6",
-    "quadrantYAxisTextFill": "#f0f3f6",
-    "quadrantInternalBorderStrokeFill": "#9ea7b3",
-    "quadrantExternalBorderStrokeFill": "#9ea7b3",
-    "quadrantTitleFill": "#f0f3f6",
-    "attributeBackgroundColorOdd": "#ffffff",
-    "attributeBackgroundColorEven": "#f2f2f2",
-    "rowOdd": "hsl(215, 27.2727272727%, 12.2549019608%)",
-    "rowEven": "hsl(215, 27.2727272727%, 7.2549019608%)",
-    "venn1": "hsl(215, 27.2727272727%, 0%)",
-    "venn2": "hsl(215, 27.2727272727%, 0%)",
-    "venn3": "hsl(220, 23.0769230769%, 0%)",
-    "venn4": "hsl(275, 27.2727272727%, 0%)",
-    "venn5": "hsl(155, 27.2727272727%, 0%)",
-    "venn6": "hsl(275, 27.2727272727%, 0%)",
-    "venn7": "hsl(335, 27.2727272727%, 0%)",
-    "venn8": "hsl(335, 27.2727272727%, 0%)",
-    "vennTitleTextColor": "#f0f3f6",
-    "vennSetTextColor": "#f0f3f6",
-    "requirementBackground": "#202a38",
-    "requirementBorderColor": "#9ea7b3",
-    "requirementTextColor": "#f0f3f6",
-    "relationColor": "#f0f3f6",
-    "relationLabelBackground": "hsl(215, 27.2727272727%, 0%)",
-    "relationLabelColor": "#f0f3f6",
-  };
+  static final light = _decoded.$1;
+  static final dark = _decoded.$2;
 }
 
 /// Diagram roles stay independent of the application Material color scheme.

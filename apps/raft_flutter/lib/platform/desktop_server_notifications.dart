@@ -1,17 +1,3 @@
-// Source: packages/web/src/notifications/desktopNative/serverNotificationStream.ts,
-// notificationGate.ts and desktopNotificationConsumer.ts at v1.24.0-source.1
-// (1d689caf).
-//
-// The ONE source of Raft Desktop's notifications: the server's
-// `notification:desktop` stream (DesktopNotificationV1). The server decides
-// who is notified, on every server of the account, with its text; the
-// desktop only applies device-local gates: a valid payload, staleness,
-// membership, nothing while the window is attended (a test notification
-// excepted), each id once. An unread count going up never raises one (the
-// local inbox path before v1.24 is gone). A delivered alert (posted, or held
-// back on purpose) is acked with this socket's id, so the server keeps the
-// phone quiet on an ack from the computer in use (contract §1.3); a test
-// notification's show result is acked to POST /notifications/test.
 import 'dart:async';
 import 'dart:convert';
 
@@ -22,7 +8,6 @@ import 'content_target.dart';
 import 'native_notifications.dart';
 import 'notification_localization.dart';
 
-/// A validated `notification:desktop` payload.
 class DesktopNotification {
   const DesktopNotification({
     required this.id,
@@ -61,97 +46,78 @@ class DesktopNotification {
     'test',
   };
 
-  /// `parseDesktopNotificationV1` (closed) plus the envelope additions; null
-  /// for anything malformed or of an unknown version.
   static DesktopNotification? parse(
     Object? value, {
     String Function(String english)? translate,
   }) {
     if (value is! Map || value['v'] != 1) return null;
-    String? str(String key) =>
-        value[key] is String ? value[key] as String : null;
-    final id = str('id'), title = str('title'), body = str('body');
-    final serverId = str('serverId'), serverName = str('serverName');
-    final createdAt = DateTime.tryParse(str('createdAt') ?? '');
+    String? s(String k) => value[k] is String ? value[k] as String : null;
+    final id = s('id'), ti = s('title'), bo = s('body');
+    final sid = s('serverId'), sn = s('serverName');
+    final at = DateTime.tryParse(s('createdAt') ?? '');
     if (id == null ||
         id.isEmpty ||
-        title == null ||
-        title.trim().isEmpty ||
-        body == null ||
-        serverId == null ||
-        serverId.isEmpty ||
-        serverName == null ||
-        str('groupKey') == null ||
-        str('url') == null ||
-        createdAt == null ||
+        ti == null ||
+        ti.trim().isEmpty ||
+        bo == null ||
+        sid == null ||
+        sid.isEmpty ||
+        sn == null ||
+        s('groupKey') == null ||
+        s('url') == null ||
+        at == null ||
         !_kinds.contains(value['kind']) ||
         !_events.contains(value['event']) ||
         value['mentioned'] is! bool ||
         value['route'] is! Map) {
       return null;
     }
-    final subtitle = str('subtitle');
-    final text = localizeNotificationText(
-      (title: title, subtitle: subtitle, body: body),
+    final t = localizeNotificationText(
+      (title: ti, subtitle: s('subtitle'), body: bo),
       value['localization'],
-      translate ?? (english) => english,
+      translate ?? (e) => e,
     );
-    final testId = str('testId');
+    final tid = s('testId');
     return DesktopNotification(
       id: id,
-      title: text.title,
-      subtitle: text.subtitle,
-      body: text.body,
-      serverId: serverId,
-      serverName: serverName,
-      // A test opens nothing specific; everything else its conversation.
-      target: testId != null ? null : _target(value),
-      createdAt: createdAt,
-      testId: testId,
+      title: t.title,
+      subtitle: t.subtitle,
+      body: t.body,
+      serverId: sid,
+      serverName: sn,
+      target: tid != null ? null : _target(value),
+      createdAt: at,
+      testId: tid,
       silent: value['silent'] == true,
     );
   }
 }
 
-/// Where a click lands: the legacy-safe `route` (a task opens its parent
-/// channel). An agent route opens the app only.
-ContentTarget? _target(Map value) {
-  final route = value['route'] as Map;
-  final server = route['serverId'];
-  if (server is! String) return null;
-  final message = route['messageId'] is String
-      ? route['messageId'] as String
-      : null;
-  switch (route['type']) {
-    case 'channel' || 'dm':
-      final channel = route['channelId'];
-      if (channel is! String || channel.isEmpty) return null;
-      return ContentTarget(
-        serverId: server,
-        channelId: channel,
-        messageId: message,
-        kind: route['type'] as String,
-      );
-    case 'thread':
-      final parentChannel = route['parentChannelId'],
-          parent = route['parentMessageId'],
-          thread = value['threadId'];
-      if (parentChannel is! String || parent is! String) return null;
-      return ContentTarget(
-        serverId: server,
-        channelId: parentChannel,
-        messageId: message ?? parent,
-        parentMessageId: parent,
-        threadId: thread is String ? thread : null,
+ContentTarget? _target(Map v) {
+  final r = v['route'] as Map, s = r['serverId'], m = r['messageId'];
+  if (s is! String) return null;
+  final msg = m is String ? m : null;
+  return switch (r) {
+    {'type': final String k && ('channel' || 'dm'), 'channelId': final String c}
+        when c.isNotEmpty =>
+      ContentTarget(serverId: s, channelId: c, messageId: msg, kind: k),
+    {
+      'type': 'thread',
+      'parentChannelId': final String c,
+      'parentMessageId': final String p,
+    } =>
+      ContentTarget(
+        serverId: s,
+        channelId: c,
+        messageId: msg ?? p,
+        parentMessageId: p,
+        threadId: v['threadId'] is String ? v['threadId'] as String : null,
         kind: 'thread',
-      );
-  }
-  return null;
+      ),
+    _ => null,
+  };
 }
 
-/// What happened to one notification: `posted`, `held` back on purpose (the
-/// window is attended, a repeat) or `dropped`. Posted and held are delivered
-/// in the server's sense and acked.
 enum DesktopDelivery { posted, held, dropped }
 
 class DesktopServerNotifications {
@@ -161,57 +127,44 @@ class DesktopServerNotifications {
     Future<void> Function(RaftClient client, String testId, bool shown)?
     ackTest,
   }) : clock = clock ?? DateTime.now,
-       _ackTest =
+       _ack =
            ackTest ??
-           ((client, testId, shown) =>
-               NotificationSettingsApi(client).ackTest(testId, shown));
+           ((c, id, ok) => NotificationSettingsApi(c).ackTest(id, ok));
 
   final NativeNotificationService notifications;
   final DateTime Function() clock;
-  final Future<void> Function(RaftClient client, String testId, bool shown)
-  _ackTest;
-
-  /// The client checks staleness tighter than the server's 10 minutes; a
-  /// test notification is never stale (the settings card waits for it).
+  final Future<void> Function(RaftClient, String, bool) _ack;
   static const staleAfter = Duration(minutes: 2);
-
-  /// Tests this device delivered but could not confirm (page lifetime).
   static final _unconfirmed = <String>{};
   static bool isUnconfirmedTest(String testId) => _unconfirmed.contains(testId);
 
   final _recent = <String>{};
   RaftClient? _client;
-  StreamSubscription<RaftEvent>? _events;
-  bool Function(String serverId) _isMemberOf = (_) => false;
+  StreamSubscription<RaftEvent>? _ev;
+  bool Function(String) _member = (_) => false;
 
-  /// Follows [client]'s events; [isMemberOf] guards a stale socket's other
-  /// accounts' servers.
   void bind(RaftClient? client, {bool Function(String serverId)? isMemberOf}) {
-    _isMemberOf = isMemberOf ?? (_) => false;
+    _member = isMemberOf ?? (_) => false;
     if (identical(client, _client)) return;
-    unawaited(_events?.cancel());
+    unawaited(_ev?.cancel());
     _client = client;
-    _events = client?.events.listen(_event);
+    _ev = client?.events.listen(_onEvent);
   }
 
   bool _claim(String id) {
-    if (_recent.contains(id)) return false;
-    _recent.add(id);
+    if (!_recent.add(id)) return false;
     if (_recent.length > 500) _recent.remove(_recent.first);
     return true;
   }
 
-  Future<void> _event(RaftEvent event) async {
-    if (event.name != 'notification:desktop') return;
-    final client = _client;
-    if (client == null) return;
-    final result = await deliver(client, event.payload);
-    if (result != DesktopDelivery.dropped) {
-      event.ack?.call({'received': true, 'socketId': client.socketId});
+  Future<void> _onEvent(RaftEvent e) async {
+    final c = _client;
+    if (e.name != 'notification:desktop' || c == null) return;
+    if (await deliver(c, e.payload) != DesktopDelivery.dropped) {
+      e.ack?.call({'received': true, 'socketId': c.socketId});
     }
   }
 
-  /// The gate and the post. Exposed for tests.
   Future<DesktopDelivery> deliver(RaftClient client, Object? payload) async {
     final n = DesktopNotification.parse(
       payload,
@@ -221,42 +174,33 @@ class DesktopServerNotifications {
     if (n.testId == null && clock().difference(n.createdAt) > staleAfter) {
       return DesktopDelivery.dropped;
     }
-    if (!_isMemberOf(n.serverId)) {
-      if (n.testId != null) await _ackTest(client, n.testId!, false);
+    if (!_member(n.serverId)) {
+      if (n.testId != null) await _ack(client, n.testId!, false);
       return DesktopDelivery.dropped;
     }
-    final testId = n.testId;
-    if (testId != null) {
-      // The person is looking at Settings on purpose: never held back.
+    if (n.testId case final tid?) {
       if (!_claim(n.id)) return DesktopDelivery.held;
-      final shown = await notifications.test(
+      final ok = await notifications.test(
         title: n.title,
         body: n.subtitle == null ? n.body : '${n.subtitle}\n${n.body}',
       );
-      await _ackTest(client, testId, shown);
-      return shown ? DesktopDelivery.posted : DesktopDelivery.dropped;
+      await _ack(client, tid, ok);
+      return ok ? DesktopDelivery.posted : DesktopDelivery.dropped;
     }
-    // An attended window raises nothing.
-    if (notifications.deliveryAllowed?.call() == false) {
+    if (notifications.deliveryAllowed?.call() == false || !_claim(n.id)) {
       return DesktopDelivery.held;
     }
-    if (!_claim(n.id)) return DesktopDelivery.held;
-    final principal = client.user?.id;
-    // Nothing would reach the screen (system permission off): not delivered,
-    // so the server alerts the phone instead.
-    if (principal == null || !notifications.enabled) {
-      return DesktopDelivery.dropped;
-    }
-    final target = n.target;
+    final p = client.user?.id;
+    if (p == null || !notifications.enabled) return DesktopDelivery.dropped;
     await notifications.show(
       title: n.subtitle == null ? n.title : '${n.title} · ${n.subtitle}',
       body: n.body,
       payload: jsonEncode({
         'origin': client.origin,
-        'principal': principal,
+        'principal': p,
         'serverId': n.serverId,
         'uri':
-            target?.nativeUri(n.serverId).toString() ??
+            n.target?.nativeUri(n.serverId).toString() ??
             'raft://v1/servers/${n.serverId}',
       }),
       quiet: n.silent,
@@ -272,8 +216,8 @@ class DesktopServerNotifications {
   }
 
   void dispose() {
-    unawaited(_events?.cancel());
-    _events = null;
+    unawaited(_ev?.cancel());
+    _ev = null;
     _client = null;
   }
 }

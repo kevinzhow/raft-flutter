@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-/// Windows host facts; policy and message authority remain in the client.
 class WindowsNotifications {
   WindowsNotifications({
     MethodChannel? channel,
@@ -17,38 +16,38 @@ class WindowsNotifications {
   static const labActivationGuid = 'c7f8c268-2e7c-5079-9305-1a7294c70d9d';
   void Function(String)? onTap;
 
+  String get _id => lab ? labAppId : appId;
+  String get _guid => lab ? labActivationGuid : activationGuid;
+  String get _scheme => lab ? 'raft-notification-lab' : 'raft-notification';
+  Map<String, String> get _cfg => {'appId': _id, 'guid': _guid};
+
   Future<void> initialize() async {
-    channel.setMethodCallHandler((call) async {
-      if (call.method == 'activated' && call.arguments is String) {
-        receiveLink(Uri.tryParse(call.arguments as String));
+    channel.setMethodCallHandler((c) async {
+      if (c.method == 'activated' && c.arguments is String) {
+        receiveLink(Uri.tryParse(c.arguments as String));
       }
     });
-    await channel.invokeMethod<void>('configureSdk', {
-      'appId': lab ? labAppId : appId,
-      'guid': lab ? labActivationGuid : activationGuid,
-    });
+    await channel.invokeMethod<void>('configureSdk', _cfg);
     final pending = await channel.invokeListMethod<String>('takeActivations');
-    for (final value in pending ?? const <String>[]) {
-      receiveLink(Uri.tryParse(value));
+    for (final v in pending ?? const <String>[]) {
+      receiveLink(Uri.tryParse(v));
     }
   }
 
   bool receiveLink(Uri? uri) {
     if (uri == null ||
-        uri.scheme != (lab ? 'raft-notification-lab' : 'raft-notification') ||
+        uri.scheme != _scheme ||
         uri.host != 'open' ||
         (uri.path.isNotEmpty && uri.path != '/') ||
         uri.hasPort ||
         uri.userInfo.isNotEmpty ||
         uri.hasFragment ||
-        uri.toString().length > 16384) {
+        '$uri'.length > 16384) {
       return false;
     }
-    final payloads = uri.queryParametersAll['payload'];
-    if (payloads?.length != 1 || payloads!.single.length > 4096) {
-      return false;
-    }
-    onTap?.call(payloads.single);
+    final p = uri.queryParametersAll['payload'];
+    if (p?.length != 1 || p!.single.length > 4096) return false;
+    onTap?.call(p.single);
     return true;
   }
 
@@ -61,8 +60,8 @@ class WindowsNotifications {
     if (payload.length > 4096) {
       throw ArgumentError('Notification target too long');
     }
-    final uri = Uri(
-      scheme: lab ? 'raft-notification-lab' : 'raft-notification',
+    final u = Uri(
+      scheme: _scheme,
       host: 'open',
       queryParameters: {'payload': payload},
     );
@@ -70,28 +69,22 @@ class WindowsNotifications {
       'id': id,
       'title': title,
       'body': body,
-      'uri': uri.toString(),
+      'uri': '$u',
     });
   }
 
   Future<void> cancelAll() => channel.invokeMethod<void>('cancelAll');
 
-  Future<WindowsInitializationSettings> prepare() async {
-    final icon = await channel.invokeMethod<String>('configure', {
-      'appId': lab ? labAppId : appId,
-      'guid': lab ? labActivationGuid : activationGuid,
-    });
-    return WindowsInitializationSettings(
-      appName: lab ? 'Raft notification lab' : 'Raft',
-      appUserModelId: lab ? labAppId : appId,
-      guid: lab ? labActivationGuid : activationGuid,
-      iconPath: icon,
-    );
-  }
+  Future<WindowsInitializationSettings> prepare() async =>
+      WindowsInitializationSettings(
+        appName: lab ? 'Raft notification lab' : 'Raft',
+        appUserModelId: _id,
+        guid: _guid,
+        iconPath: await channel.invokeMethod<String>('configure', _cfg),
+      );
 
   Future<bool> permitted() async =>
-      await channel.invokeMethod<bool>('permission', lab ? labAppId : appId) ??
-      false;
+      await channel.invokeMethod<bool>('permission', _id) ?? false;
 
   Future<void> present() => channel.invokeMethod<void>('present');
 }

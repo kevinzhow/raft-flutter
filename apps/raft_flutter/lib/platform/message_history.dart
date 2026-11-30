@@ -1,30 +1,70 @@
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:raft_sync/raft_sync.dart';
 import 'package:raft_ui/raft_ui.dart' show RaftIdleTimer;
 
-import '../data/message_history.dart';
-import '../data/history_read_policy.dart';
-import '../data/history_range_digest.dart';
-import '../data/history_capacity.dart';
-import '../data/history_memory.dart';
 import '../data/history_body_proofs.dart';
-import '../data/reading_positions.dart';
+import '../data/history_capacity.dart';
 import '../data/history_damaged_body.dart';
+import '../data/history_memory.dart';
+import '../data/history_range_digest.dart';
+import '../data/history_read_policy.dart';
+import '../data/message_history.dart';
+import '../data/reading_positions.dart';
 import '../data/workspace_cache_codec.dart';
-import 'history_capacity.dart';
-import 'history_positions.dart';
-import 'history_gaps.dart';
-import 'history_shadows.dart';
-import 'history_committed_reads.dart';
-import 'history_summaries.dart';
 import 'device_storage.dart';
+import 'history_capacity.dart';
+import 'history_committed_reads.dart';
+import 'history_gaps.dart';
+import 'history_positions.dart';
+import 'history_shadows.dart';
+import 'history_summaries.dart';
 
 typedef HistoryOperationOrder = Future<T> Function<T>(
   Future<T> Function() action,
 );
+
+const historyScopeWhere = 'origin=? AND principal=? AND server=? AND channel=?';
+const historyScopeCols = 'origin,principal,server,channel';
+const historyServerWhere = 'origin=? AND principal=? AND server=?';
+const historyCacheWhere = '$historyServerWhere AND kind=? AND id=?';
+
+String sqlPlaceholders(int count) => List.filled(count, '?').join(',');
+
+Future<Map<String, dynamic>?> decodeCacheMap(String payload) async {
+  final value = await decodeWorkspaceCache(payload);
+  return value is Map ? Map<String, dynamic>.from(value) : null;
+}
+
+extension HistorySql on GeneratedDatabase {
+  List<Variable> _vars(Iterable<Object> values) => [
+    for (final v in values) v is int ? Variable(v) : Variable('$v'),
+  ];
+
+  Future<List<QueryRow>> sqlQuery(
+    String sql, [
+    Iterable<Object> args = const [],
+  ]) => customSelect(sql, variables: _vars(args)).get();
+
+  Future<QueryRow?> sqlFirst(String sql, [Iterable<Object> args = const []]) =>
+      customSelect(sql, variables: _vars(args)).getSingleOrNull();
+
+  Future<int> sqlPragma(String name) async =>
+      (await sqlQuery('PRAGMA $name')).single.data.values.single as int;
+
+  Future<void> sqlExec(String sql, [List<Object?> args = const []]) =>
+      customStatement(sql, args);
+
+  Future<void> upsertCache(List<Object?> key5, String payload) =>
+      customStatement(
+        'INSERT INTO workspace_cache(origin,principal,server,kind,id,payload) '
+        'VALUES(?,?,?,?,?,?) ON CONFLICT(origin,principal,server,kind,id) '
+        'DO UPDATE SET payload=excluded.payload',
+        [...key5, payload],
+      );
+}
 
 /// Additive tables share the workspace connection and its ordered purge queue.
 /// The legacy schema version stays readable by the previous client version.
@@ -40,6 +80,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     this.historyAvailableSpace,
     DateTime Function()? now,
   }) : now = now ?? DateTime.now;
+
   final GeneratedDatabase db;
   final HistoryOperationOrder order;
   final Future<dynamic> Function(String, String, String, String, String)
@@ -51,15 +92,26 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   final bool automaticMaintenance, hardLimitEnabled;
   final Future<int?> Function(String)? historyAvailableSpace;
   final _memoryZone = Zone.current;
+  final _bodyProofs = HistoryBodyProofs();
+  // Database IO and batch codecs run on workers; delay migration between chunks
+  // without waiting for animations to stop.
+  final _migrationTimer = RaftIdleTimer(yieldToAnimation: false);
+  final _migrations = <(String, String), MessageHistoryScope>{};
+  Future<void>? _opening;
+  bool _closed = false;
+
+  @override
+  final receiver = HistoryReceiverQueue();
+  @override
+  late final HistoryReadPolicy reads = HistoryReadPolicy(now: now);
+
   late final _positions = SqliteHistoryPositions(
     db,
     order,
     ready: _ready,
     readLegacy: readLegacy,
     writeLegacy: writeLegacy,
-    allowed: (scope) async =>
-        (await _marker(scope))?['authority'] == scope.authority &&
-        await _denial(scope) < 0,
+    allowed: (s) async => await _authorized(s) != null,
   );
   @override
   Future<void> get positionsSettled => _positions.settled;
@@ -71,6 +123,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     MessageHistoryScope scope,
     SavedReadingPosition? position,
   ) => _positions.save(scope, position);
+
   @override
   late final SqliteHistoryGaps gaps = SqliteHistoryGaps(
     db,
@@ -78,8 +131,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     ready: _ready,
     allowed: _positions.allowed,
   );
-  @override
-  late final HistoryReadPolicy reads = HistoryReadPolicy(now: now);
+
   @override
   late final HistoryMemoryPool memory = HistoryMemoryPool(
     _inspectMemory,
@@ -87,41 +139,18 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     hold: (windows) => capacity.protect(
       memory,
       () => [
-        for (final window in windows)
-          if (window.current())
+        for (final w in windows)
+          if (w.current())
             HistoryProtectedRows(
-              HistoryAccount(window.scope.origin, window.scope.principal),
-              window.scope.server,
-              window.scope.channel,
-              window.versions.keys,
+              HistoryAccount(w.scope.origin, w.scope.principal),
+              w.scope.server,
+              w.scope.channel,
+              w.versions.keys,
             ),
       ],
     ),
     releaseHold: () => capacity.release(memory),
   );
-
-  final _bodyProofs = HistoryBodyProofs();
-  Future<List<HistoryBodyProof>> _inspectMemory(
-    MessageHistoryScope scope,
-    Map<String, List<Map<String, dynamic>>> versions,
-  ) async {
-    final saved = await order(() async {
-      await _ready();
-      final marker = await _marker(scope);
-      if (marker == null ||
-          marker['authority'] != scope.authority ||
-          await _denial(scope) >= 0) {
-        return <String, String>{};
-      }
-      final stored = await _existing(scope, versions.keys);
-      return {
-        for (final entry in stored.entries)
-          if (entry.value.read<int>('tombstone') == 0)
-            entry.key: entry.value.read<String>('payload'),
-      };
-    });
-    return _bodyProofs(versions, saved);
-  }
 
   @override
   late final SqliteHistoryCapacity capacity = SqliteHistoryCapacity(
@@ -137,14 +166,56 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     availableSpace: historyAvailableSpace ?? availableDeviceStorage,
     coverageChanged: () => gaps.changed(null),
   );
-  @override
-  final receiver = HistoryReceiverQueue();
-  Future<void>? _opening;
-  // Database IO and batch codecs already run on workers. Delay migration
-  // between small chunks without depending on an animation ever stopping.
-  final _migrationTimer = RaftIdleTimer(yieldToAnimation: false);
-  final _migrations = <(String, String), MessageHistoryScope>{};
-  bool _closed = false;
+
+  static const markerKind = 'message-history';
+  static const denialKind = 'message-history-denied';
+  static const _where = historyScopeWhere;
+  static const _cols = historyScopeCols;
+
+  static MessageHistoryScope _probe(
+    String o,
+    String p,
+    String s,
+    String c, {
+    String? parent,
+    String auth = '',
+    String? msg,
+  }) => MessageHistoryScope(
+    origin: o,
+    principal: p,
+    server: s,
+    channel: c,
+    parentChannel: parent ?? c,
+    authority: auth,
+    parentMessage: msg,
+  );
+
+  Future<T> _run<T>(Future<T> Function() fn) => order(() async {
+    await _ready();
+    return fn();
+  });
+
+  Future<void> _ready() =>
+      _opening ??= _create().catchError((Object e, StackTrace s) {
+        _opening = null;
+        Error.throwWithStackTrace(e, s);
+      });
+
+  Future<List<HistoryBodyProof>> _inspectMemory(
+    MessageHistoryScope scope,
+    Map<String, List<Map<String, dynamic>>> versions,
+  ) async {
+    final saved = await _run(() async {
+      if (await _authorized(scope) == null) return <String, String>{};
+      final stored = await _existing(scope, versions.keys);
+      return {
+        for (final e in stored.entries)
+          if (e.value.read<int>('tombstone') == 0)
+            e.key: e.value.read<String>('payload'),
+      };
+    });
+    return _bodyProofs(versions, saved);
+  }
 
   void stop() {
     _closed = true;
@@ -180,10 +251,8 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     if (_closed || _migrations.isEmpty) return;
     final entry = _migrations.entries.first;
     try {
-      final count = await migrateLegacy(entry.value);
-      if (count < 4) _migrations.remove(entry.key);
+      if (await migrateLegacy(entry.value) < 4) _migrations.remove(entry.key);
     } catch (_) {
-      // Keep the cursor and original snapshots. Another visit retries.
       _migrations.remove(entry.key);
     }
     if (!_closed && _migrations.isNotEmpty) {
@@ -191,78 +260,54 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     }
   }
 
-  Future<void> _ready() =>
-      _opening ??= _create().catchError((Object e, StackTrace s) {
-        _opening = null;
-        Error.throwWithStackTrace(e, s);
-      });
-  static const markerKind = 'message-history';
-  static const denialKind = 'message-history-denied';
-  static const _where = 'origin=? AND principal=? AND server=? AND channel=?';
-  static const _columns = 'origin,principal,server,channel';
-  List<Variable> _variables(Iterable<Object> values) => [
-    for (final value in values)
-      if (value is int) Variable(value) else Variable('$value'),
-  ];
-  Future<List<QueryRow>> _query(String sql, Iterable<Object> values) =>
-      db.customSelect(sql, variables: _variables(values)).get();
-
-  Future<void> _create() async {
-    await db.customStatement('''CREATE TABLE IF NOT EXISTS raft_history_rows (
+  // Previous-version deletion triggers cascade to additive history; new-version
+  // shadow writes use raft_history_compat_write so the 120-window LRU never
+  // evicts accepted per-message history.
+  static const _schema = [
+    '''CREATE TABLE IF NOT EXISTS raft_history_rows (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
       channel TEXT NOT NULL, message_id TEXT NOT NULL, seq_key TEXT NOT NULL,
       payload TEXT NOT NULL, revision INTEGER NOT NULL, tombstone INTEGER NOT NULL,
       byte_size INTEGER NOT NULL, touched INTEGER NOT NULL,
-      PRIMARY KEY(origin,principal,server,channel,message_id))''');
-    await db.customStatement('''CREATE INDEX IF NOT EXISTS raft_history_sequence
-      ON raft_history_rows(origin,principal,server,channel,seq_key)''');
-    await db.customStatement(
-      '''CREATE INDEX IF NOT EXISTS raft_history_receipts
+      PRIMARY KEY(origin,principal,server,channel,message_id))''',
+    '''CREATE INDEX IF NOT EXISTS raft_history_sequence
+      ON raft_history_rows(origin,principal,server,channel,seq_key)''',
+    '''CREATE INDEX IF NOT EXISTS raft_history_receipts
       ON raft_history_rows(origin,principal,server,channel,tombstone,revision DESC,message_id DESC)''',
-    );
-    await db.customStatement('''CREATE TABLE IF NOT EXISTS raft_history_ranges (
+    '''CREATE TABLE IF NOT EXISTS raft_history_ranges (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
       channel TEXT NOT NULL, lower_key TEXT NOT NULL, upper_key TEXT NOT NULL,
       verified INTEGER NOT NULL,
-      PRIMARY KEY(origin,principal,server,channel,lower_key,upper_key))''');
-    await db.customStatement('''CREATE TABLE IF NOT EXISTS raft_history_clock (
+      PRIMARY KEY(origin,principal,server,channel,lower_key,upper_key))''',
+    '''CREATE TABLE IF NOT EXISTS raft_history_clock (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
-      revision INTEGER NOT NULL, PRIMARY KEY(origin,principal,server))''');
-    await db.customStatement('''CREATE TABLE IF NOT EXISTS raft_history_resume (
+      revision INTEGER NOT NULL, PRIMARY KEY(origin,principal,server))''',
+    '''CREATE TABLE IF NOT EXISTS raft_history_resume (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
-      sequence TEXT NOT NULL, PRIMARY KEY(origin,principal,server))''');
-    await db.customStatement(
-      '''CREATE TABLE IF NOT EXISTS raft_history_compat_write (
+      sequence TEXT NOT NULL, PRIMARY KEY(origin,principal,server))''',
+    '''CREATE TABLE IF NOT EXISTS raft_history_compat_write (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
       PRIMARY KEY(origin,principal,server))''',
-    );
-    await db.customStatement('''CREATE TABLE IF NOT EXISTS raft_history_checks (
+    '''CREATE TABLE IF NOT EXISTS raft_history_checks (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
       channel TEXT NOT NULL, request TEXT NOT NULL, verified INTEGER NOT NULL,
-      PRIMARY KEY(origin,principal,server,channel,request))''');
-    await SqliteHistorySummaries.create(db);
-    await db.customStatement(
-      '''CREATE TRIGGER IF NOT EXISTS raft_history_position_purge
+      PRIMARY KEY(origin,principal,server,channel,request))''',
+  ];
+
+  static const _triggers = [
+    '''CREATE TRIGGER IF NOT EXISTS raft_history_position_purge
       AFTER DELETE ON workspace_cache WHEN OLD.kind='message-history'
       BEGIN
         DELETE FROM workspace_cache WHERE origin=OLD.origin AND principal=OLD.principal
           AND server=OLD.server AND kind='history-anchor' AND id=OLD.id;
       END''',
-    );
-    await db.customStatement(
-      '''CREATE TRIGGER IF NOT EXISTS raft_history_checks_purge
+    '''CREATE TRIGGER IF NOT EXISTS raft_history_checks_purge
       AFTER DELETE ON workspace_cache WHEN OLD.kind='message-history'
       BEGIN
         DELETE FROM raft_history_checks WHERE origin=OLD.origin AND principal=OLD.principal
           AND server=OLD.server AND channel=OLD.id;
       END''',
-    );
-    // Previous versions refuse a cached thread by deleting its JSON window.
-    // Cascade that explicit old-version deletion to the additive history too.
-    // New-version shadow LRU writes use a transaction-local guard, so the old
-    // 120-window limit cannot evict the new accepted per-message history.
-    await db.customStatement(
-      """CREATE TRIGGER IF NOT EXISTS raft_history_old_window_purge
+    """CREATE TRIGGER IF NOT EXISTS raft_history_old_window_purge
       AFTER DELETE ON workspace_cache
       WHEN OLD.kind IN ('window','thread-window') AND NOT EXISTS (
         SELECT 1 FROM raft_history_compat_write WHERE origin=OLD.origin
@@ -273,11 +318,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
             (OLD.kind='window' AND (id=OLD.id OR json_extract(payload,'\$.parentChannelId')=OLD.id)) OR
             (OLD.kind='thread-window' AND json_extract(payload,'\$.parentMessageId')=OLD.id));
       END""",
-    );
-    // The previous client's account/server/channel deletion SQL deletes these
-    // markers too. Its logout/revocation therefore purges additive history.
-    await db.customStatement(
-      '''CREATE TRIGGER IF NOT EXISTS raft_history_legacy_purge
+    '''CREATE TRIGGER IF NOT EXISTS raft_history_legacy_purge
       AFTER DELETE ON workspace_cache WHEN OLD.kind='message-history'
       BEGIN
         DELETE FROM raft_history_rows WHERE origin=OLD.origin AND principal=OLD.principal
@@ -293,9 +334,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
             SELECT 1 FROM workspace_cache WHERE origin=OLD.origin AND principal=OLD.principal
               AND server=OLD.server AND kind='message-history');
       END''',
-    );
-    await db.customStatement(
-      """CREATE TRIGGER IF NOT EXISTS raft_history_denial_cleanup
+    """CREATE TRIGGER IF NOT EXISTS raft_history_denial_cleanup
       AFTER DELETE ON workspace_cache WHEN OLD.kind='message-history-denied'
       BEGIN
         DELETE FROM raft_history_clock WHERE origin=OLD.origin AND principal=OLD.principal
@@ -303,8 +342,27 @@ class SqliteMessageHistory implements MessageHistoryStorage {
             SELECT 1 FROM workspace_cache WHERE origin=OLD.origin AND principal=OLD.principal
               AND server=OLD.server AND kind IN ('message-history','message-history-denied'));
       END""",
-    );
+  ];
+
+  Future<void> _create() async {
+    for (final sql in _schema) {
+      await db.sqlExec(sql);
+    }
+    await SqliteHistorySummaries.create(db);
+    for (final sql in _triggers) {
+      await db.sqlExec(sql);
+    }
     await capacity.openNow();
+  }
+
+  Future<Map<String, dynamic>?> _authorized(MessageHistoryScope scope) async {
+    final marker = await _marker(scope);
+    if (marker == null ||
+        marker['authority'] != scope.authority ||
+        await _denial(scope) >= 0) {
+      return null;
+    }
+    return marker;
   }
 
   @override
@@ -313,74 +371,53 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     BigInt? before,
     BigInt? after,
     String? target,
-  }) => order(() async {
-    await _ready();
-    final marker = await _marker(scope);
-    if (marker == null ||
-        marker['authority'] != scope.authority ||
-        await _denial(scope) >= 0) {
-      return false;
-    }
+  }) => _run(() async {
+    final marker = await _authorized(scope);
+    if (marker == null) return false;
     if (target != null) {
       final row = (await _existing(scope, [target]))[target];
       return row?.read<int>('tombstone') == 2 ||
           row == null && marker['evictionSequence'] != null;
     }
     if (before == null && after == null) return false;
-    final rows = await _query(
-      'SELECT tombstone FROM raft_history_rows WHERE $_where AND seq_key${before != null ? '<' : '>'}? ORDER BY seq_key ${before != null ? 'DESC' : 'ASC'} LIMIT 1',
+    final row = await db.sqlFirst(
+      'SELECT tombstone FROM raft_history_rows WHERE $_where '
+      'AND seq_key${before != null ? '<' : '>'}? '
+      'ORDER BY seq_key ${before != null ? 'DESC' : 'ASC'} LIMIT 1',
       [...scope.key, historySequenceKey(before ?? after!)],
     );
-    return rows.isNotEmpty && rows.single.read<int>('tombstone') == 2;
+    return row?.read<int>('tombstone') == 2;
   });
 
   @override
   Future<DateTime?> lastVerified(
     MessageHistoryScope scope,
     String queryKey,
-  ) => order(() async {
-    await _ready();
-    final marker = await _marker(scope);
-    if (marker == null ||
-        marker['authority'] != scope.authority ||
-        await _denial(scope) >= 0) {
-      return null;
-    }
-    final rows = await _query(
+  ) => _run(() async {
+    if (await _authorized(scope) == null) return null;
+    final row = await db.sqlFirst(
       'SELECT verified FROM raft_history_checks WHERE $_where AND request=?',
       [...scope.key, queryKey],
     );
-    return rows.isEmpty
+    return row == null
         ? null
-        : DateTime.fromMillisecondsSinceEpoch(
-            rows.single.read<int>('verified'),
-          );
+        : DateTime.fromMillisecondsSinceEpoch(row.read<int>('verified'));
   });
 
   @override
   Future<Map<String, Map<String, dynamic>?>> projections(
     MessageHistoryScope scope,
     Iterable<String> ids,
-  ) => order(() async {
-    await _ready();
-    final marker = await _marker(scope);
-    if (marker == null ||
-        marker['authority'] != scope.authority ||
-        await _denial(scope) >= 0) {
-      return {};
-    }
-    final rows = await _existing(scope, ids);
-    final live = rows.values
-        .where((row) => row.read<int>('tombstone') == 0)
-        .toList();
+  ) => _run(() async {
+    if (await _authorized(scope) == null) return {};
+    final rows = (await _existing(scope, ids)).values;
+    final live = rows.where((r) => r.read<int>('tombstone') == 0).toList();
     final payloads = await decodeWorkspaceTranslations([
-      for (final row in live) row.read<String>('payload'),
+      for (final r in live) r.read<String>('payload'),
     ]);
     return {
-      for (final row in rows.values.where(
-        (row) => row.read<int>('tombstone') != 0,
-      ))
-        row.read<String>('message_id'): null,
+      for (final r in rows)
+        if (r.read<int>('tombstone') != 0) r.read<String>('message_id'): null,
       for (var i = 0; i < live.length; i++)
         if (!historyBodyDamaged(payloads[i]))
           live[i].read<String>('message_id'): payloads[i],
@@ -388,59 +425,61 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   });
 
   @override
-  Future<int> migrateLegacy(MessageHistoryScope scope, {int limit = 4}) =>
-      order(() async {
-        await _ready();
-        if (limit < 1 || limit > 4) throw ArgumentError.value(limit, 'limit');
-        dynamic progress;
-        try {
-          progress = await readLegacy(
-            scope.origin,
-            scope.principal,
-            '',
-            'message-history-migration',
-            '',
-          );
-        } on FormatException {
-          // A damaged progress record restarts bounded, idempotent imports.
-        }
-        final value = progress is Map ? progress['lastRowid'] : null;
-        final cursor = value is int && value >= 0 ? value : 0;
-        final batch = await _query(
-          "SELECT rowid,server,kind,id,payload FROM workspace_cache WHERE origin=? AND principal=? AND kind IN ('window','thread-window') AND rowid>? ORDER BY rowid LIMIT ?",
-          [scope.origin, scope.principal, cursor, limit],
+  Future<int> migrateLegacy(MessageHistoryScope scope, {int limit = 4}) => _run(
+    () async {
+      if (limit < 1 || limit > 4) throw ArgumentError.value(limit, 'limit');
+      dynamic progress;
+      try {
+        progress = await readLegacy(
+          scope.origin,
+          scope.principal,
+          '',
+          'message-history-migration',
+          '',
         );
-        if (batch.isEmpty) return 0;
-        await db.transaction(() async {
-          for (final row in batch) {
-            dynamic value;
-            try {
-              value = await decodeWorkspaceCache(row.read<String>('payload'));
-            } on FormatException {
-              continue; // Preserve the bad record; do not pin the scan cursor.
-            }
-            if (value is! Map) continue;
-            await _importWindow(
-              scope.origin,
-              scope.principal,
-              row.read<String>('server'),
-              row.read<String>('kind'),
-              row.read<String>('id'),
-              Map<String, dynamic>.from(value),
-              migration: true,
-            );
+      } on FormatException {
+        // A damaged progress record restarts bounded, idempotent imports.
+      }
+      final value = progress is Map ? progress['lastRowid'] : null;
+      final cursor = value is int && value >= 0 ? value : 0;
+      final batch = await db.sqlQuery(
+        "SELECT rowid,server,kind,id,payload FROM workspace_cache "
+        "WHERE origin=? AND principal=? AND kind IN ('window','thread-window') "
+        "AND rowid>? ORDER BY rowid LIMIT ?",
+        [scope.origin, scope.principal, cursor, limit],
+      );
+      if (batch.isEmpty) return 0;
+      await db.transaction(() async {
+        for (final row in batch) {
+          Map<String, dynamic>? map;
+          try {
+            map = await decodeCacheMap(row.read<String>('payload'));
+          } on FormatException {
+            continue; // Preserve bad record; do not pin the scan cursor.
           }
-          await writeLegacy(
+          if (map == null) continue;
+          await _importWindow(
             scope.origin,
             scope.principal,
-            '',
-            'message-history-migration',
-            '',
-            {'version': 1, 'lastRowid': batch.last.read<int>('rowid')},
+            row.read<String>('server'),
+            row.read<String>('kind'),
+            row.read<String>('id'),
+            map,
+            migration: true,
           );
-        });
-        return batch.length;
+        }
+        await writeLegacy(
+          scope.origin,
+          scope.principal,
+          '',
+          'message-history-migration',
+          '',
+          {'version': 1, 'lastRowid': batch.last.read<int>('rowid')},
+        );
       });
+      return batch.length;
+    },
+  );
 
   @override
   Future<MessageHistoryScope?> knownScope(
@@ -448,26 +487,17 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String principal,
     String server,
     String channel,
-  ) => order(() async {
-    await _ready();
-    final probe = MessageHistoryScope(
-      origin: origin,
-      principal: principal,
-      server: server,
-      channel: channel,
-      parentChannel: channel,
-      authority: '',
-    );
-    final marker = await _marker(probe);
-    if (marker == null) return null;
-    final scope = MessageHistoryScope(
-      origin: origin,
-      principal: principal,
-      server: server,
-      channel: channel,
-      parentChannel: marker['parentChannelId'] as String,
-      authority: marker['authority'] as String,
-      parentMessage: marker['parentMessageId'] as String?,
+  ) => _run(() async {
+    final m = await _marker(_probe(origin, principal, server, channel));
+    if (m == null) return null;
+    final scope = _probe(
+      origin,
+      principal,
+      server,
+      channel,
+      parent: m['parentChannelId'] as String,
+      auth: m['authority'] as String,
+      msg: m['parentMessageId'] as String?,
     );
     return await _denial(scope) >= 0 ? null : scope;
   });
@@ -478,38 +508,35 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String principal,
     String server,
   ) async {
-    final candidates = await order(() async {
-      await _ready();
-      return _query(
-        'SELECT channel,min(seq_key) AS oldest FROM raft_history_rows WHERE origin=? AND principal=? AND server=? AND tombstone=0 GROUP BY channel',
+    final rows = await _run(
+      () => db.sqlQuery(
+        'SELECT channel,min(seq_key) AS oldest FROM raft_history_rows '
+        'WHERE $historyServerWhere AND tombstone=0 GROUP BY channel',
         [origin, principal, server],
-      );
-    });
-    final result = <(MessageHistoryScope, BigInt)>[];
-    for (final row in candidates) {
-      final scope = await knownScope(
-        origin,
-        principal,
-        server,
-        row.read<String>('channel'),
-      );
-      if (scope != null) {
-        result.add((scope, BigInt.parse(row.read<String>('oldest'))));
-      }
-    }
-    return result;
+      ),
+    );
+    return [
+      for (final r in rows)
+        if (await knownScope(
+              origin,
+              principal,
+              server,
+              r.read<String>('channel'),
+            )
+            case final s?)
+          (s, BigInt.parse(r.read<String>('oldest'))),
+    ];
   }
 
   @override
-  Future<BigInt> resumeSequence(MessageHistoryScope scope) => order(() async {
-    await _ready();
-    final rows = await _query(
-      'SELECT sequence FROM raft_history_resume WHERE origin=? AND principal=? AND server=?',
+  Future<BigInt> resumeSequence(MessageHistoryScope scope) => _run(() async {
+    final row = await db.sqlFirst(
+      'SELECT sequence FROM raft_history_resume WHERE $historyServerWhere',
       [scope.origin, scope.principal, scope.server],
     );
-    return rows.isEmpty
+    return row == null
         ? BigInt.zero
-        : BigInt.parse(rows.single.read<String>('sequence'));
+        : BigInt.parse(row.read<String>('sequence'));
   });
 
   @override
@@ -517,19 +544,18 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     MessageHistoryScope scope,
     BigInt sequence, {
     bool initializeOnly = false,
-  }) => order(() async {
-    await _ready();
+  }) => _run(() async {
     sequence = receiver.checkpointLimit(scope, sequence);
     final pending = receiver.hasPending(scope);
     if (sequence <= BigInt.zero) return;
-    if (scope.channel.isNotEmpty) {
-      if (await _denial(scope) >= 0) return;
-      final marker = await _marker(scope);
-      if (marker == null || marker['authority'] != scope.authority) return;
-    }
-    await db.customStatement(
-      'INSERT INTO raft_history_resume(origin,principal,server,sequence) VALUES(?,?,?,?) '
-      '${initializeOnly && !pending ? 'ON CONFLICT DO NOTHING' : 'ON CONFLICT(origin,principal,server) DO UPDATE SET sequence=${pending ? 'min' : 'max'}(sequence,excluded.sequence)'}',
+    if (scope.channel.isNotEmpty && await _authorized(scope) == null) return;
+    final conflict = initializeOnly && !pending
+        ? 'ON CONFLICT DO NOTHING'
+        : 'ON CONFLICT(origin,principal,server) DO UPDATE '
+              'SET sequence=${pending ? 'min' : 'max'}(sequence,excluded.sequence)';
+    await db.sqlExec(
+      'INSERT INTO raft_history_resume(origin,principal,server,sequence) '
+      'VALUES(?,?,?,?) $conflict',
       [
         scope.origin,
         scope.principal,
@@ -540,8 +566,9 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   });
 
   Future<int> _denial(MessageHistoryScope scope) async {
-    final rows = await _query(
-      "SELECT payload FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND id IN (?,?)",
+    final rows = await db.sqlQuery(
+      'SELECT payload FROM workspace_cache '
+      'WHERE $historyServerWhere AND kind=? AND id IN (?,?)',
       [
         scope.origin,
         scope.principal,
@@ -551,14 +578,21 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         scope.parentChannel,
       ],
     );
-    var revision = -1;
+    var rev = -1;
     for (final row in rows) {
       final value = await decodeWorkspaceCache(row.read<String>('payload'));
       final held = value is Map ? value['revision'] : null;
-      if (held is int && held > revision) revision = held;
+      if (held is int && held > rev) rev = held;
     }
-    return revision;
+    return rev;
   }
+
+  Future<void> _setClock(String o, String p, String s, int rev) => db.sqlExec(
+    'INSERT INTO raft_history_clock(origin,principal,server,revision) '
+    'VALUES(?,?,?,?) ON CONFLICT(origin,principal,server) '
+    'DO UPDATE SET revision=max(revision,excluded.revision)',
+    [o, p, s, rev],
+  );
 
   /// Called inside the cache's ordered operation, never through a second queue.
   Future<void> revokeChannelNow(
@@ -569,78 +603,51 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     Future<void> Function() purgeLegacy,
   ) async {
     await _ready();
-    final probe = MessageHistoryScope(
-      origin: origin,
-      principal: principal,
-      server: server,
-      channel: channel,
-      parentChannel: channel,
-      authority: '',
+    final previous = await _revision(
+      _probe(origin, principal, server, channel),
     );
-    final previous = await _revision(probe);
-    final descendants = await _query(
-      "SELECT id FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND json_extract(payload,'\$.parentChannelId')=?",
+    final descendants = await db.sqlQuery(
+      "SELECT id FROM workspace_cache WHERE $historyServerWhere "
+      "AND kind=? AND json_extract(payload,'\$.parentChannelId')=?",
       [origin, principal, server, markerKind, channel],
     );
-    final ids = {
-      channel,
-      for (final row in descendants) row.read<String>('id'),
-    };
+    final ids = {channel, for (final r in descendants) r.read<String>('id')};
     await db.transaction(() async {
       await purgeLegacy();
-      final revision = previous + 1;
-      await db.customStatement(
-        "INSERT INTO raft_history_clock(origin,principal,server,revision) VALUES(?,?,?,?) ON CONFLICT(origin,principal,server) DO UPDATE SET revision=max(revision,excluded.revision)",
-        [origin, principal, server, revision],
-      );
+      final rev = previous + 1;
+      await _setClock(origin, principal, server, rev);
+      final encoded = jsonEncode({'revision': rev});
       for (final id in ids) {
-        await db.customStatement(
-          "INSERT INTO workspace_cache(origin,principal,server,kind,id,payload) VALUES(?,?,?,?,?,?) ON CONFLICT(origin,principal,server,kind,id) DO UPDATE SET payload=excluded.payload",
-          [
-            origin,
-            principal,
-            server,
-            denialKind,
-            id,
-            jsonEncode({'revision': revision}),
-          ],
-        );
+        await db.upsertCache([
+          origin,
+          principal,
+          server,
+          denialKind,
+          id,
+        ], encoded);
       }
       receiver.revokeScopes(origin, principal, server, ids);
     });
   }
 
   Future<Map<String, dynamic>?> _marker(MessageHistoryScope scope) async {
-    final rows = await _query(
-      'SELECT payload FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND id=?',
+    final row = await db.sqlFirst(
+      'SELECT payload FROM workspace_cache WHERE $historyCacheWhere',
       [scope.origin, scope.principal, scope.server, markerKind, scope.channel],
     );
-    if (rows.isEmpty) return null;
-    final value = await decodeWorkspaceCache(
-      rows.single.read<String>('payload'),
-    );
-    return value is Map ? Map<String, dynamic>.from(value) : null;
+    return row == null ? null : decodeCacheMap(row.read<String>('payload'));
   }
 
   Future<void> _setMarker(
     MessageHistoryScope scope,
     Map<String, dynamic> value,
-  ) async {
-    final payload = await encodeWorkspaceCache(value);
-    await db.customStatement(
-      '''INSERT INTO workspace_cache
-      (origin,principal,server,kind,id,payload) VALUES(?,?,?,?,?,?)
-      ON CONFLICT(origin,principal,server,kind,id) DO UPDATE SET payload=excluded.payload''',
-      [
-        scope.origin,
-        scope.principal,
-        scope.server,
-        markerKind,
-        scope.channel,
-        payload,
-      ],
-    );
-  }
+  ) async => db.upsertCache([
+    scope.origin,
+    scope.principal,
+    scope.server,
+    markerKind,
+    scope.channel,
+  ], await encodeWorkspaceCache(value));
 
   Future<Map<String, dynamic>?> _scope(
     MessageHistoryScope scope, {
@@ -652,20 +659,14 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         (marker['authority'] != scope.authority ||
             marker['parentChannelId'] != scope.parentChannel)) {
       floor = await _revision(scope) + 1;
-      await db.customStatement(
-        'DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND id=?',
-        [
-          scope.origin,
-          scope.principal,
-          scope.server,
-          markerKind,
-          scope.channel,
-        ],
-      );
-      await db.customStatement(
-        'INSERT INTO raft_history_clock(origin,principal,server,revision) VALUES(?,?,?,?) ON CONFLICT(origin,principal,server) DO UPDATE SET revision=max(revision,excluded.revision)',
-        [scope.origin, scope.principal, scope.server, floor],
-      );
+      await db.sqlExec('DELETE FROM workspace_cache WHERE $historyCacheWhere', [
+        scope.origin,
+        scope.principal,
+        scope.server,
+        markerKind,
+        scope.channel,
+      ]);
+      await _setClock(scope.origin, scope.principal, scope.server, floor);
       marker = null;
     }
     if (marker == null && create) {
@@ -679,8 +680,10 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         'historyLimited': false,
         'windowSize': 50,
         'permissionFloor': floor,
-        if (scope.parentMessage != null) 'parentMessageId': scope.parentMessage,
-        if (scope.parentMessage != null) 'threadChannelId': scope.channel,
+        if (scope.parentMessage != null) ...{
+          'parentMessageId': scope.parentMessage,
+          'threadChannelId': scope.channel,
+        },
       };
       await _setMarker(scope, marker);
     }
@@ -693,41 +696,38 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   }) async {
     final key = [scope.origin, scope.principal, scope.server];
     if (advance) {
-      await db.customStatement(
-        '''INSERT INTO raft_history_clock
-        (origin,principal,server,revision) VALUES(?,?,?,1)
-        ON CONFLICT(origin,principal,server) DO UPDATE SET revision=revision+1''',
+      await db.sqlExec(
+        'INSERT INTO raft_history_clock(origin,principal,server,revision) '
+        'VALUES(?,?,?,1) ON CONFLICT(origin,principal,server) '
+        'DO UPDATE SET revision=revision+1',
         key,
       );
     }
-    final rows = await _query(
-      'SELECT revision FROM raft_history_clock WHERE origin=? AND principal=? AND server=?',
+    final row = await db.sqlFirst(
+      'SELECT revision FROM raft_history_clock WHERE $historyServerWhere',
       key,
     );
-    return rows.isEmpty ? 0 : rows.single.read<int>('revision');
+    return row?.read<int>('revision') ?? 0;
   }
 
   @override
-  Future<int> revision(MessageHistoryScope scope) => order(() async {
-    await _ready();
+  Future<int> revision(MessageHistoryScope scope) => _run(() async {
     if (await _denial(scope) < 0) await _scope(scope, create: true);
     return _revision(scope);
   });
 
   @override
-  Future<int> receiverRevision(MessageHistoryScope scope) => order(() async {
-    await _ready();
-    return _revision(scope);
-  });
+  Future<int> receiverRevision(MessageHistoryScope scope) =>
+      _run(() => _revision(scope));
 
   Map<String, dynamic>? _valid(Map<String, dynamic> row, String channel) {
     if (row['id'] is! String || row['channelId'] != channel) return null;
     try {
       historySequenceKey(row['seq']);
+      return row;
     } on FormatException {
       return null;
     }
-    return row;
   }
 
   Future<Map<String, QueryRow>> _existing(
@@ -735,10 +735,11 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     Iterable<String> ids,
   ) async {
     final unique = ids.toSet().toList(), result = <String, QueryRow>{};
-    for (var start = 0; start < unique.length; start += 200) {
-      final part = unique.skip(start).take(200).toList();
-      final rows = await _query(
-        'SELECT * FROM raft_history_rows WHERE $_where AND message_id IN (${List.filled(part.length, '?').join(',')})',
+    for (var i = 0; i < unique.length; i += 200) {
+      final part = unique.skip(i).take(200).toList();
+      final rows = await db.sqlQuery(
+        'SELECT * FROM raft_history_rows WHERE $_where '
+        'AND message_id IN (${sqlPlaceholders(part.length)})',
         [...scope.key, ...part],
       );
       for (final row in rows) {
@@ -758,52 +759,48 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     bool complete = false,
   }) async {
     final incoming = [
-      for (final row in values)
-        if (_valid(row, scope.channel) != null) row,
+      for (final r in values)
+        if (_valid(r, scope.channel) != null) r,
     ];
     if (incoming.isEmpty) return;
     final existing = await _existing(
       scope,
       incoming.map((m) => m['id'] as String),
     );
-    final evictionSequence = onlyNew
+    final evSeq = onlyNew
         ? ((await _marker(scope))?['evictionSequence'] as String?)
         : null;
-    final previousIds = existing.keys.toList();
-    final previousRows = complete
+    final prevIds = existing.keys.toList();
+    final prevRows = complete
         ? const <Map<String, dynamic>>[]
         : await decodeWorkspaceTranslations([
-            for (final id in previousIds) existing[id]!.read<String>('payload'),
+            for (final id in prevIds) existing[id]!.read<String>('payload'),
           ]);
-    final previous = {
-      for (var i = 0; i < previousIds.length; i++)
-        if (!complete) previousIds[i]: previousRows[i],
+    final prev = {
+      for (var i = 0; i < prevIds.length; i++)
+        if (!complete) prevIds[i]: prevRows[i],
     };
     final accepted = <Map<String, dynamic>>[];
     for (final row in incoming) {
       final old = existing[row['id']];
       if (onlyNew &&
               (old != null ||
-                  evictionSequence != null &&
-                      historySequenceKey(row['seq'])
-                              .compareTo(evictionSequence) <=
-                          0) ||
-          updateOnly && (old == null || old.read<int>('tombstone') != 0)) {
-        continue;
-      }
-      if (maximumPreviousRevision != null &&
-          old != null &&
-          old.read<int>('revision') > maximumPreviousRevision) {
+                  evSeq != null &&
+                      historySequenceKey(row['seq']).compareTo(evSeq) <= 0) ||
+          updateOnly && (old == null || old.read<int>('tombstone') != 0) ||
+          maximumPreviousRevision != null &&
+              old != null &&
+              old.read<int>('revision') > maximumPreviousRevision) {
         continue;
       }
       accepted.add(
         complete
             ? Map<String, dynamic>.from(row)
-            : mergeMessageProjection(previous[row['id']], row),
+            : mergeMessageProjection(prev[row['id']], row),
       );
     }
     final payloads = await encodeWorkspaceTranslations(accepted);
-    final sizes = [for (final payload in payloads) utf8.encode(payload).length];
+    final sizes = [for (final p in payloads) utf8.encode(p).length];
     var added = 0;
     for (var i = 0; i < accepted.length; i++) {
       added +=
@@ -813,19 +810,19 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     final touched = now().millisecondsSinceEpoch;
     await db.batch((batch) {
       for (var i = 0; i < accepted.length; i++) {
-        final row = accepted[i], payload = payloads[i];
+        final row = accepted[i];
         batch.customStatement(
-          '''INSERT INTO raft_history_rows
-          ($_columns,message_id,seq_key,payload,revision,tombstone,byte_size,touched)
-          VALUES(?,?,?,?,?,?,?,?,0,?,?)
-          ON CONFLICT(origin,principal,server,channel,message_id) DO UPDATE SET
-          seq_key=excluded.seq_key,payload=excluded.payload,revision=excluded.revision,
-          tombstone=0,byte_size=excluded.byte_size,touched=excluded.touched''',
+          'INSERT INTO raft_history_rows '
+          '($_cols,message_id,seq_key,payload,revision,tombstone,byte_size,touched) '
+          'VALUES(?,?,?,?,?,?,?,?,0,?,?) '
+          'ON CONFLICT(origin,principal,server,channel,message_id) DO UPDATE SET '
+          'seq_key=excluded.seq_key,payload=excluded.payload,revision=excluded.revision,'
+          'tombstone=0,byte_size=excluded.byte_size,touched=excluded.touched',
           [
             ...scope.key,
             row['id'],
             historySequenceKey(row['seq']),
-            payload,
+            payloads[i],
             revision,
             sizes[i],
             touched,
@@ -844,15 +841,14 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     bool updateOnly = false,
     int? requestedRevision,
     bool live = false,
-  }) => order(() async {
-    await _ready();
-    return db.transaction(() async {
+  }) => _run(
+    () => db.transaction(() async {
       if (await _denial(scope) >= 0) return false;
-      final previousMarker = await _marker(scope);
+      final prevMarker = await _marker(scope);
       if (requestedRevision != null &&
-          (((previousMarker?['permissionFloor'] as int?) ?? 0) >
+          (((prevMarker?['permissionFloor'] as int?) ?? 0) >
                   requestedRevision ||
-              ((previousMarker?['evictionRevision'] as int?) ?? 0) >
+              ((prevMarker?['evictionRevision'] as int?) ?? 0) >
                   requestedRevision)) {
         return false;
       }
@@ -860,9 +856,9 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       if (marker == null) return false;
       final revision = await _revision(scope, advance: true);
       // A partial update can omit seq; merge it with the persisted projection.
-      final materialized = <Map<String, dynamic>>[];
       final values = rows.toList();
       final old = await _existing(scope, values.map((m) => '${m['id']}'));
+      final materialized = <Map<String, dynamic>>[];
       for (final row in values) {
         final prior = old[row['id']];
         if (updateOnly &&
@@ -871,11 +867,8 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         }
         final decoded = prior == null
             ? null
-            : await decodeWorkspaceCache(prior.read<String>('payload'));
-        final merged = mergeMessageProjection(
-          decoded is Map ? Map<String, dynamic>.from(decoded) : null,
-          row,
-        );
+            : await decodeCacheMap(prior.read<String>('payload'));
+        final merged = mergeMessageProjection(decoded, row);
         if (_valid(merged, scope.channel) != null) materialized.add(merged);
       }
       if (!updateOnly && materialized.length != values.length) return false;
@@ -895,7 +888,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         final highest = materialized
             .map((m) => BigInt.parse('${m['seq']}'))
             .reduce((a, b) => a > b ? a : b);
-        final tail =
+        final prevTail =
             BigInt.tryParse('${marker['tailSequence']}') ?? BigInt.zero;
         await _setMarker(scope, {
           ...marker,
@@ -903,19 +896,16 @@ class SqliteMessageHistory implements MessageHistoryStorage {
           'windowKind': 'tail',
           if (marker['windowKind'] == 'context')
             'tailFloor': historySequenceKey(highest),
-          'tailSequence': '${highest > tail ? highest : tail}',
+          'tailSequence': '${highest > prevTail ? highest : prevTail}',
         });
       }
       await HistoryShadows(db).refresh(scope);
       return true;
-    });
-  });
+    }),
+  );
 
-  /// A row that arrives live after the saved tail. Sequences are server-wide,
-  /// so a channel's own numbers are sparse, and its live room delivers every
-  /// one of its messages in order: when the tail is proved through its own
-  /// row, nothing else can sit between it and the new row, so the proof grows
-  /// to cover it instead of leaving a gap for history to fill.
+  /// Live room messages arrive in order, so a proved tail extends directly to
+  /// the new row instead of leaving a sparse-sequence gap.
   Future<BigInt> _extendTail(
     MessageHistoryScope scope,
     BigInt tail,
@@ -924,14 +914,16 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     final next = BigInt.parse('${row['seq']}');
     // A row the device declined to keep cannot be covered by the proof.
     final flush =
-        (await _query(
-          'SELECT 1 FROM raft_history_rows WHERE $_where AND message_id=? AND tombstone=0',
-          [...scope.key, row['id']],
-        )).isNotEmpty &&
-        (await _query(
-          'SELECT 1 FROM raft_history_ranges WHERE $_where AND upper_key=?',
-          [...scope.key, historySequenceKey(tail)],
-        )).isNotEmpty;
+        await db.sqlFirst(
+              'SELECT 1 FROM raft_history_rows WHERE $_where AND message_id=? AND tombstone=0',
+              [...scope.key, row['id']!],
+            ) !=
+            null &&
+        await db.sqlFirst(
+              'SELECT 1 FROM raft_history_ranges WHERE $_where AND upper_key=?',
+              [...scope.key, historySequenceKey(tail)],
+            ) !=
+            null;
     await _range(
       scope,
       historySequenceKey(flush ? tail + BigInt.one : next),
@@ -945,24 +937,27 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String lower,
     String upper,
   ) async {
-    final before = await _query(
-      'SELECT lower_key,upper_key,verified FROM raft_history_ranges WHERE $_where AND lower_key<=? ORDER BY lower_key DESC LIMIT 1',
+    final before = await db.sqlFirst(
+      'SELECT lower_key,upper_key,verified FROM raft_history_ranges '
+      'WHERE $_where AND lower_key<=? ORDER BY lower_key DESC LIMIT 1',
       [...scope.key, lower],
     );
+    final upBig = BigInt.parse(upper);
     final neighbours = <QueryRow>[
-      if (before.isNotEmpty &&
-          BigInt.parse(before.single.read<String>('upper_key')) >=
+      if (before != null &&
+          BigInt.parse(before.read<String>('upper_key')) >=
               BigInt.parse(lower) - BigInt.one)
-        before.single,
-      ...await _query(
-        'SELECT lower_key,upper_key,verified FROM raft_history_ranges WHERE $_where AND lower_key>? AND lower_key<=? ORDER BY lower_key',
+        before,
+      ...await db.sqlQuery(
+        'SELECT lower_key,upper_key,verified FROM raft_history_ranges '
+        'WHERE $_where AND lower_key>? AND lower_key<=? ORDER BY lower_key',
         [
           ...scope.key,
           lower,
           historySequenceKey(
-            BigInt.parse(upper) == historyMaxSequence
+            upBig == historyMaxSequence
                 ? historyMaxSequence
-                : BigInt.parse(upper) + BigInt.one,
+                : upBig + BigInt.one,
           ),
         ],
       ),
@@ -975,16 +970,15 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       if (hi.compareTo(upper) > 0) upper = hi;
       final stamp = row.read<int>('verified');
       if (stamp < verified) verified = stamp;
-      await db.customStatement(
+      await db.sqlExec(
         'DELETE FROM raft_history_ranges WHERE $_where AND lower_key=? AND upper_key=?',
         [...scope.key, lo, hi],
       );
     }
-    await db.customStatement(
-      '''INSERT INTO raft_history_ranges
-      ($_columns,lower_key,upper_key,verified) VALUES(?,?,?,?,?,?,?)
-      ON CONFLICT(origin,principal,server,channel,lower_key,upper_key)
-      DO UPDATE SET verified=excluded.verified''',
+    await db.sqlExec(
+      'INSERT INTO raft_history_ranges ($_cols,lower_key,upper_key,verified) '
+      'VALUES(?,?,?,?,?,?,?) ON CONFLICT(origin,principal,server,channel,lower_key,upper_key) '
+      'DO UPDATE SET verified=excluded.verified',
       [...scope.key, lower, upper, verified],
     );
     final unchanged =
@@ -999,29 +993,22 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     MessageHistoryScope scope,
     String messageId, {
     int radius = 15,
-  }) => order(() async {
-    await _ready();
-    if (radius < 0 || radius > 100 || await _denial(scope) >= 0) return null;
-    final marker = await _marker(scope);
-    if (marker == null || marker['authority'] != scope.authority) return null;
-    final target = await _existing(scope, [messageId]);
-    final row = target[messageId];
+  }) => _run(() async {
+    if (radius < 0 || radius > 100) return null;
+    final marker = await _authorized(scope);
+    if (marker == null) return null;
+    final row = (await _existing(scope, [messageId]))[messageId];
     if (row == null || row.read<int>('tombstone') != 0) return null;
-    final sequence = BigInt.parse(row.read<String>('seq_key'));
+    final seq = BigInt.parse(row.read<String>('seq_key'));
     final older = await _readPage(
       scope,
-      before: sequence + BigInt.one,
+      before: seq + BigInt.one,
       limit: radius + 1,
       fragments: radius == 0,
     );
     final newer = radius == 0
         ? null
-        : await _readPage(
-            scope,
-            after: sequence,
-            limit: radius,
-            fragments: false,
-          );
+        : await _readPage(scope, after: seq, limit: radius);
     if (radius > 0 && (older == null || newer == null)) return null;
     final targetRow = (await decodeWorkspaceTranslations([
       row.read<String>('payload'),
@@ -1061,10 +1048,34 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     BigInt? before,
     BigInt? after,
     int limit = 50,
-  }) => order(() async {
-    await _ready();
-    return _readPage(scope, before: before, after: after, limit: limit);
-  });
+  }) =>
+      _run(() => _readPage(scope, before: before, after: after, limit: limit));
+
+  Future<LocalMessageHistoryPage?> _finishPage(
+    MessageHistoryScope scope,
+    List<String> payloads, {
+    required bool reverse,
+    required bool hasMore,
+    required bool limited,
+    required int verifiedMs,
+    void Function()? damaged,
+  }) async {
+    final decoded = await decodeWorkspaceTranslations(
+      reverse ? payloads.reversed.toList() : payloads,
+    );
+    if (historyAnyBodyDamaged(decoded)) {
+      damaged?.call();
+      return null;
+    }
+    await _touchIds(scope, [for (final r in decoded) r['id']]);
+    return LocalMessageHistoryPage(
+      decoded,
+      hasMore: hasMore,
+      historyLimited: limited,
+      verifiedAt: DateTime.fromMillisecondsSinceEpoch(verifiedMs),
+      summaries: await _summaries(scope, decoded),
+    );
+  }
 
   Future<LocalMessageHistoryPage?> _readPage(
     MessageHistoryScope scope, {
@@ -1080,49 +1091,41 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     if (await _denial(scope) >= 0) return null;
     final marker = await _scope(scope);
     if (marker == null) return null;
-    if (marker['knownEmpty'] == true) {
-      return LocalMessageHistoryPage(
-        const [],
-        hasMore: false,
-        historyLimited: marker['historyLimited'] == true,
-        verifiedAt: DateTime.fromMillisecondsSinceEpoch(
-          (marker['verified'] as int?) ?? 0,
-        ),
-      );
-    }
-    final ordered = await _query(
-      'SELECT seq_key FROM raft_history_rows WHERE $_where AND tombstone=0 ORDER BY seq_key DESC LIMIT 1',
+    final limited = marker['historyLimited'] == true;
+    LocalMessageHistoryPage emptyPage() => LocalMessageHistoryPage(
+      const [],
+      hasMore: false,
+      historyLimited: limited,
+      verifiedAt: DateTime.fromMillisecondsSinceEpoch(
+        (marker['verified'] as int?) ?? 0,
+      ),
+    );
+    if (marker['knownEmpty'] == true) return emptyPage();
+    final ordered = await db.sqlFirst(
+      'SELECT seq_key FROM raft_history_rows WHERE $_where AND tombstone=0 '
+      'ORDER BY seq_key DESC LIMIT 1',
       scope.key,
     );
-    if (ordered.isEmpty) return null;
-    final latest = ordered.single.read<String>('seq_key');
+    if (ordered == null) return null;
+    final latest = ordered.read<String>('seq_key');
     final target = after != null
         ? historySequenceKey(after + BigInt.one)
-        : before == null
-        ? (after == null &&
-                  marker['tailSequence'] is String &&
-                  marker['tailSequence'] != '0'
-              ? historySequenceKey(marker['tailSequence'])
-              : latest)
-        : historySequenceKey(before - BigInt.one);
+        : before != null
+        ? historySequenceKey(before - BigInt.one)
+        : marker['tailSequence'] is String && marker['tailSequence'] != '0'
+        ? historySequenceKey(marker['tailSequence'])
+        : latest;
     if (after != null && after >= BigInt.parse(latest)) {
-      if (BigInt.tryParse('${marker['tailSequence']}') !=
-          BigInt.parse(latest)) {
-        return null;
-      }
-      return LocalMessageHistoryPage(
-        const [],
-        hasMore: false,
-        historyLimited: marker['historyLimited'] == true,
-        verifiedAt: DateTime.fromMillisecondsSinceEpoch(
-          (marker['verified'] as int?) ?? 0,
-        ),
-      );
+      return BigInt.tryParse('${marker['tailSequence']}') ==
+              BigInt.parse(latest)
+          ? emptyPage()
+          : null;
     }
     if (before == null && after == null) {
       if (marker['windowKind'] == 'context') return null;
-      final rows = await _query(
-        'SELECT payload,seq_key FROM raft_history_rows WHERE $_where AND tombstone=0 AND seq_key>=? AND seq_key<=? ORDER BY seq_key DESC,message_id DESC LIMIT ?',
+      final rows = await db.sqlQuery(
+        'SELECT payload FROM raft_history_rows WHERE $_where AND tombstone=0 '
+        'AND seq_key>=? AND seq_key<=? ORDER BY seq_key DESC,message_id DESC LIMIT ?',
         [
           ...scope.key,
           marker['tailFloor'] as String? ?? historySequenceKey(BigInt.zero),
@@ -1130,97 +1133,59 @@ class SqliteMessageHistory implements MessageHistoryStorage {
           limit + 1,
         ],
       );
-      final ranges = await _query(
-        'SELECT lower_key,upper_key,verified FROM raft_history_ranges WHERE $_where AND lower_key<=? AND upper_key>=?',
+      final range = await db.sqlFirst(
+        'SELECT verified FROM raft_history_ranges WHERE $_where '
+        'AND lower_key<=? AND upper_key>=?',
         [...scope.key, historySequenceKey(BigInt.zero), target],
       );
-      // Socket events prove individual rows, not continuity across sparse
-      // sequence numbers. Present all retained tail rows without converting
-      // those gaps into a successful cached pagination read.
-      final complete = ranges.isNotEmpty;
-      final stamp = complete ? ranges.single.read<int>('verified') : 0;
-      final decoded = await decodeWorkspaceTranslations(
-        rows
-            .take(limit)
-            .map((r) => r.read<String>('payload'))
-            .toList()
-            .reversed
-            .toList(),
-      );
-      if (historyAnyBodyDamaged(decoded)) {
-        damaged?.call();
-        return null;
-      }
-      await _touchRows(scope, decoded);
-      return LocalMessageHistoryPage(
-        decoded,
-        hasMore:
-            marker['historyLimited'] != true &&
-            (rows.length > limit || !complete),
-        historyLimited: marker['historyLimited'] == true,
-        verifiedAt: DateTime.fromMillisecondsSinceEpoch(stamp),
-        summaries: await _summaries(scope, decoded),
+      // Present retained tail rows without converting unproven sparse gaps into
+      // a complete cached pagination read.
+      return _finishPage(
+        scope,
+        [for (final r in rows.take(limit)) r.read<String>('payload')],
+        reverse: true,
+        hasMore: !limited && (rows.length > limit || range == null),
+        limited: limited,
+        verifiedMs: range?.read<int>('verified') ?? 0,
+        damaged: damaged,
       );
     }
-    // Stored intervals are disjoint and non-adjacent. The nearest preceding
-    // lower bound is the only interval that can cover this cursor; do not
-    // load every sparse event interval into the UI isolate.
-    final ranges = await _query(
-      'SELECT lower_key,upper_key,verified FROM raft_history_ranges WHERE $_where AND lower_key<=? ORDER BY lower_key DESC LIMIT 1',
+    // Disjoint intervals: the nearest preceding lower bound is the only match.
+    final range = await db.sqlFirst(
+      'SELECT lower_key,upper_key,verified FROM raft_history_ranges '
+      'WHERE $_where AND lower_key<=? ORDER BY lower_key DESC LIMIT 1',
       [...scope.key, target],
     );
-    if (ranges.isEmpty) return null;
-    final range = ranges.single;
-    final lower = range.read<String>('lower_key'),
-        high = range.read<String>('upper_key');
-    if (high.compareTo(target) < 0) return null;
-    final verified = range.read<int>('verified');
+    if (range == null) return null;
+    final lo = range.read<String>('lower_key'),
+        hi = range.read<String>('upper_key');
+    if (hi.compareTo(target) < 0) return null;
     final forward = after != null;
-    final rows = await _query(
-      'SELECT payload FROM raft_history_rows WHERE $_where AND tombstone=0 AND seq_key>=? AND seq_key<=? ORDER BY seq_key ${forward ? 'ASC' : 'DESC'},message_id ${forward ? 'ASC' : 'DESC'} LIMIT ?',
-      [
-        ...scope.key,
-        forward ? target : lower,
-        forward ? high : target,
-        limit + 1,
-      ],
+    final dir = forward ? 'ASC' : 'DESC';
+    final rows = await db.sqlQuery(
+      'SELECT payload FROM raft_history_rows WHERE $_where AND tombstone=0 '
+      'AND seq_key>=? AND seq_key<=? ORDER BY seq_key $dir,message_id $dir LIMIT ?',
+      [...scope.key, forward ? target : lo, forward ? hi : target, limit + 1],
     );
     final hasMore =
-        marker['historyLimited'] != true &&
+        !limited &&
         (rows.length > limit ||
             (forward
-                ? high.compareTo(latest) < 0
-                : BigInt.parse(lower) > BigInt.zero));
-    // A short fragment before an unproven gap is not a complete requested
-    // page. Fetch that range instead of turning the fragment into a false end.
-    if (!fragments &&
-        (before != null || after != null) &&
-        rows.length < limit &&
-        hasMore) {
-      return null;
-    }
-    final payloads = rows
-        .take(limit)
-        .map((r) => r.read<String>('payload'))
-        .toList();
-    final decoded = await decodeWorkspaceTranslations(
-      forward ? payloads : payloads.reversed.toList(),
-    );
-    if (historyAnyBodyDamaged(decoded)) {
-      damaged?.call();
-      return null;
-    }
-    await _touchRows(scope, decoded);
-    return LocalMessageHistoryPage(
-      decoded,
+                ? hi.compareTo(latest) < 0
+                : BigInt.parse(lo) > BigInt.zero));
+    // A short fragment before an unproven gap is not a complete requested page.
+    if (!fragments && rows.length < limit && hasMore) return null;
+    return _finishPage(
+      scope,
+      [for (final r in rows.take(limit)) r.read<String>('payload')],
+      reverse: !forward,
       hasMore: hasMore,
-      historyLimited: marker['historyLimited'] == true,
-      verifiedAt: DateTime.fromMillisecondsSinceEpoch(verified),
-      summaries: await _summaries(scope, decoded),
+      limited: limited,
+      verifiedMs: range.read<int>('verified'),
+      damaged: damaged,
     );
   }
 
-  /// Reply previews of the parents among [rows], read with the rows.
   Future<Map<String, dynamic>> _summaries(
     MessageHistoryScope scope,
     Iterable<Map<String, dynamic>> rows,
@@ -1230,41 +1195,28 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     scope.principal,
     scope.server,
     scope.channel,
-    rows.map((row) => row['id']),
+    rows.map((r) => r['id']),
   );
 
   @override
   Future<void> saveSummaries(
     MessageHistoryScope scope,
     Map<String, dynamic> summaries,
-  ) => order(() async {
-    await _ready();
-    final marker = await _marker(scope);
-    if (marker == null ||
-        marker['authority'] != scope.authority ||
-        await _denial(scope) >= 0) {
-      return;
-    }
+  ) => _run(() async {
+    if (await _authorized(scope) == null) return;
     await db.transaction(
       () => SqliteHistorySummaries.write(db, scope, summaries),
     );
   });
 
-  Future<void> _touchRows(
-    MessageHistoryScope scope,
-    List<Map<String, dynamic>> rows,
-  ) async {
-    if (rows.isEmpty) return;
+  Future<void> _touchIds(MessageHistoryScope scope, List<Object?> ids) async {
+    if (ids.isEmpty) return;
     final stamp = now().millisecondsSinceEpoch;
     // Repeated paints/reads do not cause a write for every cache hit.
-    await db.customStatement(
-      'UPDATE raft_history_rows SET touched=? WHERE $_where AND touched<? AND message_id IN (${List.filled(rows.length, '?').join(',')})',
-      [
-        stamp,
-        ...scope.key,
-        stamp - const Duration(minutes: 1).inMilliseconds,
-        for (final row in rows) row['id'],
-      ],
+    await db.sqlExec(
+      'UPDATE raft_history_rows SET touched=? WHERE $_where AND touched<? '
+      'AND message_id IN (${sqlPlaceholders(ids.length)})',
+      [stamp, ...scope.key, stamp - 60000, ...ids],
     );
   }
 
@@ -1276,33 +1228,25 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     BigInt? before,
     BigInt? after,
     bool focused = false,
-  }) => order(() async {
-    await _ready();
-    final marker = await _marker(scope);
-    if (marker == null ||
-        marker['authority'] != scope.authority ||
-        await _denial(scope) >= 0) {
-      return page;
-    }
+  }) => _run(() async {
+    final marker = await _authorized(scope);
+    if (marker == null) return page;
     if (((marker['evictionRevision'] as int?) ?? 0) > requestedRevision) {
       throw const HistoryReadRetired();
     }
-    final rows = page['messages'];
-    if (rows is! List) return page;
+    final raw = page['messages'];
+    if (raw is! List) return page;
     final values = [
-      for (final m in rows)
+      for (final m in raw)
         if (m is Map) Map<String, dynamic>.from(m),
     ];
     final previous = await _existing(scope, values.map((m) => '${m['id']}'));
     final merged = <Map<String, dynamic>>[];
     for (final row in values) {
-      final current = previous[row['id']];
-      if (current != null &&
-          current.read<int>('revision') > requestedRevision) {
-        if (current.read<int>('tombstone') == 0) {
-          final saved = Map<String, dynamic>.from(
-            await decodeWorkspaceCache(current.read<String>('payload')) as Map,
-          );
+      final cur = previous[row['id']];
+      if (cur != null && cur.read<int>('revision') > requestedRevision) {
+        if (cur.read<int>('tombstone') == 0) {
+          final saved = (await decodeCacheMap(cur.read<String>('payload')))!;
           // A blanked body never outranks the server's row.
           merged.add(historyBodyDamaged(saved) ? row : saved);
         }
@@ -1320,12 +1264,11 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     final upper = before != null
         ? before - BigInt.one
         : focused
-        ? seqs.isEmpty
-              ? BigInt.zero
-              : seqs.last
+        ? (seqs.isEmpty ? BigInt.zero : seqs.last)
         : historyMaxSequence;
-    final arrivals = await _query(
-      'SELECT payload FROM raft_history_rows WHERE $_where AND revision>? AND tombstone=0 AND seq_key>=? AND seq_key<=? ORDER BY seq_key',
+    final arrivals = await db.sqlQuery(
+      'SELECT payload FROM raft_history_rows WHERE $_where AND revision>? '
+      'AND tombstone=0 AND seq_key>=? AND seq_key<=? ORDER BY seq_key',
       [
         ...scope.key,
         requestedRevision,
@@ -1334,9 +1277,9 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       ],
     );
     final ids = merged.map((m) => m['id']).toSet();
-    for (final row in await decodeWorkspaceTranslations(
-      arrivals.map((r) => r.read<String>('payload')).toList(),
-    )) {
+    for (final row in await decodeWorkspaceTranslations([
+      for (final r in arrivals) r.read<String>('payload'),
+    ])) {
       if (!historyBodyDamaged(row) && ids.add(row['id'])) merged.add(row);
     }
     merged.sort(
@@ -1347,22 +1290,21 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   });
 
   @override
-  Future<void> acceptPage(MessageHistoryPage page) => order(() async {
+  Future<void> acceptPage(MessageHistoryPage page) => _run(() async {
     if (page.local) return;
-    await _ready();
     await db.transaction(() async {
       final scope = page.scope;
       final deniedAt = await _denial(scope);
       if (deniedAt > page.revision) return;
       final existing = await _marker(scope);
-      if (((existing?['evictionRevision'] as int?) ?? 0) > page.revision) {
+      if (((existing?['evictionRevision'] as int?) ?? 0) > page.revision)
         return;
-      }
       if (existing != null &&
           (existing['authority'] != scope.authority ||
               ((existing['permissionFloor'] as int?) ?? 0) > page.revision)) {
         return;
       }
+      // Validate the payload before creating/updating scope or clearing denials.
       final remote = page.remotePage ?? page;
       final raw = remote['messages'];
       if (raw is! List) return;
@@ -1374,8 +1316,9 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       ];
       if (rows.length != raw.length) return;
       final marker = await _scope(scope, create: true);
-      await db.customStatement(
-        'DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND id IN (?,?)',
+      await db.sqlExec(
+        'DELETE FROM workspace_cache WHERE $historyServerWhere '
+        'AND kind=? AND id IN (?,?)',
         [
           scope.origin,
           scope.principal,
@@ -1386,9 +1329,10 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         ],
       );
       final revision = await _revision(scope, advance: true);
-      final sequences = rows.map((m) => BigInt.parse('${m['seq']}')).toList()
+      final seqs = rows.map((m) => BigInt.parse('${m['seq']}')).toList()
         ..sort();
       final limited = remote['historyLimited'] == true;
+      final isTail = !page.focused && page.before == null && page.after == null;
       final exhausted =
           !limited &&
           (page.focused
@@ -1396,31 +1340,28 @@ class SqliteMessageHistory implements MessageHistoryStorage {
               : rows.length < page.limit);
       final lower = page.after != null
           ? page.after! + BigInt.one
-          : exhausted
+          : exhausted || seqs.isEmpty
           ? BigInt.zero
-          : sequences.isEmpty
-          ? BigInt.zero
-          : sequences.first;
+          : seqs.first;
       final upper = page.before != null
           ? page.before! - BigInt.one
-          : sequences.isEmpty
+          : seqs.isEmpty
           ? BigInt.zero
-          : sequences.last;
+          : seqs.last;
       final forwardExhausted =
           !page.focused &&
           page.before == null &&
           page.after != null &&
           exhausted &&
           remote['hasNewer'] != true;
-      final deleteUpper =
-          (!page.focused && page.before == null && page.after == null) ||
-              forwardExhausted
+      final deleteUpper = isTail || forwardExhausted
           ? historyMaxSequence
           : upper;
       final localRange = limited
           ? const <QueryRow>[]
-          : await _query(
-              'SELECT payload FROM raft_history_rows WHERE $_where AND tombstone=0 AND seq_key>=? AND seq_key<=? ORDER BY seq_key LIMIT ?',
+          : await db.sqlQuery(
+              'SELECT payload FROM raft_history_rows WHERE $_where '
+              'AND tombstone=0 AND seq_key>=? AND seq_key<=? ORDER BY seq_key LIMIT ?',
               [
                 ...scope.key,
                 historySequenceKey(lower),
@@ -1428,28 +1369,29 @@ class SqliteMessageHistory implements MessageHistoryStorage {
                 rows.length + 1,
               ],
             );
-      final localBodies = await decodeWorkspaceTranslations(
-        localRange.map((r) => r.read<String>('payload')).toList(),
-      );
+      final localBodies = await decodeWorkspaceTranslations([
+        for (final r in localRange) r.read<String>('payload'),
+      ]);
       final unchanged =
           !limited &&
           HistoryRangeDigest(rows).matches(HistoryRangeDigest(localBodies));
       if (limited) {
-        await db.customStatement(
+        await db.sqlExec(
           'DELETE FROM raft_history_rows WHERE $_where',
           scope.key,
         );
-        await db.customStatement(
+        await db.sqlExec(
           'DELETE FROM raft_history_ranges WHERE $_where',
           scope.key,
         );
       } else if (!unchanged) {
-        final ids = rows.map((m) => m['id'] as String).toList();
+        final ids = [for (final m in rows) m['id'] as String];
         final except = ids.isEmpty
             ? ''
-            : ' AND message_id NOT IN (${List.filled(ids.length, '?').join(',')})';
-        await db.customStatement(
-          "UPDATE raft_history_rows SET tombstone=1,revision=?,payload='{}',byte_size=0 WHERE $_where AND seq_key>=? AND seq_key<=? AND revision<=?$except",
+            : ' AND message_id NOT IN (${sqlPlaceholders(ids.length)})';
+        await db.sqlExec(
+          "UPDATE raft_history_rows SET tombstone=1,revision=?,payload='{}',byte_size=0 "
+          "WHERE $_where AND seq_key>=? AND seq_key<=? AND revision<=?$except",
           [
             revision,
             ...scope.key,
@@ -1470,16 +1412,15 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         );
         await HistoryShadows(db).refresh(scope);
       }
-      // The page is the authority for the parents it carries: a parent
-      // without a summary here has none now. A response without the field
-      // (older server) says nothing either way.
+      // The page is authoritative for parents it carries; absent field on older
+      // servers says nothing either way.
       final wireSummaries = remote['threadSummariesByParentMessageId'];
       if (wireSummaries is Map && scope.parentMessage == null) {
         await SqliteHistorySummaries.write(
           db,
           scope,
           wireSummaries,
-          absent: [for (final row in rows) row['id'] as String],
+          absent: [for (final r in rows) r['id'] as String],
         );
       }
       if (lower <= upper) {
@@ -1491,42 +1432,37 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       }
       String? forwardTail;
       if (forwardExhausted) {
-        final top = await _query(
-          'SELECT seq_key FROM raft_history_rows WHERE $_where AND tombstone=0 ORDER BY seq_key DESC LIMIT 1',
+        final top = await db.sqlFirst(
+          'SELECT seq_key FROM raft_history_rows WHERE $_where AND tombstone=0 '
+          'ORDER BY seq_key DESC LIMIT 1',
           scope.key,
         );
-        forwardTail = top.isEmpty
+        forwardTail = top == null
             ? '0'
-            : '${BigInt.parse(top.single.read<String>('seq_key'))}';
+            : '${BigInt.parse(top.read<String>('seq_key'))}';
       }
+      final prevFloor = (marker?['permissionFloor'] as int?) ?? 0;
+      final stamp = now().millisecondsSinceEpoch;
       await _setMarker(scope, {
         ...?marker,
-        'permissionFloor':
-            deniedAt > ((marker?['permissionFloor'] as int?) ?? 0)
-            ? deniedAt
-            : ((marker?['permissionFloor'] as int?) ?? 0),
+        'permissionFloor': deniedAt > prevFloor ? deniedAt : prevFloor,
         'historyLimited': limited,
-        if (!page.focused && page.before == null && page.after == null)
-          'tailSequence': sequences.isEmpty ? '0' : '${sequences.last}',
-        'tailSequence': ?forwardTail,
-        if (!page.focused && page.before == null && page.after == null)
+        if (isTail) ...{
+          'tailSequence': seqs.isEmpty ? '0' : '${seqs.last}',
           'windowKind': 'tail',
-        if (!page.focused && page.before == null && page.after == null)
           'tailFloor': null,
+        },
+        'tailSequence': ?forwardTail,
         if (page.focused && marker?['tailSequence'] == null)
           'windowKind': 'context',
-        'knownEmpty':
-            !page.focused &&
-            rows.isEmpty &&
-            page.before == null &&
-            page.after == null,
-        'verified': now().millisecondsSinceEpoch,
+        'knownEmpty': isTail && rows.isEmpty,
+        'verified': stamp,
       });
-      await db.customStatement(
-        '''INSERT INTO raft_history_checks ($_columns,request,verified)
-        VALUES(?,?,?,?,?,?) ON CONFLICT(origin,principal,server,channel,request)
-        DO UPDATE SET verified=excluded.verified''',
-        [...scope.key, page.queryKey, now().millisecondsSinceEpoch],
+      await db.sqlExec(
+        'INSERT INTO raft_history_checks ($_cols,request,verified) VALUES(?,?,?,?,?,?) '
+        'ON CONFLICT(origin,principal,server,channel,request) '
+        'DO UPDATE SET verified=excluded.verified',
+        [...scope.key, page.queryKey, stamp],
       );
     });
   });
@@ -1539,10 +1475,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String kind,
     String id,
     Map<String, dynamic> snapshot,
-  ) => order(() async {
-    await _ready();
-    await _importWindow(origin, principal, server, kind, id, snapshot);
-  });
+  ) => _run(() => _importWindow(origin, principal, server, kind, id, snapshot));
 
   Future<bool> _importWindow(
     String origin,
@@ -1563,27 +1496,23 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         raw is! List ||
         snapshot['windowKind'] != 'tail' ||
         snapshot['version'] != 1 ||
-        kind == 'window' && parent != channel) {
+        kind == 'window' && parent != channel ||
+        raw.any(
+          (r) =>
+              r is! Map ||
+              r.keys.any((k) => k is! String) ||
+              _valid(Map<String, dynamic>.from(r), channel) == null,
+        )) {
       return false;
     }
-    // Generic workspace-cache values do not carry the message-window
-    // contract. Keep their original codec/size semantics on the legacy path.
-    if (raw.any(
-      (row) =>
-          row is! Map ||
-          row.keys.any((key) => key is! String) ||
-          _valid(Map<String, dynamic>.from(row), channel) == null,
-    )) {
-      return false;
-    }
-    final scope = MessageHistoryScope(
-      origin: origin,
-      principal: principal,
-      server: server,
-      channel: channel,
-      parentChannel: parent,
-      authority: authority,
-      parentMessage: kind == 'thread-window' ? id : null,
+    final scope = _probe(
+      origin,
+      principal,
+      server,
+      channel,
+      parent: parent,
+      auth: authority,
+      msg: kind == 'thread-window' ? id : null,
     );
     final existing = await _marker(scope);
     if (await _denial(scope) >= 0 ||
@@ -1601,8 +1530,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         await _revision(scope, advance: true),
         onlyNew: true,
       );
-      // Reply previews live beside their parent rows, not in the marker.
-      // A marker from before the table moves its previews over first.
       if (kind == 'window') {
         for (final held in [
           marker?['threadSummaries'],
@@ -1626,8 +1553,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     return true;
   }
 
-  /// The new client supplies all accepted rows; the rollback snapshot keeps
-  /// its original 500-row bound and legacy window-count eviction policy.
+  /// Rollback snapshot keeps its 500-row bound and legacy window-count policy.
   Future<void> writeWindow(
     String origin,
     String principal,
@@ -1635,8 +1561,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String kind,
     String id,
     dynamic value,
-  ) => order(() async {
-    await _ready();
+  ) => _run(() async {
     if (value is Map) {
       final snapshot = Map<String, dynamic>.from(value);
       final channel = kind == 'thread-window'
@@ -1644,13 +1569,13 @@ class SqliteMessageHistory implements MessageHistoryStorage {
           : id;
       final parent = snapshot['parentChannelId'];
       if (channel is String && parent is String) {
-        final probe = MessageHistoryScope(
-          origin: origin,
-          principal: principal,
-          server: server,
-          channel: channel,
-          parentChannel: parent,
-          authority: '${snapshot['authority']}',
+        final probe = _probe(
+          origin,
+          principal,
+          server,
+          channel,
+          parent: parent,
+          auth: '${snapshot['authority']}',
         );
         final marker = await _marker(probe);
         if (await _denial(probe) >= 0 ||
@@ -1678,13 +1603,13 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       await writeLegacy(origin, principal, server, kind, id, value);
     } else {
       await db.transaction(() async {
-        await db.customStatement(
+        await db.sqlExec(
           'INSERT INTO raft_history_compat_write VALUES(?,?,?)',
           [origin, principal, server],
         );
         await writeLegacy(origin, principal, server, kind, id, value);
-        await db.customStatement(
-          'DELETE FROM raft_history_compat_write WHERE origin=? AND principal=? AND server=?',
+        await db.sqlExec(
+          'DELETE FROM raft_history_compat_write WHERE $historyServerWhere',
           [origin, principal, server],
         );
       });
@@ -1698,36 +1623,26 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     String server,
     String kind,
     String id,
-  ) => order(() async {
-    await _ready();
-    _scheduleMigration(
-      MessageHistoryScope(
-        origin: origin,
-        principal: principal,
-        server: server,
-        channel: id,
-        parentChannel: id,
-        authority: '',
-      ),
-    );
+  ) => _run(() async {
+    _scheduleMigration(_probe(origin, principal, server, id));
     var damaged = false;
     Future<Map<String, dynamic>?> markerWindow() async {
-      final records = await _query(
-        "SELECT payload FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND ${kind == 'window' ? 'id=?' : "json_extract(payload,'\$.parentMessageId')=?"}",
+      final records = await db.sqlQuery(
+        "SELECT payload FROM workspace_cache WHERE $historyServerWhere AND kind=? "
+        "AND ${kind == 'window' ? 'id=?' : "json_extract(payload,'\$.parentMessageId')=?"}",
         [origin, principal, server, markerKind, id],
       );
       if (records.length != 1) return null;
-      final marker = Map<String, dynamic>.from(
-        await decodeWorkspaceCache(records.single.read<String>('payload'))
-            as Map,
-      );
-      final scope = MessageHistoryScope(
-        origin: origin,
-        principal: principal,
-        server: server,
-        channel: marker['channelId'] as String,
-        parentChannel: marker['parentChannelId'] as String,
-        authority: marker['authority'] as String,
+      final marker = (await decodeCacheMap(
+        records.single.read<String>('payload'),
+      ))!;
+      final scope = _probe(
+        origin,
+        principal,
+        server,
+        marker['channelId'] as String,
+        parent: marker['parentChannelId'] as String,
+        auth: marker['authority'] as String,
       );
       final local = await _readPage(
         scope,
@@ -1741,8 +1656,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
               'messages': local.rows,
               'hasMore': local.hasMore,
               'historyLimited': local.historyLimited,
-              // Markers written before previews had their own table still
-              // carry them; the table wins where it has the parent.
               'threadSummaries': {
                 if (marker['threadSummaries'] case final Map old)
                   ...Map<String, dynamic>.from(old),
@@ -1751,28 +1664,28 @@ class SqliteMessageHistory implements MessageHistoryStorage {
             };
     }
 
-    // A migrated conversation reads indexed rows without decoding its entire
-    // 500-row rollback snapshot on every visit.
     final present = await markerWindow();
     if (present != null) return present;
     // Blanked rows are a cache miss; the rollback snapshot must not stand in.
     if (damaged) return null;
     final legacy = await readLegacy(origin, principal, server, kind, id);
     if (legacy is! Map) return null;
-    final held = legacy['messages'];
-    if (held is List && historyAnyBodyDamaged(held)) return null;
+    if (legacy['messages'] case final List held
+        when historyAnyBodyDamaged(held)) {
+      return null;
+    }
     final channel = kind == 'thread-window' ? legacy['threadChannelId'] : id;
     final parent = legacy['parentChannelId'];
     if (channel is! String || parent is! String) {
       return Map<String, dynamic>.from(legacy);
     }
-    final scope = MessageHistoryScope(
-      origin: origin,
-      principal: principal,
-      server: server,
-      channel: channel,
-      parentChannel: parent,
-      authority: '${legacy['authority']}',
+    final scope = _probe(
+      origin,
+      principal,
+      server,
+      channel,
+      parent: parent,
+      auth: '${legacy['authority']}',
     );
     if (await _denial(scope) >= 0) return null;
     await _importWindow(
@@ -1787,7 +1700,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     return await markerWindow() ?? Map<String, dynamic>.from(legacy);
   });
 
-  /// The single SELECT uses a read executor; it cannot observe partial writes.
+  /// Single SELECT on a read executor; cannot observe partial writes.
   Future<CommittedHistoryWindow?> peekCommittedWindow(
     String origin,
     String principal,
@@ -1797,16 +1710,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   ) async {
     final positionsUnchanged = _positions.unchangedGuard();
     await _ready();
-    _scheduleMigration(
-      MessageHistoryScope(
-        origin: origin,
-        principal: principal,
-        server: server,
-        channel: id,
-        parentChannel: id,
-        authority: '',
-      ),
-    );
+    _scheduleMigration(_probe(origin, principal, server, id));
     return SqliteCommittedHistoryReads.read(
       db,
       origin,
@@ -1827,19 +1731,9 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     if (ids.isEmpty || _closed) return;
     unawaited(
       order(() async {
-        if (_closed || !current()) return;
-        final stamp = now().millisecondsSinceEpoch;
-        await db.customStatement(
-          'UPDATE raft_history_rows SET touched=? WHERE $_where AND touched<? AND message_id IN (${List.filled(ids.length, '?').join(',')})',
-          [
-            stamp,
-            ...scope.key,
-            stamp - const Duration(minutes: 1).inMilliseconds,
-            ...ids,
-          ],
-        );
+        if (!_closed && current()) await _touchIds(scope, ids);
       }).catchError((Object _) {
-        /* Best-effort LRU; the read is already accepted. */
+        // Best-effort LRU; the read is already accepted.
       }),
     );
   }

@@ -4,7 +4,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'launch_theme.dart';
 
-/// Device-wide icon state, read back from the operating system after a change.
 class NativeAppIcon extends ChangeNotifier {
   NativeAppIcon({
     FlutterDynamicIconPlusPlatform? api,
@@ -25,51 +24,42 @@ class NativeAppIcon extends ChangeNotifier {
   RaftAppIconPalette selected = RaftAppIconPalette.yellow;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears on the next successful refresh or when a selection starts.
   String? error;
-  int _revision = 0;
+  int _rev = 0;
 
-  String? _name(RaftAppIconPalette choice) {
-    final suffix = '${choice.name[0].toUpperCase()}${choice.name.substring(1)}';
-    if (platform == TargetPlatform.android) {
-      return 'app.raft.raft_flutter.Icon$suffix';
-    }
-    return choice == RaftAppIconPalette.yellow ? null : 'AppIcon$suffix';
+  String? _name(RaftAppIconPalette c) {
+    final s = '${c.name[0].toUpperCase()}${c.name.substring(1)}';
+    return platform == TargetPlatform.android
+        ? 'app.raft.raft_flutter.Icon$s'
+        : c == RaftAppIconPalette.yellow
+        ? null
+        : 'AppIcon$s';
   }
 
-  Future<Object?> _read() async {
-    final supported = await api.supportsAlternateIcons;
-    if (!supported) return {'supported': false, 'color': 'yellow'};
-    final name = await api.alternateIconName;
-    final choice = RaftAppIconPalette.values
-        .where((choice) => _name(choice) == name)
-        .firstOrNull;
-    if (choice == null) throw const FormatException('Unknown native icon');
-    return {'supported': true, 'color': choice.name};
+  Future<(bool, RaftAppIconPalette)> _read() async {
+    if (!await api.supportsAlternateIcons)
+      return (false, RaftAppIconPalette.yellow);
+    final n = await api.alternateIconName;
+    final c = RaftAppIconPalette.values.where((p) => _name(p) == n).firstOrNull;
+    if (c == null) throw const FormatException('Unknown native icon');
+    return (true, c);
   }
 
-  void _adopt(Object? value) {
-    if (value is! Map || value['supported'] is! bool) {
-      throw const FormatException('Invalid icon state');
-    }
-    final id = value['color'];
-    final choice = RaftAppIconPalette.values
-        .where((p) => p.name == id)
-        .firstOrNull;
-    if (choice == null) throw const FormatException('Invalid icon palette');
-    selected = choice;
-    supported = value['supported'] == true;
+  void _adopt((bool, RaftAppIconPalette) v) {
+    supported = v.$1;
+    selected = v.$2;
     loaded = true;
   }
 
   Future<void> refresh() async {
     if (!mobile || busy) return;
-    final revision = ++_revision;
+    final r = ++_rev;
     try {
-      final value = await _read();
-      if (revision != _revision) return;
-      _adopt(value);
+      final v = await _read();
+      if (r != _rev) return;
+      _adopt(v);
       error = null;
     } catch (_) {
-      if (revision != _revision) return;
+      if (r != _rev) return;
       loaded = true;
       error = 'The icon setting could not be read. Try again.';
     }
@@ -78,21 +68,17 @@ class NativeAppIcon extends ChangeNotifier {
 
   Future<void> select(RaftAppIconPalette choice) async {
     if (!mobile || !supported || busy || selected == choice) return;
-    ++_revision;
+    ++_rev;
     busy = true;
     error = null;
     notifyListeners();
     try {
       await api.setAlternateIconName(iconName: _name(choice), isSilent: false);
       _adopt(await _read());
-      if (selected != choice) {
+      if (selected != choice)
         throw const FormatException('Icon readback mismatch');
-      }
-      // The native splash shows the enabled icon: persist it for next launch.
       await launchTheme.refresh();
     } catch (_) {
-      // A native call may have changed the OS before reporting a later error.
-      // Preserve the actual state rather than committing an optimistic choice.
       try {
         _adopt(await _read());
       } catch (_) {}

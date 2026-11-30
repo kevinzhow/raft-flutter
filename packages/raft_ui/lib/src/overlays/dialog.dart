@@ -1,58 +1,39 @@
-import '../raft/button.dart';
-
-// raft-ui Dialog / AlertDialog (`dialog`, `alertDialog` recipes): overlay
-// (layer-backdrop, blur(2px)), centered content (calc(100% - 32px),
-// max-width per size), Header (title + corner close), Body, Footer, Title,
-// Description. Centred dialogs have no motion.
-import 'dart:ui' show ImageFilter, SemanticsRole;
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, SemanticsRole;
 
 import 'package:flutter/material.dart';
 
+import '../agent_create_form.dart' show buildAgentDialog;
+import '../components.dart';
+import '../dialog_card.dart' show RaftModalBackdrop, RaftModalCardCap;
 import '../dialog_slots.dart';
 import '../dialog_surface.dart';
-import '../form_presentation.dart';
-import '../stacked_actions.dart';
-import '../dialog_card.dart' show RaftModalBackdrop, RaftModalCardCap;
-import '../tap_slop.dart';
-import '../text_scaling.dart';
 import '../dismiss_scope.dart';
+import '../form_presentation.dart';
 import '../icons.dart';
 import '../localization.dart';
-import '../panel_layout.dart' show RaftPanelAction;
+import '../panel_layout.dart' show RaftCssText, RaftPanelAction;
+import '../raft/button.dart';
 import '../recipe_surface.dart';
 import '../recipes/alert_dialog.g.dart';
 import '../recipes/button_variants.g.dart';
 import '../recipes/dialog.g.dart';
-import '../recipes/web_dialog_card.g.dart';
 import '../recipes/dialog_surface.g.dart';
 import '../recipes/recipe_runtime.dart';
-import '../components.dart';
+import '../recipes/web_dialog_card.g.dart';
+import '../settings_layout.dart' show RaftSpace;
+import '../stacked_actions.dart';
+import '../tap_slop.dart';
+import '../text_scaling.dart';
 import '../theme.dart';
 import '../tokens/tokens.dart' show RaftDesktopMetrics;
-import '../settings_layout.dart' show RaftSpace;
-import '../agent_create_form.dart' show buildAgentDialog;
-import '../panel_layout.dart' show RaftCssText;
 
 part 'dialog_card_parts.dart';
 part 'dialog_shell_parts.dart';
 part 'dialog_layout.dart';
 
-enum RaftDialogSize {
-  /// max-width 384
-  sm,
+enum RaftDialogSize { sm, md, lg, wide }
 
-  /// max-width 448
-  md,
-
-  /// max-width 512
-  lg,
-
-  /// The published wide form size, bounded by the viewport.
-  wide,
-}
-
-/// Which recipe a dialog's parts resolve against.
 enum RaftDialogKind { dialog, alert }
 
 /// Resolved slots shared by Dialog and AlertDialog parts.
@@ -75,24 +56,22 @@ class RaftDialogSlots {
     bool afterHeader = false,
     bool bar = false,
   }) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
     final states = t.recipeStates(
       responsive: true,
       extra: [
         if (first) 'first-child',
-        // The generated selector atom describes the source's adjacent header.
-        // Supply it only for that sibling relationship, not for descendants.
+        // Supply only for an adjacent header sibling, not descendants.
         if (afterHeader)
           kind == RaftDialogKind.alert
               ? 'ancestor:data-slot=alert-dialog-header'
               : 'ancestor:data-slot=dialog-header',
       ],
     );
+    RaftSlotStyle bind(RaftSlotStyle style, String slot) =>
+        raftDialogSlot(t, style, slot);
     if (kind == RaftDialogKind.alert) {
       final s = RaftAlertDialogRecipe.resolve(states: states, tokens: rt);
-      RaftSlotStyle bind(RaftSlotStyle style, String slot) =>
-          raftDialogSlot(t, style, slot);
       return RaftDialogSlots._(
         s.overlay,
         bind(s.content, 'content'),
@@ -110,17 +89,22 @@ class RaftDialogSlots {
     );
     return RaftDialogSlots._(
       slots['overlay']!,
-      raftDialogSlot(t, slots['content']!, 'content'),
-      raftDialogSlot(t, slots['header']!, 'header'),
-      raftDialogSlot(t, slots['body']!, 'body'),
-      raftDialogSlot(t, slots['footer']!, 'footer'),
-      raftDialogSlot(t, slots['title']!, 'title'),
+      bind(slots['content']!, 'content'),
+      bind(slots['header']!, 'header'),
+      bind(slots['body']!, 'body'),
+      bind(slots['footer']!, 'footer'),
+      bind(slots['title']!, 'title'),
       slots['description']!,
     );
   }
 
-  final RaftSlotStyle overlay, content, header, body, footer, title;
-  final RaftSlotStyle description;
+  final RaftSlotStyle overlay,
+      content,
+      header,
+      body,
+      footer,
+      title,
+      description;
 }
 
 class _DialogScope extends InheritedWidget {
@@ -168,19 +152,12 @@ class _DialogPartScope extends InheritedWidget {
       first != old.first || afterHeader != old.afterHeader;
 }
 
-// Keep a caller's keyed children associated with the same scope when the
-// children are reordered without reusing a GlobalKey on two widgets.
+// Keep keyed children bound to their scope without reusing GlobalKeys.
 class _DialogPartKey extends ValueKey<Key> {
   const _DialogPartKey(super.value);
 }
 
-/// `DialogContent` / `AlertDialogContent`: the centered panel. Compose it
-/// from [RaftDialogHeader], [RaftDialogBody] and [RaftDialogFooter], or use
-/// the [title] / [content] / [actions] shorthand (Material `AlertDialog`
-/// shape, for mechanical migration).
 class RaftDialog extends StatelessWidget {
-  /// Compatibility call shape for the former agent/runtime form shell, built
-  /// on [RaftDialog.card].
   static Widget agent({
     Key? key,
     required String title,
@@ -207,7 +184,7 @@ class RaftDialog extends StatelessWidget {
     footerGap: footerGap,
   );
 
-  const RaftDialog({
+  const RaftDialog._({
     super.key,
     this.child,
     this.title,
@@ -223,123 +200,131 @@ class RaftDialog extends StatelessWidget {
     this.maxWidth,
     this.bar = false,
     this.outlineClose = false,
-  }) : _card = false,
-       _shell = false,
-       _cssShellTitle = false,
-       titleGlyph = null,
-       footer = null,
-       cardActions = null,
-       sheetCommit = null,
-       footerGap = null,
-       description = null,
-       pinFooterAtLargeText = false,
-       assert(child != null || title != null || content != null);
+    this.titleGlyph,
+    this.footer,
+    this.cardActions,
+    this.sheetCommit,
+    this.footerGap,
+    this.description,
+    this.pinFooterAtLargeText = false,
+    bool card = false,
+    bool shell = false,
+    bool cssShellTitle = false,
+  }) : _card = card,
+       _shell = shell,
+       _cssShellTitle = cssShellTitle,
+       assert(!card || !pinFooterAtLargeText || cardActions == null),
+       assert(
+         card || shell || child != null || title != null || content != null,
+       );
 
-  /// Web's DialogCard product composition on the same dialog surface. Its
-  /// header spacing differs from the standard DialogHeader / Body anatomy.
+  const RaftDialog({
+    Key? key,
+    Widget? child,
+    Object? title,
+    Widget? content,
+    List<Widget>? actions,
+    RaftDialogSize size = RaftDialogSize.md,
+    RaftDialogKind kind = RaftDialogKind.dialog,
+    bool showClose = true,
+    String? semanticLabel,
+    Key? contentKey,
+    VoidCallback? onClose,
+    bool closeEnabled = true,
+    double? maxWidth,
+    bool bar = false,
+    bool outlineClose = false,
+  }) : this._(
+         key: key,
+         child: child,
+         title: title,
+         content: content,
+         actions: actions,
+         size: size,
+         kind: kind,
+         showClose: showClose,
+         semanticLabel: semanticLabel,
+         contentKey: contentKey,
+         onClose: onClose,
+         closeEnabled: closeEnabled,
+         maxWidth: maxWidth,
+         bar: bar,
+         outlineClose: outlineClose,
+       );
+
   const RaftDialog.card({
-    super.key,
+    Key? key,
     required String title,
     required VoidCallback onClose,
     required Widget child,
-    this.maxWidth,
-    this.titleGlyph,
-    this.footer,
-    this.sheetCommit,
-    this.footerGap,
-    this.pinFooterAtLargeText = false,
+    double? maxWidth,
+    RaftGlyph? titleGlyph,
+    Widget? footer,
+    Widget? sheetCommit,
+    double? footerGap,
+    bool pinFooterAtLargeText = false,
     Widget? actions,
-    this.contentKey,
-    this.closeEnabled = true,
-    this.showClose = true,
-    this.description,
-  }) : assert(!pinFooterAtLargeText || actions == null),
-       _card = true,
-       _shell = false,
-       _cssShellTitle = false,
-       outlineClose = false,
-       title = title,
-       onClose = onClose,
-       child = child,
-       cardActions = actions,
-       content = null,
-       actions = null,
-       size = RaftDialogSize.md,
-       bar = false,
-       kind = RaftDialogKind.dialog,
-       semanticLabel = title;
+    Key? contentKey,
+    bool closeEnabled = true,
+    bool showClose = true,
+    String? description,
+  }) : this._(
+         key: key,
+         card: true,
+         title: title,
+         onClose: onClose,
+         child: child,
+         maxWidth: maxWidth,
+         titleGlyph: titleGlyph,
+         footer: footer,
+         sheetCommit: sheetCommit,
+         footerGap: footerGap,
+         pinFooterAtLargeText: pinFooterAtLargeText,
+         cardActions: actions,
+         contentKey: contentKey,
+         closeEnabled: closeEnabled,
+         showClose: showClose,
+         description: description,
+         semanticLabel: title,
+       );
 
-  /// The standard Dialog anatomy used by Web confirmations and editors.
   const RaftDialog.shell({
-    super.key,
+    Key? key,
     required String title,
     bool cssTitle = false,
     required Widget? body,
     required List<Widget> footer,
-    this.onClose,
-    this.maxWidth = 384,
+    VoidCallback? onClose,
+    double? maxWidth = 384,
     Key? surfaceKey,
-    this.outlineClose = false,
-  }) : _card = false,
-       _shell = true,
-       _cssShellTitle = cssTitle,
-       title = title,
-       content = body,
-       actions = footer,
-       child = null,
-       size = RaftDialogSize.md,
-       bar = false,
-       kind = RaftDialogKind.dialog,
-       showClose = true,
-       closeEnabled = onClose != null,
-       semanticLabel = title,
-       contentKey = surfaceKey,
-       titleGlyph = null,
-       footer = null,
-       cardActions = null,
-       sheetCommit = null,
-       footerGap = null,
-       description = null,
-       pinFooterAtLargeText = false;
+    bool outlineClose = false,
+  }) : this._(
+         key: key,
+         shell: true,
+         cssShellTitle: cssTitle,
+         title: title,
+         content: body,
+         actions: footer,
+         onClose: onClose,
+         closeEnabled: onClose != null,
+         maxWidth: maxWidth,
+         contentKey: surfaceKey,
+         outlineClose: outlineClose,
+         semanticLabel: title,
+       );
 
-  final bool _shell, _cssShellTitle, outlineClose;
-
-  /// DialogCard `description`: `DialogDescription` under the title with `mt-1
-  /// mb-4`; the header then drops its own `mb-4`.
-  final String? description;
-  final bool _card;
+  final bool _card, _shell, _cssShellTitle, outlineClose, pinFooterAtLargeText;
+  final bool closeEnabled, bar, showClose;
+  final String? description, semanticLabel;
   final double? maxWidth, footerGap;
   final RaftGlyph? titleGlyph;
-  final Widget? footer, cardActions;
-
-  /// The persistent header action for a narrow dialog. When supplied, it
-  /// takes the place of the desktop footer in the sheet.
-  final Widget? sheetCommit;
-
-  /// Keep both the header and footer visible while the body scrolls at large
-  /// text sizes. This preserves the controls of a form migrated from an
-  /// AlertDialog; it cannot be combined with the separately pinned actions.
-  final bool pinFooterAtLargeText;
-
-  /// Key of the content panel itself (the root fills the viewport).
+  final Widget? footer, cardActions, sheetCommit, child, content;
   final Key? contentKey;
   final VoidCallback? onClose;
-  final bool closeEnabled;
-
-  /// Full custom content (header/body/footer parts).
-  final Widget? child;
-
-  /// Shorthand parts: a String or Widget title, body content, footer actions.
   final Object? title;
-  final Widget? content;
   final List<Widget>? actions;
   final RaftDialogSize size;
-  final bool bar;
   final RaftDialogKind kind;
-
-  /// Corner close in the shorthand or card header; AlertDialog never has one.
-  final bool showClose;
-  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -353,10 +338,9 @@ class RaftDialog extends StatelessWidget {
         builder: (context) {
           final s = _slots(context);
           final media = MediaQuery.of(context);
-          final viewport = media.size;
           final available = Size(
-            viewport.width,
-            math.max(0, viewport.height - media.viewInsets.bottom),
+            media.size.width,
+            math.max(0, media.size.height - media.viewInsets.bottom),
           );
           final width =
               (_dialogLength(s.content['width'], available, horizontal: true) ??
@@ -369,11 +353,11 @@ class RaftDialog extends StatelessWidget {
                 available.height,
           );
           final height = _dialogLength(s.content['height'], available);
-          // A CSS portal inherits the document typography, outside the
-          // trigger's decorated text ancestry.
+          // Portal inherits document typography, never trigger's text decoration.
           final base = raftCssText
               .merge(Theme.of(context).textTheme.bodyMedium)
               .copyWith(decoration: TextDecoration.none);
+          final gap = s.content.rowGap ?? 0;
           Widget body =
               child ??
               Column(
@@ -395,25 +379,32 @@ class RaftDialog extends StatelessWidget {
                 ],
               );
           if (body is Column) {
-            final column = body;
-            body = _copyDialogColumn(
-              column,
+            body = Column(
+              key: body.key,
+              mainAxisAlignment: body.mainAxisAlignment,
+              mainAxisSize: body.mainAxisSize,
+              crossAxisAlignment: body.crossAxisAlignment,
+              textDirection: body.textDirection,
+              verticalDirection: body.verticalDirection,
+              textBaseline: body.textBaseline,
+              spacing: body.spacing + gap,
               children: [
-                for (var i = 0; i < column.children.length; i++)
+                for (var i = 0; i < body.children.length; i++)
                   _DialogPartScope(
-                    key: column.children[i].key == null
+                    key: body.children[i].key == null
                         ? null
-                        : _DialogPartKey(column.children[i].key!),
+                        : _DialogPartKey(body.children[i].key!),
                     first: i == 0,
                     afterHeader:
-                        i > 0 && column.children[i - 1] is RaftDialogHeader,
-                    child: column.children[i],
+                        i > 0 && body.children[i - 1] is RaftDialogHeader,
+                    child: body.children[i],
                   ),
               ],
             );
           }
-          // CSS `display:flex|grid; gap` between header/body/footer.
-          final gap = s.content.rowGap ?? 0;
+          final contentChild = height == null
+              ? body
+              : SizedBox(height: math.min(height, maxHeight), child: body);
           return Center(
             child: Semantics(
               scopesRoute: true,
@@ -440,12 +431,7 @@ class RaftDialog extends StatelessWidget {
                         surfaceStyle: s.content,
                         child: Material(
                           type: MaterialType.transparency,
-                          child: height == null
-                              ? _Gapped(gap: gap, child: body)
-                              : SizedBox(
-                                  height: math.min(height, maxHeight),
-                                  child: _Gapped(gap: gap, child: body),
-                                ),
+                          child: contentChild,
                         ),
                       ),
                     ),
@@ -460,37 +446,6 @@ class RaftDialog extends StatelessWidget {
   }
 }
 
-Column _copyDialogColumn(
-  Column source, {
-  required List<Widget> children,
-  double? spacing,
-}) => Column(
-  key: source.key,
-  mainAxisAlignment: source.mainAxisAlignment,
-  mainAxisSize: source.mainAxisSize,
-  crossAxisAlignment: source.crossAxisAlignment,
-  textDirection: source.textDirection,
-  verticalDirection: source.verticalDirection,
-  textBaseline: source.textBaseline,
-  spacing: spacing ?? source.spacing,
-  children: children,
-);
-
-/// Inserts the content slot's flex/grid `gap` between direct part children.
-class _Gapped extends StatelessWidget {
-  const _Gapped({required this.gap, required this.child});
-  final double gap;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final c = child;
-    if (gap == 0 || c is! Column) return c;
-    return _copyDialogColumn(c, children: c.children, spacing: c.spacing + gap);
-  }
-}
-
-/// `AlertDialogContent` with the shorthand parts (Material `AlertDialog`
-/// signature: title / content / actions).
 class RaftAlertDialog extends StatelessWidget {
   const RaftAlertDialog({
     super.key,
@@ -507,21 +462,17 @@ class RaftAlertDialog extends StatelessWidget {
   final String? semanticLabel;
 
   @override
-  Widget build(BuildContext context) {
-    return RaftDialog(
-      kind: RaftDialogKind.alert,
-      title: title,
-      content: content,
-      actions: actions,
-      showClose: false,
-      semanticLabel: semanticLabel,
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => RaftDialog(
+    kind: RaftDialogKind.alert,
+    title: title,
+    content: content,
+    actions: actions,
+    showClose: false,
+    semanticLabel: semanticLabel,
+    child: child,
+  );
 }
 
-/// `DialogHeader`: `grid-cols-[minmax(0,1fr)_max-content] items-center
-/// gap-3` with the title and, for Dialog, the corner `DialogClose`.
 class RaftDialogHeader extends StatelessWidget {
   const RaftDialogHeader({
     super.key,
@@ -534,28 +485,24 @@ class RaftDialogHeader extends StatelessWidget {
     this.height,
   });
   final Object? title;
-  final bool showClose;
+  final bool showClose, closeEnabled, outlineClose;
   final Widget? trailing;
-
-  /// Defaults to popping the route.
   final VoidCallback? onClose;
-  final bool closeEnabled;
-  final bool outlineClose;
   final double? height;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final s = _slots(context);
-    final close = showClose
-        ? RaftDialogClose(
-            onPressed: onClose,
-            enabled: closeEnabled,
-            bar: _DialogScope.of(context)?.bar ?? false,
-            outlined: outlineClose,
-          )
-        : null;
-    final end = trailing ?? close;
+    final t = RaftTokens.of(context), s = _slots(context);
+    final end =
+        trailing ??
+        (showClose
+            ? RaftDialogClose(
+                onPressed: onClose,
+                enabled: closeEnabled,
+                bar: _DialogScope.of(context)?.bar ?? false,
+                outlined: outlineClose,
+              )
+            : null);
     return RaftRecipeBox(
       style: s.header,
       tokens: t.recipeTokens,
@@ -577,7 +524,6 @@ class RaftDialogHeader extends StatelessWidget {
   }
 }
 
-/// `DialogTitle` (sentence case; decision 0002).
 class RaftDialogTitle extends StatelessWidget {
   const RaftDialogTitle(this.text, {super.key, this.cssLineBox = false});
   final String text;
@@ -585,11 +531,8 @@ class RaftDialogTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final s = _slots(context).title;
-    final style = s.text(
-      t.recipeTokens,
-      base: DefaultTextStyle.of(context).style,
-    );
+    final style = _slots(context).title
+        .text(t.recipeTokens, base: DefaultTextStyle.of(context).style);
     final value = raftText(context, text);
     return Semantics(
       header: true,
@@ -600,30 +543,27 @@ class RaftDialogTitle extends StatelessWidget {
   }
 }
 
-/// `DialogDescription`.
 class RaftDialogDescription extends StatelessWidget {
   const RaftDialogDescription(this.text, {super.key});
   final String text;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final s = _slots(context).description;
     return Text(
       raftText(context, text),
-      style: s.text(t.recipeTokens, base: DefaultTextStyle.of(context).style),
+      style: _slots(context).description
+          .text(t.recipeTokens, base: DefaultTextStyle.of(context).style),
     );
   }
 }
 
-/// `DialogBody`: `min-w-0 flex-1 overflow-y-auto` with the recipe padding.
 class RaftDialogBody extends StatelessWidget {
   const RaftDialogBody({super.key, required this.child, this.verticalPadding});
   final Widget child;
   final double? verticalPadding;
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final s = _slots(context).body;
+    final t = RaftTokens.of(context), s = _slots(context).body;
     if (_DialogScope.of(context)?.bar ?? false) {
       return RaftRecipeBox(
         style: s,
@@ -632,27 +572,24 @@ class RaftDialogBody extends StatelessWidget {
         child: child,
       );
     }
-    final padding = s.padding;
-    final scrollPadding = verticalPadding == null
-        ? padding
-        : padding.copyWith(top: verticalPadding, bottom: verticalPadding);
+    final pad = verticalPadding == null
+        ? s.padding
+        : s.padding.copyWith(top: verticalPadding, bottom: verticalPadding);
     return DefaultTextStyle.merge(
       style: s.text(t.recipeTokens),
-      child: SingleChildScrollView(padding: scrollPadding, child: child),
+      child: SingleChildScrollView(padding: pad, child: child),
     );
   }
 }
 
-/// `DialogFooter`: `flex items-center justify-end gap-3`.
 class RaftDialogFooter extends StatelessWidget {
   const RaftDialogFooter({super.key, required this.children});
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final s = _slots(context).footer;
     return RaftRecipeBox(
-      style: s,
+      style: _slots(context).footer,
       tokens: t.recipeTokens,
       child: children.length == 1 && children.first is RaftDialogActions
           ? children.first
@@ -661,22 +598,16 @@ class RaftDialogFooter extends StatelessWidget {
   }
 }
 
-/// The footer's row of actions (raft-ui `stacked-actions`): one `justify-end`
-/// row, or, when it does not fit, a full-width column with the commit on top
-/// and the ghost Cancel framed.
 class RaftDialogActions extends StatelessWidget {
   const RaftDialogActions({super.key, required this.children});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) {
-    final s = _slots(context).footer;
-    return RaftActionRow(children: children, gap: s.columnGap ?? 0);
-  }
+  Widget build(BuildContext context) => RaftActionRow(
+    children: children,
+    gap: _slots(context).footer.columnGap ?? 0,
+  );
 }
 
-/// `DialogClose` default rendering: `Button ghost icon-sm` + `p-0
-/// text-foreground-placeholder hover:bg-transparent
-/// hover:text-foreground-strong` with an X `size-4`.
 class RaftDialogClose extends StatelessWidget {
   const RaftDialogClose({
     super.key,
@@ -693,25 +624,15 @@ class RaftDialogClose extends StatelessWidget {
       _product = true;
   final VoidCallback? onPressed;
   final String semanticLabel;
-  final bool enabled;
-  final bool bar;
-  final bool outlined;
-  final bool _product;
+  final bool enabled, bar, outlined, _product;
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    // Both X variants pull from the DialogCard close margin (`-my-1.5` and
-    // the icon bar end pull: 7px by touch, 5px with a mouse at >=768) and
-    // take the `icon-md` side from the Button recipe (32, 28 with a mouse).
-    final product = RaftWebDialogCardRecipe.resolve(
-      states: t.recipeStates(responsive: true),
-      tokens: t.recipeTokens,
-    );
-    final sized =
-        t.themeOverrides?.geometry.containsKey('size.dialogClose') == true;
-    // With a mouse at >=768 the X is the 28px bar button at radius 6
-    // (`BAR_BUTTON_DESKTOP`), as [RaftCloseButton] draws it.
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
+    final states = t.recipeStates(responsive: true);
+    final product = RaftWebDialogCardRecipe.resolve(states: states, tokens: rt);
+    final overrides = t.themeOverrides;
+    final sized = overrides?.geometry.containsKey('size.dialogClose') == true;
     final barSize = !sized && t.desktop
         ? RaftDesktopMetrics.barButtonSize
         : null;
@@ -721,8 +642,8 @@ class RaftDialogClose extends StatelessWidget {
               RaftButtonRecipe.resolve(
                 variant: RaftButtonRecipeVariant.ghost,
                 size: RaftButtonRecipeSize.iconMd,
-                states: t.recipeStates(responsive: true),
-                tokens: t.recipeTokens,
+                states: states,
+                tokens: rt,
               ).root.width;
     return RaftDialogCloseOutset(
       extent: extent,
@@ -734,7 +655,7 @@ class RaftDialogClose extends StatelessWidget {
         semanticLabel: raftText(context, semanticLabel),
         tooltip: raftText(context, semanticLabel),
         uiVariant:
-            this.outlined || t.option('dialog.close', or: 'ghost') == 'outline'
+            outlined || t.option('dialog.close', or: 'ghost') == 'outline'
             ? RaftButtonVariant.outline
             : RaftButtonVariant.ghost,
         uiSize: _product ? RaftButtonSize.iconSm : RaftButtonSize.iconMd,
@@ -745,29 +666,25 @@ class RaftDialogClose extends StatelessWidget {
             : (context, state, style) => style.copyWith(
                 properties: {
                   ...style.properties,
-                  for (final corner in [
+                  for (final c in const [
                     'top-left',
                     'top-right',
                     'bottom-left',
                     'bottom-right',
                   ])
-                    'border-$corner-radius': const CssNum(
+                    'border-$c-radius': const CssNum(
                       RaftDesktopMetrics.barButtonRadius,
                       'px',
                     ),
                 },
               ),
-        metricsKey:
-            t.themeOverrides?.geometry.containsKey('size.dialogClose') == true
-            ? 'dialogClose'
-            : null,
+        metricsKey: sized ? 'dialogClose' : null,
         glyphSize:
-            t.themeOverrides?.geometry['size.dialogCloseGlyph'] ??
+            overrides?.geometry['size.dialogCloseGlyph'] ??
             (_product ? product.glyph.width : null) ??
             t.size('size.dialogCloseGlyph', fallback: 18),
         foreground:
-            t.themeOverrides?.colors.containsKey('foreground-dialog-close') ==
-                true
+            overrides?.colors.containsKey('foreground-dialog-close') == true
             ? t.colors['foreground-dialog-close']
             : null,
         onPressed: enabled
@@ -778,7 +695,6 @@ class RaftDialogClose extends StatelessWidget {
   }
 }
 
-/// Icon-only raft-ui `Button` (`icon-*` sizes) on the buttonVariants recipe.
 class RaftGlyphButton extends StatelessWidget {
   const RaftGlyphButton({
     super.key,
@@ -796,7 +712,6 @@ class RaftGlyphButton extends StatelessWidget {
   final RaftButtonRecipeVariant tone;
   final RaftButtonRecipeSize size;
   final double? glyphSize;
-
   final String? tooltip;
 
   @override
@@ -811,8 +726,6 @@ class RaftGlyphButton extends StatelessWidget {
   );
 }
 
-/// The dialog route: `layer-backdrop` overlay (`backdrop-blur 2px`)
-/// fading in `duration-150 ease-out`; content fades/scales from 0.98.
 class RaftDialogRoute<T> extends PopupRoute<T> {
   RaftDialogRoute({
     required this.builder,
@@ -829,27 +742,13 @@ class RaftDialogRoute<T> extends PopupRoute<T> {
 
   final WidgetBuilder builder;
   final CapturedThemes capturedThemes;
-  final bool dismissible;
-  final String? label;
-
-  /// Opened over another Modal's black/60 scrim (see [RaftDialogBarrier]).
-  final bool overModal;
-
-  /// Explicit backdrop scope for sibling dialog roots.
+  final bool dismissible, overModal, modal, browserBackdropBlend;
   final bool? nestedBackdrop;
+  final String? label;
   final Duration motionDuration;
 
-  /// The product composition owns its backdrop and layout, as Web Modal does.
-  final bool modal;
-
-  /// Use the browser's 8-bit source-over blend over an opaque host.
-  final bool browserBackdropBlend;
-
-  // The live dialog routes, bottom first: one opened over another of the same
-  // navigator uses the `nested` scrim, as raft-ui does for a Dialog under another overlay.
   static final List<RaftDialogRoute<dynamic>> _live = [];
 
-  /// Over another dialog route, or flagged [overModal] by its opener.
   bool get nested =>
       nestedBackdrop ??
       (overModal ||
@@ -895,25 +794,22 @@ class RaftDialogRoute<T> extends PopupRoute<T> {
     BuildContext context,
     Animation<double> animation,
     Animation<double> secondaryAnimation,
-  ) => capturedThemes.wrap(
-    // Web Dialog / AlertDialog close on Escape even where the scrim tap is
-    // off (`disablePointerDismissal`, confirm dialogs).
-    RaftDismissScope(
-      child: modal
-          ? _nestedScope(
-              Material(
-                type: MaterialType.transparency,
-                child: Builder(builder: builder),
+  ) {
+    final modalContent = Material(
+      type: MaterialType.transparency,
+      child: Builder(builder: builder),
+    );
+    return capturedThemes.wrap(
+      // Escape closes Dialog/AlertDialog even when pointer scrim dismiss is off.
+      RaftDismissScope(
+        child: modal
+            ? (nested ? RaftDialogNested(child: modalContent) : modalContent)
+            : DisplayFeatureSubScreen(
+                child: SafeArea(child: Builder(builder: builder)),
               ),
-            )
-          : DisplayFeatureSubScreen(
-              child: SafeArea(child: Builder(builder: builder)),
-            ),
-    ),
-  );
-
-  Widget _nestedScope(Widget child) =>
-      nested ? RaftDialogNested(child: child) : child;
+      ),
+    );
+  }
 
   @override
   Widget buildTransitions(
@@ -934,8 +830,6 @@ class RaftDialogRoute<T> extends PopupRoute<T> {
   }
 }
 
-/// The scrim behind a dialog, side panel or sheet: `layer-backdrop` fading in,
-/// with the 2px blur. One scrim for every floating window.
 class RaftDialogBarrier extends StatelessWidget {
   const RaftDialogBarrier({
     required this.animation,
@@ -946,12 +840,8 @@ class RaftDialogBarrier extends StatelessWidget {
     this.nested = false,
     this.browserBackdropBlend = false,
   });
-  final bool overModal;
-
-  /// Opened over another dialog: `layer-backdrop-nested` in the Raft look.
-  final bool nested, browserBackdropBlend;
+  final bool overModal, nested, browserBackdropBlend, dismissible;
   final Animation<double> animation;
-  final bool dismissible;
   final String? label;
   final CapturedThemes capturedThemes;
 
@@ -961,8 +851,10 @@ class RaftDialogBarrier extends StatelessWidget {
       builder: (context) {
         final t = RaftTokens.of(context);
         final blur = t.size('blur.dialogBackdrop', fallback: 0);
-        final recipe = RaftDialogBackdrop.overlayOf(context, nested: nested);
-        final color = recipe.backgroundColor?.resolve(t.recipeTokens);
+        final color = RaftDialogBackdrop.overlayOf(
+          context,
+          nested: nested,
+        ).backgroundColor?.resolve(t.recipeTokens);
         final opaqueBlend =
             browserBackdropBlend &&
             color != null &&
@@ -982,31 +874,17 @@ class RaftDialogBarrier extends StatelessWidget {
             : null;
         if (opaqueBlend) {
           final scale = (256 - (color.a * 255).round()) / 256;
-          // Chromium's black source-over path truncates the scaled bytes.
-          // The color filter rounds to the nearest byte.
+          // Match Chromium's black source-over byte truncation.
           const bias = -0.5 + 1 / 1024;
-          final dim = ColorFilter.matrix([
-            scale,
-            0,
-            0,
-            0,
-            bias,
-            0,
-            scale,
-            0,
-            0,
-            bias,
-            0,
-            0,
-            scale,
-            0,
-            bias,
-            0,
-            0,
-            0,
-            1,
-            0,
-          ]);
+          final m = List<double>.filled(20, 0)
+            ..[0] = scale
+            ..[4] = bias
+            ..[6] = scale
+            ..[9] = bias
+            ..[12] = scale
+            ..[14] = bias
+            ..[18] = 1;
+          final dim = ColorFilter.matrix(m);
           filter = filter == null
               ? dim
               : ImageFilter.compose(outer: dim, inner: filter);
@@ -1033,7 +911,6 @@ class RaftDialogBarrier extends StatelessWidget {
   );
 }
 
-/// Drop-in for Material `showDialog` with the raft-ui dialog route.
 Future<T?> showRaftDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -1066,9 +943,6 @@ Future<T?> showRaftDialog<T>({
   );
 }
 
-/// AlertDialog shorthand: title, optional description, Cancel (`Button
-/// outline`, closes with false) and the confirm action (`accent`, or
-/// `danger` when [destructive]) which closes with true.
 Future<bool> showRaftAlertDialog({
   required BuildContext context,
   required String title,
@@ -1078,18 +952,16 @@ Future<bool> showRaftAlertDialog({
   String cancelLabel = 'Cancel',
   bool destructive = false,
   bool barrierDismissible = true,
-}) async {
-  final result = await showRaftDialog<bool>(
-    context: context,
-    barrierDismissible: barrierDismissible,
-    builder: (context) {
-      return RaftAlertDialog(
+}) async =>
+    await showRaftDialog<bool>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      builder: (context) => RaftAlertDialog(
         title: title,
         content:
             content ??
             (description == null ? null : RaftDialogDescription(description)),
         actions: [
-          // AlertDialogCancel `size="lg"` (ghost) + AlertDialogAction `lg`.
           RaftButton(
             label: cancelLabel,
             tone: RaftButtonRecipeVariant.ghost,
@@ -1105,8 +977,6 @@ Future<bool> showRaftAlertDialog({
             onPressed: () => Navigator.of(context).pop(true),
           ),
         ],
-      );
-    },
-  );
-  return result ?? false;
-}
+      ),
+    ) ??
+    false;
