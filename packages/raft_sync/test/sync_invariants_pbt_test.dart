@@ -446,159 +446,264 @@ void main() {
     });
   });
 
-  group(
-    'Verified raft_sync counterexamples (documented current bugs before fix)',
-    () {
-      test('CE-1: ThreadRepliesSync hydrated scope wedges on cross-epoch rebaseline with lower watermark', () {
-        final sync = ThreadRepliesSync();
-        sync.hydrateSummary('server', 'alice', 'channel', 'parent', {
-          'threadChannelId': 'thread',
-          'replyCount': 1,
-          'latestReplies': [projectThreadReply(_reply(10))!],
-        });
-        final live1 = sync.consume(
-          _threadFrame(11, epoch: 'E1', count: 2),
-          serverId: 'server',
-          principalId: 'alice',
-        );
-        expect(live1.kind, 'applied');
-        final live2 = sync.consume(
-          _threadFrame(5, epoch: 'E2', count: 1),
-          serverId: 'server',
-          principalId: 'alice',
-        );
-        expect(live2.kind, 'rebaseline_requested');
-        final res = sync.completeRebaseline(
-          live2.request!,
-          replies: [_reply(5)],
-          replyCount: 1,
-        );
-        expect(res.kind, 'duplicate_dropped');
-        final id = sync.scopeId('server', 'alice', 'parent', 'thread');
-        expect(sync.scope(id)!.replyCount, 2);
+  group('Invariant-HOLD regression guards (raft_sync CE-1..CE-5 fixed)', () {
+    test('CE-1 [FIXED]: ThreadRepliesSync hydrated scope latches epoch and completes cross-epoch rebaseline with lower watermark', () {
+      final sync = ThreadRepliesSync();
+      sync.hydrateSummary('server', 'alice', 'channel', 'parent', {
+        'threadChannelId': 'thread',
+        'replyCount': 1,
+        'latestReplies': [projectThreadReply(_reply(10))!],
       });
+      final live1 = sync.consume(
+        _threadFrame(11, epoch: 'E1', count: 2),
+        serverId: 'server',
+        principalId: 'alice',
+      );
+      expect(live1.kind, 'applied');
+      final id = sync.scopeId('server', 'alice', 'parent', 'thread');
+      expect(sync.core.scopeSyncState(threadRepliesDomain, id)!['epoch'], 'E1');
+      final live2 = sync.consume(
+        _threadFrame(5, epoch: 'E2', count: 1),
+        serverId: 'server',
+        principalId: 'alice',
+      );
+      expect(live2.kind, 'rebaseline_requested');
+      final res = sync.completeRebaseline(
+        live2.request!,
+        replies: [projectThreadReply(_reply(5), snapshot: true)!],
+        replyCount: 1,
+      );
+      expect(res.kind, 'applied');
+      expect(sync.scope(id)!.replyCount, 1);
+      expect(sync.scope(id)!.replies.map((r) => r['seq']), [5]);
+      expect(sync.core.scopeSyncState(threadRepliesDomain, id)!['epoch'], 'E2');
+    });
 
-      test('CE-2: SyncCore producer_version_conflict repair snapshot rejected at same watermark', () {
-        final ledger = ReadStateLedger();
-        final core = ledger.core;
-        final evA = {
-          'serverId': 's',
-          'principalId': 'u',
-          'scopeId': 'c',
-          'maxReadSeq': 10,
-          'readStateVersion': 5,
-        };
-        final evB = {
-          'serverId': 's',
-          'principalId': 'u',
-          'scopeId': 'c',
-          'maxReadSeq': 20,
-          'readStateVersion': 5,
-        };
-        core.ingestFrame(
-          'read_state',
-          SyncFrame(scopeId: 'k', seq: BigInt.from(5), event: evA),
-        );
-        final conflict = core.ingestFrame(
-          'read_state',
-          SyncFrame(scopeId: 'k', seq: BigInt.from(5), event: evB),
-        );
-        expect(conflict['violation'], 'producer_version_conflict');
-        final repair = core.ingestSnapshot(
-          'read_state',
-          SyncSnapshot(scopeId: 'k', watermark: BigInt.from(5), state: evB),
-        );
-        expect(repair['kind'], 'duplicate_dropped');
-        expect(
-          core.scopeSyncState('read_state', 'k')!['repairPending'],
-          isTrue,
-        );
-      });
+    test('CE-2 [FIXED]: SyncCore producer_version_conflict repair snapshot accepted at same watermark and drains pending repair', () {
+      final ledger = ReadStateLedger();
+      final core = ledger.core;
+      final evA = {
+        'serverId': 's',
+        'principalId': 'u',
+        'scopeId': 'c',
+        'maxReadSeq': 10,
+        'readStateVersion': 5,
+      };
+      final evB = {
+        'serverId': 's',
+        'principalId': 'u',
+        'scopeId': 'c',
+        'maxReadSeq': 20,
+        'readStateVersion': 5,
+      };
+      core.ingestFrame(
+        'read_state',
+        SyncFrame(scopeId: 'k', seq: BigInt.from(5), event: evA),
+      );
+      final conflict = core.ingestFrame(
+        'read_state',
+        SyncFrame(scopeId: 'k', seq: BigInt.from(5), event: evB),
+      );
+      expect(conflict['violation'], 'producer_version_conflict');
+      expect(core.pendingRequests(), isNotEmpty);
+      final repair = core.ingestSnapshot(
+        'read_state',
+        SyncSnapshot(scopeId: 'k', watermark: BigInt.from(5), state: evB),
+      );
+      expect(repair['kind'], 'applied');
+      expect(core.scopeSyncState('read_state', 'k')!['repairPending'], isFalse);
+      expect(core.pendingRequests(), isEmpty);
+      expect(core.state('read_state', 'k'), evB);
+    });
 
-      test('CE-3: SyncCore.ingestDifference partial pagination skips missing seqs and returns fromSeq > toSeq', () {
-        final core = SyncCore(
-          domains: [
-            SyncDomain(
-              name: 'msgs',
-              density: SyncDensity.contiguous,
-              initialState: () => <BigInt>[],
-              fold: (s, e, _, seq) => [...(s as List<BigInt>), seq],
-              fromSnapshot: (snap) => List<BigInt>.from(snap.state as List),
+    test('CE-3 [FIXED]: SyncCore.ingestDifference preserves contiguous watermark on partial/gap/cross-epoch and never returns fromSeq > toSeq', () {
+      final core = SyncCore(
+        domains: [
+          SyncDomain(
+            name: 'msgs',
+            density: SyncDensity.contiguous,
+            initialState: () => <BigInt>[],
+            fold: (s, e, _, seq) => [...(s as List<BigInt>), seq],
+            fromSnapshot: (snap) => List<BigInt>.from(snap.state as List),
+          ),
+        ],
+      );
+      core.ingestSnapshot(
+        'msgs',
+        SyncSnapshot(
+          scopeId: 'c',
+          watermark: BigInt.from(5),
+          state: <BigInt>[],
+          epoch: 'e1',
+        ),
+      );
+      // Partial pagination advances only to actual applied contiguous seq (7).
+      final partial = core.ingestDifference(
+        'msgs',
+        SyncDifference(
+          scopeId: 'c',
+          fromSeq: BigInt.from(6),
+          toSeq: BigInt.from(10),
+          epoch: 'e1',
+          partial: true,
+          events: [
+            SyncFrame(
+              scopeId: 'c',
+              seq: BigInt.from(6),
+              event: 'e6',
+              epoch: 'e1',
+            ),
+            SyncFrame(
+              scopeId: 'c',
+              seq: BigInt.from(7),
+              event: 'e7',
+              epoch: 'e1',
             ),
           ],
-        );
-        core.ingestSnapshot(
-          'msgs',
-          SyncSnapshot(
-            scopeId: 'c',
-            watermark: BigInt.from(5),
-            state: <BigInt>[],
-          ),
-        );
-        final out = core.ingestDifference(
-          'msgs',
-          SyncDifference(
-            scopeId: 'c',
-            fromSeq: BigInt.from(6),
-            toSeq: BigInt.from(10),
-            partial: true,
-            events: [
-              SyncFrame(scopeId: 'c', seq: BigInt.from(6), event: 'e6'),
-              SyncFrame(scopeId: 'c', seq: BigInt.from(7), event: 'e7'),
-            ],
-          ),
-        );
-        expect(core.scopeSyncState('msgs', 'c')!['appliedSeq'], '10');
-        expect(out['fromSeq'], '11');
-        expect(out['toSeq'], '10');
-      });
+        ),
+      );
+      expect(partial['kind'], 'gap_repair_requested');
+      expect(core.scopeSyncState('msgs', 'c')!['appliedSeq'], '7');
+      expect(partial['fromSeq'], '8');
+      expect(partial['toSeq'], '10');
+      expect(
+        BigInt.parse(partial['fromSeq'] as String) <=
+            BigInt.parse(partial['toSeq'] as String),
+        isTrue,
+      );
+      expect(core.state('msgs', 'c'), [BigInt.from(6), BigInt.from(7)]);
 
-      test('CE-4: ReadStateLedger.consumeSnapshot resurrects revoked scope when old == null', () {
-        final l = ReadStateLedger();
-        l.consumeUpdate(
-          {
-            'serverId': 's',
-            'scopeId': 'c1',
-            'maxReadSeq': 50,
-            'readStateVersion': 5,
-          },
-          serverId: 's',
-          principalId: 'u',
-        );
-        final reqGen = l.generation;
-        l.revoke('s', 'u', 'c1');
-        final outcome = l.consumeSnapshot(
-          {'kind': 'present', 'maxReadSeq': '50', 'readStateVersion': 5},
+      // Contiguous gap in events stops before the gap without folding past it.
+      final gapped = core.ingestDifference(
+        'msgs',
+        SyncDifference(
+          scopeId: 'c',
+          fromSeq: BigInt.from(8),
+          toSeq: BigInt.from(10),
+          epoch: 'e1',
+          partial: false,
+          events: [
+            SyncFrame(
+              scopeId: 'c',
+              seq: BigInt.from(8),
+              event: 'e8',
+              epoch: 'e1',
+            ),
+            SyncFrame(
+              scopeId: 'c',
+              seq: BigInt.from(10),
+              event: 'e10',
+              epoch: 'e1',
+            ),
+          ],
+        ),
+      );
+      expect(gapped['kind'], 'gap_repair_requested');
+      expect(core.scopeSyncState('msgs', 'c')!['appliedSeq'], '8');
+      expect(gapped['fromSeq'], '9');
+      expect(gapped['toSeq'], '10');
+      expect(core.state('msgs', 'c'), [
+        BigInt.from(6),
+        BigInt.from(7),
+        BigInt.from(8),
+      ]);
+
+      // Cross-epoch event inside response rejects before advancing appliedSeq.
+      final badEpoch = core.ingestDifference(
+        'msgs',
+        SyncDifference(
+          scopeId: 'c',
+          fromSeq: BigInt.from(9),
+          toSeq: BigInt.from(10),
+          epoch: 'e1',
+          events: [
+            SyncFrame(
+              scopeId: 'c',
+              seq: BigInt.from(9),
+              event: 'e9',
+              epoch: 'e2',
+            ),
+          ],
+        ),
+      );
+      expect(badEpoch['kind'], 'epoch_rebaseline_requested');
+      expect(core.scopeSyncState('msgs', 'c')!['appliedSeq'], '8');
+    });
+
+    test('CE-4 [FIXED]: ReadStateLedger.consumeSnapshot fences stale snapshots after revoke(), reset(), and authoritative absent', () {
+      final l = ReadStateLedger();
+      l.consumeUpdate(
+        {
+          'serverId': 's',
+          'scopeId': 'c1',
+          'maxReadSeq': 50,
+          'readStateVersion': 5,
+        },
+        serverId: 's',
+        principalId: 'u',
+      );
+      final reqGen = l.generation;
+      l.revoke('s', 'u', 'c1');
+      final afterRevoke = l.consumeSnapshot(
+        {'kind': 'present', 'maxReadSeq': '50', 'readStateVersion': 5},
+        serverId: 's',
+        principalId: 'u',
+        scopeId: 'c1',
+        generationAtRequest: reqGen,
+        authoritativeAbsence: false,
+      );
+      expect(afterRevoke, 'stale');
+      expect(l.state('s', 'u', 'c1'), isNull);
+
+      // Fresh snapshot started after revoke is accepted.
+      final postRevokeGen = l.generation;
+      expect(
+        l.consumeSnapshot(
+          {'kind': 'present', 'maxReadSeq': '60', 'readStateVersion': 6},
           serverId: 's',
           principalId: 'u',
           scopeId: 'c1',
-          generationAtRequest: reqGen,
-          authoritativeAbsence: false,
-        );
-        expect(outcome, 'accepted');
-        expect(l.state('s', 'u', 'c1')!['maxReadSeq'], 50);
-      });
+          generationAtRequest: postRevokeGen,
+        ),
+        'accepted',
+      );
+      expect(l.state('s', 'u', 'c1')!['maxReadSeq'], 60);
 
-      test('CE-5: LiveGapFill abandoned strands pending row & clear() still fires stale rerun', () async {
-        final fired = <String>[];
-        final fill = LiveGapFill()..reader = fired.add;
-        fill.remember('ch', 'm1', BigInt.from(10));
-        final read1 = fill.start('ch');
-        fill.remember('ch', 'm2', BigInt.from(20));
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        fill.finish('ch', read1, GapReadOutcome.abandoned, (_) {});
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        expect(fill.owes('ch'), isTrue);
-        expect(fired, isEmpty);
+      // Stale snapshot started before reset() is also fenced.
+      final preResetGen = l.generation;
+      l.reset();
+      expect(
+        l.consumeSnapshot(
+          {'kind': 'present', 'maxReadSeq': '60', 'readStateVersion': 6},
+          serverId: 's',
+          principalId: 'u',
+          scopeId: 'c1',
+          generationAtRequest: preResetGen,
+        ),
+        'stale',
+      );
+      expect(l.state('s', 'u', 'c1'), isNull);
+    });
 
-        final reruns = <BigInt>[];
-        final read2 = fill.start('ch2');
-        fill.joinInFlight('ch2', BigInt.from(10));
-        fill.clear('ch2');
-        fill.finish('ch2', read2, GapReadOutcome.abandoned, reruns.add);
-        expect(reruns, [BigInt.from(10)]);
-        fill.clear();
-      });
-    },
-  );
+    test('CE-5 [FIXED]: LiveGapFill abandoned reschedules pending rows & clear(channelId) suppresses stale rerun', () async {
+      final fired = <String>[];
+      final fill = LiveGapFill()..reader = fired.add;
+      fill.remember('ch', 'm1', BigInt.from(10));
+      final read1 = fill.start('ch');
+      fill.remember('ch', 'm2', BigInt.from(20));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      fill.finish('ch', read1, GapReadOutcome.abandoned, (_) {});
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(fill.owes('ch'), isTrue);
+      expect(fired, ['ch']);
+
+      final reruns = <BigInt>[];
+      final read2 = fill.start('ch2');
+      fill.joinInFlight('ch2', BigInt.from(10));
+      fill.clear('ch2');
+      fill.finish('ch2', read2, GapReadOutcome.abandoned, reruns.add);
+      expect(reruns, isEmpty);
+      fill.clear();
+    });
+  });
 }

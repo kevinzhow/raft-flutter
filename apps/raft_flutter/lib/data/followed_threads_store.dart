@@ -292,15 +292,20 @@ class FollowedThreadsStore extends ChangeNotifier {
     final id = row['threadChannelId'];
     final latest = canonicalWireSeq(row['latestActivitySeq']);
     if (id is! String || latest == null) return row;
+    final served = row['readStateVersion'];
+    final servedVersion = served is int ? served : 0;
     final local = before[id];
+    final localVersion = local?['readStateVersion'] is int
+        ? local!['readStateVersion'] as int
+        : 0;
     if (local != null &&
         local['unreadCount'] == 0 &&
-        canonicalWireSeq(local['latestActivitySeq']) == latest) {
+        canonicalWireSeq(local['latestActivitySeq']) == latest &&
+        servedVersion <= localVersion) {
       return projectFullyRead(row, latest);
     }
     final ledger = frontier?.call(id);
-    final served = row['readStateVersion'];
-    if (ledger == null || ledger.version <= (served is int ? served : 0)) {
+    if (ledger == null || ledger.version <= servedVersion) {
       return row;
     }
     return projectFullyRead(row, ledger.maxReadSeq);
@@ -397,13 +402,14 @@ class FollowedThreadsStore extends ChangeNotifier {
   }
 
   void _acknowledge(String parentMessageId, String? threadId, bool following) {
+    final alreadyMatches = _byParent.containsKey(parentMessageId) == following;
     if (!following && _byParent.containsKey(parentMessageId)) {
       _setRows([
         for (final row in _rows)
           if (row['parentMessageId'] != parentMessageId) row,
       ]);
     }
-    if (_byParent.containsKey(parentMessageId) == following) {
+    if (alreadyMatches) {
       _overrides.remove(parentMessageId);
     } else {
       _overrides[parentMessageId] = _FollowOverride(following, threadId);
@@ -558,6 +564,11 @@ class FollowedThreadsStore extends ChangeNotifier {
       ..[index] = {
         ...row,
         'unreadCount': left,
+        if (fact['readStateVersion'] is int &&
+            (row['readStateVersion'] is! int ||
+                (fact['readStateVersion'] as int) >
+                    (row['readStateVersion'] as int)))
+          'readStateVersion': fact['readStateVersion'],
         // A count, not a position: keep the jump target while anything is
         // unread, drop it once nothing is.
         if (left == 0) 'firstUnreadMessageId': null,

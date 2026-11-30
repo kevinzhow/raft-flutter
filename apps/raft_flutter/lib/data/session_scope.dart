@@ -160,6 +160,7 @@ class SessionScope {
       binding.closeRevokedServerProjection();
     });
     onServerRevoked(ServerRevocationStage.device, (event) {
+      binding.translations.revokeServer(event.serverId);
       binding.deviceStore.revokeServer(
         event.origin,
         event.principal,
@@ -187,8 +188,11 @@ class SessionScope {
         binding.messageWindows.discardWindow(scope);
         binding.clearRevokedChannelProjection(scope);
         binding.messageWindows.revokeThreads(scope);
-        if (event.serverId != null && event.principal != null) {
-          binding.readState.revoke(event.serverId!, event.principal!, scope);
+        if (event.serverId != null) {
+          binding.translations.revokeChannel(event.serverId!, scope);
+          if (event.principal != null) {
+            binding.readState.revoke(event.serverId!, event.principal!, scope);
+          }
         }
         binding.composer.retireScope(
           scope,

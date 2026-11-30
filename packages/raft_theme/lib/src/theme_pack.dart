@@ -358,18 +358,33 @@ class RaftThemePack {
     required bool dark,
   }) {
     final seen = <String>{id};
-    RaftThemePack? base;
-    var cursor = extendsId == null ? null : byId[extendsId];
-    while (cursor != null) {
-      if (!seen.add(cursor.id)) {
+    final chain = <RaftThemePack>[this];
+    var current = this;
+    while (current.extendsId != null) {
+      final parentId = current.extendsId!;
+      if (!seen.add(parentId)) {
+        throw RaftThemeException('the extends chain loops through "$parentId"');
+      }
+      final parent = byId[parentId];
+      if (parent == null) {
         throw RaftThemeException(
-          'the extends chain loops through "${cursor.id}"',
+          'extends unknown theme "$parentId"',
+          where: '${current.id}.extends',
         );
       }
-      base = cursor;
-      cursor = cursor.extendsId == null ? null : byId[cursor.extendsId];
+      if (parent.id != parentId && !seen.add(parent.id)) {
+        throw RaftThemeException(
+          'the extends chain loops through "${parent.id}"',
+        );
+      }
+      chain.add(parent);
+      current = parent;
     }
-    return resolve(dark: dark, base: base);
+    var resolved = chain.last.resolve(dark: dark);
+    for (var i = chain.length - 2; i >= 0; i--) {
+      resolved = chain[i].resolve(dark: dark).mergedWith(resolved);
+    }
+    return resolved;
   }
 }
 

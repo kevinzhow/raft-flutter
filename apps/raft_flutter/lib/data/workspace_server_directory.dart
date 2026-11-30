@@ -74,6 +74,48 @@ class WorkspaceServerDirectory {
         : null,
   );
 
+  Future<void> _saveServers(List<RaftRecord> rows) =>
+      device.save('servers', '', [for (final s in rows) s.json], server: '');
+
+  List<RaftRecord> _cachedServers(List cached) => [
+    for (final row in cached)
+      if (RaftRecord(Map<String, dynamic>.from(row)) case final s
+          when !revokedServers.contains(s.id))
+        s,
+  ];
+
+  ({
+    bool Function() current,
+    List<RaftRecord> Function(List<RaftRecord>) admit,
+    void Function() syncGen,
+  })
+  _membershipRead({bool checkGen = true, bool checkPrincipal = true}) {
+    var generation = client.generation;
+    final principal = client.user?.id,
+        request = ++_membershipRequest,
+        revision = _membershipRevision,
+        revokedBefore = {...revokedServers};
+    return (
+      current: () =>
+          !context.disposed &&
+          request == _membershipRequest &&
+          revision == _membershipRevision &&
+          (!checkGen || generation == client.generation) &&
+          (!checkPrincipal ||
+              (principal != null && principal == client.user?.id)),
+      admit: (fetched) {
+        final accepted = [
+          for (final s in fetched)
+            if (!revokedServers.contains(s.id) || revokedBefore.contains(s.id))
+              s,
+        ];
+        revokedServers.removeAll(accepted.map((s) => s.id));
+        return accepted;
+      },
+      syncGen: () => generation = client.generation,
+    );
+  }
+
   Future<bool> loadServerDirectory({
     bool cachedFirst = false,
     void Function()? onCacheMiss,
@@ -81,42 +123,24 @@ class WorkspaceServerDirectory {
     if (!clientOwnership()) {
       throw StateError('A borrowed editor cannot load the server directory.');
     }
-    final generation = client.generation,
-        principal = client.user?.id,
-        request = ++_membershipRequest,
-        revision = _membershipRevision;
-    bool current() =>
-        !context.disposed &&
-        generation == client.generation &&
-        principal == client.user?.id &&
-        request == _membershipRequest &&
-        revision == _membershipRevision;
-    if (principal == null) return false;
+    if (client.user?.id == null) return false;
+    final read = _membershipRead();
     if (client.restoredOffline || cachedFirst) {
       final cached = await device.read('servers', '', server: '');
-      if (!current()) return false;
+      if (!read.current()) return false;
       if (cached is List && cached.isNotEmpty) {
-        servers = cached
-            .map((row) => RaftRecord(Map<String, dynamic>.from(row)))
-            .where((server) => !revokedServers.contains(server.id))
-            .toList();
+        servers = _cachedServers(cached);
         context.changed();
         if (cachedFirst) unawaited(entries.revalidateServerDirectory());
         return true;
       }
     }
     onCacheMiss?.call();
-    final accepted = await client.servers();
-    if (!current()) return false;
-    revokedServers.removeAll(accepted.map((server) => server.id));
-    servers = accepted;
-    await device.save(
-      'servers',
-      '',
-      accepted.map((server) => server.json).toList(),
-      server: '',
-    );
-    if (!current()) return false;
+    final fetched = await client.servers();
+    if (!read.current()) return false;
+    servers = read.admit(fetched);
+    await _saveServers(servers);
+    if (!read.current()) return false;
     context.changed();
     return true;
   });
@@ -141,24 +165,18 @@ class WorkspaceServerDirectory {
   }
 
   Future<void> revalidateServerDirectory() => _burstAt.directoryRead(() async {
-    final principal = client.user?.id,
-        request = ++_membershipRequest,
-        revision = _membershipRevision;
-    bool current() =>
-        !context.disposed &&
-        principal != null &&
-        principal == client.user?.id &&
-        request == _membershipRequest &&
-        revision == _membershipRevision;
+    final principal = client.user?.id;
+    final read = _membershipRead(checkGen: false);
     await client.sessionValidated;
-    if (!current() || client.restoredOffline) return;
-    final List<RaftRecord> accepted;
+    if (!read.current() || client.restoredOffline) return;
+    final List<RaftRecord> fetched;
     try {
-      accepted = await client.accountServers();
+      fetched = await client.accountServers();
     } catch (_) {
       return;
     }
-    if (!current()) return;
+    if (!read.current()) return;
+    final accepted = read.admit(fetched);
     final ids = {for (final s in accepted) s.id};
     for (final held in [...servers]) {
       if (!ids.contains(held.id)) entries.revokeServer(held.id);
@@ -167,14 +185,8 @@ class WorkspaceServerDirectory {
     if (selected != null && !ids.contains(selected.id)) {
       entries.revokeServer(selected.id);
     }
-    revokedServers.removeAll(ids);
     servers = accepted;
-    device.save(
-      'servers',
-      '',
-      accepted.map((s) => s.json).toList(),
-      server: '',
-    );
+    _saveServers(accepted);
     final held = server;
     final fresh = held == null
         ? null
@@ -210,42 +222,38 @@ class WorkspaceServerDirectory {
 
   Future<void> bootstrap() async {
     final source = entries.sessionSource;
-    if (source != null) {
-      return source.bootstrap();
-    }
+    if (source != null) return source.bootstrap();
     if (!clientOwnership()) {
       throw StateError('A borrowed editor cannot bootstrap a session.');
     }
+    final read = _membershipRead(checkPrincipal: client.user?.id != null);
     loading = true;
     error = null;
     context.changed();
     try {
       final cached = await device.read('servers', '', server: '');
-      if (cached is List) {
-        servers = cached
-            .map((e) => RaftRecord(Map<String, dynamic>.from(e)))
-            .where((s) => !revokedServers.contains(s.id))
-            .toList();
-      }
+      if (!read.current()) return;
+      if (cached is List) servers = _cachedServers(cached);
       context.changed();
       if (servers.isNotEmpty && client.restoredOffline) {
         await entries.selectServer(servers.first);
         return;
       }
-      servers = await client.servers();
-      revokedServers.removeAll(servers.map((s) => s.id));
-      await device.save(
-        'servers',
-        '',
-        servers.map((s) => s.json).toList(),
-        server: '',
-      );
+      final fetched = await client.servers();
+      if (!read.current()) return;
+      servers = read.admit(fetched);
+      await _saveServers(servers);
+      if (!read.current()) return;
       if (servers.isNotEmpty) await entries.selectServer(servers.first);
     } catch (e) {
-      if (!staleScope(e)) error = userErrorText(e, where: 'load servers');
+      if (!staleScope(e) && read.current()) {
+        error = userErrorText(e, where: 'load servers');
+      }
     } finally {
-      loading = false;
-      context.changed();
+      if (!context.disposed) {
+        loading = false;
+        context.changed();
+      }
     }
   }
 
@@ -398,6 +406,7 @@ class WorkspaceServerDirectory {
     }
     client.connect();
     await directory.refreshUnread();
+    if (generation != client.generation) return;
     final joined = channels.where((c) => c.joined && !c.archived).toList();
     if (joined.isNotEmpty &&
         selectionAtStart == messages.channelGeneration &&
@@ -439,37 +448,29 @@ class WorkspaceServerDirectory {
     if (!servers.any((s) => s.id == id) && server?.id != id) return;
     _membershipRevision++;
     _membershipRequest++;
-    servers = [
-      for (final s in servers)
-        s.id == id ? RaftRecord({...s.json, 'role': role}) : s,
-    ];
+    final roleChanged = server?.id == id && server?.string('role') != role;
+    _patchServerField(id, 'role', role);
     if (server?.id == id) {
-      if (server?.string('role') != role) {
-        messages.invalidateAllReplyAuthority();
-      }
-      server = RaftRecord({...server!.json, 'role': role});
+      if (roleChanged) messages.invalidateAllReplyAuthority();
       ensureIdentity();
       entries.refreshMessageSyncFlag();
       if (!presentation.canVisitSection(section)) section = 'chat';
     }
-    device.save('servers', '', servers.map((s) => s.json).toList(), server: '');
+    _saveServers(servers);
     context.changed();
   }
+
+  void _patchServerField(String id, String key, Object? value) =>
+      patchServerRows(
+        (v) => v.id == id ? RaftRecord({...v.json, key: value}) : v,
+      );
 
   void consumeServerPlanUpdated(dynamic payload) {
     final id = payload is Map ? payload['serverId'] : null;
     final plan = payload is Map ? payload['plan'] : null;
     if (id is String && id.isNotEmpty && plan is String) {
-      RaftRecord patch(RaftRecord value) =>
-          value.id == id ? RaftRecord({...value.json, 'plan': plan}) : value;
-      servers = servers.map(patch).toList();
-      if (server != null) server = patch(server!);
-      device.save(
-        'servers',
-        '',
-        servers.map((s) => s.json).toList(),
-        server: '',
-      );
+      _patchServerField(id, 'plan', plan);
+      _saveServers(servers);
     } else {
       unawaited(entries.recoverMembership(quietErrors: true));
     }
@@ -483,12 +484,8 @@ class WorkspaceServerDirectory {
       return;
     }
     if (context.disposed) return;
-    RaftRecord patch(RaftRecord value) => value.id == serverId
-        ? RaftRecord({...value.json, 'avatarUrl': avatarUrl})
-        : value;
-    servers = servers.map(patch).toList();
-    if (server != null) server = patch(server!);
-    device.save('servers', '', servers.map((s) => s.json).toList(), server: '');
+    _patchServerField(serverId, 'avatarUrl', avatarUrl);
+    _saveServers(servers);
     context.changed();
   }
 
@@ -500,47 +497,45 @@ class WorkspaceServerDirectory {
       return entries.sessionSource!.recoverMembership(quietErrors: quietErrors);
     }
     if (!clientOwnership() || coalesce && _burstAt.directoryReading) return;
-    final generation = client.generation,
-        request = ++_membershipRequest,
-        revision = _membershipRevision;
+    final read = _membershipRead(checkPrincipal: false);
     // Quiet reads must not hide a later device-write or projection failure.
     var readCompleted = false;
     try {
-      final current = await client.servers();
+      final fetched = await client.servers();
       readCompleted = true;
-      if (generation != client.generation ||
-          context.disposed ||
-          request != _membershipRequest ||
-          revision != _membershipRevision) {
-        return;
-      }
-      revokedServers.removeAll(current.map((s) => s.id));
+      if (!read.current()) return;
+      final current = read.admit(fetched);
       servers = current;
-      await device.save(
-        'servers',
-        '',
-        current.map((s) => s.json).toList(),
-        server: '',
-      );
+      await _saveServers(current);
+      if (!read.current()) return;
       if (server != null && !current.any((s) => s.id == server!.id)) {
         entries.revokeServer(server!.id);
+        read.syncGen();
         await entries.flushCache();
+        if (!read.current()) return;
       }
       if (server == null && current.isNotEmpty) {
         await entries.selectServer(current.first);
+        return;
       }
       if (server != null) {
-        server = current.where((s) => s.id == server!.id).firstOrNull;
+        final next = current.where((s) => s.id == server!.id).firstOrNull;
+        final roleChanged =
+            next != null && next.string('role') != server!.string('role');
+        server = next;
+        if (roleChanged) {
+          messages.invalidateAllReplyAuthority();
+          ensureIdentity();
+          entries.refreshMessageSyncFlag();
+        }
         if (!presentation.canVisitSection(section)) section = 'chat';
       }
       context.changed();
     } catch (e) {
       // Superseded reads and retired server scopes cannot publish a failure.
-      if (!context.disposed &&
-          !quietFailure(e) &&
+      if (!quietFailure(e) &&
           (!quietErrors || readCompleted) &&
-          generation == client.generation &&
-          request == _membershipRequest) {
+          read.current()) {
         // ignore: raft_lints/avoid_imperative_notice_state -- Raised only for the latest membership request on the current client generation and not for rate-limited or stale-scope failures.
         presentation.setError(userErrorText(e, where: 'refresh servers'));
       }

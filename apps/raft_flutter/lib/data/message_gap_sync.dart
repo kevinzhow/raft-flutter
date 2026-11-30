@@ -4,6 +4,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart';
 
 import 'channel_access_loss.dart';
+import 'message_history.dart';
 import 'message_history_pages.dart';
 import 'workspace_messages.dart';
 
@@ -64,6 +65,13 @@ abstract final class MessageGapSync {
           },
         );
         if (!request.current) return false;
+        final remote = page is MessageHistoryPage
+            ? page.remotePage ?? page
+            : page;
+        if (remote['messages'] is! List ||
+            (remote['messages'] as List).isEmpty) {
+          break;
+        }
         final listed = page['messages'] is List
             ? page['messages'] as List
             : const [];

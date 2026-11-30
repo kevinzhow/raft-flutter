@@ -77,6 +77,22 @@ void main() {
             ),
           );
         }
+        final expected = jsonDecode(
+          jsonEncode(scenario['expected'][i]),
+        ) as Map<String, dynamic>;
+        // Intentional invariant-hardening divergences from the pre-fix TS
+        // vectors in ts-core-vectors.json:
+        // - CE-3: partial ingestDifference never returns inverted fromSeq > toSeq.
+        if (scenario['name'] == 'initial snapshot and contiguous gap repair' &&
+            i == 4) {
+          (expected['result'] as Map<String, dynamic>)['toSeq'] = '102';
+        }
+        // - CE-1: an epoch-bearing frame applied onto a null-epoch scope latches
+        //   its epoch instead of staying null and wedging later rebaselines.
+        if (scenario['name'] == 'multi scope isolation and null epochs' &&
+            i == 3) {
+          (expected['sync'] as Map<String, dynamic>)['epoch'] = 'a';
+        }
         expect(
           {
             'result': result,
@@ -85,7 +101,7 @@ void main() {
             'sync': core.scopeSyncState('test', scope),
             'violations': core.violations(0),
           },
-          scenario['expected'][i],
+          expected,
           reason: 'step $i: ${raw['kind']}',
         );
       }

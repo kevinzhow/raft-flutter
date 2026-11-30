@@ -159,7 +159,9 @@ class RateLimitGovernor {
       final sent = _sent.putIfAbsent(limit.id, () => []);
       sent.removeWhere((x) => t.difference(x) >= limit.window);
       if (sent.length >= allowed) {
-        final free = sent[sent.length - allowed].add(limit.window).difference(t);
+        final free = sent[sent.length - allowed]
+            .add(limit.window)
+            .difference(t);
         if (free > wait) wait = free;
       }
       if (priority == RequestPriority.background) {
@@ -192,15 +194,23 @@ class RateLimitGovernor {
     if (limits.isEmpty) return;
     var waited = Duration.zero;
     var gone = false;
+    Future<void>? cancelSignal;
     if (cancelled != null) {
-      unawaited(cancelled.then<void>((_) => gone = true, onError: (Object _) => gone = true));
+      cancelSignal = cancelled.then<void>(
+        (_) => gone = true,
+        onError: (Object _) => gone = true,
+      );
+      unawaited(cancelSignal);
+      // Let an already-completed cancellation future settle before checking
+      // buckets or committing budget.
+      await Future<void>.value();
+      if (gone) throw const RateLimitWaitCancelled();
     }
     while (true) {
       if (gone) throw const RateLimitWaitCancelled();
       final wait = _requiredWait(limits, priority);
       if (wait <= Duration.zero) break;
-      if (priority == RequestPriority.background ||
-          waited + wait > maxWait) {
+      if (priority == RequestPriority.background || waited + wait > maxWait) {
         limited++;
         throw RateLimitedException(wait, limit: limits.first.id);
       }
@@ -209,16 +219,21 @@ class RateLimitGovernor {
       // the same instant.
       final step = wait + Duration(milliseconds: random.nextInt(400));
       waited += step;
-      await (cancelled == null
+      await (cancelSignal == null
           ? _sleep(step)
-          : Future.any<void>([_sleep(step), cancelled.then<void>((_) {})]));
+          : Future.any<void>([_sleep(step), cancelSignal]));
       if (gone) throw const RateLimitWaitCancelled();
     }
     final t = _now();
     for (final limit in limits) {
-      _sent.putIfAbsent(limit.id, () => []).add(t);
+      final sent = _sent.putIfAbsent(limit.id, () => []);
+      sent.removeWhere((x) => t.difference(x) >= limit.window);
+      sent.add(t);
     }
   }
+
+  /// Number of in-window send timestamps retained for [limitId] (test seam).
+  int debugTrackedSent(String limitId) => _sent[limitId]?.length ?? 0;
 
   /// Learns the server's view from a response's `RateLimit-*` headers.
   void observe(List<ServerRateLimit> limits, Headers? headers) {
@@ -334,7 +349,10 @@ class RateLimitInterceptor extends Interceptor {
   }
 
   @override
-  Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     final options = err.requestOptions;
     final limits = _limits(options);
     if (err.response?.statusCode != 429 || limits.isEmpty) {

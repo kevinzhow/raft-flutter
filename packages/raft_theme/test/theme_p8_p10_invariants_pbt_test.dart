@@ -914,61 +914,160 @@ void main() {
     });
   });
 
-  group(
-    'Verified raft_theme counterexamples (documented current bugs before fix)',
-    () {
-      test('CE-THEME-1: RaftThemePack.resolveIn drops intermediate parent overrides in 3+ level extends chains', () {
-        // Chain: child -> middle -> root.
-        // middle sets `foreground` and `radius.control`; child sets only `layer-canvas`.
-        // resolveIn walks `while (cursor != null) { base = cursor; ... }` and passes
-        // only the terminal root to resolve(), silently dropping `middle`.
-        final root = RaftThemePack.parse(
-          _packJson(
-            id: 'root',
-            light: {
-              'colors': {'foreground': '#111111', 'layer-canvas': '#ffffff'},
-              'geometry': {'radius.control': 10},
-            },
-          ),
-        );
-        final middle = RaftThemePack.parse(
-          _packJson(
-            id: 'middle',
-            extendsId: 'root',
-            light: {
-              'colors': {'foreground': '#224466'},
-              'geometry': {'radius.control': 4},
-            },
-          ),
-        );
-        final child = RaftThemePack.parse(
-          _packJson(
-            id: 'child',
-            extendsId: 'middle',
-            light: {
-              'colors': {'layer-canvas': '#fafafa'},
-            },
-          ),
-        );
-        final resolved = child.resolveIn({
-          'root': root,
-          'middle': middle,
-          'child': child,
-        }, dark: false);
+  group('Fixed raft_theme counterexample guards (invariants HOLD)', () {
+    test('CE-THEME-1 [FIXED]: RaftThemePack.resolveIn composes full extends chains in root-to-child order and rejects unknown parents across depths 2..6', () {
+      // Exact original counterexample: child -> middle -> root.
+      // middle sets `foreground` and `radius.control`; child sets only `layer-canvas`.
+      final root = RaftThemePack.parse(
+        _packJson(
+          id: 'root',
+          light: {
+            'colors': {'foreground': '#111111', 'layer-canvas': '#ffffff'},
+            'geometry': {'radius.control': 10},
+          },
+        ),
+      );
+      final middle = RaftThemePack.parse(
+        _packJson(
+          id: 'middle',
+          extendsId: 'root',
+          light: {
+            'colors': {'foreground': '#224466'},
+            'geometry': {'radius.control': 4},
+          },
+        ),
+      );
+      final child = RaftThemePack.parse(
+        _packJson(
+          id: 'child',
+          extendsId: 'middle',
+          light: {
+            'colors': {'layer-canvas': '#fafafa'},
+          },
+        ),
+      );
+      final resolved = child.resolveIn({
+        'root': root,
+        'middle': middle,
+        'child': child,
+      }, dark: false);
 
-        // Child's own override survives, and root survives, but middle is lost:
-        expect(resolved.colors['layer-canvas'], const Color(0xFFFAFAFA));
+      expect(resolved.colors['layer-canvas'], const Color(0xFFFAFAFA));
+      expect(resolved.colors['foreground'], const Color(0xFF224466));
+      expect(resolved.geometry['radius.control'], 4.0);
+
+      // Randomized property check across depths 2..6 (both light & dark).
+      final validColorRoles = builtInRaftTheme.light.colors.keys
+          .take(8)
+          .toList();
+      const geomKeys = [
+        'radius.control',
+        'radius.chip',
+        'blur.dialogBackdrop',
+        'duration.spinnerTurn',
+      ];
+      final optKeys = raftStructuralOptions.keys.take(4).toList();
+
+      for (var seed = 1; seed <= 150; seed++) {
+        final g = _Gen(seed + 10000);
+        final depth = g.intIn(2, 6);
+        final dark = g.bit();
+        final byId = <String, RaftThemePack>{};
+        final expectedColors = <String, Color>{};
+        final expectedGeom = <String, double>{};
+        final expectedOpts = <String, String>{};
+
+        for (var level = 0; level < depth; level++) {
+          final id = 'chain-$seed-$level';
+          final parentId = level == 0 ? null : 'chain-$seed-${level - 1}';
+          final colors = <String, Object?>{};
+          final geometry = <String, Object?>{};
+          final options = <String, Object?>{};
+
+          for (final role in validColorRoles) {
+            if (level == 0 || g.intIn(0, 2) == 0) {
+              final hex =
+                  '#${_hex2(g.intIn(0, 255))}${_hex2(g.intIn(0, 255))}${_hex2(g.intIn(0, 255))}';
+              colors[role] = hex;
+              expectedColors[role] = parseThemeColor(
+                hex,
+                where: 'exp.$seed.$level.$role',
+              );
+            }
+          }
+          for (final gk in geomKeys) {
+            if (level == 0 || g.intIn(0, 2) == 0) {
+              final num val = gk.startsWith('duration.')
+                  ? g.intIn(50, 2000)
+                  : g.intIn(0, 24);
+              geometry[gk] = val;
+              expectedGeom[gk] = val.toDouble();
+            }
+          }
+          for (final ok in optKeys) {
+            if (level == 0 || g.intIn(0, 2) == 0) {
+              final val = g.pick(raftStructuralOptions[ok]!.toList());
+              options[ok] = val;
+              expectedOpts[ok] = val;
+            }
+          }
+
+          final modePayload = {
+            'colors': colors,
+            'geometry': geometry,
+            'options': options,
+          };
+          byId[id] = RaftThemePack.parse(
+            _packJson(
+              id: id,
+              extendsId: parentId,
+              light: dark ? const {} : modePayload,
+              dark: dark ? modePayload : const {},
+            ),
+          );
+        }
+
+        final leaf = byId['chain-$seed-${depth - 1}']!;
+        final composed = leaf.resolveIn(byId, dark: dark);
+        for (final entry in expectedColors.entries) {
+          expect(
+            composed.colors[entry.key],
+            entry.value,
+            reason: 'seed=$seed depth=$depth dark=$dark color=${entry.key}',
+          );
+        }
+        for (final entry in expectedGeom.entries) {
+          expect(
+            composed.geometry[entry.key],
+            entry.value,
+            reason: 'seed=$seed depth=$depth dark=$dark geom=${entry.key}',
+          );
+        }
+        for (final entry in expectedOpts.entries) {
+          expect(
+            composed.options[entry.key],
+            entry.value,
+            reason: 'seed=$seed depth=$depth dark=$dark opt=${entry.key}',
+          );
+        }
+
+        // Unknown parent at any link in the chain throws RaftThemeException.
+        final brokenIdx = g.intIn(0, depth - 2);
+        final brokenId = 'chain-$seed-$brokenIdx';
+        final withoutLink = Map<String, RaftThemePack>.from(byId)
+          ..remove(brokenId);
         expect(
-          resolved.colors['foreground'],
-          const Color(0xFF111111),
-          reason: 'Bug: expected middle (#224466), got root (#111111)',
+          () => leaf.resolveIn(withoutLink, dark: dark),
+          throwsA(
+            isA<RaftThemeException>().having(
+              (e) => '$e',
+              'string',
+              contains(brokenId),
+            ),
+          ),
+          reason: 'seed=$seed missing=$brokenId',
         );
-        expect(
-          resolved.geometry['radius.control'],
-          10.0,
-          reason: 'Bug: expected middle (4.0), got root (10.0)',
-        );
-      });
-    },
-  );
+      }
+    });
+  });
 }

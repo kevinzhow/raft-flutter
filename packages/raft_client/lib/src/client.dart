@@ -765,9 +765,20 @@ class RaftClient {
     }
     if (authentication != _authenticationGeneration || _closed) return false;
     _session = stored;
-    _credentialsReady = credentialsReady == null
-        ? null
-        : _reloadOwnedCredentials(credentialsReady, authentication, stored);
+    if (credentialsReady == null) {
+      _credentialsReady = null;
+    } else {
+      late final Future<void> handoff;
+      handoff = _reloadOwnedCredentials(
+        credentialsReady,
+        authentication,
+        stored,
+        () {
+          if (identical(_credentialsReady, handoff)) _credentialsReady = null;
+        },
+      );
+      _credentialsReady = handoff;
+    }
     final cached = cachedFirst && _session?.cachedUser != null;
     onLocalSession?.call(cached);
     if (cached) {
@@ -868,40 +879,86 @@ class RaftClient {
     Future<void> ready,
     int authentication,
     Session? snapshot,
+    void Function() clearReady,
   ) async {
     try {
-      await ready;
-    } catch (_) {
-      // A failed handoff signal must not poison the session: carry on from
-      // the stored record, which the fenced guest can no longer change.
+      try {
+        await ready;
+      } catch (_) {
+        // A failed handoff signal must not poison the session: carry on from
+        // the stored record, which the fenced guest can no longer change.
+      }
+      if (_closed || authentication != _authenticationGeneration) return;
+      final Session? latest;
+      try {
+        latest = await sessionStore.read(origin);
+      } catch (e) {
+        // A transient storage error must neither escape uncaught nor leave
+        // _credentialsReady permanently rejected (blocking refresh/logout).
+        _audit(
+          'store_error',
+          'handoff_read_failed',
+          detail: e.runtimeType.toString(),
+        );
+        return;
+      }
+      if (_closed || authentication != _authenticationGeneration) return;
+      final principal = snapshot?.cachedUser?['id'];
+      if (latest == null && snapshot != null ||
+          principal != null &&
+              latest != null &&
+              latest.cachedUser != null &&
+              latest.cachedUser!['id'] != principal) {
+        _session = null;
+        user = null;
+        serverId = null;
+        _authenticationGeneration++;
+        _generation++;
+        _socket?.dispose();
+        _socket = null;
+        final reason = latest == null
+            ? SessionEndReason.storeCleared
+            : SessionEndReason.principalChanged;
+        lastEndReason = reason;
+        _audit('session_end', reason.code, endpoint: 'handoff');
+        // Do not overwrite a different principal's newly stored session.
+        _emit(const RaftEvent('session:ended', null));
+        return;
+      }
+      if (latest == null) {
+        _session = null;
+        return;
+      }
+      final current = _session;
+      final userUpdated =
+          current != null &&
+          !identical(current, snapshot) &&
+          current.cachedUser != null;
+      final merged = userUpdated
+          ? Session(
+              accessToken: latest.accessToken,
+              refreshToken: latest.refreshToken,
+              installationId: latest.installationId,
+              refreshAttemptId: latest.refreshAttemptId,
+              cachedUser: current.cachedUser,
+            )
+          : latest;
+      _session = merged;
+      clearReady();
+      if (userUpdated) {
+        unawaited(
+          _persist(merged).catchError((Object e) {
+            _audit(
+              'store_error',
+              'write_failed',
+              detail: e.runtimeType.toString(),
+            );
+          }),
+        );
+      }
+    } finally {
+      clearReady();
     }
-    if (_closed || authentication != _authenticationGeneration) return;
-    final latest = await sessionStore.read(origin);
-    if (_closed || authentication != _authenticationGeneration) return;
-    final principal = snapshot?.cachedUser?['id'];
-    if (latest == null && snapshot != null ||
-        principal != null &&
-            latest != null &&
-            latest.cachedUser != null &&
-            latest.cachedUser!['id'] != principal) {
-      _session = null;
-      user = null;
-      serverId = null;
-      _authenticationGeneration++;
-      _generation++;
-      _socket?.dispose();
-      _socket = null;
-      final reason = latest == null
-          ? SessionEndReason.storeCleared
-          : SessionEndReason.principalChanged;
-      lastEndReason = reason;
-      _audit('session_end', reason.code, endpoint: 'handoff');
-      // Do not overwrite a different principal's newly stored session.
-      _emit(const RaftEvent('session:ended', null));
-      return;
-    }
-    _session = latest;
-    _credentialsReady = null;
   }
 
   Future<void> _validateRestoredSession(int authentication) async {
@@ -1267,6 +1324,7 @@ class RaftClient {
     restoredOffline = false;
     _recoveryAttempt = 0;
     _refreshFailure = null;
+    _lastRotatedAt = null;
     _authenticationGeneration++;
     _session = null;
     user = null;
@@ -1697,17 +1755,26 @@ class RaftClient {
     for (var attempt = 0; ; attempt++) {
       try {
         if (limits.isNotEmpty) {
+          if (cancellation?.cancelled == true) {
+            throw const RaftApiException('The request was cancelled.');
+          }
           try {
             await governor.acquire(
               limits,
               waits ? priority : RequestPriority.background,
+              cancelled: cancellation?._token.whenCancel,
             );
+          } on RateLimitWaitCancelled {
+            throw const RaftApiException('The request was cancelled.');
           } on RateLimitedException catch (limited) {
             throw RaftApiException(
               limited.toString(),
               status: 429,
               retryAfter: limited.retryAfter,
             );
+          }
+          if (cancellation?.cancelled == true) {
+            throw const RaftApiException('The request was cancelled.');
           }
           if (authorized &&
               (_closed ||
@@ -2001,20 +2068,34 @@ class RaftClient {
     await (_refreshing ??= _rotate().whenComplete(() => _refreshing = null));
   }
 
+  bool _sameCredentials(Session? current, Session expected) =>
+      current != null &&
+      current.accessToken == expected.accessToken &&
+      current.refreshToken == expected.refreshToken &&
+      current.installationId == expected.installationId &&
+      current.refreshAttemptId == expected.refreshAttemptId;
+
   Future<void> _rotate() async {
-    var old = _session;
-    if (old == null) {
+    final authentication = _authenticationGeneration;
+    final initial = _session;
+    if (initial == null) {
       throw const RaftApiException('Sign in again.', status: 401);
     }
+    var old = initial;
+    bool stillCurrent(Session expected) =>
+        !_closed &&
+        authentication == _authenticationGeneration &&
+        _sameCredentials(_session, expected);
     try {
       if (old.refreshAttemptId == null) {
-        old = old.withAttempt(
+        final withAttempt = old.withAttempt(
           'arf_${const Uuid().v4().replaceAll('-', '').substring(0, 16)}',
         );
-        _session = old;
-        await _persist(old);
+        _session = withAttempt;
+        old = withAttempt;
+        await _persist(withAttempt);
       }
-      if (_session != old) return;
+      if (!stillCurrent(old)) return;
       final value = await request(
         'POST',
         '/auth/refresh',
@@ -2025,7 +2106,7 @@ class RaftClient {
           'X-Slock-Auth-Installation-Id': old.installationId,
         },
       );
-      if (_session != old) return;
+      if (!stillCurrent(old)) return;
       final access = value is Map ? value['accessToken'] : null;
       final refresh = value is Map ? value['refreshToken'] : null;
       if (access is! String ||
@@ -2037,18 +2118,21 @@ class RaftClient {
           'The refresh response was not recognized.',
         );
       }
+      final current = _session!;
       final refreshed = Session(
         accessToken: access,
         refreshToken: refresh,
-        installationId: old.installationId,
-        cachedUser: old.cachedUser,
+        installationId: current.installationId,
+        cachedUser: current.cachedUser ?? old.cachedUser,
       );
       _session = refreshed;
       _lastRotatedAt = DateTime.now();
       _refreshFailure = null;
       if (sessionDegraded && !restoredOffline) _markHealthy();
       await _persist(refreshed);
-      if (_session == refreshed && !_closed) {
+      if (!_closed &&
+          authentication == _authenticationGeneration &&
+          _sameCredentials(_session, refreshed)) {
         _socket?.auth = _authenticateSocket;
         // Consumers may re-read accepted credentials only after rotation.
         // The event deliberately contains neither access nor refresh tokens.
@@ -2057,11 +2141,11 @@ class RaftClient {
         }
       }
     } on RaftApiException catch (e) {
-      if (_session != old) rethrow;
+      if (!stillCurrent(old)) rethrow;
       if (credentialVerdict(e) == SessionVerdict.endSession) {
         // Another owner may have rotated the token first (single-use
         // rotation): adopt its record instead of treating that as rejection.
-        if (await _adoptRotatedElsewhere(old!)) return;
+        if (await _adoptRotatedElsewhere(old, authentication)) return;
         await _endSession(
           SessionEndReason.refreshRejected,
           e,
@@ -2092,14 +2176,18 @@ class RaftClient {
     }
   }
 
-  Future<bool> _adoptRotatedElsewhere(Session old) async {
+  Future<bool> _adoptRotatedElsewhere(Session old, int authentication) async {
     final Session? latest;
     try {
       latest = await sessionStore.read(origin);
     } catch (_) {
       return false;
     }
-    if (_closed || _session != old) return false;
+    if (_closed ||
+        authentication != _authenticationGeneration ||
+        !_sameCredentials(_session, old)) {
+      return false;
+    }
     if (latest == null || latest.refreshToken == old.refreshToken) {
       return false;
     }
@@ -2108,7 +2196,17 @@ class RaftClient {
     if (principal != null && stored != null && principal != stored) {
       return false;
     }
-    _session = latest;
+    final currentUser = _session?.cachedUser;
+    final cachedUser = !identical(currentUser, old.cachedUser)
+        ? currentUser
+        : latest.cachedUser ?? currentUser;
+    _session = Session(
+      accessToken: latest.accessToken,
+      refreshToken: latest.refreshToken,
+      installationId: latest.installationId,
+      refreshAttemptId: latest.refreshAttemptId,
+      cachedUser: cachedUser,
+    );
     _audit(
       'session_kept',
       'adopted_rotated_credentials',

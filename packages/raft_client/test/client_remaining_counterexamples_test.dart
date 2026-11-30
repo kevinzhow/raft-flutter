@@ -157,8 +157,8 @@ class _RecordingAdapter implements HttpClientAdapter {
 }
 
 void main() {
-  group('Remaining raft_client counterexamples (documented bugs before fix)', () {
-    test('CE-SS-10: Shared-session child window bypasses _proactiveRefreshSpacing and rotates on every socket handshake', () async {
+  group('Invariant-HOLD regression guards (raft_client CE-SS-10, CE-SS-11b fixed)', () {
+    test('CE-SS-10 [FIXED]: Shared-session child window honors _proactiveRefreshSpacing across repeated socket handshakes', () async {
       final primaryWs = await _startSocketIoHandshakeServer(2);
       addTearDown(() => primaryWs.server.close(force: true));
       final primaryOrigin = 'http://127.0.0.1:${primaryWs.server.port}';
@@ -188,7 +188,7 @@ void main() {
       await primaryWs.authTokens[1].future;
       expect(primaryAdapter.refreshCalls, 1);
 
-      // Counterexample: shared-session child never sets _lastRotatedAt.
+      // Shared-session child also spaces proactive refreshes via _lastRotatedAt.
       final childWs = await _startSocketIoHandshakeServer(3);
       addTearDown(() => childWs.server.close(force: true));
       final childOrigin = 'http://127.0.0.1:${childWs.server.port}';
@@ -212,12 +212,10 @@ void main() {
       child.connect();
       await childWs.authTokens[2].future;
 
-      // BUG: child calls authority.refresh() on every single handshake instead
-      // of spacing refreshes by _proactiveRefreshSpacing.
-      expect(authority.refreshCalls, 3);
+      expect(authority.refreshCalls, 1);
     });
 
-    test('CE-SS-11b: RaftClient._sendPaced drops UploadCancellation when waiting in RateLimitGovernor.acquire and still spends bucket budget', () async {
+    test('CE-SS-11b [FIXED]: RaftClient._sendPaced forwards UploadCancellation to RateLimitGovernor.acquire and spends no bucket budget', () async {
       var now = DateTime.utc(2026, 11, 29, 12);
       final sleepStarted = Completer<void>();
       final releaseSleep = Completer<void>();
@@ -260,43 +258,43 @@ void main() {
 
       final cancellation = UploadCancellation();
       var settled = false;
+      Object? error;
       final req = client
           .request('GET', '/attachments/att1/url', cancellation: cancellation)
           .then<void>(
             (_) => settled = true,
-            onError: (Object _) => settled = true,
+            onError: (Object e) {
+              error = e;
+              settled = true;
+            },
           );
 
       await sleepStarted.future;
       cancellation.cancel();
-      // Yield microtasks: if cancel token were passed to governor.acquire,
-      // the wait would abort immediately with RateLimitWaitCancelled.
       await Future<void>.delayed(Duration.zero);
 
-      // BUG 1: _sendPaced never passed cancellation to governor.acquire, so
-      // the request remains stuck waiting on sleep even after cancel().
-      expect(settled, isFalse);
-
-      // Once the sleep finishes, governor.acquire records the cancelled call
-      // as sent (spending bucket budget) before Dio rejects the cancel token.
-      releaseSleep.complete();
-      await req;
+      // Aborts immediately on cancel without waiting for sleep to finish.
       expect(settled, isTrue);
+      expect(error, isA<RaftApiException>());
+      await req;
       expect(adapter.requests, 0);
-      // Verify budget was spent: fill remaining 89 foreground slots of the
-      // 90-request foreground share (0.75 * 120 = 90) at the new clock time.
-      for (var i = 0; i < 89; i++) {
+
+      // Complete the abandoned sleep so the test clock advances past the 5 s block.
+      releaseSleep.complete();
+      await Future<void>.delayed(Duration.zero);
+
+      // All 90 foreground slots (0.75 * 120 = 90) remain unspent.
+      for (var i = 0; i < 90; i++) {
         await gov.acquire(const [
           ServerRateLimits.attachments,
         ], RequestPriority.foreground);
       }
-      // BUG 2: the 90th slot was already consumed by the cancelled request,
-      // so the next acquire at the same timestamp is forced to wait (or fail
-      // on background priority).
+      // The 91st slot in the same window exceeds the 90-request foreground share
+      // (60 s window > 30 s maxWait -> immediate RateLimitedException).
       await expectLater(
         gov.acquire(const [
           ServerRateLimits.attachments,
-        ], RequestPriority.background),
+        ], RequestPriority.foreground),
         throwsA(isA<RateLimitedException>()),
       );
     });

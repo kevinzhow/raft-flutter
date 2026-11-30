@@ -201,8 +201,10 @@ class SyncCore {
     }
     if (frame.seq == e.appliedSeq!) {
       if (d.eventFingerprint == null ||
-          e.acceptedFingerprint == d.eventFingerprint!(frame.event))
+          e.acceptedFingerprint == d.eventFingerprint!(frame.event)) {
+        e.epoch ??= frame.epoch;
         return _out('duplicate_dropped', scope, seq: frame.seq);
+      }
       _violation(
         'producer_version_conflict',
         name,
@@ -223,6 +225,7 @@ class SyncCore {
       e.state = d.fold(e.state, frame.event, scope, frame.seq);
       e.appliedSeq = frame.seq;
       e.acceptedFingerprint = d.eventFingerprint?.call(frame.event);
+      e.epoch ??= frame.epoch;
       return _out(
         d.density == SyncDensity.sparse ? 'max_advanced' : 'applied',
         scope,
@@ -249,7 +252,8 @@ class SyncCore {
         e.appliedSeq != null && e.appliedSeq == snapshot.watermark;
     final allowSame =
         sameWatermark &&
-        d.acceptSameWatermarkSnapshot?.call(e.state, snapshot) == true;
+        (e.repairPending ||
+            d.acceptSameWatermarkSnapshot?.call(e.state, snapshot) == true);
     if (sameEpoch &&
         e.appliedSeq != null &&
         (snapshot.watermark < e.appliedSeq! || (sameWatermark && !allowSame))) {
@@ -288,25 +292,63 @@ class SyncCore {
     }
     final ordered = List<SyncFrame>.of(response.events)
       ..sort((a, b) => a.seq.compareTo(b.seq));
+    var expectedEpoch = e.epoch ?? response.epoch;
+    for (final item in ordered) {
+      if (item.epoch != null) {
+        if (expectedEpoch != null && item.epoch != expectedEpoch) {
+          _violation(
+            'cross_epoch_arrival',
+            name,
+            scope,
+            seq: item.seq,
+            epoch: item.epoch,
+          );
+          _clear(name, scope);
+          _snapshot(name, scope, 'epoch_mismatch');
+          e.repairPending = true;
+          return _out('epoch_rebaseline_requested', scope);
+        }
+        expectedEpoch ??= item.epoch;
+      }
+    }
+    if (d.density == SyncDensity.contiguous && e.appliedSeq == null) {
+      _clear(name, scope);
+      _snapshot(name, scope, 'initial');
+      e.repairPending = true;
+      return _out('epoch_rebaseline_requested', scope);
+    }
+    var gapHit = false;
     for (final item in ordered) {
       if (e.appliedSeq != null && item.seq <= e.appliedSeq!) continue;
+      if (d.density == SyncDensity.contiguous &&
+          item.seq != e.appliedSeq! + BigInt.one) {
+        gapHit = true;
+        break;
+      }
       e.state = d.fold(e.state, item.event, scope, item.seq);
       e.appliedSeq = item.seq;
       e.acceptedFingerprint = d.eventFingerprint?.call(item.event);
+      e.epoch ??= item.epoch ?? response.epoch;
     }
-    if (e.appliedSeq == null || response.toSeq > e.appliedSeq!) {
+    if (!response.partial &&
+        !gapHit &&
+        d.density == SyncDensity.sparse &&
+        (e.appliedSeq == null || response.toSeq > e.appliedSeq!)) {
       e.appliedSeq = response.toSeq;
       e.acceptedFingerprint = null;
     }
+    e.epoch ??= response.epoch;
+    final incompleteContiguous =
+        d.density == SyncDensity.contiguous &&
+        (gapHit || response.toSeq > e.appliedSeq!);
     _clear(name, scope);
-    if (response.partial) {
-      _difference(name, scope, e.appliedSeq!, e.epoch);
-      return _out(
-        'gap_repair_requested',
-        scope,
-        from: e.appliedSeq! + BigInt.one,
-        to: response.toSeq,
-      );
+    if (response.partial || incompleteContiguous) {
+      final cursor = e.appliedSeq ?? BigInt.zero;
+      final nextFrom = cursor + BigInt.one;
+      final nextTo = response.toSeq >= nextFrom ? response.toSeq : nextFrom;
+      _difference(name, scope, cursor, e.epoch);
+      e.repairPending = true;
+      return _out('gap_repair_requested', scope, from: nextFrom, to: nextTo);
     }
     e.repairPending = false;
     return _out('applied', scope, seq: e.appliedSeq);

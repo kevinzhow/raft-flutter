@@ -242,8 +242,8 @@ void main() {
     });
   });
 
-  group('Verified apps/raft_flutter counterexamples (documented current bugs before fix)', () {
-    test('CE-9a: AttachmentDiskCache late cancel inserts _pins[path] = 0 making file immune to clear()', () async {
+  group('Permanent apps/raft_flutter invariant regression guards (fixed CE-* cases)', () {
+    test('CE-9a [FIXED]: AttachmentDiskCache late cancel never inserts _pins[path] = 0 and clear() removes file', () async {
       final dir = await Directory.systemTemp.createTemp('raft_ce9_');
       addTearDown(() => dir.delete(recursive: true));
       final cache = AttachmentDiskCache(() async => dir);
@@ -269,11 +269,10 @@ void main() {
       expect(handle, isNull);
       await cache.clear();
       final reopened = await cache.openFile(key, filename: 'a.pdf');
-      expect(reopened, isNotNull);
-      reopened?.release();
+      expect(reopened, isNull);
     });
 
-    test('CE-9b: AttachmentDiskCache purgeChannel fails to fence in-flight download for revoked channel', () async {
+    test('CE-9b [FIXED]: AttachmentDiskCache purgeChannel fences in-flight download for revoked channel', () async {
       final dir = await Directory.systemTemp.createTemp('raft_ce9b_');
       addTearDown(() => dir.delete(recursive: true));
       final cache = AttachmentDiskCache(() async => dir);
@@ -298,14 +297,13 @@ void main() {
       await cache.purgeChannel('https://a.invalid|u1|s1', 'secret_ch');
       proceed.complete();
       final handle = await fetchFuture;
-      handle?.release();
+      expect(handle, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       final reopened = await cache.openFile(key, filename: 'secret.pdf');
-      expect(reopened, isNotNull);
-      expect(await reopened!.file.readAsBytes(), equals([9, 8, 7]));
-      reopened.release();
+      expect(reopened, isNull);
     });
 
-    test('CE-10: ReadWriteQueue.flush after reset() deletes new identity pending read', () async {
+    test('CE-10 [FIXED]: ReadWriteQueue.flush after reset() preserves new identity pending read', () async {
       final q = ReadWriteQueue();
       final releaseOld = Completer<bool>();
       q.remember(
@@ -339,10 +337,10 @@ void main() {
 
       releaseOld.complete(true);
       await oldFlush;
-      expect(q.pending('c1'), isNull);
+      expect(q.pending('c1')?.seq, BigInt.from(50));
     });
 
-    test('CE-11: ChannelRevocationPlan.discover omits summaries[channelId] threads when parent not in messages', () {
+    test('CE-11 [FIXED]: ChannelRevocationPlan.discover includes summaries[channelId] threads when parent not in messages', () {
       final plan = ChannelRevocationPlan.discover(
         channelId: 'c1',
         messages: const [],
@@ -359,17 +357,17 @@ void main() {
         parent: null,
         threadChannelId: null,
       );
-      expect(plan.threadIds, isEmpty);
-      expect(plan.messageIds, isEmpty);
+      expect(plan.messageIds, contains('p_offscreen'));
+      expect(plan.threadIds, contains('t_secret'));
     });
 
-    test('CE-12: WorkspaceNavigation sectionFor settings slug round-trip fails & cold back leaks agentTab and bumps revision', () {
+    test('CE-12 [FIXED]: WorkspaceNavigation sectionFor settings slug round-trips & cold back drops agentTab without bumping revision', () {
       final loc = WorkspaceNavigation.locationForSection(
         'acme',
         'workspace-settings',
       );
       expect(loc.toString(), '/s/acme/settings/server');
-      expect(WorkspaceNavigation.sectionFor(loc), 'settings');
+      expect(WorkspaceNavigation.sectionFor(loc), 'workspace-settings');
 
       final nav = WorkspaceNavigation(
         initial: RaftLocation.parse(
@@ -379,11 +377,11 @@ void main() {
       final revBefore = nav.revision;
       nav.back();
       expect(nav.location.query('profile'), isNull);
-      expect(nav.location.query('agentTab'), 'settings');
-      expect(nav.revision, revBefore + 1);
+      expect(nav.location.query('agentTab'), isNull);
+      expect(nav.revision, revBefore);
     });
 
-    test('CE-13: GuestSessionStore CAS ignores refreshAttemptId and overwrites foreground attempt', () async {
+    test('CE-13 [FIXED]: GuestSessionStore CAS checks refreshAttemptId and never overwrites foreground attempt', () async {
       final backing = MemorySessionStore();
       const origin = 'https://cas.invalid';
       await backing.write(
@@ -411,10 +409,10 @@ void main() {
         ),
       );
       final stored = await backing.read(origin);
-      expect(stored?.refreshAttemptId, 'arf_GUEST');
+      expect(stored?.refreshAttemptId, 'arf_FG');
     });
 
-    test('CE-15: BackgroundNotificationPolicy.levelOf misses conversationKind == task on muted parent channel', () {
+    test('CE-15 [FIXED]: BackgroundNotificationPolicy.levelOf inherits muted parent channel for conversationKind == task', () {
       const policy = BackgroundNotificationPolicy(
         server: NotificationLevel.all,
         channels: {'ch1': NotificationLevel.none},
@@ -428,8 +426,7 @@ void main() {
         'threadChannelId': 'taskCh1',
         'taskId': 't1',
       };
-      // COUNTEREXAMPLE PROVEN: returns NotificationLevel.all instead of parent ch1's NotificationLevel.none!
-      expect(policy.levelOf(taskRow), NotificationLevel.all);
+      expect(policy.levelOf(taskRow), NotificationLevel.none);
     });
   });
 }

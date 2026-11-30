@@ -235,25 +235,14 @@ class WorkspaceThreadCommands {
                 thread: true,
               )
             : null;
-        var focused = focusedMessageId != null || readingPage != null;
-        Map<String, dynamic>? page = readingPage;
-        if (page == null && focusedMessageId != null) {
-          final reply = await focusedThreadReplyPage(
-            m,
-            request,
-            focusedMessageId,
-          );
-          if (!request.current) return;
-          page = reply;
-          focused = reply != null;
-        }
-        page ??= await MessageHistoryPages.read(
+        final loaded = await loadThreadReplyPage(
           m,
           request,
-          m.state.threadChannelId!,
-          thread: true,
+          readingPage: readingPage,
+          focusedMessageId: focusedMessageId,
         );
-        if (!request.current) return;
+        if (loaded == null) return;
+        final (:page, :focused) = loaded;
         final boundary = m.messageWindows.acceptThreadPage(
           request,
           m.state.threadChannelId!,

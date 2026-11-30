@@ -19,6 +19,25 @@ class _ThrowOnceStore extends MemorySessionStore {
   }
 }
 
+class _OkMeAdapter implements HttpClientAdapter {
+  _OkMeAdapter(this.me);
+  final Map<String, dynamic> me;
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions o,
+    Stream<Uint8List>? body,
+    Future<void>? cancel,
+  ) async => ResponseBody.fromString(
+    jsonEncode(o.path == '/auth/me' ? me : {'ok': true}),
+    200,
+    headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    },
+  );
+  @override
+  void close({bool force = false}) {}
+}
+
 class _RotateRaceAdapter implements HttpClientAdapter {
   final refreshStarted = Completer<void>();
   final releaseRefresh = Completer<void>();
@@ -213,106 +232,176 @@ void main() {
     });
   });
 
-  group(
-    'Verified raft_client counterexamples (documented current bugs before fix)',
-    () {
-      test('CE-6: RaftClient._rotate discards rotated tokens on concurrent replaceUser and signs out valid session', () async {
-        final adapter = _RotateRaceAdapter();
-        final store = MemorySessionStore();
-        await store.write(
-          'https://race.invalid',
-          Session(
-            accessToken: 'A1_expired',
-            refreshToken: 'R1_valid',
-            cachedUser: {'id': 'alice', 'name': 'alice', 'avatarUrl': 'v1'},
-          ),
-        );
-        final client = RaftClient(
-          origin: 'https://race.invalid',
-          sessionStore: store,
-          transport: Dio()..httpClientAdapter = adapter,
-        );
-        addTearDown(client.dispose);
+  group('Invariant-HOLD regression guards (raft_client CE-6..CE-8 fixed)', () {
+    test('CE-6 [FIXED]: RaftClient._rotate preserves rotated tokens and merges concurrent replaceUser without involuntary sign-out', () async {
+      final adapter = _RotateRaceAdapter();
+      final store = MemorySessionStore();
+      await store.write(
+        'https://race.invalid',
+        Session(
+          accessToken: 'A1_expired',
+          refreshToken: 'R1_valid',
+          cachedUser: {'id': 'alice', 'name': 'alice', 'avatarUrl': 'v1'},
+        ),
+      );
+      final client = RaftClient(
+        origin: 'https://race.invalid',
+        sessionStore: store,
+        transport: Dio()..httpClientAdapter = adapter,
+      );
+      addTearDown(client.dispose);
 
-        final restoreFuture = client.restore();
-        await adapter.refreshStarted.future;
-        await client.replaceUser({
-          'id': 'alice',
-          'name': 'alice',
-          'avatarUrl': 'v2',
-        });
-        adapter.releaseRefresh.complete();
-        final signedIn = await restoreFuture;
-
-        expect(adapter.refreshCalls, 1);
-        expect(adapter.meCalls, 2);
-        expect(signedIn, isFalse);
-        expect(client.lastEndReason, SessionEndReason.accountRejected);
-        expect(await store.read('https://race.invalid'), isNull);
+      final restoreFuture = client.restore();
+      await adapter.refreshStarted.future;
+      await client.replaceUser({
+        'id': 'alice',
+        'name': 'alice',
+        'avatarUrl': 'v2',
       });
+      adapter.releaseRefresh.complete();
+      final signedIn = await restoreFuture;
 
-      test('CE-7: RaftClient._reloadOwnedCredentials transient storage error throws uncaught AND permanently poisons _credentialsReady', () async {
-        final uncaught = <Object>[];
-        await runZonedGuarded(() async {
-          final store = _ThrowOnceStore();
-          const origin = 'https://poison.invalid';
-          await store.write(
-            origin,
-            Session(
-              accessToken: 'A1',
-              refreshToken: 'R1',
-              cachedUser: {'id': 'alice'},
-            ),
-          );
-          final gate = Completer<void>();
-          final client = RaftClient(
-            origin: origin,
-            sessionStore: store,
-            transport: Dio()..httpClientAdapter = _RotateRaceAdapter(),
-          );
-          addTearDown(client.dispose);
+      expect(adapter.refreshCalls, 1);
+      expect(adapter.meCalls, 2);
+      expect(signedIn, isTrue);
+      expect(client.signedIn, isTrue);
+      expect(client.lastEndReason, isNull);
+      final saved = await store.read('https://race.invalid');
+      expect(saved, isNotNull);
+      expect(saved!.accessToken, 'A2_fresh');
+      expect(saved.refreshToken, 'R2_fresh');
+    });
 
-          expect(
-            await client.restore(
-              cachedFirst: true,
-              credentialsReady: gate.future,
-            ),
-            isTrue,
+    test('CE-7 [FIXED]: RaftClient._reloadOwnedCredentials handles transient storage error without throwing uncaught or poisoning _credentialsReady, and preserves concurrent cachedUser updates', () async {
+      final uncaught = <Object>[];
+      final store = _ThrowOnceStore();
+      const origin = 'https://poison.invalid';
+      await store.write(
+        origin,
+        Session(
+          accessToken: 'A1',
+          refreshToken: 'R1',
+          cachedUser: {'id': 'alice', 'avatarUrl': 'v1'},
+        ),
+      );
+      final gate = Completer<void>();
+      final client = RaftClient(
+        origin: origin,
+        sessionStore: store,
+        transport: Dio()..httpClientAdapter = _RotateRaceAdapter(),
+      );
+      addTearDown(client.dispose);
+
+      final restored = Completer<bool>();
+      runZonedGuarded(() async {
+        try {
+          final ok = await client.restore(
+            cachedFirst: true,
+            credentialsReady: gate.future,
           );
           store.failNextRead = true;
           gate.complete();
           await Future<void>.delayed(const Duration(milliseconds: 20));
+          restored.complete(ok);
+        } catch (e, st) {
+          if (!restored.isCompleted) restored.completeError(e, st);
+        }
+      }, (e, _) => uncaught.add(e));
 
-          expect(await store.read(origin), isNotNull);
-          expect(uncaught, hasLength(1));
-          await expectLater(client.logout(), throwsA(isA<StateError>()));
-        }, (e, _) => uncaught.add(e));
-      });
+      expect(await restored.future, isTrue);
+      expect(await store.read(origin), isNotNull);
+      expect(uncaught, isEmpty);
+      expect(client.signedIn, isTrue);
+      await client.logout();
+      expect(client.signedIn, isFalse);
+      expect(await store.read(origin), isNull);
 
-      test('CE-8: RateLimitGovernor already-cancelled future succeeds on open bucket and spends budget', () async {
-        final t0 = DateTime.utc(2026, 11, 29, 12);
-        final limit = const ServerRateLimit(
-          'attachments',
-          max: 1,
-          window: Duration(seconds: 60),
-          key: 'user',
-          note: 'test',
-        );
-        final gov = RateLimitGovernor(
-          now: () => t0,
-          sleep: (_) async {},
-          maxWait: const Duration(milliseconds: 1),
-        );
-        await gov.acquire(
-          [limit],
+      // Concurrent cachedUser update (/auth/me or replaceUser) during handoff
+      // is preserved alongside guest-rotated credentials.
+      await store.write(
+        origin,
+        Session(
+          accessToken: 'A1',
+          refreshToken: 'R1',
+          cachedUser: {'id': 'alice', 'avatarUrl': 'v1'},
+        ),
+      );
+      final gate2 = Completer<void>();
+      final client2 = RaftClient(
+        origin: origin,
+        sessionStore: store,
+        transport: Dio()
+          ..httpClientAdapter = _OkMeAdapter({
+            'id': 'alice',
+            'avatarUrl': 'v2',
+          }),
+      );
+      addTearDown(client2.dispose);
+      expect(
+        await client2.restore(
+          cachedFirst: true,
+          credentialsReady: gate2.future,
+        ),
+        isTrue,
+      );
+      // /auth/me settles with avatarUrl=v2 while handoff is still pending.
+      await client2.sessionValidated;
+      // Guest rotates credentials in storage with older cachedUser=v1.
+      await store.write(
+        origin,
+        Session(
+          accessToken: 'A2_guest',
+          refreshToken: 'R2_guest',
+          cachedUser: {'id': 'alice', 'avatarUrl': 'v1'},
+        ),
+      );
+      gate2.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final merged = await store.read(origin);
+      expect(merged, isNotNull);
+      expect(merged!.accessToken, 'A2_guest');
+      expect(merged.refreshToken, 'R2_guest');
+      expect(merged.cachedUser?['avatarUrl'], 'v2');
+    });
+
+    test('CE-8 [FIXED]: RateLimitGovernor rejects already-cancelled caller without spending budget and prunes expired non-paced entries', () async {
+      var now = DateTime.utc(2026, 11, 29, 12);
+      const limit = ServerRateLimit(
+        'attachments',
+        max: 1,
+        window: Duration(seconds: 60),
+        key: 'user',
+        note: 'test',
+      );
+      final gov = RateLimitGovernor(
+        now: () => now,
+        sleep: (_) async {},
+        maxWait: const Duration(milliseconds: 1),
+      );
+      await expectLater(
+        gov.acquire(
+          const [limit],
           RequestPriority.foreground,
           cancelled: Future<void>.value(),
-        );
-        await expectLater(
-          gov.acquire([limit], RequestPriority.foreground),
-          throwsA(isA<RateLimitedException>()),
-        );
-      });
-    },
-  );
+        ),
+        throwsA(isA<RateLimitWaitCancelled>()),
+      );
+      // Budget was NOT spent: an uncancelled acquire on the 1-slot bucket succeeds.
+      await gov.acquire(const [limit], RequestPriority.foreground);
+      // Now the 1-slot bucket is full.
+      await expectLater(
+        gov.acquire(const [limit], RequestPriority.foreground),
+        throwsA(isA<RateLimitedException>()),
+      );
+
+      // Non-paced limiter prunes expired entries instead of leaking forever.
+      for (var i = 0; i < 50; i++) {
+        await gov.acquire(const [
+          ServerRateLimits.search,
+        ], RequestPriority.foreground);
+        now = now.add(const Duration(minutes: 2));
+      }
+      expect(gov.debugTrackedSent(ServerRateLimits.search.id), 1);
+    });
+  });
 }

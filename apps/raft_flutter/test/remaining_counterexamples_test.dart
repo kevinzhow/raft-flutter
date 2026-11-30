@@ -198,8 +198,8 @@ class _DirectEventClient extends RaftClient {
 }
 
 void main() {
-  group('Remaining apps/raft_flutter counterexamples (documented bugs before fix)', () {
-    test('CE-SS-8: NativeSessionOwner.claim() is a no-op after probe() timeout removes registration and guest registers', () async {
+  group('Remaining apps/raft_flutter invariant regression guards (fixed CE-* cases)', () {
+    test('CE-SS-8 [FIXED]: NativeSessionOwner.claim() re-registers and preempts guest after probe() timeout removes registration', () async {
       addTearDown(
         () => IsolateNameServer.removePortNameMapping(sessionOwnerName),
       );
@@ -231,17 +231,17 @@ void main() {
       expect(guestPort, isNotNull);
       expect(guestPort, isNot(fgPort));
 
-      // Foreground resumes and calls claim(): BUG — sees _port != null and
-      // returns immediately without re-registering or preempting guest.
+      // Foreground resumes and calls claim(): re-registers and preempts guest.
       await fg.claim();
-      expect(preempted, isFalse);
-      expect(
-        IsolateNameServer.lookupPortByName(sessionOwnerName),
-        equals(guestPort),
+      expect(preempted, isTrue);
+      final reclaimedPort = IsolateNameServer.lookupPortByName(
+        sessionOwnerName,
       );
+      expect(reclaimedPort, isNotNull);
+      expect(reclaimedPort, isNot(guestPort));
     });
 
-    test('CE-CN-3: AttachmentDiskCache.readPreview() calls tokenless remove(key) on expiry and deletes a concurrently written fresh preview', () async {
+    test('CE-CN-3 [FIXED]: AttachmentDiskCache.readPreview() guards expiry cleanup by entry token and preserves concurrent fresh preview', () async {
       final dir = await Directory.systemTemp.createTemp('raft_ce_cn3_');
       addTearDown(() => dir.delete(recursive: true));
       var now = DateTime.utc(2026, 1, 1);
@@ -257,20 +257,15 @@ void main() {
       now = now.add(const Duration(days: 15));
 
       final freshBytes = Uint8List.fromList([9, 8, 7, 6]);
-      // readPreview enters _access.begin(path) before writePreview enters
-      // _serial -> _access.write; writePreview waits for read's handle,
-      // writes freshBytes, and then readPreview's tokenless remove(key)
-      // queues right behind writePreview and deletes the fresh preview.
       final readFuture = cache.readPreview(key);
       final writeFuture = cache.writePreview(key, freshBytes);
       final results = await Future.wait<Object?>([readFuture, writeFuture]);
       expect(results[0], isNull);
 
-      // BUG: the freshly written preview was deleted by expired readPreview.
-      expect(await cache.readPreview(key), isNull);
+      expect(await cache.readPreview(key), equals(freshBytes));
     });
 
-    test('CE-CN-4: AttachmentImageRepository _SourceFetch.waiters iteration throws ConcurrentModificationError on reentrant invalidation during progress', () async {
+    test('CE-CN-4 [FIXED]: AttachmentImageRepository _SourceFetch.waiters snapshot iteration handles reentrant invalidation during progress', () async {
       const scope = AttachmentImageScope(
         origin: 'https://ce.invalid',
         principal: 'alice',
@@ -343,13 +338,11 @@ void main() {
         caught = e;
       }
 
-      // BUG: iterating `for (final waiter in waiters)` without `.toList()`
-      // throws ConcurrentModificationError.
-      expect(caught, isA<ConcurrentModificationError>());
+      expect(caught, isNull);
       loadGate.complete(Uint8List.fromList([1, 2, 3, 4]));
     });
 
-    test('CE-CN-5: MessageTranslationStore 404/501 handler reads live _serverId/_public and disables translations on the newly switched server', () async {
+    test('CE-CN-5 [FIXED]: MessageTranslationStore 404/501 handler fences by originating scope and preserves newly active server gate', () async {
       final adapter = _ScriptAdapter();
       final batchGate = Completer<({int status, Object body})>();
       adapter.handlers['POST /public/servers/pub1/message-translations:batch'] =
@@ -400,12 +393,11 @@ void main() {
       batchGate.complete((status: 404, body: {'error': 'not mounted'}));
       await req;
 
-      // BUG: _fail(404) read live _serverId ('s1') and disabled s1's gate.
-      expect(w.translations.settings.available, isFalse);
-      expect(w.translations.settings.providerAvailable, isFalse);
+      expect(w.translations.settings.available, isTrue);
+      expect(w.translations.settings.providerAvailable, isTrue);
     });
 
-    test('CE-CN-6: MessageTranslationStore lacks batch-serial fencing so a slower stale batch overwrites a newer language translation', () async {
+    test('CE-CN-6 [FIXED]: MessageTranslationStore fences concurrent batches by serial so stale batch never overwrites newer language', () async {
       final adapter = _ScriptAdapter();
       final slowEnBatch = Completer<({int status, Object body})>();
       adapter.handlers['POST /message-translations:batch'] = (o) {
@@ -465,7 +457,7 @@ void main() {
       await w.translations.requestTranslations([msg]);
       expect(w.translations.present(msg).translatedContent, 'JA_FRESH');
 
-      // Batch 1 (stale 'en') now resolves and overwrites _entries['m1']!
+      // Batch 1 (stale 'en') now resolves and must be ignored.
       slowEnBatch.complete((
         status: 200,
         body: {
@@ -481,11 +473,10 @@ void main() {
       ));
       await batch1;
 
-      // BUG: newer 'ja' translation was overwritten by stale 'en' batch.
-      expect(w.translations.present(msg).translatedContent, isNull);
+      expect(w.translations.present(msg).translatedContent, 'JA_FRESH');
     });
 
-    test('CE-CN-7: Revoked channel translations stay in _dirty and are resurrected into SQLite after switching servers', () async {
+    test('CE-CN-7 [FIXED]: Revoked channel translations are cleared from _dirty and never resurrected into SQLite after switching servers', () async {
       final adapter = _ScriptAdapter();
       adapter.handlers['POST /message-translations:batch'] = (_) => (
         status: 200,
@@ -534,8 +525,7 @@ void main() {
       // Revoke c_secret BEFORE the 800ms persist debounce flushes.
       w.sessionScope.revokeChannel('c_secret');
 
-      // Switch to another server s2: client.serverId != 's1' bypasses
-      // _isChannelRevoked in WorkspaceDeviceStore.writeDeviceTranslations.
+      // Switch to another server s2 before flushing device writes.
       client.selectServer('s2');
       w.server = RaftRecord({'id': 's2', 'role': 'member'});
 
@@ -543,16 +533,15 @@ void main() {
       w.translations.flushDevice();
       await w.flushCache();
 
-      // BUG: revoked c_secret translation was resurrected in SQLite under s1.
       final stored = await cache.readTranslations(
         'https://ce.invalid',
         'alice',
         's1',
       );
-      expect(stored.any((row) => row['messageId'] == 'm_secret'), isTrue);
+      expect(stored.any((row) => row['messageId'] == 'm_secret'), isFalse);
     });
 
-    test('CE-CN-8: WorkspaceEntityDirectory REST computers refresh fails to clear _offlineObservedAt after machine recovers online', () async {
+    test('CE-CN-8 [FIXED]: WorkspaceEntityDirectory REST computers refresh clears _offlineObservedAt after machine recovers online', () async {
       const scope = WorkspaceEntityScope(
         origin: 'https://ce.invalid',
         principal: 'alice',
@@ -603,11 +592,10 @@ void main() {
       await dir.refresh(WorkspaceEntityKind.computers, force: true);
 
       expect(dir.computer('m1')?['status'], 'online');
-      // BUG: stale _offlineObservedAt remains set on an online machine.
-      expect(dir.computerOfflineObservedAtMs('m1'), observedAt);
+      expect(dir.computerOfflineObservedAtMs('m1'), isNull);
     });
 
-    test('CE-CN-10: WorkspaceNavigation.collapseRepeatedEntries() decrements _index without decrementing _phoneFloor, leaving phoneFloor > index', () {
+    test('CE-CN-10 [FIXED]: WorkspaceNavigation.collapseRepeatedEntries() decrements _phoneFloor with _index preserving phoneFloor <= index', () {
       final nav = WorkspaceNavigation();
       nav.bind('s1', RaftLocation.parse('/s/acme/c/c1'));
       nav.navigate(RaftLocation.parse('/s/acme/c/c1?thread=c1:m1'));
@@ -624,14 +612,13 @@ void main() {
 
       expect(nav.collapseRepeatedEntries(), isTrue);
 
-      // BUG: _index decremented to 1 (entries.length == 2), but _phoneFloor
-      // stayed 2 -> phoneFloor > index and out of bounds of entries.
       expect(nav.entries.length, 2);
       expect(nav.index, 1);
-      expect(nav.phoneFloor, greaterThan(nav.index));
+      expect(nav.phoneFloor, 1);
+      expect(nav.phoneFloor, lessThanOrEqualTo(nav.index));
     });
 
-    test('CE-CN-13: clearRevokedChannelProjection omits queue.dropReceipt so refreshUnread() resurrects revoked channel unread count and persists it', () async {
+    test('CE-CN-13 [FIXED]: clearRevokedChannelProjection drops queue.receipt so refreshUnread() never resurrects revoked channel unread count', () async {
       final adapter = _ScriptAdapter();
       adapter.handlers['POST /channels/c_secret/unread'] = (_) => (
         status: 200,
@@ -674,24 +661,23 @@ void main() {
       expect(w.conversationReads.queue.receipt('c_secret'), isNotNull);
 
       // Revoke c_secret: server removes it from unread summary, local
-      // revoke clears unread['c_secret'], but leaves queue.receipt intact.
+      // revoke clears unread['c_secret'] and drops held receipt.
       serverIncludesSecret = false;
       w.sessionScope.revokeChannel('c_secret');
       expect(w.conversationReads.unread.containsKey('c_secret'), isFalse);
+      expect(w.conversationReads.queue.receipt('c_secret'), isNull);
 
-      // Next refreshUnread re-applies held queue.receipts without filtering
-      // revoked channels and persists the resurrected count to disk cache.
+      // Next refreshUnread does not resurrect revoked channel count.
       await w.refreshUnread();
       await w.flushCache();
 
-      // BUG: revoked channel unread count resurrected in memory and cache.
-      expect(w.conversationReads.unread['c_secret'], 4);
+      expect(w.conversationReads.unread.containsKey('c_secret'), isFalse);
       final cachedUnread =
           cache.data['https://ce.invalid|alice|s1|unread|'] as Map?;
-      expect(cachedUnread?['c_secret'], 4);
+      expect(cachedUnread?.containsKey('c_secret') ?? false, isFalse);
     });
 
-    test('CE-CN-14: ConversationReadRepository._sendRead() clears newer unread messages and mentions when latestActivity > maxReadSeq', () async {
+    test('CE-CN-14 [FIXED]: ConversationReadRepository._sendRead() preserves newer unread messages and mentions when latestActivity > maxReadSeq', () async {
       final adapter = _ScriptAdapter();
       final readPostStarted = Completer<void>();
       final releaseReadPost = Completer<({int status, Object body})>();
@@ -763,13 +749,11 @@ void main() {
       ));
       await readFuture;
 
-      // BUG: _sendRead unconditionally zeroed unread['c1'] and cleared
-      // mention even though latestActivity (11) > maxReadSeq (10).
-      expect(w.conversationReads.unread['c1'], 0);
-      expect(w.conversationReads.mentions.contains('c1'), isFalse);
+      expect(w.conversationReads.unread['c1'], 1);
+      expect(w.conversationReads.mentions.contains('c1'), isTrue);
     });
 
-    test('CE-CN-15: FollowedThreadsStore._acknowledge() erases unfollow override so an echo refresh() resurrects the unfollowed thread', () async {
+    test('CE-CN-15 [FIXED]: FollowedThreadsStore._acknowledge() preserves unfollow override so an echo refresh() does not resurrect thread', () async {
       const scope = WorkspaceEntityScope(
         origin: 'https://ce.invalid',
         principal: 'alice',
@@ -798,20 +782,18 @@ void main() {
       expect(store.isFollowing('p1'), isTrue);
       expect(store.threads, hasLength(1));
 
-      // Unfollow succeeds; _acknowledge deletes p1 from _byParent BEFORE
-      // checking `_byParent.containsKey('p1') == false`, erasing override!
+      // Unfollow succeeds and preserves unfollow override until server agrees.
       await store.unfollow('p1');
       expect(store.isFollowing('p1'), isFalse);
 
-      // Eventually consistent echo refresh still contains p1.
+      // Eventually consistent echo refresh still contains p1 -> stays suppressed.
       await store.refresh();
 
-      // BUG: unfollowed thread is resurrected instead of staying suppressed.
-      expect(store.isFollowing('p1'), isTrue);
-      expect(store.threads, hasLength(1));
+      expect(store.isFollowing('p1'), isFalse);
+      expect(store.threads, isEmpty);
     });
 
-    test('CE-CN-16: FollowedThreadsStore._projectKnownRead() ignores readStateVersion and overwrites server Mark-as-Unread back to 0', () async {
+    test('CE-CN-16 [FIXED]: FollowedThreadsStore._projectKnownRead() respects readStateVersion and preserves server Mark-as-Unread', () async {
       const scope = WorkspaceEntityScope(
         origin: 'https://ce.invalid',
         principal: 'alice',
@@ -853,15 +835,13 @@ void main() {
       };
       await store.refresh();
 
-      // BUG: _projectKnownRead saw local unreadCount==0 at same seq=10 and
-      // ignored readStateVersion=2, wiping unreadCount back to 0.
-      expect(store.threads.single['unreadCount'], 0);
-      expect(store.threads.single['firstUnreadMessageId'], isNull);
+      expect(store.threads.single['unreadCount'], 1);
+      expect(store.threads.single['firstUnreadMessageId'], 'm10');
     });
 
-    test('CE-CN-18: WorkspaceServerDirectory.bootstrap() un-revokes server revoked in flight and recoverMembership() overwrites newer role after device.save', () async {
-      // Part A: bootstrap() has no fence and un-revokes a server revoked
-      // while client.servers() was in flight.
+    test('CE-CN-18 [FIXED]: WorkspaceServerDirectory.bootstrap() keeps revoked server revoked and recoverMembership() preserves newer role after device.save', () async {
+      // Part A: bootstrap() must never un-revoke a server revoked while
+      // client.servers() was in flight.
       final adapterA = _ScriptAdapter();
       final serversGate = Completer<({int status, Object body})>();
       adapterA.handlers['GET /servers'] = (_) => serversGate.future;
@@ -889,12 +869,12 @@ void main() {
       ));
       await boot;
 
-      // BUG A: bootstrap() removed 's_revoked' from revokedServers & selected it.
-      expect(wA.sessionScope.revokedServers.contains('s_revoked'), isFalse);
-      expect(wA.server?.id, 's_revoked');
+      expect(wA.sessionScope.revokedServers.contains('s_revoked'), isTrue);
+      expect(wA.server, isNull);
+      expect(wA.servers, isEmpty);
 
-      // Part B: recoverMembership() has no post-await fence after device.save,
-      // so a concurrent role upgrade applied during device.save is overwritten.
+      // Part B: recoverMembership() checks post-await fence after device.save,
+      // so a concurrent role upgrade applied during device.save survives.
       final adapterB = _ScriptAdapter();
       adapterB.handlers['GET /servers'] = (_) => (
         status: 200,
@@ -931,12 +911,10 @@ void main() {
       releaseSave.complete();
       await recover;
 
-      // BUG B: recoverMembership resumed after await device.save without
-      // re-checking _membershipRevision and reverted server role to 'member'.
-      expect(wB.server?.string('role'), 'member');
+      expect(wB.server?.string('role'), 'admin');
     });
 
-    test('CE-CN-19a: SqliteHistoryCapacity.setBudget() piggybacks on running maintain() instead of running a new pass under the lowered cap', () async {
+    test('CE-CN-19a [FIXED]: SqliteHistoryCapacity.setBudget() chains a fresh maintain() pass under the lowered cap', () async {
       const account = HistoryAccount('https://ce-cap.invalid', 'alice');
       const scope = MessageHistoryScope(
         origin: 'https://ce-cap.invalid',
@@ -996,14 +974,12 @@ void main() {
       releaseMaintain.complete();
       await Future.wait([firstMaintain, setBudgetFuture]);
 
-      // BUG: setBudget called maintain(account), which returned the already
-      // running 5 GiB future instead of chaining a fresh pass for 512 MiB.
-      // Exactly one maintain() lifecycle executed (3 _usageNow calls: start,
-      // post-evict-loop, final return), never a second pass (which would be 6).
-      expect(usageReads, 3);
+      // Two full maintain() lifecycles ran (3 _usageNow calls each -> 6 total).
+      expect(usageReads, 6);
+      expect((await cap.usage(account)).budget, 512 << 20);
     });
 
-    test('CE-CN-19b: SqliteHistoryCapacity.admitNow() throws HistoryCapacityExceeded and sets hardFull without scheduling maintain()', () async {
+    test('CE-CN-19b [FIXED]: SqliteHistoryCapacity.admitNow() schedules maintain() on hardFull so subsequent writes recover', () async {
       const account = HistoryAccount('https://ce-hard.invalid', 'alice');
       const scope = MessageHistoryScope(
         origin: 'https://ce-hard.invalid',
@@ -1039,32 +1015,31 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 1150));
 
       // Grow to ~150 KiB (over 128 KiB budget, below 1.5x = 192 KiB hard
-      // cap, completely unprotected & evictable). Because _dirty[account]
-      // was 0 (not null) and delta < 8 MiB, changed() schedules no timer.
+      // cap, completely unprotected & evictable).
       await cache.messageHistory.acceptEvents(scope, batch(6, 7));
       final before = await cap.usage(account);
       expect(before.retainedCharge, greaterThan(before.budget));
       expect(before.hardFull, isFalse);
 
-      // Next ~40 KiB write crosses 1.5x hard cap -> admitNow throws and
-      // marks hardFull WITHOUT scheduling automatic maintenance!
+      // Next ~40 KiB write crosses 1.5x hard cap -> admitNow throws,
+      // marks hardFull AND schedules automatic maintenance.
       await expectLater(
         cache.messageHistory.acceptEvents(scope, batch(13, 4)),
         throwsA(isA<HistoryCapacityExceeded>()),
       );
       expect((await cap.usage(account)).hardFull, isTrue);
 
-      // Even after giving the automatic maintenance timer > 1.2s to fire,
-      // no maintenance was scheduled and the identical write stays wedged.
+      // After automatic maintenance runs, old rows are evicted and the
+      // identical write succeeds instead of staying wedged forever.
       await Future<void>.delayed(const Duration(milliseconds: 1200));
-      expect((await cap.usage(account)).rows, 12);
-      await expectLater(
-        cache.messageHistory.acceptEvents(scope, batch(13, 4)),
-        throwsA(isA<HistoryCapacityExceeded>()),
-      );
+      final afterMaintain = await cap.usage(account);
+      expect(afterMaintain.rows, lessThan(12));
+      expect(afterMaintain.hardFull, isFalse);
+      await cache.messageHistory.acceptEvents(scope, batch(13, 4));
+      expect((await cap.usage(account)).hardFull, isFalse);
     });
 
-    test('CE-CN-20a: SqliteMessageHistory.acceptPage() commits deleted denial marker when payload is invalid, letting a stale pre-revocation page succeed', () async {
+    test('CE-CN-20a [FIXED]: SqliteMessageHistory.acceptPage() validates payload before deleting denial marker so stale pre-revocation page stays blocked', () async {
       const scope = MessageHistoryScope(
         origin: 'https://ce-hist.invalid',
         principal: 'alice',
@@ -1111,8 +1086,7 @@ void main() {
       await db.acceptPage(stalePage);
       expect(await db.readPage(scope), isNull);
 
-      // Now an invalid page at postRevokeRev runs DELETE denialKind inside
-      // db.transaction and returns early -> COMMITS the lifted denial!
+      // Invalid page at postRevokeRev must NOT delete denialKind.
       final invalidPage = MessageHistoryPage(
         {
           'messages': [
@@ -1132,15 +1106,12 @@ void main() {
       );
       await db.acceptPage(invalidPage);
 
-      // BUG: retrying the stale pre-revocation page now succeeds because
-      // the denial marker was committed-deleted by the invalid payload.
+      // Retrying the stale pre-revocation page remains blocked by denial marker.
       await db.acceptPage(stalePage);
-      final resurrected = await db.readPage(scope);
-      expect(resurrected, isNotNull);
-      expect(resurrected!.rows.map((r) => r['id']), ['m_secret']);
+      expect(await db.readPage(scope), isNull);
     });
 
-    test('CE-CN-20b: SqliteMessageHistory.acceptPage() empty forward page sets upper=0 and fails to tombstone stale local rows > after', () async {
+    test('CE-CN-20b [FIXED]: SqliteMessageHistory.acceptPage() empty forward page tombstones stale local rows > after', () async {
       const scope = MessageHistoryScope(
         origin: 'https://ce-hist.invalid',
         principal: 'alice',
@@ -1187,10 +1158,9 @@ void main() {
         ),
       );
 
-      // BUG: upper defaulted to BigInt.zero (< lower=4), so seqs 4 and 5
-      // were never tombstoned and remain visible in local history.
       final stored = await db.readPage(scope);
-      expect(stored!.rows.map((r) => r['seq']), ['1', '2', '3', '4', '5']);
+      expect(stored, isNotNull);
+      expect(stored!.rows.map((r) => r['seq']), ['1', '2', '3']);
     });
   });
 }

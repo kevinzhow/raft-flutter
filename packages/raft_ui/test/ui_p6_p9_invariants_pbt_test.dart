@@ -1399,21 +1399,113 @@ void main() {
     );
   });
 
-  group('Verified raft_ui counterexamples (documented current bugs before fix)', () {
-    test('CE-UI-1: RaftMarkdownFormat.linePrefix matches prefix substring mid-line instead of anchoring at line start', () {
-      // `linePrefix` uses `RegExp(RegExp.escape(prefix))` without `^`.
-      // A plain line containing `- ` in the middle is misclassified as already
-      // bulleted and has the mid-line `- ` deleted instead of prepending `- `.
+  group('Fixed raft_ui counterexample guards (invariants HOLD)', () {
+    test('CE-UI-1 [FIXED]: RaftMarkdownFormat.linePrefix anchors strictly at line start across mid-line prefixes, bullets, quotes, tasks, ordered lists, and multi-line selections', () {
+      // Exact original counterexample: mid-line `- ` must not be treated as a prefix.
       const value = TextEditingValue(
         text: 'item - detail',
         selection: TextSelection.collapsed(offset: 4),
       );
-      final out = RaftMarkdownFormat.linePrefix(value, '- ');
+      final prefixed = RaftMarkdownFormat.linePrefix(value, '- ');
+      expect(prefixed.text, '- item - detail');
       expect(
-        out.text,
-        'item detail',
-        reason: 'Bug: expected "- item - detail", got mid-line deletion',
+        prefixed.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 15),
       );
+      final unprefixed = RaftMarkdownFormat.linePrefix(prefixed, '- ');
+      expect(unprefixed.text, 'item - detail');
+
+      // Randomized property coverage across prefixes, ordered lists, and multi-line selections.
+      const prefixes = ['- ', '> ', '- [ ] ', '* '];
+      const words = ['alpha', 'beta', 'item', 'detail', '中文', 'note'];
+
+      for (var seed = 1; seed <= 200; seed++) {
+        final g = _Gen(seed + 20000);
+        final ordered = g.intIn(0, 4) == 0;
+        final prefix = ordered ? '1. ' : g.pick(prefixes);
+        final midToken = ordered ? '${g.intIn(1, 9)}. ' : prefix;
+        final lineCount = g.intIn(1, 5);
+        final allAlreadyPrefixed = g.intIn(0, 3) == 0;
+
+        final lines = <String>[];
+        for (var i = 0; i < lineCount; i++) {
+          final left = g.pick(words);
+          final right = g.pick(words);
+          // Deliberately embed the prefix mid-line on most lines.
+          final body = g.intIn(0, 3) != 0
+              ? '$left $midToken$right'
+              : '$left $right';
+          final leading = allAlreadyPrefixed
+              ? (ordered ? '${i + 1}. ' : prefix)
+              : (g.intIn(0, 4) == 0 ? (ordered ? '${i + 1}. ' : prefix) : '');
+          lines.add('$leading$body');
+        }
+
+        final text = lines.join('\n');
+        final a = g.intIn(0, text.length);
+        final b = g.intIn(0, text.length);
+        final sel = TextSelection(
+          baseOffset: math.min(a, b),
+          extentOffset: math.max(a, b),
+        );
+        final v = TextEditingValue(text: text, selection: sel);
+
+        // Determine the exact selected line slice using the same boundary semantics.
+        final lineStart = sel.start == 0
+            ? 0
+            : text.lastIndexOf('\n', sel.start - 1) + 1;
+        final last = !sel.isCollapsed && text[sel.end - 1] == '\n'
+            ? sel.end - 1
+            : sel.end;
+        var lineEnd = text.indexOf('\n', last);
+        if (lineEnd < 0) lineEnd = text.length;
+
+        final beforeBlock = text.substring(0, lineStart);
+        final selectedLines = text.substring(lineStart, lineEnd).split('\n');
+        final afterBlock = text.substring(lineEnd);
+        final anchored = ordered
+            ? RegExp(r'^\d+\. ')
+            : RegExp('^${RegExp.escape(prefix)}');
+        final everySelectedStartsWithMarker = selectedLines.every(
+          anchored.hasMatch,
+        );
+
+        final expectedLines = [
+          for (final (i, l) in selectedLines.indexed)
+            everySelectedStartsWithMarker
+                ? l.replaceFirst(anchored, '')
+                : '${ordered ? '${i + 1}. ' : prefix}$l',
+        ];
+        final expectedOut = expectedLines.join('\n');
+        final expectedText = '$beforeBlock$expectedOut$afterBlock';
+
+        final out = RaftMarkdownFormat.linePrefix(v, prefix, ordered: ordered);
+        expect(
+          out.text,
+          expectedText,
+          reason:
+              'seed=$seed ordered=$ordered prefix="$prefix" sel=$sel text="$text"',
+        );
+        expect(out.selection.isValid, isTrue);
+        expect(out.selection.start, lineStart);
+        expect(out.selection.end, lineStart + expectedOut.length);
+
+        // Round-trip involution whenever we just added prefixes to lines that
+        // were not already all prefixed.
+        if (!everySelectedStartsWithMarker) {
+          final toggledBack = RaftMarkdownFormat.linePrefix(
+            out,
+            prefix,
+            ordered: ordered,
+          );
+          expect(
+            toggledBack.text,
+            v.text,
+            reason:
+                'seed=$seed ordered=$ordered prefix="$prefix" round-trip failed',
+          );
+        }
+      }
     });
   });
 }

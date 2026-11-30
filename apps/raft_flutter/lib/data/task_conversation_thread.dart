@@ -148,3 +148,30 @@ Future<Map<String, dynamic>?> focusedThreadReplyPage(
     return null;
   }
 }
+
+/// Loads the initial reply page for an open thread: prefers an already-restored
+/// reading page, otherwise loads around [focusedMessageId] (falling back to the
+/// latest tail page on a plain 404).
+Future<({Map<String, dynamic> page, bool focused})?> loadThreadReplyPage(
+  WorkspaceMessages m,
+  MessageWindowRequest request, {
+  Map<String, dynamic>? readingPage,
+  String? focusedMessageId,
+}) async {
+  var focused = focusedMessageId != null || readingPage != null;
+  var page = readingPage;
+  if (page == null && focusedMessageId != null) {
+    final reply = await focusedThreadReplyPage(m, request, focusedMessageId);
+    if (!request.current) return null;
+    page = reply;
+    focused = reply != null;
+  }
+  page ??= await MessageHistoryPages.read(
+    m,
+    request,
+    m.state.threadChannelId!,
+    thread: true,
+  );
+  if (!request.current) return null;
+  return (page: page, focused: focused);
+}
