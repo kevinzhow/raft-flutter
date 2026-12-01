@@ -3,12 +3,15 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/platform/desktop_title_bar.dart';
 
 import 'app_global_server_selector_test.dart' show RootFixture;
 import 'message_context_transition_test.dart' show row;
+import 'support/artifact_fake_client.dart'
+    show artifactCardJson, artifactId, artifactShort, artifactViewerJson;
 import 'task_content_slot_test.dart' show v2Task;
 
 const _destination = 'abcd1234';
@@ -241,6 +244,84 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  for (final (viewport, viaCard, platform) in [
+    (const Size(856, 944), true, TargetPlatform.android),
+    (const Size(944, 856), false, TargetPlatform.android),
+    (const Size(390, 844), false, TargetPlatform.linux),
+  ]) {
+    testWidgets(
+      'Activity task opens Artifact ${viaCard ? 'card' : 'link'} and returns '
+      'at ${viewport.width}×${viewport.height}',
+      (t) async {
+        const reportLink = 'Open the report';
+        const reportTitle = 'Launch plan';
+        final f = _fixture(
+          replyContent:
+              '[$reportLink](https://app.raft.build/artifacts/$artifactShort)',
+        );
+        final summary = artifactCardJson(kind: 'text', title: reportTitle);
+        f.overrides.addAll({
+          'POST /feature-flags/evaluate': (_) => {
+            'evaluations': [
+              {'key': 'workspace_artifacts_v0', 'enabled': true},
+            ],
+          },
+          'POST /objects/summaries': (_) => {
+            'kind': 'artifact',
+            'summaries': [
+              {
+                'ref': {'id': artifactId},
+                'ok': true,
+                'summary': summary,
+              },
+            ],
+          },
+          'GET /artifacts/$artifactId': (_) => artifactViewerJson(
+            card: summary,
+            frame: false,
+            files: [
+              {'path': 'plan.txt', 'kind': 'text', 'entry': true},
+            ],
+          ),
+          'GET /artifacts/$artifactId/files/plan.txt?version=1': (_) =>
+              'A concrete launch plan',
+        });
+        try {
+          await _openActivityTask(t, f, viewport: viewport);
+          final opener = _in(
+            _timeline,
+            viaCard
+                ? find.byKey(const ValueKey('artifact-card-title'))
+                : _text(reportLink),
+          );
+          final viewer = find.byType(ArtifactWorkspaceViewer);
+          final taskLocation = f.router(t).currentConfiguration;
+          expect(viewer, findsNothing);
+          await _tap(t, f, opener);
+          expect(_in(viewer, _text(reportTitle)).hitTestable(), findsOneWidget);
+          if (viewport.width >= 768) {
+            expect(
+              f.router(t).currentConfiguration.queryParameters['artifact'],
+              artifactShort,
+              reason: 'the shell rendering the viewer owns its address',
+            );
+          }
+          await _tap(
+            t,
+            f,
+            _in(viewer, find.byKey(const ValueKey('artifact-viewer-close'))),
+          );
+          expect(viewer, findsNothing);
+          expect(f.router(t).currentConfiguration, taskLocation);
+          expect(opener.hitTestable(), findsOneWidget);
+        } finally {
+          await f.close(t);
+        }
+      },
+      variant: TargetPlatformVariant.only(platform),
+    );
+  }
 
   for (final (sender, viewport, platform) in [
     for (final sender in _senders)

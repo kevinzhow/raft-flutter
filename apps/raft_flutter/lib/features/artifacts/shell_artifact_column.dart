@@ -41,13 +41,11 @@ ArtifactLinkTarget? shellArtifactTarget(WorkspaceController w) {
 
 /// Opens [target] in the shell's column when [context] is in the app shell
 /// on a wide window; false otherwise.
-bool openShellArtifact(
-  BuildContext context,
-  WorkspaceController w,
-  ArtifactLinkTarget target,
-) {
-  if (!ShellArtifactColumn.hosts(context) ||
-      RaftAdaptiveWorkspace.compactOf(context)) {
+bool openShellArtifact(BuildContext context, ArtifactLinkTarget target) {
+  // A task discussion has its own controller. The shell renders the
+  // enclosing workspace's address, so open the Artifact on that owner.
+  final w = context.getInheritedWidgetOfExactType<_ShellScope>()?.workspace;
+  if (w == null || RaftAdaptiveWorkspace.compactOf(context)) {
     return false;
   }
   _openers[w] = FocusManager.instance.primaryFocus;
@@ -90,10 +88,6 @@ class ShellArtifactColumn extends StatefulWidget {
   final WorkspaceController workspace;
   final Widget child;
 
-  /// Whether [context] is inside the app shell (Web `shells`).
-  static bool hosts(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_ShellScope>() != null;
-
   @override
   State<ShellArtifactColumn> createState() => _ShellArtifactColumnState();
 }
@@ -122,6 +116,7 @@ class _ShellArtifactColumnState extends State<ShellArtifactColumn> {
 
   @override
   Widget build(BuildContext context) => _ShellScope(
+    workspace: widget.workspace,
     child: ListenableBuilder(
       listenable: changes,
       builder: (context, child) => LayoutBuilder(
@@ -182,10 +177,12 @@ class _ShellArtifactColumnState extends State<ShellArtifactColumn> {
 }
 
 class _ShellScope extends InheritedWidget {
-  const _ShellScope({required super.child});
+  const _ShellScope({required this.workspace, required super.child});
+
+  final WorkspaceController workspace;
 
   @override
-  bool updateShouldNotify(_ShellScope old) => false;
+  bool updateShouldNotify(_ShellScope old) => workspace != old.workspace;
 }
 
 class _Column extends StatefulWidget {
