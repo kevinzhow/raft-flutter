@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import 'control_typography.dart';
 import 'localization.dart';
 
 import 'theme.dart';
@@ -170,24 +169,25 @@ class RaftTaskCard extends StatelessWidget {
     final document = raftCssText
         .merge(DefaultTextStyle.of(context).style)
         .copyWith(fontSize: 16, height: 1.5);
-    final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
     final editable = onStatus != null && statusOptions.isNotEmpty;
-    var decoration = plain
-        ? BoxDecoration(
-            color: t.ui.layerCard,
-            border: Border.all(color: t.ui.lineHairline),
-            borderRadius: BorderRadius.circular(
-              t.size('radius.container', fallback: 10),
-            ),
-          )
-        : r.root.withCssUsedBorderWidths().decoration(rt);
-    if (selected || current) {
-      decoration = decoration.copyWith(color: t.colors['fill-cell-selected']);
-    }
-    final borderWidth = switch (decoration.border) {
-      Border(:final top) => top.width,
-      _ => BorderSide.none.width,
-    };
+    final cardRadius = BorderRadius.circular(
+      t.size('radius.container', fallback: 10),
+    );
+    final border = Border.all(color: t.ui.lineHairline);
+    final borderWidth = border.top.width;
+    final decoration = BoxDecoration(
+      color: selected || current
+          ? t.colors['fill-cell-selected']
+          : t.ui.layerCard,
+      border: border,
+      borderRadius: cardRadius,
+    );
+    final monoMeta = t.scale(
+      RaftTypeScale.monoMeta,
+      mono: true,
+      color: t.ui.foregroundHint,
+    );
+    final titleStyle = t.scale(RaftTypeScale.body, weight: FontWeight.w600);
     final ring = selected
         ? Positioned.fill(
             child: IgnorePointer(
@@ -200,11 +200,8 @@ class RaftTaskCard extends StatelessWidget {
                       color: t.colors['info']!,
                       width: _selectedRingWidth,
                     ),
-                    borderRadius: switch (decoration.borderRadius) {
-                      final BorderRadius outer =>
-                        outer - BorderRadius.circular(borderWidth),
-                      _ => null,
-                    },
+                    borderRadius:
+                        cardRadius - BorderRadius.circular(borderWidth),
                   ),
                 ),
               ),
@@ -232,9 +229,7 @@ class RaftTaskCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Padding(
-                    padding: plain
-                        ? const EdgeInsets.only(bottom: 8)
-                        : r.meta.margin,
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: _TaskMetaBaseline(
                       child: Row(
                         spacing: r.meta.columnGap ?? 8,
@@ -245,25 +240,10 @@ class RaftTaskCard extends StatelessWidget {
                                 '#$channel',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: plain
-                                    ? t.scale(
-                                        RaftTypeScale.monoMeta,
-                                        mono: true,
-                                        color: t.ui.foregroundHint,
-                                      )
-                                    : text(r.channel),
+                                style: monoMeta,
                               ),
                             ),
-                          RaftCssText(
-                            '#$number',
-                            style: plain
-                                ? t.scale(
-                                    RaftTypeScale.monoMeta,
-                                    mono: true,
-                                    color: t.ui.foregroundHint,
-                                  )
-                                : text(r.number),
-                          ),
+                          RaftCssText('#$number', style: monoMeta),
                           if (legacy)
                             RaftCssText(
                               raftText(context, 'Legacy'),
@@ -278,9 +258,7 @@ class RaftTaskCard extends StatelessWidget {
                       title,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: plain
-                          ? t.scale(RaftTypeScale.body, weight: FontWeight.w600)
-                          : text(r.title),
+                      style: titleStyle,
                     )
                   else
                     RaftCssText.rich(
@@ -298,9 +276,7 @@ class RaftTaskCard extends StatelessWidget {
                       ),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: plain
-                          ? t.scale(RaftTypeScale.body, weight: FontWeight.w600)
-                          : text(r.title),
+                      style: titleStyle,
                     ),
                   if (description.isNotEmpty)
                     Padding(
@@ -309,12 +285,10 @@ class RaftTaskCard extends StatelessWidget {
                         description,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: plain
-                            ? t.scale(
-                                RaftTypeScale.callout,
-                                color: t.ui.foregroundMuted,
-                              )
-                            : text(r.description),
+                        style: t.scale(
+                          RaftTypeScale.callout,
+                          color: t.ui.foregroundMuted,
+                        ),
                       ),
                     ),
                 ],
@@ -417,13 +391,8 @@ class RaftTaskSection extends StatelessWidget {
     return RaftRecipeBox(
       style: r.root,
       tokens: rt,
-      decorationOverride: (decoration) =>
-          t.option('listGroup.frame', or: 'framed') == 'plain'
-          ? const BoxDecoration()
-          : decoration.copyWith(color: t.components.taskSectionFill),
-      padding: t.option('listGroup.frame', or: 'framed') == 'plain'
-          ? EdgeInsets.zero
-          : null,
+      decorationOverride: (_) => const BoxDecoration(),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -474,74 +443,49 @@ class RaftSliverTaskSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context),
-        rt = RaftRecipeTokens(RaftTokens.of(context));
+    final t = RaftTokens.of(context), rt = RaftRecipeTokens(t);
     final r = RaftTaskListSectionRecipe.resolve(
       states: RaftRecipeStates({if (t.dark) RaftRecipeStates.dark}),
       tokens: rt,
     );
-    final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
-    final current = DefaultTextStyle.of(context).style.color;
-    final shadows = r.root.cssShadows(rt, currentColor: current);
-    return DecoratedSliver(
-      decoration: RaftCssBoxDecoration(
-        color: plain ? null : t.components.taskSectionFill,
-        border: plain ? null : r.root.border(rt, currentColor: current),
-        borderRadius: plain ? null : r.root.borderRadius,
-        boxShadow: [
-          if (!plain)
-            for (final layer in shadows.reversed)
-              if (!layer.inset)
-                BoxShadow(
-                  color: layer.color,
-                  offset: layer.offset,
-                  blurRadius: raftCssBlurRadius(layer.blur),
-                  spreadRadius: layer.spread,
-                ),
-        ],
-      ),
-      sliver: SliverPadding(
-        padding: plain ? EdgeInsets.zero : r.root.padding,
-        sliver: SliverMainAxisGroup(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _taskSectionTrigger(
-                context,
-                r,
-                rt,
-                status: status,
-                count: count,
-                collapsed: collapsed,
-                onToggle: onToggle,
-                triggerKey: triggerKey,
-              ),
-            ),
-            if (!collapsed && count == 0)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: _taskSectionEmpty(context, r, rt, emptyLabel),
-                ),
-              ),
-            if (!collapsed && count > 0)
-              SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final child = itemBuilder(context, index);
-                    return Padding(
-                      key: child.key,
-                      padding: const EdgeInsets.only(top: 10),
-                      child: child,
-                    );
-                  },
-                  childCount: count,
-                  findChildIndexCallback: findChildIndexCallback,
-                ),
-              ),
-            if (!collapsed && footer != null) SliverToBoxAdapter(child: footer),
-          ],
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: _taskSectionTrigger(
+            context,
+            r,
+            rt,
+            status: status,
+            count: count,
+            collapsed: collapsed,
+            onToggle: onToggle,
+            triggerKey: triggerKey,
+          ),
         ),
-      ),
+        if (!collapsed && count == 0)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: RaftTaskLaneEmpty(label: emptyLabel ?? ''),
+            ),
+          ),
+        if (!collapsed && count > 0)
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final child = itemBuilder(context, index);
+                return Padding(
+                  key: child.key,
+                  padding: const EdgeInsets.only(top: 10),
+                  child: child,
+                );
+              },
+              childCount: count,
+              findChildIndexCallback: findChildIndexCallback,
+            ),
+          ),
+        if (!collapsed && footer != null) SliverToBoxAdapter(child: footer),
+      ],
     );
   }
 }
@@ -558,13 +502,10 @@ Widget _taskSectionTrigger(
 }) {
   final t = RaftTokens.of(context);
   final label = raftText(context, raftTaskStatusLabel(status));
-  final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
-  final raft = plain
-      ? RaftTaskListSectionRecipe.resolve(
-          states: t.recipeStates(responsive: true),
-          tokens: rt,
-        )
-      : r;
+  final raft = RaftTaskListSectionRecipe.resolve(
+    states: t.recipeStates(responsive: true),
+    tokens: rt,
+  );
   return Semantics(
     button: onToggle != null,
     expanded: !collapsed,
@@ -577,12 +518,8 @@ Widget _taskSectionTrigger(
       onPressed: onToggle,
       radius: raft.trigger.borderRadius,
       builder: (_) => Container(
-        constraints: plain
-            ? BoxConstraints(minHeight: raft.trigger.minHeight ?? 32)
-            : null,
-        padding: plain
-            ? const EdgeInsets.symmetric(horizontal: 8)
-            : r.trigger.padding,
+        constraints: BoxConstraints(minHeight: raft.trigger.minHeight ?? 32),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: [
             Row(
@@ -592,21 +529,12 @@ Widget _taskSectionTrigger(
                 RaftTaskSectionBadge(status: status, label: label),
                 Text(
                   '$count',
-                  style: plain
-                      ? raft.count
-                            .textStyle(rt)
-                            .copyWith(
-                              fontFamily: t.monoFont,
-                              fontFamilyFallback: const ['monospace'],
-                            )
-                      : r.count
-                            .textStyle(rt)
-                            .copyWith(
-                              fontFamily: t.monoFont,
-                              fontSize: 12,
-                              height: 16 / 12,
-                              color: t.colors['foreground-muted'],
-                            ),
+                  style: raft.count
+                      .textStyle(rt)
+                      .copyWith(
+                        fontFamily: t.monoFont,
+                        fontFamilyFallback: const ['monospace'],
+                      ),
                 ),
               ],
             ),
@@ -616,33 +544,6 @@ Widget _taskSectionTrigger(
     ),
   );
 }
-
-Widget _taskSectionEmpty(
-  BuildContext context,
-  RaftTaskListSectionRecipeStyle r,
-  RaftRecipeTokens rt,
-  String? label,
-) => RaftTokens.of(context).option('listGroup.frame', or: 'framed') == 'plain'
-    ? RaftTaskLaneEmpty(label: label ?? '')
-    : Container(
-        padding: r.empty.padding,
-        decoration: BoxDecoration(
-          color: r.empty.backgroundColor?.resolve(rt),
-          borderRadius: r.empty.borderRadius,
-          border: Border.all(
-            color:
-                r.empty.borderColor?.resolve(rt) ??
-                RaftTokens.of(context).colors['line-muted']!,
-            width: r.empty.borderWidth.top,
-          ),
-        ),
-        child: Text(
-          label ?? '',
-          style: r.empty
-              .textStyle(rt)
-              .copyWith(fontFamily: RaftTokens.of(context).bodyFont),
-        ),
-      );
 
 class RaftTaskSectionBadge extends StatelessWidget {
   const RaftTaskSectionBadge({
@@ -656,77 +557,29 @@ class RaftTaskSectionBadge extends StatelessWidget {
   final bool board;
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = RaftRecipeTokens(t);
-    if (t.option('listGroup.frame', or: 'framed') == 'plain') {
-      final ink = board
-          ? RaftTaskBoardColumnRecipe.resolve(tokens: rt).badge
-                .textStyle(rt)
-                .color
-          : RaftTaskListSectionRecipe.resolve(tokens: rt).badge
-                .textStyle(rt)
-                .color;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          RaftMessageTaskStatusIcon(
-            status: raftTaskStatusOf(status),
-            color: t.ui.foregroundHint,
-          ),
-          RaftCssText(
-            label,
-            style: t.scale(
-              RaftTypeScale.footnote,
-              weight: FontWeight.w700,
-              color: ink ?? t.ui.foregroundHint,
-            ),
-            controlLabel: true,
-          ),
-        ],
-      );
-    }
+    final t = RaftTokens.of(context), rt = RaftRecipeTokens(t);
     final badge = board
         ? RaftTaskBoardColumnRecipe.resolve(tokens: rt).badge
         : RaftTaskListSectionRecipe.resolve(tokens: rt).badge;
-
-    final base = badge.textStyle(rt);
-    final size = base.fontSize ?? 10;
-    final fg = base.color ?? t.strong;
-    final iconColor = switch (status) {
-      'in_progress' => t.semantic.taskStatusInProgressStrong,
-      'in_review' => t.semantic.taskStatusInReviewStrong,
-      'done' => t.semantic.taskStatusDoneStrong,
-      'closed' => t.semantic.taskStatusClosedStrong,
-      _ => t.semantic.taskStatusTodoStrong,
-    };
-    return Container(
-      padding: badge.padding,
-      decoration: BoxDecoration(color: null, border: badge.border(rt)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: badge.columnGap ?? 4,
-        children: [
-          RaftMessageTaskStatusIcon(
-            status: raftTaskStatusOf(status),
-            color: iconColor,
-            size: badge.target('& svg')?.width ?? 10,
+    final ink = badge.textStyle(rt).color;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        RaftMessageTaskStatusIcon(
+          status: raftTaskStatusOf(status),
+          color: t.ui.foregroundHint,
+        ),
+        RaftCssText(
+          label,
+          style: t.scale(
+            RaftTypeScale.footnote,
+            weight: FontWeight.w700,
+            color: ink ?? t.ui.foregroundHint,
           ),
-          Text(
-            label,
-            style: RaftControlTypography.of(
-              context,
-              base.copyWith(
-                fontFamily: base.fontFamily ?? t.headingFont,
-                fontSize: size,
-                height: base.height ?? 1.5,
-                color: fg,
-                letterSpacing: base.letterSpacing,
-              ),
-            ),
-          ),
-        ],
-      ),
+          controlLabel: true,
+        ),
+      ],
     );
   }
 }
@@ -881,10 +734,10 @@ class RaftTaskBoardColumn extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
         children: [
           trigger,
-          if (!collapsed) ...[
-            const SizedBox(height: 8),
+          if (!collapsed)
             Flexible(
               child: _TaskDropScope(
                 allowed: dropActive,
@@ -892,7 +745,6 @@ class RaftTaskBoardColumn extends StatelessWidget {
                 child: body,
               ),
             ),
-          ],
         ],
       ),
     );
@@ -906,7 +758,6 @@ class RaftTaskBoardColumn extends StatelessWidget {
     ).root;
     return CustomPaint(
       foregroundPainter: _LaneEmptyPainter(
-        null,
         outline.outlineColor?.resolve(rt) ?? t.ui.lineStrong,
         outline.outlineWidth ?? 0,
         radius,
@@ -1018,68 +869,38 @@ class RaftTaskLaneEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    if (board || t.option('listGroup.frame', or: 'framed') == 'plain') {
-      final drop = board ? _TaskDropScope.of(context) : null;
-      if (drop?.allowed ?? false) return const SizedBox.shrink();
-      final blocked = drop?.blockedLabel;
-      final rt = RaftRecipeTokens(t);
-      final states = t.recipeStates(responsive: true);
-      final e = board
-          ? RaftTaskBoardColumnRecipe.resolve(states: states, tokens: rt).empty
-          : RaftTaskListSectionRecipe.resolve(states: states, tokens: rt).empty;
-      return ConstrainedBox(
-        constraints: BoxConstraints(
-          minWidth: double.infinity,
-          minHeight: e.minHeight ?? 0,
-        ),
-        child: CustomPaint(
-          painter: _LaneEmptyPainter(
-            null,
-            e.borderColor?.resolve(rt) ?? t.ui.lineSeam,
-            e.borderWidth.top,
-            e.borderRadius?.topLeft.x ?? 0,
-          ),
-          child: Padding(
-            padding: e.padding,
-            child: Align(
-              heightFactor: 1,
-              child: RaftCssText(
-                blocked ?? label,
-                textAlign: TextAlign.center,
-                style: t.scale(
-                  RaftTypeScale.footnote,
-                  color: blocked != null
-                      ? t.ui.foregroundMuted
-                      : t.ui.foregroundHint,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    final borderWidth = board ? (1.0) : 2.0;
-    final borderColor = t.colors['line-muted']!;
-    final radius = 8.0;
-    final fillColor = board ? (t.colors['layer-panel']) : fill;
-    return SizedBox(
-      width: double.infinity,
+    final drop = board ? _TaskDropScope.of(context) : null;
+    if (drop?.allowed ?? false) return const SizedBox.shrink();
+    final blocked = drop?.blockedLabel;
+    final rt = RaftRecipeTokens(t);
+    final states = t.recipeStates(responsive: true);
+    final e = board
+        ? RaftTaskBoardColumnRecipe.resolve(states: states, tokens: rt).empty
+        : RaftTaskListSectionRecipe.resolve(states: states, tokens: rt).empty;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: e.minHeight ?? 0,
+      ),
       child: CustomPaint(
-        painter: _LaneEmptyPainter(fillColor, borderColor, borderWidth, radius),
+        painter: _LaneEmptyPainter(
+          e.borderColor?.resolve(rt) ?? t.ui.lineSeam,
+          e.borderWidth.top,
+          e.borderRadius?.topLeft.x ?? 0,
+        ),
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 12 + borderWidth,
-            vertical: 20 + borderWidth,
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: t.headingFont,
-              fontFamilyFallback: t.fontFallback,
-              fontSize: 14,
-              height: 20 / 14,
-              leadingDistribution: TextLeadingDistribution.even,
-              color: t.colors['foreground-muted'],
+          padding: e.padding,
+          child: Align(
+            heightFactor: 1,
+            child: RaftCssText(
+              blocked ?? label,
+              textAlign: TextAlign.center,
+              style: t.scale(
+                RaftTypeScale.footnote,
+                color: blocked != null
+                    ? t.ui.foregroundMuted
+                    : t.ui.foregroundHint,
+              ),
             ),
           ),
         ),
@@ -1090,13 +911,12 @@ class RaftTaskLaneEmpty extends StatelessWidget {
 
 class _LaneEmptyPainter extends CustomPainter {
   const _LaneEmptyPainter(
-    this.fill,
     this.color,
     this.width,
     this.radius, {
     this.outset = 0,
   });
-  final Color? fill, color;
+  final Color color;
   final double width, radius, outset;
 
   @override
@@ -1106,10 +926,9 @@ class _LaneEmptyPainter extends CustomPainter {
       (Offset.zero & size).inflate(grow),
       Radius.circular(radius + grow),
     );
-    if (fill != null) canvas.drawRRect(outer, Paint()..color = fill!);
     final path = Path()..addRRect(outer.deflate(width / 2));
     final paint = Paint()
-      ..color = color!
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
     final dash = width * 3;
@@ -1128,7 +947,6 @@ class _LaneEmptyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LaneEmptyPainter old) =>
-      old.fill != fill ||
       old.color != color ||
       old.width != width ||
       old.radius != radius ||

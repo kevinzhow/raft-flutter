@@ -12,33 +12,42 @@ import '../data/agent_archive.dart';
 import '../data/agent_migration_status.dart' show agentPlacesWithoutSource;
 import '../data/raft_location.dart';
 import '../data/raft_permalink.dart';
-import '../platform/content_links.dart';
-import 'agent_archive_requests.dart';
-import 'agent_hosted_actions.dart';
+import '../data/resource_snapshot_cache.dart' show stableValue;
 import '../data/user_error.dart';
 import '../data/web_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
+import '../platform/content_links.dart';
 import '../platform/system_bars.dart';
-import 'create_external_agent_dialog.dart';
-import 'managed_agent_launcher.dart';
-import 'agent_scopes_view.dart';
-import 'agent_detail_view.dart';
-import 'agent_profile_rules.dart';
-import 'quoted_message_preview.dart' show openRaftPermalink;
-import 'agent_metadata_projection.dart';
-import 'report_issue.dart';
-import 'agent_runtime_editor.dart';
+import 'add_computer_dialog.dart';
+import 'agent_archive_requests.dart';
 import 'agent_avatar_dialog.dart';
+import 'agent_detail_view.dart';
+import 'agent_hosted_actions.dart';
+import 'agent_metadata_projection.dart';
+import 'agent_profile_rules.dart';
+import 'agent_runtime_editor.dart';
+import 'agent_scopes_view.dart';
 import 'computer_detail_view.dart';
 import 'computers_rack/computers_rack_view.dart';
-import 'second_factor_step_up.dart';
-import 'add_computer_dialog.dart';
+import 'create_external_agent_dialog.dart';
+import 'managed_agent_launcher.dart';
 import 'management_support.dart'
     show pageIdentity, readPageSnapshot, writePageSnapshot;
-import '../data/resource_snapshot_cache.dart' show stableValue;
+import 'quoted_message_preview.dart' show openRaftPermalink;
+import 'report_issue.dart';
+import 'second_factor_step_up.dart';
 
 export 'agent_detail_view.dart' show AgentDetailTab;
+
+bool _isExternalAgent(Map<String, dynamic> row) =>
+    row['external'] == true || row['runtime'] == 'external';
+
+bool _isOwnedAgent(WorkspaceController w, Map<String, dynamic> row) =>
+    row['creatorType'] == 'user' && row['creatorId'] == w.client.user?.id;
+
+String _rowName(Map<String, dynamic> row) =>
+    nonEmptyOr(row['displayName'], row['name']);
 
 class _FleetScope {
   _FleetScope(WorkspaceController w)
@@ -92,7 +101,7 @@ Future<T?> _fleetDialog<T>(
 
   w.addListener(changed);
   try {
-    return await Navigator.of(context, rootNavigator: true).push(route);
+    return await navigator.push(route);
   } finally {
     w.removeListener(changed);
   }
@@ -106,6 +115,50 @@ void _closeFleetDialog(BuildContext context) {
   }
 }
 
+Future<void> _showResetAgentDialog(
+  BuildContext context,
+  WorkspaceController w, {
+  required bool Function() authorized,
+  required String agentName,
+  required bool canFullReset,
+  required Future<void> Function(String mode) onConfirm,
+}) => _fleetDialog<bool>(
+  context,
+  w,
+  authorized,
+  (_) => RaftResetAgentDialog(
+    agentName: agentName,
+    canFullReset: canFullReset,
+    memberRuntimeOnly: w.server?.string('role') == 'member',
+    onConfirm: onConfirm,
+  ),
+);
+
+Future<void> _postStopAgent(WorkspaceController w, String base) => withWebError(
+  'Failed to stop agent',
+  () => w.command('POST', '$base/stop', data: {}),
+  where: 'agent stop',
+);
+
+Future<void> _postResetAgent(
+  WorkspaceController w,
+  String base,
+  String mode,
+  bool Function(String capability) can,
+) async {
+  final capability = mode == 'full'
+      ? 'resetAgentWorkspace'
+      : 'controlAgentRuntime';
+  if (!can(capability)) {
+    throw const RaftApiException('This action is not available.');
+  }
+  await withWebError(
+    'Failed to reset agent',
+    () => w.command('POST', '$base/reset', data: {'mode': mode}),
+    where: 'agent reset',
+  );
+}
+
 Future<void> showCredential(
   BuildContext context,
   String value, {
@@ -113,7 +166,6 @@ Future<void> showCredential(
   WorkspaceController? controller,
   bool Function()? authorized,
 }) async {
-  if (!context.mounted) return;
   bool valid() => context.mounted && (authorized?.call() ?? true);
   if (!valid()) return;
   Widget builder(BuildContext dialog) => RaftAlertDialog(
@@ -218,29 +270,32 @@ class FleetView extends StatefulWidget {
     this.onOpenDetail,
   });
   final WorkspaceController controller;
-  final bool computers;
-  final bool attentionOnly;
-
+  final bool computers, attentionOnly;
   final ValueChanged<Map<String, dynamic>>? onOpenDetail;
+
   @override
   State<FleetView> createState() => _FleetViewState();
 }
 
 class _FleetViewState extends State<FleetView> {
   WorkspaceController get w => widget.controller;
+  WorkspaceEntityDirectory get dir => w.services.entityDirectory;
   late _FleetScope scope;
   WorkspaceController? _listened;
   WorkspaceEntityDirectory? _directory;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared on scope change and controller change; only set by a defensive catch around showManagedAgentForm, which does not throw.
   String? actionError;
+
   bool current(_FleetScope captured) => mounted && captured.current(w);
+  bool get _hasSession => w.server != null && w.client.user != null;
   WorkspaceEntityKind get kind => widget.computers
       ? WorkspaceEntityKind.computers
       : WorkspaceEntityKind.agents;
+  String tr(String s) => raftText(context, s);
 
   List<Map<String, dynamic>> get rows => [
-    if (w.server != null && w.client.user != null)
-      for (final row in w.services.entityDirectory.rows(kind))
+    if (_hasSession)
+      for (final row in dir.rows(kind))
         if (!widget.attentionOnly ||
             widget.computers &&
                 row['isComputer'] == true &&
@@ -249,14 +304,19 @@ class _FleetViewState extends State<FleetView> {
           row,
   ];
 
-  void authorityChanged() {
-    if (!mounted || scope.current(w)) return;
+  void _resetScope({bool notify = false}) {
     scope.revoked = true;
     scope = _FleetScope(w);
-    if (w.server != null && w.client.user != null) {
-      w.services.entityDirectory.ensure([kind]);
+    if (_hasSession) dir.ensure([kind]);
+    if (notify) {
+      setState(() => actionError = null);
+    } else {
+      actionError = null;
     }
-    setState(() => actionError = null);
+  }
+
+  void authorityChanged() {
+    if (mounted && !scope.current(w)) _resetScope(notify: true);
   }
 
   void directoryChanged() {
@@ -267,7 +327,7 @@ class _FleetViewState extends State<FleetView> {
     _listened?.removeListener(authorityChanged);
     _directory?.removeListener(directoryChanged);
     _listened = w..addListener(authorityChanged);
-    _directory = w.services.entityDirectory..addListener(directoryChanged);
+    _directory = dir..addListener(directoryChanged);
   }
 
   @override
@@ -275,9 +335,7 @@ class _FleetViewState extends State<FleetView> {
     super.initState();
     scope = _FleetScope(w);
     bind();
-    if (w.server != null && w.client.user != null) {
-      w.services.entityDirectory.ensure([kind], retryFailed: true);
-    }
+    if (_hasSession) dir.ensure([kind], retryFailed: true);
   }
 
   @override
@@ -285,10 +343,7 @@ class _FleetViewState extends State<FleetView> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.controller, w)) {
       bind();
-      scope.revoked = true;
-      scope = _FleetScope(w);
-      actionError = null;
-      w.services.entityDirectory.ensure([kind]);
+      _resetScope();
     }
   }
 
@@ -301,27 +356,25 @@ class _FleetViewState extends State<FleetView> {
   }
 
   Future<void> load() async {
-    if (!current(scope) || w.server == null || w.client.user == null) return;
-    await w.services.entityDirectory.refresh(kind, force: true);
+    if (!current(scope) || !_hasSession) return;
+    await dir.refresh(kind, force: true);
   }
 
-  Future<void> create() async {
+  Future<void> create() {
     final captured = scope;
-    if (!widget.computers) {
-      await showCreateExternalAgentDialog(
-        context,
-        w,
-        onCreated: load,
-        authorized: () => current(captured),
-      );
-      return;
-    }
-    await showFleetRegistration(
-      context,
-      w,
-      onCreated: load,
-      authorized: () => current(captured),
-    );
+    return widget.computers
+        ? showFleetRegistration(
+            context,
+            w,
+            onCreated: load,
+            authorized: () => current(captured),
+          )
+        : showCreateExternalAgentDialog(
+            context,
+            w,
+            onCreated: load,
+            authorized: () => current(captured),
+          );
   }
 
   Future<void> managed() async {
@@ -346,8 +399,8 @@ class _FleetViewState extends State<FleetView> {
   @override
   Widget build(BuildContext context) {
     final rows = this.rows;
-    final state = w.services.entityDirectory.state(kind);
-    final loading = !w.services.entityDirectory.settled(kind);
+    final state = dir.state(kind);
+    final loading = !dir.settled(kind);
     final error =
         actionError ??
         (state.error == null
@@ -359,49 +412,33 @@ class _FleetViewState extends State<FleetView> {
                     : raftGenericErrorText,
                 where: 'fleet directory',
               ));
-    if (widget.computers &&
-        !widget.attentionOnly &&
-        MediaQuery.sizeOf(context).width <
-            RaftLayoutMetrics.desktopBreakpoint) {
-      return ComputersRackView(
-        key: const PageStorageKey('fleet-computers'),
-        controller: w,
-        phone: true,
-        onOpenComputer: openComputer,
-      );
-    }
-    if (widget.computers &&
-        MediaQuery.sizeOf(context).width <
-            RaftLayoutMetrics.desktopBreakpoint) {
+    final narrow =
+        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
+    if (widget.computers && narrow) {
+      if (!widget.attentionOnly) {
+        return ComputersRackView(
+          key: const PageStorageKey('fleet-computers'),
+          controller: w,
+          phone: true,
+          onOpenComputer: openComputer,
+        );
+      }
       final captured = scope;
       return RaftMobileComputerList(
         key: const PageStorageKey('fleet-computers'),
         loading: loading,
         error: error == null || rows.isNotEmpty
             ? null
-            : raftText(context, 'Directory could not be loaded.'),
-        errorTitle: raftText(context, "Couldn't load computers"),
-        errorDetail: raftText(context, 'Check your connection and try again.'),
+            : tr('Directory could not be loaded.'),
+        errorTitle: tr("Couldn't load computers"),
+        errorDetail: tr('Check your connection and try again.'),
         refreshError: error != null && rows.isNotEmpty
-            ? raftText(
-                context,
-                "Couldn't refresh computers. Showing saved results.",
-              )
+            ? tr("Couldn't refresh computers. Showing saved results.")
             : null,
-        emptyTitle: raftText(
-          context,
-          widget.attentionOnly
-              ? 'No computers need attention'
-              : 'No computers yet',
-        ),
-        emptyDetail: raftText(
-          context,
-          widget.attentionOnly
-              ? 'All computers are up to date and online.'
-              : 'Add a computer to run agents in this server.',
-        ),
-        addLabel: raftText(context, 'Add computer'),
-        retryLabel: raftText(context, 'Retry'),
+        emptyTitle: tr('No computers need attention'),
+        emptyDetail: tr('All computers are up to date and online.'),
+        addLabel: tr('Add computer'),
+        retryLabel: tr('Retry'),
         onRetry: load,
         onAdd: state.loaded && w.can('registerMachines')
             ? () {
@@ -412,20 +449,30 @@ class _FleetViewState extends State<FleetView> {
             : null,
         rows: [
           for (final row in rows)
-            RaftComputerRow(
-              key: ValueKey('fleet-${row['id']}'),
-              mobile: true,
-              name: '${row['name'] ?? ''}',
-              description: '${row['description'] ?? ''}',
-              runLabel: raftText(context, _status(row).label),
-              offline: _status(row).offline,
-              availableVersion: computerAvailableVersion(
-                row,
-                w.services.entityDirectory.latestComputerVersion,
-              ),
-              diskLow: computerDiskLow(row) != null,
-              dot: _status(row).dot,
-              onTap: () => openComputer(row),
+            Builder(
+              builder: (_) {
+                final available = computerAvailableVersion(
+                  row,
+                  dir.latestComputerVersion,
+                );
+                final status = computerRowStatus(
+                  row,
+                  available,
+                  dir.upgradeReconnect(row),
+                );
+                return RaftComputerRow(
+                  key: ValueKey('fleet-${row['id']}'),
+                  mobile: true,
+                  name: '${row['name'] ?? ''}',
+                  description: '${row['description'] ?? ''}',
+                  runLabel: tr(status.label),
+                  offline: status.offline,
+                  availableVersion: available,
+                  diskLow: computerDiskLow(row) != null,
+                  dot: status.dot,
+                  onTap: () => openComputer(row),
+                );
+              },
             ),
         ],
       );
@@ -436,47 +483,29 @@ class _FleetViewState extends State<FleetView> {
     );
   }
 
-  void openAdded(String id) => openComputer(
-    w.services.entityDirectory.computer(id) ?? <String, dynamic>{'id': id},
-  );
+  void openAdded(String id) => openComputer(dir.computer(id) ?? {'id': id});
 
   void openComputer(Map<String, dynamic> row) {
-    final captured = scope;
-    if (!current(captured)) return;
-    if (widget.onOpenDetail != null) {
-      widget.onOpenDetail!(Map.of(row));
-    } else {
-      Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute<void>(
-          // ds-allow: Standalone native route supplies the Material host and system insets; workspace routes already own them.
-          builder: (context) => Scaffold(
-            body: RaftSystemBarSurface(
-              statusBarFallback: RaftTokens.of(context).panel,
-              child: SafeArea(
-                bottom: false,
-                child: FleetDetail(
-                  controller: w,
-                  computers: true,
-                  initial: row,
-                ),
-              ),
+    if (!current(scope)) return;
+    if (widget.onOpenDetail case final onOpen?) {
+      onOpen(Map.of(row));
+      return;
+    }
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        // ds-allow: Standalone native route supplies the Material host and system insets; workspace routes already own them.
+        builder: (context) => Scaffold(
+          body: RaftSystemBarSurface(
+            statusBarFallback: RaftTokens.of(context).panel,
+            child: SafeArea(
+              bottom: false,
+              child: FleetDetail(controller: w, computers: true, initial: row),
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
   }
-
-  ({String label, bool offline, RaftComputerDot dot}) _status(
-    Map<String, dynamic> row,
-  ) => computerRowStatus(
-    row,
-    computerAvailableVersion(
-      row,
-      w.services.entityDirectory.latestComputerVersion,
-    ),
-    w.services.entityDirectory.upgradeReconnect(row),
-  );
 
   Widget fleetList(
     BuildContext context,
@@ -491,12 +520,12 @@ class _FleetViewState extends State<FleetView> {
           children: [
             Expanded(
               child: Text(
-                raftText(context, widget.computers ? 'Computers' : 'Agents'),
+                tr(widget.computers ? 'Computers' : 'Agents'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
             RaftTooltip(
-              message: raftText(context, 'Refresh'),
+              message: tr('Refresh'),
               child: RaftButton.iconAction(
                 onPressed: load,
                 icon: const Icon(Icons.refresh),
@@ -504,8 +533,7 @@ class _FleetViewState extends State<FleetView> {
             ),
             if (w.can(widget.computers ? 'registerMachines' : 'createAgents'))
               RaftButton(
-                label: raftText(
-                  context,
+                label: tr(
                   widget.computers ? 'Register Computer' : 'Create Agent',
                 ),
                 onPressed: create,
@@ -521,7 +549,7 @@ class _FleetViewState extends State<FleetView> {
             child: RaftButton.text(
               onPressed: managed,
               icon: const RaftIcon(RaftGlyph.bot, size: 14),
-              label: Text(raftText(context, 'Create Managed Agent')),
+              label: Text(tr('Create Managed Agent')),
             ),
           ),
         ),
@@ -535,10 +563,7 @@ class _FleetViewState extends State<FleetView> {
             ? const Center(child: RaftSpinner())
             : rows.isEmpty
             ? RaftEmptyState(
-                title: raftText(
-                  context,
-                  widget.computers ? 'No computers' : 'No agents',
-                ),
+                title: tr(widget.computers ? 'No computers' : 'No agents'),
                 detail: 'Add one to this server.',
               )
             : ListView.builder(
@@ -546,17 +571,13 @@ class _FleetViewState extends State<FleetView> {
                 itemCount: rows.length,
                 itemBuilder: (context, index) {
                   final captured = scope;
-                  final row = rows[index],
-                      name = nonEmptyOr(
-                        rows[index]['displayName'],
-                        rows[index]['name'],
-                      );
+                  final row = rows[index], name = _rowName(row);
                   return RaftListRow(
                     key: ValueKey('fleet-${row['id']}'),
                     onPressed: () async {
                       if (!current(captured)) return;
-                      if (widget.onOpenDetail != null) {
-                        widget.onOpenDetail!(Map.of(row));
+                      if (widget.onOpenDetail case final onOpen?) {
+                        onOpen(Map.of(row));
                         return;
                       }
                       await Navigator.of(context, rootNavigator: true).push(
@@ -579,7 +600,7 @@ class _FleetViewState extends State<FleetView> {
                           RaftListRowDescription(
                             widget.computers
                                 ? '${row['status'] ?? 'Offline'} · ${row['hostname'] ?? row['os'] ?? ''}'
-                                : '${row['external'] == true ? 'External' : row['runtime'] ?? ''} · ${raftText(context, agentDisplayText(agentRowAmbientDisplay(row)))}',
+                                : '${row['external'] == true ? 'External' : row['runtime'] ?? ''} · ${tr(agentDisplayText(agentRowAmbientDisplay(row)))}',
                           ),
                         ],
                       ),
@@ -611,60 +632,69 @@ class FleetDetail extends StatefulWidget {
     this.feedbackExportUrl,
   });
   final List<Map<String, dynamic>> initialTrajectoryLog;
-
   final String? feedbackExportUrl;
-
   final ValueChanged<String>? onOpenAgent;
   final void Function(RaftProfileKind kind, String id)? onOpenCreator;
   final WorkspaceController controller;
-  final bool computers;
+  final bool computers, closeAction, backAlways;
   final Map<String, dynamic> initial;
-  final VoidCallback? onClose;
-
-  final bool closeAction;
-
-  final VoidCallback? onLeaveForMessage;
-
-  final bool backAlways;
-
+  final VoidCallback? onClose, onLeaveForMessage;
   final AgentDetailTab initialTab;
-
   final DateTime Function()? clock;
+
   @override
   State<FleetDetail> createState() => _FleetDetailState();
 }
 
 class _FleetDetailState extends State<FleetDetail> {
   WorkspaceController get w => widget.controller;
+  WorkspaceEntityDirectory get dir => w.services.entityDirectory;
   late Map<String, dynamic> row = Map.of(widget.initial);
-  late final String serverId;
-  late final _FleetScope scope;
-  late final String id;
+  late final String serverId = w.server!.id;
+  late final _FleetScope scope = _FleetScope(w);
+  late final String id = widget.initial['id'] as String;
   int request = 0;
-  bool get current => mounted && !closingForAuthority && scope.current(w);
+  bool _removedRead = false, busy = false, closingForAuthority = false;
+  bool listed = false, gone = false;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when an action starts, a detail read succeeds, the user dismisses it, or the profile closes for an authority change.
+  String? error;
+  StreamSubscription<RaftEvent>? subscription;
+  Timer? timer;
+  Route<dynamic>? profileRoute;
+  List<Map<String, dynamic>>? machines;
+  Map<String, dynamic>? detail;
 
-  bool _removedRead = false;
+  bool get current => mounted && !closingForAuthority && scope.current(w);
   String get base =>
       widget.computers ? '/servers/$serverId/machines/$id' : '/agents/$id';
-  bool get external => row['external'] == true || row['runtime'] == 'external';
+  bool get external => _isExternalAgent(row);
   bool get owned => widget.computers
       ? row['userId'] == w.client.user?.id
-      : row['creatorType'] == 'user' && row['creatorId'] == w.client.user?.id;
+      : _isOwnedAgent(w, row);
   bool allowed(String cap) => current && (owned || w.can(cap));
   void require(String cap) {
     if (!allowed(cap)) throw const RaftApiException('Fleet access changed.');
   }
 
-  bool busy = false;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when an action starts, a detail read succeeds, the user dismisses it, or the profile closes for an authority change.
-  String? error;
+  WorkspaceEntityKind get kind => widget.computers
+      ? WorkspaceEntityKind.computers
+      : WorkspaceEntityKind.agents;
+  String get detailCacheKey => 'agent-detail/$id';
+  Map<String, dynamic>? get directoryRow =>
+      widget.computers ? dir.computer(id) : dir.agent(id);
+  VoidCallback get _onBack =>
+      widget.onClose ?? () => Navigator.of(context).maybePop();
+  bool get _canEditLive =>
+      current && row['deletedAt'] == null && allowed('editAgents');
+  Map<String, dynamic>? _currentMachine({bool fallbackDirectory = false}) {
+    final machineId = row['machineId'];
+    if (machineId is! String) return null;
+    final list = fallbackDirectory
+        ? (machines ?? dir.rows(WorkspaceEntityKind.computers))
+        : machines;
+    return list?.where((m) => m['id'] == machineId).firstOrNull;
+  }
 
-  StreamSubscription<RaftEvent>? subscription;
-  Timer? timer;
-  Route<dynamic>? profileRoute;
-  bool closingForAuthority = false;
-
-  List<Map<String, dynamic>>? machines;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -680,30 +710,17 @@ class _FleetDetailState extends State<FleetDetail> {
       row = {};
       error = null;
     });
-    if (widget.onClose != null) {
+    if (widget.onClose case final onClose?) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onClose!();
+        if (mounted) onClose();
       });
       return;
     }
     final route = profileRoute;
-    if (route?.isActive != true || route!.isFirst) return;
-    route.navigator?.removeRoute(route);
+    if (route?.isActive == true && !route!.isFirst) {
+      route.navigator?.removeRoute(route);
+    }
   }
-
-  WorkspaceEntityKind get kind => widget.computers
-      ? WorkspaceEntityKind.computers
-      : WorkspaceEntityKind.agents;
-
-  Map<String, dynamic>? detail;
-
-  String get detailCacheKey => 'agent-detail/$id';
-
-  bool listed = false;
-
-  Map<String, dynamic>? get directoryRow => widget.computers
-      ? w.services.entityDirectory.computer(id)
-      : w.services.entityDirectory.agent(id);
 
   Map<String, dynamic> compose() {
     final accepted = directoryRow;
@@ -714,15 +731,14 @@ class _FleetDetailState extends State<FleetDetail> {
 
   void directoryChanged() {
     if (!current) return;
-    final directory = w.services.entityDirectory;
-    final failure = directory.state(kind).error;
+    final failure = dir.state(kind).error;
     if (failure is RaftApiException && [401, 403].contains(failure.status)) {
       closeProfile();
       return;
     }
     final missing =
-        !widget.computers && directory.agentDeleted(id) ||
-        listed && directory.state(kind).loaded && directoryRow == null;
+        !widget.computers && dir.agentDeleted(id) ||
+        listed && dir.state(kind).loaded && directoryRow == null;
     if (!widget.computers && missing) {
       if (!_removedRead) {
         _removedRead = true;
@@ -734,15 +750,12 @@ class _FleetDetailState extends State<FleetDetail> {
     } else {
       _removedRead = false;
     }
-    final next = compose();
-    final nextMachines =
-        !widget.computers &&
-            directory.state(WorkspaceEntityKind.computers).loaded
-        ? directory.rows(WorkspaceEntityKind.computers)
-        : machines;
     setState(() {
-      row = next;
-      machines = nextMachines;
+      row = compose();
+      if (!widget.computers &&
+          dir.state(WorkspaceEntityKind.computers).loaded) {
+        machines = dir.rows(WorkspaceEntityKind.computers);
+      }
     });
   }
 
@@ -753,22 +766,17 @@ class _FleetDetailState extends State<FleetDetail> {
   @override
   void initState() {
     super.initState();
-    serverId = w.server!.id;
-    scope = _FleetScope(w);
-    id = widget.initial['id'] as String;
     if (!widget.computers) {
       final cached = w.agentTabCache.peek(detailCacheKey);
       if (cached is Map<String, dynamic>) detail = cached;
     }
     row = compose();
-    if (w.services.entityDirectory
-        .state(WorkspaceEntityKind.computers)
-        .loaded) {
-      machines = w.services.entityDirectory.rows(WorkspaceEntityKind.computers);
+    if (dir.state(WorkspaceEntityKind.computers).loaded) {
+      machines = dir.rows(WorkspaceEntityKind.computers);
     }
-    w.services.entityDirectory.addListener(directoryChanged);
+    dir.addListener(directoryChanged);
     w.addListener(authorityChanged);
-    w.services.entityDirectory.ensure([
+    dir.ensure([
       kind,
       if (!widget.computers) WorkspaceEntityKind.computers,
     ], retryFailed: true);
@@ -778,9 +786,10 @@ class _FleetDetailState extends State<FleetDetail> {
         closeProfile();
         return;
       }
-      if (widget.computers || e.payload is! Map) return;
-      final p = e.payload as Map;
-      if (e.name == 'agent:updated' && (p['agentId'] ?? p['id']) == id) {
+      if (!widget.computers &&
+          e.name == 'agent:updated' &&
+          e.payload is Map &&
+          ((e.payload as Map)['agentId'] ?? (e.payload as Map)['id']) == id) {
         timer?.cancel();
         timer = Timer(WorkspaceEntityDirectory.reloadDelay, loadDetail);
       }
@@ -792,7 +801,7 @@ class _FleetDetailState extends State<FleetDetail> {
     scope.revoked = true;
     ++request;
     w.removeListener(authorityChanged);
-    w.services.entityDirectory.removeListener(directoryChanged);
+    dir.removeListener(directoryChanged);
     timer?.cancel();
     subscription?.cancel();
     super.dispose();
@@ -821,9 +830,9 @@ class _FleetDetailState extends State<FleetDetail> {
       if (e.status == 404 || e.status == 403) {
         if (_removedRead) {
           closeProfile();
-          return;
+        } else {
+          setState(() => gone = true);
         }
-        setState(() => gone = true);
         return;
       }
       _readFailed(e, 'agent detail');
@@ -849,13 +858,15 @@ class _FleetDetailState extends State<FleetDetail> {
 
   Future<void> load() async {
     if (!current) return;
-    final list = w.services.entityDirectory.refresh(kind, force: true);
-    await Future.wait([list, if (!widget.computers) loadDetail()]);
+    await Future.wait([
+      dir.refresh(kind, force: true),
+      if (!widget.computers) loadDetail(),
+    ]);
     if (!current) return;
-    final failure = w.services.entityDirectory.state(kind).error;
+    final failure = dir.state(kind).error;
     if (widget.computers &&
         failure == null &&
-        w.services.entityDirectory.state(kind).loaded &&
+        dir.state(kind).loaded &&
         directoryRow == null) {
       closeProfile();
       return;
@@ -884,8 +895,7 @@ class _FleetDetailState extends State<FleetDetail> {
   }
 
   Future<void> _leaveFor(Future<void> Function() open) async {
-    final leave = widget.onLeaveForMessage;
-    if (leave != null) {
+    if (widget.onLeaveForMessage case final leave?) {
       leave();
       await open();
       return;
@@ -896,8 +906,7 @@ class _FleetDetailState extends State<FleetDetail> {
   }
 
   Future<void> openChannel(String channelId) async {
-    if (!current) return;
-    await _leaveFor(() => w.jumpToMessage(channelId, null));
+    if (current) await _leaveFor(() => w.jumpToMessage(channelId, null));
   }
 
   Future<void> openReminderMessage(String permalink) async {
@@ -939,16 +948,13 @@ class _FleetDetailState extends State<FleetDetail> {
 
   Future<void> restartReset() async {
     if (!allowed('controlAgentRuntime') || external) return;
-    await _fleetDialog<bool>(
+    await _showResetAgentDialog(
       context,
       w,
-      () => allowed('controlAgentRuntime'),
-      (_) => RaftResetAgentDialog(
-        agentName: nonEmptyOr(row['displayName'], row['name']),
-        canFullReset: allowed('resetAgentWorkspace'),
-        memberRuntimeOnly: w.server?.string('role') == 'member',
-        onConfirm: resetRuntime,
-      ),
+      authorized: () => allowed('controlAgentRuntime'),
+      agentName: _rowName(row),
+      canFullReset: allowed('resetAgentWorkspace'),
+      onConfirm: resetRuntime,
     );
   }
 
@@ -956,9 +962,7 @@ class _FleetDetailState extends State<FleetDetail> {
     Future<void> Function() operation, {
     String fallback = raftGenericErrorText,
   }) async {
-    if (busy || !current) {
-      return;
-    }
+    if (busy || !current) return;
     setState(() {
       busy = true;
       error = null;
@@ -1020,7 +1024,7 @@ class _FleetDetailState extends State<FleetDetail> {
           RaftFormField(
             widget.computers ? 'name' : 'displayName',
             'Display name',
-            initial: nonEmptyOr(row['displayName'], row['name']),
+            initial: _rowName(row),
             required: true,
           ),
           RaftFormField(
@@ -1099,25 +1103,18 @@ class _FleetDetailState extends State<FleetDetail> {
 
   Future<void> archive() async {
     if (!current) return;
-    final machineId = row['machineId'];
-    String computerName() {
-      final rows =
-          machines ??
-          w.services.entityDirectory.rows(WorkspaceEntityKind.computers);
-      return '${rows.where((m) => m['id'] == machineId).firstOrNull?['name'] ?? ''}';
-    }
-
     var archived = false;
     await _fleetDialog<bool>(
       context,
       w,
       () => allowed('deleteAgents'),
       (_) => ListenableBuilder(
-        listenable: w.services.entityDirectory,
+        listenable: dir,
         builder: (_, _) => RaftAgentArchiveDialog(
-          agentName: nonEmptyOr(row['displayName'], row['name']),
-          computer: computerName(),
-          hasComputerWorkspace: machineId is String && !external,
+          agentName: _rowName(row),
+          computer:
+              '${_currentMachine(fallbackDirectory: true)?['name'] ?? ''}',
+          hasComputerWorkspace: row['machineId'] is String && !external,
           onConfirm: (deleteWorkspace) async {
             require('deleteAgents');
             await archiveAgent(
@@ -1171,46 +1168,36 @@ class _FleetDetailState extends State<FleetDetail> {
   }
 
   Future<void> resetRuntime(String mode) async {
-    final capability = mode == 'full'
-        ? 'resetAgentWorkspace'
-        : 'controlAgentRuntime';
-    if (!allowed(capability) || external) {
-      throw const RaftApiException('This action is not available.');
-    }
-    require(capability);
-    await withWebError(
-      'Failed to reset agent',
-      () => w.command('POST', '$base/reset', data: {'mode': mode}),
-      where: 'agent reset',
-    );
+    await _postResetAgent(w, base, mode, (cap) => !external && allowed(cap));
     await load();
   }
 
-  Future<void> runtimeCommand(String command) async {
-    require(widget.computers ? 'controlComputers' : 'controlAgentRuntime');
-    String? upgradeTarget() {
-      final policy = row['computerBroadcastPolicy'];
-      final target = policy is Map ? policy['targetVersion'] : null;
-      return target is String && row['computerUpgradeAvailable'] == true
-          ? target
-          : null;
-    }
+  String? _upgradeTarget() {
+    final policy = row['computerBroadcastPolicy'];
+    final target = policy is Map ? policy['targetVersion'] : null;
+    return target is String && row['computerUpgradeAvailable'] == true
+        ? target
+        : null;
+  }
 
+  Future<void> runtimeCommand(String command) async {
+    final cap = widget.computers ? 'controlComputers' : 'controlAgentRuntime';
+    require(cap);
     final upgrading = widget.computers && command == 'upgrade';
-    if (upgrading && upgradeTarget() == null) {
+    final target = _upgradeTarget();
+    if (upgrading && target == null) {
       throw const RaftApiException(
         'An upgrade is no longer available. Refresh this computer.',
       );
     }
-    final target = upgradeTarget();
     if (!mounted) return;
     if (!widget.computers && command == 'start') {
       try {
         await w.command('POST', '$base/start', data: {});
       } on RaftApiException catch (e) {
-        final machineId = row['machineId'];
-        if (e.details['code'] == 'machine_offline' && machineId is String) {
-          w.services.entityDirectory.markComputerOfflineFromRefusal(machineId);
+        if (e.details['code'] == 'machine_offline' &&
+            row['machineId'] is String) {
+          dir.markComputerOfflineFromRefusal(row['machineId'] as String);
           return;
         }
         rethrow;
@@ -1224,7 +1211,7 @@ class _FleetDetailState extends State<FleetDetail> {
         message: raftFormat(
           context,
           'Stop "{name}"? The agent will stop processing messages.',
-          {'name': nonEmptyOr(row['displayName'], row['name'])},
+          {'name': _rowName(row)},
         ),
         confirmLabel: raftText(context, 'Stop agent'),
         cancelLabel: raftText(context, 'Keep Working'),
@@ -1233,11 +1220,7 @@ class _FleetDetailState extends State<FleetDetail> {
         operation: () async {
           require('controlAgentRuntime');
           require('stopAgents');
-          await withWebError(
-            'Failed to stop agent',
-            () => w.command('POST', '$base/stop', data: {}),
-            where: 'agent stop',
-          );
+          await _postStopAgent(w, base);
           await load();
         },
       );
@@ -1251,10 +1234,10 @@ class _FleetDetailState extends State<FleetDetail> {
           ? 'Upgrade this computer to $target. Active agent sessions may be interrupted.'
           : 'This action affects the selected runtime.',
       () async {
-        require(widget.computers ? 'controlComputers' : 'controlAgentRuntime');
+        require(cap);
         await load();
         if (!current) return;
-        final fresh = upgrading ? upgradeTarget() : null;
+        final fresh = upgrading ? _upgradeTarget() : null;
         if (upgrading && fresh == null) {
           throw const RaftApiException(
             'An upgrade is no longer available. Refresh this computer.',
@@ -1282,92 +1265,62 @@ class _FleetDetailState extends State<FleetDetail> {
 
   Future<void> editRuntime() async {
     if (!allowed('editAgents')) return;
-    final machineId = row['machineId'];
-    final confirm = await showAgentRuntimeEditor(
+    final pending = await showAgentRuntimeEditor(
       context,
       controller: w,
       agent: row,
-      machine: machineId is String
-          ? machines?.where((m) => m['id'] == machineId).firstOrNull
-          : null,
+      machine: _currentMachine(),
       authorized: () => allowed('editAgents'),
       onSaved: load,
     );
-    if (confirm == null || !mounted) return;
+    if (pending == null || !mounted) return;
     await webConfirm(
-      title: confirm.title,
-      message: confirm.message,
-      confirmLabel: confirm.confirmLabel,
-      cancelLabel: confirm.cancelLabel,
-      loadingLabel: confirm.loadingLabel,
-      variant: confirm.variant,
+      title: pending.title,
+      message: pending.message,
+      confirmLabel: pending.confirmLabel,
+      cancelLabel: pending.cancelLabel,
+      loadingLabel: pending.loadingLabel,
+      variant: pending.variant,
       operation: () async {
         require('editAgents');
-        await confirm.operation();
+        await pending.operation();
         await load();
       },
     );
   }
 
   Future<void> reportIssue() async {
-    final captured = scope;
-    bool valid() =>
-        current &&
-        identical(scope, captured) &&
-        row['deletedAt'] == null &&
-        allowed('editAgents');
-    if (!valid()) return;
-    final machineId = row['machineId'];
+    if (!_canEditLive) return;
     await showReportIssueDialog(
       context,
       controller: w,
       agent: row,
-      machine: machineId is String
-          ? machines?.where((m) => m['id'] == machineId).firstOrNull
-          : null,
+      machine: _currentMachine(),
       activityLog: agentCachedActivityEntries(w, id),
-      authorized: valid,
+      authorized: () => _canEditLive,
       exportUrl: widget.feedbackExportUrl,
     );
   }
 
   Future<void> editAvatar() async {
-    final captured = scope;
-    bool valid() =>
-        current &&
-        identical(scope, captured) &&
-        row['deletedAt'] == null &&
-        allowed('editAgents');
-    if (!valid() || busy) return;
-    final route = raftFormRoute<void>(
+    if (!_canEditLive || busy) return;
+    await _fleetDialog<void>(
       context,
+      w,
+      () => _canEditLive,
+      form: true,
       guardUnsaved: false,
-      builder: (_) => AgentAvatarDialog(
+      (_) => AgentAvatarDialog(
         controller: w,
         agent: row,
-        authorized: valid,
+        authorized: () => _canEditLive,
         onSaved: (next) {
-          if (!valid()) return;
+          if (!_canEditLive) return;
           setState(() => row = next);
-          unawaited(
-            w.services.entityDirectory.refresh(
-              WorkspaceEntityKind.agents,
-              force: true,
-            ),
-          );
+          unawaited(dir.refresh(WorkspaceEntityKind.agents, force: true));
         },
       ),
     );
-    void changed() {
-      if (!valid() && route.isActive) route.navigator?.removeRoute(route);
-    }
-
-    w.addListener(changed);
-    try {
-      await Navigator.of(context, rootNavigator: true).push(route);
-    } finally {
-      w.removeListener(changed);
-    }
   }
 
   Widget agentPanel(BuildContext context) {
@@ -1397,7 +1350,7 @@ class _FleetDetailState extends State<FleetDetail> {
       canStopAgent: access.canStopAgent,
       actions: AgentDetailActions(
         onEditAvatar: managed ? editAvatar : null,
-        onBack: widget.onClose ?? () => Navigator.of(context).maybePop(),
+        onBack: _onBack,
         onClose: widget.closeAction ? widget.onClose : null,
         backAlways: widget.backAlways,
         onEditName: managed ? () => editField('displayName') : null,
@@ -1464,55 +1417,54 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  bool gone = false;
   bool get _unavailable =>
       !widget.computers &&
       (gone ||
           row['deletedAt'] != null ||
-          (w.services.entityDirectory.state(kind).loaded &&
-              directoryRow == null));
+          (dir.state(kind).loaded && directoryRow == null));
 
   bool get _computerGone =>
       widget.computers &&
       !_renderable &&
-      w.services.entityDirectory.state(kind).loaded &&
+      dir.state(kind).loaded &&
       directoryRow == null;
 
   @override
-  Widget build(BuildContext context) => !current
-      ? const SizedBox.shrink()
-      : _computerGone
-      ? RaftComputerNotFoundPanel(
-          onBack: widget.onClose ?? () => Navigator.of(context).maybePop(),
-          onClose:
-              MediaQuery.sizeOf(context).width >=
-                  RaftLayoutMetrics.desktopBreakpoint
-              ? widget.onClose
-              : null,
-        )
-      : !_renderable && _unavailable
-      ? RaftAgentUnavailablePanel(
-          onBack: widget.onClose ?? () => Navigator.of(context).maybePop(),
-          onClose: widget.onClose,
-        )
-      : !_renderable
-      ? SourceProfileLoadingPanel(
-          onBack: widget.onClose ?? () => Navigator.of(context).maybePop(),
-          error: error,
-          onRetry: load,
-        )
-      : !widget.computers
-      ? agentPanel(context)
-      : ComputerDetailPanel(
-          controller: w,
-          machine: row,
-          onClose: closeProfile,
-          onOpenAgent: widget.onOpenAgent,
-          onCreateAgent: () async {
-            if (!allowed('createAgents')) return;
-            await showManagedAgentForm(context, w, suggestedComputer: id);
-          },
-        );
+  Widget build(BuildContext context) {
+    if (!current) return const SizedBox.shrink();
+    if (_computerGone) {
+      return RaftComputerNotFoundPanel(
+        onBack: _onBack,
+        onClose:
+            MediaQuery.sizeOf(context).width >=
+                RaftLayoutMetrics.desktopBreakpoint
+            ? widget.onClose
+            : null,
+      );
+    }
+    if (!_renderable) {
+      return _unavailable
+          ? RaftAgentUnavailablePanel(onBack: _onBack, onClose: widget.onClose)
+          : SourceProfileLoadingPanel(
+              onBack: _onBack,
+              error: error,
+              onRetry: load,
+            );
+    }
+    return widget.computers
+        ? ComputerDetailPanel(
+            controller: w,
+            machine: row,
+            onClose: closeProfile,
+            onOpenAgent: widget.onOpenAgent,
+            onCreateAgent: () async {
+              if (allowed('createAgents')) {
+                await showManagedAgentForm(context, w, suggestedComputer: id);
+              }
+            },
+          )
+        : agentPanel(context);
+  }
 }
 
 class _PendingFile {
@@ -1537,16 +1489,25 @@ class FleetInspection extends StatefulWidget {
   final WorkspaceController controller;
   final String base, kind;
   final bool computers;
+
   @override
   State<FleetInspection> createState() => _FleetInspectionState();
 }
 
 class _FleetInspectionState extends State<FleetInspection> {
   WorkspaceController get w => widget.controller;
-  late final _FleetScope scope;
+  late final _FleetScope scope = _FleetScope(w);
   bool get current => mounted && scope.current(w);
   int request = 0, fileRequest = 0;
   Route<dynamic>? inspectionRoute;
+  List<Map<String, dynamic>> rows = [];
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when an action starts, a detail read succeeds, the user dismisses it, or the profile closes for an authority change.
+  String? error;
+  bool loading = true;
+  String dir = '';
+  String? shownDir;
+  String get snapshotKey => 'fleet:${widget.base}/${widget.kind}';
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -1565,10 +1526,21 @@ class _FleetInspectionState extends State<FleetInspection> {
     });
     final route = inspectionRoute;
     if (route?.isActive == true && !route!.isFirst) {
-      final navigator = route.navigator;
-      navigator?.popUntil((r) => identical(r, route) || r.isFirst);
-      if (route.isActive) navigator?.removeRoute(route);
+      route.navigator?.popUntil((r) => identical(r, route) || r.isFirst);
+      if (route.isActive) route.navigator?.removeRoute(route);
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    w.addListener(authorityChanged);
+    if (readPageSnapshot(w, snapshotKey) case final snapshot?) {
+      rows = snapshot['rows'] as List<Map<String, dynamic>>;
+      dir = shownDir = snapshot['dir'] as String;
+      loading = false;
+    }
+    load();
   }
 
   @override
@@ -1578,28 +1550,6 @@ class _FleetInspectionState extends State<FleetInspection> {
     ++fileRequest;
     w.removeListener(authorityChanged);
     super.dispose();
-  }
-
-  List<Map<String, dynamic>> rows = [];
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when an action starts, a detail read succeeds, the user dismisses it, or the profile closes for an authority change.
-  String? error;
-  bool loading = true;
-  String dir = '';
-
-  String? shownDir;
-  String get snapshotKey => 'fleet:${widget.base}/${widget.kind}';
-  @override
-  void initState() {
-    super.initState();
-    scope = _FleetScope(w);
-    w.addListener(authorityChanged);
-    final snapshot = readPageSnapshot(w, snapshotKey);
-    if (snapshot != null) {
-      rows = snapshot['rows'] as List<Map<String, dynamic>>;
-      dir = shownDir = snapshot['dir'] as String;
-      loading = false;
-    }
-    load();
   }
 
   Future<void> load() async {
@@ -1613,12 +1563,12 @@ class _FleetInspectionState extends State<FleetInspection> {
       });
     }
     try {
-      final result = await widget.controller.query(
+      final result = await w.query(
         '${widget.base}/${widget.kind}',
         query: widget.kind == 'workspace-files' ? {'dirPath': target} : null,
       );
       if (!current || ticket != request) return;
-      final next = <Map<String, dynamic>>[
+      final next = [
         for (final r in (result is List ? result : result['files']) as List)
           Map<String, dynamic>.from(r),
       ];
@@ -1663,7 +1613,7 @@ class _FleetInspectionState extends State<FleetInspection> {
     }
     final content = ValueNotifier<Object?>(_pendingFile);
     unawaited(
-      widget.controller
+      w
           .query('${widget.base}/workspace-files/read', query: {'path': path})
           .then<void>(
             (data) {
@@ -1742,10 +1692,7 @@ class _FleetInspectionState extends State<FleetInspection> {
         ? Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [RaftLoadError(error!, onRetry: load, expand: false)],
-              ),
+              child: RaftLoadError(error!, onRetry: load, expand: false),
             ),
           )
         : rows.isEmpty && error == null
@@ -1810,11 +1757,8 @@ bool memberAgentRuntimeControllable(
   WorkspaceController w,
   Map<String, dynamic> agent,
 ) =>
-    agent['external'] != true &&
-    agent['runtime'] != 'external' &&
-    (agent['creatorType'] == 'user' &&
-            agent['creatorId'] == w.client.user?.id ||
-        w.can('controlAgentRuntime'));
+    !_isExternalAgent(agent) &&
+    (_isOwnedAgent(w, agent) || w.can('controlAgentRuntime'));
 
 Future<void> runMemberAgentCommand(
   BuildContext context,
@@ -1825,26 +1769,31 @@ Future<void> runMemberAgentCommand(
   final id = agent['id'];
   if (id is! String || !context.mounted) return;
   final captured = _FleetScope(w);
-  final owned =
-      agent['creatorType'] == 'user' && agent['creatorId'] == w.client.user?.id;
   bool allowed(String capability) =>
       context.mounted &&
       captured.current(w) &&
-      (owned || w.can(capability)) &&
-      agent['external'] != true &&
-      agent['runtime'] != 'external';
+      (_isOwnedAgent(w, agent) || w.can(capability)) &&
+      !_isExternalAgent(agent);
   if (!allowed('controlAgentRuntime')) return;
-  final name = nonEmptyOr(agent['displayName'], agent['name']);
+  final name = _rowName(agent);
   final base = '/agents/$id';
-  void refresh() => unawaited(
-    w.services.entityDirectory.refresh(WorkspaceEntityKind.agents, force: true),
-  );
+  void refresh() {
+    if (captured.current(w)) {
+      unawaited(
+        w.services.entityDirectory.refresh(
+          WorkspaceEntityKind.agents,
+          force: true,
+        ),
+      );
+    }
+  }
+
   switch (command) {
     case MemberAgentCommand.start:
       try {
         await w.command('POST', '$base/start', data: {});
       } catch (_) {}
-      if (captured.current(w)) refresh();
+      refresh();
     case MemberAgentCommand.stop:
       await _fleetDialog<bool>(
         context,
@@ -1865,39 +1814,22 @@ Future<void> runMemberAgentCommand(
             if (!allowed('controlAgentRuntime')) {
               throw const RaftApiException('Fleet access changed.');
             }
-            await withWebError(
-              'Failed to stop agent',
-              () => w.command('POST', '$base/stop', data: {}),
-              where: 'agent stop',
-            );
-            if (captured.current(w)) refresh();
+            await _postStopAgent(w, base);
+            refresh();
           },
         ),
       );
     case MemberAgentCommand.restartReset:
-      await _fleetDialog<bool>(
+      await _showResetAgentDialog(
         context,
         w,
-        () => allowed('controlAgentRuntime'),
-        (_) => RaftResetAgentDialog(
-          agentName: name,
-          canFullReset: allowed('resetAgentWorkspace'),
-          memberRuntimeOnly: w.server?.string('role') == 'member',
-          onConfirm: (mode) async {
-            final capability = mode == 'full'
-                ? 'resetAgentWorkspace'
-                : 'controlAgentRuntime';
-            if (!allowed(capability)) {
-              throw const RaftApiException('This action is not available.');
-            }
-            await withWebError(
-              'Failed to reset agent',
-              () => w.command('POST', '$base/reset', data: {'mode': mode}),
-              where: 'agent reset',
-            );
-            if (captured.current(w)) refresh();
-          },
-        ),
+        authorized: () => allowed('controlAgentRuntime'),
+        agentName: name,
+        canFullReset: allowed('resetAgentWorkspace'),
+        onConfirm: (mode) async {
+          await _postResetAgent(w, base, mode, allowed);
+          refresh();
+        },
       );
   }
 }

@@ -23,10 +23,7 @@ bool raftShowsWorkspaceTopBar({
   required RaftTokens tokens,
   required double width,
   required bool nativeWindowChrome,
-}) =>
-    width >= RaftLayoutMetrics.desktopBreakpoint &&
-    (nativeWindowChrome ||
-        tokens.option('shell.browserTopBar', or: 'hidden') == 'shown');
+}) => width >= RaftLayoutMetrics.desktopBreakpoint;
 
 class RaftWorkspaceTopBar extends StatelessWidget {
   static double heightFor(RaftTokens tokens) => tokens.desktop ? 44 : 48;

@@ -24,7 +24,6 @@ import 'message_touch_taps.dart';
 import 'timeline_time_reveal.dart';
 import 'pointer_intent.dart';
 import 'viewport_breakpoints.dart';
-import 'css_border.dart';
 import 'text_scaling.dart' show RaftScaled;
 import 'thread_outline_metrics.dart';
 import 'theme.dart';
@@ -213,8 +212,7 @@ class RaftMessageRowRecipe {
   bool get toolbarVisible => hovered || focused || popupOpen;
   double number(String name, double source) =>
       tokens.size(name, fallback: source);
-  bool get trailingTime =>
-      tokens.option('messageHeader.timePosition', or: 'trailing') == 'trailing';
+  bool get trailingTime => false;
   bool get baselineHeader => true;
   double get borderWidth => number('stroke.messageRow', 0);
   double get minimumHeight =>
@@ -382,38 +380,19 @@ class RaftMessageRowRecipe {
 
   double get continuationClockTop =>
       (sizeTier.bodyLineFor(tokens) - continuationClockSlot.lineHeight) / 2;
-  TextStyle get continuationTime => raftToolbar
-      ? TextStyle(
-          locale: tokens.textLocale,
-          fontFamily: tokens.monoFont,
-          fontSize: continuationClockSlot.fontSize,
-          height: continuationClockSlot.height,
-          color: attention
-              ? tokens.colors['foreground-hint']!
-              : Colors.transparent,
-        )
-      : TextStyle(
-          locale: tokens.textLocale,
-          fontFamily: tokens.monoFont,
-          fontSize: 10,
-          height: 1,
-          color: hovered
-              ? (tokens.colors['foreground-placeholder']!)
-              : Colors.transparent,
-        );
+  TextStyle get continuationTime => TextStyle(
+    locale: tokens.textLocale,
+    fontFamily: tokens.monoFont,
+    fontSize: continuationClockSlot.fontSize,
+    height: continuationClockSlot.height,
+    color: attention ? tokens.colors['foreground-hint']! : Colors.transparent,
+  );
   BoxDecoration get decoration => RaftCssBoxDecoration(
     color: background,
     border: Border.all(color: border, width: borderWidth),
     boxShadow: null,
   );
-  BoxDecoration? get highlightRing => highlighted && !raftToolbar
-      ? BoxDecoration(
-          border: Border.all(
-            color: tokens.colors['info']!.withValues(alpha: .5),
-            width: 1,
-          ),
-        )
-      : null;
+  BoxDecoration? get highlightRing => null;
 
   double toolbarWidthFor(int actions) {
     if (actions <= 0) return mobile ? 164 : 194;
@@ -422,33 +401,18 @@ class RaftMessageRowRecipe {
         toolbarPadding.horizontal;
   }
 
-  BoxDecoration get toolbarDecoration => raftToolbar
-      ? BoxDecoration(
-          color: tokens.popover,
-          borderRadius: tokens.corner('radius.container', fallback: 10),
-          boxShadow: [
-            for (final layer in tokens.shadowLayers('shadow.float').reversed)
-              if (!layer.inset) layer.toBoxShadow(),
-          ],
-        )
-      : _legacyToolbarDecoration;
+  BoxDecoration get toolbarDecoration => BoxDecoration(
+    color: tokens.popover,
+    borderRadius: tokens.corner('radius.container', fallback: 10),
+    boxShadow: [
+      for (final layer in tokens.shadowLayers('shadow.float').reversed)
+        if (!layer.inset) layer.toBoxShadow(),
+    ],
+  );
 
-  BoxDecoration? get toolbarRing => raftToolbar
-      ? BoxDecoration(
-          borderRadius: tokens.corner('radius.container', fallback: 10),
-          border: Border.all(color: tokens.colors['line-seam']!),
-        )
-      : null;
-  BoxDecoration get _legacyToolbarDecoration => BoxDecoration(
-    color: tokens.panel,
-    border: Border.all(
-      color: tokens.dark ? Colors.transparent : tokens.colors['line-muted']!,
-      width: raftCssBorderWidth(.5, devicePixelRatio),
-    ),
-    borderRadius: BorderRadius.circular(8),
-    boxShadow: (tokens.dark)
-        ? tokens.shadows
-        : const [BoxShadow(color: Color(0x120a0a09), offset: Offset(0, .5))],
+  BoxDecoration? get toolbarRing => BoxDecoration(
+    borderRadius: tokens.corner('radius.container', fallback: 10),
+    border: Border.all(color: tokens.colors['line-seam']!),
   );
 }
 
@@ -942,10 +906,7 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     final wrapHeader = RaftScaled.grows(context);
     final toolbar = widget.toolbar;
     final maskedWidth =
-        recipe.raftToolbar &&
-            recipe.toolbarVisible &&
-            toolbar != null &&
-            !widget.coarsePointer
+        recipe.toolbarVisible && toolbar != null && !widget.coarsePointer
         ? recipe.toolbarWidthFor(
             toolbar is RaftMessageToolbar ? toolbar.children.length : 0,
           )
@@ -958,8 +919,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         lineHeight: recipe.headerLine,
         reserve: recipe.headerReserve,
         gap: recipe.headerGap,
-        baseline: recipe.baselineHeader,
-        trailing: recipe.trailingTime,
         hasMetadata: widget.metadata != null,
         hasSubtitle: widget.subtitle != null && widget.subtitle!.isNotEmpty,
         children: [
@@ -1117,52 +1076,34 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                             padding: recipe.padding,
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: recipe.gap,
                               children: [
-                                if (widget.selectionLeading != null) ...[
+                                if (widget.selectionLeading != null)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 6),
                                     child: widget.selectionLeading,
                                   ),
-                                  SizedBox(width: recipe.gap),
-                                ],
                                 SizedBox(
                                   width: recipe.gutterWidth,
                                   height: widget.continuation
-                                      ? recipe.raftToolbar
-                                            ? math.max(
-                                                14,
-                                                recipe.continuationClockTop +
-                                                    MediaQuery.textScalerOf(
-                                                      context,
-                                                    ).scale(
-                                                      recipe
-                                                          .continuationClockSlot
-                                                          .lineHeight,
-                                                    ),
-                                              )
-                                            : math.max(
-                                                14,
-                                                4 +
-                                                    MediaQuery.textScalerOf(
-                                                      context,
-                                                    ).scale(10),
-                                              )
+                                      ? math.max(
+                                          14,
+                                          recipe.continuationClockTop +
+                                              MediaQuery.textScalerOf(context)
+                                                  .scale(
+                                                    recipe
+                                                        .continuationClockSlot
+                                                        .lineHeight,
+                                                  ),
+                                        )
                                       : recipe.avatarExtent + recipe.avatarTop,
                                   child: widget.continuation
                                       ? Stack(
                                           clipBehavior: Clip.none,
                                           children: [
                                             Positioned(
-                                              left: recipe.raftToolbar
-                                                  ? null
-                                                  : 0,
-                                              right: recipe.raftToolbar ? 0 : 4,
-                                              top: recipe.raftToolbar
-                                                  ? recipe.continuationClockTop
-                                                  : 0,
-                                              bottom: recipe.raftToolbar
-                                                  ? null
-                                                  : 0,
+                                              right: 0,
+                                              top: recipe.continuationClockTop,
                                               child: ExcludeSemantics(
                                                 excluding: compact,
                                                 child: RaftTooltip(
@@ -1171,50 +1112,25 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                                       fullTimestamp !=
                                                       gutterClock,
                                                   excludeFromSemantics: compact,
-                                                  child: recipe.raftToolbar
-                                                      ? ConstrainedBox(
-                                                          constraints:
-                                                              BoxConstraints(
-                                                                maxWidth:
-                                                                    recipe
-                                                                        .gutterWidth +
-                                                                    recipe
-                                                                        .padding
-                                                                        .left,
-                                                              ),
-                                                          child: FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
-                                                            alignment: Alignment
-                                                                .topRight,
-                                                            child: Text(
-                                                              gutterClock,
-                                                              maxLines: 1,
-                                                              softWrap: false,
-                                                              style: recipe
-                                                                  .continuationTime,
-                                                            ),
-                                                          ),
-                                                        )
-                                                      : Padding(
-                                                          padding:
-                                                              const EdgeInsets.only(
-                                                                top: 4,
-                                                              ),
-                                                          child: FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
-                                                            alignment: Alignment
-                                                                .topRight,
-                                                            child: Text(
-                                                              gutterClock,
-                                                              maxLines: 1,
-                                                              softWrap: false,
-                                                              style: recipe
-                                                                  .continuationTime,
-                                                            ),
-                                                          ),
-                                                        ),
+                                                  child: ConstrainedBox(
+                                                    constraints: BoxConstraints(
+                                                      maxWidth:
+                                                          recipe.gutterWidth +
+                                                          recipe.padding.left,
+                                                    ),
+                                                    child: FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      alignment:
+                                                          Alignment.topRight,
+                                                      child: Text(
+                                                        gutterClock,
+                                                        maxLines: 1,
+                                                        softWrap: false,
+                                                        style: recipe
+                                                            .continuationTime,
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -1246,7 +1162,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                           ),
                                         ),
                                 ),
-                                SizedBox(width: recipe.gap),
                                 Expanded(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -1444,12 +1359,8 @@ class RaftMessageToolbar extends StatelessWidget {
       padding: recipe.toolbarPadding,
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) SizedBox(width: recipe.toolbarGap),
-            children[i],
-          ],
-        ],
+        spacing: recipe.toolbarGap,
+        children: children,
       ),
     );
   }
@@ -1662,25 +1573,17 @@ class _MessageHeader extends MultiChildRenderObjectWidget {
     required this.lineHeight,
     required this.reserve,
     required this.gap,
-    required this.baseline,
-    required this.trailing,
     required this.hasMetadata,
     required this.hasSubtitle,
     required this.wrap,
   });
   final double lineHeight, reserve, gap;
-  final bool baseline, trailing;
-
-  final bool hasMetadata, hasSubtitle;
-
-  final bool wrap;
+  final bool hasMetadata, hasSubtitle, wrap;
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderMessageHeader(
     lineHeight,
     reserve,
     gap,
-    baseline,
-    trailing,
     hasMetadata,
     hasSubtitle,
     wrap,
@@ -1694,8 +1597,6 @@ class _MessageHeader extends MultiChildRenderObjectWidget {
       lineHeight,
       reserve,
       gap,
-      baseline,
-      trailing,
       hasMetadata,
       hasSubtitle,
       wrap,
@@ -1713,21 +1614,16 @@ class _RenderMessageHeader extends RenderBox
     this.lineHeight,
     this.reserve,
     this.gap,
-    this.baseline,
-    this.trailing,
     this.hasMetadata,
     this.hasSubtitle,
     this.wrap,
   );
   double lineHeight, reserve, gap;
-  bool baseline, trailing, hasMetadata, hasSubtitle;
-  bool wrap;
+  bool hasMetadata, hasSubtitle, wrap;
   void update(
     double height,
     double inset,
     double spacing,
-    bool alignBaseline,
-    bool trailingClock,
     bool metadata,
     bool subtitle,
     bool wrapLines,
@@ -1735,8 +1631,6 @@ class _RenderMessageHeader extends RenderBox
     if (lineHeight == height &&
         reserve == inset &&
         gap == spacing &&
-        baseline == alignBaseline &&
-        trailing == trailingClock &&
         hasMetadata == metadata &&
         hasSubtitle == subtitle &&
         wrap == wrapLines) {
@@ -1745,8 +1639,6 @@ class _RenderMessageHeader extends RenderBox
     lineHeight = height;
     reserve = inset;
     gap = spacing;
-    baseline = alignBaseline;
-    trailing = trailingClock;
     hasMetadata = metadata;
     hasSubtitle = subtitle;
     wrap = wrapLines;
@@ -1822,10 +1714,7 @@ class _RenderMessageHeader extends RenderBox
       for (var i = 0; i < line.length; i++) {
         (line[i].parentData! as _HeaderParentData).offset = Offset(
           x,
-          y +
-              (baseline
-                  ? topBaseline - baselines[i]
-                  : (height - line[i].size.height) / 2),
+          y + topBaseline - baselines[i],
         );
         x += line[i].size.width + gap;
       }
@@ -1914,7 +1803,7 @@ class _RenderMessageHeader extends RenderBox
     if (subtitleIndex != null) {
       fit(subtitleIndex, subtitle, tailWidth - model - tailGap);
     }
-    final clockX = trailing ? math.max(0.0, width - clock) : cluster + gap;
+    final clockX = cluster + gap;
     final height = children.fold(
       0.0,
       (value, child) => value > child.size.height ? value : child.size.height,
@@ -1937,9 +1826,7 @@ class _RenderMessageHeader extends RenderBox
       final child = children[i];
       (child.parentData! as _HeaderParentData).offset = Offset(
         xOf(i),
-        baseline
-            ? topBaseline - baselines[i]
-            : (size.height - child.size.height) / 2,
+        topBaseline - baselines[i],
       );
     }
   }

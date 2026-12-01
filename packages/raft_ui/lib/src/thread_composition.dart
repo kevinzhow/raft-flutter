@@ -60,11 +60,7 @@ class RaftThreadCompositionRecipe {
   double get headerGap => (viewportWidth >= 768) ? 12 : 8;
   double get actionGap => (viewportWidth >= 768) ? 6 : 2;
 
-  Color get headerBackground =>
-      tokens.colors[tokens.option('panelAction.surface', or: 'outline') ==
-              'ghost'
-          ? 'layer-panel-header'
-          : 'layer-canvas-muted']!;
+  Color get headerBackground => tokens.colors['layer-panel-header']!;
   BorderSide get headerBorder =>
       BorderSide(color: tokens.colors['line-muted']!);
   Color get parentBackground =>
@@ -76,13 +72,11 @@ class RaftThreadCompositionRecipe {
   EdgeInsets get summaryInset =>
       const EdgeInsets.only(left: 12, right: 12, top: 8);
   TextStyle get history => RaftTypography.mono(tokens, color: tokens.muted);
-  TextStyle get replyCount => RaftTypography.mono(tokens, color: tokens.muted);
+  TextStyle get replyCount => history;
   TextStyle get beginning =>
       history.copyWith(color: tokens.colors['foreground-placeholder']!);
-  BorderSide get summaryBorder =>
-      BorderSide(color: tokens.colors['line-muted']!);
-  BorderSide get limitedBorder =>
-      BorderSide(color: tokens.colors['line-muted']!);
+  BorderSide get summaryBorder => headerBorder;
+  BorderSide get limitedBorder => headerBorder;
   Color get limitedBackground => tokens.panel;
 }
 
@@ -505,12 +499,18 @@ class RaftThreadSearchBar extends StatelessWidget {
   }
 }
 
-class _ThreadCloseRecipe extends _ThreadBackRecipe {
-  const _ThreadCloseRecipe(super.tokens);
+class _ThreadCloseRecipe extends RaftControlRecipe {
+  const _ThreadCloseRecipe(super.tokens)
+    : super(variant: RaftControlVariant.outline, visualHeight: 28);
   @override
   bool get transformsOnInteraction => true;
   @override
   BorderRadius get radius => RaftShapes.control(tokens, 28);
+  @override
+  Color get background => Colors.transparent;
+  @override
+  Color backgroundFor({bool hovered = false}) =>
+      hovered ? tokens.colors['fill-muted']! : background;
   @override
   Color backgroundForInteraction({
     bool hovered = false,
@@ -519,35 +519,8 @@ class _ThreadCloseRecipe extends _ThreadBackRecipe {
   @override
   Color get foreground => tokens.ink;
   @override
-  Color backgroundFor({bool hovered = false}) =>
-      (hovered) ? tokens.colors['fill-muted']! : background;
-}
-
-class _ThreadBackRecipe extends RaftControlRecipe {
-  const _ThreadBackRecipe(super.tokens)
-    : super(variant: RaftControlVariant.outline, visualHeight: 28);
-  @override
-  bool get transformsOnInteraction => false;
-  @override
-  BorderRadius get radius => BorderRadius.circular(6);
-  @override
-  Color backgroundForInteraction({
-    bool hovered = false,
-    bool pressed = false,
-  }) => backgroundFor(hovered: hovered || pressed);
-  @override
-  Color get background => Colors.transparent;
-  @override
-  Color backgroundFor({bool hovered = false}) => (hovered)
-      ? tokens.colors['fill-strong']!.withValues(
-          alpha: tokens.colors['fill-strong']!.a * .8,
-        )
-      : background;
-  @override
-  Color get foreground => tokens.colors['foreground-icon']!;
-  @override
   Color foregroundFor({bool hovered = false}) =>
-      (hovered) ? tokens.strong : foreground;
+      hovered ? tokens.strong : foreground;
   @override
   Gradient? get overlayGradient => null;
   @override
@@ -702,13 +675,13 @@ class RaftThreadHistoryTopState extends StatelessWidget {
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
                   children: [
                     RaftIcon(
                       RaftGlyph.lock,
                       size: 12,
                       color: recipe.history.color,
                     ),
-                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         historyLimitedLabel,

@@ -1,8 +1,6 @@
 import 'interaction.dart';
 import 'hover_region.dart';
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'package:flutter/rendering.dart';
@@ -191,37 +189,28 @@ class RaftPanelAction extends StatelessWidget {
   final double minHitExtent;
   @override
   Widget build(BuildContext context) {
-    final ghost =
-        RaftTokens.of(context).option('panelAction.surface', or: 'outline') ==
-        'ghost';
-    final control = ghost
-        ? (!responsiveRecipe || desktopBar || ghostSize != null
-              ? RaftButton(
-                  label: '',
-                  glyph: glyph,
-                  tooltip: tooltip,
-                  semanticLabel: tooltip,
-                  uiVariant: RaftButtonVariant.ghost,
-                  uiSize:
-                      ghostSize ??
-                      (MediaQuery.sizeOf(context).width <
-                              RaftLayoutMetrics.desktopBreakpoint
-                          ? RaftButtonSize.iconLg
-                          : RaftButtonSize.iconMd),
-                  physicalHeight: desktopBar
-                      ? RaftDesktopMetrics.barButtonSize
-                      : null,
-                  visualWidth: desktopBar
-                      ? RaftDesktopMetrics.barButtonSize
-                      : null,
-                  glyphSize: desktopBar
-                      ? RaftDesktopMetrics.controlIconSize
-                      : null,
-                  focusNode: focusNode,
-                  onPressed: onPressed,
-                )
-              : _currentAction())
-        : _interactive(context);
+    final control = !responsiveRecipe || desktopBar || ghostSize != null
+        ? RaftButton(
+            label: '',
+            glyph: glyph,
+            tooltip: tooltip,
+            semanticLabel: tooltip,
+            uiVariant: RaftButtonVariant.ghost,
+            uiSize:
+                ghostSize ??
+                (MediaQuery.sizeOf(context).width <
+                        RaftLayoutMetrics.desktopBreakpoint
+                    ? RaftButtonSize.iconLg
+                    : RaftButtonSize.iconMd),
+            physicalHeight: desktopBar
+                ? RaftDesktopMetrics.barButtonSize
+                : null,
+            visualWidth: desktopBar ? RaftDesktopMetrics.barButtonSize : null,
+            glyphSize: desktopBar ? RaftDesktopMetrics.controlIconSize : null,
+            focusNode: focusNode,
+            onPressed: onPressed,
+          )
+        : _currentAction();
     return RaftTouchTargetExpander(
       minSize: Size.square(
         minHitExtent > 0 && RaftInteraction.of(context).touch
@@ -262,50 +251,6 @@ class RaftPanelAction extends StatelessWidget {
           color:
               icon?.foreground(tokens.recipeTokens) ??
               recipe.foreground(tokens.recipeTokens),
-        ),
-      );
-    },
-  );
-
-  Widget _interactive(BuildContext context) => RaftInteractive(
-    onPressed: onPressed,
-    focusNode: focusNode,
-    semanticLabel: tooltip,
-    tooltip: tooltip,
-    builder: (context, state) {
-      final t = RaftTokens.of(context),
-          rt = RaftRecipeTokens(RaftTokens.of(context));
-      final s = RaftPanelActionRecipe.resolve(
-        states: RaftRecipeStates({
-          if (state.hovered) RaftRecipeStates.hover,
-          if (state.pressed) RaftRecipeStates.active,
-          if (state.focusVisible) RaftRecipeStates.focusVisible,
-          if (!state.enabled) RaftRecipeStates.disabled,
-          if (t.dark) RaftRecipeStates.dark,
-        }),
-        tokens: rt,
-      ).base;
-      final svg = s.target('& > svg');
-      return CustomPaint(
-        foregroundPainter: RaftCssFocusOutline(
-          enabled: state.focusVisible,
-          color: t.colors['line-strong']!,
-          radius: s.borderRadius ?? BorderRadius.zero,
-        ),
-        child: Opacity(
-          opacity: s.opacity ?? 1,
-          child: Transform.translate(
-            offset: s.translate ?? Offset.zero,
-            child: Container(
-              padding: s.padding,
-              decoration: s.decoration(rt),
-              child: RaftIcon(
-                glyph,
-                size: svg?.width ?? 14,
-                color: s.color?.resolve(rt) ?? t.strong,
-              ),
-            ),
-          ),
         ),
       );
     },
@@ -526,15 +471,14 @@ class RaftPanelHeaderBar extends StatelessWidget {
   final String backTooltip;
   final List<Widget> actions;
 
-  Widget _ghostHeader(BuildContext context, RaftTokens t) {
-    final narrow =
-        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final viewport = MediaQuery.sizeOf(context);
+    final narrow = viewport.width < RaftLayoutMetrics.desktopBreakpoint;
     final grows = RaftScaled.grows(context);
     final inline = !grows && (inlineMeta || !narrow);
-    final height = RaftLayoutMetrics.shellHeaderHeight(
-      t,
-      MediaQuery.sizeOf(context).height,
-    );
+    final height = RaftLayoutMetrics.shellHeaderHeight(t, viewport.height);
     final gap = narrow ? 8.0 : 12.0;
     final titleStyle = t.scale(t.typeSlot('headline'));
     final metaStyle = inlineMeta || profileHandle
@@ -550,6 +494,7 @@ class RaftPanelHeaderBar extends StatelessWidget {
           );
     final heading = Row(
       mainAxisSize: inline ? MainAxisSize.min : MainAxisSize.max,
+      spacing: 8,
       children: [
         Flexible(
           child: Semantics(
@@ -563,7 +508,7 @@ class RaftPanelHeaderBar extends StatelessWidget {
             ),
           ),
         ),
-        if (titleSuffix != null) ...[const SizedBox(width: 8), titleSuffix!],
+        ?titleSuffix,
       ],
     );
     final fill = background ?? t.colors['layer-panel-header']!;
@@ -599,8 +544,9 @@ class RaftPanelHeaderBar extends StatelessWidget {
               bottomBorder ?? Border(bottom: BorderSide(color: t.ui.lineSeam)),
         ),
         child: Row(
+          spacing: gap,
           children: [
-            if (onBack != null) ...[
+            if (onBack != null)
               RaftPanelAction(
                 key: backKey,
                 glyph: RaftGlyph.arrowLeft,
@@ -609,10 +555,8 @@ class RaftPanelHeaderBar extends StatelessWidget {
                 minHitExtent: RaftMetrics.touchTarget,
                 responsiveRecipe: columnMargin != null,
               ),
-              SizedBox(width: gap),
-            ],
-            if (leading != null) ...[leading!, SizedBox(width: gap)],
-            if (iconSlot != null && (!narrow || iconAlwaysVisible)) ...[
+            ?leading,
+            if (iconSlot != null && (!narrow || iconAlwaysVisible))
               Padding(
                 padding: iconAlwaysVisible
                     // ignore: raft_lints/off_grid_spacing -- Actual Web AvatarSlot header outer 37 encloses a 35px avatar with its transparent used edge.
@@ -620,8 +564,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
                     : EdgeInsets.zero,
                 child: iconSlot!,
               ),
-              SizedBox(width: gap),
-            ],
             Expanded(
               child:
                   titleSlot ??
@@ -643,231 +585,35 @@ class RaftPanelHeaderBar extends StatelessWidget {
                             ),
                           ],
                         )
-                      : null) ??
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      heading,
-                      if (metaSlot != null)
-                        metaSlot!
-                      else if (subtitle != null)
-                        RaftCssText(
-                          subtitle!,
-                          style: metaStyle,
-                          maxLines: grows ? null : 1,
-                          overflow: grows
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                          softWrap: grows,
-                        ),
-                    ],
-                  ),
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            heading,
+                            if (metaSlot != null)
+                              metaSlot!
+                            else if (subtitle != null)
+                              RaftCssText(
+                                subtitle!,
+                                style: metaStyle,
+                                maxLines: grows ? null : 1,
+                                overflow: grows
+                                    ? TextOverflow.visible
+                                    : TextOverflow.ellipsis,
+                                softWrap: grows,
+                              ),
+                          ],
+                        )),
             ),
-            if (actions.isNotEmpty) ...[
-              SizedBox(width: gap),
+            if (actions.isNotEmpty)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: narrow ? 2 : 4,
                 children: actions,
               ),
-            ],
           ],
         ),
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    if (t.option('panelAction.surface', or: 'outline') == 'ghost')
-      return _ghostHeader(context, t);
-    final rt = RaftRecipeTokens(t);
-    final width = MediaQuery.sizeOf(context).width;
-    final s = RaftPanelHeaderRecipe.resolve(
-      states: RaftRecipeStates({
-        if (t.dark) RaftRecipeStates.dark,
-        if (subtitle != null || metaSlot != null) 'has:>data-slot=panel-meta',
-      }, width),
-      tokens: rt,
-    );
-    final base = RaftTypography.body(t, size: 16, line: 20);
-    TextStyle text(RaftSlotStyle slot) => raftCssText.merge(
-      base
-          .merge(slot.textStyle(rt))
-          .copyWith(fontFamily: slot.fontFamily == null ? t.bodyFont : null),
-    );
-    final gap = s.header.columnGap ?? s.header.length('gap') ?? 12;
-    final narrow = width < RaftLayoutMetrics.desktopBreakpoint;
-    final grows = RaftScaled.grows(context);
-    final lines = grows ? null : 1;
-    final barPadding =
-        contentInsets ??
-        (columnMargin == null
-            ? s.header.padding.copyWith(left: leftPadding)
-            : raftPanelHeaderEdges(
-                context,
-                hasBack: onBack != null,
-                hasActions: actions.isNotEmpty,
-                leftPadding: leftPadding,
-                columnMargin: columnMargin,
-              ));
-    final header = Container(
-      height: grows ? null : s.header.height,
-      constraints: BoxConstraints(
-        minHeight: math.max(
-          s.header.minHeight ?? 0,
-          grows ? s.header.height ?? 0 : 0,
-        ),
-      ),
-      padding: grows
-          ? barPadding.copyWith(
-              top: math.max(barPadding.top, 8),
-              bottom: math.max(barPadding.bottom, 8),
-            )
-          : barPadding,
-      decoration: bottomRule || bottomBorder != null
-          ? s.header
-                .decoration(rt)
-                .copyWith(
-                  color: background,
-                  border:
-                      bottomBorder ??
-                      Border(
-                        bottom: BorderSide(
-                          color: t.colors['line-muted']!,
-                          width: 1,
-                        ),
-                      ),
-                )
-          : (profileBody)
-          ? s.header
-                .decoration(rt)
-                .copyWith(
-                  color: background,
-                  border: Border(
-                    bottom: BorderSide(color: t.colors['line-muted']!),
-                  ),
-                )
-          : s.header.decoration(rt).copyWith(color: background),
-      child: Row(
-        children: [
-          if (onBack != null) ...[
-            RaftPanelAction(
-              key: backKey,
-              glyph: RaftGlyph.arrowLeft,
-              tooltip: backTooltip,
-              onPressed: onBack,
-              minHitExtent: RaftMetrics.touchTarget,
-            ),
-            SizedBox(width: gap),
-          ],
-          if (leading != null) ...[leading!, SizedBox(width: gap)],
-          if (iconSlot != null && (!narrow || iconAlwaysVisible)) ...[
-            SizedBox.square(
-              dimension: iconAlwaysVisible
-                  ? t.size(
-                      'size.avatar.panelHeader',
-                      fallback: s.headerIcon.width ?? 36,
-                    )
-                  : s.headerIcon.width ?? 36,
-              child: iconSlot,
-            ),
-            SizedBox(width: gap),
-          ],
-          Expanded(
-            child:
-                titleSlot ??
-                RaftPanelHeaderContent(
-                  style: s.headerContent,
-                  inline: inlineMeta,
-                  heading: titleSuffix == null
-                      ? Semantics(
-                          header: true,
-                          child: RaftCssText(
-                            title,
-                            maxLines: lines,
-                            overflow: lines == null
-                                ? TextOverflow.clip
-                                : TextOverflow.ellipsis,
-                            style: text(s.title),
-                          ),
-                        )
-                      : Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing:
-                              s.heading.columnGap ??
-                              s.heading.length('gap') ??
-                              8,
-                          children: [
-                            Flexible(
-                              child: Semantics(
-                                header: true,
-                                child: RaftCssText(
-                                  title,
-                                  maxLines: lines,
-                                  overflow: lines == null
-                                      ? TextOverflow.clip
-                                      : TextOverflow.ellipsis,
-                                  style: text(s.title),
-                                ),
-                              ),
-                            ),
-                            titleSuffix!,
-                          ],
-                        ),
-                  meta:
-                      metaSlot ??
-                      (subtitle == null
-                          ? null
-                          : RaftCssText(
-                              subtitle!,
-                              maxLines: lines,
-                              overflow: lines == null
-                                  ? TextOverflow.clip
-                                  : TextOverflow.ellipsis,
-                              style: inlineMeta
-                                  ? t
-                                        .scale(
-                                          RaftTypeScale.monoMeta,
-                                          mono: true,
-                                          color: t.ui.foregroundHint,
-                                        )
-                                        .merge(raftCssText)
-                                  : (profileHandle)
-                                  ? text(s.meta).copyWith(
-                                      fontFamily: t.monoFont,
-                                      fontSize: 15,
-                                    )
-                                  : text(s.meta),
-                            )),
-                ),
-          ),
-          if (actions.isNotEmpty) ...[
-            SizedBox(width: gap),
-            for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0)
-                SizedBox(
-                  width: s.actions.columnGap ?? s.actions.length('gap') ?? 6,
-                ),
-              actions[i],
-            ],
-          ],
-        ],
-      ),
-    );
-    final fill = background ?? s.header.decoration(rt).color;
-    final shown = fill != null && fill.a != 0
-        ? fill
-        : profileBody && t.dark
-        ? t.card
-        : Colors.transparent;
-    return RaftStatusBarSource(
-      color: shown,
-      child: profileBody && t.dark
-          ? ColoredBox(color: t.card, child: header)
-          : header,
     );
   }
 }
@@ -961,7 +707,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
   Widget _strip(BuildContext context) {
     final grows = RaftScaled.grows(context);
     final t = RaftTokens.of(context);
-    final sticker = t.option('panelTabs.style', or: 'sticker') == 'sticker';
     final narrowStrip =
         MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
     return Container(
@@ -976,22 +721,16 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
             controller: scroll,
             scrollDirection: Axis.horizontal,
             child: Container(
-              height: grows ? null : (sticker ? 48 : 47),
-              constraints: grows
-                  ? BoxConstraints(minHeight: sticker ? 48 : 47)
-                  : null,
-              padding: sticker
-                  ? EdgeInsets.symmetric(
-                      horizontal: narrowStrip ? 16 : 20,
-                      vertical: 8,
-                    )
-                  : const EdgeInsets.symmetric(horizontal: 16),
+              height: grows ? null : 48,
+              constraints: grows ? const BoxConstraints(minHeight: 48) : null,
+              padding: EdgeInsets.symmetric(
+                horizontal: narrowStrip ? 16 : 20,
+                vertical: 8,
+              ),
               child: Row(
+                spacing: 2,
                 children: [
-                  for (var i = 0; i < widget.tabs.length; i++) ...[
-                    if (i > 0) SizedBox(width: sticker ? 2 : 20),
-                    _reorderable(widget.tabs[i], _tab(widget.tabs[i])),
-                  ],
+                  for (final tab in widget.tabs) _reorderable(tab, _tab(tab)),
                 ],
               ),
             ),
@@ -1015,17 +754,9 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
           label: tab.label,
           glyph: tab.glyph,
           icon: tab.iconBuilder,
-          variant:
-              RaftTokens.of(context).option('panelTabs.style', or: 'sticker') ==
-                  'sticker'
-              ? RaftTabsVariant.standard
-              : RaftTabsVariant.underline,
+          variant: RaftTabsVariant.standard,
           selected: active,
-          height:
-              RaftTokens.of(context).option('panelTabs.style', or: 'sticker') ==
-                  'sticker'
-              ? 32
-              : 47,
+          height: 32,
           growsWithText: grows,
           onPressed: () => widget.onChanged(tab.id),
         ),
@@ -1329,28 +1060,23 @@ class RaftCssText extends StatelessWidget {
       );
     }
     final effective = DefaultTextStyle.of(context).style.merge(style);
-    final text = span == null
-        ? (underline
-              ? Text.rich(
-                  RaftUnderlineSpan(text: data!, color: underlineColor),
-                  style: style,
-                  maxLines: maxLines,
-                  overflow: overflow,
-                  textAlign: textAlign,
-                  softWrap: softWrap,
-                  strutStyle: strutStyle,
-                )
-              : Text(
-                  data!,
-                  style: style,
-                  maxLines: maxLines,
-                  overflow: overflow,
-                  textAlign: textAlign,
-                  softWrap: softWrap,
-                  strutStyle: strutStyle,
-                ))
-        : Text.rich(
-            span!,
+    final inlineSpan =
+        span ??
+        (underline
+            ? RaftUnderlineSpan(text: data!, color: underlineColor)
+            : null);
+    final text = inlineSpan != null
+        ? Text.rich(
+            inlineSpan,
+            style: style,
+            maxLines: maxLines,
+            overflow: overflow,
+            textAlign: textAlign,
+            softWrap: softWrap,
+            strutStyle: strutStyle,
+          )
+        : Text(
+            data!,
             style: style,
             maxLines: maxLines,
             overflow: overflow,

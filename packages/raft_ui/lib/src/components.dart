@@ -36,6 +36,7 @@ import 'focus_visible.dart';
 import 'system_inset.dart';
 import 'tap_slop.dart';
 import 'text_input_refresh.dart';
+import 'text_measure.dart';
 import 'composer_suggestions.dart';
 import 'composer_send_key.dart';
 import 'collapsible.dart';
@@ -184,19 +185,23 @@ class RaftAvatar extends StatelessWidget {
   final bool muted;
   @override
   Widget build(BuildContext context) {
+    final identity = switch (kind) {
+      RaftAvatarKind.human => RaftMountedAvatarIdentity.human,
+      RaftAvatarKind.agent => RaftMountedAvatarIdentity.agent,
+      RaftAvatarKind.server => RaftMountedAvatarIdentity.server,
+      RaftAvatarKind.app => RaftMountedAvatarIdentity.app,
+    };
+    Widget imageOr(Widget fallback) =>
+        content ??
+        (imageUrl == null
+            ? fallback
+            : RaftSizedImage.avatar(
+                imageUrl!,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              ));
     final mountedRole = mountedContext;
     if (mountedRole != null) {
-      final identity = switch (kind) {
-        RaftAvatarKind.human => RaftMountedAvatarIdentity.human,
-        RaftAvatarKind.agent => RaftMountedAvatarIdentity.agent,
-        RaftAvatarKind.server => RaftMountedAvatarIdentity.server,
-        RaftAvatarKind.app => RaftMountedAvatarIdentity.app,
-      };
-      final fallback = RaftMountedAvatarFallback(
-        avatarContext: mountedRole,
-        identity: identity,
-        initials: name,
-      );
       final mounted = RaftMountedAvatarFrame(
         name: name,
         avatarContext: mountedRole,
@@ -205,27 +210,19 @@ class RaftAvatar extends StatelessWidget {
         presence: presence,
         deactivated: deactivated,
         muted: muted,
-        child:
-            content ??
-            (imageUrl == null
-                ? fallback
-                : RaftSizedImage.avatar(
-                    imageUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => fallback,
-                  )),
+        child: imageOr(
+          RaftMountedAvatarFallback(
+            avatarContext: mountedRole,
+            identity: identity,
+            initials: name,
+          ),
+        ),
       );
       return corner == null
           ? mounted
           : RaftAvatarCorner(avatar: mounted, corner: corner!);
     }
     final sizeClass = uiSize ?? RaftAvatarSize.nearest(size);
-    final identity = switch (kind) {
-      RaftAvatarKind.human => RaftMountedAvatarIdentity.human,
-      RaftAvatarKind.agent => RaftMountedAvatarIdentity.agent,
-      RaftAvatarKind.server => RaftMountedAvatarIdentity.server,
-      RaftAvatarKind.app => RaftMountedAvatarIdentity.app,
-    };
     final initials = switch (kind) {
       RaftAvatarKind.human => raftAvatarInitials(name),
       RaftAvatarKind.agent => raftAvatarInitials(name, max: 1),
@@ -248,15 +245,7 @@ class RaftAvatar extends StatelessWidget {
           : RaftAvatarType.agent,
       presence: admitted?.light,
       presenceLabel: admitted?.label,
-      child:
-          content ??
-          (imageUrl == null
-              ? fallback
-              : RaftSizedImage.avatar(
-                  imageUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => fallback,
-                )),
+      child: imageOr(fallback),
     );
     if (muted) avatar = Opacity(opacity: .6, child: avatar);
     if (corner != null) {
@@ -933,31 +922,29 @@ class RaftNavItem extends StatelessWidget {
             kind: conversationKind!,
             channelGlyphVariant: channelGlyphVariant,
           );
+    final viewport = MediaQuery.sizeOf(context);
     final phoneConversation =
         conversation != null &&
         conversationKind != RaftConversationNavKind.directory &&
-        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
+        viewport.width < RaftLayoutMetrics.desktopBreakpoint;
+    final iconColor = _dimmed
+        ? t.colors['foreground-placeholder']
+        : t.colors[selected && conversationKind != null
+              ? 'foreground-sidebar-item-icon-active'
+              : 'foreground-sidebar-item-icon'];
     final leading =
         this.leading ??
         (glyph != null
             ? RaftIcon(
                 glyph!,
-                size: glyphSize ?? conversation?.glyphSize ?? (18),
+                size: glyphSize ?? conversation?.glyphSize ?? 18,
                 strokeWidth: conversation?.glyphStrokeWidth ?? 2,
-                color: _dimmed
-                    ? t.colors['foreground-placeholder']
-                    : t.colors[selected && conversationKind != null
-                          ? 'foreground-sidebar-item-icon-active'
-                          : 'foreground-sidebar-item-icon'],
+                color: iconColor,
               )
             : RaftSymbol(
                 icon!,
-                size: conversation?.glyphSize ?? (18),
-                color: _dimmed
-                    ? t.colors['foreground-placeholder']
-                    : t.colors[selected && conversationKind != null
-                          ? 'foreground-sidebar-item-icon-active'
-                          : 'foreground-sidebar-item-icon'],
+                size: conversation?.glyphSize ?? 18,
+                color: iconColor,
               ));
     Widget wrappedTitle(BuildContext context) {
       final style =
@@ -973,7 +960,7 @@ class RaftNavItem extends StatelessWidget {
                 : FontWeight.w500,
           ).copyWith(
             color: description != null
-                ? (DefaultTextStyle.of(context).style.color)
+                ? DefaultTextStyle.of(context).style.color
                 : _titleColor(context, t),
           );
       final text = RaftSidebarText(label, style: style);
@@ -981,9 +968,9 @@ class RaftNavItem extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
+        spacing: 2,
         children: [
           text,
-          const SizedBox(height: 2),
           RaftSidebarText(
             description,
             style: RaftTypography.heading(
@@ -1005,7 +992,7 @@ class RaftNavItem extends StatelessWidget {
             (conversation?.titleStyle(
                       loudUnread: _loudUnread || _markedTone,
                       selected: selected,
-                      viewportWidth: MediaQuery.sizeOf(context).width,
+                      viewportWidth: viewport.width,
                     ) ??
                     RaftTypography.body(
                       t,
@@ -1025,7 +1012,7 @@ class RaftNavItem extends StatelessWidget {
                 (conversation?.titleStyle(
                           loudUnread: unread > 0,
                           selected: selected,
-                          viewportWidth: MediaQuery.sizeOf(context).width,
+                          viewportWidth: viewport.width,
                         ) ??
                         RaftTypography.heading(
                           t,
@@ -1082,6 +1069,14 @@ class RaftNavItem extends StatelessWidget {
             ],
           )
         : titleContent(context);
+    final itemGap = t.size('space.sidebarItemGap', fallback: 6);
+    final conversationRowHeight = conversationKind != null
+        ? conversation!.rowHeight(
+                viewportWidth: viewport.width,
+                viewportHeight: viewportHeight ?? viewport.height,
+              ) -
+              (wrap ? 2 : 0)
+        : null;
     Widget row(bool pointerPressed) => RaftControl(
       recipe: conversationKind == null
           ? null
@@ -1098,23 +1093,9 @@ class RaftNavItem extends StatelessWidget {
             ),
       onPressed: _tap,
       selected: selected,
-      minimumTargetSize: conversationKind != null
-          ? conversation!.rowHeight(
-                  viewportWidth: MediaQuery.sizeOf(context).width,
-                  viewportHeight:
-                      viewportHeight ?? MediaQuery.sizeOf(context).height,
-                ) -
-                (wrap ? 2 : 0)
-          : null,
+      minimumTargetSize: conversationRowHeight,
       kind: RaftControlKind.sidebar,
-      visualHeight: conversationKind != null
-          ? conversation!.rowHeight(
-                  viewportWidth: MediaQuery.sizeOf(context).width,
-                  viewportHeight:
-                      viewportHeight ?? MediaQuery.sizeOf(context).height,
-                ) -
-                (wrap ? 2 : 0)
-          : 32,
+      visualHeight: conversationRowHeight ?? 32,
       flexibleHeight: wrap,
       padding: wrap
           ? EdgeInsets.symmetric(
@@ -1136,16 +1117,16 @@ class RaftNavItem extends StatelessWidget {
               )
             else
               leading,
-            SizedBox(width: t.size('space.sidebarItemGap', fallback: 6)),
+            SizedBox(width: itemGap),
             Expanded(child: titleWithIndicators(context)),
             if (_mutedIcon && (unread > 0 || hasDraft))
               const SizedBox(width: 4),
             if (_mention) ...[
-              SizedBox(width: t.size('space.sidebarItemGap', fallback: 6) + 4),
+              SizedBox(width: itemGap + 4),
               RaftSidebarMentionMarker(
                 label: raftText(context, 'Mentioned you'),
               ),
-              SizedBox(width: t.size('space.sidebarItemGap', fallback: 6)),
+              SizedBox(width: itemGap),
             ],
             if (!_mention &&
                 (trailing != null ||
@@ -1155,7 +1136,7 @@ class RaftNavItem extends StatelessWidget {
                     _markedDot ||
                     hasDraft ||
                     metadata?.isNotEmpty == true))
-              SizedBox(width: t.size('space.sidebarItemGap', fallback: 6)),
+              SizedBox(width: itemGap),
             if (!_channel &&
                 unread <= 0 &&
                 (hasDraft || metadata?.isNotEmpty == true))
@@ -1163,10 +1144,9 @@ class RaftNavItem extends StatelessWidget {
                 constraints: BoxConstraints(maxWidth: box.maxWidth * .58),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
                   children: [
                     if (hasDraft) const RaftSidebarDraftIcon(),
-                    if (hasDraft && metadata?.isNotEmpty == true)
-                      const SizedBox(width: 6),
                     if (metadata?.isNotEmpty == true)
                       Flexible(
                         child: ExcludeSemantics(
@@ -1324,19 +1304,18 @@ class RaftNavItem extends StatelessWidget {
               ),
             ),
     );
-    if (onContextMenu == null) {
-      return RaftMouseDoubleClick(onDoubleClick: onDoubleClick, child: item);
-    }
     return RaftMouseDoubleClick(
       onDoubleClick: onDoubleClick,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onSecondaryTapDown: (d) => onContextMenu!(d.globalPosition),
-        onLongPressStart: contextMenuOnLongPress
-            ? (d) => onContextMenu!(d.globalPosition)
-            : null,
-        child: item,
-      ),
+      child: onContextMenu == null
+          ? item
+          : GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onSecondaryTapDown: (d) => onContextMenu!(d.globalPosition),
+              onLongPressStart: contextMenuOnLongPress
+                  ? (d) => onContextMenu!(d.globalPosition)
+                  : null,
+              child: item,
+            ),
     );
   }
 
@@ -1613,12 +1592,17 @@ class RaftMessageTile extends StatelessWidget {
     final t = RaftTokens.of(context);
     final effectiveBodyFontSize =
         bodyFontSize ?? RaftMessageSizeTier.md.bodySizeFor(t);
+    final sizeTier = RaftMessageSizeTier.forDisplay(t, effectiveBodyFontSize);
     final recipe = RaftMessageRowRecipe(
       t,
       viewportWidth: MediaQuery.sizeOf(context).width,
       rowContext: rowContext,
-      sizeTier: RaftMessageSizeTier.forDisplay(t, effectiveBodyFontSize),
+      sizeTier: sizeTier,
     );
+    final validReactions = [
+      for (final r in reactions)
+        if (r['emoji'] is String && r['count'] is int && r['count'] > 0) r,
+    ];
     return RaftMessageRow(
       author: author,
       timestamp: timestamp,
@@ -1649,7 +1633,7 @@ class RaftMessageTile extends StatelessWidget {
       followedBy: followedBy,
       followsSystem: followsSystem,
       bodyEndsInCode: followedBy != null && raftBodyEndsInCode(content),
-      sizeTier: RaftMessageSizeTier.forDisplay(t, effectiveBodyFontSize),
+      sizeTier: sizeTier,
       coarsePointer: coarsePointer,
       popupOpen: popupOpen,
       highlighted: highlighted,
@@ -1830,14 +1814,9 @@ class RaftMessageTile extends StatelessWidget {
                       ?taskReference,
                       ?savedIndicator,
                       ?threadRepliesBadge,
-                      ...reactions
-                          .where(
-                            (r) =>
-                                r['emoji'] is String &&
-                                r['count'] is int &&
-                                r['count'] > 0,
-                          )
-                          .map((r) {
+                      for (final r in validReactions)
+                        Builder(
+                          builder: (context) {
                             final reacted = reactedEmojis.contains(r['emoji']);
                             final reactors = raftReactionReactors(
                               context,
@@ -1864,15 +1843,10 @@ class RaftMessageTile extends StatelessWidget {
                                     : () => onReaction!(r['emoji']),
                               ),
                             );
-                          })
-                          .toList(),
+                          },
+                        ),
                       if (RaftInteraction.of(context).touch &&
-                          reactions.any(
-                            (r) =>
-                                r['emoji'] is String &&
-                                r['count'] is int &&
-                                r['count'] > 0,
-                          ) &&
+                          validReactions.isNotEmpty &&
                           (onReactionAdd != null || onReact != null))
                         Builder(
                           builder: (anchor) => RaftMountedReactionAdd(
@@ -2508,6 +2482,21 @@ class _RaftComposerState extends State<RaftComposer> {
     focus.requestFocus();
   }
 
+  Future<bool> _submitMessage(
+    String text,
+    Map<String, Map<String, dynamic>> sourceMentions,
+    bool forceTask,
+  ) {
+    final selected = sourceMentions.values
+        .where((m) => raftStructuredMentionAppears(text, m['name'] as String))
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
+    final submit = forceTask
+        ? widget.onForceTaskSendWithMentions ?? widget.onSendWithMentions
+        : widget.onSendWithMentions;
+    return submit == null ? widget.onSend(text) : submit(text, selected);
+  }
+
   Future<void> send({bool forceTask = false}) async {
     if (!composing && deferredDraft != null) {
       commitDeferredDraft();
@@ -2530,16 +2519,7 @@ class _RaftComposerState extends State<RaftComposer> {
     setState(() => sending = true);
     updateSuggestionPortal();
     try {
-      final selected = mentions.values
-          .where((m) => raftStructuredMentionAppears(text, m['name'] as String))
-          .map((m) => Map<String, dynamic>.from(m))
-          .toList();
-      final submit = forceTask
-          ? widget.onForceTaskSendWithMentions ?? widget.onSendWithMentions
-          : widget.onSendWithMentions;
-      final succeeded = submit == null
-          ? await widget.onSend(text)
-          : await submit(text, selected);
+      final succeeded = await _submitMessage(text, mentions, forceTask);
       if (succeeded && mounted) closeExpanded();
       if (succeeded && mounted && controller.text == draft) {
         mentions.clear();
@@ -2556,20 +2536,11 @@ class _RaftComposerState extends State<RaftComposer> {
 
   Future<void> handOff(String draft, String text, bool forceTask) async {
     final submitted = Map.of(mentions);
-    final selected = submitted.values
-        .where((m) => raftStructuredMentionAppears(text, m['name'] as String))
-        .map((m) => Map<String, dynamic>.from(m))
-        .toList();
-    final submit = forceTask
-        ? widget.onForceTaskSendWithMentions ?? widget.onSendWithMentions
-        : widget.onSendWithMentions;
     mentions.clear();
     controller.clear();
     closeExpanded();
     hideEditorToolbar();
-    final succeeded = submit == null
-        ? await widget.onSend(text)
-        : await submit(text, selected);
+    final succeeded = await _submitMessage(text, submitted, forceTask);
     if (succeeded || !mounted) return;
     final current = controller.text;
     final restored = current.isEmpty
@@ -3030,21 +3001,18 @@ class _RaftComposerState extends State<RaftComposer> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
                   children: [
-                    if (widget.accessoryRow != null) ...[
+                    if (widget.accessoryRow != null)
                       KeyedSubtree(
                         key: const ValueKey('composer-accessory-slot'),
                         child: widget.accessoryRow!,
                       ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (widget.attachments != null) ...[
+                    if (widget.attachments != null)
                       KeyedSubtree(
                         key: const ValueKey('composer-attachments-slot'),
                         child: widget.attachments!,
                       ),
-                      const SizedBox(height: 8),
-                    ],
                     Focus(
                       onFocusChange: (value) {
                         if (composerFocused != value) {
@@ -3068,6 +3036,7 @@ class _RaftComposerState extends State<RaftComposer> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: recipe.shellGap,
                               children: [
                                 ConstrainedBox(
                                   key: const ValueKey('composer-editor-slot'),
@@ -3114,7 +3083,6 @@ class _RaftComposerState extends State<RaftComposer> {
                                     ),
                                   ),
                                 ),
-                                SizedBox(height: recipe.shellGap),
                                 RaftComposerActionRow(
                                   recipe: recipe,
                                   enabled: widget.enabled,
@@ -3290,18 +3258,16 @@ class _ChannelSuggestionBody extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final hasMeta = detail?.trim().isNotEmpty == true;
-      final painter = TextPainter(
-        text: TextSpan(text: name, style: title),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
       final available = (bounds.maxWidth - (hasMeta ? 6 : 0)).clamp(
         0.0,
         double.infinity,
       );
-      final width = painter.width.clamp(0.0, available);
-      painter.dispose();
+      final width = raftTextWidth(
+        TextSpan(text: name, style: title),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      ).clamp(0.0, available);
       return Row(
         children: [
           SizedBox(
@@ -3390,17 +3356,18 @@ class _MentionSuggestionBody extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final handlePainter = TextPainter(
-          text: TextSpan(text: '@${s.name}', style: recipe.suggestionCode),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
+        final direction = Directionality.of(context);
+        final scaler = MediaQuery.textScalerOf(context);
+        double measure(String text, TextStyle style) => raftTextWidth(
+          TextSpan(text: text, style: style),
+          textDirection: direction,
+          textScaler: scaler,
           maxLines: 1,
-        )..layout();
-        final handleWidth = handlePainter.width.clamp(
-          0.0,
-          (constraints.maxWidth * .33).clamp(0.0, 112.0),
         );
-        handlePainter.dispose();
+        final handleWidth = measure(
+          '@${s.name}',
+          recipe.suggestionCode,
+        ).clamp(0.0, (constraints.maxWidth * .33).clamp(0.0, 112.0));
         final hasDescription = description != null && description.isNotEmpty;
         final origins = s.originServers;
         final server = origins.length > 1
@@ -3409,17 +3376,11 @@ class _MentionSuggestionBody extends StatelessWidget {
         final hasServer = server.isNotEmpty;
         final meta = recipe.suggestionMetaFor(highlighted: highlighted);
         final guest = s.guest ? raftText(context, 'Guest') : null;
-        final guestPainter = TextPainter(
-          text: TextSpan(text: guest, style: meta),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-          maxLines: 1,
-        )..layout();
-        final guestWidth = guest == null ? 0.0 : guestPainter.width + 6;
-        guestPainter.dispose();
+        final guestWidth = guest == null ? 0.0 : measure(guest, meta) + 6;
+        final badgeWidth = badge.naturalWidth(context);
         final titleMaximum =
             (constraints.maxWidth -
-                    badge.naturalWidth(context) -
+                    badgeWidth -
                     handleWidth -
                     guestWidth -
                     (hasDescription ? 18 : 12) -
@@ -3429,29 +3390,21 @@ class _MentionSuggestionBody extends StatelessWidget {
         final titleMinimum = 64.0.clamp(0.0, titleMaximum);
         var serverWidth = 0.0;
         if (hasServer) {
-          final titlePainter = TextPainter(
-            text: TextSpan(text: titleText, style: title),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-            maxLines: 1,
-          )..layout();
           final free =
               (constraints.maxWidth -
-                      titlePainter.width.clamp(titleMinimum, titleMaximum) -
-                      badge.naturalWidth(context) -
+                      measure(
+                        titleText,
+                        title,
+                      ).clamp(titleMinimum, titleMaximum) -
+                      badgeWidth -
                       handleWidth -
                       guestWidth -
                       (hasDescription ? 24 : 18))
                   .clamp(0.0, double.infinity);
-          titlePainter.dispose();
-          final serverPainter = TextPainter(
-            text: TextSpan(text: server, style: meta),
-            textDirection: Directionality.of(context),
-            textScaler: MediaQuery.textScalerOf(context),
-            maxLines: 1,
-          )..layout();
-          serverWidth = serverPainter.width.clamp(0.0, free.clamp(0.0, 128.0));
-          serverPainter.dispose();
+          serverWidth = measure(
+            server,
+            meta,
+          ).clamp(0.0, free.clamp(0.0, 128.0));
         }
         return Row(
           children: [
@@ -3515,24 +3468,18 @@ class _MentionSuggestionBody extends StatelessWidget {
   }
 }
 
-class RaftActorTypeBadge extends StatelessWidget {
-  const RaftActorTypeBadge({super.key, required this.label});
-  final String label;
-  ({
-    BoxDecoration decoration,
-    TextStyle text,
-    double? height,
-    EdgeInsets padding,
-  })
-  _resolved(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final resolver = RaftRecipeTokens(t);
-    final s = RaftBadgeRecipe.resolve(
-      appearance: RaftBadgeRecipeAppearance.soft,
-      variant: RaftBadgeRecipeVariant.muted,
-      tokens: resolver,
-    ).root;
-    final text = RaftControlTypography.of(
+({BoxDecoration decoration, TextStyle text, double? height, EdgeInsets padding})
+_resolveSoftMutedBadge(BuildContext context) {
+  final t = RaftTokens.of(context);
+  final resolver = RaftRecipeTokens(t);
+  final s = RaftBadgeRecipe.resolve(
+    appearance: RaftBadgeRecipeAppearance.soft,
+    variant: RaftBadgeRecipeVariant.muted,
+    tokens: resolver,
+  ).root;
+  return (
+    decoration: s.decoration(resolver),
+    text: RaftControlTypography.of(
       context,
       s
           .textStyle(resolver)
@@ -3540,79 +3487,49 @@ class RaftActorTypeBadge extends StatelessWidget {
             fontFamily: t.headingFont,
             leadingDistribution: TextLeadingDistribution.even,
           ),
-    );
-    return (
-      decoration: s.decoration(resolver),
-      text: text,
-      height: s.height,
-      padding: s.padding,
-    );
-  }
+    ),
+    height: s.height,
+    padding: s.padding,
+  );
+}
+
+Widget _buildSoftMutedBadge(BuildContext context, String label) {
+  final style = _resolveSoftMutedBadge(context);
+  return Container(
+    constraints: BoxConstraints(minHeight: style.height ?? 0),
+    padding: style.padding,
+    decoration: style.decoration,
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: Text(label, style: style.text),
+    ),
+  );
+}
+
+class RaftActorTypeBadge extends StatelessWidget {
+  const RaftActorTypeBadge({super.key, required this.label});
+  final String label;
 
   double naturalWidth(BuildContext context) {
-    final style = _resolved(context);
-    final painter = TextPainter(
-      text: TextSpan(text: label, style: style.text),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final width =
-        painter.width +
+    final style = _resolveSoftMutedBadge(context);
+    return raftTextWidth(
+          TextSpan(text: label, style: style.text),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        ) +
         style.padding.horizontal +
         style.decoration.padding.horizontal;
-    painter.dispose();
-    return width;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final style = _resolved(context);
-    return Container(
-      constraints: BoxConstraints(minHeight: style.height ?? 0),
-      padding: style.padding,
-      decoration: style.decoration,
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Text(label, style: style.text),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _buildSoftMutedBadge(context, label);
 }
 
 class RaftArchivedBadge extends StatelessWidget {
   const RaftArchivedBadge({super.key, required this.label});
   final String label;
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final resolver = RaftRecipeTokens(t);
-    final s = RaftBadgeRecipe.resolve(
-      appearance: RaftBadgeRecipeAppearance.soft,
-      variant: RaftBadgeRecipeVariant.muted,
-      tokens: resolver,
-    ).root;
-    return Container(
-      constraints: BoxConstraints(minHeight: s.height ?? 0),
-      padding: s.padding,
-      decoration: s.decoration(resolver),
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Text(
-          label,
-          style: RaftControlTypography.of(
-            context,
-            s
-                .textStyle(resolver)
-                .copyWith(
-                  fontFamily: t.headingFont,
-                  leadingDistribution: TextLeadingDistribution.even,
-                ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _buildSoftMutedBadge(context, label);
 }

@@ -9,53 +9,67 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_hosted_runtime.dart';
 import '../data/runtime_config.dart';
-import '../data/source_time_formatter.dart';
 import '../data/runtime_error.dart';
+import '../data/source_time_formatter.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
-import 'agent_archive_requests.dart';
 import 'agent_activity_pane.dart';
-import 'agent_recent_activity.dart';
 import 'agent_apps_view.dart';
-import 'agent_diagnostic_info.dart';
-import 'feedback_attachment_preview.dart' show showFeedbackImage;
+import 'agent_archive_requests.dart';
 import 'agent_archive_section.dart';
-import 'agent_connections_section.dart';
-import 'agent_hosted_model.dart';
-import 'agent_lounge_button.dart';
-import 'agent_identity_adoption.dart';
-import 'agent_hosted_usage.dart';
-import 'agent_migration_section.dart';
+import 'agent_avatar_dialog.dart' show agentProfileAvatarUrl;
 import 'agent_chat_peer.dart';
 import 'agent_computer_offline_card.dart';
-import 'agent_profile_rules.dart';
-import 'agent_task_open.dart';
-import 'agent_skills_section.dart';
-export 'agent_skills_section.dart' show AgentSkillsSection;
-import 'external_agent_setup.dart';
-import 'channel_form_fields.dart' show ChannelCandidateAvatar;
-import 'create_channel_dialog.dart' show ChannelMemberCandidate;
-import 'agent_raw_log.dart' show agentCachedActivityEntries;
-export 'agent_raw_log.dart' show AgentActivityTab, agentCachedActivityEntries;
-import 'runtime_usage_chip.dart';
-import 'agent_runtime_catalog.dart' show reasoningEfforts, runtimeInfos;
-import 'agent_model_limits_warning.dart';
-import 'agent_runtime_models.dart' show runtimeModelLabel;
-import 'agent_runtime_labels.dart'
-    show RuntimeDeprecatedHereState, runtimeLabelWithStatus;
+import 'agent_connections_section.dart';
+import 'agent_diagnostic_info.dart';
+import 'agent_hosted_model.dart';
+import 'agent_hosted_usage.dart';
+import 'agent_identity_adoption.dart';
+import 'agent_lounge_button.dart';
 import 'agent_metadata_projection.dart';
+import 'agent_migration_section.dart';
+import 'agent_model_limits_warning.dart';
+import 'agent_profile_rules.dart';
+import 'agent_raw_log.dart' show agentCachedActivityEntries;
+import 'agent_recent_activity.dart';
+import 'agent_runtime_catalog.dart' show reasoningEfforts, runtimeInfos;
 import 'agent_runtime_error_banner_view.dart';
 import 'agent_runtime_error_state.dart';
+import 'agent_runtime_labels.dart'
+    show RuntimeDeprecatedHereState, runtimeLabelWithStatus;
+import 'agent_runtime_models.dart' show runtimeModelLabel;
+import 'agent_skills_section.dart';
 import 'agent_status_chip_view.dart';
 import 'agent_status_state.dart';
+import 'agent_task_open.dart';
 import 'agent_tool_stuck_notice.dart';
+import 'channel_form_fields.dart' show ChannelCandidateAvatar;
+import 'create_channel_dialog.dart' show ChannelMemberCandidate;
+import 'external_agent_setup.dart';
+import 'feedback_attachment_preview.dart' show showFeedbackImage;
+import 'mcp_views.dart';
 import 'model_label_catalog.dart';
 import 'model_label_listener.dart';
-import 'mcp_views.dart';
 import 'panel_width_store.dart';
-import 'agent_avatar_dialog.dart' show agentProfileAvatarUrl;
 import 'resource_cards.dart' show resourceRelativeTime;
+import 'runtime_usage_chip.dart';
+
+export 'agent_raw_log.dart' show AgentActivityTab, agentCachedActivityEntries;
+export 'agent_skills_section.dart' show AgentSkillsSection;
+
+List<Map<String, dynamic>> _mapRows(Object? raw, [String? key]) {
+  final list = raw is Map && key != null
+      ? raw[key]
+      : raw is List
+      ? raw
+      : null;
+  return [
+    if (list is List)
+      for (final r in list)
+        if (r is Map) Map<String, dynamic>.from(r),
+  ];
+}
 
 class SourceProfileLoadingPanel extends StatelessWidget {
   const SourceProfileLoadingPanel({
@@ -67,6 +81,7 @@ class SourceProfileLoadingPanel extends StatelessWidget {
   });
   final VoidCallback? onBack, onClose, onRetry;
   final String? error;
+
   @override
   Widget build(BuildContext context) => RaftPanelTextScope(
     child: Column(
@@ -129,18 +144,9 @@ class AgentDetailActions {
     this.onReportIssue,
   });
 
-  final bool backAlways;
-
-  final bool canArchive;
-
-  final bool canMigrate;
-
-  final bool canShowCloudArrival;
-
-  final ValueChanged<String>? onOpenComputer, onOpenChannel;
+  final bool backAlways, canArchive, canMigrate, canShowCloudArrival;
+  final ValueChanged<String>? onOpenComputer, onOpenChannel, onOpenMessage;
   final void Function(String type, String id)? onOpenCreator;
-
-  final ValueChanged<String>? onOpenMessage;
   final VoidCallback? onBack,
       onClose,
       onEditName,
@@ -197,21 +203,17 @@ class AgentDetailPanel extends StatefulWidget {
   });
   final WorkspaceController controller;
   final Map<String, dynamic> agent;
-
   final List<Map<String, dynamic>>? machines;
   final AgentDetailActions actions;
-
   final Map<String, dynamic>? liveActivity;
-
   final List<Map<String, dynamic>> initialTrajectoryLog;
   final AgentDetailTab initialTab;
   final bool canManage, canViewPrivate, canControlRuntime, busy;
-
   final bool? canStopAgent;
   final String? error;
-
   final VoidCallback? onDismissError;
   final DateTime Function()? clock;
+
   @override
   State<AgentDetailPanel> createState() => _AgentDetailPanelState();
 }
@@ -238,27 +240,32 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         ModelLabelCatalogListener<AgentDetailPanel>,
         RuntimeDeprecatedHereState<AgentDetailPanel>,
         AgentLoungeListener<AgentDetailPanel> {
+  static const _externalOnlineWindow = Duration(milliseconds: 120000);
+
   @override
   WorkspaceController get runtimeCatalogWorkspace => widget.controller;
-
   @override
   WorkspaceController get loungeWorkspace => widget.controller;
-
   @override
   WorkspaceController? get modelLabelWorkspace =>
       _bounded ? null : widget.controller;
-  late AgentDetailTab tab = widget.initialTab;
 
+  late AgentDetailTab tab = widget.initialTab;
+  bool diagnosticCopied = false, _errorCopied = false;
+  Timer? diagnosticTimer, _errorCopiedTimer;
+  String? archivedMachine, archivedMachineFor;
+
+  /// GET /agents/:id/external-status (external agents): the setup state the
+  Map<String, dynamic>? externalStatus, externalDiagnostics;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a status read succeeds and on an agent change (didUpdateWidget); stale reads are fenced by externalStatusFor.
+  String? externalStatusError, externalStatusFor, externalDiagnosticsFor;
+
+  WorkspaceController get w => widget.controller;
   Map<String, dynamic> get a => widget.agent;
   String get displayName => agentRowName(a);
   bool get external => a['external'] == true || a['runtime'] == 'external';
-
-  Map? get _hostedRuntime {
-    final fromStatus = externalStatus?['hostedRuntime'];
-    final value = fromStatus is Map ? fromStatus : a['hostedRuntime'];
-    return value is Map ? value : null;
-  }
-
+  Map? get _hostedRuntime =>
+      (externalStatus?['hostedRuntime'] ?? a['hostedRuntime']) as Map?;
   AgentAmbientDisplay get _display => agentRowAmbientDisplay(
     a,
     live: widget.liveActivity,
@@ -266,11 +273,16 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   );
   String get activity => _display.activity;
   bool get online => activity != 'offline';
-
-  bool get _bounded => isBoundedPublicAgent(a, widget.controller.server?.id);
+  bool get _bounded => isBoundedPublicAgent(a, w.server?.id);
   bool get _canManage => widget.canManage && !_bounded;
   bool get _canViewPrivate => widget.canViewPrivate && !_bounded;
   bool get _canControlRuntime => widget.canControlRuntime && !_bounded;
+  bool get _canMessage => !_bounded && widget.actions.onMessage != null;
+  String tr(String s) => raftText(context, s);
+  String _runtimeName(String id) =>
+      runtimeInfos.where((r) => r.id == id).firstOrNull?.name ?? id;
+  String? _activityErrorCode(String activity) =>
+      agentActivityErrorCode(a, live: widget.liveActivity, activity: activity);
 
   ({bool start, bool stop, bool restartReset}) get _controls =>
       agentRuntimeControls(
@@ -280,12 +292,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         computerOffline: isAgentComputerOffline(a, widget.machines),
         stoppedByPerson: a['status'] == 'stopped',
       );
-  bool get _canMessage => !_bounded && widget.actions.onMessage != null;
 
   /// `reconcileTabOrder`: the server's `agentPanelTabOrder` first (`channels` /
   List<AgentDetailTab> get tabs {
-    final archived = a['deletedAt'] != null;
-    final visible = archived
+    final visible = a['deletedAt'] != null
         ? [
             AgentDetailTab.profile,
             if (_canViewPrivate) AgentDetailTab.workspace,
@@ -301,7 +311,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             ],
             if (_canManage) AgentDetailTab.mcp,
           ];
-    final stored = widget.controller.sidebarOrder['agentPanelTabOrder'];
+    final stored = w.sidebarOrder['agentPanelTabOrder'];
     final ordered = <AgentDetailTab>[];
     for (final raw in stored is List ? stored : const []) {
       final id = switch (raw) {
@@ -313,35 +323,8 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         ordered.add(id);
       }
     }
-    return [
-      ...ordered,
-      for (final id in visible)
-        if (!ordered.contains(id)) id,
-    ];
+    return [...ordered, ...visible.where((id) => !ordered.contains(id))];
   }
-
-  bool diagnosticCopied = false;
-  Timer? diagnosticTimer;
-
-  String? archivedMachine;
-  String? archivedMachineFor;
-
-  Future<void> loadArchivedMachine() async {
-    final id = '${a['id']}';
-    if (a['deletedAt'] == null || _bounded || archivedMachineFor == id) return;
-    archivedMachineFor = id;
-    try {
-      final archive = await fetchAgentArchive(widget.controller, id);
-      if (!mounted || archivedMachineFor != id) return;
-      setState(() => archivedMachine = archive?.machineName);
-    } catch (_) {}
-  }
-
-  /// GET /agents/:id/external-status (external agents): the setup state the
-  Map<String, dynamic>? externalStatus;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a status read succeeds and on an agent change (didUpdateWidget); stale reads are fenced by externalStatusFor.
-  String? externalStatusError;
-  String? externalStatusFor;
 
   @override
   void initState() {
@@ -354,36 +337,48 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
 
   void _adoptCachedExternalStatus() {
     if (!external) return;
-    final cached = widget.controller.agentTabCache.peek(
-      'external-status/${a['id']}',
-    );
+    final cached = w.agentTabCache.peek('external-status/${a['id']}');
     if (cached is Map<String, dynamic>) externalStatus = cached;
   }
 
   @override
   void didUpdateWidget(AgentDetailPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.agent['id'] != a['id'] ||
-        oldWidget.agent['runtime'] != a['runtime'] ||
+    if (oldWidget.agent['id'] != a['id']) {
+      externalStatus = externalStatusError = externalStatusFor = null;
+      archivedMachine = archivedMachineFor = null;
+      externalDiagnostics = externalDiagnosticsFor = null;
+      _adoptCachedExternalStatus();
+      unawaited(loadExternalStatus());
+    } else if (oldWidget.agent['runtime'] != a['runtime'] ||
         oldWidget.agent['external'] != a['external']) {
-      if (oldWidget.agent['id'] != a['id']) {
-        externalStatus = null;
-        externalStatusError = null;
-        externalStatusFor = null;
-        archivedMachine = null;
-        archivedMachineFor = null;
-        externalDiagnostics = null;
-        externalDiagnosticsFor = null;
-        _adoptCachedExternalStatus();
-      }
       unawaited(loadExternalStatus());
     }
     unawaited(loadArchivedMachine());
     unawaited(loadExternalDiagnostics());
   }
 
+  @override
+  void dispose() {
+    diagnosticTimer?.cancel();
+    _errorCopiedTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> loadArchivedMachine() async {
+    final id = '${a['id']}';
+    if (a['deletedAt'] == null || _bounded || archivedMachineFor == id) return;
+    archivedMachineFor = id;
+    try {
+      final archive = await fetchAgentArchive(w, id);
+      if (mounted && archivedMachineFor == id) {
+        setState(() => archivedMachine = archive?.machineName);
+      }
+    } catch (_) {}
+  }
+
   void adoptExternalStatus(Map<String, dynamic> status) {
-    widget.controller.agentTabCache.put('external-status/${a['id']}', status);
+    w.agentTabCache.put('external-status/${a['id']}', status);
     setState(() {
       externalStatus = status;
       externalStatusError = null;
@@ -395,66 +390,52 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     if (!external || _bounded || externalStatusFor == id) return;
     externalStatusFor = id;
     try {
-      final status = await widget.controller.client.get(
-        '/agents/$id/external-status',
-      );
-      if (!mounted || externalStatusFor != id) return;
-      if (status is Map) {
-        final accepted = Map<String, dynamic>.from(status);
-        widget.controller.agentTabCache.put('external-status/$id', accepted);
-        setState(() {
-          externalStatus = accepted;
-          externalStatusError = null;
-        });
+      final status = await w.client.get('/agents/$id/external-status');
+      if (mounted && externalStatusFor == id && status is Map) {
+        adoptExternalStatus(Map<String, dynamic>.from(status));
       }
     } catch (e) {
-      if (!mounted || externalStatusFor != id) return;
-      setState(
-        () => externalStatusError = userErrorText(
-          e,
-          fallback: 'Failed to load external setup status',
-          where: 'agent external status',
-        ),
-      );
+      if (mounted && externalStatusFor == id) {
+        setState(
+          () => externalStatusError = userErrorText(
+            e,
+            fallback: 'Failed to load external setup status',
+            where: 'agent external status',
+          ),
+        );
+      }
     }
-  }
-
-  @override
-  void dispose() {
-    diagnosticTimer?.cancel();
-    _errorCopiedTimer?.cancel();
-    super.dispose();
   }
 
   /// External agents: `GET /agents/:id/external-diagnostics`, keyed by agent
-  Map<String, dynamic>? externalDiagnostics;
-  String? externalDiagnosticsFor;
-
   Future<void> loadExternalDiagnostics() async {
     final id = '${a['id']}';
-    if (!external || _bounded || !_canViewPrivate || a['deletedAt'] != null) {
+    if (!external ||
+        _bounded ||
+        !_canViewPrivate ||
+        a['deletedAt'] != null ||
+        externalDiagnosticsFor == id) {
       return;
     }
-    if (externalDiagnosticsFor == id) return;
     externalDiagnosticsFor = id;
     try {
       final view = admittedExternalDiagnostics(
-        await widget.controller.query('/agents/$id/external-diagnostics'),
+        await w.query('/agents/$id/external-diagnostics'),
       );
-      if (!mounted || externalDiagnosticsFor != id) return;
-      setState(() => externalDiagnostics = view);
+      if (mounted && externalDiagnosticsFor == id) {
+        setState(() => externalDiagnostics = view);
+      }
     } catch (_) {}
   }
 
   String get diagnosticInfo {
-    final id = '${a['id']}';
-    final log = agentCachedActivityEntries(widget.controller, id);
+    final log = agentCachedActivityEntries(w, '${a['id']}');
     final stamp = log.isEmpty ? null : log.last['timestamp'];
     final display = _display;
     return buildAgentDiagnosticInfo(
       agent: a,
-      title: raftText(context, 'Raft diagnostic info'),
-      serverId: widget.controller.server?.id,
+      title: tr('Raft diagnostic info'),
+      serverId: w.server?.id,
       machine: machine,
       activity: display.activity,
       detailKind: display.detailKind,
@@ -485,19 +466,40 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     return raw;
   }
 
-  Future<void> copyDiagnosticInfo() async {
+  Future<void> _copyDiagnosticWithReset(
+    Duration duration,
+    ValueSetter<bool> setCopied,
+    Timer? Function() getTimer,
+    ValueSetter<Timer?> setTimer,
+  ) async {
     await Clipboard.setData(ClipboardData(text: diagnosticInfo));
     if (!mounted) return;
-    setState(() => diagnosticCopied = true);
-    diagnosticTimer?.cancel();
-    diagnosticTimer = Timer(const Duration(milliseconds: 1500), () {
-      if (mounted) setState(() => diagnosticCopied = false);
-    });
+    setState(() => setCopied(true));
+    getTimer()?.cancel();
+    setTimer(
+      Timer(duration, () {
+        if (mounted) setState(() => setCopied(false));
+      }),
+    );
   }
+
+  Future<void> copyDiagnosticInfo() => _copyDiagnosticWithReset(
+    const Duration(milliseconds: 1500),
+    (v) => diagnosticCopied = v,
+    () => diagnosticTimer,
+    (t) => diagnosticTimer = t,
+  );
+
+  Future<void> _copyErrorInfo() => _copyDiagnosticWithReset(
+    const Duration(milliseconds: 2000),
+    (v) => _errorCopied = v,
+    () => _errorCopiedTimer,
+    (t) => _errorCopiedTimer = t,
+  );
 
   @override
   Widget build(BuildContext context) {
-    if (!canRenderWorkspaceAgent(a, widget.controller.server?.id)) {
+    if (!canRenderWorkspaceAgent(a, w.server?.id)) {
       return SourceProfileLoadingPanel(
         onBack: widget.actions.onBack,
         error: widget.error,
@@ -507,19 +509,16 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     final current = visible.contains(tab) ? tab : AgentDetailTab.profile;
     final controls = _controls;
     final menu = <RaftMenuEntry>[
-      ?(_bounded ? null : agentLoungeMenuEntry(context, widget.controller, a)),
+      ?(_bounded ? null : agentLoungeMenuEntry(context, w, a)),
       if (controls.start || controls.stop)
         RaftMenuEntry(
-          label: raftText(
-            context,
-            controls.stop ? 'Stop agent' : 'Start agent',
-          ),
+          label: tr(controls.stop ? 'Stop agent' : 'Start agent'),
           glyph: controls.stop ? RaftGlyph.square : RaftGlyph.play,
           onPressed: widget.actions.onStartStop,
         ),
       if (controls.restartReset)
         RaftMenuEntry(
-          label: raftText(context, 'Restart / reset'),
+          label: tr('Restart / reset'),
           glyph: RaftGlyph.rotateCcw,
           onPressed: widget.actions.onRestartReset,
         ),
@@ -537,6 +536,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     List<RaftMenuEntry> menu,
     double panelWidth,
   ) {
+    final wide = MediaQuery.sizeOf(context).width >= 768;
     return RaftPanelTextScope(
       sans: true,
       child: Column(
@@ -548,16 +548,14 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             profileHandle: true,
             profileBody: true,
             iconAlwaysVisible: true,
-            onBack:
-                MediaQuery.sizeOf(context).width >= 768 &&
-                    !widget.actions.backAlways
+            onBack: wide && !widget.actions.backAlways
                 ? null
                 : widget.actions.onBack,
-            backTooltip: raftText(context, 'Back'),
+            backTooltip: tr('Back'),
             iconSlot: RaftAvatarSlot(
               name: displayName,
               avatarUrl: agentProfileAvatarUrl(
-                widget.controller.client.origin,
+                w.client.origin,
                 a['avatarUrl'] as String?,
               ),
               slot: RaftAvatarSlotContext.panelHeader,
@@ -568,7 +566,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                   key: const Key('agent-profile-message'),
                   icon: (size, color) =>
                       RaftDirectMessageIcon(size: size, color: color),
-                  tooltip: raftText(context, 'Direct message'),
+                  tooltip: tr('Direct message'),
                   onPressed: widget.actions.onMessage,
                 ),
               if (a['deletedAt'] == null && menu.isNotEmpty)
@@ -578,13 +576,12 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                   RaftOverflowMenuButton(
                     key: const Key('agent-profile-overflow-trigger'),
                     entries: menu,
-                    tooltip: raftText(context, 'More Actions'),
+                    tooltip: tr('More Actions'),
                   ),
-              if (widget.actions.onClose != null &&
-                  MediaQuery.sizeOf(context).width >= 768)
+              if (widget.actions.onClose != null && wide)
                 RaftPanelIconButton(
                   glyph: RaftGlyph.x,
-                  tooltip: raftText(context, 'Close Profile'),
+                  tooltip: tr('Close Profile'),
                   onPressed: widget.actions.onClose,
                 ),
             ],
@@ -599,10 +596,9 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             tabs: [for (final id in visible) _tabSpec(context, id)],
             value: current,
             onChanged: (v) => setState(() => tab = v),
-            // server's `agentPanelTabOrder`.
             onReorder: (order) {
               unawaited(
-                widget.controller.updateSidebarOrder({
+                w.updateSidebarOrder({
                   'agentPanelTabOrder': [
                     for (final id in order)
                       id == AgentDetailTab.apps ? 'integrations' : id.name,
@@ -615,11 +611,11 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           Expanded(
             child: RaftSectionPager<AgentDetailTab>(
               key: ValueKey((
-                widget.controller.client.origin,
-                widget.controller.client.generation,
-                widget.controller.client.user?.id,
-                widget.controller.server?.id,
-                widget.controller.server?.string('role'),
+                w.client.origin,
+                w.client.generation,
+                w.client.user?.id,
+                w.server?.id,
+                w.server?.string('role'),
                 a['id'],
               )),
               sections: visible,
@@ -635,22 +631,19 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   }
 
   List<Widget> _inlineActions(BuildContext context) => [
-    ?(_bounded ? null : agentLoungeInlineAction(context, widget.controller, a)),
+    ?(_bounded ? null : agentLoungeInlineAction(context, w, a)),
     if (_controls.start || _controls.stop)
       RaftPanelIconButton(
         key: const Key('agent-profile-inline-start-stop'),
         glyph: _controls.stop ? RaftGlyph.square : RaftGlyph.play,
-        tooltip: raftText(
-          context,
-          _controls.stop ? 'Stop agent' : 'Start agent',
-        ),
+        tooltip: tr(_controls.stop ? 'Stop agent' : 'Start agent'),
         onPressed: widget.actions.onStartStop,
       ),
     if (_controls.restartReset)
       RaftPanelIconButton(
         key: const Key('agent-profile-inline-restart-reset'),
         glyph: RaftGlyph.rotateCcw,
-        tooltip: raftText(context, 'Restart / reset'),
+        tooltip: tr('Restart / reset'),
         onPressed: widget.actions.onRestartReset,
       ),
   ];
@@ -658,47 +651,28 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   RaftPanelTab<AgentDetailTab> _tabSpec(
     BuildContext context,
     AgentDetailTab id,
-  ) => switch (id) {
-    AgentDetailTab.profile => RaftPanelTab(
-      id,
-      raftText(context, 'Profile'),
-      RaftGlyph.bot,
-    ),
-    AgentDetailTab.activity => RaftPanelTab(
-      id,
-      raftText(context, 'Activity'),
-      RaftGlyph.activity,
-    ),
-    AgentDetailTab.chat => RaftPanelTab.custom(
-      id,
-      raftText(context, 'Chat'),
-      iconBuilder: (size, color, strokeWidth) =>
-          RaftChatIcon(size: size, color: color, strokeWidth: strokeWidth),
-    ),
-    AgentDetailTab.reminders => RaftPanelTab(
-      id,
-      raftText(context, 'Reminders'),
-      RaftGlyph.bellRing,
-    ),
-    AgentDetailTab.workspace => RaftPanelTab(
-      id,
-      raftText(context, 'Workspace'),
-      RaftGlyph.folderOpen,
-    ),
-    AgentDetailTab.apps => RaftPanelTab(
-      id,
-      raftText(context, 'Apps'),
-      RaftGlyph.link2,
-    ),
-    AgentDetailTab.mcp => RaftPanelTab(
-      id,
-      raftText(context, 'MCP'),
-      RaftGlyph.blocks,
-    ),
-  };
+  ) {
+    if (id == AgentDetailTab.chat) {
+      return RaftPanelTab.custom(
+        id,
+        tr('Chat'),
+        iconBuilder: (size, color, strokeWidth) =>
+            RaftChatIcon(size: size, color: color, strokeWidth: strokeWidth),
+      );
+    }
+    final (label, glyph) = switch (id) {
+      AgentDetailTab.profile => ('Profile', RaftGlyph.bot),
+      AgentDetailTab.activity => ('Activity', RaftGlyph.activity),
+      AgentDetailTab.reminders => ('Reminders', RaftGlyph.bellRing),
+      AgentDetailTab.workspace => ('Workspace', RaftGlyph.folderOpen),
+      AgentDetailTab.apps => ('Apps', RaftGlyph.link2),
+      AgentDetailTab.mcp => ('MCP', RaftGlyph.blocks),
+      AgentDetailTab.chat => ('Chat', RaftGlyph.bot),
+    };
+    return RaftPanelTab(id, tr(label), glyph);
+  }
 
   Widget _content(BuildContext context, AgentDetailTab id) {
-    final w = widget.controller;
     final agentId = a['id'] as String;
     return switch (id) {
       AgentDetailTab.profile => _profile(context),
@@ -748,8 +722,9 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
 
   Map<String, dynamic>? get machine {
     final id = a['machineId'];
-    if (id is! String) return null;
-    return widget.machines?.where((m) => m['id'] == id).firstOrNull;
+    return id is String
+        ? widget.machines?.where((m) => m['id'] == id).firstOrNull
+        : null;
   }
 
   String runLabel(Map<String, dynamic> m, BuildContext context) {
@@ -761,24 +736,23 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     return v == null ? '—' : 'v$v';
   }
 
-  Widget _roleValue(BuildContext context, ({String label, bool known}) chip) {
-    final text = chip.known
-        ? raftText(context, chip.label == 'admin' ? 'Admin' : 'Member')
-        : chip.label;
-    return RaftCssText(text);
-  }
+  Widget _roleValue(BuildContext context, ({String label, bool known}) chip) =>
+      RaftCssText(
+        chip.known
+            ? tr(chip.label == 'admin' ? 'Admin' : 'Member')
+            : chip.label,
+      );
 
   String createdDate(BuildContext context) {
     final raw = a['createdAt'];
     final date = raw is String ? DateTime.tryParse(raw) : null;
     if (date == null) return '';
     return DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
-        .format(agentTimeFormatter(context, widget.controller).wallTime(date));
+        .format(agentTimeFormatter(context, w).wallTime(date));
   }
 
-  static const _externalOnlineWindow = Duration(milliseconds: 120000);
-
-  bool get _externalOnline {
+  ({DateTime now, DateTime? seen, bool seenOnline, bool hasState, bool online})
+  _externalPresence() {
     final seen = a['lastSeenAt'] is String
         ? DateTime.tryParse(a['lastSeenAt'] as String)
         : null;
@@ -786,43 +760,37 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     final seenOnline =
         seen != null && now.difference(seen) < _externalOnlineWindow;
     final hasState = agentHasActivityState(a, live: widget.liveActivity);
-    return seenOnline && !(hasState && _display.activity == 'offline');
+    return (
+      now: now,
+      seen: seen,
+      seenOnline: seenOnline,
+      hasState: hasState,
+      online: seenOnline && !(hasState && _display.activity == 'offline'),
+    );
   }
 
   AgentStatusChip _statusChip(BuildContext context) {
     final display = _display;
-    final hasState = agentHasActivityState(a, live: widget.liveActivity);
-    if (external) {
-      final seen = a['lastSeenAt'] is String
-          ? DateTime.tryParse(a['lastSeenAt'] as String)
-          : null;
-      final now = (widget.clock ?? DateTime.now)();
-      final seenOnline =
-          seen != null && now.difference(seen) < _externalOnlineWindow;
-      final shown =
-          seenOnline &&
-          hasState &&
-          display.activity != 'online' &&
-          display.activity != 'offline';
-      if (!shown) {
-        final online =
-            seenOnline && !(hasState && display.activity == 'offline');
-        final chinese = Localizations.localeOf(context).languageCode == 'zh';
-        return resolveExternalStatusChip(
-          online: online,
-          showDetail: _canViewPrivate,
-          setupState: externalStatus?['setupState'] as String?,
-          hasStatus: externalStatus != null,
-          lastSeenRelative: !online && seen != null
-              ? resourceRelativeTime(
-                  a['lastSeenAt'] as String,
-                  now: now,
-                  chinese: chinese,
-                )
-              : null,
-          name: displayName,
-        );
-      }
+    final presence = _externalPresence();
+    if (external &&
+        !(presence.seenOnline &&
+            presence.hasState &&
+            display.activity != 'online' &&
+            display.activity != 'offline')) {
+      return resolveExternalStatusChip(
+        online: presence.online,
+        showDetail: _canViewPrivate,
+        setupState: externalStatus?['setupState'] as String?,
+        hasStatus: externalStatus != null,
+        lastSeenRelative: !presence.online && presence.seen != null
+            ? resourceRelativeTime(
+                a['lastSeenAt'] as String,
+                now: presence.now,
+                chinese: Localizations.localeOf(context).languageCode == 'zh',
+              )
+            : null,
+        name: displayName,
+      );
     }
     final deleted = a['deletedAt'] != null;
     final machineOffline = machine?['status'] == 'offline';
@@ -833,7 +801,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         activity: display.activity,
         detailKind: display.detailKind,
         detail: display.detail,
-        hasActivityState: hasState,
+        hasActivityState: presence.hasState,
         machineOffline: machineOffline,
         showDetail: _canViewPrivate,
         canRestart:
@@ -845,11 +813,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             widget.actions.onEditRuntime != null,
         runtimeName: sourceRuntimeDisplayNames[runtime] ?? runtime,
         modelLabel: (model) => runtimeModelLabel(runtime, model),
-        errorCode: agentActivityErrorCode(
-          a,
-          live: widget.liveActivity,
-          activity: display.activity,
-        ),
+        errorCode: _activityErrorCode(display.activity),
         spawnFailure:
             _canViewPrivate && display.detailKind == 'runtime_unavailable'
             ? agentRowSpawnFailure(a)
@@ -865,7 +829,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     if (!_canViewPrivate || display.detailKind != 'runtime_unavailable') {
       return null;
     }
-    final formatter = agentTimeFormatter(context, widget.controller);
+    final formatter = agentTimeFormatter(context, w);
     final now = (widget.clock ?? DateTime.now)();
     return spawnFailureDetailText(
       agentRowSpawnFailure(a),
@@ -875,11 +839,8 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  Future<void> _retryStart() => widget.controller.command(
-    'POST',
-    '/agents/${a['id']}/reset',
-    data: const {'mode': 'restart'},
-  );
+  Future<void> _retryStart() =>
+      w.command('POST', '/agents/${a['id']}/reset', data: {'mode': 'restart'});
 
   Widget _profileLink({
     required Key key,
@@ -895,7 +856,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
 
   Future<void> viewAvatar() async {
     final url = agentProfileAvatarUrl(
-      widget.controller.client.origin,
+      w.client.origin,
       a['avatarUrl'] as String?,
     );
     if (url == null) return;
@@ -913,30 +874,13 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     }
   }
 
-  bool _errorCopied = false;
-  Timer? _errorCopiedTimer;
-
-  Future<void> _copyErrorInfo() async {
-    await Clipboard.setData(ClipboardData(text: diagnosticInfo));
-    if (!mounted) return;
-    setState(() => _errorCopied = true);
-    _errorCopiedTimer?.cancel();
-    _errorCopiedTimer = Timer(const Duration(milliseconds: 2000), () {
-      if (mounted) setState(() => _errorCopied = false);
-    });
-  }
-
   Widget? _runtimeErrorBanner(BuildContext context, AgentDetailTab current) {
     final display = _display;
     final runtime = '${a['runtime'] ?? ''}';
     final spec = resolveRuntimeErrorBanner(
       activity: display.activity,
       activityDetail: display.detail,
-      errorCode: agentActivityErrorCode(
-        a,
-        live: widget.liveActivity,
-        activity: display.activity,
-      ),
+      errorCode: _activityErrorCode(display.activity),
       lastRuntimeError: a['lastRuntimeError'],
       canViewDetails: _canViewPrivate,
       canOpenModelSettings:
@@ -945,9 +889,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           !external &&
           widget.actions.onEditRuntime != null,
       agentTitle: displayName,
-      runtimeName:
-          runtimeInfos.where((r) => r.id == runtime).firstOrNull?.name ??
-          runtime,
+      runtimeName: _runtimeName(runtime),
       spawnLookupReason: agentRowSpawnLookupReason(a),
     );
     if (spec == null) return null;
@@ -969,11 +911,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       display.activity,
       _canViewPrivate ? _spawnFailureText(context) ?? display.detail : '',
       _canViewPrivate ? display.detailKind : null,
-      errorCode: agentActivityErrorCode(
-        a,
-        live: widget.liveActivity,
-        activity: display.activity,
-      ),
+      errorCode: _activityErrorCode(display.activity),
       translate: (source, values) => raftFormat(context, source, values),
     );
   }
@@ -986,9 +924,9 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     String runtime,
   ) {
     final label = model.isEmpty
-        ? raftText(context, 'Default')
+        ? tr('Default')
         : modelDisplayLabel(
-            widget.controller,
+            w,
             machineId: a['machineId'] as String?,
             runtime: runtime,
             model: model,
@@ -1009,41 +947,50 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  String _runtimeName(String id) =>
-      runtimeInfos.where((r) => r.id == id).firstOrNull?.name ?? id;
-
   String? _runningSwitchesHint(
     BuildContext context,
     Map<String, dynamic> a,
     RuntimeConfig config,
   ) {
     if (!(online || a['status'] == 'active')) return null;
-    final profile = a['runtimeProfile'];
-    final running = profile is Map ? profile['current'] : null;
+    final running = a['runtimeProfile'] is Map
+        ? (a['runtimeProfile'] as Map)['current']
+        : null;
     if (running is! Map) return null;
-    final runningRuntime = running['runtime'];
-    final runningModel = running['model'];
-    String? say(String runningText, String savedText) => raftFormat(
+    String say(String runningText, String savedText) => raftFormat(
       context,
       'Running {running} · switches to {saved} when idle',
       {'running': runningText, 'saved': savedText},
     );
-    if (runningRuntime is String &&
-        runningRuntime.isNotEmpty &&
-        runningRuntime != config.runtime) {
-      return say(_runtimeName(runningRuntime), _runtimeName(config.runtime));
+    if (running['runtime'] case final String rt
+        when rt.isNotEmpty && rt != config.runtime) {
+      return say(_runtimeName(rt), _runtimeName(config.runtime));
     }
-    if (runningModel is String &&
-        runningModel.isNotEmpty &&
-        config.model.isNotEmpty &&
-        runningModel != config.model) {
+    if (running['model'] case final String m
+        when m.isNotEmpty && config.model.isNotEmpty && m != config.model) {
       return say(
-        runtimeModelLabel(config.runtime, runningModel),
+        runtimeModelLabel(config.runtime, m),
         runtimeModelLabel(config.runtime, config.model),
       );
     }
     return null;
   }
+
+  Widget _actionButton({
+    Key? key,
+    required String label,
+    required RaftGlyph glyph,
+    RaftButtonRecipeVariant tone = RaftButtonRecipeVariant.outline,
+    required VoidCallback? onPressed,
+  }) => RaftButton(
+    key: key,
+    label: tr(label),
+    glyph: glyph,
+    tone: tone,
+    size: RaftButtonRecipeSize.md,
+    expand: true,
+    onPressed: onPressed,
+  );
 
   Widget _profile(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -1066,7 +1013,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     final creator = a['creator'];
     final config = RuntimeConfig.fromAgent(a);
     final runtime = config.runtime;
-    final model = config.model;
     final env = {
       if (a['envVars'] is Map)
         for (final e in (a['envVars'] as Map).entries) '${e.key}': '${e.value}',
@@ -1088,8 +1034,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                 onOpenComputer: widget.actions.onOpenComputer == null
                     ? null
                     : () {
-                        final id = a['machineId'];
-                        if (id is String) {
+                        if (a['machineId'] case final String id) {
                           widget.actions.onOpenComputer!(id);
                         }
                       },
@@ -1108,65 +1053,52 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     final controls = _controls;
     final buttons = <Widget>[
       if (controls.start || controls.stop)
-        RaftButton(
-          label: raftText(
-            context,
-            controls.stop ? 'Stop agent' : 'Start agent',
-          ),
+        _actionButton(
+          label: controls.stop ? 'Stop agent' : 'Start agent',
           glyph: controls.stop ? RaftGlyph.square : RaftGlyph.play,
-          tone: RaftButtonRecipeVariant.outline,
-          size: RaftButtonRecipeSize.md,
-          expand: true,
           onPressed: widget.busy ? null : widget.actions.onStartStop,
         ),
       if (controls.restartReset)
-        RaftButton(
-          label: raftText(context, 'Restart / reset'),
+        _actionButton(
+          label: 'Restart / reset',
           glyph: RaftGlyph.rotateCcw,
-          tone: RaftButtonRecipeVariant.outline,
-          size: RaftButtonRecipeSize.md,
-          expand: true,
           onPressed: widget.busy ? null : widget.actions.onRestartReset,
         ),
-      RaftButton(
+      _actionButton(
         key: const ValueKey('agent-copy-diagnostic'),
-        label: raftText(
-          context,
-          diagnosticCopied ? 'Diagnostic info copied' : 'Copy diagnostic info',
-        ),
+        label: diagnosticCopied
+            ? 'Diagnostic info copied'
+            : 'Copy diagnostic info',
         glyph: diagnosticCopied ? RaftGlyph.check : RaftGlyph.clipboard,
-        tone: RaftButtonRecipeVariant.outline,
-        size: RaftButtonRecipeSize.md,
-        expand: true,
         onPressed: copyDiagnosticInfo,
       ),
       if (widget.actions.onReportIssue != null)
-        RaftButton(
+        _actionButton(
           key: const ValueKey('agent-report-issue'),
-          label: raftText(context, 'Report issue'),
+          label: 'Report issue',
           glyph: RaftGlyph.bug,
           tone: RaftButtonRecipeVariant.warning,
-          size: RaftButtonRecipeSize.md,
-          expand: true,
           onPressed: widget.busy ? null : widget.actions.onReportIssue,
         ),
       if (widget.actions.onDelete != null)
-        RaftButton(
+        _actionButton(
           key: const ValueKey('agent-archive-button'),
-          label: raftText(context, 'Archive agent'),
+          label: 'Archive agent',
           glyph: RaftGlyph.archive,
           tone: RaftButtonRecipeVariant.danger,
-          size: RaftButtonRecipeSize.md,
-          expand: true,
           onPressed: widget.busy ? null : widget.actions.onDelete,
         ),
     ];
+    final runtimeLabel = runtimeLabelWithStatus(
+      context,
+      runtime,
+      deprecated: deprecatedHere(runtime),
+    );
     return ListView(
       key: const Key('fleet-detail'),
       padding: raftScrollPadding(context),
       children: [
-        if (agentSourceServerLabel(a, widget.controller.server?.id)
-            case final source?)
+        if (agentSourceServerLabel(a, w.server?.id) case final source?)
           RaftPanelSection(
             topBorder: false,
             vertical: 12,
@@ -1189,7 +1121,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           name: displayName,
           handle: '${a['name'] ?? ''}',
           avatarUrl: agentProfileAvatarUrl(
-            widget.controller.client.origin,
+            w.client.origin,
             a['avatarUrl'] as String?,
           ),
           avatarButton: canEdit,
@@ -1199,16 +1131,16 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                     isCustomAgentAvatar(a['avatarUrl'] as String?)
               ? viewAvatar
               : null,
-          avatarLabel: canEdit ? null : raftText(context, 'View avatar'),
+          avatarLabel: canEdit ? null : tr('View avatar'),
           onEditName: canEdit ? widget.actions.onEditName : null,
           statusRow: statusRow == null || showRecentActivity ? null : statusRow,
           minHeight: 66,
         ),
         if (a['deletedAt'] == null && !external && !_bounded)
           AgentComputerOfflineCard(
-            controller: widget.controller,
-            machine: machine,
-            formatter: agentTimeFormatter(context, widget.controller),
+            controller: w,
+            machine: m,
+            formatter: agentTimeFormatter(context, w),
             onOpenComputer: widget.actions.onOpenComputer == null
                 ? null
                 : () => widget.actions.onOpenComputer!('${a['machineId']}'),
@@ -1216,7 +1148,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         if (showRecentActivity && statusRow != null)
           AgentRecentActivity(
             key: ValueKey('agent-recent-activity-$agentId'),
-            controller: widget.controller,
+            controller: w,
             agentId: agentId,
             activity: _display.activity,
             activityText: _statusText(context),
@@ -1224,11 +1156,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             onOpenActivity: () => setState(() => tab = AgentDetailTab.activity),
             clock: widget.clock,
           ),
-        if (_canManage &&
-            widget.controller.server?.string('onboardingAgentId') == agentId)
+        if (_canManage && w.server?.string('onboardingAgentId') == agentId)
           AgentOnboardingIdentity(
             key: ValueKey('identity-adoption-$agentId'),
-            controller: widget.controller,
+            controller: w,
             agentId: agentId,
             identityKey:
                 '${a['name']}|${a['displayName']}|${a['description']}|${a['avatarUrl']}',
@@ -1247,11 +1178,11 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         if (external && _canManage)
           ExternalAgentSetup(
             key: ValueKey('external-setup-$agentId'),
-            controller: widget.controller,
+            controller: w,
             agent: a,
             status: externalStatus,
             statusError: externalStatusError,
-            online: _externalOnline,
+            online: _externalPresence().online,
             lastSeenAt: a['lastSeenAt'] as String?,
             clock: widget.clock,
             hostedRuntime: HostedRuntimeSummary.parse(_hostedRuntime),
@@ -1260,35 +1191,35 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         if (external && _canManage && _hostedRuntime?['state'] == 'active') ...[
           AgentHostedRuntimeModel(
             key: ValueKey('model-$agentId'),
-            controller: widget.controller,
+            controller: w,
             agentId: agentId,
           ),
           if (a['managedByAppInstallId'] == null)
             AgentConnectionsSection(
               key: ValueKey('connections-$agentId'),
-              controller: widget.controller,
+              controller: w,
               agentId: agentId,
               agentName: '${a['displayName'] ?? a['name'] ?? ''}',
             ),
           AgentHostedRuntimeUsage(
             key: ValueKey('usage-$agentId'),
-            controller: widget.controller,
+            controller: w,
             agentId: agentId,
           ),
         ],
         if (!_bounded)
           RaftPanelSection(
             children: [
-              RaftSectionEyebrow(raftText(context, 'Info')),
+              RaftSectionEyebrow(tr('Info')),
               RaftInfoList(
                 children: [
                   RaftInfoRow(
-                    label: raftText(context, 'Role'),
+                    label: tr('Role'),
                     actions: [
                       RaftInlineIconButton(
                         key: const ValueKey('agent-role-help'),
                         glyph: RaftGlyph.circleHelp,
-                        tooltip: raftText(context, 'Agent Roles'),
+                        tooltip: tr('Agent Roles'),
                         onPressed: () =>
                             showRaftRolePermissionHelp(context, agent: true),
                       ),
@@ -1296,7 +1227,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                         RaftInlineIconButton(
                           key: const ValueKey('agent-edit-role'),
                           glyph: RaftGlyph.pencil,
-                          tooltip: raftText(context, 'Edit Role'),
+                          tooltip: tr('Edit Role'),
                           onPressed: widget.actions.onEditRole,
                         ),
                     ],
@@ -1305,10 +1236,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                         : _roleValue(context, roleChip),
                   ),
                   RaftInfoRow(
-                    label: raftText(context, 'Computer'),
+                    label: tr('Computer'),
                     child: external
                         ? RaftCssText(
-                            raftText(context, 'External runtime'),
+                            tr('External runtime'),
                             style: RaftInfoRow.mutedStyleOf(context),
                           )
                         : pending
@@ -1338,19 +1269,19 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                             style: RaftInfoRow.mutedStyleOf(context),
                           )
                         : RaftCssText(
-                            raftText(context, 'No computer assigned'),
+                            tr('No computer assigned'),
                             style: RaftInfoRow.hintStyleOf(context),
                           ),
                   ),
                   if (!external && m != null) ...[
                     RaftInfoRow(
-                      label: raftText(context, 'Computer status'),
+                      label: tr('Computer status'),
                       child: RaftConnectionValue(
                         online: m['status'] == 'online',
                       ),
                     ),
                     RaftInfoRow(
-                      label: raftText(context, 'Computer version'),
+                      label: tr('Computer version'),
                       child: RaftCssText(
                         runLabel(m, context),
                         style: RaftInfoRow.monoStyleOf(context),
@@ -1358,14 +1289,14 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                     ),
                   ],
                   RaftInfoRow(
-                    label: raftText(context, 'Created'),
+                    label: tr('Created'),
                     child: RaftCssText(
                       createdDate(context),
                       style: RaftInfoRow.monoStyleOf(context),
                     ),
                   ),
                   RaftInfoRow(
-                    label: raftText(context, 'Creator'),
+                    label: tr('Creator'),
                     child: creator is Map
                         ? _profileLink(
                             key: const ValueKey('agent-creator-link'),
@@ -1394,7 +1325,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                             ),
                           )
                         : RaftCssText(
-                            raftText(context, 'No creator'),
+                            tr('No creator'),
                             style: RaftInfoRow.hintStyleOf(context),
                           ),
                   ),
@@ -1406,35 +1337,26 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           RaftPanelSection(
             children: [
               RaftEditableEyebrow(
-                raftText(context, 'Runtime Config'),
+                tr('Runtime Config'),
                 onEdit: canEdit ? widget.actions.onEditRuntime : null,
-                editLabel: raftText(context, 'Edit Runtime Config'),
+                editLabel: tr('Edit Runtime Config'),
                 editKey: const ValueKey('agent-edit-runtime'),
               ),
               RaftInfoList(
                 children: [
                   RaftInfoRow(
-                    label: raftText(context, 'Runtime'),
+                    label: tr('Runtime'),
                     child: runtimeUsageGateChip(
-                      controller: widget.controller,
-                      enabled: canViewRuntimeUsage(widget.controller, machine),
+                      controller: w,
+                      enabled: canViewRuntimeUsage(w, m),
                       runtimeId: runtime,
-                      machineId: '${machine?['id'] ?? ''}',
-                      label: runtimeLabelWithStatus(
-                        context,
-                        runtime,
-                        deprecated: deprecatedHere(runtime),
-                      ),
-                      runtimeVersion: machine?['runtimeVersions'] is Map
-                          ? (machine!['runtimeVersions'] as Map)[runtime]
-                                as String?
+                      machineId: '${m?['id'] ?? ''}',
+                      label: runtimeLabel,
+                      runtimeVersion: m?['runtimeVersions'] is Map
+                          ? (m!['runtimeVersions'] as Map)[runtime] as String?
                           : null,
                       chip: (status) => RaftRecipeBadge(
-                        runtimeLabelWithStatus(
-                          context,
-                          runtime,
-                          deprecated: deprecatedHere(runtime),
-                        ),
+                        runtimeLabel,
                         appearance: RaftBadgeRecipeAppearance.soft,
                         variant: RaftBadgeRecipeVariant.information,
                         mono: true,
@@ -1447,54 +1369,49 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                       status: RaftBannerRecipeStatus.warning,
                       size: RaftBannerRecipeSize.sm,
                       descriptionWeight: FontWeight.w700,
-                      description: raftText(
-                        context,
+                      description: tr(
                         'This agent uses a deprecated runtime. It can keep running, but new agents cannot select this runtime.',
                       ),
                     ),
                   RaftInfoRow(
-                    label: raftText(context, 'Model'),
-                    child: _modelValue(context, a, config, model, runtime),
+                    label: tr('Model'),
+                    child: _modelValue(
+                      context,
+                      a,
+                      config,
+                      config.model,
+                      runtime,
+                    ),
                   ),
                   if (config.supportsReasoning)
                     RaftInfoRow(
-                      label: raftText(context, 'Reasoning'),
+                      label: tr('Reasoning'),
                       child: RaftCssText(
-                        raftText(
-                          context,
-                          _reasoningEffortLabel(config.reasoningEffort),
-                        ),
+                        tr(_reasoningEffortLabel(config.reasoningEffort)),
                       ),
                     ),
                   if (config.supportsFastMode)
                     RaftInfoRow(
-                      label: raftText(context, 'Mode'),
+                      label: tr('Mode'),
                       child: RaftCssText(
-                        raftText(
-                          context,
-                          config.fastMode ? 'Fast mode' : 'Default',
-                        ),
+                        tr(config.fastMode ? 'Fast mode' : 'Default'),
                       ),
                     ),
-                  if (runtime == 'claude') ...[
+                  if (runtime == 'claude')
                     for (final (label, value) in [
                       ('Provider', config.providerApiUrl),
                       ('Command', config.commandText),
                     ])
                       RaftInfoRow(
                         key: ValueKey('agent-runtime-${label.toLowerCase()}'),
-                        label: raftText(context, label),
-                        child: value.isEmpty
-                            ? RaftCssText(
-                                raftText(context, 'Default'),
-                                style: RaftInfoRow.hintStyleOf(context),
-                              )
-                            : RaftCssText(
-                                value,
-                                style: RaftInfoRow.monoStyleOf(context),
-                              ),
+                        label: tr(label),
+                        child: RaftCssText(
+                          value.isEmpty ? tr('Default') : value,
+                          style: value.isEmpty
+                              ? RaftInfoRow.hintStyleOf(context)
+                              : RaftInfoRow.monoStyleOf(context),
+                        ),
                       ),
-                  ],
                 ],
               ),
               if (RaftAgentFields(a).modelDefaultsReported == true)
@@ -1503,13 +1420,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             ],
           ),
         if (_canViewPrivate && a['deletedAt'] == null)
-          AgentSkillsSection(
-            controller: widget.controller,
-            agentId: '${a['id']}',
-          ),
+          AgentSkillsSection(controller: w, agentId: agentId),
         if (widget.actions.canMigrate && canEdit && !external)
           AgentMigrationSection(
-            controller: widget.controller,
+            controller: w,
             agent: a,
             machines: widget.machines ?? const [],
             now: widget.clock,
@@ -1520,7 +1434,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             _hostedRuntime != null)
           AgentMigrationSection(
             key: ValueKey('cloud-arrival-$agentId'),
-            controller: widget.controller,
+            controller: w,
             agent: a,
             machines: widget.machines ?? const [],
             now: widget.clock,
@@ -1528,14 +1442,14 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           ),
         if (a['deletedAt'] != null && _canViewPrivate)
           AgentArchiveSection(
-            controller: widget.controller,
+            controller: w,
             agentId: agentId,
             canManage: !_bounded && widget.actions.canArchive,
           ),
         if (canEdit && buttons.isNotEmpty)
           RaftPanelSection(
             children: [
-              RaftSectionEyebrow(raftText(context, 'Actions')),
+              RaftSectionEyebrow(tr('Actions')),
               RaftGapColumn(children: buttons),
             ],
           ),
@@ -1550,7 +1464,6 @@ abstract class _AgentTabSnapshot {
 
 class _ChatSnapshot extends _AgentTabSnapshot {
   List<Map<String, dynamic>> channels = [], dms = [];
-
   // ignore: raft_lints/avoid_imperative_notice_state -- Rewritten (null on success) by every reload of the chat tab snapshot, which is keyed by agent and server.
   String? channelsError, dmsError;
 }
@@ -1564,7 +1477,6 @@ class _WorkspaceSnapshot extends _AgentTabSnapshot {
   final expanded = <String>{};
   bool showHidden = false;
   String? openFile, openContent;
-
   final truncation = <String, ({int shown, int? omitted})>{};
 
   /// Last read per file (`/workspace-files/read` body), shown at once when the
@@ -1575,13 +1487,13 @@ class _WorkspaceSnapshot extends _AgentTabSnapshot {
 mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
   WorkspaceController get w;
   int _ticket = 0;
-
   late bool loading = !hasContent;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when reload() starts, set only for a current ticket and only when nothing is on screen; the tab is keyed by agent.
   String? loadError;
   bool tabActive = true, reloadWhenActive = false;
-
   String get loadFailedFallback => raftGenericErrorText;
+  bool get hasContent;
+  Future<void> fetch();
 
   @override
   void didChangeDependencies() {
@@ -1594,8 +1506,6 @@ mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
     }
   }
 
-  bool get hasContent;
-  Future<void> fetch();
   Future<void> reload() async {
     if (!tabActive) {
       reloadWhenActive = true;
@@ -1608,8 +1518,7 @@ mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
     });
     try {
       await fetch();
-      if (!mounted || ticket != _ticket) return;
-      setState(() => loading = false);
+      if (mounted && ticket == _ticket) setState(() => loading = false);
     } catch (e) {
       if (!mounted || ticket != _ticket) return;
       setState(() {
@@ -1638,8 +1547,8 @@ class AgentChatTab extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
   final DateTime Function()? clock;
-
   final ValueChanged<String>? onOpenChannel;
+
   @override
   State<AgentChatTab> createState() => _AgentChatTabState();
 }
@@ -1651,47 +1560,37 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
     'chat/${widget.agentId}',
     _ChatSnapshot.new,
   ) as _ChatSnapshot;
-  List<Map<String, dynamic>> get channels => snapshot.channels;
-  List<Map<String, dynamic>> get dms => snapshot.dms;
   @override
   bool get hasContent => snapshot.loaded;
+
   @override
   void initState() {
     super.initState();
     reload();
   }
 
-  List<Map<String, dynamic>> _rows(dynamic v, String key) => [
-    for (final r
-        in (v is Map
-            ? v[key] ?? const []
-            : v is List
-            ? v
-            : const []))
-      if (r is Map) Map<String, dynamic>.from(r),
-  ];
-
   @override
   Future<void> fetch() async {
-    final channelsRead = w.query('/agents/${widget.agentId}/channels');
-    final dmsRead = w.query('/agents/${widget.agentId}/agent-dms');
-    Object? channelsFailure, dmsFailure;
-    Object? channelsResult, dmsResult;
+    Object? channelsFailure, dmsFailure, channelsResult, dmsResult;
     await Future.wait([
-      channelsRead.then<void>(
-        (v) => channelsResult = v,
-        onError: (Object e) => channelsFailure = e,
-      ),
-      dmsRead.then<void>(
-        (v) => dmsResult = v,
-        onError: (Object e) => dmsFailure = e,
-      ),
+      w
+          .query('/agents/${widget.agentId}/channels')
+          .then<void>(
+            (v) => channelsResult = v,
+            onError: (Object e) => channelsFailure = e,
+          ),
+      w
+          .query('/agents/${widget.agentId}/agent-dms')
+          .then<void>(
+            (v) => dmsResult = v,
+            onError: (Object e) => dmsFailure = e,
+          ),
     ]);
     snapshot
       ..channels = channelsFailure != null
           ? const []
-          : _rows(channelsResult, 'channels')
-      ..dms = dmsFailure != null ? const [] : _rows(dmsResult, 'dms')
+          : _mapRows(channelsResult, 'channels')
+      ..dms = dmsFailure != null ? const [] : _mapRows(dmsResult, 'dms')
       ..channelsError = channelsFailure == null
           ? null
           : userErrorText(
@@ -1727,54 +1626,52 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
     );
   }
 
-  Widget _chatView(String origin, bool chinese) {
-    return RaftAgentChatView(
-      channelsError: snapshot.channelsError,
-      dmsError: snapshot.dmsError,
-      channels: [
-        for (final c in channels)
-          if (c['archivedAt'] == null)
-            RaftAgentChannelRow(
-              id: '${c['id']}',
-              name: '${c['name'] ?? c['id']}',
-              description: c['description'] as String?,
-              type: '${c['type'] ?? 'channel'}',
-              activityMuted: c['activityMuted'] == true,
-              muteFromSeq: c['muteFromSeq'],
-              onTap: widget.onOpenChannel == null
-                  ? null
-                  : () => widget.onOpenChannel!('${c['id']}'),
-            ),
-      ],
-      dms: [
-        for (final d in dms)
-          RaftAgentDmRow(
-            id: '${d['id']}',
-            name: '${d['peerDisplayName'] ?? d['peerName'] ?? d['id']}',
-            handle: '@${d['peerName'] ?? ''}',
-            avatar: ChannelCandidateAvatar(
-              candidate: ChannelMemberCandidate(
-                kind: 'agent',
-                id: '${d['peerId'] ?? d['id']}',
-                name: '${d['peerName'] ?? ''}',
-                displayName: d['peerDisplayName'] as String?,
-                avatarUrl: liveAgentDmPeerAvatarUrl(w, d),
-              ),
-              avatarContext: RaftMountedAvatarContext.previewMini,
-              origin: origin,
-            ),
-            timestamp: resourceRelativeTime(
-              '${d['lastMessageAt'] ?? d['createdAt']}',
-              now: widget.clock?.call(),
-              chinese: chinese,
-            ),
-            preview: (d['lastMessagePreview'] as String?)?.isNotEmpty == true
-                ? d['lastMessagePreview'] as String
-                : null,
+  Widget _chatView(String origin, bool chinese) => RaftAgentChatView(
+    channelsError: snapshot.channelsError,
+    dmsError: snapshot.dmsError,
+    channels: [
+      for (final c in snapshot.channels)
+        if (c['archivedAt'] == null)
+          RaftAgentChannelRow(
+            id: '${c['id']}',
+            name: '${c['name'] ?? c['id']}',
+            description: c['description'] as String?,
+            type: '${c['type'] ?? 'channel'}',
+            activityMuted: c['activityMuted'] == true,
+            muteFromSeq: c['muteFromSeq'],
+            onTap: widget.onOpenChannel == null
+                ? null
+                : () => widget.onOpenChannel!('${c['id']}'),
           ),
-      ],
-    );
-  }
+    ],
+    dms: [
+      for (final d in snapshot.dms)
+        RaftAgentDmRow(
+          id: '${d['id']}',
+          name: '${d['peerDisplayName'] ?? d['peerName'] ?? d['id']}',
+          handle: '@${d['peerName'] ?? ''}',
+          avatar: ChannelCandidateAvatar(
+            candidate: ChannelMemberCandidate(
+              kind: 'agent',
+              id: '${d['peerId'] ?? d['id']}',
+              name: '${d['peerName'] ?? ''}',
+              displayName: d['peerDisplayName'] as String?,
+              avatarUrl: liveAgentDmPeerAvatarUrl(w, d),
+            ),
+            avatarContext: RaftMountedAvatarContext.previewMini,
+            origin: origin,
+          ),
+          timestamp: resourceRelativeTime(
+            '${d['lastMessageAt'] ?? d['createdAt']}',
+            now: widget.clock?.call(),
+            chinese: chinese,
+          ),
+          preview: (d['lastMessagePreview'] as String?)?.isNotEmpty == true
+              ? d['lastMessagePreview'] as String
+              : null,
+        ),
+    ],
+  );
 }
 
 class AgentRemindersTab extends StatefulWidget {
@@ -1791,6 +1688,7 @@ class AgentRemindersTab extends StatefulWidget {
 
   /// Opens the message a reminder was set from, given its `msgPermalink`.
   final ValueChanged<String>? onOpenMessage;
+
   @override
   State<AgentRemindersTab> createState() => _AgentRemindersTabState();
 }
@@ -1803,11 +1701,8 @@ class _AgentRemindersTabState extends State<AgentRemindersTab>
     'reminders/${widget.agentId}',
     _RemindersSnapshot.new,
   ) as _RemindersSnapshot;
-  List<Map<String, dynamic>> get reminders => snapshot.reminders;
-  set reminders(List<Map<String, dynamic>> value) => snapshot.reminders = value;
   @override
   String get loadFailedFallback => 'Failed to load reminders';
-
   @override
   bool get hasContent => snapshot.loaded;
   StreamSubscription<RaftEvent>? events;
@@ -1826,25 +1721,25 @@ class _AgentRemindersTabState extends State<AgentRemindersTab>
   }
 
   void _event(RaftEvent e) {
-    final p = e.payload;
     if (e.name == 'connected') {
       reload();
       return;
     }
+    final p = e.payload;
     if (p is! Map) return;
     switch (e.name) {
-      case 'reminder:fired':
+      case 'reminder:fired' || 'reminder:canceled':
         if (p['ownerAgentId'] != widget.agentId) return;
-        final next = p['nextFireAt'];
+        final next = e.name == 'reminder:fired' ? p['nextFireAt'] : null;
         setState(() {
-          reminders = next is String
+          snapshot.reminders = next is String
               ? [
-                  for (final r in reminders)
+                  for (final r in snapshot.reminders)
                     r['reminderId'] == p['reminderId']
                         ? {...r, 'fireAt': next}
                         : r,
                 ]
-              : reminders
+              : snapshot.reminders
                     .where((r) => r['reminderId'] != p['reminderId'])
                     .toList();
         });
@@ -1852,17 +1747,12 @@ class _AgentRemindersTabState extends State<AgentRemindersTab>
         final r = p['reminder'];
         if (r is! Map || r['ownerAgentId'] != widget.agentId) return;
         setState(() {
-          reminders = [
-            ...reminders.where((x) => x['reminderId'] != r['reminderId']),
+          snapshot.reminders = [
+            ...snapshot.reminders.where(
+              (x) => x['reminderId'] != r['reminderId'],
+            ),
             if (r['status'] == 'scheduled') Map<String, dynamic>.from(r),
           ]..sort((a, b) => '${a['fireAt']}'.compareTo('${b['fireAt']}'));
-        });
-      case 'reminder:canceled':
-        if (p['ownerAgentId'] != widget.agentId) return;
-        setState(() {
-          reminders = reminders
-              .where((r) => r['reminderId'] != p['reminderId'])
-              .toList();
         });
     }
   }
@@ -1873,12 +1763,9 @@ class _AgentRemindersTabState extends State<AgentRemindersTab>
       '/reminders',
       query: {'ownerAgentId': widget.agentId, 'status': 'scheduled'},
     );
-    final rows = result is Map ? result['reminders'] : result;
-    reminders = [
-      for (final r in (rows is List ? rows : const []))
-        if (r is Map) Map<String, dynamic>.from(r),
-    ];
-    snapshot.loaded = true;
+    snapshot
+      ..reminders = _mapRows(result, 'reminders')
+      ..loaded = true;
   }
 
   @override
@@ -1890,7 +1777,7 @@ class _AgentRemindersTabState extends State<AgentRemindersTab>
       error: loadError,
       onRetry: reload,
       reminders: [
-        for (final r in reminders)
+        for (final r in snapshot.reminders)
           RaftReminderItem(
             title: '${r['title'] ?? ''}',
             relative: resourceRelativeTime(
@@ -1925,6 +1812,7 @@ class AgentWorkspaceTab extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
   final bool hosted;
+
   @override
   State<AgentWorkspaceTab> createState() => _AgentWorkspaceTabState();
 }
@@ -1937,32 +1825,19 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     'workspace/${widget.agentId}',
     _WorkspaceSnapshot.new,
   ) as _WorkspaceSnapshot;
-  Map<String, List<Map<String, dynamic>>> get children => snapshot.children;
-  Set<String> get expanded => snapshot.expanded;
-  bool get showHidden => snapshot.showHidden;
-  set showHidden(bool value) => snapshot.showHidden = value;
-  String? get openFile => snapshot.openFile;
-  set openFile(String? value) => snapshot.openFile = value;
-  String? get openContent => snapshot.openContent;
-  set openContent(String? value) => snapshot.openContent = value;
-
-  Map<String, dynamic>? get openMeta => snapshot.openMeta;
-  set openMeta(Map<String, dynamic>? value) => snapshot.openMeta = value;
   @override
   String get loadFailedFallback => 'Failed to load files';
-
   @override
   bool get hasContent => snapshot.loaded;
 
-  @override
-  void initState() {
-    super.initState();
-    reload();
-  }
-
   final loadingDirs = <String>{};
-
   String? errorCode;
+  int openTicket = 0;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next file opens; set only for the current open ticket and file.
+  String? openError;
+  bool openLoading = false;
+  Map<String, dynamic>? _imageFrom;
+  Uint8List? _imageBytes;
 
   bool get errorFinal =>
       errorCode == 'archive_workspace_unavailable' ||
@@ -1975,12 +1850,18 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     _ => 'Failed to load files',
   };
 
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
+
   Future<List<Map<String, dynamic>>> list(String dir) async {
     final result = await w.query(
       '/agents/${widget.agentId}/workspace-files',
       query: {
         if (dir.isNotEmpty) 'dirPath': dir,
-        'includeHidden': '$showHidden',
+        'includeHidden': '${snapshot.showHidden}',
       },
     );
     final files = result is Map ? result['files'] : result;
@@ -1994,10 +1875,7 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     } else {
       snapshot.truncation.remove(dir);
     }
-    return [
-      for (final f in (files is List ? files : const []))
-        if (f is Map) Map<String, dynamic>.from(f),
-    ];
+    return _mapRows(files);
   }
 
   @override
@@ -2007,11 +1885,12 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
       root = await list('');
       errorCode = null;
     } on RaftApiException catch (e) {
-      final code = e.details['code'];
-      errorCode = code is String ? code : null;
+      errorCode = e.details['code'] is String
+          ? e.details['code'] as String
+          : null;
       rethrow;
     }
-    final open = expanded.toList();
+    final open = snapshot.expanded.toList();
     final refreshed = await Future.wait([
       for (final dir in open)
         list(dir).then<List<Map<String, dynamic>>?>(
@@ -2019,60 +1898,55 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
           onError: (Object _) => null,
         ),
     ]);
-    children[''] = root;
+    snapshot.children[''] = root;
     for (var i = 0; i < open.length; i++) {
-      final rows = refreshed[i];
-      if (rows != null) children[open[i]] = rows;
+      if (refreshed[i] case final rows?) snapshot.children[open[i]] = rows;
     }
     snapshot.loaded = true;
   }
 
   void toggleHidden() {
     setState(() {
-      showHidden = !showHidden;
-      expanded.clear();
-      children.clear();
       snapshot
+        ..showHidden = !snapshot.showHidden
+        ..expanded.clear()
+        ..children.clear()
         ..loaded = false
-        ..truncation.clear();
-      openFile = null;
-      openContent = null;
-      openMeta = null;
+        ..truncation.clear()
+        ..openFile = null
+        ..openContent = null
+        ..openMeta = null;
       openError = null;
     });
     reload();
   }
 
   Future<void> toggle(String path) async {
-    if (expanded.remove(path)) {
+    if (snapshot.expanded.remove(path)) {
       setState(() {});
       return;
     }
     setState(() {
-      expanded.add(path);
-      if (children[path] == null) loadingDirs.add(path);
+      snapshot.expanded.add(path);
+      if (snapshot.children[path] == null) loadingDirs.add(path);
     });
     try {
       final rows = await list(path);
-      if (mounted) setState(() => children[path] = rows);
+      if (mounted) setState(() => snapshot.children[path] = rows);
     } catch (_) {
     } finally {
       if (mounted) setState(() => loadingDirs.remove(path));
     }
   }
 
-  int openTicket = 0;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next file opens; set only for the current open ticket and file.
-  String? openError;
-  bool openLoading = false;
-
   Future<void> open(String path) async {
     final ticket = ++openTicket;
     final known = snapshot.contents[path];
     setState(() {
-      openFile = path;
-      openMeta = known;
-      openContent = known == null ? '' : '${known['content'] ?? ''}';
+      snapshot
+        ..openFile = path
+        ..openMeta = known
+        ..openContent = known == null ? '' : '${known['content'] ?? ''}';
       openError = null;
       openLoading = known == null;
     });
@@ -2083,7 +1957,7 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
         query: {'path': path},
       );
     } catch (e) {
-      if (mounted && ticket == openTicket && openFile == path) {
+      if (mounted && ticket == openTicket && snapshot.openFile == path) {
         setState(() {
           openLoading = false;
           openError = userErrorText(
@@ -2100,10 +1974,11 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
         ? Map<String, dynamic>.from(result)
         : <String, dynamic>{'content': '$result'};
     snapshot.contents[path] = file;
-    if (ticket != openTicket || openFile != path) return;
+    if (ticket != openTicket || snapshot.openFile != path) return;
     setState(() {
-      openMeta = file;
-      openContent = '${file['content'] ?? ''}';
+      snapshot
+        ..openMeta = file
+        ..openContent = '${file['content'] ?? ''}';
       openLoading = false;
     });
   }
@@ -2128,15 +2003,16 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
   }
 
   List<RaftWorkspaceNode> nodes(String dir, int depth) => [
-    for (final f in children[dir] ?? const <Map<String, dynamic>>[]) ...[
+    for (final f
+        in snapshot.children[dir] ?? const <Map<String, dynamic>>[]) ...[
       RaftWorkspaceNode(
         name: '${f['name']}',
         depth: depth,
         directory: f['isDirectory'] == true,
-        open: expanded.contains(f['path']),
+        open: snapshot.expanded.contains(f['path']),
         bold: f['name'] == 'memory.md',
         hidden: f['isHidden'] == true,
-        selected: f['isDirectory'] != true && openFile == f['path'],
+        selected: f['isDirectory'] != true && snapshot.openFile == f['path'],
         symlinkLabel: f['isDirectory'] != true && f['isSymlink'] == true
             ? raftText(context, 'Link — not opened in the workspace viewer')
             : null,
@@ -2144,21 +2020,18 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
             ? toggle('${f['path']}')
             : open('${f['path']}'),
       ),
-      if (f['isDirectory'] == true && expanded.contains(f['path']))
+      if (f['isDirectory'] == true && snapshot.expanded.contains(f['path']))
         if (loadingDirs.contains('${f['path']}'))
           RaftWorkspaceNode.loading(depth: depth + 1)
-        else if (children['${f['path']}'] != null) ...[
+        else if (snapshot.children['${f['path']}'] != null) ...[
           ...nodes('${f['path']}', depth + 1),
           ?hint('${f['path']}', depth + 1),
         ],
     ],
   ];
 
-  Map<String, dynamic>? _imageFrom;
-  Uint8List? _imageBytes;
-
   Uint8List? get _openImage {
-    final meta = openMeta;
+    final meta = snapshot.openMeta;
     if (meta == null) return null;
     if (identical(meta, _imageFrom)) return _imageBytes;
     _imageFrom = meta;
@@ -2182,27 +2055,30 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
   Widget build(BuildContext context) {
     final path = '~/.slock/agents/${widget.agentId}/';
     final wide = MediaQuery.sizeOf(context).width >= 768;
+    final meta = snapshot.openMeta;
     return RaftWorkspaceTreeView(
-      preview: openFile == null
+      preview: snapshot.openFile == null
           ? null
           : RaftWorkspaceFilePreview(
-              onBack: wide ? null : () => setState(() => openFile = null),
+              onBack: wide
+                  ? null
+                  : () => setState(() => snapshot.openFile = null),
               embedded: true,
-              path: openFile!,
-              content: openContent ?? '',
+              path: snapshot.openFile!,
+              content: snapshot.openContent ?? '',
               error: openError,
               loading: openLoading,
               imageBytes: _openImage,
-              binary: openMeta?['binary'] == true,
-              sizeLabel: openMeta?['size'] is num
-                  ? workspaceFileSize((openMeta!['size'] as num).toInt())
+              binary: meta?['binary'] == true,
+              sizeLabel: meta?['size'] is num
+                  ? workspaceFileSize((meta!['size'] as num).toInt())
                   : null,
-              modifiedLabel: openMeta?['modifiedAt'] == null
+              modifiedLabel: meta?['modifiedAt'] == null
                   ? null
                   : agentTimeFormatter(
                       context,
                       w,
-                    ).shortDateTime(openMeta!['modifiedAt']),
+                    ).shortDateTime(meta!['modifiedAt']),
             ),
       path: path,
       showPath: !widget.hosted,
@@ -2210,7 +2086,7 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
       loading: loading,
       error: loadError == null ? null : errorText,
       errorFinal: loadError != null && errorFinal,
-      showHidden: showHidden,
+      showHidden: snapshot.showHidden,
       treeWidth: workspaceTreeWidth.value,
       onTreeWidthChanged: workspaceTreeWidth.save,
       treeResizeLabel: raftText(context, 'Resize file tree'),

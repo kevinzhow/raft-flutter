@@ -4,9 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'notification_level_menu.dart';
-
 import '../data/channel_roster_invalidations.dart';
+import '../data/feature_flag_client_facts.dart';
 import '../data/resource_snapshot_cache.dart' show stableValue;
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
@@ -18,10 +17,9 @@ import 'channel_form_fields.dart';
 import 'channel_joint_section.dart';
 import 'channel_joint_section_actions.dart' show jointHostExternal;
 import 'channel_members.dart';
-import 'channel_settings_strip.dart';
 import 'channel_section_select.dart';
+import 'channel_settings_strip.dart';
 import 'channel_sos.dart';
-import 'slack_channel_pairing.dart';
 import 'composer_directory.dart'
     show cachedChannelRoster, cachedChannelRosterExternals;
 import 'create_channel_dialog.dart'
@@ -37,11 +35,18 @@ import 'management_support.dart'
         readPageSnapshot,
         rememberServerFlag,
         writePageSnapshot;
-import '../data/feature_flag_client_facts.dart';
+import 'notification_level_menu.dart';
+import 'slack_channel_pairing.dart';
 
 bool channelCanToggleActivityMute(RaftChannel channel) =>
     channel.joined &&
     const {'channel', 'private', 'joint'}.contains(channel.type);
+
+List<Map<String, dynamic>> _mapRows(Object? raw) => [
+  if (raw is List)
+    for (final row in raw)
+      if (row is Map) Map<String, dynamic>.from(row),
+];
 
 class ChannelSettings extends StatefulWidget {
   const ChannelSettings({
@@ -60,7 +65,6 @@ class ChannelSettings extends StatefulWidget {
   });
   final WorkspaceController controller;
   final RaftChannel channel;
-
   final String? dmName;
 
   static Future<void> show(
@@ -79,18 +83,27 @@ class ChannelSettings extends StatefulWidget {
   );
 
   /// Web `onLeaveChannel` / `collapseLongMessages` props: hosts that do not
-  final bool leave, collapseLongMessages;
-
-  final bool isPanel;
-  final bool page;
-  final bool details;
+  final bool leave, collapseLongMessages, isPanel, page, details;
   final Widget Function(BuildContext, Widget)? headerWrapper;
   final VoidCallback? onClose, onMembers;
+
   @override
   State<ChannelSettings> createState() => _ChannelSettingsState();
 }
 
 class _ChannelSettingsState extends State<ChannelSettings> {
+  static const _parts = {'members', 'sidebar', 'display', 'notification'};
+  static final _nameRegex = RegExp(r'^\p{L}[\p{L}\p{N}_-]*$', unicode: true);
+  static const _visitorCodeText = {
+    'visitor_visibility_forbidden':
+        'Only server owners and admins can change this.',
+    'visitor_visibility_requires_public_server':
+        'Make this server public first.',
+    'visitor_visibility_requires_public_channel':
+        'Only a public channel can be visible to visitors.',
+    'visitor_visibility_unsupported_channel': "This channel can't be visible to visitors: only an ordinary channel with no people or invites from outside this server can be.",
+  };
+
   WorkspaceController get w => widget.controller;
   RaftChannel get channel =>
       [
@@ -98,37 +111,66 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         ...w.dms,
       ].where((c) => c.id == widget.channel.id).firstOrNull ??
       widget.channel;
-  List<Map<String, dynamic>> members = [];
+  String get snapshotKey => 'channel-settings:${widget.channel.id}';
+  bool get drawer => widget.isPanel;
+  bool get joint => channel.type == 'joint';
+  bool cap(String name) => w.can(name, resource: channel);
+  bool get canEditChannel =>
+      cap('editChannelMetadata') ||
+      cap('changeChannelVisibility') ||
+      cap('archiveChannels') ||
+      cap('deleteChannels') ||
+      cap('federateChannels');
+  bool get _isPinned => (sidebar['pinned'] as List? ?? []).any(
+    (p) => p is Map && p['kind'] == 'channel' && p['id'] == channel.id,
+  );
+  bool get nameDescDirty =>
+      name.text != channel.name || description.text != channel.description;
+  bool get dirty =>
+      ((!widget.details || metadataEditing) && nameDescDirty) ||
+      (!widget.details && slack.dirty) ||
+      jointDraft;
+  RaftChannel? get fallbackChannel => [
+    ...w.channels.where((c) => c.id != channel.id && c.name == 'all'),
+    ...w.channels.where((c) => c.id != channel.id),
+  ].firstOrNull;
 
-  List<Map<String, dynamic>> externalMembers = [];
+  List<Map<String, dynamic>> members = [], externalMembers = [];
   Map<String, dynamic> sidebar = {}, notification = {}, display = {};
-
-  final known = <String>{};
-  bool busy = false;
+  final known = <String>{}, _queued = <String>{}, _tickets = <String, int>{};
+  int _ticket = 0;
+  bool busy = false, flagsKnown = false, visitorShown = false;
+  bool saving = false, visibilityBusy = false, guestBusy = false;
+  bool archiveBusy = false, orderSaving = false, metadataEditing = false;
+  bool renameUnarchiving = false, jointDraft = false;
+  bool membersOpen = false, membersAdd = false;
+  bool? pendingActivityOrder;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when an action starts, a load succeeds, the draft is reset or the name or description is edited; the drawer state is dropped on close.
   String? error;
+  String? savedLabel, _draftName, _draftDescription;
+  ArchivedChannelNameCollision? renameCollision;
   StreamSubscription<RaftEvent>? events;
-  Timer? refresh;
-  final _queued = <String>{};
-  String get snapshotKey => 'channel-settings:${widget.channel.id}';
-  static const _parts = {'members', 'sidebar', 'display', 'notification'};
+  Timer? refresh, savedTimer;
   late final activity = ChannelActivitySession.of(w);
-
   late final SlackChannelPairing slack = SlackChannelPairing(
     w,
     channelId: widget.channel.id,
-  )..addListener(_slackChanged);
-  void _slackChanged() {
+  )..addListener(_refreshState);
+  late final name = TextEditingController(text: widget.channel.name);
+  late final description = TextEditingController(
+    text: widget.channel.description,
+  );
+  final editFocus = FocusNode(debugLabel: 'channel details edit');
+  final jointKey = GlobalKey<ChannelJointSectionState>();
+
+  void _refreshState() {
     if (mounted) setState(() {});
   }
-
-  bool flagsKnown = false;
 
   @override
   void initState() {
     super.initState();
-    final snapshot = readPageSnapshot(w, snapshotKey);
-    if (snapshot != null) {
+    if (readPageSnapshot(w, snapshotKey) case final snapshot?) {
       sidebar = snapshot['sidebar'] as Map<String, dynamic>;
       display = snapshot['display'] as Map<String, dynamic>;
       notification = snapshot['notification'] as Map<String, dynamic>;
@@ -137,8 +179,8 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       sidebar = w.sidebarOrder;
       known.add('sidebar');
     }
-    final roster = drawer ? cachedChannelRoster(w, widget.channel.id) : null;
-    if (roster != null) {
+    if (drawer ? cachedChannelRoster(w, widget.channel.id) : null
+        case final roster?) {
       members = rosterRows(roster.humans, roster.agents);
       externalMembers = cachedChannelRosterExternals(w, widget.channel.id);
       known.add('members');
@@ -148,7 +190,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     name.addListener(draftChanged);
     description.addListener(draftChanged);
     flagsKnown = cachedServerFlag(w, channelConversionFlag) != null;
-    if (widget.details) activity.addListener(activityChanged);
+    if (widget.details) activity.addListener(_refreshState);
     load();
     loadFlags();
     ChannelRosterInvalidations.of(w.client).addListener(rosterInvalidated);
@@ -160,11 +202,10 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         _ => null,
       };
       if (part == null) return;
-      final payload = event.payload;
-      final id = payload is Map ? payload['channelId'] : null;
-      if (part == 'members' && id is String && id != widget.channel.id) {
-        return;
-      }
+      final id = event.payload is Map
+          ? (event.payload as Map)['channelId']
+          : null;
+      if (part == 'members' && id is String && id != widget.channel.id) return;
       _queued.add(part);
       refresh?.cancel();
       refresh = Timer(const Duration(milliseconds: 150), () {
@@ -173,10 +214,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         if (mounted) load(parts);
       });
     });
-  }
-
-  void activityChanged() {
-    if (mounted) setState(() {});
   }
 
   void rosterInvalidated() {
@@ -188,7 +225,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   @override
   void dispose() {
     ChannelRosterInvalidations.of(w.client).removeListener(rosterInvalidated);
-    if (widget.details) activity.removeListener(activityChanged);
+    if (widget.details) activity.removeListener(_refreshState);
     name.removeListener(draftChanged);
     description.removeListener(draftChanged);
     editFocus.dispose();
@@ -201,9 +238,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     super.dispose();
   }
 
-  final _tickets = <String, int>{};
-  int _ticket = 0;
-
   static List<Map<String, dynamic>> rosterRows(
     List<Map<String, dynamic>> humans,
     List<Map<String, dynamic>> agents,
@@ -211,8 +245,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     for (final row in humans) {...row, 'actorType': 'user'},
     for (final row in agents) {...row, 'actorType': 'agent'},
   ];
-
-  String? _draftName, _draftDescription;
 
   void draftChanged() {
     if (!mounted) return;
@@ -281,20 +313,14 @@ class _ChannelSettingsState extends State<ChannelSettings> {
               members = stable(
                 members,
                 rosterRows(
-                  [
-                    for (final row in value['humans'] as List)
-                      Map<String, dynamic>.from(row),
-                  ],
-                  [
-                    for (final row in value['agents'] as List)
-                      Map<String, dynamic>.from(row),
-                  ],
+                  _mapRows(value['humans']),
+                  _mapRows(value['agents']),
                 ),
               );
-              externalMembers = stable(externalMembers, [
-                for (final row in value['externalMembers'] as List? ?? [])
-                  Map<String, dynamic>.from(row as Map),
-              ]);
+              externalMembers = stable(
+                externalMembers,
+                _mapRows(value['externalMembers']),
+              );
             case 'sidebar':
               sidebar = stable(sidebar, Map<String, dynamic>.from(value));
             case 'display':
@@ -323,6 +349,41 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       }
     }
   }
+
+  RaftSheetSwitchRow _pinRow(bool pinned, {Key? key}) => RaftSheetSwitchRow(
+    key: key,
+    title: 'Pin channel',
+    description: 'Keep this channel pinned to the top of your sidebar.',
+    value: pinned,
+    pending: !known.contains('sidebar'),
+    onChanged: pin,
+  );
+
+  RaftSheetSwitchRow _collapseRow(
+    RaftChannel c, {
+    Key? key,
+    bool details = false,
+  }) => RaftSheetSwitchRow(
+    key: key,
+    title: 'Collapse long messages',
+    description: details ? '' : 'Fold messages taller than the preview height behind a Show more toggle. Turn off to always show full messages in this channel.',
+    value: display['collapseLongMessages'] != false,
+    pending: !known.contains('display'),
+    onChanged: (v) => details
+        ? writePreference(
+            c,
+            'message-display-settings',
+            'collapseLongMessages',
+            v,
+          )
+        : run(() async {
+            await w.command(
+              'PATCH',
+              '/channels/${c.id}/message-display-settings',
+              data: {'collapseLongMessages': v},
+            );
+          }),
+  );
 
   RaftSheetSwitchRow notificationLevelRow(
     RaftChannel c,
@@ -463,26 +524,48 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     }
   }
 
-  Future<void> run(Future<void> Function() action) async {
-    if (busy) return;
+  Future<void> _withBusy(
+    bool currentBusy,
+    VoidCallback start,
+    VoidCallback finish,
+    Future<void> Function() body, {
+    required String fallback,
+    Map<String, String>? codeText,
+    bool clearError = true,
+    bool checkIdentity = false,
+  }) async {
+    if (currentBusy) return;
+    final identity = pageIdentity(w);
     setState(() {
-      busy = true;
-      error = null;
+      start();
+      if (clearError) error = null;
     });
     try {
-      await action();
-      await w.refreshChannels();
-      await load();
+      await body();
     } catch (e) {
-      if (mounted) {
-        setState(() => error = failText(e, 'Failed to update channel'));
+      if (mounted && (!checkIdentity || identity == pageIdentity(w))) {
+        setState(
+          () => error = codeText == null
+              ? failText(e, fallback)
+              : raftText(
+                  context,
+                  userErrorText(e, fallback: fallback, codeText: codeText),
+                ),
+        );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) setState(finish);
     }
   }
 
-  Future<void> confirm(
+  Future<void> run(Future<void> Function() action) =>
+      _withBusy(busy, () => busy = true, () => busy = false, () async {
+        await action();
+        await w.refreshChannels();
+        await load();
+      }, fallback: 'Failed to update channel');
+
+  Future<bool> confirm(
     String title,
     String description,
     String method,
@@ -491,8 +574,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     String cancel = 'Cancel',
     dynamic data,
     bool destructive = false,
+    bool reloadAfter = true,
   }) async {
-    await showRaftDialog(
+    final accepted = await showRaftDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => RaftFormDialog(
@@ -508,14 +592,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         },
       ),
     );
-    if (mounted) await load();
+    if (reloadAfter && mounted) await load();
+    return accepted == true;
   }
-
-  late final name = TextEditingController(text: widget.channel.name);
-  late final description = TextEditingController(
-    text: widget.channel.description,
-  );
-  bool visitorShown = false;
 
   Future<void> loadFlags() async {
     final serverId = w.server?.id, identity = pageIdentity(w);
@@ -541,9 +620,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         identity,
       );
       if (mounted && identity == pageIdentity(w)) {
-        setState(() {
-          flagsKnown = true;
-        });
+        setState(() => flagsKnown = true);
         unawaited(
           slack.load(
             canManage: canEditChannel,
@@ -563,11 +640,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       setState(() => error = raftText(context, 'Channel name is required.'));
       return;
     }
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
+    await _withBusy(busy, () => busy = true, () => busy = false, () async {
       await w.command(
         'PATCH',
         '/channels/${channel.id}',
@@ -578,24 +651,13 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       );
       await w.refreshChannels();
       if (mounted) Navigator.of(context).maybePop();
-    } catch (e) {
-      if (mounted) {
-        setState(() => error = failText(e, 'Failed to update channel'));
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
+    }, fallback: 'Failed to update channel');
   }
 
-  Future<void> pin(bool value) async => run(() async {
-    final pins = (sidebar['pinned'] as List? ?? [])
-        .whereType<Map>()
-        .map((p) => Map<String, dynamic>.from(p))
-        .toList();
-    pins.removeWhere((p) => p['kind'] == 'channel' && p['id'] == channel.id);
-    if (value) {
-      pins.add({'kind': 'channel', 'id': channel.id});
-    }
+  Future<void> pin(bool value) => run(() async {
+    final pins = _mapRows(sidebar['pinned'])
+      ..removeWhere((p) => p['kind'] == 'channel' && p['id'] == channel.id);
+    if (value) pins.add({'kind': 'channel', 'id': channel.id});
     await w.command(
       'PATCH',
       '/servers/${w.server!.id}/sidebar-order',
@@ -603,14 +665,18 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     );
     await w.loadSidebar();
   });
-  bool cap(String name) => w.can(name, resource: channel);
 
-  bool get canEditChannel =>
-      cap('editChannelMetadata') ||
-      cap('changeChannelVisibility') ||
-      cap('archiveChannels') ||
-      cap('deleteChannels') ||
-      cap('federateChannels');
+  String _visibilityLabel(RaftChannel c) {
+    final isPrivate = c.type == 'private';
+    return c.name == 'all'
+        ? (isPrivate ? 'Restore #all' : 'Hide #all')
+        : (isPrivate ? 'Make public' : 'Make private');
+  }
+
+  void _closeAndSelectFallback() {
+    closeSheet();
+    if (fallbackChannel case final next?) unawaited(w.selectChannel(next));
+  }
 
   Future<void> editMetadata() async {
     final c = channel, identity = pageIdentity(w);
@@ -641,8 +707,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           void open() {
             if (!mounted || identity != pageIdentity(w)) return;
             Navigator.of(dialogContext).pop();
-            closeSheet();
-            unawaited(w.jumpToMessage(collision.id, null));
+            openArchivedName(collision);
           }
 
           return raftArchivedNameBanner(
@@ -656,14 +721,11 @@ class _ChannelSettingsState extends State<ChannelSettings> {
               try {
                 await w.command('POST', '/channels/${collision.id}/unarchive');
                 if (dialogContext.mounted) open();
-              } catch (error) {
+              } catch (e) {
                 if (dialogContext.mounted) {
                   showRaftToast(
                     dialogContext,
-                    userErrorText(
-                      error,
-                      fallback: 'Failed to unarchive channel',
-                    ),
+                    userErrorText(e, fallback: 'Failed to unarchive channel'),
                   );
                 }
               }
@@ -684,8 +746,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (mounted && identity == pageIdentity(w)) setState(() {});
   }
 
-  bool get drawer => widget.isPanel;
-
   @override
   Widget build(BuildContext context) =>
       drawer ? panel(context) : sheet(context);
@@ -693,22 +753,12 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   Widget sheet(BuildContext context) {
     final c = channel;
     final generation = w.client.generation, serverId = w.server?.id;
-    final dm = c.type == 'dm';
-    final all = c.name == 'all';
-    final archived = c.archived;
-    final canEdit =
-        cap('editChannelMetadata') ||
-        cap('changeChannelVisibility') ||
-        cap('archiveChannels') ||
-        cap('deleteChannels') ||
-        cap('federateChannels');
+    final dm = c.type == 'dm', all = c.name == 'all', archived = c.archived;
+    final canEdit = canEditChannel;
     final showLeave = widget.leave && c.joined && !all && !archived && !dm;
     final showManage = canEdit && !archived && !dm;
     final showVisibility = showManage && !all && cap('changeChannelVisibility');
     final private = c.type == 'private';
-    final pinned = (sidebar['pinned'] as List? ?? []).any(
-      (p) => p is Map && p['kind'] == 'channel' && p['id'] == c.id,
-    );
     final info = !dm && canEdit;
     final showStopAgents =
         !dm &&
@@ -717,6 +767,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         !archived &&
         (canEdit || !all) &&
         w.can('controlAgentRuntime');
+    final visLabel = _visibilityLabel(c);
     return RaftChannelSettingsSheet(
       channelName: c.name,
       channelLabel: dm
@@ -724,7 +775,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
               c.string('peerDisplayName'),
               c.string('peerName'),
               c.name,
-            ].where((name) => name.isNotEmpty).firstOrNull
+            ].where((n) => n.isNotEmpty).firstOrNull
           : null,
       channelDescription: c.description,
       page: widget.page,
@@ -754,31 +805,13 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         if (visitorVisibleOffered(c))
           RaftSheetSection('Channel settings', [visitorVisibleRow(c)]),
         RaftSheetSection('Preferences', [
-          RaftSheetSwitchRow(
-            title: 'Pin channel',
-            description: 'Keep this channel pinned to the top of your sidebar.',
-            value: pinned,
-            pending: !known.contains('sidebar'),
-            onChanged: pin,
-          ),
+          _pinRow(_isPinned),
           if (widget.isPanel && !dm && c.joined && serverId != null)
             notificationLevelRow(c, serverId, generation),
           if (widget.collapseLongMessages &&
               (!known.contains('display') ||
                   display.containsKey('collapseLongMessages')))
-            RaftSheetSwitchRow(
-              title: 'Collapse long messages',
-              description: 'Fold messages taller than the preview height behind a Show more toggle. Turn off to always show full messages in this channel.',
-              value: display['collapseLongMessages'] != false,
-              pending: !known.contains('display'),
-              onChanged: (v) => run(() async {
-                await w.command(
-                  'PATCH',
-                  '/channels/${c.id}/message-display-settings',
-                  data: {'collapseLongMessages': v},
-                );
-              }),
-            ),
+            _collapseRow(c),
         ]),
       ],
       showActions:
@@ -804,17 +837,17 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           ),
         if (showVisibility)
           RaftSheetAction(
-            private ? 'Make public' : 'Make private',
+            visLabel,
             private ? RaftGlyph.hash : RaftGlyph.lock,
             RaftButtonRecipeVariant.warning,
             () => confirm(
-              private ? 'Make public' : 'Make private',
+              visLabel,
               private
                   ? 'Everyone in this server can read this channel.'
                   : 'Only channel members can read this channel.',
               'PATCH',
               '/channels/${c.id}',
-              submit: private ? 'Make public' : 'Make private',
+              submit: visLabel,
               data: {'visibility': private ? 'public' : 'private'},
             ),
           ),
@@ -824,9 +857,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                   'Unarchive channel',
                   RaftGlyph.archiveRestore,
                   RaftButtonRecipeVariant.success,
-                  () => run(() async {
-                    await w.command('POST', '/channels/${c.id}/unarchive');
-                  }),
+                  () => run(
+                    () => w.command('POST', '/channels/${c.id}/unarchive'),
+                  ),
                 )
               : RaftSheetAction(
                   'Archive channel',
@@ -852,31 +885,20 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             !archived &&
             cap('deleteChannels') &&
             !jointHostExternal(w, c))
-          if (joint)
-            RaftSheetAction(
-              'Disconnect channel',
-              RaftGlyph.unplug,
-              RaftButtonRecipeVariant.danger,
-              disconnectFromPanel,
-            )
-          else
-            RaftSheetAction(
-              'Delete channel',
-              RaftGlyph.trash2,
-              RaftButtonRecipeVariant.danger,
-              deleteChannel,
-            ),
+          RaftSheetAction(
+            joint ? 'Disconnect channel' : 'Delete channel',
+            joint ? RaftGlyph.unplug : RaftGlyph.trash2,
+            RaftButtonRecipeVariant.danger,
+            joint ? disconnectFromPanel : deleteChannel,
+          ),
       ],
       onSave: canEdit && !dm && !widget.page ? save : null,
       saveDisabled: archived,
     );
   }
 
-  static final _nameRegex = RegExp(r'^\p{L}[\p{L}\p{N}_-]*$', unicode: true);
-
   String? nameError(BuildContext context, String value) {
-    final label = raftText(context, 'Channel name');
-    final trimmed = value.trim();
+    final label = raftText(context, 'Channel name'), trimmed = value.trim();
     if (trimmed.isEmpty) {
       return raftFormat(context, '{label} is required', {'label': label});
     }
@@ -886,32 +908,13 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         'max': 32,
       });
     }
-    if (!_nameRegex.hasMatch(trimmed)) {
-      return raftText(
-        context,
-        'Start with a letter, then letters, numbers, - or _',
-      );
-    }
-    return null;
+    return _nameRegex.hasMatch(trimmed)
+        ? null
+        : raftText(
+            context,
+            'Start with a letter, then letters, numbers, - or _',
+          );
   }
-
-  bool saving = false, visibilityBusy = false, guestBusy = false;
-  bool archiveBusy = false, unsavedBusy = false;
-  String? savedLabel;
-  Timer? savedTimer;
-
-  bool get nameDescDirty =>
-      name.text != channel.name || description.text != channel.description;
-
-  bool get dirty =>
-      ((!widget.details || metadataEditing) && nameDescDirty) ||
-      (!widget.details && slack.dirty) ||
-      jointDraft;
-
-  bool metadataEditing = false;
-  ArchivedChannelNameCollision? renameCollision;
-  bool renameUnarchiving = false;
-  final editFocus = FocusNode(debugLabel: 'channel details edit');
 
   void startMetadataEdit() {
     resetDraft();
@@ -934,19 +937,44 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     unawaited(w.jumpToMessage(collision.id, null));
   }
 
-  Future<void> unarchiveName(ArchivedChannelNameCollision collision) async {
-    if (renameUnarchiving) return;
+  Future<void> unarchiveName(ArchivedChannelNameCollision collision) {
     final identity = pageIdentity(w);
-    setState(() => renameUnarchiving = true);
-    try {
-      await w.command('POST', '/channels/${collision.id}/unarchive');
-      if (mounted && identity == pageIdentity(w)) openArchivedName(collision);
-    } catch (e) {
-      await failWith(e, 'Failed to unarchive channel');
-    } finally {
-      if (mounted) setState(() => renameUnarchiving = false);
-    }
+    return _withBusy(
+      renameUnarchiving,
+      () => renameUnarchiving = true,
+      () => renameUnarchiving = false,
+      () async {
+        await w.command('POST', '/channels/${collision.id}/unarchive');
+        if (mounted && identity == pageIdentity(w)) openArchivedName(collision);
+      },
+      fallback: 'Failed to unarchive channel',
+      clearError: false,
+    );
   }
+
+  RaftChannelInfoForm _infoForm(
+    RaftChannel c, {
+    String? descriptionHint,
+    required ValueChanged<String> onSubmitName,
+    required bool canCancel,
+    required bool canSave,
+    required VoidCallback onCancel,
+    required VoidCallback onSave,
+  }) => RaftChannelInfoForm(
+    nameController: name,
+    descriptionController: description,
+    nameEnabled: c.name != 'all' && !c.archived,
+    descriptionEnabled: !c.archived,
+    nameHint: c.name == 'all' ? 'The #all channel cannot be renamed' : null,
+    descriptionHint: descriptionHint,
+    onSubmitName: onSubmitName,
+    canCancel: canCancel,
+    canSave: canSave,
+    saving: saving,
+    savedLabel: savedLabel,
+    onCancel: onCancel,
+    onSave: onSave,
+  );
 
   Widget metadataForm(RaftChannel c) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -962,12 +990,8 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           onOpen: () => openArchivedName(collision),
           onUnarchive: () => unarchiveName(collision),
         ),
-      RaftChannelInfoForm(
-        nameController: name,
-        descriptionController: description,
-        nameEnabled: c.name != 'all' && !c.archived,
-        descriptionEnabled: !c.archived,
-        nameHint: c.name == 'all' ? 'The #all channel cannot be renamed' : null,
+      _infoForm(
+        c,
         descriptionHint: c.type == 'joint' || c.hasExternalRelation == true
             ? raftText(
                 context,
@@ -981,8 +1005,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         onSubmitName: (_) => saveMetadataEdit(),
         canCancel: true,
         canSave: nameDescDirty && !c.archived,
-        saving: saving,
-        savedLabel: savedLabel,
         onCancel: () {
           resetDraft();
           finishMetadataEdit();
@@ -991,9 +1013,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       ),
     ],
   );
-
-  bool jointDraft = false;
-  final jointKey = GlobalKey<ChannelJointSectionState>();
 
   void resetDraft() {
     name.text = channel.name;
@@ -1014,19 +1033,12 @@ class _ChannelSettingsState extends State<ChannelSettings> {
 
   Future<bool> saveChanges() async {
     final c = channel;
-    final canEdit =
-        cap('editChannelMetadata') ||
-        cap('changeChannelVisibility') ||
-        cap('archiveChannels') ||
-        cap('deleteChannels') ||
-        cap('federateChannels');
     setState(() => error = null);
     clearSaved();
-    if (!canEdit || (widget.details && !metadataEditing)) return true;
+    if (!canEditChannel || (widget.details && !metadataEditing)) return true;
     final all = c.name == 'all';
     if (!all) {
-      final invalid = nameError(context, name.text);
-      if (invalid != null) {
+      if (nameError(context, name.text) case final invalid?) {
         setState(() => error = invalid);
         return false;
       }
@@ -1090,8 +1102,8 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   }
 
   void closeSheet() {
-    if (widget.onClose != null) {
-      widget.onClose!();
+    if (widget.onClose case final onClose?) {
+      onClose();
       return;
     }
     final navigator = Navigator.of(context);
@@ -1102,18 +1114,18 @@ class _ChannelSettingsState extends State<ChannelSettings> {
 
   Future<void> guardedTransition(VoidCallback transition) async {
     if (!dirty) return transition();
-    var busy = false;
+    var dialogBusy = false;
     await showRaftDialog<void>(
       context: context,
       modal: true,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialog) => PopScope(
-          canPop: !busy,
+          canPop: !dialogBusy,
           child: RaftUnsavedChangesPrompt(
             message: jointDraft
                 ? 'A Joint invitation has not been sent. Keep editing to send it, or discard all unsaved changes before closing.'
                 : 'The channel name or description has unsaved edits. Save them before closing?',
-            busy: busy,
+            busy: dialogBusy,
             onKeepEditing: () => Navigator.of(dialogContext).pop(),
             onDiscard: () {
               Navigator.of(dialogContext).pop();
@@ -1124,10 +1136,10 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             onSaveAndClose: jointDraft
                 ? null
                 : () async {
-                    setDialog(() => busy = true);
+                    setDialog(() => dialogBusy = true);
                     final saved = await saveChanges();
                     if (!dialogContext.mounted) return;
-                    setDialog(() => busy = false);
+                    setDialog(() => dialogBusy = false);
                     if (!saved) return;
                     Navigator.of(dialogContext).pop();
                     transition();
@@ -1164,19 +1176,13 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       ) ==
       true;
 
-  RaftChannel? get fallbackChannel => [
-    ...w.channels.where((c) => c.id != channel.id && c.name == 'all'),
-    ...w.channels.where((c) => c.id != channel.id),
-  ].firstOrNull;
-
   String failText(Object e, String fallback) => raftText(
     context,
     userErrorText(e, fallback: fallback, where: 'channel settings'),
   );
 
   Future<void> failWith(Object e, String fallback) async {
-    if (!mounted) return;
-    setState(() => error = failText(e, fallback));
+    if (mounted) setState(() => error = failText(e, fallback));
   }
 
   Future<void> archive() async {
@@ -1205,31 +1211,22 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (ok && !failed && mounted) closeSheet();
   }
 
-  Future<void> unarchive() async {
-    if (archiveBusy) return;
-    setState(() {
-      archiveBusy = true;
-      error = null;
-    });
-    try {
+  Future<void> unarchive() => _withBusy(
+    archiveBusy,
+    () => archiveBusy = true,
+    () => archiveBusy = false,
+    () async {
       await w.command('POST', '/channels/${channel.id}/unarchive');
       await w.refreshChannels();
       await load();
-    } catch (e) {
-      await failWith(e, 'Failed to unarchive channel');
-    } finally {
-      if (mounted) setState(() => archiveBusy = false);
-    }
-  }
+    },
+    fallback: 'Failed to unarchive channel',
+  );
 
   Future<void> changeVisibility() async {
-    final c = channel;
-    final all = c.name == 'all';
-    final toPublic = c.type == 'private';
+    final c = channel, all = c.name == 'all', toPublic = c.type == 'private';
     var failed = false;
-    final label = all
-        ? (toPublic ? 'Restore #all' : 'Hide #all')
-        : (toPublic ? 'Make public' : 'Make private');
+    final label = _visibilityLabel(c);
     final ok = await confirmAction(
       title: label,
       message: all
@@ -1243,9 +1240,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                   : 'Existing joined humans and agents keep access to "{name}". Non-joined server members and historical thread followers will lose access to the channel and its threads.',
               {'name': c.name},
             ),
-      confirmLabel: all
-          ? (widget.details ? (toPublic ? 'Restore' : 'Hide') : label)
-          : (toPublic ? 'Make public' : 'Make private'),
+      confirmLabel: all && widget.details
+          ? (toPublic ? 'Restore' : 'Hide')
+          : label,
       loadingLabel: 'Updating…',
       action: () async {
         setState(() {
@@ -1275,10 +1272,10 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       },
     );
     if (!ok || failed || !mounted) return;
-    closeSheet();
     if (all && !toPublic) {
-      final next = fallbackChannel;
-      if (next != null) unawaited(w.selectChannel(next));
+      _closeAndSelectFallback();
+    } else {
+      closeSheet();
     }
   }
 
@@ -1308,15 +1305,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         key: const Key('channel-settings-visibility-action'),
         label: raftText(
           context,
-          visibilityBusy
-              ? 'Updating…'
-              : all
-              ? isPrivate
-                    ? 'Restore #all'
-                    : 'Hide #all'
-              : isPrivate
-              ? 'Make public'
-              : 'Make private',
+          visibilityBusy ? 'Updating…' : _visibilityLabel(c),
         ),
         uiVariant: RaftButtonVariant.outline,
         onPressed: visibilityBusy || saving ? null : changeVisibility,
@@ -1328,13 +1317,15 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final c = channel;
     final deletes =
         widget.details && c.type == 'private' && members.length <= 1;
+    const standard =
+        "You'll stop getting messages from #{name} and can't post there. You can rejoin any time. Threads you follow will still notify you until you unfollow them.";
     final message = widget.details
         ? switch (c.type) {
             'private' => "You'll stop getting messages from #{name} and can't post there. To come back, a member has to invite you again.",
             'joint' => "You'll stop getting messages from #{name} and can't post there. To come back, an admin has to invite you again.",
-            _ => "You'll stop getting messages from #{name} and can't post there. You can rejoin any time. Threads you follow will still notify you until you unfollow them.",
+            _ => standard,
           }
-        : "You'll stop getting messages from #{name} and can't post there. You can rejoin any time. Threads you follow will still notify you until you unfollow them.";
+        : standard;
     final ok = await confirmAction(
       title: deletes ? 'Leave and delete channel?' : 'Leave channel',
       message: raftFormat(
@@ -1363,11 +1354,30 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (ok && mounted) closeSheet();
   }
 
-  bool get joint => channel.type == 'joint';
-
-  Future<void> disconnectFromPanel() async {
-    final c = channel;
+  Future<void> _confirmRemoveFromPanel({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required String loadingLabel,
+    required Future<void> Function() command,
+  }) async {
     final ok = await confirmAction(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      loadingLabel: loadingLabel,
+      variant: RaftButtonRecipeVariant.danger,
+      action: () async {
+        await command();
+        await w.refreshChannels();
+      },
+    );
+    if (ok && mounted) _closeAndSelectFallback();
+  }
+
+  Future<void> disconnectFromPanel() {
+    final c = channel;
+    return _confirmRemoveFromPanel(
       title: 'Disconnect joint channel',
       message: raftFormat(
         context,
@@ -1376,21 +1386,13 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       ),
       confirmLabel: 'Disconnect',
       loadingLabel: 'Disconnecting…',
-      variant: RaftButtonRecipeVariant.danger,
-      action: () async {
-        await w.command('POST', '/channels/${c.id}/disconnect');
-        await w.refreshChannels();
-      },
+      command: () => w.command('POST', '/channels/${c.id}/disconnect'),
     );
-    if (!ok || !mounted) return;
-    closeSheet();
-    final next = fallbackChannel;
-    if (next != null) unawaited(w.selectChannel(next));
   }
 
-  Future<void> deleteFromPanel() async {
+  Future<void> deleteFromPanel() {
     final c = channel;
-    final ok = await confirmAction(
+    return _confirmRemoveFromPanel(
       title: 'Delete channel',
       message: raftFormat(
         context,
@@ -1398,18 +1400,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         {'name': c.name},
       ),
       confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
       loadingLabel: 'Deleting…',
-      variant: RaftButtonRecipeVariant.danger,
-      action: () async {
-        await w.command('DELETE', '/channels/${c.id}');
-        await w.refreshChannels();
-      },
+      command: () => w.command('DELETE', '/channels/${c.id}'),
     );
-    if (!ok || !mounted) return;
-    closeSheet();
-    final next = fallbackChannel;
-    if (next != null) unawaited(w.selectChannel(next));
   }
 
   Future<void> patchChannel(RaftChannel c, Map<String, dynamic> fields) async {
@@ -1426,28 +1419,19 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (mounted) setState(() {});
   }
 
-  bool orderSaving = false;
-  bool? pendingActivityOrder;
-  Future<void> changeThreadSort(RaftChannel c, bool enabled) async {
-    if (orderSaving) return;
-    setState(() {
+  Future<void> changeThreadSort(RaftChannel c, bool enabled) => _withBusy(
+    orderSaving,
+    () {
       orderSaving = true;
       pendingActivityOrder = enabled;
-      error = null;
-    });
-    try {
-      await patchChannel(c, {'threadSort': enabled ? 'activity' : 'time'});
-    } catch (e) {
-      await failWith(e, "Couldn't change the message order.");
-    } finally {
-      if (mounted) {
-        setState(() {
-          orderSaving = false;
-          pendingActivityOrder = null;
-        });
-      }
-    }
-  }
+    },
+    () {
+      orderSaving = false;
+      pendingActivityOrder = null;
+    },
+    () => patchChannel(c, {'threadSort': enabled ? 'activity' : 'time'}),
+    fallback: "Couldn't change the message order.",
+  );
 
   bool visitorVisibleOffered(RaftChannel c) {
     final caps = c.json['channelCapabilities'];
@@ -1471,46 +1455,18 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     title: 'Visible to visitors',
     description: "Anyone can read its messages and replies on this server's public page, without signing in.",
     value: c.visitorVisible,
-    onChanged: (v) => updateVisitorVisibility(v),
+    onChanged: updateVisitorVisibility,
   );
 
-  Future<void> updateVisitorVisibility(bool visible) async {
-    if (guestBusy) return;
-    final identity = pageIdentity(w);
-    setState(() {
-      guestBusy = true;
-      error = null;
-    });
-    try {
-      await patchChannel(channel, {'visitorVisible': visible});
-    } catch (e) {
-      if (mounted && identity == pageIdentity(w)) {
-        setState(
-          () => error = raftText(
-            context,
-            userErrorText(
-              e,
-              fallback:
-                  "Couldn't change whether visitors can see this channel.",
-              codeText: const {
-                'visitor_visibility_forbidden':
-                    'Only server owners and admins can change this.',
-                'visitor_visibility_requires_public_server':
-                    'Make this server public first.',
-                'visitor_visibility_requires_public_channel':
-                    'Only a public channel can be visible to visitors.',
-                'visitor_visibility_unsupported_channel': "This channel can't be visible to visitors: only an ordinary channel with no people or invites from outside this server can be.",
-              },
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => guestBusy = false);
-    }
-  }
-
-  bool membersOpen = false, membersAdd = false;
+  Future<void> updateVisitorVisibility(bool visible) => _withBusy(
+    guestBusy,
+    () => guestBusy = true,
+    () => guestBusy = false,
+    () => patchChannel(channel, {'visitorVisible': visible}),
+    fallback: "Couldn't change whether visitors can see this channel.",
+    codeText: _visitorCodeText,
+    checkIdentity: true,
+  );
 
   void closeMembers() {
     if (!membersOpen) return;
@@ -1546,6 +1502,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         : null;
     RaftStripMember tile(Map<String, dynamic> m) {
       final agent = m['actorType'] == 'agent';
+      final directoryAgent = agent
+          ? w.services.entityDirectory.agent('${m['id']}')
+          : null;
       final candidate = ChannelMemberCandidate(
         kind: agent ? 'agent' : 'human',
         id: '${agent ? m['id'] : (m['userId'] ?? m['id'])}',
@@ -1553,7 +1512,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         displayName: m['displayName'] as String?,
         avatarUrl: agent
             ? agentAvatarWithDirectory(
-                w.services.entityDirectory.agent('${m['id']}'),
+                directoryAgent,
                 m['avatarUrl'] as String?,
               )
             : m['avatarUrl'] as String?,
@@ -1566,10 +1525,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           origin: origin,
           extent: extent,
           presence: agent
-              ? channelMemberPresence(
-                  m,
-                  directory: w.services.entityDirectory.agent('${m['id']}'),
-                )
+              ? channelMemberPresence(m, directory: directoryAgent)
               : null,
         ),
       );
@@ -1577,7 +1533,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
 
     final humans = members.where((m) => m['actorType'] != 'agent').toList();
     final agents = members.where((m) => m['actorType'] == 'agent').toList();
-    final canAdd = cap('addChannelMembers') && !c.archived;
     final loadingMembers = !known.contains('members');
     return RaftMembersStrip(
       details: widget.details,
@@ -1598,22 +1553,16 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           slackStripMember(context, m, origin: origin, extent: extent),
       ],
       onOpen: openMembers,
-      onAdd: canAdd ? () => openMembers(add: true) : null,
+      onAdd: cap('addChannelMembers') && !c.archived
+          ? () => openMembers(add: true)
+          : null,
     );
   }
 
   Widget panel(BuildContext context) {
-    final c = channel;
-    final t = RaftTokens.of(context);
-    final dm = c.type == 'dm';
-    final all = c.name == 'all';
-    final archived = c.archived;
-    final canEdit =
-        cap('editChannelMetadata') ||
-        cap('changeChannelVisibility') ||
-        cap('archiveChannels') ||
-        cap('deleteChannels') ||
-        cap('federateChannels');
+    final c = channel, t = RaftTokens.of(context);
+    final dm = c.type == 'dm', all = c.name == 'all', archived = c.archived;
+    final canEdit = canEditChannel;
     final canManage =
         canEdit ||
         cap('addChannelMembers') ||
@@ -1635,10 +1584,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final showStopAgents =
         settingsPresent && !archived && w.can('controlAgentRuntime');
     final private = c.type == 'private';
-    final pinned = (sidebar['pinned'] as List? ?? []).any(
-      (p) => p is Map && p['kind'] == 'channel' && p['id'] == c.id,
-    );
-    final guestSection = visitorVisibleOffered(c);
     final threadSort =
         widget.details &&
         activity.enabled &&
@@ -1651,13 +1596,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       widget.details ? 'Your preferences' : 'Preferences',
       [
         if (!widget.details)
-          RaftSheetSwitchRow(
+          _pinRow(
+            _isPinned,
             key: const ValueKey('channel-settings-pin-switch'),
-            title: 'Pin channel',
-            description: 'Keep this channel pinned to the top of your sidebar.',
-            value: pinned,
-            pending: !known.contains('sidebar'),
-            onChanged: pin,
           ),
         if (!dm &&
             c.joined &&
@@ -1691,39 +1632,41 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         if (widget.collapseLongMessages &&
             (!known.contains('display') ||
                 display.containsKey('collapseLongMessages')))
-          RaftSheetSwitchRow(
+          _collapseRow(
+            c,
             key: const ValueKey('channel-settings-collapse-switch'),
-            title: 'Collapse long messages',
-            description: widget.details ? '' : 'Fold messages taller than the preview height behind a Show more toggle. Turn off to always show full messages in this channel.',
-            value: display['collapseLongMessages'] != false,
-            pending: !known.contains('display'),
-            onChanged: (v) => widget.details
-                ? writePreference(
-                    c,
-                    'message-display-settings',
-                    'collapseLongMessages',
-                    v,
-                  )
-                : run(() async {
-                    await w.command(
-                      'PATCH',
-                      '/channels/${c.id}/message-display-settings',
-                      data: {'collapseLongMessages': v},
-                    );
-                  }),
+            details: widget.details,
           ),
       ],
     );
 
+    RaftOverflowAction overflow({
+      required String id,
+      required String label,
+      required RaftGlyph glyph,
+      String? semanticLabel,
+      bool warning = false,
+      bool danger = false,
+      bool disabled = false,
+      required VoidCallback onPressed,
+    }) => RaftOverflowAction(
+      id: id,
+      label: raftText(context, label),
+      semanticLabel: semanticLabel == null
+          ? null
+          : raftText(context, semanticLabel),
+      glyph: glyph,
+      warning: warning,
+      danger: danger,
+      disabled: disabled || busy,
+      onPressed: onPressed,
+    );
+
     final actions = [
       if (!widget.details && showManage && showVisibility)
-        RaftOverflowAction(
+        overflow(
           id: 'channel-settings-visibility-action',
-          label: visibilityBusy
-              ? 'Updating…'
-              : all
-              ? (private ? 'Restore #all' : 'Hide #all')
-              : (private ? 'Make public' : 'Make private'),
+          label: visibilityBusy ? 'Updating…' : _visibilityLabel(c),
           glyph: all
               ? (private ? RaftGlyph.eye : RaftGlyph.eyeOff)
               : (private ? RaftGlyph.hash : RaftGlyph.lock),
@@ -1731,24 +1674,23 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           onPressed: changeVisibility,
         ),
       if ((showManage || archived) && archiveRow)
-        if (archived)
-          RaftOverflowAction(
-            id: 'channel-settings-archive-action',
-            label: archiveBusy ? 'Unarchiving…' : 'Unarchive channel',
-            glyph: RaftGlyph.archiveRestore,
-            disabled: archiveBusy,
-            onPressed: unarchive,
-          )
-        else
-          RaftOverflowAction(
-            id: 'channel-settings-archive-action',
-            label: 'Archive channel',
-            glyph: RaftGlyph.archive,
-            warning: true,
-            onPressed: archive,
-          ),
+        archived
+            ? overflow(
+                id: 'channel-settings-archive-action',
+                label: archiveBusy ? 'Unarchiving…' : 'Unarchive channel',
+                glyph: RaftGlyph.archiveRestore,
+                disabled: archiveBusy,
+                onPressed: unarchive,
+              )
+            : overflow(
+                id: 'channel-settings-archive-action',
+                label: 'Archive channel',
+                glyph: RaftGlyph.archive,
+                warning: true,
+                onPressed: archive,
+              ),
       if (showLeave)
-        RaftOverflowAction(
+        overflow(
           id: 'channel-overflow-leave',
           label: 'Leave channel',
           glyph: RaftGlyph.logOut,
@@ -1756,7 +1698,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           onPressed: leave,
         ),
       if (showStopAgents)
-        RaftOverflowAction(
+        overflow(
           id: 'channel-overflow-stop-agents',
           label: 'Stop all agents',
           semanticLabel: 'Stop All Agents in This Channel',
@@ -1765,7 +1707,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           onPressed: stopAgents,
         ),
       if (deleteRow && !jointHostExternal(w, c))
-        RaftOverflowAction(
+        overflow(
           id: 'channel-settings-delete-action',
           label: joint ? 'Disconnect channel' : 'Delete channel',
           glyph: joint ? RaftGlyph.unplug : RaftGlyph.trash2,
@@ -1778,9 +1720,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         all &&
         w.server?.string('role') == 'member' &&
         w.server?.flag('hideHumansFromMembers') == true;
-    final stripShown = !dm && !hidesMembers;
     final info = canEdit && !dm;
-
     final channelRows = [
       if (threadSort)
         RaftSheetSwitchRow(
@@ -1790,7 +1730,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           value: pendingActivityOrder ?? c.string('threadSort') == 'activity',
           onChanged: orderSaving ? null : (value) => changeThreadSort(c, value),
         ),
-      if (guestSection) visitorVisibleRow(c),
+      if (visitorVisibleOffered(c)) visitorVisibleRow(c),
     ];
     final showSlack = canEdit && !archived && (c.type == 'channel' || private);
     final preferenceGroup = widget.details
@@ -1843,19 +1783,11 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                       ),
                     if (error != null) RaftOverflowFormError(error!),
                     if (!widget.details && info)
-                      RaftChannelInfoForm(
-                        nameController: name,
-                        descriptionController: description,
-                        nameEnabled: !all && !archived,
-                        descriptionEnabled: !archived,
-                        nameHint: all
-                            ? 'The #all channel cannot be renamed'
-                            : null,
+                      _infoForm(
+                        c,
                         onSubmitName: (_) => saveAndClose(),
                         canCancel: nameDescDirty || slack.dirty,
                         canSave: (nameDescDirty || slack.dirty) && !archived,
-                        saving: saving,
-                        savedLabel: savedLabel,
                         onCancel: resetDraft,
                         onSave: saveChanges,
                       ),
@@ -1903,21 +1835,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                       RaftOverflowActions(
                         title: 'Actions',
                         details: widget.details,
-                        actions: [
-                          for (final a in actions)
-                            RaftOverflowAction(
-                              id: a.id,
-                              label: raftText(context, a.label),
-                              glyph: a.glyph,
-                              danger: a.danger,
-                              warning: a.warning,
-                              disabled: a.disabled || busy,
-                              semanticLabel: a.semanticLabel == null
-                                  ? null
-                                  : raftText(context, a.semanticLabel!),
-                              onPressed: a.onPressed,
-                            ),
-                        ],
+                        actions: actions,
                       ),
                   ],
                 ))
@@ -1960,7 +1878,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             )
           : null,
       children: [
-        if (stripShown) membersStrip(context, c),
+        if (!dm && !hidesMembers) membersStrip(context, c),
         if (widget.details &&
             const {'channel', 'private', 'joint'}.contains(c.type))
           ChannelAnnouncementSettings(
@@ -2054,24 +1972,16 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   Future<void> stopAgents() => showChannelSos(context, w, channel);
 
   Future<void> deleteChannel() async {
-    final accepted = await showRaftDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => RaftFormDialog(
-        title: 'Delete channel',
-        description:
-            'Delete #${channel.name} and its messages. This cannot be undone.',
-        fields: [],
-        submitLabel: 'Delete channel',
-        cancelLabel: 'Keep Channel',
-        destructive: true,
-        onSubmit: (_) async {
-          await w.command('DELETE', '/channels/${channel.id}');
-          await w.refreshChannels();
-        },
-      ),
+    final accepted = await confirm(
+      'Delete channel',
+      'Delete #${channel.name} and its messages. This cannot be undone.',
+      'DELETE',
+      '/channels/${channel.id}',
+      submit: 'Delete channel',
+      cancel: 'Keep Channel',
+      destructive: true,
+      reloadAfter: false,
     );
-    if (!mounted) return;
-    if (accepted == true) Navigator.pop(context);
+    if (accepted && mounted) Navigator.pop(context);
   }
 }

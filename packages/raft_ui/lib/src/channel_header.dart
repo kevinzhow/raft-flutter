@@ -199,34 +199,24 @@ class RaftConversationHeader extends StatelessWidget {
     final gap = recipe.header.columnGap ?? recipe.header.length('gap') ?? 12;
     final actionGap =
         recipe.actions.columnGap ?? recipe.actions.length('gap') ?? 6;
-    final ghost = t.option('panelAction.surface', or: 'outline') == 'ghost';
-    final surface = ghost
-        ? t.colors['layer-panel-header']
-        : t.colors['layer-canvas-muted'];
-    final recipeFill = recipe.header.decoration(rt).color;
-    final paintedFill = ghost || recipeFill == null || recipeFill.a == 0
-        ? surface
-        : recipeFill;
+    final surface = t.colors['layer-panel-header'];
+    final iconRing = t.size('stroke.conversationHeaderIconRing', fallback: 0);
     return RaftStatusBarSource(
-      color: paintedFill ?? Colors.transparent,
+      color: surface ?? Colors.transparent,
       child: RaftRecipeBox(
         style: recipe.header,
-        height: ghost
-            ? RaftLayoutMetrics.shellHeaderHeight(
-                t,
-                MediaQuery.sizeOf(context).height,
-              )
-            : null,
-        padding: ghost
-            ? raftPanelHeaderEdges(
-                context,
-                hasBack: onBack != null,
-                hasActions: actions.isNotEmpty,
-              )
-            : null,
+        height: RaftLayoutMetrics.shellHeaderHeight(
+          t,
+          MediaQuery.sizeOf(context).height,
+        ),
+        padding: raftPanelHeaderEdges(
+          context,
+          hasBack: onBack != null,
+          hasActions: actions.isNotEmpty,
+        ),
         tokens: rt,
         decorationOverride: (d) => d.copyWith(
-          color: paintedFill,
+          color: surface,
           border: Border(
             bottom: BorderSide(
               color: t.colors['line-conversation-header']!,
@@ -235,8 +225,9 @@ class RaftConversationHeader extends StatelessWidget {
           ),
         ),
         child: Row(
+          spacing: gap,
           children: [
-            if (onBack != null) ...[
+            if (onBack != null)
               RaftPanelAction(
                 key: backKey,
                 glyph: RaftGlyph.arrowLeft,
@@ -244,42 +235,30 @@ class RaftConversationHeader extends StatelessWidget {
                 onPressed: onBack,
                 minHitExtent: RaftMetrics.touchTarget,
               ),
-              SizedBox(width: gap),
-            ],
-            if (identity != null) ...[
+            if (identity != null)
               RaftRecipeBox(
                 key: const ValueKey('conversation-header-icon'),
                 style: recipe.headerIcon,
                 tokens: rt,
                 decorationOverride: (d) => d.copyWith(
                   boxShadow: [
-                    if (t.size(
-                          'stroke.conversationHeaderIconRing',
-                          fallback: 0,
-                        ) >
-                        0)
+                    if (iconRing > 0)
                       BoxShadow(
                         color: t.colors['line-conversation-icon-ring']!,
-                        spreadRadius: t.size(
-                          'stroke.conversationHeaderIconRing',
-                          fallback: 0,
-                        ),
+                        spreadRadius: iconRing,
                       ),
                   ],
                 ),
                 alignment: Alignment.center,
                 child: identity,
               ),
-              SizedBox(width: gap),
-            ],
             Expanded(child: content),
-            if (actions.isNotEmpty) ...[
-              SizedBox(width: gap),
-              for (var i = 0; i < actions.length; i++) ...[
-                if (i > 0) SizedBox(width: actionGap),
-                actions[i],
-              ],
-            ],
+            if (actions.isNotEmpty)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: actionGap,
+                children: actions,
+              ),
           ],
         ),
       ),
@@ -445,23 +424,15 @@ class _ConversationHeaderAction extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   @override
-  Widget build(BuildContext context) =>
-      RaftTokens.of(context).option('panelAction.surface', or: 'outline') ==
-          'ghost'
-      ? RaftButton(
-          label: '',
-          glyph: glyph,
-          tooltip: tooltip,
-          semanticLabel: tooltip,
-          uiVariant: RaftButtonVariant.ghost,
-          uiSize: RaftButtonSize.iconSm,
-          onPressed: onPressed,
-        )
-      : RaftPanelIconButton(
-          glyph: glyph,
-          tooltip: tooltip,
-          onPressed: onPressed,
-        );
+  Widget build(BuildContext context) => RaftButton(
+    label: '',
+    glyph: glyph,
+    tooltip: tooltip,
+    semanticLabel: tooltip,
+    uiVariant: RaftButtonVariant.ghost,
+    uiSize: RaftButtonSize.iconSm,
+    onPressed: onPressed,
+  );
 }
 
 String raftCollapseWhitespace(String value) =>
@@ -523,6 +494,29 @@ class RaftChannelHeader extends StatelessWidget {
     };
     final title = RaftConversationHeader.text(context, recipe.title);
     final metaStyle = RaftConversationHeader.text(context, recipe.meta);
+    Widget descriptionTooltip(TextOverflow overflow) => RaftTruncationTooltip(
+      text: meta,
+      style: metaStyle,
+      child: onOpenLink == null
+          ? RaftCssText(
+              meta,
+              maxLines: 1,
+              softWrap: false,
+              overflow: overflow,
+              style: metaStyle,
+              strutStyle: StrutStyle.fromTextStyle(
+                metaStyle,
+                forceStrutHeight: true,
+              ),
+            )
+          : _LinkedDescription(
+              meta,
+              style: metaStyle,
+              linkColor: t.colors['foreground-hint']!,
+              onOpenLink: onOpenLink!,
+              overflow: overflow,
+            ),
+    );
     return RaftConversationHeader(
       onBack: onBack,
       backKey: backKey,
@@ -566,12 +560,11 @@ class RaftChannelHeader extends StatelessWidget {
                     context,
                     workingAgents.length,
                   );
-                  final facesWidth =
-                      math.min(workingAgents.length, raftWorkingFaceLimit) *
-                          19.0 -
-                      (math.min(workingAgents.length, raftWorkingFaceLimit) -
-                              1) *
-                          5.0;
+                  final shown = math.min(
+                    workingAgents.length,
+                    raftWorkingFaceLimit,
+                  );
+                  final facesWidth = shown * 19.0 - (shown - 1) * 5.0;
                   final lineWidth =
                       facesWidth +
                       6 +
@@ -582,9 +575,9 @@ class RaftChannelHeader extends StatelessWidget {
                         maxLines: 1,
                       );
                   const dotWidth = 16.0, minDescription = 24.0;
-                  final room = box.maxWidth - lineWidth - dotWidth;
                   final showDescription =
-                      meta.isNotEmpty && room >= minDescription;
+                      meta.isNotEmpty &&
+                      box.maxWidth - lineWidth - dotWidth >= minDescription;
                   return Row(
                     children: [
                       ConstrainedBox(
@@ -602,29 +595,7 @@ class RaftChannelHeader extends StatelessWidget {
                           ),
                         ),
                         Flexible(
-                          child: RaftTruncationTooltip(
-                            text: meta,
-                            style: metaStyle,
-                            child: onOpenLink == null
-                                ? RaftCssText(
-                                    meta,
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: metaStyle,
-                                    strutStyle: StrutStyle.fromTextStyle(
-                                      metaStyle,
-                                      forceStrutHeight: true,
-                                    ),
-                                  )
-                                : _LinkedDescription(
-                                    meta,
-                                    style: metaStyle,
-                                    linkColor: t.colors['foreground-hint']!,
-                                    onOpenLink: onOpenLink!,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                          ),
+                          child: descriptionTooltip(TextOverflow.ellipsis),
                         ),
                       ],
                     ],
@@ -633,28 +604,7 @@ class RaftChannelHeader extends StatelessWidget {
               )
             : meta.isEmpty
             ? null
-            : RaftTruncationTooltip(
-                text: meta,
-                style: metaStyle,
-                child: onOpenLink == null
-                    ? RaftCssText(
-                        meta,
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.clip,
-                        style: metaStyle,
-                        strutStyle: StrutStyle.fromTextStyle(
-                          metaStyle,
-                          forceStrutHeight: true,
-                        ),
-                      )
-                    : _LinkedDescription(
-                        meta,
-                        style: metaStyle,
-                        linkColor: t.colors['foreground-hint']!,
-                        onOpenLink: onOpenLink!,
-                      ),
-              ),
+            : descriptionTooltip(TextOverflow.clip),
       ),
       actions: raftConversationHeaderActions(
         searchLabel: searchLabel,
@@ -873,9 +823,9 @@ class RaftDmHeader extends StatelessWidget {
       backKey: backKey,
       backLabel: backLabel,
       content: Row(
+        spacing: 12,
         children: [
           headerAvatar,
-          const SizedBox(width: 12),
           Expanded(
             child: _RaftCssShrinkRow(
               gap: 8,
@@ -971,19 +921,14 @@ class _RaftCssShrinkRow extends StatelessWidget {
           );
         }
 
-        final children = <Widget>[
-          text(0),
-          for (final w in fixedAfterFirst) w,
-          for (var i = 1; i < texts.length; i++) text(i),
-          ...trailing,
-        ];
         return ClipRect(
           child: Row(
+            spacing: gap,
             children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) SizedBox(width: gap),
-                children[i],
-              ],
+              text(0),
+              ...fixedAfterFirst,
+              for (var i = 1; i < texts.length; i++) text(i),
+              ...trailing,
             ],
           ),
         );
@@ -1007,15 +952,13 @@ class RaftTruncationTooltip extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       if (!constraints.hasBoundedWidth) return child;
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
+      final width = raftTextWidth(
+        TextSpan(text: text, style: style),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 1,
-      )..layout();
-      final truncated = painter.width > constraints.maxWidth + .5;
-      painter.dispose();
-      return truncated
+      );
+      return width > constraints.maxWidth + .5
           ? RaftTooltip(message: text, excludeFromSemantics: true, child: child)
           : child;
     },

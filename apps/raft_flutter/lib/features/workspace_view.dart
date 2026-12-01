@@ -299,12 +299,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
   String? channelSearchSeed, channelSearchAuthority;
   bool channelSearchRevoked = false;
 
+  RaftChannel? _findConversation(String? id) => id == null
+      ? null
+      : [...w.channels, ...w.dms].where((c) => c.id == id).firstOrNull;
+
   void syncChannelSearch() {
     if (skipCoveredPage || channelSearchSeed == null) return;
-    final channel = [
-      ...w.channels,
-      ...w.dms,
-    ].where((c) => c.id == channelSearchSeed).firstOrNull;
+    final channel = _findConversation(channelSearchSeed);
     if (channelSearchAuthority != channelSearchPageAuthority(w) ||
         channel == null ||
         !w.can('viewChannel', resource: channel)) {
@@ -401,10 +402,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     }
     final page = translation.from.channelPage;
     if (page == null) return;
-    final channel = [
-      ...w.channels,
-      ...w.dms,
-    ].where((channel) => channel.id == page.channelId).firstOrNull;
+    final channel = _findConversation(page.channelId);
     if (channel == null || !w.can('viewChannel', resource: channel)) return;
     if (page.kind == RaftChannelPage.settings) {
       ChannelDetailsStore.of(w).open(
@@ -625,6 +623,37 @@ class _WorkspaceViewState extends State<WorkspaceView>
   int bridgeRequest = 0;
   String tr(String source) => raftText(context, source);
 
+  void _bindControllerListeners(
+    WorkspaceController target, {
+    required bool add,
+  }) {
+    final op = add ? target.addListener : target.removeListener;
+    for (final listener in [
+      syncMobileAppBadge,
+      syncServerMenu,
+      syncChannelSearch,
+      syncPresentation,
+      syncSidebarDisclosure,
+      syncSavedIds,
+      syncSidebarAgents,
+      syncBridgeFlag,
+      syncWorkspaceError,
+    ]) {
+      op(listener);
+    }
+  }
+
+  void _syncControllerState() {
+    syncMobileAppBadge();
+    syncServerMenu();
+    syncPresentation();
+    syncSidebarDisclosure();
+    syncSavedIds();
+    syncWorkspaceError();
+    syncSidebarAgents();
+    syncBridgeFlag();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -634,16 +663,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
     mobileAppBadge = SourceMobileAppBadge()..addListener(chatSelectionChanged);
     quickSwitcher.changed();
     HardwareKeyboard.instance.addHandler(globalShortcut);
-    w.addListener(syncMobileAppBadge);
-    syncMobileAppBadge();
     activityUnread = w.services.activityUnread
       ..addListener(activityUnreadChanged);
     serverUnread = mobileHost?.serverUnread ?? SourceServerUnreadStore(w);
     serverUnread.addListener(serverUnreadChanged);
     serverMenu.addListener(serverMenuChanged);
     if (mobileHost == null) w.resumes.addListener(appResumed);
-    w.addListener(syncServerMenu);
-    syncServerMenu();
     activityFlag = mobileHost?.activityFlag ?? DesktopActivityFlag(w);
     activityFlag.addListener(activityFlagChanged);
     activityDirectory =
@@ -652,34 +677,16 @@ class _WorkspaceViewState extends State<WorkspaceView>
         mobileHost?.liveActivities ??
         ChatAgentPresentation(w, activityDirectory);
     shellIdentities = bindShellIdentities();
-    w.addListener(syncChannelSearch);
-    w.addListener(syncPresentation);
-    syncPresentation();
-    w.addListener(syncSidebarDisclosure);
-    syncSidebarDisclosure();
-    w.addListener(syncSavedIds);
-    syncSavedIds();
     mainSelection.addListener(chatSelectionChanged);
     threadSelection.addListener(chatSelectionChanged);
     restorePanels();
-    w.addListener(syncSidebarAgents);
-    w.addListener(syncBridgeFlag);
-    w.addListener(syncWorkspaceError);
-    syncWorkspaceError();
-    syncSidebarAgents();
-    if (mobileHost == null) {
-      syncBridgeFlag();
-    } else {
-      bridgeEnabled = mobileHost!.bridgeEnabled;
-      providerEnabled = mobileHost!.providerEnabled;
-      labsEnabled = mobileHost!.labsEnabled;
-    }
+    _bindControllerListeners(w, add: true);
+    _syncControllerState();
   }
 
   void syncBridgeFlag() {
     if (skipCoveredPage) return;
-    final host = mobileHost;
-    if (host != null) {
+    if (mobileHost case final host?) {
       bridgeEnabled = host.bridgeEnabled;
       providerEnabled = host.providerEnabled;
       labsEnabled = host.labsEnabled;
@@ -697,9 +704,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
     bridgeScope = next;
     final request = ++bridgeRequest;
     if (w.server == null) {
-      bridgeEnabled = false;
-      providerEnabled = false;
-      labsEnabled = false;
+      bridgeEnabled = providerEnabled = labsEnabled = false;
       return;
     }
     final memory = [
@@ -708,40 +713,33 @@ class _WorkspaceViewState extends State<WorkspaceView>
       w.server?.id,
       w.server?.string('role'),
     ];
-    bridgeEnabled = FeatureFlagMemory.read(memory, 'slack_bridge_v0') ?? false;
-    providerEnabled =
-        FeatureFlagMemory.read(memory, 'provider_connections_v0') ?? false;
-    labsEnabled = FeatureFlagMemory.read(memory, 'server_labs_ui_v0') ?? false;
-    () async {
+    const flagKeys = [
+      'slack_bridge_v0',
+      'provider_connections_v0',
+      'server_labs_ui_v0',
+    ];
+    bridgeEnabled = FeatureFlagMemory.read(memory, flagKeys[0]) ?? false;
+    providerEnabled = FeatureFlagMemory.read(memory, flagKeys[1]) ?? false;
+    labsEnabled = FeatureFlagMemory.read(memory, flagKeys[2]) ?? false;
+    unawaited(() async {
       try {
         final result = await w.client.post(
           '/feature-flags/evaluate',
-          data: featureFlagEvaluateBody(
-            keys: [
-              'slack_bridge_v0',
-              'provider_connections_v0',
-              'server_labs_ui_v0',
-            ],
-            serverId: w.server!.id,
-          ),
+          data: featureFlagEvaluateBody(keys: flagKeys, serverId: w.server!.id),
         );
         if (!mounted || request != bridgeRequest) return;
         final rows = result is Map
-            ? result['evaluations'] as List? ?? []
-            : const [];
-        final provider = rows.whereType<Map>().any(
-          (f) => f['key'] == 'provider_connections_v0' && f['enabled'] == true,
-        );
-        final bridge = rows.whereType<Map>().any(
-          (f) => f['key'] == 'slack_bridge_v0' && f['enabled'] == true,
-        );
-        final labs = rows.whereType<Map>().any(
-          (f) => f['key'] == 'server_labs_ui_v0' && f['enabled'] == true,
-        );
+            ? (result['evaluations'] as List? ?? const []).whereType<Map>()
+            : const Iterable<Map>.empty();
+        bool enabled(String key) =>
+            rows.any((f) => f['key'] == key && f['enabled'] == true);
+        final bridge = enabled(flagKeys[0]),
+            provider = enabled(flagKeys[1]),
+            labs = enabled(flagKeys[2]);
         FeatureFlagMemory.write(memory, {
-          'provider_connections_v0': provider,
-          'slack_bridge_v0': bridge,
-          'server_labs_ui_v0': labs,
+          flagKeys[1]: provider,
+          flagKeys[0]: bridge,
+          flagKeys[2]: labs,
         });
         if (provider == providerEnabled &&
             bridge == bridgeEnabled &&
@@ -754,72 +752,47 @@ class _WorkspaceViewState extends State<WorkspaceView>
           labsEnabled = labs;
         });
       } catch (_) {}
-    }();
+    }());
   }
 
   @override
   void didUpdateWidget(covariant WorkspaceView oldWidget) {
     super.didUpdateWidget(oldWidget);
     adoptHostSearchEntry();
-    if (!identical(oldWidget.controller, w)) {
-      _mobileNavigationSelection?.dispose();
-      _mobileNavigationSelection = null;
-      oldWidget.controller.removeListener(syncMobileAppBadge);
-      w.addListener(syncMobileAppBadge);
-      syncMobileAppBadge();
-      activityUnread.removeListener(activityUnreadChanged);
-      activityUnread = w.services.activityUnread
-        ..addListener(activityUnreadChanged);
-      serverMenu.close();
-      if (mobileHost == null) {
-        oldWidget.controller.resumes.removeListener(appResumed);
-        w.resumes.addListener(appResumed);
-      }
-      oldWidget.controller.removeListener(syncServerMenu);
-      serverUnread.dispose();
-      serverUnread = SourceServerUnreadStore(w)
-        ..addListener(serverUnreadChanged);
-      w.addListener(syncServerMenu);
-      serverMenuScope = null;
-      syncServerMenu();
-      _desktopNavigation = null;
-      mobileRouteAuthority = null;
-      w.mobileNavigation = !wide;
-      oldWidget.controller.releaseConversationPresentation(this);
-      oldWidget.controller.removeListener(syncChannelSearch);
-      channelSearchSeed = channelSearchAuthority = null;
-      channelSearchRevoked = false;
-      w.addListener(syncChannelSearch);
-      oldWidget.controller.removeListener(syncPresentation);
-      oldWidget.controller.removeListener(syncSidebarDisclosure);
-      quickSwitcher.rebind(w);
-      liveActivities.dispose();
-      activityDirectory.dispose();
-      activityFlag.removeListener(activityFlagChanged);
-      activityFlag.dispose();
-      activityFlag = DesktopActivityFlag(w)..addListener(activityFlagChanged);
-      activityDirectory = MessageReferenceDirectory(w);
-      liveActivities = ChatAgentPresentation(w, activityDirectory);
-      shellIdentities.dispose();
-      shellIdentities = bindShellIdentities();
-      w.addListener(syncPresentation);
-      syncPresentation();
-      w.addListener(syncSidebarDisclosure);
-      syncSidebarDisclosure();
-      oldWidget.controller.removeListener(syncSavedIds);
-      w.addListener(syncSavedIds);
-      syncSavedIds();
-      oldWidget.controller.removeListener(syncSidebarAgents);
-      oldWidget.controller.removeListener(syncBridgeFlag);
-      oldWidget.controller.removeListener(syncWorkspaceError);
-      w.addListener(syncSidebarAgents);
-      w.addListener(syncBridgeFlag);
-      w.addListener(syncWorkspaceError);
-      syncWorkspaceError();
-      bridgeScope = null;
-      syncBridgeFlag();
-      syncSidebarAgents();
+    if (identical(oldWidget.controller, w)) return;
+    _mobileNavigationSelection?.dispose();
+    _mobileNavigationSelection = null;
+    _bindControllerListeners(oldWidget.controller, add: false);
+    activityUnread.removeListener(activityUnreadChanged);
+    activityUnread = w.services.activityUnread
+      ..addListener(activityUnreadChanged);
+    serverMenu.close();
+    if (mobileHost == null) {
+      oldWidget.controller.resumes.removeListener(appResumed);
+      w.resumes.addListener(appResumed);
     }
+    serverUnread.dispose();
+    serverUnread = SourceServerUnreadStore(w)..addListener(serverUnreadChanged);
+    serverMenuScope = null;
+    _desktopNavigation = null;
+    mobileRouteAuthority = null;
+    w.mobileNavigation = !wide;
+    oldWidget.controller.releaseConversationPresentation(this);
+    channelSearchSeed = channelSearchAuthority = null;
+    channelSearchRevoked = false;
+    quickSwitcher.rebind(w);
+    liveActivities.dispose();
+    activityDirectory.dispose();
+    activityFlag.removeListener(activityFlagChanged);
+    activityFlag.dispose();
+    activityFlag = DesktopActivityFlag(w)..addListener(activityFlagChanged);
+    activityDirectory = MessageReferenceDirectory(w);
+    liveActivities = ChatAgentPresentation(w, activityDirectory);
+    shellIdentities.dispose();
+    shellIdentities = bindShellIdentities();
+    bridgeScope = null;
+    _bindControllerListeners(w, add: true);
+    _syncControllerState();
   }
 
   bool workspaceErrorScheduled = false;
@@ -905,42 +878,36 @@ class _WorkspaceViewState extends State<WorkspaceView>
   void dispose() {
     clearWorkspaceSettingsCache(this);
     _mobileNavigationSelection?.dispose();
-    w.removeListener(syncMobileAppBadge);
-    mobileAppBadge.removeListener(chatSelectionChanged);
-    mobileAppBadge.dispose();
+    _bindControllerListeners(w, add: false);
+    mobileAppBadge
+      ..removeListener(chatSelectionChanged)
+      ..dispose();
     _ownedRailSide?.dispose();
     activityUnread.removeListener(activityUnreadChanged);
-    if (mobileHost == null) w.resumes.removeListener(appResumed);
-    w.removeListener(syncServerMenu);
-    serverMenu.removeListener(serverMenuChanged);
-    serverMenu.dispose();
+    serverMenu
+      ..removeListener(serverMenuChanged)
+      ..dispose();
     rowToast.dispose();
     serverUnread.removeListener(serverUnreadChanged);
+    activityFlag.removeListener(activityFlagChanged);
     if (mobileHost == null) {
+      w.resumes.removeListener(appResumed);
       serverUnread.dispose();
+      liveActivities.dispose();
+      activityDirectory.dispose();
+      activityFlag.dispose();
     }
     serverUnreadTimer?.cancel();
     persistPanels?.cancel();
     w.releaseConversationPresentation(this);
-    w.removeListener(syncChannelSearch);
-    w.removeListener(syncPresentation);
-    w.removeListener(syncSidebarDisclosure);
-    w.removeListener(syncSavedIds);
     HardwareKeyboard.instance.removeHandler(globalShortcut);
     searchFocusRequests.dispose();
     quickSwitcher.dispose();
     sidebarDisclosure.dispose();
-    if (mobileHost == null) liveActivities.dispose();
     shellIdentities.dispose();
-    if (mobileHost == null) activityDirectory.dispose();
-    activityFlag.removeListener(activityFlagChanged);
-    if (mobileHost == null) activityFlag.dispose();
     ownedPresentation.dispose();
     mainSelection.dispose();
     threadSelection.dispose();
-    w.removeListener(syncSidebarAgents);
-    w.removeListener(syncBridgeFlag);
-    w.removeListener(syncWorkspaceError);
     bridgeRequest++;
     LayoutHold.count.removeListener(layoutHoldChanged);
     super.dispose();
@@ -1094,15 +1061,16 @@ class _WorkspaceViewState extends State<WorkspaceView>
     }
     if (fromRail && quickSwitcher.railMemory.enter(w, section)) return;
     w.setSection(section);
-    if (section == 'search' && searchChannelId != null) {
+    final searchQueryParams = section != 'search'
+        ? null
+        : searchChannelId != null
+        ? {'channelId': searchChannelId, 'defer': '1'}
+        : searchQuery?.trim().isNotEmpty == true
+        ? {'q': searchQuery!.trim()}
+        : null;
+    if (searchQueryParams != null) {
       w.navigation.navigate(
-        w.location.withQuery({'channelId': searchChannelId, 'defer': '1'}),
-        kind: RaftNavigationKind.replace,
-      );
-      w.notifyListeners();
-    } else if (section == 'search' && searchQuery?.trim().isNotEmpty == true) {
-      w.navigation.navigate(
-        w.location.withQuery({'q': searchQuery!.trim()}),
+        w.location.withQuery(searchQueryParams),
         kind: RaftNavigationKind.replace,
       );
       w.notifyListeners();
@@ -1114,48 +1082,31 @@ class _WorkspaceViewState extends State<WorkspaceView>
     if (!mounted || expectedScope != null && expectedScope != mobileAuthority) {
       return;
     }
-    final fresh = [
-      ...w.channels,
-      ...w.dms,
-    ].where((row) => row.id == c.id).firstOrNull;
-    if (fresh == null && expectedScope != null) {
-      return;
-    }
+    final fresh = _findConversation(c.id);
+    if (fresh == null && expectedScope != null) return;
     scaffold.currentState?.closeDrawer();
     desktopNavigation.clear();
     await w.selectChannel(fresh ?? c);
   }
 
+  Map<String, dynamic>? _channelAuthorityOf(RaftChannel? channel) =>
+      channel == null
+      ? null
+      : {
+          'joined': channel.joined,
+          'channelCapabilities': channel.json['channelCapabilities'],
+        };
+
   void updateChannelAuthority() {
-    final currentChannelAuthority = w.channel == null
-        ? null
-        : {
-            'joined': w.channel!.joined,
-            'channelCapabilities': w.channel!.json['channelCapabilities'],
-          };
-    if (lastChannelId == w.channel?.id) {
-      if (channelAuthorityReduced(
-        lastChannelAuthority,
-        currentChannelAuthority,
-      )) {
-        channelAuthorityRevision++;
-      }
-    } else if (lastChannelId != null) {
-      final prior = [
-        ...w.channels,
-        ...w.dms,
-      ].where((c) => c.id == lastChannelId).firstOrNull;
-      if (channelAuthorityReduced(
-        lastChannelAuthority,
-        prior == null
-            ? null
-            : {
-                'joined': prior.joined,
-                'channelCapabilities': prior.json['channelCapabilities'],
-              },
-      )) {
-        channelAuthorityRevision++;
-      }
+    final currentChannelAuthority = _channelAuthorityOf(w.channel);
+    final compared = lastChannelId == w.channel?.id
+        ? currentChannelAuthority
+        : lastChannelId != null
+        ? _channelAuthorityOf(_findConversation(lastChannelId))
+        : lastChannelAuthority;
+    if ((lastChannelId == w.channel?.id || lastChannelId != null) &&
+        channelAuthorityReduced(lastChannelAuthority, compared)) {
+      channelAuthorityRevision++;
     }
     lastChannelId = w.channel?.id;
     lastChannelAuthority = currentChannelAuthority;
@@ -1326,6 +1277,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
         Directionality.of(context),
       );
       final navigationOnRight = desktopNavigationOnRight;
+      final viewportWidth = MediaQuery.sizeOf(context).width;
+      final activityMasterDetail = activityFlag.masterDetail(viewportWidth);
+      final sectionPolicy = DesktopNavigationPolicy.forSection(route);
       final title = route == 'chat' || route == 'home'
           ? (w.channel?.name ?? tr('Server'))
           : tr(switch (route) {
@@ -1333,24 +1287,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
               'settings' => 'Settings',
               _ => route[0].toUpperCase() + route.substring(1),
             });
-      Widget conversation() {
-        final panel = ConversationPanel(
-          controller: w,
-          selectionHandle: mainSelection,
-          onTask: openTaskSurface,
-          onMessageTask: openMessageTaskSurface,
-          onViewBilling: () => select('billing'),
-          onOpenChannelSettings: channelSettings,
-        );
-        return ServerSetupGate(
-          controller: w,
-          onSwitchServer: showWorkspaceSwitcher,
-          child: phoneChatDirect
-              ? MobileChatDirectRead(channel: true, thread: false, child: panel)
-              : panel,
-        );
-      }
-
       final landingWorkspace = mobileHost?.w ?? w;
       final messageLinkFailure = landingWorkspace.navigation.messageLinkFailure;
       Widget content =
@@ -1404,33 +1340,28 @@ class _WorkspaceViewState extends State<WorkspaceView>
               mobileAuthority,
               wide ? null : dismissPanel,
             )
-          : route == 'members'
+          : route == 'members' || (wide && route == 'agents')
           ? DesktopDirectoryView(
-              key: ValueKey('directory-$mobileAuthority'),
+              key: ValueKey(
+                route == 'members'
+                    ? 'directory-$mobileAuthority'
+                    : 'directory-$mobileAuthority-$route',
+              ),
               controller: w,
               activities: liveActivities,
-              mobileRoot: !wide,
+              mobileRoot: route == 'members' && !wide,
               selected: desktopNavigation.target,
               onSelected: selectDesktopDirectoryTarget,
               onOpenDm: messageDesktopProfile,
             )
           : route == 'agents' || route == 'computers'
-          ? wide && route == 'computers'
+          ? wide
                 ? ComputersRackDesktopPage(
                     key: ValueKey('computers-rack-$mobileAuthority'),
                     controller: w,
                     target: desktopNavigation.target,
                     onSelected: selectDesktopDirectoryTarget,
                     detail: desktopContentDetail(),
-                  )
-                : wide
-                ? DesktopDirectoryView(
-                    key: ValueKey('directory-$mobileAuthority-$route'),
-                    controller: w,
-                    activities: liveActivities,
-                    selected: desktopNavigation.target,
-                    onSelected: selectDesktopDirectoryTarget,
-                    onOpenDm: messageDesktopProfile,
                   )
                 : FleetView(
                     key: ValueKey('fleet-${w.server!.id}:$route'),
@@ -1451,7 +1382,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
               key: const Key('workspace-mobile-home'),
               color: RaftSidebarRecipe(
                 t,
-                viewportWidth: MediaQuery.sizeOf(context).width,
+                viewportWidth: viewportWidth,
                 viewportHeight: MediaQuery.sizeOf(context).height,
                 variant: RaftSidebarVariant.mountedProduct,
               ).bodyBackground,
@@ -1466,7 +1397,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                   )
                 : RaftChannelResolutionBody(label: tr('Loading channel'))
           : route == 'chat' || route == 'home'
-          ? shownConversation(conversation)
+          ? shownConversation(phoneChatDirect)
           : route == 'search' && channelSearchRevoked
           ? RaftChannelResolutionBody(
               label: tr('Channel is no longer available'),
@@ -1482,29 +1413,18 @@ class _WorkspaceViewState extends State<WorkspaceView>
               active: () => pageRoute?.active ?? true,
               wide: wide,
               rootTab: rootTab,
-              activityMasterDetail: activityFlag.masterDetail(
-                MediaQuery.sizeOf(context).width,
-              ),
+              activityMasterDetail: activityMasterDetail,
               buildList: (owner) => ResourceView(
                 key: ValueKey(
                   '${owner.server?.id}:$route:${route == 'search' ? '$searchEntryRevision:$channelSearchSeed:$channelSearchAuthority' : (wide ? 'wide' : 'narrow')}',
                 ),
                 controller: owner,
                 section: route,
-                onTask: (row, reload) {
-                  final host = mobileHost;
-                  if (host != null) {
-                    host.openTaskSurface(row, reload);
-                    return;
-                  }
-                  openTaskSurface(row, reload);
-                },
+                onTask: openTaskSurface,
                 mobileRoot:
                     !wide && (rootTab == 'activity' || rootTab == 'search'),
                 compactActivitySidebar:
-                    route == 'activity' &&
-                    wide &&
-                    activityFlag.masterDetail(MediaQuery.sizeOf(context).width),
+                    route == 'activity' && wide && activityMasterDetail,
                 onActivityWindowAccepted: route == 'activity'
                     ? (window, {firstPage = false}) {
                         if (!identical(attentionOwner, activityUnread)) return;
@@ -1560,35 +1480,20 @@ class _WorkspaceViewState extends State<WorkspaceView>
                       }
                     : null,
                 activitySelectedTarget:
-                    route == 'activity' &&
-                        wide &&
-                        activityFlag.masterDetail(
-                          MediaQuery.sizeOf(context).width,
-                        )
+                    route == 'activity' && wide && activityMasterDetail
                     ? desktopNavigation.target
                     : null,
-                onActivityCanonical:
-                    wide &&
-                        activityFlag.masterDetail(
-                          MediaQuery.sizeOf(context).width,
-                        )
+                onActivityCanonical: wide && activityMasterDetail
                     ? (row) => openCanonicalActivity(row)
                     : null,
-                onActivityItem: (row) =>
-                    wide &&
-                        activityFlag.masterDetail(
-                          MediaQuery.sizeOf(context).width,
-                        )
+                onActivityItem: (row) => wide && activityMasterDetail
                     ? openDesktopActivity(row)
                     : openCanonicalActivity(row, single: true),
                 onMessage: (channelId, messageId) async {
                   scaffold.currentState?.closeDrawer();
                   if (wide &&
                       (route == 'search' ||
-                          route == 'activity' &&
-                              activityFlag.masterDetail(
-                                MediaQuery.sizeOf(context).width,
-                              ))) {
+                          route == 'activity' && activityMasterDetail)) {
                     await openDesktopConversation(channelId, messageId);
                   } else {
                     desktopNavigation.clear();
@@ -1613,10 +1518,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
                           .value // Web ProfilePanel
                     : null,
                 onDetailPanelWidthChanged: profilePanelWidth.save,
-                detail: desktopContentDetail(),
+                detail: detail,
               );
       }
-      if (DesktopNavigationPolicy.forSection(route).contentMasterDetail) {
+      if (sectionPolicy.contentMasterDetail) {
         content = DesktopMasterDetail(
           master: content,
           detail: desktopContentDetail(),
@@ -1645,275 +1550,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
           builder: (context, id) => id == 'conversation'
               ? showingConversation
                     ? currentContent
-                    : hiddenConversation(conversation)
+                    : hiddenConversation(phoneChatDirect)
               : showingConversation
               ? retainedSettingsContent ?? const SizedBox.expand()
               : currentContent,
         );
       }
-      Widget workspace(
-        double legacyDockWidth,
-        VoidCallback? onLegacyEscape,
-      ) => RaftDismissScope(
-        onDismiss: onLegacyEscape ?? escapePanel,
-        child: PopScope(
-          canPop:
-              !wide &&
-                  (w.location.task != null ||
-                      w.location.legacyTask != null ||
-                      w.location.channelPage != null) ||
-              w.location.task == null &&
-                  w.location.legacyTask == null &&
-                  !mainSelection.active &&
-                  !threadSelection.active &&
-                  (!wide || !thread) &&
-                  (!wide ||
-                      w.location.profile == null &&
-                          desktopNavigation.target == null) &&
-                  scaffold.currentState?.isDrawerOpen != true,
-          onPopInvokedWithResult: (didPop, _) {
-            if (didPop || raftDismissTopPopup(context)) return;
-            if (w.location.channelPage == null) dismissPanel();
-          },
-          child: Scaffold(
-            key: scaffold,
-            resizeToAvoidBottomInset: wide,
-            body: dismissInScaffold(
-              onLegacyEscape,
-              RaftSystemBarSurface(
-                statusBarFallback: t.canvas,
-                child: SafeArea(
-                  bottom: false,
-                  left: !railShown || railOnRight,
-                  right: !railShown || !railOnRight,
-                  child: Column(
-                    children: [
-                      if (showWorkspaceTopBar) workspaceTopBar(),
-                      if (!wide && rootTab == 'computers' && !thread) ...[
-                        if (!railShown)
-                          RaftMobileRootHeader(title: 'Computers'),
-                      ] else if (!wide &&
-                          location.route != RaftRoute.computer &&
-                          location.profile == null &&
-                          (thread ||
-                              !unresolvedChannelRoute &&
-                                  ![
-                                    'home',
-                                    'tasks',
-                                    'saved',
-                                    'activity',
-                                    'search',
-                                    'members',
-                                    'settings',
-                                    draftsSection,
-                                    ...workspaceCatalogRoutes,
-                                  ].contains(route)))
-                        mobilePageHeader(title, thread),
-                      RaftToastPortal(controller: rowToast),
-                      Expanded(
-                        child: ProfileOutsideTapDismiss(
-                          controller: w,
-                          panelKey: profilePanelKeyFor(w),
-                          enabled: wide,
-                          onDismiss: w.closeProfile,
-                          child: RaftAdaptiveWorkspace(
-                            key: ValueKey('adaptive-workspace-$authority'),
-                            sideRow:
-                                wide &&
-                                    thread &&
-                                    route == 'chat' &&
-                                    location.legacyTask == null
-                                ? channelSideRow(w)
-                                : null,
-                            focusScope:
-                                thread &&
-                                    (route == 'chat' || route == 'home') &&
-                                    (w.messageDomain.threadParentChannelId ==
-                                            null ||
-                                        w.channel?.id ==
-                                            w
-                                                .messageDomain
-                                                .threadParentChannelId)
-                                ? w.channel?.id
-                                : null,
-                            onPresentationChanged: (main, thread) =>
-                                w.setConversationPresentation(
-                                  this,
-                                  main: main,
-                                  thread: thread,
-                                ),
-                            sidebarWidth: sidebarWidth,
-                            trailingExtent: legacyDockWidth,
-                            threadWidth: threadWidth,
-                            onPanelWidthsChanged: savePanels,
-                            sidebarResizeLabel: tr('Resize sidebar'),
-                            threadResizeLabel: tr('Resize thread'),
-                            profileWidth: profilePanelWidth.value,
-                            onProfileWidthChanged: profilePanelWidth.save,
-                            profileResizeLabel: tr('Resize profile'),
-                            sidebarVisible: DesktopNavigationPolicy.forSection(
-                              route,
-                            ).usesConversationSidebar,
-                            sidebar: wide ? sidebar() : const SizedBox.shrink(),
-                            navigationOnRight: navigationOnRight,
-                            rail: wide
-                                ? RailGestureExclusion(
-                                    itemArea: railItemArea,
-                                    enabled: navigationOnRight,
-                                    child: workspaceRail(),
-                                  )
-                                : const SizedBox.shrink(),
-                            mobileNavigationFloating:
-                                t.option('mobileNav.style', or: 'docked') ==
-                                'floatingCapsule',
-                            mobileNavigationClearance: raftTabBarClearance(),
-                            mobileRail: railShown
-                                ? RailGestureExclusion(
-                                    itemArea: railItemArea,
-                                    enabled: railOnRight,
-                                    child: workspaceRail(),
-                                  )
-                                : null,
-                            mobileNavigation: railNavigation
-                                ? null
-                                : rootTab == null || w.server == null
-                                ? null
-                                : mobileNavigation(rootTab),
-                            content: ChannelSideArea(
-                              controller: w,
-                              headerExtent: wide
-                                  ? raftPageHeaderHeight(context)
-                                  : 0,
-                              onOpenTask: openTaskSurface,
-                              child: Column(
-                                children: [
-                                  if (railShown &&
-                                      rootTab == 'computers' &&
-                                      !thread)
-                                    RaftMobileRootHeader(title: 'Computers'),
-                                  if (wide &&
-                                      !unresolvedChannelRoute &&
-                                      ![
-                                        'settings',
-                                        'home',
-                                        'tasks',
-                                        'saved',
-                                        draftsSection,
-                                        ...workspaceCatalogRoutes,
-                                        'activity',
-                                        'search',
-                                        'members',
-                                        'computers',
-                                      ].contains(route))
-                                    route == 'chat' &&
-                                            w.channel != null &&
-                                            [
-                                              'channel',
-                                              'private',
-                                              'joint',
-                                            ].contains(w.channel!.type)
-                                        ? channelHeader()
-                                        : route == 'chat' &&
-                                              w.channel?.type == 'dm'
-                                        ? dmHeader()
-                                        : RaftPageHeader(
-                                            title: route == 'home'
-                                                ? (w.channel?.name ?? title)
-                                                : title,
-                                            height: raftPageHeaderHeight(
-                                              context,
-                                            ),
-                                            icon: RaftIcon(sectionGlyph(route)),
-                                            subtitle: route == 'chat'
-                                                ? w.channel?.string(
-                                                    'description',
-                                                  )
-                                                : null,
-                                            actions: [
-                                              RaftTooltip(
-                                                message: w.connected
-                                                    ? tr('Connected')
-                                                    : tr('Reconnecting'),
-                                                child: Icon(
-                                                  Icons.circle,
-                                                  size: 8,
-                                                  color: w.connected
-                                                      ? t.colors['success']
-                                                      : t.muted,
-                                                ),
-                                              ),
-                                              if (route == 'chat' &&
-                                                  w.channel != null)
-                                                RaftIconButton(
-                                                  tooltip: 'Channel Settings',
-                                                  onPressed: () =>
-                                                      channelSettings(),
-                                                  glyph: RaftGlyph
-                                                      .slidersHorizontal,
-                                                ),
-                                              RaftIconButton(
-                                                tooltip: 'Refresh',
-                                                onPressed: () =>
-                                                    w.channel == null
-                                                    ? w.bootstrap()
-                                                    : w.selectChannel(
-                                                        w.channel!,
-                                                      ),
-                                                glyph: RaftGlyph.refreshCw,
-                                              ),
-                                            ],
-                                          ),
-                                  Expanded(
-                                    child: KeyedSubtree(
-                                      key: const ValueKey('classic-editor'),
-                                      child: content,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            thread: thread
-                                ? RaftConversationSurface(
-                                    role: RaftConversationSurfaceRole
-                                        .threadTimeline,
-                                    child: Column(
-                                      children: [
-                                        if (wide) sourceThreadHeader(),
-                                        Expanded(
-                                          child: ServerSetupGate(
-                                            controller: w,
-                                            onSwitchServer:
-                                                showWorkspaceSwitcher,
-                                            child: phoneChatDirect
-                                                ? MobileChatDirectRead(
-                                                    channel: false,
-                                                    thread: true,
-                                                    child: _phoneThreadChat(),
-                                                  )
-                                                : _phoneThreadChat(),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : null,
-                            profile: sidePanels.profile
-                                ? profileSidePanel(
-                                    location.profile!,
-                                    page: !wide,
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
       final body = WorkspaceTaskHost(
         controller: w,
         onTask: openMessageTaskSurface,
@@ -1926,12 +1568,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
                     t,
                     MediaQuery.sizeOf(context).height,
                   ) +
-                  (DesktopNavigationPolicy.forSection(route)
-                          .usesConversationSidebar
-                      ? sidebarWidth
-                      : 0)
+                  (sectionPolicy.usesConversationSidebar ? sidebarWidth : 0)
             : 0,
-        childBuilder: (dockWidth, onEscape) => channelPageHost(
+        childBuilder: (legacyDockWidth, onLegacyEscape) => channelPageHost(
           widget.mobileRoutePage &&
                   (location.task != null || location.legacyTask != null)
               ? const RaftAdaptiveWorkspace(
@@ -1941,7 +1580,286 @@ class _WorkspaceViewState extends State<WorkspaceView>
                 )
               : widget.mobileRoutePage && location.channelPage != null
               ? const SizedBox.expand()
-              : workspace(dockWidth, onEscape),
+              : RaftDismissScope(
+                  onDismiss: onLegacyEscape ?? escapePanel,
+                  child: PopScope(
+                    canPop:
+                        !wide &&
+                            (w.location.task != null ||
+                                w.location.legacyTask != null ||
+                                w.location.channelPage != null) ||
+                        w.location.task == null &&
+                            w.location.legacyTask == null &&
+                            !mainSelection.active &&
+                            !threadSelection.active &&
+                            (!wide || !thread) &&
+                            (!wide ||
+                                w.location.profile == null &&
+                                    desktopNavigation.target == null) &&
+                            scaffold.currentState?.isDrawerOpen != true,
+                    onPopInvokedWithResult: (didPop, _) {
+                      if (didPop || raftDismissTopPopup(context)) return;
+                      if (w.location.channelPage == null) dismissPanel();
+                    },
+                    child: Scaffold(
+                      key: scaffold,
+                      resizeToAvoidBottomInset: wide,
+                      body: dismissInScaffold(
+                        onLegacyEscape,
+                        RaftSystemBarSurface(
+                          statusBarFallback: t.canvas,
+                          child: SafeArea(
+                            bottom: false,
+                            left: !railShown || railOnRight,
+                            right: !railShown || !railOnRight,
+                            child: Column(
+                              children: [
+                                if (showWorkspaceTopBar) workspaceTopBar(),
+                                if (!wide &&
+                                    rootTab == 'computers' &&
+                                    !thread) ...[
+                                  if (!railShown)
+                                    RaftMobileRootHeader(title: 'Computers'),
+                                ] else if (!wide &&
+                                    location.route != RaftRoute.computer &&
+                                    location.profile == null &&
+                                    (thread ||
+                                        !unresolvedChannelRoute &&
+                                            ![
+                                              'home',
+                                              'tasks',
+                                              'saved',
+                                              'activity',
+                                              'search',
+                                              'members',
+                                              'settings',
+                                              draftsSection,
+                                              ...workspaceCatalogRoutes,
+                                            ].contains(route)))
+                                  mobilePageHeader(title, thread),
+                                RaftToastPortal(controller: rowToast),
+                                Expanded(
+                                  child: ProfileOutsideTapDismiss(
+                                    controller: w,
+                                    panelKey: profilePanelKeyFor(w),
+                                    enabled: wide,
+                                    onDismiss: w.closeProfile,
+                                    child: RaftAdaptiveWorkspace(
+                                      key: ValueKey(
+                                        'adaptive-workspace-$authority',
+                                      ),
+                                      sideRow:
+                                          wide &&
+                                              thread &&
+                                              route == 'chat' &&
+                                              location.legacyTask == null
+                                          ? channelSideRow(w)
+                                          : null,
+                                      focusScope:
+                                          thread &&
+                                              (route == 'chat' ||
+                                                  route == 'home') &&
+                                              (w
+                                                          .messageDomain
+                                                          .threadParentChannelId ==
+                                                      null ||
+                                                  w.channel?.id ==
+                                                      w
+                                                          .messageDomain
+                                                          .threadParentChannelId)
+                                          ? w.channel?.id
+                                          : null,
+                                      onPresentationChanged: (main, thread) =>
+                                          w.setConversationPresentation(
+                                            this,
+                                            main: main,
+                                            thread: thread,
+                                          ),
+                                      sidebarWidth: sidebarWidth,
+                                      trailingExtent: legacyDockWidth,
+                                      threadWidth: threadWidth,
+                                      onPanelWidthsChanged: savePanels,
+                                      sidebarResizeLabel: tr('Resize sidebar'),
+                                      threadResizeLabel: tr('Resize thread'),
+                                      profileWidth: profilePanelWidth.value,
+                                      onProfileWidthChanged:
+                                          profilePanelWidth.save,
+                                      profileResizeLabel: tr('Resize profile'),
+                                      sidebarVisible:
+                                          sectionPolicy.usesConversationSidebar,
+                                      sidebar: wide
+                                          ? sidebar()
+                                          : const SizedBox.shrink(),
+                                      navigationOnRight: navigationOnRight,
+                                      rail: wide
+                                          ? RailGestureExclusion(
+                                              itemArea: railItemArea,
+                                              enabled: navigationOnRight,
+                                              child: workspaceRail(),
+                                            )
+                                          : const SizedBox.shrink(),
+                                      mobileNavigationClearance:
+                                          raftTabBarClearance(),
+                                      mobileRail: railShown
+                                          ? RailGestureExclusion(
+                                              itemArea: railItemArea,
+                                              enabled: railOnRight,
+                                              child: workspaceRail(),
+                                            )
+                                          : null,
+                                      mobileNavigation:
+                                          railNavigation ||
+                                              rootTab == null ||
+                                              w.server == null
+                                          ? null
+                                          : mobileNavigation(rootTab),
+                                      content: ChannelSideArea(
+                                        controller: w,
+                                        headerExtent: wide
+                                            ? raftPageHeaderHeight(context)
+                                            : 0,
+                                        onOpenTask: openTaskSurface,
+                                        child: Column(
+                                          children: [
+                                            if (railShown &&
+                                                rootTab == 'computers' &&
+                                                !thread)
+                                              RaftMobileRootHeader(
+                                                title: 'Computers',
+                                              ),
+                                            if (wide &&
+                                                !unresolvedChannelRoute &&
+                                                ![
+                                                  'settings',
+                                                  'home',
+                                                  'tasks',
+                                                  'saved',
+                                                  draftsSection,
+                                                  ...workspaceCatalogRoutes,
+                                                  'activity',
+                                                  'search',
+                                                  'members',
+                                                  'computers',
+                                                ].contains(route))
+                                              route == 'chat' &&
+                                                      w.channel != null &&
+                                                      [
+                                                        'channel',
+                                                        'private',
+                                                        'joint',
+                                                      ].contains(
+                                                        w.channel!.type,
+                                                      )
+                                                  ? channelHeader()
+                                                  : route == 'chat' &&
+                                                        w.channel?.type == 'dm'
+                                                  ? dmHeader()
+                                                  : RaftPageHeader(
+                                                      title: title,
+                                                      height:
+                                                          raftPageHeaderHeight(
+                                                            context,
+                                                          ),
+                                                      icon: RaftIcon(
+                                                        sectionGlyph(route),
+                                                      ),
+                                                      subtitle: route == 'chat'
+                                                          ? w.channel?.string(
+                                                              'description',
+                                                            )
+                                                          : null,
+                                                      actions: [
+                                                        RaftTooltip(
+                                                          message: w.connected
+                                                              ? tr('Connected')
+                                                              : tr(
+                                                                  'Reconnecting',
+                                                                ),
+                                                          child: Icon(
+                                                            Icons.circle,
+                                                            size: 8,
+                                                            color: w.connected
+                                                                ? t.colors['success']
+                                                                : t.muted,
+                                                          ),
+                                                        ),
+                                                        if (route == 'chat' &&
+                                                            w.channel != null)
+                                                          RaftIconButton(
+                                                            tooltip: 'Channel Settings',
+                                                            onPressed:
+                                                                channelSettings,
+                                                            glyph: RaftGlyph
+                                                                .slidersHorizontal,
+                                                          ),
+                                                        RaftIconButton(
+                                                          tooltip: 'Refresh',
+                                                          onPressed: () =>
+                                                              w.channel == null
+                                                              ? w.bootstrap()
+                                                              : w.selectChannel(
+                                                                  w.channel!,
+                                                                ),
+                                                          glyph: RaftGlyph
+                                                              .refreshCw,
+                                                        ),
+                                                      ],
+                                                    ),
+                                            Expanded(
+                                              child: KeyedSubtree(
+                                                key: const ValueKey(
+                                                  'classic-editor',
+                                                ),
+                                                child: content,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      thread: thread
+                                          ? RaftConversationSurface(
+                                              role: RaftConversationSurfaceRole
+                                                  .threadTimeline,
+                                              child: Column(
+                                                children: [
+                                                  if (wide)
+                                                    sourceThreadHeader(),
+                                                  Expanded(
+                                                    child: ServerSetupGate(
+                                                      controller: w,
+                                                      onSwitchServer:
+                                                          showWorkspaceSwitcher,
+                                                      child: phoneChatDirect
+                                                          ? MobileChatDirectRead(
+                                                              channel: false,
+                                                              thread: true,
+                                                              child:
+                                                                  _phoneThreadChat(),
+                                                            )
+                                                          : _phoneThreadChat(),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            )
+                                          : null,
+                                      profile: sidePanels.profile
+                                          ? profileSidePanel(
+                                              location.profile!,
+                                              page: !wide,
+                                            )
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
           location,
         ),
       );
@@ -1954,12 +1872,15 @@ class _WorkspaceViewState extends State<WorkspaceView>
   );
   final threadViewport = ChatViewportHandle();
 
-  Future<void> messageProfile(RaftProfileKind kind, String id) async {
-    final scope = desktopAuthority;
-    final revision = w.navigationRevision;
+  Future<void> _openDirectMessage({
+    required bool agent,
+    required String id,
+    required VoidCallback onOpened,
+  }) async {
+    final scope = desktopAuthority, revision = w.navigationRevision;
     final value = await w.client.post(
       '/channels/dm',
-      data: {kind == RaftProfileKind.agent ? 'agentId' : 'userId': id},
+      data: {agent ? 'agentId' : 'userId': id},
     );
     if (!mounted ||
         scope != desktopAuthority ||
@@ -1967,10 +1888,17 @@ class _WorkspaceViewState extends State<WorkspaceView>
       return;
     }
     if (value is Map && value['id'] is String) {
-      w.closeProfile();
+      onOpened();
       await w.jumpToMessage(value['id'], null);
     }
   }
+
+  Future<void> messageProfile(RaftProfileKind kind, String id) =>
+      _openDirectMessage(
+        agent: kind == RaftProfileKind.agent,
+        id: id,
+        onOpened: w.closeProfile,
+      );
 
   Widget _phoneThreadChat() => RaftChatView(
     controller: w,
@@ -2070,6 +1998,40 @@ class _WorkspaceViewState extends State<WorkspaceView>
     }
   }
 
+  Future<void> _openDesktopThread({
+    required String scope,
+    required String threadChannelId,
+    required String parentChannelId,
+    required String parentMessageId,
+    required String? messageId,
+    RaftNavigationKind kind = RaftNavigationKind.replace,
+  }) async {
+    final ticket = desktopNavigation.selectTarget(
+      DesktopContentTarget(
+        DesktopContentKind.thread,
+        threadChannelId,
+        channelId: parentChannelId,
+        parentMessageId: parentMessageId,
+        messageId: messageId,
+      ),
+      kind: kind,
+    );
+    pendingDesktopSelection = false;
+    setState(() {});
+    await w.openThreadIdentity(
+      parentChannelId: parentChannelId,
+      parentMessageId: parentMessageId,
+      focusedMessageId: messageId,
+      initialThreadChannelId: threadChannelId,
+      navigate: false,
+    );
+    if (mounted &&
+        scope == desktopAuthority &&
+        desktopNavigation.accepts(desktopAuthority, ticket)) {
+      setState(() {});
+    }
+  }
+
   Future<void> openSearchMessage(Map<String, dynamic> row) async {
     final channelId = row['channelId'], messageId = row['id'];
     if (channelId is! String || messageId is! String) return;
@@ -2095,32 +2057,16 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final scope = desktopAuthority;
     desktopNavigation.bind(scope);
     if (desktopNavigation.masterRoute != 'search') return;
-    final ticket = desktopNavigation.selectTarget(
-      DesktopContentTarget(
-        DesktopContentKind.thread,
-        channelId,
-        channelId: parentChannelId,
-        parentMessageId: parentMessageId,
-        messageId: messageId,
-      ),
+    await _openDesktopThread(
+      scope: scope,
+      threadChannelId: channelId,
+      parentChannelId: parentChannelId,
+      parentMessageId: parentMessageId,
+      messageId: messageId,
       kind: w.location.panelNavigationKindTo(
         w.location.withQuery({'thread': '$parentChannelId:$parentMessageId'}),
       ),
     );
-    pendingDesktopSelection = false;
-    setState(() {});
-    await w.openThreadIdentity(
-      parentChannelId: parentChannelId,
-      parentMessageId: parentMessageId,
-      focusedMessageId: messageId,
-      initialThreadChannelId: channelId,
-      navigate: false,
-    );
-    if (mounted &&
-        scope == desktopAuthority &&
-        desktopNavigation.accepts(desktopAuthority, ticket)) {
-      setState(() {});
-    }
   }
 
   Future<void> openDesktopActivity(Map<String, dynamic> row) async {
@@ -2137,29 +2083,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
       );
       return;
     }
-    final ticket = desktopNavigation.selectTarget(
-      DesktopContentTarget(
-        DesktopContentKind.thread,
-        target.threadChannelId!,
-        channelId: target.channelId,
-        parentMessageId: target.parentMessageId,
-        messageId: target.messageId,
-      ),
-    );
-    pendingDesktopSelection = false;
-    setState(() {});
-    await w.openThreadIdentity(
+    await _openDesktopThread(
+      scope: scope,
+      threadChannelId: target.threadChannelId!,
       parentChannelId: target.channelId,
       parentMessageId: target.parentMessageId!,
-      focusedMessageId: target.messageId,
-      initialThreadChannelId: target.threadChannelId,
-      navigate: false,
+      messageId: target.messageId,
     );
-    if (mounted &&
-        scope == desktopAuthority &&
-        desktopNavigation.accepts(desktopAuthority, ticket)) {
-      setState(() {});
-    }
   }
 
   Future<void> openCanonicalActivity(
@@ -2322,11 +2252,11 @@ class _WorkspaceViewState extends State<WorkspaceView>
   }
 
   Future<void> openDesktopEntity(SearchEntity entity) async {
-    final capability = entity.kind == 'computer'
-        ? 'viewMachines'
-        : entity.kind == 'agent'
-        ? 'viewAgents'
-        : 'viewMembers';
+    final capability = switch (entity.kind) {
+      'computer' => 'viewMachines',
+      'agent' => 'viewAgents',
+      _ => 'viewMembers',
+    };
     if (!wide || !w.can(capability)) return;
     final scope = desktopAuthority;
     desktopNavigation.bind(scope);
@@ -2350,13 +2280,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                 },
               )
             : {'id': existing.id};
-      } catch (_) {
-        if (!mounted ||
-            scope != desktopAuthority ||
-            !desktopNavigation.accepts(scope, selectionTicket)) {
-          return;
-        }
-      }
+      } catch (_) {}
       if (!mounted ||
           scope != desktopAuthority ||
           !desktopNavigation.accepts(scope, selectionTicket)) {
@@ -2371,39 +2295,22 @@ class _WorkspaceViewState extends State<WorkspaceView>
       }
     }
     desktopNavigation.selectTarget(
-      DesktopContentTarget(
-        entity.kind == 'computer'
-            ? DesktopContentKind.computer
-            : entity.kind == 'agent'
-            ? DesktopContentKind.agent
-            : DesktopContentKind.human,
-        entity.id,
-      ),
+      DesktopContentTarget(switch (entity.kind) {
+        'computer' => DesktopContentKind.computer,
+        'agent' => DesktopContentKind.agent,
+        _ => DesktopContentKind.human,
+      }, entity.id),
     );
     w.closeThread(navigate: false);
     w.notifyListeners();
   }
 
-  Future<void> messageDesktopProfile(DesktopContentTarget target) async {
-    final scope = desktopAuthority;
-    final revision = w.navigationRevision;
-    final value = await w.client.post(
-      '/channels/dm',
-      data: {
-        target.kind == DesktopContentKind.agent ? 'agentId' : 'userId':
-            target.id,
-      },
-    );
-    if (!mounted ||
-        scope != desktopAuthority ||
-        revision != w.navigationRevision) {
-      return;
-    }
-    if (value is Map && value['id'] is String) {
-      desktopNavigation.clear();
-      await w.jumpToMessage(value['id'], null);
-    }
-  }
+  Future<void> messageDesktopProfile(DesktopContentTarget target) =>
+      _openDirectMessage(
+        agent: target.kind == DesktopContentKind.agent,
+        id: target.id,
+        onOpened: desktopNavigation.clear,
+      );
 
   Widget? desktopContentDetail() {
     final target = desktopNavigation.target;
@@ -2438,25 +2345,22 @@ class _WorkspaceViewState extends State<WorkspaceView>
       tooltip: 'Close Detail',
       onPressed: closeDesktopDetail,
     );
-    Widget header() {
-      if (thread) return sourceThreadHeader(onClose: closeDesktopDetail);
-      if (wide && channel != null && channel.type == 'dm') {
-        return dmHeader(
-          headerKey: const Key('workspace-content-dm-header'),
-          trailingActions: [close],
-        );
-      }
-      return RaftPageHeader(
-        title: channel?.name ?? '',
-        height: raftPageHeaderHeight(context),
-        actions: [close],
-      );
-    }
-
+    final header = thread
+        ? sourceThreadHeader(onClose: closeDesktopDetail)
+        : wide && channel?.type == 'dm'
+        ? dmHeader(
+            headerKey: const Key('workspace-content-dm-header'),
+            trailingActions: [close],
+          )
+        : RaftPageHeader(
+            title: channel?.name ?? '',
+            height: raftPageHeaderHeight(context),
+            actions: [close],
+          );
     final content = Column(
       key: key,
       children: [
-        header(),
+        header,
         Expanded(
           child: resolving
               ? thread
@@ -2466,14 +2370,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
                   controller: w,
                   onSwitchServer: showWorkspaceSwitcher,
                   child: thread
-                      ? RaftChatView(
-                          controller: w,
-                          thread: true,
-                          selectionHandle: threadSelection,
-                          viewportHandle: threadViewport,
-                          onTask: openMessageTaskSurface,
-                          onViewBilling: () => select('billing'),
-                        )
+                      ? _phoneThreadChat()
                       : ConversationPanel(
                           controller: w,
                           selectionHandle: mainSelection,
@@ -2578,8 +2475,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
     );
   }
 
-  Widget settingsRailAction() {
-    Widget action() => RaftWorkspaceRailAction(
+  Widget settingsRailAction() => ListenableBuilder(
+    listenable: appUpdate ?? Listenable.merge(const []),
+    builder: (context, _) => RaftWorkspaceRailAction(
       key: const Key('rail-settings'),
       label: tr('Settings'),
       selected: w.location.route == RaftRoute.settings,
@@ -2588,15 +2486,18 @@ class _WorkspaceViewState extends State<WorkspaceView>
           : selectRailDestination('settings'),
       glyph: RaftGlyph.settings,
       attention: appUpdate?.hasUnseen ?? false,
-    );
-    final update = appUpdate;
-    return update == null
-        ? action()
-        : ListenableBuilder(
-            listenable: update,
-            builder: (context, _) => action(),
-          );
-  }
+    ),
+  );
+
+  List<RaftServerMenuRow> _serverRows(String scope, {required bool mobile}) =>
+      serverMenuRows(
+        context,
+        w,
+        activityCountOf: activityCountOf,
+        serverUnread: serverUnread,
+        onSelect: (server) =>
+            unawaited(selectMenuServer(server, scope, mobile: mobile)),
+      );
 
   Widget workspaceServerMenu({bool mobile = false, bool topBar = false}) {
     final scope = mobileAuthority;
@@ -2623,14 +2524,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
         w.server?.json['avatarUrl'] as String?,
       ),
       label: tr('Switch Server'),
-      rows: serverMenuRows(
-        context,
-        w,
-        activityCountOf: activityCountOf,
-        serverUnread: serverUnread,
-        onSelect: (server) =>
-            unawaited(selectMenuServer(server, scope, mobile: mobile)),
-      ),
+      rows: _serverRows(scope, mobile: mobile),
       actions: serverMenuActionList(scope).all,
       onReorder: (from, to) => unawaited(reorderMenuServers(from, to, scope)),
     );
@@ -2852,14 +2746,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
         controller: w,
         appUpdate: appUpdate,
         otherServerUnread: otherServerUnread(w, activityCountOf),
-        rows: serverMenuRows(
-          context,
-          w,
-          activityCountOf: activityCountOf,
-          serverUnread: serverUnread,
-          onSelect: (server) =>
-              unawaited(selectMenuServer(server, scope, mobile: true)),
-        ),
+        rows: _serverRows(scope, mobile: true),
         actions: serverMenuActionList(scope),
         onReorder: (from, to) => unawaited(reorderMenuServers(from, to, scope)),
         onOpenPage: (page) => openServerPage(page, scope),
@@ -2950,16 +2837,14 @@ class _WorkspaceViewState extends State<WorkspaceView>
       ? dmHeader(mobile: true)
       : RaftPageHeader(
           key: const Key('workspace-mobile-detail-header'),
-          title: thread ? tr('Thread') : title,
+          title: title,
           height: raftPageHeaderHeight(context),
           mobile: true,
           backKey: const Key('mobile-detail-back'),
-          backLabel: thread
-              ? (threadSelection.active ? 'Exit Selection' : 'Close Thread')
-              : (mainSelection.active ? 'Exit Selection' : 'Back'),
+          backLabel: mainSelection.active ? 'Exit Selection' : 'Back',
           onBack: dismissPanel,
           actions: [
-            if (w.section == 'chat' && w.channel != null && !thread)
+            if (w.section == 'chat' && w.channel != null)
               RaftIconButton(
                 tooltip: 'Channel Settings',
                 onPressed: channelSettings,
@@ -3002,11 +2887,26 @@ class _WorkspaceViewState extends State<WorkspaceView>
   }
 
   Widget? conversationInstance;
-  Widget shownConversation(Widget Function() build) =>
-      conversationInstance = build();
+  Widget shownConversation(bool phoneChatDirect) {
+    final panel = ConversationPanel(
+      controller: w,
+      selectionHandle: mainSelection,
+      onTask: openTaskSurface,
+      onMessageTask: openMessageTaskSurface,
+      onViewBilling: () => select('billing'),
+      onOpenChannelSettings: channelSettings,
+    );
+    return conversationInstance = ServerSetupGate(
+      controller: w,
+      onSwitchServer: showWorkspaceSwitcher,
+      child: phoneChatDirect
+          ? MobileChatDirectRead(channel: true, thread: false, child: panel)
+          : panel,
+    );
+  }
 
-  Widget hiddenConversation(Widget Function() build) =>
-      conversationInstance ??= build();
+  Widget hiddenConversation(bool phoneChatDirect) =>
+      conversationInstance ??= shownConversation(phoneChatDirect);
 
   List<SidebarGroup> get sidebarGroups {
     final activity = <String, DateTime>{};
@@ -3210,13 +3110,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
           ? runtimeDisplayNameOf('${peer.profile?['runtime'] ?? ''}')
           : null,
       label: c.type == 'dm' ? name : c.name,
-      glyph: c.type == 'dm'
-          ? RaftGlyph.user
-          : c.type == 'private'
-          ? RaftGlyph.lock
-          : c.type == 'joint'
-          ? RaftGlyph.gitBranch
-          : RaftGlyph.hash,
+      glyph: switch (c.type) {
+        'dm' => RaftGlyph.user,
+        'private' => RaftGlyph.lock,
+        'joint' => RaftGlyph.gitBranch,
+        _ => RaftGlyph.hash,
+      },
       conversationKind: c.type == 'dm'
           ? RaftConversationNavKind.directMessage
           : RaftConversationNavKind.channel,
@@ -3465,12 +3364,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   Widget channelPageHost(Widget child, RaftLocation location) {
     final page = location.channelPage;
-    final channel = page == null
-        ? null
-        : [
-            ...w.channels,
-            ...w.dms,
-          ].where((channel) => channel.id == page.channelId).firstOrNull;
+    final channel = _findConversation(page?.channelId);
     final available =
         channel != null && w.can('viewChannel', resource: channel);
     return Stack(

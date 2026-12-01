@@ -190,22 +190,17 @@ class _RaftInlineBadgeEditorState extends State<RaftInlineBadgeEditor> {
                 status: status,
                 label: widget.label,
                 backdrop: inlineProperty ? t.panel : null,
-                trailing: t.option('task.status', or: 'symbol') == 'square'
-                    ? inlineProperty
-                          ? const SizedBox(
-                              width: 8,
-                              height: 12,
-                              child: OverflowBox(
-                                minWidth: 12,
-                                maxWidth: 12,
-                                child: RaftIcon(
-                                  RaftGlyph.chevronDown,
-                                  size: 12,
-                                ),
-                              ),
-                            )
-                          : const RaftIcon(RaftGlyph.chevronDown, size: 12)
-                    : RaftBadgeEditPencil(color: chip.iconForeground),
+                trailing: inlineProperty
+                    ? const SizedBox(
+                        width: 8,
+                        height: 12,
+                        child: OverflowBox(
+                          minWidth: 12,
+                          maxWidth: 12,
+                          child: RaftIcon(RaftGlyph.chevronDown, size: 12),
+                        ),
+                      )
+                    : const RaftIcon(RaftGlyph.chevronDown, size: 12),
               ),
               if (state.hovered && widget.enabled)
                 Positioned.fill(

@@ -279,6 +279,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
+  void _applySearchSnapshot(SearchStateSnapshot snapshot) {
+    query.text = snapshot.query;
+    advanced.scopes.addAll(snapshot.scopes);
+    advanced.timeRange = snapshot.range;
+    advanced.searchSort = snapshot.sort;
+    advanced.channelId =
+        _allConversations.any((c) => c.id == snapshot.channelId)
+        ? snapshot.channelId
+        : null;
+  }
+
   bool restoreSearchMemorySync() {
     final personal = memoryScope;
     if (personal == null ||
@@ -292,14 +303,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (snapshot.senderKey != null || jsonEncode(snapshot.toJson()) == empty) {
       return false;
     }
-    query.text = snapshot.query;
-    advanced.scopes.addAll(snapshot.scopes);
-    advanced.timeRange = snapshot.range;
-    advanced.searchSort = snapshot.sort;
-    advanced.channelId =
-        [...w.channels, ...w.dms].any((c) => c.id == snapshot.channelId)
-        ? snapshot.channelId
-        : null;
+    _applySearchSnapshot(snapshot);
     memoryReadyKey = personal.key;
     return true;
   }
@@ -332,14 +336,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       memoryReadyKey = personal.key;
       if (restoring) {
         final snapshot = data.state;
-        query.text = snapshot.query;
-        advanced.scopes.addAll(snapshot.scopes);
-        advanced.timeRange = snapshot.range;
-        advanced.searchSort = snapshot.sort;
-        advanced.channelId =
-            [...w.channels, ...w.dms].any((c) => c.id == snapshot.channelId)
-            ? snapshot.channelId
-            : null;
+        _applySearchSnapshot(snapshot);
         restoringSenderKey = snapshot.senderKey;
         resolveRestoredSender();
       }
@@ -381,7 +378,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             catalog: authorizedSearchCatalog,
             usage: searchMemory.current(personal).usage,
             principal: w.client.user?.id,
-            now: widget.clock?.call() ?? DateTime.now(),
+            now: _now,
             hiddenDmIds: (w.sidebarOrder['hiddenDmIds'] as List? ?? const [])
                 .whereType<String>()
                 .toSet(),
@@ -553,7 +550,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   int catalogRequest = 0;
   String taskLayout = 'list';
   bool initializedTaskLayout = false;
-  bool extraFilters = false;
   int? totalCount;
 
   SavedPageState get savedFacets => SavedPageState.of(this);
@@ -721,6 +717,18 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   ScrollController? taskListScroll, taskBoardScroll;
   double taskListOffset = 0, taskBoardOffset = 0;
 
+  ScrollController _trackedScroll(
+    double initial,
+    ValueChanged<double> onOffset,
+  ) {
+    late final ScrollController scroll;
+    scroll = ScrollController(initialScrollOffset: initial)
+      ..addListener(() {
+        if (scroll.positions.length == 1) onOffset(scroll.offset);
+      });
+    return scroll;
+  }
+
   bool restoreTaskSnapshot() {
     TaskSnapshot? snapshot;
     if (serverTaskPage) {
@@ -742,20 +750,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
     taskListOffset = snapshot?.listOffset ?? 0;
     taskBoardOffset = snapshot?.boardOffset ?? 0;
-    taskListScroll = ScrollController(initialScrollOffset: taskListOffset)
-      ..addListener(() {
-        final scroll = taskListScroll;
-        if (scroll != null && scroll.positions.length == 1) {
-          taskListOffset = scroll.offset;
-        }
-      });
-    taskBoardScroll = ScrollController(initialScrollOffset: taskBoardOffset)
-      ..addListener(() {
-        final scroll = taskBoardScroll;
-        if (scroll != null && scroll.positions.length == 1) {
-          taskBoardOffset = scroll.offset;
-        }
-      });
+    taskListScroll = _trackedScroll(taskListOffset, (v) => taskListOffset = v);
+    taskBoardScroll = _trackedScroll(
+      taskBoardOffset,
+      (v) => taskBoardOffset = v,
+    );
     if (snapshot == null) return false;
     initializedTaskLayout = true;
     taskLayout = snapshot.layout;
@@ -989,6 +988,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   WorkspaceController get w => widget.controller;
   bool get activityPage => widget.section == 'activity';
   WorkspaceServices get _services => w.services;
+  DateTime get _now => widget.clock?.call() ?? DateTime.now();
+  Iterable<RaftChannel> get _allConversations => [...w.channels, ...w.dms];
+  bool _isAuthDenied(Object cause) =>
+      cause is RaftApiException && (cause.status == 401 || cause.status == 403);
+  int? _dec(int? current, [int by = 1]) =>
+      current == null ? null : (current - by).clamp(0, 1 << 53);
 
   bool get lanePaged =>
       widget.section == 'tasks' &&
@@ -998,7 +1003,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       : '/tasks/channel/${widget.channelId}';
   bool get acceptsTaskChannel =>
       widget.channelId == null ||
-      [...w.channels, ...w.dms].any(
+      _allConversations.any(
         (channel) =>
             channel.id == widget.channelId &&
             w.can('viewChannel', resource: channel),
@@ -1179,7 +1184,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   void fail(Object cause, String scope, {int? request}) {
     if (!accepts(scope, request)) return;
-    if (cause is RaftApiException && [401, 403].contains(cause.status)) {
+    if (_isAuthDenied(cause)) {
       authorityRevision++;
       acceptedAuthority = authority;
       acceptedIdentity = identityAuthority;
@@ -1189,7 +1194,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       closeDialogs();
       clearRows();
       resetAdvanced();
-      if (widget.section == 'activity') {
+      if (activityPage) {
         widget.onActivityUnreadAccepted?.call(null);
         widget.onActivityWindowAccepted?.call(null);
       }
@@ -1299,6 +1304,23 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
+  Widget Function(BuildContext) _ownedOverlayBuilder(
+    String scope,
+    Widget Function(BuildContext) builder,
+    ValueSetter<ModalRoute<dynamic>?> track,
+  ) => (context) {
+    final route = ModalRoute.of(context);
+    track(route);
+    if (route != null) dialogs.add(route);
+    if (!accepts(scope)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route?.isActive == true) route?.navigator?.removeRoute(route);
+      });
+      return const SizedBox.shrink();
+    }
+    return builder(context);
+  };
+
   Future<V?> scopedDialog<V>(
     String scope,
     Widget Function(BuildContext) builder, {
@@ -1307,22 +1329,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }) async {
     if (!accepts(scope)) return null;
     ModalRoute<dynamic>? owned;
-    Widget buildOwned(BuildContext context) {
-      owned = ModalRoute.of(context);
-      if (owned != null) dialogs.add(owned!);
-      if (!accepts(scope)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (owned?.isActive == true) owned?.navigator?.removeRoute(owned!);
-        });
-        return const SizedBox.shrink();
-      }
-      return builder(context);
-    }
-
     try {
       return await showRaftWindow<V>(
         context,
-        buildOwned,
+        _ownedOverlayBuilder(scope, builder, (route) => owned = route),
         modal: sourceModal,
         form: form,
       );
@@ -1340,24 +1350,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }) async {
     if (!accepts(scope)) return null;
     ModalRoute<dynamic>? owned;
-    Widget buildOwned(BuildContext context) {
-      owned = ModalRoute.of(context);
-      if (owned != null) dialogs.add(owned!);
-      if (!accepts(scope)) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (owned?.isActive == true) owned?.navigator?.removeRoute(owned!);
-        });
-        return const SizedBox.shrink();
-      }
-      return builder(context);
-    }
-
     setState(() => menuRowKey = rowKey);
     try {
       return await showRaftMessageContextMenu<V>(
         context: context,
         anchor: at,
-        builder: buildOwned,
+        builder: _ownedOverlayBuilder(scope, builder, (route) => owned = route),
         placementSize: placementSize,
       );
     } finally {
@@ -1583,15 +1581,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         acceptedActivityItems,
         facts: facts,
       ).rows;
-      if (totalUnreadCount != null) {
-        totalUnreadCount = (totalUnreadCount! - known.cleared).clamp(
-          0,
-          1 << 53,
-        );
-      }
-      if (totalCount != null && known.removed > 0) {
-        totalCount = (totalCount! - known.removed).clamp(0, 1 << 53);
-      }
+      totalUnreadCount = _dec(totalUnreadCount, known.cleared);
+      if (known.removed > 0) totalCount = _dec(totalCount, known.removed);
     });
   }
 
@@ -1655,7 +1646,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ...acceptedActivityItems,
       ...rows,
     ]);
-    final now = widget.clock?.call() ?? DateTime.now();
+    final now = _now;
     activityReadMarkers.removeWhere((_, marker) => now.isAfter(marker.until));
     for (final row in source) {
       final scope = activityScopeId(row);
@@ -1742,25 +1733,22 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     lastSearchEditingValue = query.value;
     if (widget.section == 'search') {
       query.addListener(searchCompositionCommitted);
-    }
-    if (widget.section == 'search') {
       widget.searchFocusRequests?.addListener(focusSearchField);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && RaftInteraction.of(context).pointer) {
           focusSearchField();
         }
       });
-    }
-    if (widget.section == 'search' && widget.initialSearchChannelId != null) {
-      final channel = [
-        ...w.channels,
-        ...w.dms,
-        if (w.channel != null) w.channel!,
-      ].where((c) => c.id == widget.initialSearchChannelId).firstOrNull;
-      if (channel != null && w.can('viewChannel', resource: channel)) {
-        advanced.channelId = channel.id;
-      } else {
-        initialSearchUnavailable = true;
+      if (widget.initialSearchChannelId != null) {
+        final channel = [
+          ..._allConversations,
+          ?w.channel,
+        ].where((c) => c.id == widget.initialSearchChannelId).firstOrNull;
+        if (channel != null && w.can('viewChannel', resource: channel)) {
+          advanced.channelId = channel.id;
+        } else {
+          initialSearchUnavailable = true;
+        }
       }
     }
     final restoredMemory = restoreSearchMemorySync();
@@ -1845,12 +1833,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   @override
   void didUpdateWidget(covariant ResourceView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.controller, w) ||
-        oldWidget.section != widget.section) {
-      bindAuthors();
-      bindSearchApps();
-    }
-    if (!identical(oldWidget.controller, w)) {
+    final controllerChanged = !identical(oldWidget.controller, w);
+    if (controllerChanged) {
       final section = oldWidget.section;
       if (oldWidget.channelId == null &&
           (section == serverTasksPage || section == serverSavedPage)) {
@@ -1862,8 +1846,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       oldWidget.controller.removeListener(authorityChanged);
       w.addListener(authorityChanged);
     }
-    if (!identical(oldWidget.controller, w) ||
-        oldWidget.section != widget.section) {
+    if (controllerChanged || oldWidget.section != widget.section) {
+      bindAuthors();
+      bindSearchApps();
       events?.cancel();
       bindActivitySources();
       subscribeEvents();
@@ -1932,7 +1917,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     disposeRetap();
     queryFocus.dispose();
     query.dispose();
-    events?.cancel();
     sharedInbox?.removeListener(sharedInboxChanged);
     refreshTimer?.cancel();
     catalogTimer?.cancel();
@@ -1940,6 +1924,97 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   bool tabActive = true, reloadWhenActive = false;
+
+  void _abortLoad({String? message, bool clearSearchFailure = false}) {
+    setState(() {
+      clearRows();
+      loading = false;
+      error = message;
+      if (clearSearchFailure) searchFailureKind = null;
+    });
+  }
+
+  Map<String, dynamic> _filterActivityWindow(Map value) =>
+      activityDoneState.window(
+        activityFollowState.window(value),
+        _now,
+        selectedChannelId: advanced.channelId,
+      );
+
+  void _notifyActivityUnread(List<Map<String, dynamic>> items) {
+    if (totalUnreadCount == null) return;
+    widget.onActivityUnreadAccepted?.call(totalUnreadCount);
+    if (globalInbox) {
+      widget.onActivityWindowAccepted?.call({
+        'items': items,
+        'totalUnreadCount': totalUnreadCount,
+      });
+    }
+  }
+
+  Future<void> _loadBoardLanes(
+    String scope,
+    int request, {
+    required bool keep,
+  }) async {
+    final boardView = jsonEncode([taskPath, 'board']);
+    final revalidate = keep && rowsView == boardView;
+    final windows = {
+      for (final status in raftTaskStatuses)
+        status: revalidate
+            ? (lanes[status]?.length ?? 0).clamp(30, 100).toInt()
+            : 30,
+    };
+    final pages = await Future.wait(
+      raftTaskStatuses.map(
+        (status) => w.query(
+          taskPath,
+          query: {
+            'status': status,
+            'detail': 'summary',
+            'limit': windows[status],
+          },
+        ),
+      ),
+    );
+    if (!accepts(scope, request)) return;
+    // A lane holds only its own status (`moreLane` applies the same rule).
+    final fetched = {
+      for (var i = 0; i < raftTaskStatuses.length; i++)
+        raftTaskStatuses[i]: (pages[i]['tasks'] as List)
+            .map((r) => Map<String, dynamic>.from(r))
+            .where(
+              (r) =>
+                  (r['status'] ?? raftTaskStatuses[i]) == raftTaskStatuses[i],
+            )
+            .toList(),
+    };
+    final fetchedIds = {
+      for (final lane in fetched.values)
+        for (final row in lane) row['id'],
+    };
+    setState(() {
+      for (var i = 0; i < raftTaskStatuses.length; i++) {
+        final status = raftTaskStatuses[i];
+        final window = reconcileTaskWindow(
+          fetched: fetched[status]!,
+          current: lanes[status] ?? const [],
+          fetchedCursor: pages[i]['next_cursor'] as String?,
+          currentCursor: laneCursors[status],
+          window: revalidate ? windows[status]! : 1 << 30,
+          fetchedIds: fetchedIds,
+        );
+        lanes[status] = window.rows;
+        laneCursors[status] = window.cursor;
+      }
+      rowsView = boardView;
+      if (keep) error = null;
+      applyTaskPatches(taskTouched);
+      taskTouched.clear();
+      rows = lanes.values.expand((r) => r).toList();
+      dragFeedbackRevision.value++;
+    });
+  }
 
   Future<void> load({
     bool append = false,
@@ -1962,31 +2037,21 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     ++activityFacetRequest;
     if (widget.section == 'tasks' && !acceptsTaskChannel) {
       if (accepts(scope, request)) {
-        setState(() {
-          clearRows();
-          loading = false;
-          error = 'This channel is not available.';
-        });
+        _abortLoad(message: 'This channel is not available.');
       }
       return;
     }
     if (widget.section == 'search' && initialSearchUnavailable) {
-      setState(() {
-        clearRows();
-        loading = false;
-        error = 'This channel is no longer available.';
-        searchFailureKind = null;
-      });
+      _abortLoad(
+        message: 'This channel is no longer available.',
+        clearSearchFailure: true,
+      );
       return;
     }
     if (widget.section == 'search' &&
         widget.initialSearchDeferUntilQuery &&
         query.text.trim().isEmpty) {
-      setState(() {
-        clearRows();
-        loading = false;
-        error = null;
-      });
+      _abortLoad();
       return;
     }
     if (seed == null &&
@@ -1996,16 +2061,13 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (w.server == null ||
         !w.canVisitSection(widget.section) ||
         widget.section == 'search' && advanced.search(query.text) == null) {
-      setState(() {
-        clearRows();
-        loading = false;
-      });
+      _abortLoad(message: error);
       return;
     }
     final wanted = !keep && !append ? listView : null;
     final cached = wanted == null ? null : viewWindows[wanted];
-    if (cached != null &&
-        !(widget.section == 'activity' && activityFollowState.busy)) {
+    final activityBusy = activityPage && activityFollowState.busy;
+    if (cached != null && !activityBusy) {
       setState(() {
         stashViewWindow();
         viewWindows.remove(wanted);
@@ -2036,7 +2098,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         }
         if (!append &&
             ['saved', 'activity'].contains(widget.section) &&
-            !(widget.section == 'activity' && activityFollowState.busy)) {
+            !activityBusy) {
           stashViewWindow();
           rows = [];
           rowsView = null;
@@ -2048,69 +2110,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     activeLoad = request;
     activeAppend = append;
     if (widget.section == 'tasks' && !append) taskTouched.clear();
-    if (widget.section == 'activity' && !globalInbox && !append) {
+    if (activityPage && !globalInbox && !append) {
       unawaited(loadActivityFacets(scope));
     }
     try {
       if (lanePaged) {
-        final boardView = jsonEncode([taskPath, 'board']);
-        final revalidate = keep && rowsView == boardView;
-        final windows = {
-          for (final status in raftTaskStatuses)
-            status: revalidate
-                ? (lanes[status]?.length ?? 0).clamp(30, 100).toInt()
-                : 30,
-        };
-        final pages = await Future.wait(
-          raftTaskStatuses.map(
-            (status) => w.query(
-              taskPath,
-              query: {
-                'status': status,
-                'detail': 'summary',
-                'limit': windows[status],
-              },
-            ),
-          ),
-        );
-        if (!accepts(scope, request)) return;
-        // A lane holds only its own status (`moreLane` applies the same rule).
-        final fetched = {
-          for (var i = 0; i < raftTaskStatuses.length; i++)
-            raftTaskStatuses[i]: (pages[i]['tasks'] as List)
-                .map((r) => Map<String, dynamic>.from(r))
-                .where(
-                  (r) =>
-                      (r['status'] ?? raftTaskStatuses[i]) ==
-                      raftTaskStatuses[i],
-                )
-                .toList(),
-        };
-        final fetchedIds = {
-          for (final lane in fetched.values)
-            for (final row in lane) row['id'],
-        };
-        setState(() {
-          for (var i = 0; i < raftTaskStatuses.length; i++) {
-            final status = raftTaskStatuses[i];
-            final window = reconcileTaskWindow(
-              fetched: fetched[status]!,
-              current: lanes[status] ?? const [],
-              fetchedCursor: pages[i]['next_cursor'] as String?,
-              currentCursor: laneCursors[status],
-              window: revalidate ? windows[status]! : 1 << 30,
-              fetchedIds: fetchedIds,
-            );
-            lanes[status] = window.rows;
-            laneCursors[status] = window.cursor;
-          }
-          rowsView = boardView;
-          if (keep) error = null;
-          applyTaskPatches(taskTouched);
-          taskTouched.clear();
-          rows = lanes.values.expand((r) => r).toList();
-          dragFeedbackRevision.value++;
-        });
+        await _loadBoardLanes(scope, request, keep: keep);
         return;
       }
       final path = switch (widget.section) {
@@ -2123,59 +2128,49 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         'members' => '/servers/${w.server!.id}/members',
         _ => throw const RaftApiException('This page is not available.'),
       };
-      final pageSize = widget.section == 'saved'
-          ? 50
-          : widget.section == 'activity'
-          ? activityPageSize
-          : 30;
+      final pageSize = switch (widget.section) {
+        'saved' => 50,
+        'activity' => activityPageSize,
+        _ => 30,
+      };
       final windowSize = keep && seed == null
           ? rows.length.clamp(pageSize, 100).toInt()
           : pageSize;
       final taskListWindow = widget.section == 'tasks' && keep
           ? rows.length.clamp(50, 100).toInt()
           : 50;
-      final params = widget.section == 'search'
-          ? advanced.search(
-              query.text,
-              offset: append ? rows.length : 0,
-              append: append,
-            )
-          : ['saved', 'activity'].contains(widget.section)
-          ? advanced.list(
-              query.text,
-              offset: append ? rows.length : 0,
-              limit: windowSize,
-              activityChoice: widget.section == 'activity'
-                  ? activityChoice
-                  : null,
-            )
-          : {
-              if (widget.section == 'tasks' && filter != 'all')
-                'status': filter,
-              if (widget.section == 'tasks') 'detail': 'summary',
-              if (query.text.trim().isNotEmpty && widget.section != 'tasks')
-                'q': query.text.trim(),
-              'limit': taskListWindow,
-              if (append && widget.section == 'tasks' && cursor != null)
-                'cursor': cursor,
-              if (widget.section != 'tasks') 'offset': append ? rows.length : 0,
-            };
+      final params = switch (widget.section) {
+        'search' => advanced.search(
+          query.text,
+          offset: append ? rows.length : 0,
+          append: append,
+        ),
+        'saved' || 'activity' => advanced.list(
+          query.text,
+          offset: append ? rows.length : 0,
+          limit: windowSize,
+          activityChoice: activityPage ? activityChoice : null,
+        ),
+        _ => <String, dynamic>{
+          if (widget.section == 'tasks' && filter != 'all') 'status': filter,
+          if (widget.section == 'tasks') 'detail': 'summary',
+          if (query.text.trim().isNotEmpty && widget.section != 'tasks')
+            'q': query.text.trim(),
+          'limit': taskListWindow,
+          if (append && widget.section == 'tasks' && cursor != null)
+            'cursor': cursor,
+          if (widget.section != 'tasks') 'offset': append ? rows.length : 0,
+        },
+      };
       final view = ResourceFilters.viewKey(path, params ?? const {});
       final sharedSerial = _services.activityUnreadIfBound?.windowSerial ?? 0;
       var value =
           seed ??
-          (path == '/channels/inbox'
-              ? await w.sharedQuery(path, query: params)
-              : await w.query(path, query: params));
+          await (path == '/channels/inbox'
+              ? w.sharedQuery(path, query: params)
+              : w.query(path, query: params));
       if (!accepts(scope, request)) return;
-      if (widget.section == 'activity' && value is Map) {
-        value = activityFollowState.window(value);
-        value = activityDoneState.window(
-          value,
-          widget.clock?.call() ?? DateTime.now(),
-          selectedChannelId: advanced.channelId,
-        );
-      }
+      if (activityPage && value is Map) value = _filterActivityWindow(value);
       final list = value is List
           ? value
           : value['items'] ??
@@ -2184,74 +2179,69 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 value['saved'] ??
                 value['machines'] ??
                 [];
-      if (accepts(scope, request)) {
-        final fetched = (list as List)
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-        var accepted = fetched;
-        final activityWindow = widget.section == 'activity';
-        var unreadDelta = 0;
-        if (activityWindow) {
-          final known = applyKnownReads(
-            value is List ? normalizeTaskConversationRows(accepted) : accepted,
-          );
-          accepted = known.rows;
-          unreadDelta -= known.cleared;
-        }
-        final List<Map<String, dynamic>> nextRows;
-        var nextCursor = value is Map ? value['next_cursor'] as String? : null;
-        if (append) {
-          final known = {for (final row in rows) rowKey(row)};
-          nextRows = [
-            ...rows,
-            ...accepted.where((row) {
-              if (widget.section == 'tasks') {
-                return !known.contains(rowKey(row));
-              }
-              if (activityWindow && row['conversationKind'] == 'task') {
-                final key = rowKey(row);
-                return key == null || known.add(key);
-              }
-              return true;
-            }),
-          ];
-        } else if (keep && view == rowsView && widget.section == 'tasks') {
-          final window = reconcileTaskWindow(
-            fetched: accepted,
-            current: rows,
-            fetchedCursor: nextCursor,
-            currentCursor: cursor,
-            window: taskListWindow,
-            fetchedIds: {for (final row in accepted) row['id']},
-          );
-          nextRows = window.rows;
-          nextCursor = window.cursor;
-        } else if (keep &&
-            view == rowsView &&
-            ['activity', 'saved'].contains(widget.section)) {
-          final merged = reconcileActivityWindow(
-            incoming: accepted,
-            current: rows,
-            hasMore: value is Map && value['hasMore'] == true,
-            preserveTail:
-                rows.length > windowSize &&
-                (widget.section == 'saved' ||
-                    filter == 'all' &&
-                        advanced.channelId == null &&
-                        advanced.direction == 'desc' &&
-                        query.text.trim().isEmpty),
-            localFrontiers: activityWindow ? activityLocalFrontiers : {},
-            keyOf: rowKey,
-            newestFirst: advanced.direction != 'asc',
-          );
-          nextRows = merged.rows;
-          unreadDelta += merged.unreadDelta;
-        } else {
-          nextRows = stabilizeRows(accepted, rows, rowKey);
-        }
-        if (unreadDelta != 0 &&
-            value is Map &&
-            value['totalUnreadCount'] is num) {
+      if (!accepts(scope, request)) return;
+      var accepted = (list as List)
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      var unreadDelta = 0;
+      if (activityPage) {
+        final known = applyKnownReads(
+          value is List ? normalizeTaskConversationRows(accepted) : accepted,
+        );
+        accepted = known.rows;
+        unreadDelta -= known.cleared;
+      }
+      final List<Map<String, dynamic>> nextRows;
+      var nextCursor = value is Map ? value['next_cursor'] as String? : null;
+      if (append) {
+        final known = {for (final row in rows) rowKey(row)};
+        nextRows = [
+          ...rows,
+          ...accepted.where((row) {
+            if (widget.section == 'tasks') return !known.contains(rowKey(row));
+            if (activityPage && row['conversationKind'] == 'task') {
+              final key = rowKey(row);
+              return key == null || known.add(key);
+            }
+            return true;
+          }),
+        ];
+      } else if (keep && view == rowsView && widget.section == 'tasks') {
+        final window = reconcileTaskWindow(
+          fetched: accepted,
+          current: rows,
+          fetchedCursor: nextCursor,
+          currentCursor: cursor,
+          window: taskListWindow,
+          fetchedIds: {for (final row in accepted) row['id']},
+        );
+        nextRows = window.rows;
+        nextCursor = window.cursor;
+      } else if (keep &&
+          view == rowsView &&
+          ['activity', 'saved'].contains(widget.section)) {
+        final merged = reconcileActivityWindow(
+          incoming: accepted,
+          current: rows,
+          hasMore: value is Map && value['hasMore'] == true,
+          preserveTail:
+              rows.length > windowSize &&
+              (widget.section == 'saved' ||
+                  filter == 'all' &&
+                      advanced.channelId == null &&
+                      advanced.direction == 'desc' &&
+                      query.text.trim().isEmpty),
+          localFrontiers: activityPage ? activityLocalFrontiers : {},
+          keyOf: rowKey,
+          newestFirst: advanced.direction != 'asc',
+        );
+        nextRows = merged.rows;
+        unreadDelta += merged.unreadDelta;
+      } else {
+        nextRows = stabilizeRows(accepted, rows, rowKey);
+      }
+      if (value is Map) {
+        if (unreadDelta != 0 && value['totalUnreadCount'] is num) {
           value = {
             ...value,
             'totalUnreadCount':
@@ -2259,87 +2249,73 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                     .clamp(0, 1 << 53),
           };
         }
-        if (activityWindow && value is Map) {
-          value = {...value, 'items': nextRows};
+        if (activityPage) value = {...value, 'items': nextRows};
+      }
+      setState(() {
+        rows = nextRows;
+        rowsView = view;
+        if (activityPage &&
+            !append &&
+            view == SourceActivityUnreadStore.defaultInboxView) {
+          inboxSerial = sharedSerial;
         }
-        setState(() {
-          rows = nextRows;
-          rowsView = view;
-          if (widget.section == 'activity' &&
-              !append &&
-              view == SourceActivityUnreadStore.defaultInboxView) {
-            inboxSerial = sharedSerial;
+        if (keep) error = null;
+        if (widget.section == 'saved') {
+          SavedCountStore.of(w).know([
+            for (final row in rows)
+              if (row['messageId'] is String) row['messageId'] as String,
+          ]);
+        }
+        if (activityPage) {
+          unawaited(SavedCountStore.of(w).checkActivityRows(rows));
+        }
+        dragFeedbackRevision.value++;
+        if (value is Map) {
+          totalCount = ((value['total'] ?? value['totalCount']) as num?)
+              ?.toInt();
+          totalUnreadCount = (value['totalUnreadCount'] as num?)?.toInt();
+          if (widget.section == 'saved' && !append) {
+            final hidden = value['historyHidden'];
+            historyHiddenCount = hidden is Map && hidden['count'] is num
+                ? (hidden['count'] as num).toInt()
+                : 0;
           }
-          if (keep) error = null;
-          if (widget.section == 'saved') {
-            SavedCountStore.of(w).know([
-              for (final row in rows)
-                if (row['messageId'] is String) row['messageId'] as String,
-            ]);
+          if (activityPage) {
+            activityFacets.objects = ActivityObjectCounts.fromWindow(value);
+            if (globalInbox) acceptActivityFacets(value, rows);
           }
-          if (widget.section == 'activity') {
-            unawaited(SavedCountStore.of(w).checkActivityRows(rows));
-          }
-          dragFeedbackRevision.value++;
-          if (value is Map) {
-            totalCount = ((value['total'] ?? value['totalCount']) as num?)
-                ?.toInt();
-            totalUnreadCount = (value['totalUnreadCount'] as num?)?.toInt();
-            if (widget.section == 'saved' && !append) {
-              final hidden = value['historyHidden'];
-              historyHiddenCount = hidden is Map && hidden['count'] is num
-                  ? (hidden['count'] as num).toInt()
-                  : 0;
-            }
-            if (widget.section == 'activity') {
-              activityFacets.objects = ActivityObjectCounts.fromWindow(value);
-            }
-          }
-          if (widget.section == 'activity' && globalInbox && value is Map) {
-            acceptActivityFacets(value, rows);
-          }
-          cursor = nextCursor;
-          hasMore = widget.section == 'tasks'
-              ? cursor != null
-              : advanced.morePages(widget.section, view, value);
-          if (widget.section == 'tasks' && !append) {
-            applyTaskPatches(taskTouched);
-            taskTouched.clear();
-          }
-        });
-        if (seed == null &&
-            widget.section == 'activity' &&
-            globalInbox &&
-            value is Map &&
-            value['totalUnreadCount'] is num) {
+        }
+        cursor = nextCursor;
+        hasMore = widget.section == 'tasks'
+            ? cursor != null
+            : advanced.morePages(widget.section, view, value);
+        if (widget.section == 'tasks' && !append) {
+          applyTaskPatches(taskTouched);
+          taskTouched.clear();
+        }
+      });
+      if (seed == null && activityPage && globalInbox && value is Map) {
+        if (value['totalUnreadCount'] is num) {
           widget.onActivityUnreadAccepted?.call(
             (value['totalUnreadCount'] as num).toInt(),
           );
         }
-        if (seed == null &&
-            widget.section == 'activity' &&
-            globalInbox &&
-            value is Map) {
-          acceptActivityWindow?.call(
-            value,
-            firstPage:
-                !append && view == SourceActivityUnreadStore.defaultInboxView,
-          );
-        }
+        acceptActivityWindow?.call(
+          value,
+          firstPage:
+              !append && view == SourceActivityUnreadStore.defaultInboxView,
+        );
       }
     } catch (e) {
-      final denied = e is RaftApiException && [401, 403].contains(e.status);
       if (widget.section == 'saved') savedLoadFailures++;
-      if (!quietErrors || denied) fail(e, scope, request: request);
+      if (!quietErrors || _isAuthDenied(e)) fail(e, scope, request: request);
     } finally {
       if (accepts(scope, request) && loading) {
         setState(() => loading = false);
       }
       if (activeLoad == request) {
         activeLoad = null;
-        if (activityPage && accepts(scope, request)) {
-          setState(() {});
-        }
+        if (activityPage && accepts(scope, request)) setState(() {});
         if (trailingReconcile && accepts(scope)) {
           trailingReconcile = false;
           unawaited(reconcile());
@@ -2401,12 +2377,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  Color get resourceSurface {
-    final t = RaftTokens.of(context);
-    return t.option('resource.surface', or: 'sidebar') == 'canvas'
-        ? t.canvas
-        : t.sidebar;
-  }
+  Color get resourceSurface => RaftTokens.of(context).canvas;
 
   bool get tasksPageV2 =>
       serverTaskPage && TaskV2ConversationsFlag.of(w).enabled;
@@ -2433,26 +2404,25 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget buildResource(BuildContext context) {
     final t = RaftTokens.of(context);
     if (snapshotted) observeListUpdates();
-    final activityEdge = widget.section == 'activity';
-    final BoxDecoration? surface = activityEdge
-        ? BoxDecoration(
-            color: resourceSurface,
-            border: RaftPanelEdge.besideNavigation(
-              context,
-              RaftPanelEdgeStyle.activityInbox,
-            ),
-          )
-        : widget.section == 'saved'
-        ? BoxDecoration(color: resourceSurface)
-        : widget.section == 'search'
-        ? searchSlots(context).frame.decoration(rui.RaftRecipeTokens(t))
-        : widget.section == 'tasks' && t.dark
-        ? BoxDecoration(
-            color: widget.channelId != null
-                ? t.card
-                : t.colors['layer-canvas-muted']!,
-          )
-        : null;
+    final surface = switch (widget.section) {
+      'activity' => BoxDecoration(
+        color: resourceSurface,
+        border: RaftPanelEdge.besideNavigation(
+          context,
+          RaftPanelEdgeStyle.activityInbox,
+        ),
+      ),
+      'saved' => BoxDecoration(color: resourceSurface),
+      'search' => searchSlots(
+        context,
+      ).frame.decoration(rui.RaftRecipeTokens(t)),
+      'tasks' when t.dark => BoxDecoration(
+        color: widget.channelId != null
+            ? t.card
+            : t.colors['layer-canvas-muted']!,
+      ),
+      _ => null,
+    };
     final bodyChild = widget.section == 'tasks'
         ? DefaultTextStyle.merge(
             style: RaftTaskSectionRecipe(t).documentStyle,
@@ -2460,14 +2430,13 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           )
         : buildBody(context);
     final box = Container(decoration: surface, child: bodyChild);
-    final body = surface == null
+    return surface == null
         ? box
         : RaftStatusBarSource(
             color: surface.color ?? Colors.transparent,
             border: surface.border is Border ? surface.border as Border : null,
             child: box,
           );
-    return body;
   }
 
   Widget buildBody(BuildContext context) {
@@ -2490,109 +2459,32 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           widget.section == 'search'
               ? searchHeader(scope)
               : resourceHeader(scope),
-        if (widget.section != 'search' &&
-            widget.section != 'activity' &&
-            (widget.section != 'tasks' || extraFilters) &&
-            (widget.section != 'saved' || extraFilters))
+        if (!const {
+          'search',
+          'activity',
+          'tasks',
+          'saved',
+        }.contains(widget.section))
           Padding(
             padding: RaftLayoutMetrics.toolbarInset,
             child: Row(
               children: [
-                if (['search', 'saved'].contains(widget.section))
-                  Expanded(
-                    child: RaftTextInput(
-                      controller: query,
-                      hintText: raftText(
-                        context,
-                        widget.section == 'search'
-                            ? 'Search messages'
-                            : 'Filter saved messages',
-                      ),
-                      leadingGlyph: RaftGlyph.search,
-                      onSubmitted: (_) => load(),
-                    ),
-                  )
-                else if (widget.section == 'tasks')
-                  Expanded(
-                    child: RaftSelectField<String>(
-                      value: filter,
-                      label: 'Task status',
-                      items:
-                          [
-                                'all',
-                                'todo',
-                                'in_progress',
-                                'in_review',
-                                'done',
-                                'closed',
-                              ]
-                              .map(
-                                (s) => RaftSelectItem(
-                                  value: s,
-                                  label: raftText(
-                                    context,
-                                    s == 'all' ? 'All' : raftTaskStatusLabel(s),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                      onChanged: (s) {
-                        filter = s!;
-                        load();
-                      },
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: Text(
-                      '${rows.length} ${widget.section}',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                Expanded(
+                  child: Text(
+                    '${rows.length} ${widget.section}',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                if (widget.section == 'tasks')
-                  RaftTooltip(
-                    message: raftText(
-                      context,
-                      taskLayout == 'board'
-                          ? 'Show Task List'
-                          : 'Show Task Board',
-                    ),
-                    child: RaftButton.iconAction(
-                      icon: RaftIcon(
-                        taskLayout == 'board'
-                            ? RaftGlyph.layoutList
-                            : RaftGlyph.columns3,
-                        size: 12,
-                      ),
-                      onPressed: () {
-                        taskLayout = taskLayout == 'board' ? 'list' : 'board';
-                        rememberTaskView(taskLayout);
-                        load();
-                      },
-                    ),
-                  ),
-                if (widget.section == 'tasks')
-                  RaftTooltip(
-                    message: raftText(context, 'New task'),
-                    child: RaftButton.iconAction(
-                      onPressed: w.server?.string('role') == 'guest'
-                          ? null
-                          : () => createTask(sourceScope: scope),
-                      icon: const RaftIcon(RaftGlyph.plus, size: 12),
-                    ),
-                  ),
+                ),
               ],
             ),
           ),
-        if (widget.section == 'activity' &&
-            !(activityPhoneBar && activityShowsList))
+        if (activityPage && !(activityPhoneBar && activityShowsList))
           activityToolbar(scope),
         if (widget.section == 'search') searchFilters(),
-        if (widget.section == 'saved' && extraFilters) advancedFilters(),
         if (widget.section == 'tasks') taskFilters(),
         if (error != null &&
             !(widget.section == 'search' && searchFailureKind != null) &&
-            !(widget.section == 'activity' && rows.isEmpty) &&
+            !(activityPage && rows.isEmpty) &&
             !(errorWhileLoading && rows.isEmpty && widget.section == 'saved'))
           Padding(
             padding: const EdgeInsets.all(16),
@@ -2607,12 +2499,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final results = resourceResultsPager(context);
     if (widget.section != 'search') return results;
     final t = RaftTokens.of(context);
-    final fill = t.option('listGroup.frame', or: 'framed') == 'plain'
-        ? BoxDecoration(color: t.canvas)
-        : searchSlots(context).viewport.decoration(rui.RaftRecipeTokens(t));
     final commit = widget.onSearchQueryCommitted;
     return DecoratedBox(
-      decoration: fill,
+      decoration: BoxDecoration(color: t.canvas),
       child: scopedSearch && commit != null
           ? Column(
               children: [
@@ -2715,139 +2604,137 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         loading &&
         visibleRows.isEmpty &&
         !(savedPage && historyHiddenCount > 0);
-    return searching && !(widget.section == 'search' && !searchHomeNow)
-        ? widget.section == 'activity'
-              ? const ActivityInboxLoadingList()
-              : widget.section == 'saved'
-              ? const RaftActivityLoadingList()
-              : widget.section == 'tasks'
-              ? const RaftTaskLoadingList()
-              : const Center(child: RaftSpinner())
-        : searchHomeNow
-        ? searchHome(scope)
-        : widget.section == 'search'
-        ? ResourceSearchResults(
-            key: PageStorageKey(('search-results', scrollView)),
-            controller: searchScroll,
-            query: query.text,
-            rows: rows,
-            entities: currentSearchEntities,
-            entitiesExpanded: searchEntitiesExpanded,
-            onToggleEntities: toggleSearchEntities,
-            onEntityMenu: openSearchEntityMenu,
-            historyNotice: searchHistoryNotice,
-            origin: w.client.origin,
-            agents: rowAgents,
-            members: rowPeople,
-            dms: w.dms,
-            currentUser: w.client.user?.json,
-            plan: w.server?.string('plan', 'free') ?? 'free',
-            now: widget.clock?.call() ?? DateTime.now(),
-            selectedKey: activeSearchKey,
-            wrapResult: wrapSearchResult,
-            onMessage: (row) => openSearchMessage(row, scope),
-            onEntity: (entity) => openSearchEntity(entity, scope),
-            appSearch: query.apps,
-            onArtifact: openSearchArtifact,
-            hasMore: hasMore,
-            onMore: () => load(append: true),
-            filters: advanced,
-            view: rowsView,
-            loading: loading,
-            failure: error == null ? null : searchFailureKind,
-            onRetry: () => load(),
-          )
-        : widget.section == 'tasks' &&
-              widget.channelId != null &&
-              !loading &&
-              (taskLayout == 'board'
-                  ? lanes.values.every((lane) => lane.isEmpty)
-                  : rows.isEmpty)
-        ? channelTasksEmpty()
-        : widget.section == 'tasks' && taskLayout == 'board'
-        ? taskBoard()
-        : widget.section == 'tasks' && rows.isNotEmpty
-        ? groupedTasks()
-        : widget.section == 'activity' && activityLoadFailed
-        ? ActivityLoadFailed(
-            key: const ValueKey('inbox-load-failed'),
-            unavailable: activityFacets.unavailable,
-            onRetry: () => load(),
-          )
-        : visibleRows.isEmpty && !(activityPage && hasMore)
-        ? LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              primary: false,
-              physics: mobileActivityRefresh
-                  ? const AlwaysScrollableScrollPhysics()
-                  : null,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: widget.section == 'saved' && historyHiddenCount > 0
-                    ? savedBanner()
-                    : widget.section == 'activity' || widget.section == 'saved'
-                    ? RaftProductEmptyState(
-                        title: widget.section == 'saved'
-                            ? raftText(context, 'No saved messages yet')
-                            : raftText(context, activityChoice.emptyTitle),
-                        description: widget.section == 'saved'
-                            ? raftText(
-                                context,
-                                'Save a message to find it here later.',
-                              )
-                            : raftText(
-                                context,
-                                activityChoice.emptyDescription,
-                              ),
-                        icon: (context, size, color) => RaftIcon(
-                          widget.section == 'saved'
-                              ? RaftGlyph.bookmark
-                              : RaftGlyph.messageSquareText,
-                          size: size,
-                          color: color,
-                        ),
-                      )
-                    : RaftEmptyState(
-                        title: widget.section == 'search'
-                            ? 'Search your server'
-                            : 'No ${widget.section}',
-                        detail: widget.section == 'search'
-                            ? 'Enter words to find messages.'
-                            : 'There are no items in this view.',
-                      ),
-              ),
-            ),
-          )
-        : Material(
-            color: widget.section == 'activity' || widget.section == 'saved'
-                ? resourceSurface
-                : RaftTokens.of(context).sidebar,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: savedPage && historyHiddenCount > 0
-                      ? Column(
-                          children: [
-                            savedBanner()!,
-                            Expanded(child: resourceList()),
-                          ],
-                        )
-                      : resourceList(),
-                ),
-                if (snapshotted && listUpdates.count > 0)
-                  RaftNewUpdatesButton(
-                    label: raftFormat(
+    if (searching && !(widget.section == 'search' && !searchHomeNow)) {
+      return switch (widget.section) {
+        'activity' => const ActivityInboxLoadingList(),
+        'saved' => const RaftActivityLoadingList(),
+        'tasks' => const RaftTaskLoadingList(),
+        _ => const Center(child: RaftSpinner()),
+      };
+    }
+    if (searchHomeNow) return searchHome(scope);
+    if (widget.section == 'search') {
+      return ResourceSearchResults(
+        key: PageStorageKey(('search-results', scrollView)),
+        controller: searchScroll,
+        query: query.text,
+        rows: rows,
+        entities: currentSearchEntities,
+        entitiesExpanded: searchEntitiesExpanded,
+        onToggleEntities: toggleSearchEntities,
+        onEntityMenu: openSearchEntityMenu,
+        historyNotice: searchHistoryNotice,
+        origin: w.client.origin,
+        agents: rowAgents,
+        members: rowPeople,
+        dms: w.dms,
+        currentUser: w.client.user?.json,
+        plan: w.server?.string('plan', 'free') ?? 'free',
+        now: _now,
+        selectedKey: activeSearchKey,
+        wrapResult: wrapSearchResult,
+        onMessage: (row) => openSearchMessage(row, scope),
+        onEntity: (entity) => openSearchEntity(entity, scope),
+        appSearch: query.apps,
+        onArtifact: openSearchArtifact,
+        hasMore: hasMore,
+        onMore: () => load(append: true),
+        filters: advanced,
+        view: rowsView,
+        loading: loading,
+        failure: error == null ? null : searchFailureKind,
+        onRetry: () => load(),
+      );
+    }
+    if (widget.section == 'tasks') {
+      if (widget.channelId != null &&
+          !loading &&
+          (taskLayout == 'board'
+              ? lanes.values.every((lane) => lane.isEmpty)
+              : rows.isEmpty)) {
+        return channelTasksEmpty();
+      }
+      if (taskLayout == 'board') return taskBoard();
+      if (rows.isNotEmpty) return groupedTasks();
+    }
+    if (activityPage && activityLoadFailed) {
+      return ActivityLoadFailed(
+        key: const ValueKey('inbox-load-failed'),
+        unavailable: activityFacets.unavailable,
+        onRetry: () => load(),
+      );
+    }
+    if (visibleRows.isEmpty && !(activityPage && hasMore)) {
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          primary: false,
+          physics: mobileActivityRefresh
+              ? const AlwaysScrollableScrollPhysics()
+              : null,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: widget.section == 'saved' && historyHiddenCount > 0
+                ? savedBanner()
+                : activityPage || widget.section == 'saved'
+                ? RaftProductEmptyState(
+                    title: raftText(
                       context,
-                      listUpdates.count == 1
-                          ? '{count} new update'
-                          : '{count} new updates',
-                      {'count': listUpdates.count},
+                      widget.section == 'saved'
+                          ? 'No saved messages yet'
+                          : activityChoice.emptyTitle,
                     ),
-                    onPressed: revealListUpdates,
+                    description: raftText(
+                      context,
+                      widget.section == 'saved'
+                          ? 'Save a message to find it here later.'
+                          : activityChoice.emptyDescription,
+                    ),
+                    icon: (context, size, color) => RaftIcon(
+                      widget.section == 'saved'
+                          ? RaftGlyph.bookmark
+                          : RaftGlyph.messageSquareText,
+                      size: size,
+                      color: color,
+                    ),
+                  )
+                : RaftEmptyState(
+                    title: 'No ${widget.section}',
+                    detail: 'There are no items in this view.',
                   ),
-              ],
+          ),
+        ),
+      );
+    }
+    return Material(
+      color: activityPage || widget.section == 'saved'
+          ? resourceSurface
+          : RaftTokens.of(context).sidebar,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: savedPage && historyHiddenCount > 0
+                ? Column(
+                    children: [
+                      savedBanner()!,
+                      Expanded(child: resourceList()),
+                    ],
+                  )
+                : resourceList(),
+          ),
+          if (snapshotted && listUpdates.count > 0)
+            RaftNewUpdatesButton(
+              label: raftFormat(
+                context,
+                listUpdates.count == 1
+                    ? '{count} new update'
+                    : '{count} new updates',
+                {'count': listUpdates.count},
+              ),
+              onPressed: revealListUpdates,
             ),
-          );
+        ],
+      ),
+    );
   }
 
   Widget resourceList() {
@@ -2911,8 +2798,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final phone = activityPhoneBar;
     final swipe = RaftInteraction.of(context).touch && phone;
     final facets = activityFacets;
-    Widget bar(Widget child) =>
-        swipe ? ActivitySwipeBarGuard(open: facets.open, child: child) : child;
     final list = ActivityListView(
       key: PageStorageKey(('resource-list', widget.section, filter)),
       controller: listScroll,
@@ -2930,7 +2815,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       physics: mobileActivityRefresh
           ? const AlwaysScrollableScrollPhysics()
           : null,
-      phoneBar: phone ? bar(activityToolbar(scope)) : null,
+      phoneBar: !phone
+          ? null
+          : swipe
+          ? ActivitySwipeBarGuard(
+              open: facets.open,
+              child: activityToolbar(scope),
+            )
+          : activityToolbar(scope),
       keyFor: (row) => listUpdates.keyOf(rowKey(row)),
       indexOfKey: listUpdates.indexOf,
       rowBuilder: (context, row, index) =>
@@ -2986,7 +2878,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget? get searchHistoryNotice {
     final days = searchHistoryWindow(
       w.server?.string('plan', 'free') ?? 'free',
-      widget.clock?.call() ?? DateTime.now(),
+      _now,
     );
     final status = query.apps?.status;
     if (days == null ||
@@ -3249,27 +3141,13 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   Widget searchHeader(String scope) {
     final shortcuts = RaftInteraction.of(context).shortcutHints;
-    final t = RaftTokens.of(context),
-        mobile =
-            MediaQuery.sizeOf(context).width <
-            RaftLayoutMetrics.desktopBreakpoint;
+    final t = RaftTokens.of(context);
+    final mobile =
+        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
     final recipe = RaftSearchRecipe(t, mobile: mobile);
-    final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
     final conversation = searchScopeConversation;
     final row = Row(
       children: [
-        if (!plain)
-          Container(
-            width: RaftLayoutMetrics.panelIcon,
-            height: RaftLayoutMetrics.panelIcon,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: t.colors['primary-soft'],
-              border: Border.all(color: t.line, width: t.border),
-            ),
-            child: const RaftIcon(RaftGlyph.search, size: 18),
-          ),
-        if (!plain) const SizedBox(width: RaftLayoutMetrics.panelGap),
         Expanded(
           child: RaftSearchInput(
             controller: query,
@@ -3307,8 +3185,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           )
         : RaftPanelHeaderBar(
             title: raftText(context, 'Search'),
-            background: plain ? t.canvas : null,
-            bottomBorder: plain ? recipe.pageBorder : null,
+            background: t.canvas,
+            bottomBorder: recipe.pageBorder,
             contentInsets: recipe.headerInsets,
             titleSlot: row,
             backKey: scopedSearch ? const Key('scoped-search-back') : null,
@@ -3330,15 +3208,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget searchFilters() {
     final scope = authority;
     final t = RaftTokens.of(context);
-    final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
     final recipe = RaftSearchRecipe(t, mobile: !t.desktop);
-    final row = searchSlots(context).filtersRow;
-    final rowDecoration = row.decoration(
-      rui.RaftRecipeTokens(RaftTokens.of(context)),
-    );
     return Container(
-      padding: plain ? recipe.filterPadding : row.padding,
-      decoration: plain ? recipe.pageSeam : rowDecoration,
+      padding: recipe.filterPadding,
+      decoration: recipe.pageSeam,
       child: SizedBox(
         width: double.infinity,
         child: SearchFilterBar(
@@ -3356,10 +3229,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           valid: () => accepts(scope),
           onChanged: load,
           channelLabel: (id) =>
-              [
-                ...w.channels,
-                ...w.dms,
-              ].where((c) => c.id == id).firstOrNull?.name ??
+              _allConversations.where((c) => c.id == id).firstOrNull?.name ??
               raftText(context, 'Channel'),
           channelGlyph: (id) => searchChannelGlyph(
             w.channels.where((c) => c.id == id).firstOrNull?.json,
@@ -3409,12 +3279,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           value is! Map) {
         return;
       }
-      value = activityFollowState.window(value);
-      value = activityDoneState.window(
-        value,
-        widget.clock?.call() ?? DateTime.now(),
-        selectedChannelId: advanced.channelId,
-      );
+      value = _filterActivityWindow(value);
       final items = (value['items'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
@@ -3657,9 +3522,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       activityReadMarkers[key] = (
         frontier: frontier,
         versionAtRead: versionAtRead,
-        until: (widget.clock?.call() ?? DateTime.now()).add(
-          const Duration(seconds: 3),
-        ),
+        until: _now.add(const Duration(seconds: 3)),
       );
     }
     Map<String, dynamic> read(Map<String, dynamic> item) => {
@@ -3676,8 +3539,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
     final unreadView = filter == 'unread';
     if (unreadView) activityUnreadSnapshots.noteRead([key]);
-    final acceptWindow = widget.onActivityWindowAccepted;
-    final acceptUnread = widget.onActivityUnreadAccepted;
     setState(() {
       rows = unreadView
           ? rows.where((item) => rowKey(item) != key).toList()
@@ -3690,27 +3551,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         activityGroups = ActivityDoneState.groups(activityGroups, [
           current,
         ], advanced.channelId);
-        if (totalCount != null) {
-          totalCount = (totalCount! - 1).clamp(0, 1 << 53);
-        }
+        totalCount = _dec(totalCount);
       }
-      if (totalUnreadCount != null) {
-        totalUnreadCount = (totalUnreadCount! - unread).clamp(0, 1 << 53);
-      }
+      totalUnreadCount = _dec(totalUnreadCount, unread);
     });
     if ((w.conversationReads.unread[scopeId] ?? 0) != 0) {
       w.conversationReads.unread = {...w.conversationReads.unread, scopeId: 0};
       w.notifyListeners();
     }
-    if (totalUnreadCount != null) {
-      acceptUnread?.call(totalUnreadCount);
-      if (globalInbox) {
-        acceptWindow?.call({
-          'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
-          'totalUnreadCount': totalUnreadCount,
-        });
-      }
-    }
+    _notifyActivityUnread(
+      acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
+    );
     unawaited(persistActivityRead(key, scopeId, scope, report: report));
   }
 
@@ -3781,6 +3632,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     chinese: Localizations.localeOf(context).languageCode == 'zh',
   );
 
+  Map<String, dynamic>? _directoryRow(dynamic id, dynamic type) =>
+      switch (type) {
+        'agent' => rowAgents.where((a) => a['id'] == id).firstOrNull,
+        'user' =>
+          rowPeople.where((m) => (m['userId'] ?? m['id']) == id).firstOrNull,
+        _ => null,
+      };
+
   Widget savedCard(
     Map<String, dynamic> row,
     String scope, {
@@ -3795,15 +3654,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       _ => 'user',
     };
     final sender = stableSender('saved:${row['messageId']}', () {
-      final agent = senderType == 'agent'
-          ? rowAgents.where((a) => a['id'] == senderId).firstOrNull
-          : null;
-      final person = senderType == 'user'
-          ? rowPeople
-                .where((m) => (m['userId'] ?? m['id']) == senderId)
-                .firstOrNull
-          : null;
-      return '${agent?['displayName'] ?? agent?['name'] ?? person?['displayName'] ?? person?['name'] ?? row['senderDisplayName'] ?? row['senderName'] ?? ''}';
+      final entry = _directoryRow(senderId, senderType);
+      return '${entry?['displayName'] ?? entry?['name'] ?? row['senderDisplayName'] ?? row['senderName'] ?? ''}';
     });
     final projection = projectSenderAvatar(
       origin: w.client.origin,
@@ -3840,6 +3692,16 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     loadMore: () => load(append: true),
   );
 
+  Future<void> _copyAndClose(
+    BuildContext context,
+    String scope,
+    String text,
+  ) async {
+    if (!accepts(scope)) return;
+    closeOwnedDialog(context, scope);
+    if (accepts(scope)) await Clipboard.setData(ClipboardData(text: text));
+  }
+
   Future<void> savedMenu(
     Map<String, dynamic> row,
     String scope,
@@ -3853,8 +3715,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         onDismiss: () => closeOwnedDialog(context, scope),
         onCopyLink: w.server?.string('slug').isEmpty != false
             ? null
-            : () async {
-                if (!accepts(scope)) return;
+            : () {
                 final thread = row['channelType'] == 'thread';
                 final task = row['channelType'] == 'task';
                 final text = ContentLinks.messageUrl(
@@ -3869,20 +3730,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                       ? row['parentMessageId'] as String?
                       : null,
                 ).toString();
-                closeOwnedDialog(context, scope);
-                if (accepts(scope)) {
-                  await Clipboard.setData(ClipboardData(text: text));
-                }
+                unawaited(_copyAndClose(context, scope, text));
               },
-        onCopyMarkdown: () async {
-          if (!accepts(scope)) return;
-          closeOwnedDialog(context, scope);
-          if (accepts(scope)) {
-            await Clipboard.setData(
-              ClipboardData(text: '${row['content'] ?? ''}'),
-            );
-          }
-        },
+        onCopyMarkdown: () =>
+            unawaited(_copyAndClose(context, scope, '${row['content'] ?? ''}')),
         onRemove: () {
           if (!accepts(scope)) return;
           closeOwnedDialog(context, scope);
@@ -4104,6 +3955,15 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     {'status': raftText(context, raftTaskStatusLabel(status))},
   );
 
+  void _toggleTaskStatus(String status, String scope) {
+    if (!accepts(scope)) return;
+    setState(() {
+      if (!collapsedTaskStatuses.remove(status)) {
+        collapsedTaskStatuses.add(status);
+      }
+    });
+  }
+
   Widget groupedTasks() {
     final t = RaftTokens.of(context), scope = authority;
     final groups = {
@@ -4120,10 +3980,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           SliverPadding(
             padding: raftScrollPadding(
               context,
-              MediaQuery.sizeOf(context).width < 768 &&
-                      t.option('listGroup.frame', or: 'framed') != 'plain'
-                  ? const EdgeInsets.fromLTRB(20, 16, 14, 16)
-                  : RaftTaskSectionRecipe(t).viewportInset,
+              RaftTaskSectionRecipe(t).viewportInset,
             ),
             sliver: SliverMainAxisGroup(
               slivers: [
@@ -4164,15 +4021,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       collapsed: collapsedTaskStatuses.contains(status),
       triggerKey: ValueKey('task-group-$status'),
       emptyLabel: _emptyLaneLabel(context, status),
-      onToggle: () {
-        if (accepts(scope)) {
-          setState(() {
-            if (!collapsedTaskStatuses.remove(status)) {
-              collapsedTaskStatuses.add(status);
-            }
-          });
-        }
-      },
+      onToggle: () => _toggleTaskStatus(status, scope),
       findChildIndexCallback: (key) =>
           key is ValueKey<String> ? indices[key.value] : null,
       footer: laneCursors[status] == null
@@ -4190,9 +4039,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   String directorySenderLabel(dynamic id, dynamic type) {
-    final row = type == 'agent'
-        ? rowAgents.where((a) => a['id'] == id).firstOrNull
-        : rowPeople.where((m) => (m['userId'] ?? m['id']) == id).firstOrNull;
+    final row = _directoryRow(id, type == 'agent' ? 'agent' : 'user');
     if (row != null) return '${row['displayName'] ?? row['name'] ?? ''}';
     return senders
             .where((s) => s.id == id && s.type == type)
@@ -4292,201 +4139,33 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  Widget filterMenu(
-    String title,
-    String label,
-    Map<String, String> options,
-    void Function(String) changed, {
-    bool labelIsContent = false,
+  void _removeDoneActivityRow(
+    Map<String, dynamic> row,
+    bool Function(Map<String, dynamic>) matches, {
+    bool filterGestureRows = false,
+    int clearUnread = 0,
+    bool clearLoading = false,
   }) {
-    final scope = authority;
-    return RaftTooltip(
-      message: raftText(context, title),
-      child: PopupMenuButton<String>(
-        onSelected: (value) {
-          if (accepts(scope)) changed(value);
-        },
-        itemBuilder: (_) => [
-          for (final option in options.entries)
-            PopupMenuItem(
-              value: option.key,
-              child: privateMenuLabel(scope, raftText(context, option.value)),
-            ),
-        ],
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 220, minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    labelIsContent ? label : raftText(context, label),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                const RaftIcon(RaftGlyph.chevronDown, size: 18),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget advancedFilters() {
-    final scope = authority;
-    final channelOptions = <String, String>{
-      '': 'All Channels',
-      for (final c in [...w.channels, ...w.dms])
-        c.id: '${c.type == 'dm' ? '@' : '#'}${c.name}',
-    };
-    if (widget.section == 'activity') {
-      for (final group in activityGroups) {
-        final id = group['channelId'], label = group['channelName'];
-        if (id is String && label is String && label.isNotEmpty) {
-          channelOptions[id] =
-              '${group['channelType'] == 'dm' ? '@' : '#'}$label (${group['count'] ?? 0})';
-        }
+    setState(() {
+      rows = rows.where((item) => !matches(item)).toList();
+      acceptedActivityItems = acceptedActivityItems
+          .where((item) => !matches(item))
+          .toList();
+      if (filterGestureRows) {
+        activityGestureRows = activityGestureRows
+            ?.where((item) => !matches(item))
+            .toList();
       }
-    }
-    final options = <String, ResourceSender>{
-      for (final sender in senders) sender.key: sender,
-    };
-    for (final row in rows) {
-      final id = row['senderId'],
-          type = row['senderType'],
-          label = row['senderName'];
-      if (id is String &&
-          ['user', 'agent'].contains(type) &&
-          label is String &&
-          label.isNotEmpty) {
-        options['$type:$id'] = ResourceSender(id, type, label);
+      activityGroups = ActivityDoneState.groups(activityGroups, [
+        row,
+      ], advanced.channelId);
+      totalCount = _dec(totalCount);
+      activityAllCount = _dec(activityAllCount);
+      if (clearUnread > 0) {
+        totalUnreadCount = _dec(totalUnreadCount, clearUnread);
       }
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Wrap(
-        spacing: 4,
-        runSpacing: 0,
-        children: [
-          if (widget.section == 'activity')
-            SizedBox(
-              width: 220,
-              child: RaftTextInput(
-                controller: query,
-                hintText: raftText(context, 'Filter Activity'),
-                leadingGlyph: RaftGlyph.search,
-                onSubmitted: (_) {
-                  if (accepts(scope)) load();
-                },
-              ),
-            ),
-          filterMenu(
-            'Filter by Channel',
-            channelOptions[advanced.channelId] ?? 'All Channels',
-            channelOptions,
-            (id) {
-              advanced.channelId = id.isEmpty ? null : id;
-              load();
-            },
-          ),
-          if (widget.section == 'search') ...[
-            filterMenu(
-              'Filter by Sender',
-              advanced.sender?.label ?? 'All Senders',
-              {
-                '': 'All Senders',
-                for (final sender in options.values)
-                  sender.key:
-                      '${sender.label} · ${sender.type == 'user' ? raftText(context, 'Human') : raftText(context, 'Agent')}',
-              },
-              (key) {
-                advanced.selectSender(options[key]);
-                load();
-              },
-              labelIsContent: advanced.sender != null,
-            ),
-            RaftToggleGroup<String>(
-              multiple: true,
-              semanticLabel: 'Search scope',
-              value: {...advanced.scopes},
-              onChanged: (next) {
-                if (!accepts(scope)) return;
-                for (final key in const ['mentioned', 'humans', 'agents']) {
-                  if (next.contains(key) != advanced.scopes.contains(key)) {
-                    advanced.toggleScope(key);
-                  }
-                }
-                load();
-              },
-              items: [
-                for (final entry in const {
-                  'mentioned': 'Mentions Me',
-                  'humans': 'Humans',
-                  'agents': 'Agents',
-                }.entries)
-                  RaftToggleGroupItem(value: entry.key, label: entry.value),
-              ],
-            ),
-            filterMenu(
-              'Search Date Range',
-              // ignore: raft_lints/avoid_render_index_assertion -- timeRange is validated against the four known values when restored (search_memory.dart) and only set from the dropdown.
-              const {
-                'any': 'Any time',
-                'today': 'Today',
-                '7d': 'Last 7 days',
-                '30d': 'Last 30 days',
-              }[advanced.timeRange]!,
-              const {
-                'any': 'Any time',
-                'today': 'Today',
-                '7d': 'Last 7 days',
-                '30d': 'Last 30 days',
-              },
-              (value) {
-                advanced.timeRange = value;
-                load();
-              },
-            ),
-            filterMenu(
-              'Sort Search Results',
-              advanced.searchSort == 'recent' ? 'Recent' : 'Relevant',
-              const {'relevance': 'Relevant', 'recent': 'Recent'},
-              (value) {
-                advanced.searchSort = value;
-                load();
-              },
-            ),
-          ] else ...[
-            filterMenu(
-              'Sort Conversations',
-              advanced.direction == 'asc' ? 'Oldest First' : 'Newest First',
-              const {'desc': 'Newest First', 'asc': 'Oldest First'},
-              (value) {
-                advanced.direction = value;
-                load();
-              },
-            ),
-          ],
-          RaftTouchTargetExpander(
-            minSize: const Size.square(RaftMetrics.touchTarget),
-            child: RaftTaskFilterButton(
-              onPressed: () {
-                if (!accepts(scope)) return;
-                advanced = ResourceFilters();
-                query.clear();
-                load();
-              },
-              child: Text(raftText(context, 'Clear All')),
-            ),
-          ),
-        ],
-      ),
-    );
+      if (clearLoading) loading = false;
+    });
   }
 
   Future<void> activityAction(
@@ -4507,24 +4186,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     row = current;
     if ((row['kind'] == 'mention_action' || isActivityObjectRow(row)) &&
         action == 'done') {
-      setState(() {
-        rows = rows.where((item) => rowKey(item) != itemKey).toList();
-        acceptedActivityItems = acceptedActivityItems
-            .where((item) => rowKey(item) != itemKey)
-            .toList();
-        activityGestureRows = activityGestureRows
-            ?.where((item) => rowKey(item) != itemKey)
-            .toList();
-        activityGroups = ActivityDoneState.groups(activityGroups, [
-          row,
-        ], advanced.channelId);
-        if (totalCount != null) {
-          totalCount = (totalCount! - 1).clamp(0, 1 << 53);
-        }
-        if (activityAllCount != null) {
-          activityAllCount = (activityAllCount! - 1).clamp(0, 1 << 53);
-        }
-      });
+      _removeDoneActivityRow(
+        row,
+        (item) => rowKey(item) == itemKey,
+        filterGestureRows: true,
+      );
       widget.onActivityWindowAccepted?.call({
         'items': acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
         'totalCount': totalCount,
@@ -4556,52 +4222,24 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       final restoreKept = activityItemKey(row) == null
           ? null
           : activityUnreadSnapshots.take(activityItemKey(row)!);
-      final ticket = activityDoneState.begin(
-        row,
-        widget.clock?.call() ?? DateTime.now(),
-      );
-      final acceptWindow = widget.onActivityWindowAccepted;
-      final acceptUnread = widget.onActivityUnreadAccepted;
+      final ticket = activityDoneState.begin(row, _now);
       final unread = (row['unreadCount'] as num? ?? 0).toInt();
       requestGeneration++;
       activityFacetRequest++;
-      setState(() {
-        rows = rows
-            .where((item) => ActivityDoneState.key(item) != key)
-            .toList();
-        acceptedActivityItems = acceptedActivityItems
-            .where((item) => ActivityDoneState.key(item) != key)
-            .toList();
-        activityGroups = ActivityDoneState.groups(activityGroups, [
-          row,
-        ], advanced.channelId);
-        if (totalCount != null) {
-          totalCount = (totalCount! - 1).clamp(0, 1 << 53);
-        }
-        if (activityAllCount != null) {
-          activityAllCount = (activityAllCount! - 1).clamp(0, 1 << 53);
-        }
-        if (totalUnreadCount != null) {
-          totalUnreadCount = (totalUnreadCount! - unread).clamp(0, 1 << 53);
-        }
-        loading = false;
-      });
+      _removeDoneActivityRow(
+        row,
+        (item) => ActivityDoneState.key(item) == key,
+        clearUnread: unread,
+        clearLoading: true,
+      );
       final channelId =
           row[row['kind'] == 'thread' ? 'threadChannelId' : 'channelId']
               as String;
       w.conversationReads.unread[channelId] = 0;
       w.notifyListeners();
-      if (totalUnreadCount != null) {
-        acceptUnread?.call(totalUnreadCount);
-        if (globalInbox) {
-          acceptWindow?.call({
-            'items': acceptedActivityItems.isEmpty
-                ? rows
-                : acceptedActivityItems,
-            'totalUnreadCount': totalUnreadCount,
-          });
-        }
-      }
+      _notifyActivityUnread(
+        acceptedActivityItems.isEmpty ? rows : acceptedActivityItems,
+      );
       try {
         await w.client.request('POST', mutation.path, data: mutation.data);
         if (!accepts(scope) || !activityDoneState.accepts(key, ticket)) return;
@@ -4622,7 +4260,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (!accepts(scope) || !activityDoneState.accepts(key, ticket)) return;
         activityDoneState.disarm(key, ticket);
         restoreKept?.call();
-        if (e is RaftApiException && [401, 403].contains(e.status)) {
+        if (_isAuthDenied(e)) {
           fail(e, scope);
         } else {
           await load(keep: true);
@@ -4636,24 +4274,20 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       return;
     }
     if (action == 'follow' || action == 'unfollow') {
-      final acceptWindow = widget.onActivityWindowAccepted;
-      final acceptUnread = widget.onActivityUnreadAccepted;
       final id = row['threadChannelId'] as String;
       final ticket = activityFollowState.begin(id);
       try {
         await w.client.request('POST', mutation.path, data: mutation.data);
         if (!accepts(scope) || !activityFollowState.accepts(id, ticket)) return;
+        final following = action == 'follow';
         final parentId = row['parentMessageId'];
         if (row['conversationKind'] == 'task') {
-          _services.followedThreads.acknowledgeTask(
-            id,
-            following: action == 'follow',
-          );
+          _services.followedThreads.acknowledgeTask(id, following: following);
         } else if (parentId is String && parentId.isNotEmpty) {
           _services.followedThreads.acknowledge(
             parentMessageId: parentId,
             threadChannelId: id,
-            following: action == 'follow',
+            following: following,
           );
         }
         final current = rows
@@ -4662,39 +4296,26 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                   item['kind'] == 'thread' && item['threadChannelId'] == id,
             )
             .firstOrNull;
-        final cleared = action == 'unfollow'
-            ? (current?['unreadCount'] as num? ??
+        final cleared = following
+            ? 0
+            : (current?['unreadCount'] as num? ??
                       row['unreadCount'] as num? ??
                       0)
-                  .toInt()
-            : 0;
+                  .toInt();
         setState(() {
-          activityFollowState.acknowledge(
-            current ?? row,
-            following: action == 'follow',
-          );
+          activityFollowState.acknowledge(current ?? row, following: following);
           rows = rows.map(activityFollowState.project).toList();
           acceptedActivityItems = acceptedActivityItems
               .map(activityFollowState.project)
               .toList();
-          if (totalUnreadCount != null) {
-            totalUnreadCount = (totalUnreadCount! - cleared).clamp(0, 1 << 53);
-          }
+          totalUnreadCount = _dec(totalUnreadCount, cleared);
           loading = false;
         });
-        if (totalUnreadCount != null) {
-          acceptUnread?.call(totalUnreadCount);
-          if (globalInbox) {
-            acceptWindow?.call({
-              'items': rows,
-              'totalUnreadCount': totalUnreadCount,
-            });
-          }
-        }
+        _notifyActivityUnread(rows);
       } catch (e) {
         if (!accepts(scope) || !activityFollowState.accepts(id, ticket)) return;
         activityFollowState.finish(id, ticket);
-        if (e is RaftApiException && [401, 403].contains(e.status)) {
+        if (_isAuthDenied(e)) {
           fail(e, scope);
         } else {
           await load(keep: true);
@@ -4726,7 +4347,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   );
 
   List<Map<String, dynamic>> get visibleRows {
-    if (widget.section == 'activity') {
+    if (activityPage) {
       final base = activityGestureCurrent
           ? ActivityRowWindow.from(rows).retaining(activityGestureRows!)
           : unreadSnapshotRows(rows);
@@ -4746,14 +4367,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   bool matchesTask(Map<String, dynamic> row) => taskAdvanced.matches(row);
-  Widget privateMenuLabel(String scope, String value) => Builder(
-    builder: (context) {
-      final route = ModalRoute.of(context);
-      dialogs.removeWhere((r) => !r.isActive);
-      if (route != null) dialogs.add(route);
-      return accepts(scope) ? Text(value) : const SizedBox.shrink();
-    },
-  );
   Widget taskFilters() {
     final scope = authority;
     final names = <String, String>{
@@ -4779,6 +4392,21 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ))
         c.id: '#${c.name}',
     };
+    final self = w.client.user;
+    final identityAvatars = projectTaskFilterAvatars(
+      origin: w.client.origin,
+      identityKeys: names.keys,
+      agents: rowAgents,
+      members: rowPeople,
+      currentUser: self?.json,
+    );
+    final aliases = {
+      for (final person in senders)
+        person.key: '${person.handle} ${person.label}',
+    };
+    final selfIdentity = self == null
+        ? null
+        : ResourceSender(self.id, 'user', self.name);
     final t = RaftTokens.of(context), rt = RaftRecipeTokens(t);
     final toolbar = RaftTasksPanelRecipe.resolve(
       states: RaftRecipeStates({
@@ -4818,7 +4446,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                         'Creator' => taskAdvanced.creators,
                         _ => taskAdvanced.assignees,
                       };
-                      final self = w.client.user;
                       final options = field == 'Channel'
                           ? channelOptions
                           : <String, String>{
@@ -4844,18 +4471,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                         key: ValueKey('$scope:$field'),
                         field: field,
                         options: options,
-                        selfIdentity: self == null
-                            ? null
-                            : ResourceSender(self.id, 'user', self.name),
-                        identityAvatars: field != 'Channel'
-                            ? projectTaskFilterAvatars(
-                                origin: w.client.origin,
-                                identityKeys: names.keys,
-                                agents: rowAgents,
-                                members: rowPeople,
-                                currentUser: self?.json,
-                              )
-                            : const {},
+                        selfIdentity: selfIdentity,
+                        identityAvatars: field == 'Channel'
+                            ? const {}
+                            : identityAvatars,
                         selection: selection,
                         beforeOpen: (active) {
                           for (final menu in filterMenus) {
@@ -4865,17 +4484,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                           }
                         },
                         valid: () => accepts(scope),
-                        aliases: {
-                          for (final person in senders)
-                            person.key: '${person.handle} ${person.label}',
-                        },
-                        onController: (menu, add) {
-                          if (add) {
-                            filterMenus.add(menu);
-                          } else {
-                            filterMenus.remove(menu);
-                          }
-                        },
+                        aliases: aliases,
+                        onController: (menu, add) => add
+                            ? filterMenus.add(menu)
+                            : filterMenus.remove(menu),
                         onToggle: (key) {
                           if (accepts(scope)) {
                             setState(() {
@@ -4997,6 +4609,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
+  bool _canEditTaskChannel(Object? channelId) =>
+      w.channels.any((c) => c.id == channelId && c.joined && !c.archived);
+
   bool canMoveTask(Map<String, dynamic> row, String scope, String next) {
     final current = taskById(row['id']);
     if (!accepts(scope) ||
@@ -5005,9 +4620,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         !raftTaskStatuses.contains(next) ||
         current['readOnlyReason'] != null ||
         w.server?.string('role') == 'guest' ||
-        !w.channels.any(
-          (c) => c.id == current['channelId'] && c.joined && !c.archived,
-        )) {
+        !_canEditTaskChannel(current['channelId'])) {
       return false;
     }
     final role = w.server?.string('role');
@@ -5047,10 +4660,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
   }
 
-  Color taskViewportFill(RaftTokens t) =>
-      t.option('listGroup.frame', or: 'framed') == 'plain'
-      ? t.canvas
-      : (t.dark ? t.sidebar.withAlpha(0) : t.sidebar);
+  Color taskViewportFill(RaftTokens t) => t.canvas;
 
   Widget channelTasksEmpty() {
     final filtered = !taskAdvanced.isEmpty;
@@ -5080,16 +4690,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         scrollDirection: Axis.horizontal,
         padding: raftScrollPadding(
           context,
-          widget.section == 'activity' || widget.section == 'saved'
-              ? RaftConversationCardRecipe(RaftTokens.of(context)).listInset
-              : EdgeInsets.symmetric(
-                  horizontal:
-                      MediaQuery.sizeOf(context).width <
-                          RaftLayoutMetrics.desktopBreakpoint
-                      ? 16
-                      : t.size('space.tasksViewportInline', fallback: 20),
-                  vertical: 16,
-                ),
+          EdgeInsets.symmetric(
+            horizontal:
+                MediaQuery.sizeOf(context).width <
+                    RaftLayoutMetrics.desktopBreakpoint
+                ? 16
+                : t.size('space.tasksViewportInline', fallback: 20),
+            vertical: 16,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5122,15 +4730,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                         collapsed: collapsedTaskStatuses.contains(status),
                         dropActive: candidates.isNotEmpty,
                         triggerKey: ValueKey('task-group-$status'),
-                        onToggle: () {
-                          if (accepts(scope)) {
-                            setState(() {
-                              if (!collapsedTaskStatuses.remove(status)) {
-                                collapsedTaskStatuses.add(status);
-                              }
-                            });
-                          }
-                        },
+                        onToggle: () => _toggleTaskStatus(status, scope),
                         body: taskBoardLane(status, scope),
                       ),
                 ),
@@ -5219,9 +4819,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         onStatus:
             role == 'guest' ||
                 row['readOnlyReason'] != null ||
-                !w.channels.any(
-                  (c) => c.id == row['channelId'] && c.joined && !c.archived,
-                )
+                !_canEditTaskChannel(row['channelId'])
             ? null
             : (next) => moveTaskStatus(
                 command,
@@ -5244,25 +4842,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final scope = sourceScope ?? authority;
     if (!accepts(scope) || w.server?.string('role') == 'guest') return;
     final channelId = widget.channelId;
-    if (channelId != null &&
-        w.channels.any((c) => c.id == channelId && c.joined && !c.archived)) {
-      await scopedDialog<void>(
-        scope,
-        (dialogContext) => CreateTaskDialog.forChannel(
-          controller: w,
-          channelId: channelId,
-          onCreated: () async {
-            if (!accepts(scope)) return;
-            await w.refreshUnread();
-            if (accepts(scope)) await load(keep: rows.isNotEmpty);
-          },
-        ),
-        form: true,
-      );
-      return;
-    }
-    final available = w.channels.where((c) => c.joined && !c.archived).toList();
-    if (available.isEmpty) {
+    final pinned = channelId != null && _canEditTaskChannel(channelId);
+    if (!pinned && !w.channels.any((c) => c.joined && !c.archived)) {
       setState(() => error = 'Join a channel before creating a task.');
       return;
     }
@@ -5270,7 +4851,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       scope,
       (dialogContext) => CreateTaskDialog.forChannel(
         controller: w,
-        defaultChannelId: w.channel?.id,
+        channelId: pinned ? channelId : null,
+        defaultChannelId: pinned ? null : w.channel?.id,
         onCreated: () async {
           if (!accepts(scope)) return;
           await w.refreshUnread();
@@ -5334,13 +4916,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }) async {
     final scope = sourceScope ?? authority;
     if (!accepts(scope)) return;
-    final knownParent = [
-      ...w.channels,
-      ...w.dms,
-    ].any((c) => c.id == row['channelId']);
+    final knownParent = _allConversations.any((c) => c.id == row['channelId']);
     if (widget.onTask != null && (row['isLegacy'] == true || knownParent)) {
-      final open = widget.onTask!;
-      open(row, () async {
+      widget.onTask!(row, () async {
         if (accepts(scope)) await load(keep: rows.isNotEmpty);
       });
       return;
@@ -5353,9 +4931,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (accepts(scope)) await load(keep: rows.isNotEmpty);
       },
       onFailure: (cause) {
-        if (cause is RaftApiException && [401, 403].contains(cause.status)) {
-          fail(cause, scope);
-        }
+        if (_isAuthDenied(cause)) fail(cause, scope);
       },
     );
     unawaited(owner.start());

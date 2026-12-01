@@ -338,16 +338,13 @@ abstract final class RaftTypography {
     double line = 24,
     FontWeight weight = FontWeight.w700,
     Color? color,
-  }) => TextStyle(
-    locale: t.textLocale,
-    fontFamily: t.headingFont,
-    fontFamilyFallback: t.fontFallback,
-    fontSize: size,
-    height: line / size,
-    fontWeight: weight,
-    letterSpacing: 0,
-    color: color ?? t.strong,
-  );
+  }) => body(
+    t,
+    size: size,
+    line: line,
+    weight: weight,
+    color: color,
+  ).copyWith(fontFamily: t.headingFont);
 
   static TextStyle textHeading(RaftTokens t, {int level = 1, Color? color}) {
     final index = level.clamp(1, 6).toInt() - 1;
@@ -630,72 +627,54 @@ class RaftControlRecipe {
       : kind == RaftControlKind.tab
       ? BorderRadius.circular(4)
       : RaftShapes.control(tokens, visualHeight);
-  double get iconSize => kind == RaftControlKind.segmentedButton
-      ? 12
-      : kind == RaftControlKind.tab
-      ? 13
-      : kind == RaftControlKind.filter
-      ? 16
-      : visualHeight <= 24
-      ? 12
-      : visualHeight <= 28
-      ? 14
-      : 16;
-  TextStyle get textStyle => TextStyle(
-    locale: tokens.textLocale,
-    fontFamily: tokens.bodyFont,
-    fontSize: kind == RaftControlKind.segmentedButton
-        ? 12
-        : kind == RaftControlKind.tab
-        ? 11
-        : kind == RaftControlKind.filter
-        ? 12
-        : visualHeight <= 24
-        ? 11
-        : visualHeight <= 28
-        ? 12
-        : visualHeight <= 32
-        ? 14
-        : 16,
-    height: kind == RaftControlKind.segmentedButton
-        ? 16 / 12
-        : kind == RaftControlKind.tab
-        ? 16 / 11
-        : kind == RaftControlKind.filter
-        ? 16 / 12
-        : visualHeight <= 24
-        ? 16 / 11
-        : visualHeight <= 28
-        ? 16 / 12
-        : visualHeight <= 32
-        ? 20 / 14
-        : 24 / 16,
-    fontWeight: kind == RaftControlKind.tab
-        ? FontWeight.w500
-        : kind == RaftControlKind.filter
-        ? FontWeight.w700
-        : FontWeight.w500,
-    letterSpacing: 0,
-    color: foreground,
-  );
+  double get iconSize => switch (kind) {
+    RaftControlKind.segmentedButton => 12,
+    RaftControlKind.tab => 13,
+    RaftControlKind.filter => 16,
+    _ => visualHeight <= 24 ? 12 : (visualHeight <= 28 ? 14 : 16),
+  };
+  TextStyle get textStyle {
+    final (size, line) = switch (kind) {
+      RaftControlKind.segmentedButton || RaftControlKind.filter => (12.0, 16.0),
+      RaftControlKind.tab => (11.0, 16.0),
+      _ =>
+        visualHeight <= 24
+            ? (11.0, 16.0)
+            : visualHeight <= 28
+            ? (12.0, 16.0)
+            : visualHeight <= 32
+            ? (14.0, 20.0)
+            : (16.0, 24.0),
+    };
+    return TextStyle(
+      locale: tokens.textLocale,
+      fontFamily: tokens.bodyFont,
+      fontSize: size,
+      height: line / size,
+      fontWeight: kind == RaftControlKind.filter
+          ? FontWeight.w700
+          : FontWeight.w500,
+      letterSpacing: 0,
+      color: foreground,
+    );
+  }
+
   EdgeInsets get padding => kind == RaftControlKind.textLink
       ? EdgeInsets.zero
       : EdgeInsets.symmetric(
-          horizontal: kind == RaftControlKind.sidebar
-              ? 6
-              : kind == RaftControlKind.segmentedButton
-              ? 10
-              : kind == RaftControlKind.tab
-              ? 8
-              : kind == RaftControlKind.filter
-              ? 10
-              : visualHeight <= 24
-              ? 8
-              : visualHeight <= 28
-              ? 10
-              : visualHeight <= 32
-              ? 12
-              : 14,
+          horizontal: switch (kind) {
+            RaftControlKind.sidebar => 6,
+            RaftControlKind.segmentedButton || RaftControlKind.filter => 10,
+            RaftControlKind.tab => 8,
+            _ =>
+              visualHeight <= 24
+                  ? 8
+                  : visualHeight <= 28
+                  ? 10
+                  : visualHeight <= 32
+                  ? 12
+                  : 14,
+          },
         );
   BorderSide side({bool hovered = false}) => BorderSide(
     color:
@@ -1067,7 +1046,7 @@ class _RaftLegacyControlSurface extends StatelessWidget {
         child: Opacity(
           opacity: enabled || widget.busy || inert ? 1 : recipe.disabledOpacity,
           child: AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
+            duration: reducedMotion
                 ? Duration.zero
                 : RaftPrimitives.controlDuration,
             curve: RaftPrimitives.controlCurve,
@@ -1122,16 +1101,6 @@ class _RaftLegacyControlSurface extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (focused && (widget.kind == RaftControlKind.textLink))
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _TextLinkFocusPainter(
-                          t.colors['line-strong']!,
-                        ),
-                      ),
-                    ),
-                  ),
                 if (recipe.overlayGradient != null)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -1164,19 +1133,14 @@ class _RaftLegacyControlSurface extends StatelessWidget {
                           : EdgeInsets.zero),
                   child: IconTheme(
                     data: IconThemeData(
-                      color: widget.kind == RaftControlKind.textLink && hovered
-                          ? t.strong
-                          : recipe.iconForegroundFor(hovered: hovered),
+                      color: recipe.iconForegroundFor(hovered: hovered),
                       size: recipe.iconSize,
                     ),
                     child: DefaultTextStyle(
                       style: RaftControlTypography.of(
                         context,
                         recipe.textStyle.copyWith(
-                          color:
-                              widget.kind == RaftControlKind.textLink && hovered
-                              ? t.strong
-                              : recipe.foregroundFor(hovered: hovered),
+                          color: recipe.foregroundFor(hovered: hovered),
                         ),
                       ),
                       child: Center(widthFactor: 1, child: widget.child),
@@ -2357,29 +2321,20 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                         widget.triggerStyle == RaftDropdownTriggerStyle.picker
                         ? RaftPickerTriggerRecipe(t, selected: widget.selected)
                         : null,
-                    onPressed: !triggerEnabled
-                        ? null
-                        : () {
-                            if (controller.isOpen) {
-                              close();
-                            } else {
-                              show();
-                            }
-                          },
+                    onPressed: triggerEnabled ? toggle : null,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
                       children: [
-                        if (widget.glyph != null) ...[
+                        if (widget.glyph != null)
                           RaftIcon(
                             widget.glyph!,
                             size:
                                 widget.triggerStyle ==
                                     RaftDropdownTriggerStyle.picker
-                                ? (12)
+                                ? 12
                                 : 14,
                           ),
-                          const SizedBox(width: 6),
-                        ],
                         Flexible(
                           child: Text(
                             widget.label,
@@ -2390,14 +2345,12 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                                 : TextOverflow.ellipsis,
                           ),
                         ),
-                        if (widget.trailingGlyph != null) ...[
-                          const SizedBox(width: 6),
+                        if (widget.trailingGlyph != null)
                           if (widget.triggerStyle ==
                               RaftDropdownTriggerStyle.picker)
                             RaftPickerIndicator(glyph: widget.trailingGlyph!)
                           else
                             RaftIcon(widget.trailingGlyph!, size: 12),
-                        ],
                       ],
                     ),
                   ),
@@ -2427,43 +2380,37 @@ class RaftMenuPanel extends StatelessWidget {
   final bool snapShadowToDevicePixels;
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
+    final t = RaftTokens.of(context), rt = t.recipeTokens;
+    final resolvedPadding = padding?.resolve(Directionality.of(context));
     final items = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     );
-    Widget panel;
+    late final RaftSlotStyle surfaceStyle;
+    late final double minimumWidth;
+    late final Widget body;
     if (kind == RaftMenuKind.selectionPopover) {
-      final rt = t.recipeTokens;
       final selection = RaftWebSelectionPanelRecipe.resolve(
         tokens: rt,
         states: t.recipeStates(responsive: true),
       );
-      final minimumWidth =
+      surfaceStyle = selection.root;
+      minimumWidth =
           selection.root.minWidth ??
           RaftPopoverRecipe.resolve(
             tokens: rt,
             states: t.recipeStates(),
           ).content.minWidth ??
           0;
-      panel = SizedBox(
-        width: math.max(width, minimumWidth),
-        child: RaftPopoverSurface(
-          surfaceStyle: selection.root,
-          padding: padding?.resolve(Directionality.of(context)),
-          snapShadowToDevicePixels: snapShadowToDevicePixels,
-          child: RaftRecipeBox(
-            style: selection.list,
-            tokens: rt,
-            applyText: false,
-            child: SingleChildScrollView(primary: false, child: items),
-          ),
-        ),
+      body = RaftRecipeBox(
+        style: selection.list,
+        tokens: rt,
+        applyText: false,
+        child: SingleChildScrollView(primary: false, child: items),
       );
     } else {
-      final rt = t.recipeTokens;
-      final currentPopover = kind == RaftMenuKind.dropdownMenu
+      surfaceStyle = kind == RaftMenuKind.dropdownMenu
           ? RaftDropdownMenuRecipe.resolve(
               tokens: rt,
               states: t.recipeStates(responsive: true),
@@ -2472,19 +2419,18 @@ class RaftMenuPanel extends StatelessWidget {
               tokens: rt,
               states: t.recipeStates(responsive: true),
             ).content;
-      panel = SizedBox(
-        width: math.max(width, currentPopover.minWidth ?? 0),
-        child: RaftPopoverSurface(
-          surfaceStyle: currentPopover,
-          padding: padding?.resolve(Directionality.of(context)),
-          snapShadowToDevicePixels: snapShadowToDevicePixels,
-          child: DefaultTextStyle.merge(
-            style: currentPopover.text(rt),
-            child: items,
-          ),
-        ),
-      );
+      minimumWidth = surfaceStyle.minWidth ?? 0;
+      body = DefaultTextStyle.merge(style: surfaceStyle.text(rt), child: items);
     }
+    final panel = SizedBox(
+      width: math.max(width, minimumWidth),
+      child: RaftPopoverSurface(
+        surfaceStyle: surfaceStyle,
+        padding: resolvedPadding,
+        snapShadowToDevicePixels: snapShadowToDevicePixels,
+        child: body,
+      ),
+    );
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -2559,6 +2505,105 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
     if (widget.onPressed == null) return;
     focus.requestFocus();
     widget.onPressed!();
+  }
+
+  Widget _buildRow(
+    BuildContext context,
+    RaftTokens t,
+    bool enabled,
+    bool radio,
+  ) {
+    final leading =
+        widget.leading ??
+        (widget.glyph == null ? null : RaftIcon(widget.glyph!, size: 16));
+    if (widget.kind == RaftMenuKind.dropdown) {
+      return RaftMenuActionRow(
+        label: widget.label,
+        leading: leading,
+        trailing: widget.trailing,
+        enabled: enabled,
+        hovered: hovered,
+        focusVisible: focused,
+      );
+    }
+    final rt = t.recipeTokens;
+    if (widget.kind == RaftMenuKind.dropdownMenu) {
+      final viewport = MediaQuery.sizeOf(context);
+      final slots = RaftDropdownMenuRecipe.resolve(
+        tokens: rt,
+        states: t
+            .recipeStates(
+              responsive: true,
+              disabled: !enabled,
+              extra: [
+                if (!enabled) 'data-disabled',
+                if (radio && widget.checked!) 'data-checked',
+                if (!radio && widget.selected) 'data-selected',
+                if (!radio && widget.submenuOpen == true) 'data-popup-open',
+                if (enabled && (hovered || focused)) 'data-highlighted',
+              ],
+            )
+            .copyWith(
+              viewportWidth: viewport.width,
+              viewportHeight: viewport.height,
+            ),
+      );
+      if (radio) {
+        return RaftMenuSlotRow(
+          label: widget.label,
+          leading: leading,
+          trailing: widget.trailing,
+          indicator: widget.checked!
+              ? const _DropdownMenuMark(checked: true)
+              : const SizedBox.shrink(),
+          root: slots.radioItem,
+          itemText: slots.radioLabel,
+          itemIndicator: slots.indicator,
+          description: widget.description,
+          tokens: rt,
+        );
+      }
+      final submenu = widget.submenuOpen != null;
+      return RaftMenuSlotRow(
+        label: widget.label,
+        leading: leading,
+        trailing: submenu ? null : widget.trailing,
+        indicator: submenu ? widget.trailing : null,
+        itemIndicator: submenu ? slots.indicator : null,
+        root: submenu ? slots.submenuTrigger : slots.item,
+        description: widget.description,
+        tokens: rt,
+      );
+    }
+    final slots = RaftWebSelectionRowRecipe.resolve(
+      checked: widget.selected,
+      disabled: !enabled,
+      italic: widget.italic,
+      states: t.recipeStates(
+        responsive: true,
+        hovered: enabled && hovered,
+        focusVisible: enabled && focused,
+        disabled: !enabled,
+      ),
+      tokens: rt,
+    );
+    return RaftMenuSlotRow(
+      label: widget.label,
+      labelChild: Text(
+        widget.label,
+        overflow: widget.italic ? TextOverflow.visible : TextOverflow.ellipsis,
+      ),
+      leading: leading,
+      trailing: widget.trailing,
+      indicator: widget.selected
+          ? RaftIcon(RaftGlyph.check, size: slots.indicator.width!)
+          : null,
+      root: slots.root,
+      itemLeading: slots.leading,
+      itemText: slots.label,
+      itemIndicator: slots.indicator,
+      tokens: rt,
+    );
   }
 
   @override
@@ -2639,142 +2684,7 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
             onTap: enabled ? activateItem : null,
-            child: widget.kind == RaftMenuKind.dropdown
-                ? RaftMenuActionRow(
-                    label: widget.label,
-                    leading:
-                        widget.leading ??
-                        (widget.glyph == null
-                            ? null
-                            : RaftIcon(widget.glyph!, size: 16)),
-                    trailing: widget.trailing,
-                    enabled: enabled,
-                    hovered: hovered,
-                    focusVisible: focused,
-                  )
-                : radio
-                ? Builder(
-                    builder: (context) {
-                      final slots = RaftDropdownMenuRecipe.resolve(
-                        tokens: t.recipeTokens,
-                        states: t
-                            .recipeStates(
-                              responsive: true,
-                              disabled: !enabled,
-                              extra: [
-                                if (!enabled) 'data-disabled',
-                                if (widget.checked!) 'data-checked',
-                                if (enabled && (hovered || focused))
-                                  'data-highlighted',
-                              ],
-                            )
-                            .copyWith(
-                              viewportWidth: MediaQuery.sizeOf(context).width,
-                              viewportHeight: MediaQuery.sizeOf(context).height,
-                            ),
-                      );
-                      return RaftMenuSlotRow(
-                        label: widget.label,
-                        leading:
-                            widget.leading ??
-                            (widget.glyph == null
-                                ? null
-                                : RaftIcon(widget.glyph!, size: 16)),
-                        trailing: widget.trailing,
-                        indicator: widget.checked!
-                            ? const _DropdownMenuMark(checked: true)
-                            : const SizedBox.shrink(),
-                        root: slots.radioItem,
-                        itemText: slots.radioLabel,
-                        itemIndicator: slots.indicator,
-                        description: widget.description,
-                        tokens: t.recipeTokens,
-                      );
-                    },
-                  )
-                : widget.kind == RaftMenuKind.dropdownMenu
-                ? Builder(
-                    builder: (context) {
-                      final slots = RaftDropdownMenuRecipe.resolve(
-                        tokens: t.recipeTokens,
-                        states: t
-                            .recipeStates(
-                              responsive: true,
-                              disabled: !enabled,
-                              extra: [
-                                if (!enabled) 'data-disabled',
-                                if (widget.selected) 'data-selected',
-                                if (widget.submenuOpen == true)
-                                  'data-popup-open',
-                                if (enabled && (hovered || focused))
-                                  'data-highlighted',
-                              ],
-                            )
-                            .copyWith(
-                              viewportWidth: MediaQuery.sizeOf(context).width,
-                              viewportHeight: MediaQuery.sizeOf(context).height,
-                            ),
-                      );
-                      final submenu = widget.submenuOpen != null;
-                      return RaftMenuSlotRow(
-                        label: widget.label,
-                        leading:
-                            widget.leading ??
-                            (widget.glyph == null
-                                ? null
-                                : RaftIcon(widget.glyph!, size: 16)),
-                        trailing: submenu ? null : widget.trailing,
-                        indicator: submenu ? widget.trailing : null,
-                        itemIndicator: submenu ? slots.indicator : null,
-                        root: submenu ? slots.submenuTrigger : slots.item,
-                        description: widget.description,
-                        tokens: t.recipeTokens,
-                      );
-                    },
-                  )
-                : Builder(
-                    builder: (context) {
-                      final rt = t.recipeTokens;
-                      final slots = RaftWebSelectionRowRecipe.resolve(
-                        checked: widget.selected,
-                        disabled: !enabled,
-                        italic: widget.italic,
-                        states: t.recipeStates(
-                          responsive: true,
-                          hovered: enabled && hovered,
-                          focusVisible: enabled && focused,
-                          disabled: !enabled,
-                        ),
-                        tokens: rt,
-                      );
-                      return RaftMenuSlotRow(
-                        label: widget.label,
-                        labelChild: Text(
-                          widget.label,
-                          overflow: widget.italic
-                              ? TextOverflow.visible
-                              : TextOverflow.ellipsis,
-                        ),
-                        leading:
-                            widget.leading ??
-                            (widget.glyph == null
-                                ? null
-                                : RaftIcon(widget.glyph!, size: 16)),
-                        trailing: widget.trailing,
-                        indicator: widget.selected
-                            ? RaftIcon(
-                                RaftGlyph.check,
-                                size: slots.indicator.width!,
-                              )
-                            : null,
-                        root: slots.root,
-                        itemLeading: slots.leading,
-                        itemText: slots.label,
-                        itemIndicator: slots.indicator,
-                        tokens: rt,
-                      );
-                    },
-                  ),
+            child: _buildRow(context, t, enabled, radio),
           ),
         ),
       ),
@@ -2838,13 +2748,14 @@ class RaftTextLink extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, RaftGlyph? markGlyph) {
+    final t = RaftTokens.of(context);
     final savedStyle =
         textStyle ??
         TextStyle(
-          fontFamily: RaftTokens.of(context).bodyFont,
+          fontFamily: t.bodyFont,
           fontSize: RaftTypeScale.label.fontSize,
           height: 16 / RaftTypeScale.label.fontSize,
-          fontWeight: RaftTypography.black(RaftTokens.of(context)),
+          fontWeight: RaftTypography.black(t),
         );
     return RaftControl(
       kind: RaftControlKind.textLink,
@@ -2857,11 +2768,9 @@ class RaftTextLink extends StatelessWidget {
       semanticLabel: semanticLabel,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
-          if (glyph != null) ...[
-            RaftIcon(glyph!, size: 12),
-            const SizedBox(width: 4),
-          ],
+          if (glyph != null) RaftIcon(glyph!, size: 12),
           Flexible(
             child: variant == RaftTextLinkVariant.saved
                 ? _RaftLinkWithMark(
@@ -2884,10 +2793,7 @@ class RaftTextLink extends StatelessWidget {
                     underlineAtRest: underlineAtRest,
                   ),
           ),
-          if (trailingGlyph != null) ...[
-            const SizedBox(width: 4),
-            RaftIcon(trailingGlyph!, size: 12),
-          ],
+          if (trailingGlyph != null) RaftIcon(trailingGlyph!, size: 12),
         ],
       ),
     );
@@ -2925,8 +2831,7 @@ class _RaftWebLinkLabelState extends State<_RaftWebLinkLabel> {
 
   @override
   Widget build(BuildContext context) {
-    final ui = RaftTokens.of(context).ui;
-    final t = RaftTokens.of(context);
+    final t = RaftTokens.of(context), ui = t.ui;
     final color = widget.disabled
         ? ui.foregroundDisabled
         : widget.strong || hovered
@@ -2992,9 +2897,9 @@ class _RaftLinkWithMark extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
+      spacing: 2,
       children: [
         Flexible(child: child),
-        const SizedBox(width: 2),
         Baseline(
           baseline: em * 0.35 + size / 2,
           baselineType: TextBaseline.alphabetic,
@@ -3070,21 +2975,6 @@ class _ControlFocusOutlinePainter extends CustomPainter {
       old.width != width ||
       old.offset != offset ||
       old.radius != radius;
-}
-
-class _TextLinkFocusPainter extends CustomPainter {
-  const _TextLinkFocusPainter(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawRect(
-    (Offset.zero & size).inflate(3),
-    Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2,
-  );
-  @override
-  bool shouldRepaint(_TextLinkFocusPainter old) => old.color != color;
 }
 
 @immutable

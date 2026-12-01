@@ -16,9 +16,8 @@ class RaftMessageTaskChipRecipe extends RaftControlRecipe {
   const RaftMessageTaskChipRecipe(super.tokens, this.status)
     : super(variant: RaftControlVariant.ghost);
   final RaftMessageTaskStatus status;
-  bool get squareStatus =>
-      tokens.option('task.status', or: 'symbol') == 'square';
-  double get chipHeight => squareStatus ? 22 : 19;
+  bool get squareStatus => true;
+  double get chipHeight => 22;
   double get gap => 6;
   double get borderWidth => .5;
   double get hoverBrightness => .96;
@@ -33,18 +32,17 @@ class RaftMessageTaskChipRecipe extends RaftControlRecipe {
   @override
   Color get focusRing => tokens.colors['line-strong']!;
   @override
-  BorderRadius get radius => BorderRadius.circular(
-    squareStatus ? tokens.size('radius.chip', fallback: 5) : 999,
-  );
+  BorderRadius get radius =>
+      BorderRadius.circular(tokens.size('radius.chip', fallback: 5));
 
   @override
   EdgeInsets get padding =>
       // ignore: raft_lints/off_grid_spacing -- TaskChip's `px-[7px]` is an explicit arbitrary value in the raft-ui 0.95.3 source, not a spacing step.
-      EdgeInsets.symmetric(horizontal: squareStatus ? 7 : 8);
+      const EdgeInsets.symmetric(horizontal: 7);
   String get _token => tokenOf(status);
 
   static String tokenOf(RaftMessageTaskStatus status) => switch (status) {
-    RaftMessageTaskStatus.backlog => 'task-status-todo',
+    RaftMessageTaskStatus.backlog ||
     RaftMessageTaskStatus.todo => 'task-status-todo',
     RaftMessageTaskStatus.inProgress => 'task-status-in-progress',
     RaftMessageTaskStatus.inReview => 'task-status-in-review',
@@ -59,9 +57,7 @@ class RaftMessageTaskChipRecipe extends RaftControlRecipe {
   bool get backlog => status == RaftMessageTaskStatus.backlog;
 
   @override
-  Color get foreground => squareStatus || backlog
-      ? tokens.ui.foreground
-      : tokens.colors['$_token-strong']!;
+  Color get foreground => tokens.ui.foreground;
 
   Color get iconForeground => foreground;
   @override
@@ -80,12 +76,7 @@ class RaftMessageTaskChipRecipe extends RaftControlRecipe {
           width: RaftSpace.hairline,
           color: tokens.colors['line-hairline']!,
         )
-      : squareStatus
-      ? BorderSide.none
-      : BorderSide(
-          width: borderWidth,
-          color: _opacity(tokens.colors['$_token-strong']!, .35),
-        );
+      : BorderSide.none;
   @override
   Gradient? get overlayGradient => null;
   @override
@@ -99,13 +90,11 @@ class RaftMessageTaskChipRecipe extends RaftControlRecipe {
   @override
   TextStyle get textStyle => RaftTypography.body(
     tokens,
-    size: squareStatus ? 12 : 13,
-    line: squareStatus ? 16 : 13,
-    weight: squareStatus ? FontWeight.w600 : FontWeight.w400,
+    size: 12,
+    line: 16,
+    weight: FontWeight.w600,
     color: foreground,
   ).copyWith(letterSpacing: 0);
-  static Color _opacity(Color color, double factor) =>
-      color.withValues(alpha: color.a * factor);
 }
 
 class _TaskChipButtonRecipe extends RaftMessageTaskChipRecipe {
@@ -252,37 +241,32 @@ class RaftMessageTaskStatusIcon extends StatelessWidget {
     RaftMessageTaskStatus.closed => RaftGlyph.ban,
   };
 
-  static double pixelOf(RaftTokens tokens) =>
-      tokens.option('task.status', or: 'symbol') == 'square' ? 10 : 9;
+  static double pixelOf(RaftTokens tokens) => 10;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final square = t.option('task.status', or: 'symbol') == 'square';
     final pixel = pixelOf(t);
+    final isBacklog = status == RaftMessageTaskStatus.backlog;
     return ExcludeSemantics(
       child: SizedBox.square(
-        dimension: square ? pixel : size,
-        child: status == RaftMessageTaskStatus.backlog || square
-            ? Center(
-                child: Container(
-                  width: pixel,
-                  height: pixel,
-                  decoration: BoxDecoration(
-                    color: status == RaftMessageTaskStatus.backlog
-                        ? null
-                        : t.colors[RaftMessageTaskChipRecipe.tokenOf(status)],
-                    border: Border.all(
-                      color: status == RaftMessageTaskStatus.backlog
-                          ? t.colors['line-strong']!
-                          : t.ui.stickerInk,
-                      width: 1.5,
-                    ),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              )
-            : RaftIcon(glyphOf(status), size: size, color: color),
+        dimension: pixel,
+        child: Center(
+          child: Container(
+            width: pixel,
+            height: pixel,
+            decoration: BoxDecoration(
+              color: isBacklog
+                  ? null
+                  : t.colors[RaftMessageTaskChipRecipe.tokenOf(status)],
+              border: Border.all(
+                color: isBacklog ? t.colors['line-strong']! : t.ui.stickerInk,
+                width: 1.5,
+              ),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
       ),
     );
   }

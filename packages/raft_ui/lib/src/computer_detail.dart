@@ -15,11 +15,8 @@ enum RaftComputerServiceKind {
   upgrading,
   oneClick,
   commands,
-
   reinstall,
-
   managedByDesktop,
-
   manualUpgrade,
 }
 
@@ -29,7 +26,6 @@ enum RaftComputerUpgradeOutcome {
   none,
   failed,
   noResponse,
-
   noResponseOldComputer,
   refusedUnknown,
 }
@@ -59,16 +55,13 @@ class RaftComputerService {
     this.failureHint,
     this.recommendRepair = false,
   });
+
   final RaftComputerServiceKind kind;
-
   final RaftUpgradeFailureHint? failureHint;
-
-  final bool recommendRepair;
-
+  final bool recommendRepair, webUpgradeOn;
   final List<RaftComputerInstallLine> installLines;
   final String sentence;
   final String? version;
-  final bool webUpgradeOn;
   final RaftComputerUpgradeOutcome outcome;
 }
 
@@ -81,6 +74,7 @@ class RaftComputerAgent {
     required this.activityText,
     this.avatarUrl,
   });
+
   final String id, name, subtitle, activity, activityText;
   final String? avatarUrl;
   bool get online => activity != 'offline';
@@ -92,6 +86,7 @@ class RaftComputerCreator {
     required this.handle,
     this.avatarUrl,
   });
+
   final String name, handle;
   final String? avatarUrl;
 }
@@ -105,6 +100,7 @@ class RaftComputerCommandSet {
     required this.restart,
     required this.restartService,
   });
+
   final String install, setup, status, doctor, restart, restartService;
 }
 
@@ -118,10 +114,9 @@ class RaftComputerWorkspace {
     this.modifiedLabel,
     this.displayPath,
   });
-  final String directoryName, label, status, sizeLabel, filesLabel;
-  final String? modifiedLabel;
 
-  final String? displayPath;
+  final String directoryName, label, status, sizeLabel, filesLabel;
+  final String? modifiedLabel, displayPath;
   String get location => displayPath ?? '~/.slock/agents/$directoryName/';
 }
 
@@ -160,33 +155,30 @@ class RaftComputerDetailData {
     this.restartProgress,
     this.restartShared = false,
   });
-  final String id, name, slug, createdLabel;
 
+  final String id, name, slug, createdLabel, upgradeVersion;
   final ({bool done, String? error})? restartProgress;
-  final bool restartShared;
-
+  final bool online,
+      isComputer,
+      windows,
+      canManage,
+      canRescanRuntimes,
+      restartShared;
   final RaftGlyph deviceGlyph;
-
   final RaftComputerVersionNoticeData? versionNotice;
-
   final RaftRuntimeDetection? runtimeDetection;
-
-  final bool canRescanRuntimes;
-
   final RaftComputerReleaseNotes? releaseNotes;
-
   final RaftComputerUpgradeLink upgradeLink;
-  final String upgradeVersion;
-
   final RaftComputerUpgradeOutcome requestOutcome;
-  final String? description, hostname, os, computerVersion, availableVersion;
-  final String? diskLowTitle;
-  final bool online, isComputer, windows, canManage;
+  final String? description,
+      hostname,
+      os,
+      computerVersion,
+      availableVersion,
+      diskLowTitle;
   final RaftComputerVersionKind versionKind;
-
   final List<(String, bool)> runtimes;
   final RaftComputerCreator? creator;
-
   final RaftComputerOwner? owner;
   final List<RaftComputerAgent> agents;
   final RaftComputerCommandSet? commands;
@@ -226,79 +218,118 @@ class RaftComputerDetailActions {
 
   final Future<bool> Function()? confirmRestart;
   final Future<bool> Function(String version)? confirmUpgrade;
-
-  final VoidCallback? openInstallGuide;
-
-  final Future<void> Function()? confirmDelete;
+  final VoidCallback? openInstallGuide, createAgent, openCreator, openOwner;
+  final VoidCallback? transferOwner;
+  final Future<void> Function()? confirmDelete, rescanRuntimes, makeMine;
   final Future<void> Function(String name) rename;
   final Future<void> Function(String? description) describe;
   final Future<List<RaftComputerWorkspace>> Function() scanWorkspaces;
   final Future<void> Function(String directoryName) deleteWorkspace;
-
-  final Future<void> Function() restart;
+  final Future<void> Function() restart, deleteComputer;
   final Future<void> Function(String version)? upgrade;
-  final Future<void> Function() deleteComputer;
-
   final Future<int> Function(RaftComputerBulk mode, List<String> agentIds) bulk;
   final ValueChanged<String>? openAgent;
-  final VoidCallback? createAgent;
-
   final Widget? Function(int index)? runtimeChip;
-
   final Widget Function()? runtimeChips;
-
   final Future<bool> Function(List<String> agentIds)? changeModel;
-
-  final Future<void> Function()? rescanRuntimes;
-
-  final VoidCallback? openCreator;
-
-  final VoidCallback? openOwner;
-  final VoidCallback? transferOwner;
-  final Future<void> Function()? makeMine;
-}
-
-class _Ink {
-  _Ink(this.t);
-  final RaftTokens t;
-
-  Color get strong => t.colors['foreground-strong']!;
-  Color muted(double brutalAlpha) =>
-      raftPanelInk(t, brutalAlpha, t.colors['foreground-muted']!);
-  Color get orange => t.product.brutalOrange;
-
-  TextStyle body(double size, double line, {Color? color, FontWeight? w}) =>
-      raftCssText.merge(
-        RaftTypography.body(
-          t,
-          size: size,
-          line: line,
-          color: color,
-          weight: w ?? FontWeight.w400,
-        ),
-      );
-  TextStyle mono(double size, double line, {Color? color, FontWeight? w}) =>
-      raftCssText.merge(
-        RaftTypography.mono(
-          t,
-          size: size,
-          line: line,
-          color: color,
-        ).copyWith(fontWeight: w),
-      );
-
-  TextStyle get note => body(12, 20, color: muted(.6));
 }
 
 Color computerPanelRule(RaftTokens t) => raftPanelRuleColor(t);
+
+TextStyle _body(
+  RaftTokens t, {
+  double size = 14,
+  double line = 20,
+  Color? color,
+  FontWeight weight = FontWeight.w400,
+  bool italic = false,
+}) => raftCssText.merge(
+  RaftTypography.body(
+    t,
+    size: size,
+    line: line,
+    color: color ?? t.strong,
+    weight: weight,
+  ).copyWith(fontStyle: italic ? FontStyle.italic : null),
+);
+
+TextStyle _bold(
+  RaftTokens t, {
+  double size = 14,
+  double line = 20,
+  Color? color,
+}) => _body(t, size: size, line: line, color: color, weight: FontWeight.w700);
+
+TextStyle _caption(RaftTokens t, {Color? color}) =>
+    _body(t, size: 12, line: 16, color: color ?? t.muted);
+
+TextStyle _boldCaption(RaftTokens t, {Color? color}) =>
+    _bold(t, size: 12, line: 16, color: color);
+
+TextStyle _note(RaftTokens t, {Color? color}) =>
+    _body(t, size: 12, line: 20, color: color ?? t.muted);
+
+TextStyle _mono(
+  RaftTokens t, {
+  double size = 12,
+  double line = 16,
+  Color? color,
+  FontWeight? weight,
+}) => raftCssText.merge(
+  RaftTypography.mono(
+    t,
+    size: size,
+    line: line,
+    color: color ?? t.muted,
+  ).copyWith(fontWeight: weight),
+);
+
+RaftCssText _ellipsis(String text, TextStyle style) => RaftCssText(
+  text,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  style: style,
+);
+
+RaftCssText _noteText(RaftTokens t, String text, {Key? key, Color? color}) =>
+    RaftCssText(
+      text,
+      key: key,
+      style: _note(t, color: color),
+    );
+
+RaftCssText _emptyText(
+  RaftTokens t,
+  String text, {
+  double size = 14,
+  double line = 20,
+}) => RaftCssText(
+  text,
+  style: _body(t, size: size, line: line, color: t.muted, italic: true),
+);
+
+Column _col(
+  List<Widget> children, {
+  double spacing = 0,
+  CrossAxisAlignment align = CrossAxisAlignment.stretch,
+  Key? key,
+}) => Column(
+  key: key,
+  crossAxisAlignment: align,
+  mainAxisSize: MainAxisSize.min,
+  spacing: spacing,
+  children: children,
+);
 
 Widget _rule(
   RaftTokens t, {
   Key? key,
   required bool top,
+  EdgeInsetsGeometry? padding,
   required Widget child,
 }) => Container(
   key: key,
+  padding: padding,
   decoration: BoxDecoration(
     border: top
         ? Border(top: BorderSide(color: computerPanelRule(t)))
@@ -307,56 +338,53 @@ Widget _rule(
   child: child,
 );
 
-Widget _gapColumn(double gap, List<Widget> children) => Column(
-  crossAxisAlignment: CrossAxisAlignment.stretch,
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    for (var i = 0; i < children.length; i++) ...[
-      if (i > 0) SizedBox(height: gap),
-      children[i],
-    ],
-  ],
-);
-
 Widget _terminalEyebrow(RaftTokens t, String label) => Row(
   mainAxisSize: MainAxisSize.min,
+  spacing: 8,
   children: [
-    RaftIcon(RaftGlyph.terminal, size: 16, color: _Ink(t).strong),
-    const SizedBox(width: 8),
+    RaftIcon(RaftGlyph.terminal, size: 16, color: t.strong),
     Flexible(child: RaftSectionEyebrow(label)),
   ],
 );
 
+Widget _closeButton(BuildContext context, VoidCallback onPressed) {
+  final label = raftText(context, 'Close');
+  return RaftButton(
+    key: const ValueKey('machine-panel-close'),
+    glyph: RaftGlyph.x,
+    tooltip: label,
+    semanticLabel: label,
+    tone: RaftButtonRecipeVariant.ghost,
+    size: RaftButtonRecipeSize.iconMd,
+    onPressed: onPressed,
+  );
+}
+
 Widget _smallButton(
+  BuildContext context,
   String label, {
   Key? key,
   RaftGlyph? glyph,
   RaftButtonRecipeVariant variant = RaftButtonRecipeVariant.outline,
-  RaftButtonRecipeVariant? raftVariant,
   VoidCallback? onPressed,
   String? tooltip,
 }) {
-  final button = Builder(
-    builder: (context) => RaftRecipeButton(
-      key: key,
-      label: label,
-      glyph: glyph,
-      glyphSize: 12,
-      variant: raftVariant ?? variant,
-      size: RaftButtonRecipeSize.sm,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      textStep: (12, 16),
-      gap: 4,
-      disabled: onPressed == null,
-      onPressed: onPressed,
-    ),
+  final button = RaftRecipeButton(
+    key: key,
+    label: label,
+    glyph: glyph,
+    glyphSize: 12,
+    variant: variant,
+    size: RaftButtonRecipeSize.sm,
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    textStep: (12, 16),
+    gap: 4,
+    disabled: onPressed == null,
+    onPressed: onPressed,
   );
   return tooltip == null
       ? button
-      : Builder(
-          builder: (context) =>
-              RaftTooltip(message: raftText(context, tooltip), child: button),
-        );
+      : RaftTooltip(message: raftText(context, tooltip), child: button);
 }
 
 Widget _actionButton(
@@ -366,31 +394,34 @@ Widget _actionButton(
   RaftButtonRecipeVariant variant = RaftButtonRecipeVariant.outline,
   VoidCallback? onPressed,
   double horizontal = 12,
-  RaftButtonRecipeVariant? raftVariant,
   RaftButtonRecipeSize? raftSize,
   String? tooltip,
-}) => Builder(
-  builder: (context) {
-    final sourceSize = raftSize != null;
-    return RaftRecipeButton(
-      key: key,
-      label: label,
-      glyph: glyph,
-      glyphSize: sourceSize ? null : 14,
-      variant: raftVariant ?? variant,
-      size: sourceSize ? raftSize : RaftButtonRecipeSize.sm,
-      padding: sourceSize
-          ? null
-          : EdgeInsets.symmetric(horizontal: horizontal, vertical: 8),
-      textStep: sourceSize ? null : (14, 20),
-      gap: sourceSize ? null : 6,
-      tooltip: tooltip,
-      fontWeight: sourceSize ? null : FontWeight.w700,
-      disabled: onPressed == null,
-      onPressed: onPressed,
-    );
-  },
-);
+}) {
+  final sourceSize = raftSize != null;
+  return RaftRecipeButton(
+    key: key,
+    label: label,
+    glyph: glyph,
+    glyphSize: sourceSize ? null : 14,
+    variant: variant,
+    size: raftSize ?? RaftButtonRecipeSize.sm,
+    padding: sourceSize
+        ? null
+        : EdgeInsets.symmetric(horizontal: horizontal, vertical: 8),
+    textStep: sourceSize ? null : (14, 20),
+    gap: sourceSize ? null : 6,
+    tooltip: tooltip,
+    fontWeight: sourceSize ? null : FontWeight.w700,
+    disabled: onPressed == null,
+    onPressed: onPressed,
+  );
+}
+
+Widget _commandGroup(RaftTokens t, String intro, List<String> commands) =>
+    _col(spacing: 8, [
+      _noteText(t, intro),
+      for (final command in commands) RaftCopyableCode(command),
+    ]);
 
 class RaftComputerDetailView extends StatefulWidget {
   const RaftComputerDetailView({
@@ -403,14 +434,13 @@ class RaftComputerDetailView extends StatefulWidget {
     this.headerKey,
     this.agentNotice,
   });
+
   final RaftComputerDetailData data;
   final RaftComputerDetailActions actions;
-
-  final VoidCallback? onBack;
-
-  final VoidCallback? onClose;
+  final VoidCallback? onBack, onClose;
   final Key? backKey, headerKey;
   final Widget? agentNotice;
+
   @override
   State<RaftComputerDetailView> createState() => _RaftComputerDetailViewState();
 }
@@ -433,17 +463,14 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   String descriptionError = '';
   final descriptionField = TextEditingController();
 
-  bool selectionMode = false;
+  bool selectionMode = false, changingModel = false;
   final selected = <String>{};
   RaftComputerBulk? bulkAction;
-  bool changingModel = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a bulk action starts, selection is cancelled or another computer is shown.
   String bulkError = '';
 
-  bool scanned = false, scanning = false;
+  bool scanned = false, scanning = false, showRecoverySetup = false;
   List<RaftComputerWorkspace> workspaces = const [];
-
-  bool showRecoverySetup = false;
   bool? recoveryGuide;
   String? recoveryKey;
 
@@ -486,6 +513,25 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     super.dispose();
   }
 
+  Future<void> _commitEdit(
+    Future<void> Function() commit, {
+    required VoidCallback onStart,
+    required VoidCallback onDone,
+    required VoidCallback onFail,
+    required VoidCallback onFinally,
+  }) async {
+    final computerId = d.id;
+    setState(onStart);
+    try {
+      await commit();
+      if (mounted && d.id == computerId) setState(onDone);
+    } catch (_) {
+      if (mounted && d.id == computerId) setState(onFail);
+    } finally {
+      if (mounted) setState(onFinally);
+    }
+  }
+
   Future<void> saveName() async {
     final next = nameField.text.trim();
     if (next.isEmpty) {
@@ -496,21 +542,16 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       setState(() => editingName = false);
       return;
     }
-    final computerId = d.id;
-    setState(() {
-      nameError = '';
-      savingName = true;
-    });
-    try {
-      await widget.actions.rename(next);
-      if (mounted && d.id == computerId) setState(() => editingName = false);
-    } catch (_) {
-      if (mounted && d.id == computerId) {
-        setState(() => nameError = 'Failed to rename computer');
-      }
-    } finally {
-      if (mounted) setState(() => savingName = false);
-    }
+    await _commitEdit(
+      () => widget.actions.rename(next),
+      onStart: () {
+        nameError = '';
+        savingName = true;
+      },
+      onDone: () => editingName = false,
+      onFail: () => nameError = 'Failed to rename computer',
+      onFinally: () => savingName = false,
+    );
   }
 
   Future<void> saveDescription() async {
@@ -525,23 +566,16 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       setState(() => editingDescription = false);
       return;
     }
-    final computerId = d.id;
-    setState(() {
-      descriptionError = '';
-      savingDescription = true;
-    });
-    try {
-      await widget.actions.describe(next.isEmpty ? null : next);
-      if (mounted && d.id == computerId) {
-        setState(() => editingDescription = false);
-      }
-    } catch (_) {
-      if (mounted && d.id == computerId) {
-        setState(() => descriptionError = 'Failed to update description');
-      }
-    } finally {
-      if (mounted) setState(() => savingDescription = false);
-    }
+    await _commitEdit(
+      () => widget.actions.describe(next.isEmpty ? null : next),
+      onStart: () {
+        descriptionError = '';
+        savingDescription = true;
+      },
+      onDone: () => editingDescription = false,
+      onFail: () => descriptionError = 'Failed to update description',
+      onFinally: () => savingDescription = false,
+    );
   }
 
   Future<void> scan() async {
@@ -580,6 +614,13 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     }
   }
 
+  void _setTransientError(String message, int seconds) {
+    setState(() => operation = (done: true, error: message));
+    operationTimer = Timer(Duration(seconds: seconds), () {
+      if (mounted) setState(() => operation = null);
+    });
+  }
+
   Future<void> restart() async {
     final confirm = widget.actions.confirmRestart;
     if (confirm != null && !await confirm()) return;
@@ -593,31 +634,22 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     try {
       await widget.actions.restart();
       operationTimer = Timer(const Duration(seconds: 60), () {
-        if (!mounted) return;
-        setState(
-          () => operation = (
-            done: true,
-            error: 'Restart timed out. Check that the Computer is online and retry.',
-          ),
-        );
-        operationTimer = Timer(const Duration(seconds: 3), () {
-          if (mounted) setState(() => operation = null);
-        });
+        if (mounted) {
+          _setTransientError(
+            'Restart timed out. Check that the Computer is online and retry.',
+            3,
+          );
+        }
       });
     } catch (e) {
       if (!mounted) return;
-      setState(
-        () => operation = (
-          done: true,
-          error: RaftErrorScope.of(context)(
-            e,
-            fallback: 'Failed to request restart. The Computer must be online.',
-          ),
+      _setTransientError(
+        RaftErrorScope.of(context)(
+          e,
+          fallback: 'Failed to request restart. The Computer must be online.',
         ),
+        4,
       );
-      operationTimer = Timer(const Duration(seconds: 4), () {
-        if (mounted) setState(() => operation = null);
-      });
     }
   }
 
@@ -697,11 +729,11 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
 
   Future<void> runBulk(RaftComputerBulk action) async {
     final chosen = d.agents.where((a) => selected.contains(a.id)).toList();
-    final targets = action == RaftComputerBulk.start
-        ? chosen.where((a) => !a.online).toList()
-        : action == RaftComputerBulk.stop
-        ? chosen.where((a) => a.online).toList()
-        : chosen;
+    final targets = switch (action) {
+      RaftComputerBulk.start => chosen.where((a) => !a.online).toList(),
+      RaftComputerBulk.stop => chosen.where((a) => a.online).toList(),
+      _ => chosen,
+    };
     if (targets.isEmpty) return;
     final computerId = d.id;
     setState(() {
@@ -750,12 +782,133 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
 
   Future<void> showResetOptions() async {
     final count = selected.length;
-    final mode = await showRaftDialog<RaftComputerBulk>(
+    var mode = RaftComputerBulk.restart;
+    final chosen = await showRaftDialog<RaftComputerBulk>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => RaftDismissScope(child: _BulkResetDialog(count: count)),
+      builder: (_) => RaftDismissScope(
+        child: StatefulBuilder(
+          builder: (context, setDialogState) {
+            final t = RaftTokens.of(context);
+            final options = [
+              (
+                RaftComputerBulk.restart,
+                'Restart',
+                'Stop and restart the selected agents. Runtime sessions and workspace files are preserved.',
+                t.colors['info-soft']!,
+              ),
+              (
+                RaftComputerBulk.session,
+                'Reset session & restart',
+                'Clear runtime sessions and restart the selected agents. Workspace files are preserved.',
+                t.colors['warning-soft']!,
+              ),
+              (
+                RaftComputerBulk.full,
+                'Full reset & restart',
+                'Clear runtime sessions, delete workspace files, and restart the selected agents.',
+                t.colors['danger-soft']!,
+              ),
+            ];
+            // ignore: raft_lints/avoid_render_where_without_or_else -- `options` is a fixed list holding every mode the state can take.
+            final current = options.firstWhere((o) => o.$1 == mode);
+            return Center(
+              child: Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: RaftDialog.card(
+                    key: const ValueKey('computer-dialog'),
+                    title: raftFormat(
+                      context,
+                      count == 1
+                          ? 'Restart or reset {count} Agent'
+                          : 'Restart or reset {count} Agents',
+                      {'count': count},
+                    ),
+                    onClose: () => Navigator.of(context).pop(),
+                    child: _col([
+                      _col(spacing: 12, [
+                        for (final (value, label, description, tint) in options)
+                          RaftOptionCard(
+                            selected: mode == value,
+                            selectedFill: tint,
+                            onPressed: () => setDialogState(() => mode = value),
+                            child: _col(
+                              align: CrossAxisAlignment.start,
+                              spacing: 4,
+                              [
+                                RaftCssText(label, style: _bold(t)),
+                                RaftCssText(description, style: _caption(t)),
+                              ],
+                            ),
+                          ),
+                      ]),
+                      if (mode == RaftComputerBulk.full) ...[
+                        const SizedBox(height: 12),
+                        const RaftBanner(
+                          size: RaftBannerRecipeSize.sm,
+                          description: 'Full reset permanently deletes workspace files including MEMORY.md and notes/. This cannot be undone.',
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      OverflowBar(
+                        alignment: MainAxisAlignment.end,
+                        spacing: RaftSpace.x2,
+                        overflowSpacing: RaftSpace.x2,
+                        children: [
+                          _actionButton(
+                            'Cancel',
+                            variant: RaftButtonRecipeVariant.ghost,
+                            raftSize: RaftButtonRecipeSize.lg,
+                            horizontal: 16,
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                          _actionButton(
+                            current.$2,
+                            raftSize: RaftButtonRecipeSize.lg,
+                            variant: mode == RaftComputerBulk.full
+                                ? RaftButtonRecipeVariant.danger
+                                : RaftButtonRecipeVariant.warning,
+                            glyph: RaftGlyph.rotateCcw,
+                            horizontal: 16,
+                            onPressed: () => Navigator.of(context).pop(mode),
+                          ),
+                        ],
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
-    if (mode != null) await runBulk(mode);
+    if (chosen != null) await runBulk(chosen);
+  }
+
+  Widget _commandRichText(
+    RaftTokens t,
+    String template, {
+    Key? key,
+    TextStyle? style,
+  }) {
+    final parts = template.split('{command}');
+    return RaftCssText.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: parts.first),
+          TextSpan(
+            text: d.commands?.status ?? 'raft-computer status',
+            style: _mono(t, line: 20),
+          ),
+          if (parts.length > 1) TextSpan(text: parts.last),
+        ],
+      ),
+      key: key,
+      style: style ?? _note(t),
+    );
   }
 
   @override
@@ -770,7 +923,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
           _header(context, t),
           Expanded(
             child: ColoredBox(
-              color: t.colors['layer-panel']!,
+              color: t.panel,
               child: SingleChildScrollView(
                 key: const Key('fleet-detail'),
                 padding: raftScrollPadding(context),
@@ -808,32 +961,22 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                         horizontal: 20,
                         vertical: 16,
                       ),
-                      child: _gapColumn(24, [
+                      child: _col(spacing: 24, [
                         if (!isComputer && manage) ?_migrateBlock(t),
                         if (!isComputer && !manage && !online)
                           _connectionAdminOnly(t),
-                        if (isComputer &&
-                            !online &&
-                            d.upgradeLink ==
-                                RaftComputerUpgradeLink.reconnecting)
-                          _reconnectingCard(t, manage)
-                        else if (isComputer && !online)
-                          _recoveryCard(t, manage),
+                        if (isComputer && !online)
+                          d.upgradeLink == RaftComputerUpgradeLink.reconnecting
+                              ? _reconnectingCard(t, manage)
+                              : _recoveryCard(t, manage),
                         _agentsSection(t, manage),
                         if (online)
-                          Padding(
-                            padding: EdgeInsets.zero,
-                            child: _rule(
-                              t,
-                              key: const ValueKey(
-                                'computer-section-workspaces',
-                              ),
-                              top: true,
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 16),
-                                child: _workspacesSection(t, manage),
-                              ),
-                            ),
+                          _rule(
+                            t,
+                            key: const ValueKey('computer-section-workspaces'),
+                            top: true,
+                            padding: const EdgeInsets.only(top: 16),
+                            child: _workspacesSection(t, manage),
                           ),
                         if (manage) _actionsSection(t),
                       ]),
@@ -849,223 +992,171 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   }
 
   Widget _header(BuildContext context, RaftTokens t) => RaftStatusBarSource(
-    color: t.colors['layer-canvas-muted']!,
+    color: t.sidebar,
     child: Container(
       key: widget.headerKey ?? const ValueKey('computer-section-header'),
-      color: t.colors['layer-canvas-muted'],
+      color: t.sidebar,
       child: RaftPanelHeaderBar(
-        title: '${d.name}',
+        title: d.name,
         iconAlwaysVisible: true,
         onBack: widget.onBack,
         backKey: widget.backKey,
         actions: [
-          if (widget.onClose case final close?)
-            RaftButton(
-              key: const ValueKey('machine-panel-close'),
-              glyph: RaftGlyph.x,
-              tooltip: raftText(context, 'Close'),
-              semanticLabel: raftText(context, 'Close'),
-              tone: RaftButtonRecipeVariant.ghost,
-              size: RaftButtonRecipeSize.iconMd,
-              onPressed: close,
-            ),
+          if (widget.onClose case final close?) _closeButton(context, close),
         ],
         iconSlot: RaftPanelHeaderIconTile(
           glyph: d.deviceGlyph,
-          background: t.colors['fill-muted']!,
-          borderless: !false,
+          background: t.ui.fillMuted,
+          borderless: true,
         ),
       ),
     ),
   );
 
-  Widget _identityRaft(RaftTokens t) {
-    final tone = online
-        ? RaftStatusVariant.success
+  Widget _identity(RaftTokens t) {
+    final (tone, badgeVariant, statusLabel) = online
+        ? (
+            RaftStatusVariant.success,
+            RaftBadgeRecipeVariant.success,
+            'Connected',
+          )
         : upgrading
-        ? RaftStatusVariant.primary
-        : RaftStatusVariant.default_;
+        ? (
+            RaftStatusVariant.primary,
+            RaftBadgeRecipeVariant.primary,
+            'Updating…',
+          )
+        : (RaftStatusVariant.default_, RaftBadgeRecipeVariant.muted, 'Offline');
     return _rule(
       t,
       key: const ValueKey('computer-section-identity'),
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const RaftIconTile(
-              glyph: RaftGlyph.monitor,
-              size: RaftIconTileSize.lg,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  RaftCssText(
-                    '${d.name}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: raftPanelTitleStyle(t),
-                  ),
-                  RaftBadge(
-                    label: raftText(
-                      context,
-                      online
-                          ? 'Connected'
-                          : upgrading
-                          ? 'Updating…'
-                          : 'Offline',
-                    ),
-                    appearance: RaftBadgeRecipeAppearance.soft,
-                    variant: switch (tone) {
-                      RaftStatusVariant.success =>
-                        RaftBadgeRecipeVariant.success,
-                      RaftStatusVariant.primary =>
-                        RaftBadgeRecipeVariant.primary,
-                      _ => RaftBadgeRecipeVariant.muted,
-                    },
-                    leading: RaftStatus(variant: tone),
-                  ),
-                  if ((d.hostname ?? '').isNotEmpty)
-                    Text(
-                      d.hostname!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.scale(
-                        RaftTypeScale.monoMeta,
-                        mono: true,
-                        color: t.ui.foregroundHint,
-                      ),
-                    ),
-                ],
+      padding: const EdgeInsets.all(20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          const RaftIconTile(
+            glyph: RaftGlyph.monitor,
+            size: RaftIconTileSize.lg,
+          ),
+          Expanded(
+            child: _col(align: CrossAxisAlignment.start, spacing: 4, [
+              _ellipsis(d.name, raftPanelTitleStyle(t)),
+              RaftBadge(
+                label: raftText(context, statusLabel),
+                appearance: RaftBadgeRecipeAppearance.soft,
+                variant: badgeVariant,
+                leading: RaftStatus(variant: tone),
               ),
-            ),
-          ],
-        ),
+              if ((d.hostname ?? '').isNotEmpty)
+                Text(
+                  d.hostname!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.scale(
+                    RaftTypeScale.monoMeta,
+                    mono: true,
+                    color: t.ui.foregroundHint,
+                  ),
+                ),
+            ]),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _identity(RaftTokens t) => _identityRaft(t);
-
-  Widget _editableEyebrow(
-    String label, {
-    required bool canEdit,
-    required String tooltip,
-    required Key key,
-    required VoidCallback onEdit,
-  }) => Row(
-    children: [
-      Flexible(child: RaftSectionEyebrow(label)),
-      if (canEdit) ...[
-        const SizedBox(width: 8),
-        KeyedSubtree(
-          key: key,
-          child: RaftInlineIconButton(
-            glyph: RaftGlyph.pencil,
-            tooltip: tooltip,
-            onPressed: onEdit,
-          ),
-        ),
-      ],
-    ],
-  );
-
-  Widget _section(RaftTokens t, String name, List<Widget> children) => _rule(
+  Widget _section(
+    RaftTokens t,
+    String name,
+    List<Widget> children, {
+    double spacing = 0,
+  }) => _rule(
     t,
     key: ValueKey('computer-section-$name'),
     top: false,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    ),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+    child: _col(spacing: spacing, children),
   );
 
   Widget _saveCancel(bool saving, VoidCallback save, VoidCallback cancel) =>
       Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 6,
         children: [
           _smallButton(
+            context,
             'Save',
             variant: RaftButtonRecipeVariant.accent,
             onPressed: saving ? null : save,
           ),
-          const SizedBox(width: 6),
-          _smallButton('Cancel', onPressed: saving ? null : cancel),
+          _smallButton(context, 'Cancel', onPressed: saving ? null : cancel),
         ],
       );
 
-  Widget _nameSection(RaftTokens t, bool manage) {
-    final ink = _Ink(t);
-    return _section(t, 'name', [
-      _editableEyebrow(
-        'Name',
-        canEdit: manage && !editingName,
-        tooltip: 'Edit Computer Name',
-        key: const ValueKey('computer-edit-name'),
-        onEdit: () => setState(() {
-          nameField.text = '${d.name}';
-          nameError = '';
-          editingName = true;
-        }),
-      ),
-      const SizedBox(height: 4),
-      if (manage && editingName)
-        RaftDismissScope(
-          onDismiss: () => setState(() => editingName = false),
-          child: _gapColumn(5, [
-            RaftRecipeInput(
-              fieldKey: const ValueKey('computer-name-field'),
-              controller: nameField,
-              placeholder: 'Computer name',
-              autofocus: true,
-              onChanged: (_) {
-                if (nameError.isNotEmpty) setState(() => nameError = '');
-              },
-              onSubmitted: (_) => saveName(),
+  Widget _fieldError(RaftTokens t, String error) => RaftCssText(
+    raftText(context, error),
+    style: _boldCaption(t, color: t.product.brutalOrange),
+  );
+
+  Widget _nameSection(RaftTokens t, bool manage) => _section(t, 'name', [
+    RaftEditableEyebrow(
+      'Name',
+      editLabel: 'Edit Computer Name',
+      editKey: const ValueKey('computer-edit-name'),
+      onEdit: manage && !editingName
+          ? () => setState(() {
+              nameField.text = d.name;
+              nameError = '';
+              editingName = true;
+            })
+          : null,
+    ),
+    if (manage && editingName)
+      RaftDismissScope(
+        onDismiss: () => setState(() => editingName = false),
+        child: _col(spacing: 6, [
+          RaftRecipeInput(
+            fieldKey: const ValueKey('computer-name-field'),
+            controller: nameField,
+            placeholder: 'Computer name',
+            autofocus: true,
+            onChanged: (_) {
+              if (nameError.isNotEmpty) setState(() => nameError = '');
+            },
+            onSubmitted: (_) => saveName(),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _saveCancel(
+              savingName,
+              saveName,
+              () => setState(() => editingName = false),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _saveCancel(
-                savingName,
-                saveName,
-                () => setState(() => editingName = false),
-              ),
-            ),
-            if (nameError.isNotEmpty)
-              RaftCssText(
-                raftText(context, nameError),
-                style: ink.body(12, 16, color: ink.orange, w: FontWeight.w700),
-              ),
-          ]),
-        )
-      else
-        RaftCssText('${d.name}', style: ink.body(14, 20, color: ink.strong)),
-    ]);
-  }
+          ),
+          if (nameError.isNotEmpty) _fieldError(t, nameError),
+        ]),
+      )
+    else
+      RaftCssText(d.name, style: _body(t)),
+  ], spacing: 4);
 
   Widget _descriptionSection(RaftTokens t, bool manage) {
-    final ink = _Ink(t);
     final description = d.description ?? '';
     return _section(t, 'description', [
-      _editableEyebrow(
+      RaftEditableEyebrow(
         'Description',
-        canEdit: manage && !editingDescription,
-        tooltip: 'Edit Computer Description',
-        key: const ValueKey('computer-edit-description'),
-        onEdit: () => setState(() {
-          descriptionField.text = description;
-          descriptionError = '';
-          editingDescription = true;
-        }),
+        editLabel: 'Edit Computer Description',
+        editKey: const ValueKey('computer-edit-description'),
+        onEdit: manage && !editingDescription
+            ? () => setState(() {
+                descriptionField.text = description;
+                descriptionError = '';
+                editingDescription = true;
+              })
+            : null,
       ),
-      const SizedBox(height: 4),
       if (manage && editingDescription)
         RaftDismissScope(
           onDismiss: () => setState(() => editingDescription = false),
@@ -1076,7 +1167,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
               const SingleActivator(LogicalKeyboardKey.enter, meta: true):
                   saveDescription,
             },
-            child: _gapColumn(5, [
+            child: _col(spacing: 6, [
               RaftRecipeTextarea(
                 fieldKey: const ValueKey('computer-description-field'),
                 controller: descriptionField,
@@ -1096,39 +1187,29 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                   const Spacer(),
                   RaftCssText(
                     '${descriptionField.text.length}/500',
-                    style: ink.mono(11, 16, color: ink.muted(.4)),
+                    style: _mono(t, size: 11),
                   ),
                 ],
               ),
-              if (descriptionError.isNotEmpty)
-                RaftCssText(
-                  raftText(context, descriptionError),
-                  style: ink.body(
-                    12,
-                    16,
-                    color: ink.orange,
-                    w: FontWeight.w700,
-                  ),
-                ),
+              if (descriptionError.isNotEmpty) _fieldError(t, descriptionError),
             ]),
           ),
         )
       else
         RaftCssText(
           description.isEmpty ? 'No description' : description,
-          style: description.isEmpty
-              ? ink
-                    .body(14, 22.75, color: ink.muted(.4))
-                    .copyWith(fontStyle: FontStyle.italic)
-              : ink.body(14, 22.75, color: ink.strong),
+          style: _body(
+            t,
+            line: 22.75,
+            color: description.isEmpty ? t.muted : t.strong,
+            italic: description.isEmpty,
+          ),
         ),
-    ]);
+    ], spacing: 4);
   }
 
   Widget _infoSection(RaftTokens t) {
-    final ink = _Ink(t);
     final version = d.computerVersion;
-
     final creator = d.creator;
 
     Widget versionValue() {
@@ -1139,27 +1220,20 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
             children: [
               TextSpan(
                 text: 'v$version',
-                style: ink.mono(
-                  14,
-                  20,
-                  color: outdated ? ink.orange : ink.strong,
-                  w: outdated ? FontWeight.w700 : null,
+                style: _mono(
+                  t,
+                  size: 14,
+                  line: 20,
+                  color: outdated ? t.product.brutalOrange : t.strong,
+                  weight: outdated ? FontWeight.w700 : null,
                 ),
               ),
               if (d.versionKind == RaftComputerVersionKind.current)
-                TextSpan(
-                  text: ' · Up to date',
-                  style: ink.body(12, 16, color: ink.muted(.6)),
-                ),
-              if (d.versionKind == RaftComputerVersionKind.outdated)
+                TextSpan(text: ' · Up to date', style: _caption(t)),
+              if (outdated)
                 TextSpan(
                   text: ' · v${d.availableVersion} available',
-                  style: ink.body(
-                    12,
-                    16,
-                    color: ink.orange,
-                    w: FontWeight.w700,
-                  ),
+                  style: _boldCaption(t, color: t.product.brutalOrange),
                 ),
               if (d.releaseNotes case final notes? when !online) ...[
                 const TextSpan(text: ' '),
@@ -1172,254 +1246,177 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
           ),
         );
       }
-      return RaftCssText(
-        online ? 'Reading version…' : '—',
-        style: ink
-            .body(14, 20, color: ink.muted(.4))
-            .copyWith(fontStyle: FontStyle.italic),
+      return _emptyText(t, online ? 'Reading version…' : '—');
+    }
+
+    Widget creatorValue() {
+      if (creator == null) return _emptyText(t, 'No creator');
+      final row = Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          RaftAvatarSlot(
+            name: creator.name,
+            agent: false,
+            avatarUrl: creator.avatarUrl,
+            slot: RaftAvatarSlotContext.creatorLink,
+          ),
+          RaftCssText(creator.name, style: _bold(t)),
+          RaftCssText('@${creator.handle}', style: _mono(t)),
+        ],
       );
+      final open = widget.actions.openCreator;
+      return open == null
+          ? row
+          : RaftInteractive(
+              key: const ValueKey('computer-creator-link'),
+              onPressed: open,
+              semanticLabel: '${creator.name} @${creator.handle}',
+              builder: (_, _) => row,
+            );
     }
 
     return _section(t, 'info', [
       const RaftSectionEyebrow('Info'),
-      const SizedBox(height: 12),
-      _gapColumn(12, [
-        if ((d.os ?? '').isNotEmpty)
-          RaftKeyValueRow(label: 'OS', value: d.os!, mono: true),
-        if (isComputer)
+      if ((d.os ?? '').isNotEmpty)
+        RaftKeyValueRow(label: 'OS', value: d.os!, mono: true),
+      if (isComputer)
+        RaftKeyValueRow.child(label: 'Computer version', child: versionValue()),
+      if (isComputer &&
+          !d.canManage &&
+          online &&
+          d.versionKind == RaftComputerVersionKind.outdated)
+        _noteText(
+          t,
+          raftFormat(
+            context,
+            'v{version} is available. Ask an admin to upgrade.',
+            {'version': d.availableVersion ?? ''},
+          ),
+          key: const ValueKey('computer-upgrade-ask-admin'),
+        ),
+      if (online && d.runtimeDetection != null)
+        RaftRuntimeDetectionNotice(
+          detection: d.runtimeDetection!,
+          canRescan:
+              d.canRescanRuntimes && widget.actions.rescanRuntimes != null,
+          rescan: widget.actions.rescanRuntimes ?? () async {},
+        ),
+      RaftKeyValueRow.child(
+        label: 'Detected runtimes',
+        child:
+            widget.actions.runtimeChips?.call() ??
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final (i, (label, detected)) in d.runtimes.indexed)
+                  widget.actions.runtimeChip?.call(i) ??
+                      RaftRuntimeChip(label: label, detected: detected),
+              ],
+            ),
+      ),
+      Wrap(
+        spacing: 32,
+        runSpacing: 12,
+        children: [
           RaftKeyValueRow.child(
-            label: 'Computer version',
-            child: versionValue(),
-          ),
-        if (isComputer &&
-            !d.canManage &&
-            online &&
-            d.versionKind == RaftComputerVersionKind.outdated)
-          RaftCssText(
-            raftFormat(
-              context,
-              'v{version} is available. Ask an admin to upgrade.',
-              {'version': d.availableVersion ?? ''},
+            label: 'Created',
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+              child: RaftCssText(d.createdLabel),
             ),
-            key: const ValueKey('computer-upgrade-ask-admin'),
-            style: ink.note,
           ),
-        if (online && d.runtimeDetection != null)
-          RaftRuntimeDetectionNotice(
-            detection: d.runtimeDetection!,
-            canRescan:
-                d.canRescanRuntimes && widget.actions.rescanRuntimes != null,
-            rescan: widget.actions.rescanRuntimes ?? () async {},
+          if (isComputer)
+            RaftKeyValueRow.child(label: 'Creator', child: creatorValue()),
+          RaftKeyValueRow.child(
+            label: 'Owner',
+            child: RaftComputerOwnerValue(
+              owner: d.owner,
+              openOwner: widget.actions.openOwner,
+              transfer: widget.actions.transferOwner,
+              makeMine: widget.actions.makeMine,
+            ),
           ),
-        RaftKeyValueRow.child(
-          label: 'Detected runtimes',
-          child:
-              widget.actions.runtimeChips?.call() ??
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final (i, (label, detected)) in d.runtimes.indexed)
-                    widget.actions.runtimeChip?.call(i) ??
-                        RaftRuntimeChip(label: label, detected: detected),
-                ],
-              ),
-        ),
-        Wrap(
-          spacing: 32,
-          runSpacing: 12,
-          children: [
-            RaftKeyValueRow.child(
-              label: 'Created',
-              mono: false,
-              child: DefaultTextStyle.merge(
-                style: const TextStyle(
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-                child: RaftCssText(d.createdLabel),
-              ),
-            ),
-            if (isComputer)
-              RaftKeyValueRow.child(
-                label: 'Creator',
-                child: creator != null
-                    ? _creatorLink(
-                        creator,
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            RaftAvatarSlot(
-                              name: creator.name,
-                              agent: false,
-                              avatarUrl: creator.avatarUrl,
-                              slot: RaftAvatarSlotContext.creatorLink,
-                            ),
-                            const SizedBox(width: 8),
-                            RaftCssText(
-                              creator.name,
-                              style: ink.body(
-                                14,
-                                20,
-                                color: ink.strong,
-                                w: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            RaftCssText(
-                              '@${creator.handle}',
-                              style: ink.mono(12, 16, color: ink.muted(.5)),
-                            ),
-                          ],
-                        ),
-                      )
-                    : RaftCssText(
-                        'No creator',
-                        style: ink
-                            .body(14, 20, color: ink.muted(.4))
-                            .copyWith(fontStyle: FontStyle.italic),
-                      ),
-              ),
-            RaftKeyValueRow.child(
-              label: 'Owner',
-              child: RaftComputerOwnerValue(
-                owner: d.owner,
-                openOwner: widget.actions.openOwner,
-                transfer: widget.actions.transferOwner,
-                makeMine: widget.actions.makeMine,
-              ),
-            ),
-          ],
-        ),
-      ]),
-    ]);
+        ],
+      ),
+    ], spacing: 12);
   }
 
-  Widget _creatorLink(RaftComputerCreator creator, Widget row) {
-    final open = widget.actions.openCreator;
-    return open == null
-        ? row
-        : RaftInteractive(
-            key: const ValueKey('computer-creator-link'),
-            onPressed: open,
-            semanticLabel: '${creator.name} @${creator.handle}',
-            builder: (context, state) => row,
-          );
-  }
-
-  Widget _commandStep(String label, String command, {String? copyLabel}) {
-    final ink = _Ink(RaftTokens.of(context));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftCssText(
-          label,
-          style: ink.body(12, 16, color: ink.muted(.6), w: FontWeight.w700),
-        ),
-        const SizedBox(height: 4),
-        RaftCopyableCode(
-          command,
-          copyLabel: copyLabel ?? 'Copy $label command',
-        ),
-      ],
-    );
-  }
+  Widget _commandStep(
+    RaftTokens t,
+    String label,
+    String command, {
+    String? copyLabel,
+  }) => _col(spacing: 4, [
+    RaftCssText(label, style: _boldCaption(t, color: t.muted)),
+    RaftCopyableCode(command, copyLabel: copyLabel ?? 'Copy $label command'),
+  ]);
 
   Widget? _migrateBlock(RaftTokens t) {
     final c = d.commands;
     if (c == null) return null;
     final windows = d.windows;
-    final ink = _Ink(t);
-    return Column(
-      key: const ValueKey('computer-section-migrate'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftSectionEyebrow(
-          'Migrate to Computer${windows ? ' · Windows x64' : ''}',
-        ),
-        const SizedBox(height: 8),
-        RaftCssText(
-          "Raft Computer replaces the legacy app — it runs the agents on this computer and keeps itself up to date. Migrating keeps this computer's agents. Run this on the computer itself (${windows ? 'Windows x64 PowerShell' : 'macOS / Linux'}):",
-          style: ink.note,
-        ),
-        const SizedBox(height: 8),
-        _gapColumn(12, [
-          _commandStep('1. Install', c.install),
-          _commandStep('2. Setup', c.setup),
-        ]),
-      ],
-    );
+    return _col(key: const ValueKey('computer-section-migrate'), spacing: 8, [
+      RaftSectionEyebrow(
+        'Migrate to Computer${windows ? ' · Windows x64' : ''}',
+      ),
+      _noteText(
+        t,
+        "Raft Computer replaces the legacy app — it runs the agents on this computer and keeps itself up to date. Migrating keeps this computer's agents. Run this on the computer itself (${windows ? 'Windows x64 PowerShell' : 'macOS / Linux'}):",
+      ),
+      _col(spacing: 12, [
+        _commandStep(t, '1. Install', c.install),
+        _commandStep(t, '2. Setup', c.setup),
+      ]),
+    ]);
   }
 
-  Widget _connectionAdminOnly(RaftTokens t) {
-    final ink = _Ink(t);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+  Widget _connectionAdminOnly(RaftTokens t) =>
+      _col(align: CrossAxisAlignment.start, spacing: 8, [
         const RaftSectionEyebrow('Connection'),
-        const SizedBox(height: 8),
         RaftCssText(
           'Connect commands and API key rotation are admin-only.',
-          style: ink.mono(12, 16, color: ink.muted(.4)),
+          style: _mono(t),
+        ),
+      ]);
+
+  Widget _reconnectingCard(RaftTokens t, bool manage) => RaftCard(
+    key: const ValueKey('computer-upgrade-reconnecting'),
+    padding: const EdgeInsets.all(16),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: RaftSpinner(size: 12),
+        ),
+        Expanded(
+          child: _col(align: CrossAxisAlignment.start, spacing: 4, [
+            RaftCssText(
+              raftFormat(
+                context,
+                "Upgrading to v{version}. The Computer is restarting and will reconnect when it's done.",
+                {'version': d.upgradeVersion},
+              ),
+              style: _bold(t),
+            ),
+            if (manage)
+              _commandRichText(
+                t,
+                raftText(
+                  context,
+                  "If it doesn't reconnect within a few minutes, run {command} on that machine to check.",
+                ),
+              ),
+          ]),
         ),
       ],
-    );
-  }
-
-  Widget _reconnectingCard(RaftTokens t, bool manage) {
-    final ink = _Ink(t);
-    final status = d.commands?.status ?? 'raft-computer status';
-    final hint = raftText(
-      context,
-      "If it doesn't reconnect within a few minutes, run {command} on that machine to check.",
-    ).split('{command}');
-    return RaftCard(
-      key: const ValueKey('computer-upgrade-reconnecting'),
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: RaftSpinner(size: 12),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RaftCssText(
-                  raftFormat(
-                    context,
-                    "Upgrading to v{version}. The Computer is restarting and will reconnect when it's done.",
-                    {'version': d.upgradeVersion},
-                  ),
-                  style: ink.body(
-                    14,
-                    20,
-                    color: ink.strong,
-                    w: FontWeight.w700,
-                  ),
-                ),
-                if (manage) ...[
-                  const SizedBox(height: 4),
-                  RaftCssText.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: hint.first),
-                        TextSpan(text: status, style: ink.mono(12, 20)),
-                        if (hint.length > 1) TextSpan(text: hint.last),
-                      ],
-                    ),
-                    style: ink.note,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 
   Widget? _outcomeLine(
     RaftTokens t,
@@ -1427,152 +1424,107 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     Key key,
   ) {
     if (outcome == RaftComputerUpgradeOutcome.none) return null;
-    final ink = _Ink(t);
-    final style = ink.body(12, 20, color: t.colors['warning-strong']);
+    final color = t.colors['warning-strong'];
     if (outcome == RaftComputerUpgradeOutcome.refusedUnknown) {
-      return RaftCssText(
+      return _noteText(
+        t,
         raftText(context, "Can't upgrade right now. Try again later."),
         key: key,
-        style: style,
+        color: color,
       );
     }
-    final failed = outcome == RaftComputerUpgradeOutcome.failed;
-    final parts = raftFormat(
-      context,
-      failed
-          ? "The upgrade didn't complete; still on v{version}. Run {command} on that machine to check."
-          : outcome == RaftComputerUpgradeOutcome.noResponseOldComputer
-          ? "This Computer's version is too old to report what happened to the upgrade: it may not be running as a service, or the installer stopped early. Run {command} on that machine; the result shows in the terminal."
-          : 'The last upgrade got no response from the Computer. Run {command} on that machine to check.',
-      {'version': d.computerVersion ?? ''},
-    ).split('{command}');
-    return RaftCssText.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: parts.first),
-          TextSpan(
-            text: d.commands?.status ?? 'raft-computer status',
-            style: ink.mono(12, 20),
-          ),
-          if (parts.length > 1) TextSpan(text: parts.last),
-        ],
-      ),
+    final template = switch (outcome) {
+      RaftComputerUpgradeOutcome.failed => "The upgrade didn't complete; still on v{version}. Run {command} on that machine to check.",
+      RaftComputerUpgradeOutcome.noResponseOldComputer => "This Computer's version is too old to report what happened to the upgrade: it may not be running as a service, or the installer stopped early. Run {command} on that machine; the result shows in the terminal.",
+      _ => 'The last upgrade got no response from the Computer. Run {command} on that machine to check.',
+    };
+    return _commandRichText(
+      t,
+      raftFormat(context, template, {'version': d.computerVersion ?? ''}),
       key: key,
-      style: style,
+      style: _note(t, color: color),
     );
   }
 
   Widget _recoveryCard(RaftTokens t, bool manage) {
-    final ink = _Ink(t);
     final c = d.commands;
-    final fresh = c;
-    final slug = d.slug;
-    return Column(
+    return _col(
       key: const ValueKey('computer-section-recovery-card'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+      spacing: 8,
+      [
         _terminalEyebrow(t, 'Bring this computer back online'),
-        const SizedBox(height: 8),
-        if (d.upgradeLink == RaftComputerUpgradeLink.overdue) ...[
-          RaftCssText(
+        if (d.upgradeLink == RaftComputerUpgradeLink.overdue)
+          _noteText(
+            t,
             raftFormat(
               context,
               "It didn't reconnect after the upgrade to v{version}.",
               {'version': d.upgradeVersion},
             ),
             key: const ValueKey('computer-upgrade-reconnect-overdue'),
-            style: ink.body(12, 20, color: t.colors['warning-strong']),
+            color: t.colors['warning-strong'],
           ),
-          const SizedBox(height: 8),
-        ],
         if (!manage)
-          RaftCssText(
+          _noteText(
+            t,
             'This computer is offline . Bringing it back online is admin-only.',
-            style: ink.body(12, 20, color: ink.muted(.5)),
           )
         else if (c != null)
-          _gapColumn(16, [
+          _col(spacing: 16, [
             ?_outcomeLine(
               t,
               d.requestOutcome,
               const ValueKey('computer-upgrade-request-outcome'),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RaftCssText(
-                  "This computer is set up on /$slug but isn't connected right now. Run this on that computer to bring it back:",
-                  style: ink.note,
-                ),
-                const SizedBox(height: 8),
-                RaftCopyableCode(c.restart),
-              ],
+            _commandGroup(
+              t,
+              "This computer is set up on /${d.slug} but isn't connected right now. Run this on that computer to bring it back:",
+              [c.restart],
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                RaftCssText(
-                  "Not sure why it's offline? Check with:",
-                  style: ink.note,
-                ),
-                const SizedBox(height: 8),
-                _gapColumn(8, [
-                  RaftCopyableCode(c.status),
-                  RaftCopyableCode(c.doctor),
-                ]),
-              ],
-            ),
+            _commandGroup(t, "Not sure why it's offline? Check with:", [
+              c.status,
+              c.doctor,
+            ]),
             _rule(
               t,
               top: true,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      height: 24,
-                      alignment: Alignment.topLeft,
-                      // ds-allow: Web MachineDetailPanel.tsx inline button in the parent 24px line box (browser baseline offset, no class)
-                      padding: const EdgeInsets.only(top: 5),
-                      child: RaftUnderlineTextButton(
-                        key: const ValueKey('computer-recovery-setup-toggle'),
-                        label: showRecoverySetup
-                            ? 'Hide Install and Setup Commands'
-                            : 'raft-computer: command not found? Install or re-run setup',
-                        style: ink.body(
-                          12,
-                          16,
-                          color: ink.muted(.6),
-                          w: FontWeight.w700,
-                        ),
-                        onPressed: () => setState(
-                          () => showRecoverySetup = !showRecoverySetup,
-                        ),
-                      ),
-                    ),
-                    if (showRecoverySetup && fresh != null) ...[
-                      const SizedBox(height: 8),
-                      _gapColumn(12, [
-                        RaftCssText(
-                          'If the command is not installed, run Install first. Then re-run Setup to reconnect this computer.',
-                          style: ink.note,
-                        ),
-                        _commandStep(
-                          '1. Install',
-                          fresh.install,
-                          copyLabel: 'Copy Install Command',
-                        ),
-                        _commandStep(
-                          '2. Setup',
-                          fresh.setup,
-                          copyLabel: 'Copy Setup Command',
-                        ),
-                      ]),
-                    ],
-                  ],
+              padding: const EdgeInsets.only(top: 12),
+              child: _col(spacing: 8, [
+                Container(
+                  height: 24,
+                  alignment: Alignment.topLeft,
+                  // ds-allow: Web MachineDetailPanel.tsx inline button in the parent 24px line box (browser baseline offset, no class)
+                  padding: const EdgeInsets.only(top: 5),
+                  child: RaftUnderlineTextButton(
+                    key: const ValueKey('computer-recovery-setup-toggle'),
+                    label: showRecoverySetup
+                        ? 'Hide Install and Setup Commands'
+                        : 'raft-computer: command not found? Install or re-run setup',
+                    style: _boldCaption(t, color: t.muted),
+                    onPressed: () =>
+                        setState(() => showRecoverySetup = !showRecoverySetup),
+                  ),
                 ),
-              ),
+                if (showRecoverySetup)
+                  _col(spacing: 12, [
+                    _noteText(
+                      t,
+                      'If the command is not installed, run Install first. Then re-run Setup to reconnect this computer.',
+                    ),
+                    _commandStep(
+                      t,
+                      '1. Install',
+                      c.install,
+                      copyLabel: 'Copy Install Command',
+                    ),
+                    _commandStep(
+                      t,
+                      '2. Setup',
+                      c.setup,
+                      copyLabel: 'Copy Setup Command',
+                    ),
+                  ]),
+              ]),
             ),
           ]),
       ],
@@ -1580,15 +1532,14 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   }
 
   Widget _agentsSection(RaftTokens t, bool manage) {
-    final ink = _Ink(t);
     final list = d.agents;
     final allSelected = list.isNotEmpty && selected.length == list.length;
-    final selectedOnline = list.where(
-      (a) => selected.contains(a.id) && a.online,
-    );
-    final selectedOffline = list.where(
-      (a) => selected.contains(a.id) && !a.online,
-    );
+    final hasOnline = list.any((a) => selected.contains(a.id) && a.online);
+    final hasOffline = list.any((a) => selected.contains(a.id) && !a.online);
+    void toggleAgent(String id) => setState(() {
+      if (!selected.remove(id)) selected.add(id);
+    });
+
     final action = Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -1598,6 +1549,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
         if (manage && list.isNotEmpty) ...[
           if (selectionMode) ...[
             _smallButton(
+              context,
               allSelected ? 'Clear All' : 'Select all',
               key: const ValueKey('computer-agents-select-all'),
               glyph: RaftGlyph.check,
@@ -1610,8 +1562,9 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
               }),
             ),
             _smallButton(
+              context,
               'Cancel',
-              raftVariant: RaftButtonRecipeVariant.ghost,
+              variant: RaftButtonRecipeVariant.ghost,
               glyph: RaftGlyph.x,
               onPressed: () => setState(() {
                 selectionMode = false;
@@ -1621,46 +1574,28 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
             ),
           ] else
             _smallButton(
+              context,
               'Select',
               key: const ValueKey('computer-agents-select'),
               glyph: RaftGlyph.check,
               onPressed: () => setState(() => selectionMode = true),
             ),
         ],
-        if (manage && !selectionMode) ...[
+        if (manage && !selectionMode)
           _smallButton(
+            context,
             'Create Agent',
             glyph: RaftGlyph.plus,
             variant: RaftButtonRecipeVariant.accent,
             onPressed: widget.actions.createAgent ?? () {},
           ),
-        ],
       ],
     );
-    Widget row(RaftComputerAgent a) {
-      final subtitle = a.subtitle;
-      final name = a.name;
-      final activityText = a.activityText;
+
+    Widget agentRow(RaftComputerAgent a) {
       final viewport = MediaQuery.sizeOf(context).width;
-      final right = [
-        RaftActivityDot(color: raftActivityDotColor(t, a.activity)),
-        if (viewport >= 640)
-          Flexible(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: math.min(512, viewport * .42),
-              ),
-              child: RaftCssText(
-                activityText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ink.mono(12, 16, color: ink.muted(.5)),
-              ),
-            ),
-          ),
-      ];
       final avatar = RaftAvatarSlot(
-        name: name,
+        name: a.name,
         avatarUrl: a.avatarUrl,
         slot: RaftAvatarSlotContext.surfaceList,
       );
@@ -1670,29 +1605,38 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
         avatar: selectionMode
             ? Row(
                 mainAxisSize: MainAxisSize.min,
+                spacing: 12,
                 children: [
                   RaftCheckboxIndicator(
                     checked: isSelected,
                     previewOnHover: true,
                   ),
-                  const SizedBox(width: 12),
                   avatar,
                 ],
               )
             : avatar,
-        name: name,
-        subtitle: subtitle,
-        rightContent: right,
+        name: a.name,
+        subtitle: a.subtitle,
+        rightContent: [
+          RaftActivityDot(color: raftActivityDotColor(t, a.activity)),
+          if (viewport >= 640)
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.min(512, viewport * .42),
+                ),
+                child: _ellipsis(a.activityText, _mono(t)),
+              ),
+            ),
+        ],
         selected: selectionMode && manage && isSelected,
         background: d.highlightedAgentIds.contains(a.id)
             ? t.colors['success-soft']
             : selectionMode && isSelected
             ? null
-            : t.colors['layer-canvas-muted'],
+            : t.sidebar,
         onTap: selectionMode
-            ? () => setState(() {
-                if (!selected.remove(a.id)) selected.add(a.id);
-              })
+            ? () => toggleAgent(a.id)
             : () => widget.actions.openAgent?.call(a.id),
       );
       if (!selectionMode) return row;
@@ -1707,440 +1651,463 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
           label: raftFormat(
             context,
             isSelected ? 'Deselect {name}' : 'Select {name}',
-            {'name': name},
+            {'name': a.name},
           ),
           excludeSemantics: true,
-          onTap: () => setState(() {
-            if (!selected.remove(a.id)) selected.add(a.id);
-          }),
+          onTap: () => toggleAgent(a.id),
           child: row,
         ),
       );
     }
 
-    return Column(
-      key: const ValueKey('computer-section-agents'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftSectionHeader(
-          label: 'Agents on this computer',
-          count: list.length,
-          action: action,
-          wrap: true,
-        ),
-        const SizedBox(height: 12),
-        if (list.isEmpty)
-          RaftCssText(
-            'No agents on this computer yet',
-            style: ink
-                .body(14, 20, color: ink.muted(.4))
-                .copyWith(fontStyle: FontStyle.italic),
-          )
-        else
-          _gapColumn(8, [
-            if (widget.agentNotice case final notice?) notice,
-            if (manage && selected.isNotEmpty)
-              RaftCard.item(
-                selected: true,
-                interactive: false,
-                selectedBackground: t.colors['layer-canvas-muted'],
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _col(key: const ValueKey('computer-section-agents'), spacing: 12, [
+      RaftSectionHeader(
+        label: 'Agents on this computer',
+        count: list.length,
+        action: action,
+        wrap: true,
+      ),
+      if (list.isEmpty)
+        _emptyText(t, 'No agents on this computer yet')
+      else
+        _col(spacing: 8, [
+          ?widget.agentNotice,
+          if (manage && selected.isNotEmpty)
+            RaftCard.item(
+              selected: true,
+              interactive: false,
+              selectedBackground: t.sidebar,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: _col(spacing: 8, [
+                RaftAutoMarginWrap(
                   children: [
-                    RaftAutoMarginWrap(
-                      children: [
-                        RaftSectionEyebrow(
-                          '${selected.length} selected',
-                          color: ink.strong,
-                        ),
-                        _smallButton(
-                          bulkAction == RaftComputerBulk.start
-                              ? 'Starting…'
-                              : 'Start',
-                          glyph: RaftGlyph.play,
-                          variant: RaftButtonRecipeVariant.success,
-                          tooltip: online
-                              ? 'Start selected offline agents'
-                              : 'Computer must be online to start agents',
-                          onPressed:
-                              bulkAction == null &&
-                                  selectedOffline.isNotEmpty &&
-                                  online
-                              ? () => runBulk(RaftComputerBulk.start)
-                              : null,
-                        ),
-                        _smallButton(
-                          'Stop',
-                          key: const ValueKey('computer-bulk-stop'),
-                          tooltip: 'Stop selected online agents',
-                          glyph: RaftGlyph.square,
-                          onPressed:
-                              bulkAction == null && selectedOnline.isNotEmpty
-                              ? showStopConfirm
-                              : null,
-                        ),
-                        _smallButton(
-                          'Restart / reset',
-                          key: const ValueKey('computer-bulk-restart-reset'),
-                          tooltip: online ? 'Restart or reset selected agents' : 'Computer must be online to restart or reset agents',
-                          glyph: RaftGlyph.rotateCcw,
-                          onPressed: bulkAction == null && online
-                              ? showResetOptions
-                              : null,
-                        ),
-                        if (widget.actions.changeModel != null)
-                          _smallButton(
-                            'Change Model',
-                            key: const ValueKey('computer-bulk-change-model'),
-                            tooltip: 'Change runtime and model for the selected agents',
-                            glyph: RaftGlyph.arrowLeftRight,
-                            onPressed: bulkAction != null || changingModel
-                                ? null
-                                : () async {
-                                    final machineId = d.id;
-                                    setState(() => changingModel = true);
-                                    final finished = await widget
-                                        .actions
-                                        .changeModel!(selected.toList());
-                                    if (!mounted || d.id != machineId) return;
-                                    setState(() {
-                                      changingModel = false;
-                                      if (finished) {
-                                        selected.clear();
-                                        selectionMode = false;
-                                      }
-                                    });
-                                  },
-                          ),
-                      ],
+                    RaftSectionEyebrow(
+                      '${selected.length} selected',
+                      color: t.strong,
                     ),
-                    if (bulkError.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      RaftBanner(
-                        description: bulkError,
-                        descriptionWeight: FontWeight.w700,
-                        size: RaftBannerRecipeSize.sm,
+                    _smallButton(
+                      context,
+                      bulkAction == RaftComputerBulk.start
+                          ? 'Starting…'
+                          : 'Start',
+                      glyph: RaftGlyph.play,
+                      variant: RaftButtonRecipeVariant.success,
+                      tooltip: online
+                          ? 'Start selected offline agents'
+                          : 'Computer must be online to start agents',
+                      onPressed: bulkAction == null && hasOffline && online
+                          ? () => runBulk(RaftComputerBulk.start)
+                          : null,
+                    ),
+                    _smallButton(
+                      context,
+                      'Stop',
+                      key: const ValueKey('computer-bulk-stop'),
+                      tooltip: 'Stop selected online agents',
+                      glyph: RaftGlyph.square,
+                      onPressed: bulkAction == null && hasOnline
+                          ? showStopConfirm
+                          : null,
+                    ),
+                    _smallButton(
+                      context,
+                      'Restart / reset',
+                      key: const ValueKey('computer-bulk-restart-reset'),
+                      tooltip: online ? 'Restart or reset selected agents' : 'Computer must be online to restart or reset agents',
+                      glyph: RaftGlyph.rotateCcw,
+                      onPressed: bulkAction == null && online
+                          ? showResetOptions
+                          : null,
+                    ),
+                    if (widget.actions.changeModel != null)
+                      _smallButton(
+                        context,
+                        'Change Model',
+                        key: const ValueKey('computer-bulk-change-model'),
+                        tooltip:
+                            'Change runtime and model for the selected agents',
+                        glyph: RaftGlyph.arrowLeftRight,
+                        onPressed: bulkAction != null || changingModel
+                            ? null
+                            : _changeSelectedModel,
                       ),
-                    ],
                   ],
                 ),
-              ),
-            for (final a in list) row(a),
-          ]),
-      ],
-    );
+                if (bulkError.isNotEmpty)
+                  RaftBanner(
+                    description: bulkError,
+                    descriptionWeight: FontWeight.w700,
+                    size: RaftBannerRecipeSize.sm,
+                  ),
+              ]),
+            ),
+          for (final a in list) agentRow(a),
+        ]),
+    ]);
+  }
+
+  Future<void> _changeSelectedModel() async {
+    final machineId = d.id;
+    setState(() => changingModel = true);
+    final finished = await widget.actions.changeModel!(selected.toList());
+    if (!mounted || d.id != machineId) return;
+    setState(() {
+      changingModel = false;
+      if (finished) {
+        selected.clear();
+        selectionMode = false;
+      }
+    });
   }
 
   Widget _workspacesSection(RaftTokens t, bool manage) {
-    final ink = _Ink(t);
     const order = {'orphan': 0, 'deleted': 1, 'stopped': 2, 'active': 3};
     final sorted = [...workspaces]
       ..sort((a, b) => (order[a.status] ?? 3).compareTo(order[b.status] ?? 3));
     final orphan = workspaces.where((e) => e.status == 'orphan').length;
     final deleted = workspaces.where((e) => e.status == 'deleted').length;
-    String plural(int n, String one, String other) => n == 1 ? one : other;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftSectionHeader(
-          label: 'Agent workspaces',
-          icon: RaftIcon(RaftGlyph.folderOpen, size: 14, color: ink.strong),
-          action: _smallButton(
-            scanning
-                ? 'Scanning…'
-                : scanned
-                ? 'Rescan'
-                : 'Scan',
-            key: const ValueKey('computer-workspaces-scan'),
-            glyph: RaftGlyph.refreshCw,
-            onPressed: scanning ? null : scan,
-          ),
+    return _col(spacing: 8, [
+      RaftSectionHeader(
+        label: 'Agent workspaces',
+        icon: RaftIcon(RaftGlyph.folderOpen, size: 14, color: t.strong),
+        action: _smallButton(
+          context,
+          scanning
+              ? 'Scanning…'
+              : scanned
+              ? 'Rescan'
+              : 'Scan',
+          key: const ValueKey('computer-workspaces-scan'),
+          glyph: RaftGlyph.refreshCw,
+          onPressed: scanning ? null : scan,
         ),
-        const SizedBox(height: 8),
-        if (!scanned && !scanning)
-          RaftCssText(
-            'Click Scan to check for workspace directories on this computer.',
-            style: ink
-                .body(12, 16, color: ink.muted(.4))
-                .copyWith(fontStyle: FontStyle.italic),
-          ),
-        if (scanned && workspaces.isEmpty)
-          RaftCssText(
-            'No workspace directories yet',
-            style: ink
-                .body(12, 16, color: ink.muted(.4))
-                .copyWith(fontStyle: FontStyle.italic),
-          ),
-        if (scanned && orphan > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: RaftBanner(
-              size: RaftBannerRecipeSize.sm,
-              description:
-                  '$orphan orphaned ${plural(orphan, 'workspace', 'workspaces')} found — no matching agent record exists for these directories.',
-              strongPrefix: '$orphan orphaned',
+      ),
+      if (!scanned && !scanning)
+        _emptyText(
+          t,
+          'Click Scan to check for workspace directories on this computer.',
+          size: 12,
+          line: 16,
+        ),
+      if (scanned && workspaces.isEmpty)
+        _emptyText(t, 'No workspace directories yet', size: 12, line: 16),
+      if (scanned && orphan > 0)
+        RaftBanner(
+          size: RaftBannerRecipeSize.sm,
+          description:
+              '$orphan orphaned ${orphan == 1 ? 'workspace' : 'workspaces'} found — no matching agent record exists for these directories.',
+          strongPrefix: '$orphan orphaned',
+        ),
+      if (scanned && deleted > 0) _deletedWorkspaceNote(t, deleted),
+      if (sorted.isNotEmpty)
+        _col(spacing: 6, [
+          for (final ws in sorted) _workspaceRow(t, ws, manage),
+        ]),
+    ]);
+  }
+
+  Widget _deletedWorkspaceNote(RaftTokens t, int count) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: t.ui.fillMuted,
+      border: Border.all(color: t.line, width: 2),
+    ),
+    child: Text.rich(
+      TextSpan(
+        style: _body(t, size: 12, line: 16),
+        children: raftRichText(
+          context,
+          count == 1
+              ? '<strong>{count} archived-agent</strong> workspace found — the agent is archived but its files are still on this Computer. Delete them if they are no longer needed.'
+              : '<strong>{count} archived-agent</strong> workspaces found — the agent is archived but its files are still on this Computer. Delete them if they are no longer needed.',
+          {
+            'strong': (inner) => TextSpan(
+              text: inner,
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-          ),
-        if (scanned && deleted > 0)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _DeletedWorkspaceNote(count: deleted),
-          ),
-        if (sorted.isNotEmpty)
-          _gapColumn(6, [
-            for (final ws in sorted)
-              _WorkspaceRow(
-                key: ValueKey('computer-workspace-${ws.directoryName}'),
-                ws: ws,
-                onDelete: manage ? () => deleteWorkspace(ws) : null,
+          },
+          values: {'count': count},
+        ),
+      ),
+    ),
+  );
+
+  Widget _workspaceRow(RaftTokens t, RaftComputerWorkspace ws, bool manage) {
+    final status = ws.status;
+    final (border, fill) = switch (status) {
+      'orphan' => (t.ui.warning, t.colors['warning-soft']),
+      'deleted' => (t.line, t.ui.fillMuted),
+      _ => (t.line, null),
+    };
+    final meta = _mono(t, size: 10, line: 15);
+    return Container(
+      key: ValueKey('computer-workspace-${ws.directoryName}'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: fill,
+        border: Border.all(color: border, width: 2),
+      ),
+      child: Row(
+        spacing: 8,
+        children: [
+          RaftIcon(RaftGlyph.folderOpen, size: 14, color: t.muted),
+          Expanded(
+            child: _col(align: CrossAxisAlignment.start, spacing: 2, [
+              Row(
+                spacing: 8,
+                children: [
+                  Flexible(child: _ellipsis(ws.label, _boldCaption(t))),
+                  RaftRecipeBadge(
+                    status == 'deleted'
+                        ? raftText(context, 'archived')
+                        : status,
+                    appearance: RaftBadgeRecipeAppearance.solid,
+                    variant: switch (status) {
+                      'active' => RaftBadgeRecipeVariant.success,
+                      'orphan' => RaftBadgeRecipeVariant.warning,
+                      _ => RaftBadgeRecipeVariant.muted,
+                    },
+                  ),
+                ],
               ),
-          ]),
-      ],
+              RaftCssText(ws.location, style: meta),
+              if (status == 'deleted' || status == 'orphan')
+                RaftCssText(
+                  status == 'deleted'
+                      ? raftText(
+                          context,
+                          'Agent archived. Workspace still on this Computer.',
+                        ).toUpperCase()
+                      : 'NO MATCHING AGENT RECORD FOUND.',
+                  style: _bold(
+                    t,
+                    size: 10,
+                    line: 15,
+                    color: status == 'orphan'
+                        ? t.product.brutalOrange
+                        : t.muted,
+                  ).copyWith(letterSpacing: .25),
+                ),
+              Wrap(
+                spacing: 12,
+                children: [
+                  for (final label in [
+                    ws.sizeLabel,
+                    ws.filesLabel,
+                    ?ws.modifiedLabel,
+                  ])
+                    RaftCssText(label, style: meta),
+                ],
+              ),
+            ]),
+          ),
+          if (manage)
+            RaftRecipeButton(
+              key: ValueKey('computer-workspace-delete-${ws.directoryName}'),
+              variant: RaftButtonRecipeVariant.danger,
+              size: RaftButtonRecipeSize.sm,
+              padding: const EdgeInsets.all(4),
+              glyph: RaftGlyph.trash2,
+              glyphSize: 14,
+              tooltip: 'Delete workspace',
+              onPressed: () => deleteWorkspace(ws),
+            ),
+        ],
+      ),
     );
   }
 
   Widget _actionsSection(RaftTokens t) {
     final c = d.commands;
-    final freshInstall = d.commands;
     return _rule(
       t,
       top: true,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const RaftSectionEyebrow('Actions'),
-            const SizedBox(height: 12),
-            if (isComputer && online) ...[
-              _serviceCard(t, c),
-              const SizedBox(height: 12),
-            ],
-            if (isComputer && c != null && freshInstall != null) ...[
-              _recoveryGuide(t, c),
-              const SizedBox(height: 12),
-            ],
-            RaftCard(
-              key: const ValueKey('computer-section-delete'),
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RaftCssText(
-                          'Delete computer',
-                          style: _Ink(t).body(
-                            14,
-                            20,
-                            color: _Ink(t).strong,
-                            w: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        RaftCssText(
-                          'Permanently remove this computer. All agents must be deleted first.',
-                          style: _Ink(t).body(12, 16, color: _Ink(t).muted(.6)),
-                        ),
-                      ],
-                    ),
+      padding: const EdgeInsets.only(top: 16),
+      child: _col(spacing: 12, [
+        const RaftSectionEyebrow('Actions'),
+        if (isComputer && online) _serviceCard(t, c),
+        if (isComputer && c != null) _recoveryGuide(t, c),
+        RaftCard(
+          key: const ValueKey('computer-section-delete'),
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            spacing: 16,
+            children: [
+              Expanded(
+                child: _col(align: CrossAxisAlignment.start, spacing: 2, [
+                  RaftCssText('Delete computer', style: _bold(t)),
+                  RaftCssText(
+                    'Permanently remove this computer. All agents must be deleted first.',
+                    style: _caption(t),
                   ),
-                  const SizedBox(width: 16),
-                  _actionButton(
-                    'Delete computer',
-                    key: const ValueKey('computer-delete'),
-                    glyph: RaftGlyph.trash2,
-                    variant: RaftButtonRecipeVariant.danger,
-                    horizontal: 16,
-                    onPressed: deleteComputer,
-                  ),
-                ],
+                ]),
               ),
-            ),
-          ],
+              _actionButton(
+                'Delete computer',
+                key: const ValueKey('computer-delete'),
+                glyph: RaftGlyph.trash2,
+                variant: RaftButtonRecipeVariant.danger,
+                horizontal: 16,
+                onPressed: deleteComputer,
+              ),
+            ],
+          ),
         ),
-      ),
+      ]),
     );
   }
 
   Widget _serviceCard(RaftTokens t, RaftComputerCommandSet? c) {
-    final ink = _Ink(t);
     final service = d.service;
     final kind = service?.kind ?? RaftComputerServiceKind.reading;
-    final version = service?.version;
-    final sentence = service?.sentence ?? '';
-    final webUpgradeOn = service?.webUpgradeOn ?? false;
     final upgradeCommands = kind == RaftComputerServiceKind.commands ? c : null;
     final progress = d.restartShared ? d.restartProgress : operation;
+    final statusColor = progress?.error != null ? t.product.brutalRed : t.muted;
     return RaftCard(
       key: const ValueKey('computer-section-service'),
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RaftCssText(
-            'Computer',
-            style: ink.body(14, 20, color: ink.strong, w: FontWeight.w700),
+      child: _col([
+        RaftCssText('Computer', style: _bold(t)),
+        const SizedBox(height: 4),
+        if (progress != null)
+          progress.done
+              ? Row(
+                  spacing: 8,
+                  children: [
+                    RaftIcon(
+                      progress.error != null
+                          ? RaftGlyph.alertCircle
+                          : RaftGlyph.checkCircle,
+                      size: 14,
+                      color: statusColor,
+                    ),
+                    Expanded(
+                      child: RaftCssText(
+                        raftText(context, progress.error ?? 'Restarted.'),
+                        style: _mono(t, color: statusColor),
+                      ),
+                    ),
+                  ],
+                )
+              : const RaftProgressBar(
+                  tone: RaftProgressRecipeVariant.information,
+                  label: 'Restarting…',
+                )
+        else ...[
+          _noteText(
+            t,
+            service?.sentence ?? '',
+            key: const ValueKey('computer-upgrade-status'),
           ),
-          const SizedBox(height: 4),
-          if (progress != null)
-            progress.done
-                ? Row(
-                    children: [
-                      RaftIcon(
-                        progress.error != null
-                            ? RaftGlyph.alertCircle
-                            : RaftGlyph.checkCircle,
-                        size: 14,
-                        color: progress.error != null
-                            ? t.product.brutalRed
-                            : ink.muted(.7),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: RaftCssText(
-                          raftText(context, progress.error ?? 'Restarted.'),
-                          style: ink.mono(
-                            12,
-                            16,
-                            color: progress.error != null
-                                ? t.product.brutalRed
-                                : ink.muted(.7),
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                : const RaftProgressBar(
-                    tone: RaftProgressRecipeVariant.information,
-                    label: 'Restarting…',
-                  )
-          else ...[
-            RaftCssText(
-              sentence,
-              key: const ValueKey('computer-upgrade-status'),
-              style: ink.note,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (kind != RaftComputerServiceKind.upgrading)
-                  _actionButton(
-                    'Restart',
-                    key: const ValueKey('computer-restart'),
-                    glyph: RaftGlyph.rotateCcw,
-                    tooltip: "Use this to restart when the Computer isn't responding.",
-                    onPressed: restart,
-                  ),
-                if (kind == RaftComputerServiceKind.upToDate && webUpgradeOn)
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (kind != RaftComputerServiceKind.upgrading)
+                _actionButton(
+                  'Restart',
+                  key: const ValueKey('computer-restart'),
+                  glyph: RaftGlyph.rotateCcw,
+                  tooltip:
+                      "Use this to restart when the Computer isn't responding.",
+                  onPressed: restart,
+                ),
+              ?switch (kind) {
+                RaftComputerServiceKind.upToDate
+                    when service?.webUpgradeOn ?? false =>
                   _actionButton(
                     'Up to Date',
                     glyph: RaftGlyph.checkCircle,
                     variant: RaftButtonRecipeVariant.accent,
                   ),
-                if (kind == RaftComputerServiceKind.oneClick)
-                  _actionButton(
-                    service?.failureHint != null
-                        ? 'Try again from the web'
-                        : (service?.recommendRepair ?? false)
-                        ? 'Try upgrading from the web anyway'
-                        : 'Upgrade to v$version',
-                    key: const ValueKey('computer-upgrade'),
-                    glyph: RaftGlyph.play,
-                    variant: RaftButtonRecipeVariant.accent,
-                    onPressed: () => upgrade(version!),
-                  ),
-                if (kind == RaftComputerServiceKind.upgrading)
-                  _actionButton(
-                    'Updating…',
-                    glyph: RaftGlyph.play,
-                    variant: RaftButtonRecipeVariant.accent,
-                  ),
-                if (d.releaseNotes case final notes?)
-                  RaftReleaseNotesLink(notes: notes),
-              ],
-            ),
-            if (_outcomeLine(
-                  t,
-                  service?.outcome ?? RaftComputerUpgradeOutcome.none,
-                  const ValueKey('computer-upgrade-request-outcome'),
-                )
-                case final line?) ...[
-              const SizedBox(height: 8),
-              line,
-            ],
-            ..._upgradeAdvice(t, service),
-            if (kind == RaftComputerServiceKind.manualUpgrade &&
-                (service?.installLines.isNotEmpty ?? false)) ...[
-              const SizedBox(height: 12),
-              _gapColumn(8, [
-                for (final line in service!.installLines)
-                  RaftCopyableCode(
-                    key: const ValueKey('computer-upgrade-manual'),
-                    line.command,
-                    copyLabel: line.copyLabel,
-                  ),
-              ]),
-            ],
-            if (upgradeCommands != null) ...[
-              const SizedBox(height: 12),
-              _gapColumn(12, [
-                _commandStep(
-                  '1. Install the latest version',
-                  upgradeCommands.install,
-                  copyLabel: 'Copy Install Command',
+                RaftComputerServiceKind.oneClick => _actionButton(
+                  service?.failureHint != null
+                      ? 'Try again from the web'
+                      : (service?.recommendRepair ?? false)
+                      ? 'Try upgrading from the web anyway'
+                      : 'Upgrade to v${service?.version}',
+                  key: const ValueKey('computer-upgrade'),
+                  glyph: RaftGlyph.play,
+                  variant: RaftButtonRecipeVariant.accent,
+                  onPressed: () => upgrade(service!.version!),
                 ),
-                _commandStep(
-                  '2. Restart',
-                  upgradeCommands.restartService,
-                  copyLabel: 'Copy Restart After Fresh Install Command',
+                RaftComputerServiceKind.upgrading => _actionButton(
+                  'Updating…',
+                  glyph: RaftGlyph.play,
+                  variant: RaftButtonRecipeVariant.accent,
                 ),
-              ]),
+                _ => null,
+              },
+              if (d.releaseNotes case final notes?)
+                RaftReleaseNotesLink(notes: notes),
             ],
+          ),
+          if (_outcomeLine(
+                t,
+                service?.outcome ?? RaftComputerUpgradeOutcome.none,
+                const ValueKey('computer-upgrade-request-outcome'),
+              )
+              case final line?) ...[
+            const SizedBox(height: 8),
+            line,
           ],
-          if (c != null) ...[
-            const SizedBox(height: 16),
-            _rule(
-              t,
-              top: true,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _terminalEyebrow(t, "Verify from this computer's terminal"),
-                    const SizedBox(height: 8),
-                    RaftCssText(
-                      'If this page and the computer seem to disagree, ask the computer itself:',
-                      style: ink.note,
-                    ),
-                    const SizedBox(height: 8),
-                    _gapColumn(8, [
-                      RaftCopyableCode(c.status),
-                      RaftCopyableCode(c.doctor),
-                    ]),
-                    const SizedBox(height: 12),
-                    RaftCssText(
-                      'Web buttons not responding? Restart from the terminal:',
-                      style: ink.note,
-                    ),
-                    const SizedBox(height: 8),
-                    RaftCopyableCode(c.restart),
-                  ],
+          ..._upgradeAdvice(t, service),
+          if (kind == RaftComputerServiceKind.manualUpgrade &&
+              (service?.installLines.isNotEmpty ?? false)) ...[
+            const SizedBox(height: 12),
+            _col(spacing: 8, [
+              for (final line in service!.installLines)
+                RaftCopyableCode(
+                  key: const ValueKey('computer-upgrade-manual'),
+                  line.command,
+                  copyLabel: line.copyLabel,
                 ),
+            ]),
+          ],
+          if (upgradeCommands != null) ...[
+            const SizedBox(height: 12),
+            _col(spacing: 12, [
+              _commandStep(
+                t,
+                '1. Install the latest version',
+                upgradeCommands.install,
+                copyLabel: 'Copy Install Command',
               ),
-            ),
+              _commandStep(
+                t,
+                '2. Restart',
+                upgradeCommands.restartService,
+                copyLabel: 'Copy Restart After Fresh Install Command',
+              ),
+            ]),
           ],
         ],
-      ),
+        if (c != null) ...[
+          const SizedBox(height: 16),
+          _rule(
+            t,
+            top: true,
+            padding: const EdgeInsets.only(top: 16),
+            child: _col(spacing: 12, [
+              _col(spacing: 8, [
+                _terminalEyebrow(t, "Verify from this computer's terminal"),
+                _commandGroup(
+                  t,
+                  'If this page and the computer seem to disagree, ask the computer itself:',
+                  [c.status, c.doctor],
+                ),
+              ]),
+              _commandGroup(
+                t,
+                'Web buttons not responding? Restart from the terminal:',
+                [c.restart],
+              ),
+            ]),
+          ),
+        ],
+      ]),
     );
   }
 
@@ -2148,23 +2115,18 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     if (service == null || service.kind != RaftComputerServiceKind.oneClick) {
       return const [];
     }
-    final ink = _Ink(t);
     final hint = service.failureHint;
     final failedOrRefused = service.outcome != RaftComputerUpgradeOutcome.none;
     final repair = service.recommendRepair && hint == null;
     final fallback =
         failedOrRefused && (hint != null || !service.recommendRepair);
     if (!repair && !fallback) return const [];
-    Widget lines(String key) => Column(
-      key: ValueKey(key),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 8),
-        for (final line in service.installLines) ...[
+    Widget lines(String key) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: _col(key: ValueKey(key), spacing: 8, [
+        for (final line in service.installLines)
           RaftCopyableCode(line.command, copyLabel: line.copyLabel),
-          const SizedBox(height: 8),
-        ],
-      ],
+      ]),
     );
     return [
       const SizedBox(height: 12),
@@ -2188,9 +2150,9 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                 RaftUpgradeFailureHintText(hint: hint, style: style),
           )
         else
-          RaftCssText(
+          _noteText(
+            t,
             raftText(context, 'Or upgrade on that machine with this command:'),
-            style: ink.note,
           ),
         lines('computer-upgrade-failure-manual'),
       ],
@@ -2198,389 +2160,92 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   }
 
   Widget _recoveryGuide(RaftTokens t, RaftComputerCommandSet c) {
-    final ink = _Ink(t);
     final key = '${d.id}|${d.online}';
     if (recoveryKey != key) {
       recoveryKey = key;
       recoveryGuide = null;
     }
     final open = recoveryGuide ?? !online;
-    final windows = d.windows;
     Widget step(
       String title,
       String description,
       String command,
       String copy,
-    ) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftCssText(
-          title,
-          style: ink.body(12, 16, color: ink.strong, w: FontWeight.w700),
-        ),
-        RaftCssText(description, style: ink.note),
-        const SizedBox(height: 8),
-        RaftCopyableCode(command, copyLabel: copy),
-      ],
-    );
+    ) => _col([
+      RaftCssText(title, style: _boldCaption(t)),
+      _noteText(t, description),
+      const SizedBox(height: 8),
+      RaftCopyableCode(command, copyLabel: copy),
+    ]);
     return RaftCard(
       key: const ValueKey('computer-section-recovery-guide'),
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RaftInteractive(
-            key: const ValueKey('computer-recovery-guide-toggle'),
-            semanticLabel: open ? 'Hide Recovery Guide' : 'Show Recovery Guide',
-            onPressed: () => setState(() => recoveryGuide = !open),
-            builder: (context, _) => Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _terminalEyebrow(t, 'Recovery guide'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                AnimatedRotation(
-                  turns: open ? .25 : 0,
-                  duration: Duration.zero,
-                  child: RaftIcon(
-                    RaftGlyph.chevronRight,
-                    size: 16,
-                    color: ink.muted(.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (open) ...[
-            const SizedBox(height: 12),
-            _rule(
-              t,
-              top: true,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    RaftCssText(
-                      'Start with the lightest recovery step and move down only if the problem continues.',
-                      style: ink.note,
-                    ),
-                    const SizedBox(height: 16),
-                    _gapColumn(16, [
-                      step(
-                        '1. Restart',
-                        'Use this first when the service is stuck or an upgrade is not taking effect.',
-                        c.restart,
-                        'Copy Command',
-                      ),
-                      step(
-                        '2. Fresh install${windows ? ' · Windows x64' : ''}',
-                        "Reinstall the binary and supervisor without removing this computer's identity or credentials.",
-                        c.install,
-                        'Copy Fresh Install Command',
-                      ),
-                      step(
-                        '3. Restart after install',
-                        'Run this after the fresh install finishes so the service reloads the newly installed binary.',
-                        c.restartService,
-                        'Copy Restart After Fresh Install Command',
-                      ),
-                    ]),
-                  ],
+      child: _col(spacing: 12, [
+        RaftInteractive(
+          key: const ValueKey('computer-recovery-guide-toggle'),
+          semanticLabel: open ? 'Hide Recovery Guide' : 'Show Recovery Guide',
+          onPressed: () => setState(() => recoveryGuide = !open),
+          builder: (_, _) => Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _terminalEyebrow(t, 'Recovery guide'),
                 ),
               ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _DeletedWorkspaceNote extends StatelessWidget {
-  const _DeletedWorkspaceNote({required this.count});
-  final int count;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final ink = _Ink(t);
-    final style = ink.body(12, 16, color: ink.strong);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: t.colors['fill-muted'],
-        border: Border.all(color: t.colors['line-muted']!, width: 2),
-      ),
-      child: Text.rich(
-        TextSpan(
-          style: style,
-          children: raftRichText(
-            context,
-            count == 1
-                ? '<strong>{count} archived-agent</strong> workspace found — the agent is archived but its files are still on this Computer. Delete them if they are no longer needed.'
-                : '<strong>{count} archived-agent</strong> workspaces found — the agent is archived but its files are still on this Computer. Delete them if they are no longer needed.',
-            {
-              'strong': (inner) => TextSpan(
-                text: inner,
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              AnimatedRotation(
+                turns: open ? .25 : 0,
+                duration: Duration.zero,
+                child: RaftIcon(
+                  RaftGlyph.chevronRight,
+                  size: 16,
+                  color: t.muted,
+                ),
               ),
-            },
-            values: {'count': count},
+            ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _WorkspaceRow extends StatelessWidget {
-  const _WorkspaceRow({super.key, required this.ws, this.onDelete});
-  final RaftComputerWorkspace ws;
-  final VoidCallback? onDelete;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final ink = _Ink(t);
-    final status = ws.status;
-    final (border, fill) = switch (status) {
-      'orphan' => (t.colors['warning']!, t.colors['warning-soft']),
-      'deleted' => (t.colors['line-muted']!, t.colors['fill-muted']),
-      _ => (t.colors['line-muted']!, null),
-    };
-    final meta = ink.mono(10, 15, color: ink.muted(.5));
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: fill,
-        border: Border.all(color: border, width: 2),
-      ),
-      child: Row(
-        children: [
-          RaftIcon(RaftGlyph.folderOpen, size: 14, color: ink.muted(.4)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: RaftCssText(
-                        ws.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: ink.body(
-                          12,
-                          16,
-                          color: ink.strong,
-                          w: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    RaftRecipeBadge(
-                      status == 'deleted'
-                          ? raftText(context, 'archived')
-                          : status,
-                      appearance: RaftBadgeRecipeAppearance.solid,
-                      variant: switch (status) {
-                        'active' => RaftBadgeRecipeVariant.success,
-                        'orphan' => RaftBadgeRecipeVariant.warning,
-                        _ => RaftBadgeRecipeVariant.muted,
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                RaftCssText(
-                  ws.location,
-                  style: ink.mono(10, 15, color: ink.muted(.4)),
-                ),
-                if (status == 'deleted' || status == 'orphan') ...[
-                  const SizedBox(height: 2),
-                  RaftCssText(
-                    status == 'deleted'
-                        ? raftText(
-                            context,
-                            'Agent archived. Workspace still on this Computer.',
-                          ).toUpperCase()
-                        : 'NO MATCHING AGENT RECORD FOUND.',
-                    style: ink
-                        .body(
-                          10,
-                          15,
-                          color: status == 'orphan'
-                              ? ink.orange
-                              : ink.muted(.6),
-                          w: FontWeight.w700,
-                        )
-                        .copyWith(letterSpacing: .25),
-                  ),
-                ],
-                const SizedBox(height: 2),
-                Wrap(
-                  spacing: 12,
-                  children: [
-                    RaftCssText(ws.sizeLabel, style: meta),
-                    RaftCssText(ws.filesLabel, style: meta),
-                    if (ws.modifiedLabel != null)
-                      RaftCssText(ws.modifiedLabel!, style: meta),
-                  ],
-                ),
-              ],
-            ),
+        if (open)
+          _rule(
+            t,
+            top: true,
+            padding: const EdgeInsets.only(top: 12),
+            child: _col(spacing: 16, [
+              _noteText(
+                t,
+                'Start with the lightest recovery step and move down only if the problem continues.',
+              ),
+              step(
+                '1. Restart',
+                'Use this first when the service is stuck or an upgrade is not taking effect.',
+                c.restart,
+                'Copy Command',
+              ),
+              step(
+                '2. Fresh install${d.windows ? ' · Windows x64' : ''}',
+                "Reinstall the binary and supervisor without removing this computer's identity or credentials.",
+                c.install,
+                'Copy Fresh Install Command',
+              ),
+              step(
+                '3. Restart after install',
+                'Run this after the fresh install finishes so the service reloads the newly installed binary.',
+                c.restartService,
+                'Copy Restart After Fresh Install Command',
+              ),
+            ]),
           ),
-          if (onDelete != null)
-            RaftRecipeButton(
-              key: ValueKey('computer-workspace-delete-${ws.directoryName}'),
-              variant: RaftButtonRecipeVariant.danger,
-              size: RaftButtonRecipeSize.sm,
-              padding: const EdgeInsets.all(4),
-              glyph: RaftGlyph.trash2,
-              glyphSize: 14,
-              tooltip: 'Delete workspace',
-              onPressed: onDelete,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BulkResetDialog extends StatefulWidget {
-  const _BulkResetDialog({required this.count});
-  final int count;
-  @override
-  State<_BulkResetDialog> createState() => _BulkResetDialogState();
-}
-
-class _BulkResetDialogState extends State<_BulkResetDialog> {
-  RaftComputerBulk mode = RaftComputerBulk.restart;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final ink = _Ink(t);
-    final options = [
-      (
-        RaftComputerBulk.restart,
-        'Restart',
-        'Stop and restart the selected agents. Runtime sessions and workspace files are preserved.',
-        t.colors['info-soft']!,
-      ),
-      (
-        RaftComputerBulk.session,
-        'Reset session & restart',
-        'Clear runtime sessions and restart the selected agents. Workspace files are preserved.',
-        t.colors['warning-soft']!,
-      ),
-      (
-        RaftComputerBulk.full,
-        'Full reset & restart',
-        'Clear runtime sessions, delete workspace files, and restart the selected agents.',
-        t.colors['danger-soft']!,
-      ),
-    ];
-    // ignore: raft_lints/avoid_render_where_without_or_else -- `options` is a fixed list holding every mode the state can take.
-    final current = options.firstWhere((o) => o.$1 == mode);
-    final actions = [
-      _actionButton(
-        'Cancel',
-        raftVariant: RaftButtonRecipeVariant.ghost,
-        raftSize: RaftButtonRecipeSize.lg,
-        horizontal: 16,
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-      _actionButton(
-        current.$2,
-        raftSize: RaftButtonRecipeSize.lg,
-        raftVariant: mode == RaftComputerBulk.full
-            ? RaftButtonRecipeVariant.danger
-            : RaftButtonRecipeVariant.warning,
-        glyph: RaftGlyph.rotateCcw,
-        horizontal: 16,
-        variant: mode == RaftComputerBulk.full
-            ? RaftButtonRecipeVariant.danger
-            : mode == RaftComputerBulk.session
-            ? RaftButtonRecipeVariant.warning
-            : RaftButtonRecipeVariant.information,
-        onPressed: () => Navigator.of(context).pop(mode),
-      ),
-    ];
-    return Center(
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: RaftDialog.card(
-            key: const ValueKey('computer-dialog'),
-            title: raftFormat(
-              context,
-              widget.count == 1
-                  ? 'Restart or reset {count} Agent'
-                  : 'Restart or reset {count} Agents',
-              {'count': widget.count},
-            ),
-            onClose: () => Navigator.of(context).pop(),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _gapColumn(12, [
-                  for (final (value, label, description, tint) in options)
-                    RaftOptionCard(
-                      selected: mode == value,
-                      selectedFill: tint,
-                      onPressed: () => setState(() => mode = value),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          RaftCssText(
-                            label,
-                            style: ink.body(
-                              14,
-                              20,
-                              color: ink.strong,
-                              w: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          RaftCssText(
-                            description,
-                            style: ink.body(12, 16, color: ink.muted(.6)),
-                          ),
-                        ],
-                      ),
-                    ),
-                ]),
-                if (mode == RaftComputerBulk.full) ...[
-                  const SizedBox(height: 12),
-                  const RaftBanner(
-                    size: RaftBannerRecipeSize.sm,
-                    description: 'Full reset permanently deletes workspace files including MEMORY.md and notes/. This cannot be undone.',
-                  ),
-                ],
-                const SizedBox(height: 20),
-                OverflowBar(
-                  alignment: MainAxisAlignment.end,
-                  spacing: RaftSpace.x2,
-                  overflowSpacing: RaftSpace.x2,
-                  children: actions,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      ]),
     );
   }
 }
 
 class RaftComputerNotFoundPanel extends StatelessWidget {
   const RaftComputerNotFoundPanel({super.key, this.onBack, this.onClose});
+
   final VoidCallback? onBack, onClose;
+
   @override
   Widget build(BuildContext context) => Column(
     key: const ValueKey('computer-not-found'),
@@ -2589,18 +2254,7 @@ class RaftComputerNotFoundPanel extends StatelessWidget {
       RaftPanelHeaderBar(
         title: '',
         onBack: onBack,
-        actions: [
-          if (onClose != null)
-            RaftButton(
-              key: const ValueKey('machine-panel-close'),
-              glyph: RaftGlyph.x,
-              tooltip: raftText(context, 'Close'),
-              semanticLabel: raftText(context, 'Close'),
-              tone: RaftButtonRecipeVariant.ghost,
-              size: RaftButtonRecipeSize.iconMd,
-              onPressed: onClose,
-            ),
-        ],
+        actions: [if (onClose != null) _closeButton(context, onClose!)],
       ),
       Expanded(
         child: RaftEmptyState(

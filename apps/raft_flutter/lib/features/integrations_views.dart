@@ -13,18 +13,18 @@ import '../data/raft_navigation_history.dart';
 import '../data/user_error.dart';
 import '../data/web_error.dart';
 import '../data/workspace_controller.dart';
-import 'management_support.dart';
-import 'app_notifications_catalog.dart';
 import 'app_link_store.dart';
+import 'app_notifications_catalog.dart';
 import 'app_permission_request_summary.dart';
 import 'app_permission_updates.dart';
 import 'app_setup.dart';
+import 'connected_app_bot.dart';
+import 'connected_app_consent.dart';
 import 'connected_app_editor.dart';
 import 'connected_app_marketplace.dart';
-import 'connected_app_consent.dart';
-import 'connected_app_bot.dart';
 import 'connected_app_prompt_text_panel.dart';
 import 'link_preview_consents.dart';
+import 'management_support.dart';
 import 'second_factor_step_up.dart';
 
 const integrationScopeLabels = <String, String>{
@@ -86,18 +86,19 @@ const integrationResourceScopes = {
   'agent:event:write',
   'agent:notification:write',
 };
+const _permissionsChangedCopy =
+    "This app's permissions just changed. Review the current permissions, then confirm again.";
+const _layoutPreference = 'raft:connected-apps:view-mode';
 
 List<String> declaredIntegrationScopes(Object? scopes) =>
     effectiveAllowedOAuthScopes(scopes).toSet().toList();
 
 String integrationInitials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  final first = parts.firstOrNull ?? 'A';
   final letters = parts.length >= 2
-      ? '${parts.first[0]}${parts.elementAt(1)[0]}'
-      : (parts.firstOrNull ?? 'A').substring(
-          0,
-          (parts.firstOrNull ?? 'A').length.clamp(0, 2),
-        );
+      ? '${first[0]}${parts.elementAt(1)[0]}'
+      : first.substring(0, first.length.clamp(0, 2));
   final upper = letters.toUpperCase();
   return upper.isEmpty ? 'A' : upper;
 }
@@ -122,6 +123,43 @@ String? _statusHint(String? status) => switch (status) {
   'unpublish_requested' => 'Marketplace offline review is pending. The app stays listed and installable until App Admin approves removal. Approval preserves the source Server’s installation and access, but removes them on other Servers.',
   _ => null,
 };
+
+String _categoryText(BuildContext context, Object? raw) => raftText(
+  context,
+  integrationCategoryDisplay(integrationCategoryLabel(raw as String?)),
+);
+
+String _developerName(BuildContext context, Map<String, dynamic> app) =>
+    '${app['publisherServerName'] ?? app['publisherName'] ?? raftText(context, 'Third-party developer')}';
+
+String _appByline(BuildContext context, Map<String, dynamic> app) =>
+    raftFormat(context, '{category} · by {developer}', {
+      'category': _categoryText(context, app['category']),
+      'developer': _developerName(context, app),
+    });
+
+RaftOAuthScopeSummary _scopeSummary(
+  BuildContext context, {
+  required String title,
+  String? description,
+  required List<String> scopes,
+}) {
+  String tr(String s) => raftText(context, s);
+  return RaftOAuthScopeSummary(
+    title: tr(title),
+    description: description == null ? null : tr(description),
+    scopes: scopes,
+    tooltips: {
+      for (final scope in scopes)
+        scope: tr(
+          integrationScopeCopy[scope] ??
+              'Raft has no description for this scope.',
+        ),
+    },
+    resourceScopes: integrationResourceScopes,
+    emptyLabel: tr('No active grant scopes'),
+  );
+}
 
 RaftConnectedAppBadge? _distributionBadge(
   BuildContext context,
@@ -162,8 +200,6 @@ RaftConnectedAppBadge? _installBadge(BuildContext context, Object? raw) {
   };
 }
 
-const _layoutPreference = 'raft:connected-apps:view-mode';
-
 class IntegrationsView extends StatefulWidget {
   const IntegrationsView({
     super.key,
@@ -172,6 +208,7 @@ class IntegrationsView extends StatefulWidget {
   });
   final WorkspaceController controller;
   final bool standalone;
+
   @override
   State<IntegrationsView> createState() => _IntegrationsState();
 }
@@ -183,15 +220,16 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   List<Map<String, dynamic>> apps = [], marketplace = [], access = [];
   List<Map<String, dynamic>> mcpApps = [];
   Future<void>? mcpLoad;
-  bool mcpFailed = false;
+  bool mcpFailed = false, editorOpen = false;
   RaftConnectedAppsTab tab = RaftConnectedAppsTab.installed;
   final search = TextEditingController();
   final listingPage = ConnectedAppMarketplace();
+  final ValueNotifier<ConnectedAppSecret?> createdSecret = ValueNotifier(null);
   String category = 'all', listingType = 'all', listingSort = 'installs';
-  Timer? listingSearch;
+  Timer? listingSearch, secretReset;
   Future<bool>? installTextFlag;
-  int? handledAppLink;
-  int? marketplaceTotal;
+  int? handledAppLink, marketplaceTotal;
+  String? savingId;
   late final botLinkNotice = CauseNotice(scope: () => authority);
   late final appActionNotice = CauseNotice(scope: () => authority);
   RaftConnectedAppsLayout layout =
@@ -199,7 +237,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       ? RaftConnectedAppsLayout.list
       : RaftConnectedAppsLayout.grid;
 
-  String? savingId;
   bool get canManage => w.can('manageIntegrations');
 
   @override
@@ -219,8 +256,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     rebindManagementController();
     if (hasAcceptedData) _openLocationTarget();
   }
-
-  Timer? secretReset;
 
   @override
   void dispose() {
@@ -292,9 +327,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     apps = managementRows(data[0]);
     marketplace = managementRows(data[1]);
     access = managementRows(data[2]);
-    if (tab == RaftConnectedAppsTab.marketplace) {
-      await _loadListings();
-    }
+    if (tab == RaftConnectedAppsTab.marketplace) await _loadListings();
     if (accepts(generation, request)) _openLocationTarget();
   }
 
@@ -314,6 +347,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     saveSnapshot();
   }
 
+  void _focusInstalled() {
+    selectTab(RaftConnectedAppsTab.installed);
+    _clearFilters();
+  }
+
   void _openLocationTarget() {
     final revision = w.navigation.revision;
     if (handledAppLink == revision) return;
@@ -323,14 +361,13 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final botClientId = w.location.query('app_bot')?.trim();
     final consumesLink = botClientId != null || installedId != null;
     if (!review && listingId == null && !consumesLink) return;
-    final listing = projection.listings
-        .where(
-          (row) =>
-              listingId != null &&
-              (row['id'] == listingId || row['clientId'] == listingId),
-        )
-        .firstOrNull;
-    final installed = projection.installed
+    final p = projection;
+    final listing = listingId == null
+        ? null
+        : p.listings
+              .where((r) => r['id'] == listingId || r['clientId'] == listingId)
+              .firstOrNull;
+    final installed = p.installed
         .where(
           (app) => botClientId != null
               ? app.source['clientId'] == botClientId
@@ -354,8 +391,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         handledAppLink = w.navigation.revision;
       }
       if (botClientId != null) {
-        selectTab(RaftConnectedAppsTab.installed);
-        _clearFilters();
+        _focusInstalled();
         setState(
           () => botLinkNotice.raise(
             installed == null
@@ -369,8 +405,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       } else if (review) {
         showUpdates();
       } else if (installed != null) {
-        selectTab(RaftConnectedAppsTab.installed);
-        _clearFilters();
+        _focusInstalled();
         unawaited(openInstalled(installed));
       } else if (listing != null) {
         unawaited(openListing(listing));
@@ -394,9 +429,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     }
   }
 
-  Future<void> _refreshApps() async {
-    await Future.wait([mcpLoad = _loadMcpApps(), reload()]);
-  }
+  Future<void> _refreshApps() =>
+      Future.wait([mcpLoad = _loadMcpApps(), reload()]);
 
   Future<bool> _readInstallTextFlag() {
     final serverId = w.server?.id;
@@ -406,8 +440,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   Future<void> _loadListings({bool next = false}) async {
-    final source = authority;
-    final query = search.text.trim();
+    final source = authority, query = search.text.trim();
     final operation = listingPage.fetch(
       w.client,
       {
@@ -450,10 +483,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     );
   }
 
-  final ValueNotifier<ConnectedAppSecret?> createdSecret = ValueNotifier(null);
-
-  bool editorOpen = false;
-
   Future<void> openEditor([Map<String, dynamic>? app]) async {
     final source = authority;
     if (createdSecret.value?.clientId != '${app?['id']}') {
@@ -467,10 +496,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       if (mounted) setState(() => editorOpen = false);
     }
     if (!mounted || source != authority || openInstalledDetail != true) return;
-    selectTab(RaftConnectedAppsTab.installed);
-    _clearFilters();
+    _focusInstalled();
     final entry = projection.entries
-        .where((entry) => entry.id == app?['id'])
+        .where((e) => e.id == app?['id'])
         .firstOrNull;
     if (entry != null) await openInstalled(entry);
   }
@@ -527,8 +555,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       return null;
     } catch (e) {
       if (!accepts(generation) || source != authority) return null;
-      if (isSecondFactorStepUpCancelled(e)) return null;
-      if (invalidateDeniedMutation(e)) return null;
+      if (isSecondFactorStepUpCancelled(e) || invalidateDeniedMutation(e)) {
+        return null;
+      }
       return explain?.call(e) ??
           userErrorText(e, fallback: fallback, where: 'connected apps');
     } finally {
@@ -542,8 +571,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     Map<String, dynamic> app, {
     ValueChanged<String?>? onError,
   }) async {
-    final source = authority;
-    final generation = w.client.generation;
+    final source = authority, generation = w.client.generation;
     final showError =
         onError ?? (message) => setState(() => appActionNotice.raise(message));
     showError(null);
@@ -580,8 +608,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             fallback: 'Failed to uninstall marketplace app',
             refresh: false,
           );
-          if (!accepts(generation) || source != authority) return;
-          if (failure != null) showError(failure);
+          if (accepts(generation) && source == authority && failure != null) {
+            showError(failure);
+          }
         },
       ),
       nestedBackdrop: false,
@@ -594,8 +623,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   Future<void> openListing(Map<String, dynamic> opened) async {
-    final source = authority;
-    final promptTextFlag = _readInstallTextFlag();
+    final source = authority, promptTextFlag = _readInstallTextFlag();
     final dangerRowKey = GlobalKey();
     var joinBot = true, installing = false;
     Map<String, dynamic>? reviewedOverride;
@@ -643,9 +671,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               textRevisionId: listing['promptTextRevisionId'],
               promptTextConsent: showPromptText,
             );
-            final developer =
-                '${listing['publisherServerName'] ?? listing['publisherName'] ?? tr('Third-party developer')}';
+            final developer = _developerName(modal, listing);
             final homepage = listing['homepageUrl'] as String?;
+
             Future<void> install() async {
               if (installing) return;
               setModal(() {
@@ -721,9 +749,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   return appInstallRefusal(
                     e,
                     sentTextRevisionId: reviewed.textRevisionId,
-                    permissionsChanged:
-                        "This app's permissions just changed. Review the "
-                        'current permissions, then confirm again.',
+                    permissionsChanged: _permissionsChangedCopy,
                   );
                 },
               );
@@ -743,13 +769,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                 );
               }
               if (!modal.mounted) return;
-              if (cancelled || source != authority) {
-                setModal(() => installing = false);
-                return;
-              }
               setModal(() {
                 installing = false;
-                modalError = failure;
+                if (!cancelled && source == authority) modalError = failure;
               });
             }
 
@@ -762,14 +784,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               ),
               logoUrl: listing['logoUrl'] as String?,
               badge: _installBadge(modal, listing['marketplaceInstallBadge']),
-              byline: raftFormat(modal, '{category} · by {developer}', {
-                'category': tr(
-                  integrationCategoryDisplay(
-                    integrationCategoryLabel(listing['category']),
-                  ),
-                ),
-                'developer': developer,
-              }),
+              byline: _appByline(modal, listing),
               closeLabel: tr('Close app detail'),
               onClose: close,
               error: modalError,
@@ -843,20 +858,10 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                     'Scopes this app may ask for when a human or agent connects.',
                   ),
                   cream: true,
-                  child: RaftOAuthScopeSummary(
-                    title: tr('Requestable (declared)'),
+                  child: _scopeSummary(
+                    modal,
+                    title: 'Requestable (declared)',
                     scopes: declaredIntegrationScopes(listing['allowedScopes']),
-                    tooltips: {
-                      for (final scope in declaredIntegrationScopes(
-                        listing['allowedScopes'],
-                      ))
-                        scope: tr(
-                          integrationScopeCopy[scope] ??
-                              'Raft has no description for this scope.',
-                        ),
-                    },
-                    resourceScopes: integrationResourceScopes,
-                    emptyLabel: tr('No active grant scopes'),
                   ),
                 ),
                 if (hasSetup && installed)
@@ -938,17 +943,18 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                         key: const ValueKey(
                           'connected-app-marketplace-uninstall',
                         ),
-                        label: saving
-                            ? tr('Uninstalling...')
-                            : tr('Uninstall from this server'),
+                        label: tr(
+                          saving
+                              ? 'Uninstalling...'
+                              : 'Uninstall from this server',
+                        ),
                         variant: RaftButtonRecipeVariant.danger,
                         onPressed: saving
                             ? null
                             : () async {
-                                final scroll = Scrollable.of(
+                                final distanceFromEnd = Scrollable.of(
                                   dangerRowKey.currentContext!,
-                                ).position;
-                                final distanceFromEnd = scroll.extentAfter;
+                                ).position.extentAfter;
                                 final removed = await confirmUninstall(
                                   listing,
                                   onError: (message) {
@@ -963,14 +969,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                                   await WidgetsBinding.instance.endOfFrame;
                                   final row = dangerRowKey.currentContext;
                                   if (row != null && row.mounted) {
-                                    final position = Scrollable.of(row)
-                                        .position;
-                                    position.jumpTo(
-                                      (position.maxScrollExtent -
-                                              distanceFromEnd)
+                                    final pos = Scrollable.of(row).position;
+                                    pos.jumpTo(
+                                      (pos.maxScrollExtent - distanceFromEnd)
                                           .clamp(
-                                            position.minScrollExtent,
-                                            position.maxScrollExtent,
+                                            pos.minScrollExtent,
+                                            pos.maxScrollExtent,
                                           )
                                           .toDouble(),
                                     );
@@ -983,7 +987,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               ],
               footer: [
                 RaftConnectedAppButton(
-                  label: canManage ? tr('Cancel') : tr('Close'),
+                  label: tr(canManage ? 'Cancel' : 'Close'),
                   variant: canManage && !installed
                       ? RaftButtonRecipeVariant.ghost
                       : RaftButtonRecipeVariant.outline,
@@ -993,11 +997,13 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                 if (canManage && !installed)
                   RaftConnectedAppButton(
                     key: const ValueKey('connected-app-install'),
-                    label: waitingForTextFlag
-                        ? tr('Loading…')
-                        : saving
-                        ? tr('Installing…')
-                        : tr('Install to this server'),
+                    label: tr(
+                      waitingForTextFlag
+                          ? 'Loading…'
+                          : saving
+                          ? 'Installing…'
+                          : 'Install to this server',
+                    ),
                     variant: RaftButtonRecipeVariant.accent,
                     size: RaftButtonRecipeSize.lg,
                     onPressed: saving || waitingForTextFlag ? null : install,
@@ -1042,7 +1048,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             WidgetsBinding.instance.addPostFrameCallback((_) => close());
           }
           String tr(String s) => raftText(modal, s);
-          final granted = app.grantedScopes;
           final awaitingApproval = _awaitsApproval(app);
           final permissions = canManage
               ? _InstalledAppPermissions(
@@ -1060,12 +1065,10 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                       setModal(() => modalError.raise(message));
                     }
                   },
-                  onUpdated: () async {
-                    await Future.wait([
-                      reload(),
-                      AppPermissionUpdates.of(w).refresh(changed: true),
-                    ]);
-                  },
+                  onUpdated: () => Future.wait([
+                    reload(),
+                    AppPermissionUpdates.of(w).refresh(changed: true),
+                  ]),
                 )
               : null;
           final offeredBot = managementMap(app.source['bot']);
@@ -1114,21 +1117,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  RaftOAuthScopeSummary(
-                    title: tr('Login with Raft access'),
-                    description: tr(
-                      'OAuth scopes currently granted to this server connection.',
-                    ),
-                    scopes: granted,
-                    tooltips: {
-                      for (final scope in granted)
-                        scope: tr(
-                          integrationScopeCopy[scope] ??
-                              'Raft has no description for this scope.',
-                        ),
-                    },
-                    resourceScopes: integrationResourceScopes,
-                    emptyLabel: tr('No active grant scopes'),
+                  _scopeSummary(
+                    modal,
+                    title: 'Login with Raft access',
+                    description: 'OAuth scopes currently granted to this server connection.',
+                    scopes: app.grantedScopes,
                   ),
                   LinkPreviewAppChoice(
                     store: AppLinkStore.of(w),
@@ -1155,8 +1148,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   void showUpdates() {
     final waiting = projection.installed.where(_awaitsApproval).firstOrNull;
-    selectTab(RaftConnectedAppsTab.installed);
-    _clearFilters();
+    _focusInstalled();
     if (waiting != null) unawaited(openInstalled(waiting));
   }
 
@@ -1166,12 +1158,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     filterListings();
   }
 
+  bool _appFlag(_InstalledApp app, String key) =>
+      app.source[key] == true ||
+      marketplace.any((row) => row['id'] == app.id && row[key] == true);
+
   bool _awaitsApproval(_InstalledApp app) =>
-      app.source['permissionApprovalRequired'] == true ||
-      marketplace.any(
-        (row) =>
-            row['id'] == app.id && row['permissionApprovalRequired'] == true,
-      );
+      _appFlag(app, 'permissionApprovalRequired');
 
   void _updateBot(String id, Map<String, dynamic> bot) {
     if (!mounted) return;
@@ -1199,10 +1191,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   get projection {
     final granted = <String, Set<String>>{};
     for (final item in access) {
-      if (item['type'] != 'active' || item['revokedAt'] != null) continue;
-      (granted['${item['clientId']}'] ??= {}).addAll(
-        managementStrings(item['scopes']),
-      );
+      if (item['type'] == 'active' && item['revokedAt'] == null) {
+        (granted['${item['clientId']}'] ??= {}).addAll(
+          managementStrings(item['scopes']),
+        );
+      }
     }
     final editable = {
       for (final app in apps)
@@ -1211,32 +1204,28 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                 _canEditSourceOwned(app['publishStatus'] as String?)))
           '${app['id']}',
     };
+    _InstalledApp toInstalled(
+      Map<String, dynamic> app, {
+      required bool isEditable,
+    }) => _InstalledApp(
+      id: '${app['id']}',
+      source: app,
+      name: '${app['name'] ?? ''}',
+      developer: isEditable
+          ? raftText(context, 'This server')
+          : _developerName(context, app),
+      category: app['category'] as String?,
+      editable: isEditable,
+      privateShared: !isEditable && app['privateShared'] == true,
+      grantedScopes: [...?granted['${app['id']}']],
+    );
     final entries = [
       for (final app in marketplace)
         if (app['installedAt'] != null && !editable.contains('${app['id']}'))
-          _InstalledApp(
-            id: '${app['id']}',
-            source: app,
-            name: '${app['name'] ?? ''}',
-            developer:
-                '${app['publisherServerName'] ?? app['publisherName'] ?? raftText(context, 'Third-party developer')}',
-            category: app['category'] as String?,
-            editable: false,
-            privateShared: app['privateShared'] == true,
-            grantedScopes: [...?granted['${app['id']}']],
-          ),
+          toInstalled(app, isEditable: false),
       for (final app in apps)
         if (editable.contains('${app['id']}'))
-          _InstalledApp(
-            id: '${app['id']}',
-            source: app,
-            name: '${app['name'] ?? ''}',
-            developer: raftText(context, 'This server'),
-            category: app['category'] as String?,
-            editable: true,
-            privateShared: false,
-            grantedScopes: [...?granted['${app['id']}']],
-          ),
+          toInstalled(app, isEditable: true),
     ];
     return (
       listings: [
@@ -1251,10 +1240,9 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             app,
       ],
       entries: entries,
-      installed: [
-        for (final app in entries)
-          if (!app.editable || app.source['installationId'] != null) app,
-      ],
+      installed: entries
+          .where((a) => !a.editable || a.source['installationId'] != null)
+          .toList(),
       registered: apps,
     );
   }
@@ -1264,14 +1252,13 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     String name,
     String? categoryValue,
     List<Object?> fields,
-  ) {
-    if (category != 'all' && categoryValue != category) return false;
-    if (query.isEmpty) return true;
-    return [
-      name,
-      ...fields,
-    ].any((v) => v is String && v.toLowerCase().contains(query));
-  }
+  ) =>
+      (category == 'all' || categoryValue == category) &&
+      (query.isEmpty ||
+          [
+            name,
+            ...fields,
+          ].any((v) => v is String && v.toLowerCase().contains(query)));
 
   Widget? secretReveal() {
     final secret = createdSecret.value;
@@ -1284,8 +1271,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         createdSecret.value = secret.copy(copied: true);
         secretReset?.cancel();
         secretReset = Timer(const Duration(milliseconds: 1500), () {
-          final current = createdSecret.value;
-          if (current != null) {
+          if (createdSecret.value case final current?) {
             createdSecret.value = current.copy(copied: false);
           }
         });
@@ -1302,17 +1288,16 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
           child: section(context, value, scrollable: true),
         );
     return LayoutBuilder(
-      builder: (context, constraints) {
-        if (!constraints.hasBoundedHeight) return section(context, tab);
-        return RaftSectionPager<RaftConnectedAppsTab>(
-          key: ValueKey(authority),
-          sections: RaftConnectedAppsTab.values,
-          value: tab,
-          onChanged: selectTab,
-          swipeEnabled: RaftInteraction.of(context).touch,
-          builder: page,
-        );
-      },
+      builder: (context, constraints) => !constraints.hasBoundedHeight
+          ? section(context, tab)
+          : RaftSectionPager<RaftConnectedAppsTab>(
+              key: ValueKey(authority),
+              sections: RaftConnectedAppsTab.values,
+              value: tab,
+              onChanged: selectTab,
+              swipeEnabled: RaftInteraction.of(context).touch,
+              builder: page,
+            ),
     );
   }
 
@@ -1330,15 +1315,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     final query = search.text.trim().toLowerCase();
     final narrowed =
         query.isNotEmpty || category != 'all' || listingType != 'all';
-    String byline(
-      Map<String, dynamic> app,
-    ) => raftFormat(context, '{category} · by {developer}', {
-      'category': tr(
-        integrationCategoryDisplay(integrationCategoryLabel(app['category'])),
-      ),
-      'developer':
-          '${app['publisherServerName'] ?? app['publisherName'] ?? tr('Third-party developer')}',
-    });
+
     RaftMarketplaceAppTile appTile(
       String id,
       Map<String, dynamic> app, {
@@ -1351,7 +1328,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         name: '${app['name'] ?? ''}',
         initials: integrationInitials('${app['name'] ?? app['clientId']}'),
         logoUrl: app['logoUrl'] as String?,
-        byline: recommendation ?? byline(app),
+        byline: recommendation ?? _appByline(context, app),
         botAction:
             installed && recommendation == null && bot?['grant'] == 'pending'
             ? ConnectedAppBot(
@@ -1405,7 +1382,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             initials: integrationInitials('${row['name'] ?? ''}'),
             logoUrl: row['logoUrl'] as String?,
             byline:
-                '${tr(integrationCategoryDisplay(integrationCategoryLabel(row['category'])))} · ${tr('Maintained by Raft')}',
+                '${_categoryText(context, row['category'])} · ${tr('Maintained by Raft')}',
             description: row['description'] as String?,
             badge: RaftConnectedAppBadge.outline(tr('MCP')),
             state: row['installed'] == true
@@ -1447,8 +1424,8 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             initials: integrationInitials(app.name),
             logoUrl: app.logoUrl,
             meta: app.editable
-                ? '${tr(integrationCategoryDisplay(integrationCategoryLabel(app.category)))} · ${app.developer}'
-                : byline(app.source),
+                ? '${_categoryText(context, app.category)} · ${app.developer}'
+                : _appByline(context, app.source),
             badges: [
               ?_distributionBadge(
                 context,
@@ -1465,25 +1442,20 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             homepageUrl: app.source['homepageUrl'] as String?,
             homepageLabel: integrationDomain(app.source['homepageUrl']),
             onOpenHomepage: _homepageAction(app.source),
-            needsAdminReview:
-                canManage &&
-                (app.source['needsAdminReview'] == true ||
-                    marketplace.any(
-                      (row) =>
-                          row['id'] == app.id &&
-                          row['needsAdminReview'] == true,
-                    )),
+            needsAdminReview: canManage && _appFlag(app, 'needsAdminReview'),
             onOpenName: () => openInstalled(app),
             onReviewPermissions: canManage && _awaitsApproval(app)
                 ? () => openInstalled(app)
                 : null,
             actionLabel: !canManage
                 ? null
-                : app.editable
-                ? tr('Edit')
-                : savingId == app.id
-                ? tr('Uninstalling...')
-                : tr('Uninstall'),
+                : tr(
+                    app.editable
+                        ? 'Edit'
+                        : savingId == app.id
+                        ? 'Uninstalling...'
+                        : 'Uninstall',
+                  ),
             actionGlyph: app.editable ? RaftGlyph.pencil : null,
             onAction: !canManage || savingId == app.id
                 ? null
@@ -1504,7 +1476,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             initials: integrationInitials(name),
             logoUrl: app['logoUrl'] as String?,
             meta:
-                '${tr(integrationCategoryDisplay(integrationCategoryLabel(app['category'])))} · ${tr(managementMap(app['source'])['maintainedByRaft'] == true ? 'Maintained by Raft' : 'Custom')}',
+                '${_categoryText(context, app['category'])} · ${tr(managementMap(app['source'])['maintainedByRaft'] == true ? 'Maintained by Raft' : 'Custom')}',
             badges: [
               RaftConnectedAppBadge.outline(tr('MCP')),
               RaftConnectedAppBadge.outline(tr('Private')),
@@ -1527,18 +1499,15 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             name: '${app['name'] ?? ''}',
             initials: integrationInitials('${app['name'] ?? app['clientId']}'),
             logoUrl: app['logoUrl'] as String?,
-            meta: tr(
-              integrationCategoryDisplay(
-                integrationCategoryLabel(app['category']),
-              ),
-            ),
+            meta: _categoryText(context, app['category']),
             badges: [
               ?_distributionBadge(context, app['publishStatus'] as String?),
             ],
             description: app['description'] as String?,
-            statusHint: _statusHint(app['publishStatus'] as String?) == null
-                ? null
-                : tr(_statusHint(app['publishStatus'] as String?)!),
+            statusHint: switch (_statusHint(app['publishStatus'] as String?)) {
+              final hint? => tr(hint),
+              null => null,
+            },
             homepageUrl: app['homepageUrl'] as String?,
             homepageLabel: integrationDomain(app['homepageUrl']),
             onOpenHomepage: _homepageAction(app),
@@ -1593,10 +1562,11 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
             RaftConnectedAppsTab.installed when installedRows.isEmpty => tr(
               'No installed apps match this view',
             ),
-            RaftConnectedAppsTab.myApps when registeredRows.isEmpty =>
+            RaftConnectedAppsTab.myApps when registeredRows.isEmpty => tr(
               p.registered.isEmpty
-                  ? tr('No Raft Apps yet')
-                  : tr('No Raft Apps match this view'),
+                  ? 'No Raft Apps yet'
+                  : 'No Raft Apps match this view',
+            ),
             _ => null,
           };
     final actionError = appActionNotice.message;
@@ -1832,6 +1802,7 @@ class _InstalledAppPermissions extends StatefulWidget {
   final String Function(String group) groupLabel;
   final ValueChanged<String?> onError;
   final Future<void> Function() onUpdated;
+
   @override
   State<_InstalledAppPermissions> createState() =>
       _InstalledAppPermissionsState();
@@ -1839,8 +1810,7 @@ class _InstalledAppPermissions extends StatefulWidget {
 
 class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
   Map<String, dynamic>? state;
-  bool textConsent = false;
-  bool loading = true, saving = false;
+  bool textConsent = false, loading = true, saving = false;
   String get path =>
       '/integrations/marketplace/${widget.clientId}/install/app-notifications';
   String get _snapshotKey => 'integrations:installed:${widget.clientId}';
@@ -1848,12 +1818,9 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
   @override
   void initState() {
     super.initState();
-    state =
-        readPageSnapshot(widget.controller, _snapshotKey)?['state']
-            as Map<String, dynamic>?;
-    textConsent =
-        readPageSnapshot(widget.controller, _snapshotKey)?['textConsent'] ==
-        true;
+    final snap = readPageSnapshot(widget.controller, _snapshotKey);
+    state = snap?['state'] as Map<String, dynamic>?;
+    textConsent = snap?['textConsent'] == true;
     loading = state == null;
     load();
   }
@@ -1924,7 +1891,7 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
           appInstallRefusal(
                 e,
                 sentTextRevisionId: reviewed.textRevisionId,
-                permissionsChanged: "This app's permissions just changed. Review the current permissions, then confirm again.",
+                permissionsChanged: _permissionsChangedCopy,
               ) ??
               userErrorText(
                 e,
@@ -1959,10 +1926,8 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
         tr(appNotificationEventLabels[e] ?? e),
     ];
     final approved = managementStrings(s['approved_groups']);
-    final newly = [
-      for (final g in managementStrings(s['requested_groups']))
-        if (!approved.contains(g)) g,
-    ];
+    final requestedGroups = managementStrings(s['requested_groups']);
+    final newly = requestedGroups.where((g) => !approved.contains(g)).toList();
     final textState = textConsent ? managementMap(s['prompt_text']) : const {};
     final confirmed = ConnectedAppPromptText.read(
       textState['confirmed'],
@@ -1975,107 +1940,112 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
     final needsText =
         textState['confirmation_required'] == true && current != null;
     final needsPermissions = s['approval_required'] == true;
-    const promptChangeNotice =
-        'This app changed the text it adds to agent prompts. Until an admin confirms it, agents keep using the last confirmed version. Confirmed text reaches each agent the next time it starts.';
     final reviewed = AppInstallExpectation(
       scopes: managementStrings(s['requested_scopes']),
-      groups: managementStrings(s['requested_groups']),
+      groups: requestedGroups,
       textRevisionId: managementMap(textState['current'])['id'] as String?,
     );
-    final permissions = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        RaftAppPermissionsSummary(
-          badge: managementStrings(s['effective_groups']).isNotEmpty
-              ? RaftConnectedAppBadge.success(tr('Enabled'))
-              : RaftConnectedAppBadge.muted(tr('Disabled')),
-          reviewBadge: s['app_review_pending'] == true
-              ? RaftConnectedAppBadge.warning(tr('App Review pending'))
-              : null,
-          columns: [
-            (
-              tr('Approved data'),
-              [for (final g in approved) widget.groupLabel(g)],
-              tr('No data access'),
-            ),
-            (
-              tr('Developer subscriptions'),
-              events(s['subscribed_events']),
-              tr('No subscriptions'),
-            ),
-            (
-              tr('Active events'),
-              events(s['effective_events']),
-              tr('No active events'),
-            ),
-          ],
-        ),
-        if (needsPermissions || needsText) ...[
-          const SizedBox(height: RaftSpace.x3),
-          RaftBanner(
-            live: false,
-            size: RaftBannerRecipeSize.sm,
-            descriptionBuilder: (style) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: RaftSpace.x2,
-              children: [
-                if (needsPermissions) ...[
-                  Text(
-                    tr(
-                      'This app requests new access. Review it before approving the update; until then it keeps the access you approved.',
-                    ),
-                    style: style,
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        tr('Approving the update approves all of this:'),
-                        style: style,
-                      ),
-                      ConnectedAppPermissionSet(
-                        permissions: reviewed,
-                        newScopes: managementStrings(s['new_scopes']),
-                        newGroups: newly,
-                      ),
-                    ],
-                  ),
-                ],
-                if (needsText) ...[
-                  Text(tr(promptChangeNotice), style: style),
-                  if (needsPermissions)
+    return Padding(
+      padding: inset,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RaftAppPermissionsSummary(
+            badge: managementStrings(s['effective_groups']).isNotEmpty
+                ? RaftConnectedAppBadge.success(tr('Enabled'))
+                : RaftConnectedAppBadge.muted(tr('Disabled')),
+            reviewBadge: s['app_review_pending'] == true
+                ? RaftConnectedAppBadge.warning(tr('App Review pending'))
+                : null,
+            columns: [
+              (
+                tr('Approved data'),
+                [for (final g in approved) widget.groupLabel(g)],
+                tr('No data access'),
+              ),
+              (
+                tr('Developer subscriptions'),
+                events(s['subscribed_events']),
+                tr('No subscriptions'),
+              ),
+              (
+                tr('Active events'),
+                events(s['effective_events']),
+                tr('No active events'),
+              ),
+            ],
+          ),
+          if (needsPermissions || needsText) ...[
+            const SizedBox(height: RaftSpace.x3),
+            RaftBanner(
+              live: false,
+              size: RaftBannerRecipeSize.sm,
+              descriptionBuilder: (style) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: RaftSpace.x2,
+                children: [
+                  if (needsPermissions) ...[
                     Text(
-                      tr('Approve Update also confirms this text.'),
+                      tr(
+                        'This app requests new access. Review it before approving the update; until then it keeps the access you approved.',
+                      ),
                       style: style,
                     ),
-                  ConnectedAppPromptComparison(
-                    before: confirmed,
-                    after: current,
-                    beforeTitle: 'Agents use now',
-                    afterTitle: 'Pending text',
-                  ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          tr('Approving the update approves all of this:'),
+                          style: style,
+                        ),
+                        ConnectedAppPermissionSet(
+                          permissions: reviewed,
+                          newScopes: managementStrings(s['new_scopes']),
+                          newGroups: newly,
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (needsText) ...[
+                    Text(
+                      tr(
+                        'This app changed the text it adds to agent prompts. Until an admin confirms it, agents keep using the last confirmed version. Confirmed text reaches each agent the next time it starts.',
+                      ),
+                      style: style,
+                    ),
+                    if (needsPermissions)
+                      Text(
+                        tr('Approve Update also confirms this text.'),
+                        style: style,
+                      ),
+                    ConnectedAppPromptComparison(
+                      before: confirmed,
+                      after: current,
+                      beforeTitle: 'Agents use now',
+                      afterTitle: 'Pending text',
+                    ),
+                  ],
                 ],
-              ],
+              ),
+              action: widget.canManage
+                  ? RaftButton(
+                      label: tr(saving ? 'Approving...' : 'Approve update'),
+                      tone: RaftButtonRecipeVariant.outline,
+                      size: RaftButtonRecipeSize.md,
+                      onPressed: saving ? null : () => approve(reviewed),
+                    )
+                  : null,
             ),
-            action: widget.canManage
-                ? RaftButton(
-                    label: tr(saving ? 'Approving...' : 'Approve update'),
-                    tone: RaftButtonRecipeVariant.outline,
-                    size: RaftButtonRecipeSize.md,
-                    onPressed: saving ? null : () => approve(reviewed),
-                  )
-                : null,
-          ),
-        ] else if (confirmed != null) ...[
-          const SizedBox(height: RaftSpace.x3),
-          ConnectedAppPromptTextBlock(
-            title: 'Text added to agent prompts',
-            text: confirmed,
-          ),
+          ] else if (confirmed != null) ...[
+            const SizedBox(height: RaftSpace.x3),
+            ConnectedAppPromptTextBlock(
+              title: 'Text added to agent prompts',
+              text: confirmed,
+            ),
+          ],
         ],
-      ],
+      ),
     );
-    return Padding(padding: inset, child: permissions);
   }
 }
 

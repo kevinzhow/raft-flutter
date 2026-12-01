@@ -101,14 +101,11 @@ class _DeleteServerConfirmState extends State<_DeleteServerConfirm> {
             t.size('type.confirmSlug.weight', fallback: 700),
           ),
         );
-    final chip = t.option('confirm.slug', or: 'text') == 'chip';
-    final InlineSpan slug = chip
-        ? WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: RaftConfirmSlug(text: widget.slug, style: mono),
-          )
-        : TextSpan(text: widget.slug, style: mono);
+    final slug = WidgetSpan(
+      alignment: PlaceholderAlignment.baseline,
+      baseline: TextBaseline.alphabetic,
+      child: RaftConfirmSlug(text: widget.slug, style: mono),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -130,9 +127,6 @@ class _DeleteServerConfirmState extends State<_DeleteServerConfirm> {
         ),
         const SizedBox(height: RaftSpace.x4),
         Text.rich(
-          strutStyle: chip
-              ? null
-              : StrutStyle.fromTextStyle(prompt, forceStrutHeight: true),
           TextSpan(
             style: prompt,
             children: [

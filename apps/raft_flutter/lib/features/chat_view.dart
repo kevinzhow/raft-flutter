@@ -337,8 +337,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         closeReactionPicker();
         timelineKeys.bodies.cancel();
         timelineKeys.progress.dispose();
+      } else {
+        sync();
       }
-      if (active) sync();
     }
     if (!_directLatched && _directTimeline && presentationActive) {
       _directLatched = true;
@@ -429,6 +430,66 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   Future<void> get updates => timelineKeys.updates;
   WorkspaceController get w => widget.controller;
   WorkspaceMessages get _messages => w.messageDomain;
+  int get _windowGeneration =>
+      widget.thread ? _messages.threadGeneration : _messages.channelGeneration;
+  String? get _conversationId =>
+      widget.thread ? w.threadChannelId : w.channel?.id;
+  bool get _hasNewer => widget.thread
+      ? _messages.threadWindow?.hasNewer == true
+      : _messages.state.hasNewer;
+  bool _isLocalServer(RaftMessage m) =>
+      m.json['sourceServerId'] == null ||
+      m.json['sourceServerId'] == w.server?.id;
+  bool _selectionCurrent(
+    MessageSelection owner,
+    int revision,
+    String authority,
+  ) =>
+      mounted &&
+      identical(owner, selection) &&
+      owner.active &&
+      revision == owner.revision &&
+      authority == workspaceAuthority(w);
+
+  void _bindComposerDirectory() {
+    composerDirectory = ComposerDirectory(
+      w,
+      agentPresentation: agentPresentation,
+      thread: widget.thread,
+    )..addListener(referencesChanged);
+  }
+
+  void _bindControllerDirectories() {
+    referenceDirectory = MessageReferenceDirectory(w)
+      ..addListener(referencesChanged);
+    agentPresentation = MessageAgentPresentation(w, referenceDirectory)
+      ..addListener(referencesChanged);
+    _bindComposerDirectory();
+    taskProjection = MessageTaskProjection(w)..addListener(referencesChanged);
+  }
+
+  void _disposeControllerDirectories() {
+    taskProjection.dispose();
+    composerDirectory.dispose();
+    agentPresentation.dispose();
+    referenceDirectory.dispose();
+  }
+
+  void _clearReactionFailureTimers() {
+    for (final timer in reactionFailureTimers.values) {
+      timer.cancel();
+    }
+    reactionFailureTimers.clear();
+  }
+
+  void _bindActivityAndSelection() {
+    timelineKeys.activity = ChannelActivityPresentation(
+      w,
+      thread: widget.thread,
+    )..addListener(sync);
+    selection = ChannelActivitySelection(activity, () => rows)
+      ..addListener(selectionChanged);
+  }
 
   bool _directLatched = false;
 
@@ -456,10 +517,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   @override
   void initState() {
     super.initState();
-    timelineKeys.activity = ChannelActivityPresentation(
-      w,
-      thread: widget.thread,
-    )..addListener(sync);
+    _bindActivityAndSelection();
     WidgetsBinding.instance.addObserver(this);
     viewport.addListener(timelineScrolled);
     if (!widget.thread &&
@@ -476,18 +534,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       ++windowRevision;
     }
     widget.viewportHandle?.bind(this, jumpToBeginning, jumpToOutline);
-    referenceDirectory = MessageReferenceDirectory(w)
-      ..addListener(referencesChanged);
-    agentPresentation = MessageAgentPresentation(w, referenceDirectory)
-      ..addListener(referencesChanged);
-    composerDirectory = ComposerDirectory(
-      w,
-      agentPresentation: agentPresentation,
-      thread: widget.thread,
-    )..addListener(referencesChanged);
-    taskProjection = MessageTaskProjection(w)..addListener(referencesChanged);
-    selection = ChannelActivitySelection(activity, () => rows)
-      ..addListener(selectionChanged);
+    _bindControllerDirectories();
     w.services.translations.addListener(referencesChanged);
     bindThreadSearch();
     w.addListener(sync);
@@ -502,52 +549,29 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       widget.viewportHandle?.bind(this, jumpToBeginning, jumpToOutline);
     }
     final controllerChanged = oldWidget.controller != w;
-    final scopeChanged = controllerChanged || oldWidget.thread != widget.thread;
-    if (scopeChanged) {
+    if (controllerChanged || oldWidget.thread != widget.thread) {
       activity.dispose();
-      timelineKeys.activity = ChannelActivityPresentation(
-        w,
-        thread: widget.thread,
-      )..addListener(sync);
       closeReactionPicker();
       bindingRevision++;
       timelineKeys.bodies.cancel();
       oldWidget.selectionHandle?.update(false, null);
-      selection.removeListener(selectionChanged);
-      selection.dispose();
+      selection
+        ..removeListener(selectionChanged)
+        ..dispose();
       if (controllerChanged) {
         oldWidget.controller.removeListener(sync);
         oldWidget.controller.services.translations.removeListener(
           referencesChanged,
         );
         w.services.translations.addListener(referencesChanged);
-        taskProjection.dispose();
-        composerDirectory.dispose();
-        agentPresentation.dispose();
-        referenceDirectory.dispose();
-        referenceDirectory = MessageReferenceDirectory(w)
-          ..addListener(referencesChanged);
-        agentPresentation = MessageAgentPresentation(w, referenceDirectory)
-          ..addListener(referencesChanged);
-        composerDirectory = ComposerDirectory(
-          w,
-          agentPresentation: agentPresentation,
-          thread: widget.thread,
-        )..addListener(referencesChanged);
-        taskProjection = MessageTaskProjection(w)
-          ..addListener(referencesChanged);
+        _disposeControllerDirectories();
+        _bindControllerDirectories();
         w.addListener(sync);
-      }
-      if (!controllerChanged) {
+      } else {
         composerDirectory.dispose();
-        composerDirectory = ComposerDirectory(
-          w,
-          agentPresentation: agentPresentation,
-          thread: widget.thread,
-        )..addListener(referencesChanged);
+        _bindComposerDirectory();
       }
-      selection = ChannelActivitySelection(activity, () => rows)
-        ..addListener(selectionChanged);
+      _bindActivityAndSelection();
       bindThreadSearch();
       selectionError = null;
       copiedSelectionTimer?.cancel();
@@ -584,15 +608,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final owner = selection,
         authority = workspaceAuthority(w),
         revision = selection.revision;
-    bool current() =>
-        mounted &&
-        identical(owner, selection) &&
-        owner.active &&
-        revision == owner.revision &&
-        authority == workspaceAuthority(w) &&
-        w.can('viewChannel', resource: w.channel);
     VoidCallback guard(VoidCallback callback) => () {
-      if (current()) callback();
+      if (_selectionCurrent(owner, revision, authority) &&
+          w.can('viewChannel', resource: w.channel)) {
+        callback();
+      }
     };
     final canForward =
         owner.selected.length <= 20 &&
@@ -602,18 +622,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       total: owner.available.length,
       onExit: guard(owner.exit),
       onSelectAll: widget.thread ? guard(owner.selectAll) : null,
-      onCopyMarkdown: guard(() {
-        copySelection();
-      }),
-      onCopyLinks: guard(() {
-        copySelectionLinks();
-      }),
-      onPreview: guard(() {
-        previewSelection();
-      }),
-      onForward: guard(() {
-        forwardSelection();
-      }),
+      onCopyMarkdown: guard(() => unawaited(copySelection())),
+      onCopyLinks: guard(() => unawaited(copySelectionLinks())),
+      onPreview: guard(() => unawaited(previewSelection())),
+      onForward: guard(() => unawaited(forwardSelection())),
       forwardDisabledReason: canForward
           ? null
           : raftText(
@@ -652,17 +664,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (!selection.active || selection.selected.isEmpty) return;
     final authority = workspaceAuthority(w), snapshot = selection.selected;
     final owner = selection, revision = selection.revision;
-    bool current() =>
-        mounted &&
-        identical(owner, selection) &&
-        owner.active &&
-        revision == owner.revision &&
-        authority == workspaceAuthority(w);
     try {
       await Clipboard.setData(
         ClipboardData(text: selectedMessagesMarkdown(snapshot)),
       );
-      if (mounted && current()) {
+      if (mounted && _selectionCurrent(owner, revision, authority)) {
         copiedSelectionTimer?.cancel();
         setState(() => copiedSelectionMarkdown = true);
         copiedSelectionTimer = Timer(const Duration(milliseconds: 1500), () {
@@ -678,7 +684,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         );
       }
     } catch (_) {
-      if (current()) {
+      if (mounted && _selectionCurrent(owner, revision, authority)) {
         setState(
           () => selectionError = raftText(
             context,
@@ -700,19 +706,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
     final authority = workspaceAuthority(w);
     final owner = selection, revision = selection.revision;
-    bool current() =>
-        mounted &&
-        identical(owner, selection) &&
-        owner.active &&
-        owner.revision == revision &&
-        authority == workspaceAuthority(w);
     try {
       final done = await forwardMessages(context, w, messages);
-      if (current() && done) {
+      if (_selectionCurrent(owner, revision, authority) && done) {
         selection.exit();
       }
     } catch (e) {
-      if (current()) {
+      if (_selectionCurrent(owner, revision, authority)) {
         setState(
           () => selectionError = raftText(
             context,
@@ -736,14 +736,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final owner = selection;
     final authority = workspaceAuthority(w);
     bool current() =>
-        mounted &&
         binding == bindingRevision &&
         ticket == selectionCaptureTicket &&
-        identical(owner, selection) &&
-        selection.active &&
-        revision == selection.revision &&
         scope == selection.scope &&
-        authority == workspaceAuthority(w);
+        _selectionCurrent(owner, revision, authority);
     setState(() {
       capturingSelection = true;
       selectionError = null;
@@ -801,7 +797,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   String? reportedBottomId;
   void reportBottom(bool bottom) {
-    final id = widget.thread ? w.threadChannelId : w.channel?.id;
+    final id = _conversationId;
     if (id == null) return;
     reportedBottomId = bottom ? null : id;
     w.conversationReads.setTimelineAtBottom(id, bottom);
@@ -812,7 +808,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (!mounted || viewport.positions.length != 1) return;
     final position = viewport.position;
     if (!position.hasContentDimensions) return;
-    final sampledId = widget.thread ? w.threadChannelId : w.channel?.id;
+    final sampledId = _conversationId;
     MessageHistoryMemory.sample(w, this, () {
       if (mounted && sampledId == scope) saveReadingAnchor();
     }, sampleWithoutStorage: widget.thread);
@@ -826,7 +822,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       });
       if (arrived && presentationActive) {
         if (_directTimeline && MobileRouteGate.paused(context, w)) return;
-        final id = widget.thread ? w.threadChannelId : w.channel?.id;
+        final id = _conversationId;
         if (id != null && (w.conversationReads.unread[id] ?? 0) != 0) {
           unawaited(w.markRead(id));
         }
@@ -836,9 +832,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   Future<void> returnToBottom() async {
     newMessageCount = 0;
-    returningLatest = widget.thread
-        ? _messages.threadWindow?.hasNewer == true
-        : _messages.state.hasNewer;
+    returningLatest = _hasNewer;
     await _messages.returnToLatest(
       thread: widget.thread,
       navigate: w.section == 'chat',
@@ -883,10 +877,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   void saveReadingAnchor() {
     if (!mounted ||
-        adapterWindow !=
-            (widget.thread
-                ? _messages.threadGeneration
-                : _messages.channelGeneration) ||
+        adapterWindow != _windowGeneration ||
         !viewport.hasClients ||
         viewport.positions.length != 1) {
       return;
@@ -925,12 +916,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     selectionToast.dispose();
     widget.selectionHandle?.update(false, null);
     closeReactionPicker(rebuild: false);
-    selection.removeListener(selectionChanged);
-    selection.dispose();
-    taskProjection.dispose();
-    composerDirectory.dispose();
-    agentPresentation.dispose();
-    referenceDirectory.dispose();
+    selection
+      ..removeListener(selectionChanged)
+      ..dispose();
+    _disposeControllerDirectories();
     w.services.translations.removeListener(referencesChanged);
     w.removeListener(sync);
     adapter.dispose();
@@ -941,10 +930,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     for (final retired in retiredViewports) {
       retired.dispose();
     }
-    for (final timer in reactionFailureTimers.values) {
-      timer.cancel();
-    }
-    reactionFailureTimers.clear();
+    _clearReactionFailureTimers();
     retiredAdapters.clear();
     retiredViewports.clear();
     super.dispose();
@@ -956,10 +942,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     double? focusTop,
     ReadingAnchor? resume,
   }) {
-    for (final timer in reactionFailureTimers.values) {
-      timer.cancel();
-    }
-    reactionFailureTimers.clear();
+    _clearReactionFailureTimers();
     reactionFailures.clear();
     retiredAdapters.add(adapter);
     retiredViewports.add(viewport);
@@ -1005,6 +988,15 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     });
   }
 
+  void _followIfAppended(chat.Message last) {
+    final me = w.client.user?.id;
+    if (me != null && last.authorId == me) {
+      showLatest();
+    } else if (atBottom) {
+      viewport.followEnd();
+    }
+  }
+
   bool applyWindow(List<chat.Message> projected) {
     final current = adapter.messages;
     final boundary = TimelineBoundaryChange.between(current, projected);
@@ -1018,13 +1010,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       }
       adapter.setMessages(projected, animated: false);
       ++windowRevision;
-      if (boundary.after > 0) {
-        if (projected.last.authorId == w.client.user?.id) {
-          showLatest();
-        } else if (atBottom) {
-          viewport.followEnd();
-        }
-      }
+      if (boundary.after > 0) _followIfAppended(projected.last);
       if (mounted) super.setState(() {});
       return true;
     }
@@ -1054,14 +1040,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         : next.indexWhere((m) => m.id == previousLast) + 1;
     if (from > 0 || previousLast == null) {
       final appended = next.skip(from);
-      final me = w.client.user?.id;
-      if (appended.isNotEmpty) {
-        if (me != null && appended.last.authorId == me) {
-          showLatest();
-        } else if (atBottom) {
-          viewport.followEnd();
-        }
-      }
+      if (appended.isNotEmpty) _followIfAppended(appended.last);
     }
     if (mounted) super.setState(() {});
     return true;
@@ -1091,7 +1070,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       }
       w.services.translations.ensureSettings();
       activity.update();
-      final id = widget.thread ? w.threadChannelId : w.channel?.id;
+      final id = _conversationId;
       final presented = rows;
       for (final row in presented) {
         if (!WorkspaceMessages.isPendingSend(row) &&
@@ -1100,9 +1079,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         }
       }
       final projected = [for (final m in presented) project(m)];
-      final window = widget.thread
-          ? _messages.threadGeneration
-          : _messages.channelGeneration;
+      final window = _windowGeneration;
       final loading = widget.thread
           ? _messages.state.threadLoading
           : activity.loading;
@@ -1239,10 +1216,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         revision == presentationRevision &&
         identical(owner, adapter) &&
         identical(scroll, viewport) &&
-        window ==
-            (widget.thread
-                ? _messages.threadGeneration
-                : _messages.channelGeneration);
+        window == _windowGeneration;
     var attempts = 0;
     void check(Duration _) {
       if (!current()) {
@@ -1284,10 +1258,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               binding == bindingRevision &&
               scope == ownedScope &&
               authority == workspaceAuthority(w) &&
-              window ==
-                  (widget.thread
-                      ? _messages.threadGeneration
-                      : _messages.channelGeneration)) {
+              window == _windowGeneration) {
             _messages.clearHighlightedMessage(
               target,
               expectedNavigationRevision: navigationWindow,
@@ -1494,28 +1465,36 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     try {
       if (choice == 'copy-link') {
         await copyMessageLink(w, message);
-      }
-      if (choice == 'copy-markdown') {
+      } else if (choice == 'copy-markdown') {
         await Clipboard.setData(ClipboardData(text: message.content));
-      }
-      if (choice == 'translate') {
+      } else if (choice == 'translate') {
         unawaited(w.services.translations.translate(message));
-      }
-      if (choice == 'select') selection.enter(message.id);
-      if (choice == 'thread') await _messages.threads.openThread(message);
-      if (choice == 'save') await saveMessage(message);
-      if (choice == 'follow') await followedThreads.follow(message.id);
-      final threadId = targets.threadChannelId;
-      if (choice == 'unfollow' && threadId != null) {
-        await followedThreads.unfollow(message.id, threadChannelId: threadId);
-      }
-      if (choice.startsWith('react:')) {
+      } else if (choice == 'select') {
+        selection.enter(message.id);
+      } else if (choice == 'thread') {
+        await _messages.threads.openThread(message);
+      } else if (choice == 'save') {
+        await saveMessage(message);
+      } else if (choice == 'follow') {
+        await followedThreads.follow(message.id);
+      } else if (choice == 'unfollow') {
+        final threadId = targets.threadChannelId;
+        if (threadId != null) {
+          await followedThreads.unfollow(message.id, threadChannelId: threadId);
+        }
+      } else if (choice.startsWith('react:')) {
         await react(message, choice.substring(6));
-      }
-      if ((choice == 'task' || choice == 'task-from-message') && mounted) {
+      } else if ((choice == 'task' || choice == 'task-from-message') &&
+          mounted) {
         await runMessageTaskAction(context, w, message, choice);
-      }
-      if (mounted) {
+      } else if ((choice == 'task-done' || choice == 'task-reopen') &&
+          task != null) {
+        await w.command(
+          'PATCH',
+          '/tasks/${task['id']}/status',
+          data: {'status': choice == 'task-done' ? 'done' : 'todo'},
+        );
+      } else if (mounted) {
         await targets.run(
           context,
           w,
@@ -1523,13 +1502,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           choice,
           time: () => timeFormatter.messageTime(message.createdAt),
           quote: composerHandle.quoteSelection,
-        );
-      }
-      if ((choice == 'task-done' || choice == 'task-reopen') && task != null) {
-        await w.command(
-          'PATCH',
-          '/tasks/${task['id']}/status',
-          data: {'status': choice == 'task-done' ? 'done' : 'todo'},
         );
       }
     } catch (e) {
@@ -1739,41 +1711,48 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       );
 
   Widget? attachmentGallery(RaftMessage message) {
-    final all = message.attachments;
-    bool raster(Map<String, dynamic> metadata) =>
-        attachmentIsInlineImage(metadata);
-
-    final images = all.where(raster).toList();
-    final media = [
-      for (final a in all)
-        if (raster(a) || attachmentPreviewKind(a) == 'video') a,
-    ];
-    final videos = [
-      for (final a in all)
-        if (!raster(a) && attachmentPreviewKind(a) == 'video') a,
-    ];
-    final audios = [
-      for (final a in all)
-        if (!raster(a) && attachmentPreviewKind(a) == 'audio') a,
-    ];
-    final others = [
-      for (final a in all)
-        if (!raster(a) && !videos.contains(a) && !audios.contains(a)) a,
-    ];
+    final images = <Map<String, dynamic>>[],
+        media = <Map<String, dynamic>>[],
+        videos = <Map<String, dynamic>>[],
+        audios = <Map<String, dynamic>>[],
+        others = <Map<String, dynamic>>[];
+    for (final a in message.attachments) {
+      if (attachmentIsInlineImage(a)) {
+        images.add(a);
+        media.add(a);
+      } else {
+        switch (attachmentPreviewKind(a)) {
+          case 'video':
+            videos.add(a);
+            media.add(a);
+          case 'audio':
+            audios.add(a);
+          default:
+            others.add(a);
+        }
+      }
+    }
     if (images.isEmpty && videos.isEmpty && audios.isEmpty) return null;
     final pending = WorkspaceMessages.isPendingSend(message);
     final messageId = pending ? null : message.id;
-    Widget view(Map<String, dynamic> a) => sendStateAttachment(
-      pending,
-      AttachmentView(
-        key: ValueKey('attachment-${a['id']}'),
-        controller: w,
-        metadata: a,
-        messageId: messageId,
-        mediaMessage: mediaMessage(message),
-        galleryItems: pending ? null : media,
-      ),
-    );
+    final galleryItems = pending ? null : media;
+    final [videoViews, audioViews, otherViews] = [
+      for (final group in [videos, audios, others])
+        [
+          for (final a in group)
+            sendStateAttachment(
+              pending,
+              AttachmentView(
+                key: ValueKey('attachment-${a['id']}'),
+                controller: w,
+                metadata: a,
+                messageId: messageId,
+                mediaMessage: mediaMessage(message),
+                galleryItems: galleryItems,
+              ),
+            ),
+        ],
+    ];
     return RaftAttachmentStack(
       gallery: images.isEmpty
           ? null
@@ -1792,21 +1771,19 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     mediaMessage: mediaMessage(message),
                     imageExtent: extent,
                     imageFit: fit,
-                    galleryItems: pending ? null : media,
+                    galleryItems: galleryItems,
                   ),
                 ),
               ),
             ),
-      videos: [for (final a in videos) view(a)],
-      audios: [for (final a in audios) view(a)],
-      others: [for (final a in others) view(a)],
+      videos: videoViews,
+      audios: audioViews,
+      others: otherViews,
     );
   }
 
   AgentPresentationIdentity? senderAgent(RaftMessage message) =>
-      message.string('senderType') == 'agent' &&
-          (message.json['sourceServerId'] == null ||
-              message.json['sourceServerId'] == w.server?.id)
+      message.string('senderType') == 'agent' && _isLocalServer(message)
       ? agentPresentation.identity(message.string('senderId'))
       : null;
 
@@ -1822,10 +1799,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   String? senderSubtitle(RaftMessage message) {
-    if (message.json['sourceServerId'] != null &&
-        message.json['sourceServerId'] != w.server?.id) {
-      return null;
-    }
+    if (!_isLocalServer(message)) return null;
     if (message.string('senderType') == 'external_projection') {
       return externalSenderSubtitle(message);
     }
@@ -1865,9 +1839,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   VoidCallback? senderMention(RaftMessage message) {
-    if (senderDepartureLabel(message) != null) return null;
-    if (message.json['sourceServerId'] != null &&
-        message.json['sourceServerId'] != w.server?.id) {
+    if (senderDepartureLabel(message) != null || !_isLocalServer(message)) {
       return null;
     }
     if (!presentationActive ||
@@ -1990,6 +1962,26 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     setState(() {});
   }
 
+  void _openActionsFrom(
+    BuildContext anchor,
+    RaftMessage message, {
+    required bool parent,
+    required bool center,
+  }) {
+    final box = anchor.findRenderObject();
+    actions(
+      message,
+      anchor: box is RenderBox && box.hasSize
+          ? box.localToGlobal(
+              center
+                  ? box.size.center(Offset.zero)
+                  : box.size.bottomLeft(Offset.zero),
+            )
+          : null,
+      parentTile: parent,
+    );
+  }
+
   Widget messageToolbar(RaftMessage message, {required bool parent}) =>
       MessageHoverToolbar(
         messageId: message.id,
@@ -2012,16 +2004,12 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         onSave: presentationActive ? () => saveMessage(message) : null,
         onMore: selection.active
             ? null
-            : (anchor) {
-                final box = anchor.findRenderObject();
-                actions(
-                  message,
-                  anchor: box is RenderBox && box.hasSize
-                      ? box.localToGlobal(box.size.bottomLeft(Offset.zero))
-                      : null,
-                  parentTile: parent,
-                );
-              },
+            : (anchor) => _openActionsFrom(
+                anchor,
+                message,
+                parent: parent,
+                center: false,
+              ),
       );
 
   Set<String> ownReactions(RaftMessage m) => withPendingReactions(
@@ -2061,16 +2049,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         (_) => Clipboard.setData(ClipboardData(text: message.content)),
       ),
       ...translationSemanticsActions(message),
-      RaftMessageSemanticsAction(raftText(context, 'Message Actions'), (row) {
-        final box = row.findRenderObject();
-        actions(
-          message,
-          anchor: box is RenderBox && box.hasSize
-              ? box.localToGlobal(box.size.center(Offset.zero))
-              : null,
-          parentTile: parent,
-        );
-      }),
+      RaftMessageSemanticsAction(
+        raftText(context, 'Message Actions'),
+        (row) => _openActionsFrom(row, message, parent: parent, center: true),
+      ),
     ];
   }
 
@@ -2078,9 +2060,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       toggleSavedMessage(context, w, message, () => mounted);
 
   Widget senderAvatar(RaftMessage message, {bool compact = false}) {
-    final local =
-        message.json['sourceServerId'] == null ||
-        message.json['sourceServerId'] == w.server?.id;
+    final local = _isLocalServer(message);
     final roster = w.channel == null
         ? null
         : cachedChannelRoster(w, w.channel!.id);
@@ -2100,56 +2080,67 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           ? message.json['senderAvatarUrl'] as String
           : null,
     );
-    final kind = switch (source.kind) {
-      'agent' => RaftAvatarKind.agent,
-      'app' => RaftAvatarKind.app,
-      _ => RaftAvatarKind.human,
+    final (kind, contentKind, identity) = switch (source.kind) {
+      'agent' => (
+        RaftAvatarKind.agent,
+        RaftAvatarContentKind.agent,
+        RaftMountedAvatarIdentity.agent,
+      ),
+      'app' => (
+        RaftAvatarKind.app,
+        RaftAvatarContentKind.app,
+        RaftMountedAvatarIdentity.app,
+      ),
+      _ => (
+        RaftAvatarKind.human,
+        RaftAvatarContentKind.human,
+        RaftMountedAvatarIdentity.human,
+      ),
     };
     final avatarContext = compact
         ? RaftMountedAvatarContext.compactList
         : RaftMountedAvatarContext.messageRow;
     final avatarContent = RaftAvatarContent(
       name: message.author,
-      kind: switch (kind) {
-        RaftAvatarKind.agent => RaftAvatarContentKind.agent,
-        RaftAvatarKind.app => RaftAvatarContentKind.app,
-        _ => RaftAvatarContentKind.human,
-      },
+      kind: contentKind,
       uploadedUrl: source.uploadedUrl,
       pixelKey: source.pixelKey,
       fallback: RaftMountedAvatarFallback(
         avatarContext: avatarContext,
         initials: message.author,
-        identity: switch (kind) {
-          RaftAvatarKind.agent => RaftMountedAvatarIdentity.agent,
-          RaftAvatarKind.app => RaftMountedAvatarIdentity.app,
-          _ => RaftMountedAvatarIdentity.human,
-        },
+        identity: identity,
       ),
     );
     final presentation = agentPresentation;
-    Widget avatar() {
-      final agent = senderAgent(message);
-      return RaftAvatar(
-        key: ValueKey(
-          'message-avatar-${_messages.messageKey(message)}-${source.identity}',
-        ),
-        name: message.author,
-        kind: kind,
-        content: avatarContent,
-        mountedContext: avatarContext,
-        deactivated: agent?.deleted ?? false,
-        presence: compact || agent == null
-            ? null
-            : agentAvatarPresence(presentation.display(message.senderId)),
-      );
-    }
-
+    final avatarKey = ValueKey(
+      'message-avatar-${_messages.messageKey(message)}-${source.identity}',
+    );
     final Widget sender = message.string('senderType') != 'agent'
-        ? avatar()
+        ? RaftAvatar(
+            key: avatarKey,
+            name: message.author,
+            kind: kind,
+            content: avatarContent,
+            mountedContext: avatarContext,
+          )
         : QuietListenableBuilder(
             listenable: presentation.presenceOf(message.senderId),
-            builder: (context, _) => avatar(),
+            builder: (context, _) {
+              final agent = senderAgent(message);
+              return RaftAvatar(
+                key: avatarKey,
+                name: message.author,
+                kind: kind,
+                content: avatarContent,
+                mountedContext: avatarContext,
+                deactivated: agent?.deleted ?? false,
+                presence: compact || agent == null
+                    ? null
+                    : agentAvatarPresence(
+                        presentation.display(message.senderId),
+                      ),
+              );
+            },
           );
     return compact || !local
         ? sender
@@ -2182,10 +2173,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       ChatNavigationScope.maybeOf(context)?.openProfile ?? w.openProfile;
 
   RaftProfileKind? senderProfileTarget(RaftMessage m) {
-    if (m.json['sourceServerId'] != null &&
-        m.json['sourceServerId'] != w.server?.id) {
-      return null;
-    }
+    if (!_isLocalServer(m)) return null;
     if (m.string('senderType') == 'external_projection' ||
         m.json['externalAuthor'] is Map) {
       return m.json['externalAuthor'] is Map ? RaftProfileKind.external : null;
@@ -2266,7 +2254,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         'number': number,
         'title': task['title'],
       }),
-      onOpen: widget.onTask == null
+      onOpen: openTaskRef == null
           ? null
           : () {
               if (!presentationActive) return;
@@ -2274,11 +2262,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               if (authority == workspaceAuthority(w) &&
                   current != null &&
                   current['id'] == task['id']) {
-                widget.onTask!(current, () async {
-                  if (mounted && authority == workspaceAuthority(w)) {
-                    taskProjection.refresh();
-                  }
-                });
+                openTaskRef!(current);
               }
             },
     );
@@ -2312,9 +2296,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       );
     }
     final quoted = quotedPermalink(m);
+    final nav = ChatNavigationScope.maybeOf(context);
     final body = MessagePresentation(
       controller: w,
-      navigation: ChatNavigationScope.maybeOf(context),
+      navigation: nav,
       message: m,
       unavailablePermalink: quoted == null ? null : unavailableQuoted[m.id],
       content: translation.translatedContent,
@@ -2325,42 +2310,42 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       fontSize: fontSize,
       searchHighlight: searchActive == m.id ? boundSearch?.query : null,
     );
-    if (!translation.bilingual) return withQuotedPreview(m, quoted, body);
     return withQuotedPreview(
       m,
       quoted,
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          body,
-          RaftMessageTranslationOriginal(
-            key: ValueKey('message-translation-bilingual-original-${m.id}'),
-            label: raftText(context, 'Original'),
-            child: MessagePresentation(
-              controller: w,
-              navigation: ChatNavigationScope.maybeOf(context),
-              message: m,
-              taskByNumber: taskProjection.taskByNumber,
-              onExternalLink: link,
-              onOpenTask: openTaskRef,
-              directoryReferences: referenceDirectory.references,
-              fontSize: fontSize,
-              foregroundColor: RaftMessageTranslationOriginal.foreground(
-                context,
-              ),
-            ),
-          ),
-        ],
-      ),
+      translation.bilingual
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                body,
+                RaftMessageTranslationOriginal(
+                  key: ValueKey(
+                    'message-translation-bilingual-original-${m.id}',
+                  ),
+                  label: raftText(context, 'Original'),
+                  child: MessagePresentation(
+                    controller: w,
+                    navigation: nav,
+                    message: m,
+                    taskByNumber: taskProjection.taskByNumber,
+                    onExternalLink: link,
+                    onOpenTask: openTaskRef,
+                    directoryReferences: referenceDirectory.references,
+                    fontSize: fontSize,
+                    foregroundColor: RaftMessageTranslationOriginal.foreground(
+                      context,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : body,
     );
   }
 
   ({String rawUrl, RaftPermalink parsed})? quotedPermalink(RaftMessage m) {
-    if (m.json['sourceServerId'] != null &&
-        m.json['sourceServerId'] != w.server?.id) {
-      return null;
-    }
+    if (!_isLocalServer(m)) return null;
     return extractFirstQuotedPermalink(
       m.content,
       hostname: ContentLinks.originFor(w.client.origin).host,
@@ -2407,20 +2392,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  String Function(DateTime) quotedTimestamp() {
-    final user = w.client.user;
-    return SourceTimeFormatter(
-      locale: Localizations.localeOf(context).toLanguageTag(),
-      preferredTimezone:
-          user?.string('preferredTimezone') ?? user?.string('timezone'),
-      preferredTimeFormat: sourceTimeFormatPreference(
-        user?.string('preferredTimeFormat') ?? user?.string('timeFormat'),
-      ),
-      systemTimeFormat: MediaQuery.alwaysUse24HourFormatOf(context)
-          ? SourceTimeFormat.twentyFourHour
-          : null,
-    ).shortDateTime;
-  }
+  String Function(DateTime) quotedTimestamp() => timeFormatter.shortDateTime;
 
   Widget? translationStatus(
     RaftMessage m,
@@ -2800,29 +2772,21 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         ),
       );
     }
-    DateTime? previous;
-    if (index != null) {
-      previous = index > 0 ? adapter.messages[index - 1].createdAt : null;
-    } else {
-      final current = rows;
-      final at = current.indexWhere((row) => _messages.messageKey(row) == key);
-      previous = at > 0 ? current[at - 1].createdAt : null;
-    }
+    final (previousMessage, following) = displayedNeighbours(key, index);
+    final previous = previousMessage?.createdAt;
     final showDay =
         !activity.mode &&
         stamp != null &&
         (previous == null ||
             timeFormatter.dayKey(previous) != timeFormatter.dayKey(stamp));
-    final neighbours = displayedNeighbours(key, index);
-    final continuation = continuesGroup(neighbours.$1, message);
-    final following = neighbours.$2;
+    final continuation = continuesGroup(previousMessage, message);
     final followedBy = messageFollowedBy(
       message,
       following,
       dayKey: timeFormatter.dayKey,
       standalone: standalone,
     );
-    final followsSystem = neighbours.$1?.string('messageType') == 'system';
+    final followsSystem = previousMessage?.string('messageType') == 'system';
     return RaftRowExtentRecorder(
       scope: rowExtentScope(context),
       id: key,
@@ -3043,14 +3007,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
     Widget? timelineWidget;
     double? timelineWidth;
-    Widget timelineFor(double width, Widget Function(double) create) {
-      if (timelineWidget != null && timelineWidth == width) {
-        return timelineWidget!;
-      }
-      timelineWidth = width;
-      return timelineWidget = create(width);
-    }
-
     return Chat(
       key: timelineKeys.keyFor(listRevision),
       currentUserId: w.client.user?.id ?? '',
@@ -3067,9 +3023,16 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             const SizedBox.shrink(),
         composerBuilder: (_) => const SizedBox.shrink(),
         chatAnimatedListBuilder: (context, _) => LayoutBuilder(
-          builder: (context, constraints) => timelineFor(
-            RaftThreadOutlineGutter.contentWidth(context, constraints.maxWidth),
-            (width) => RaftMessageTimeline(
+          builder: (context, constraints) {
+            final width = RaftThreadOutlineGutter.contentWidth(
+              context,
+              constraints.maxWidth,
+            );
+            if (timelineWidget != null && timelineWidth == width) {
+              return timelineWidget!;
+            }
+            timelineWidth = width;
+            return timelineWidget = RaftMessageTimeline(
               key: ValueKey('chat-list-${thread ? 'thread' : 'channel'}'),
               controller: viewport,
               retainRow: timelineKeys.retainRows(messages, source),
@@ -3125,9 +3088,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   ? _messages.state.loadingOlder
                   : activity.loadingOlder,
               onLoadOlder: presentationActive ? activity.older : null,
-              hasNewer: thread
-                  ? _messages.threadWindow?.hasNewer == true
-                  : _messages.state.hasNewer,
+              hasNewer: _hasNewer,
               onLoadNewer: presentationActive
                   ? () => _messages.newer(thread: thread)
                   : null,
@@ -3156,8 +3117,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       title: raftText(context, 'No messages yet'),
                       detail: raftText(context, 'Start the conversation.'),
                     ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -3249,23 +3210,19 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               ? loadingBody
               : taskLoadingBody(loadingBody)
         : buildTimeline(aboveChannelComposer || aboveCompactThreadComposer);
-    final historyWindow = thread
-        ? _messages.threadWindow?.hasNewer == true
-        : _messages.state.hasNewer;
+    final historyWindow = _hasNewer;
     final bottomCount = historyWindow
         ? (w.conversationReads.unread[w.channel?.id] ?? 0)
         : newMessageCount;
     final composeScope = w.draftScope(thread: thread),
         composeAuthority = workspaceAuthority(w);
-    var composeWindow = thread
-        ? _messages.threadGeneration
-        : _messages.channelGeneration;
+    var composeWindow = _windowGeneration;
     bool currentComposer() =>
         mounted &&
         composeScope == w.draftScope(thread: thread) &&
         composeAuthority == workspaceAuthority(w) &&
-        composeWindow ==
-            (thread ? _messages.threadGeneration : _messages.channelGeneration);
+        composeWindow == _windowGeneration;
+    bool canCompose() => presentationActive && currentComposer();
     final onlyOne = raftFormat(context, '[{count} attachment]', {'count': 1});
     final manyBody = raftText(context, '[{count} attachments]');
     String attachmentsOnlyBody(int count) =>
@@ -3275,7 +3232,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       List<Map<String, dynamic>> mentions, {
       bool forceTask = false,
     }) async {
-      if (!presentationActive || !currentComposer()) return false;
+      if (!canCompose()) return false;
       final submittedTask = !thread && (alsoCreateTask || forceTask);
       final submittedTaskRevision = taskChoiceRevision;
       final accepted = await w.send(
@@ -3311,6 +3268,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         ),
       );
     }
+    final uploads = w.uploads(thread: thread);
     return RaftViewportBreakpointScope(
       child: Column(
         children: [
@@ -3376,8 +3334,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                 frame: (_, composer, enabled) => ComposerFileDropTarget(
                   controller: w,
                   thread: thread,
-                  active: () =>
-                      enabled && presentationActive && currentComposer(),
+                  active: () => enabled && canCompose(),
                   child: composer,
                 ),
                 pasteAttachmentsAvailable: ClipboardAttachments.available,
@@ -3385,14 +3342,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   context,
                   w,
                   thread: thread,
-                  active: () => presentationActive && currentComposer(),
+                  active: canCompose,
                 ),
                 onContentInserted: (content) => insertComposerContent(
                   context,
                   w,
                   content,
                   thread: thread,
-                  active: () => presentationActive && currentComposer(),
+                  active: canCompose,
                 ),
                 clearOnSubmit: true,
                 accessoryRow: composerAccessory(),
@@ -3400,8 +3357,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     (thread || w.section == 'chat' || w.section == 'home') &&
                     RaftDensityScope.of(context) == RaftDensity.desktop,
                 canAutofocus: () =>
-                    presentationActive &&
-                    currentComposer() &&
+                    canCompose() &&
                     w.client.user != null &&
                     w.can('viewChannel', resource: w.channel),
                 handle: composerHandle,
@@ -3422,8 +3378,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                           checked: alsoCreateTask,
                           label: raftText(context, 'As task'),
                           onChanged:
-                              presentationActive &&
-                                  currentComposer() &&
+                              canCompose() &&
                                   !w.conversationPaused &&
                                   w.channel?.archived != true
                               ? (checked) => setState(() {
@@ -3435,33 +3390,26 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                       )
                     : null,
                 onAttach: () {
-                  if (presentationActive && currentComposer()) attach();
+                  if (canCompose()) attach();
                 },
                 onImagePick: () {
-                  if (presentationActive && currentComposer()) {
-                    attach(mediaOnly: true);
-                  }
+                  if (canCompose()) attach(mediaOnly: true);
                 },
-                hasAttachments: w.uploads(thread: thread).isNotEmpty,
+                hasAttachments: uploads.isNotEmpty,
                 attachments: composerAttachmentsFor(
                   context,
                   w,
                   thread: thread,
                   onPreview: previewDraftImage,
                 ),
-                submitSpinner: w
-                    .uploads(thread: thread)
-                    .any(
-                      (d) =>
-                          d.checking ||
-                          (d.error == null && d.id == null && !d.queued),
-                    ),
+                submitSpinner: uploads.any(
+                  (d) =>
+                      d.checking ||
+                      (d.error == null && d.id == null && !d.queued),
+                ),
                 submitTooltip: w.conversationPaused
                     ? raftText(context, 'Channel conversion in progress')
-                    : composerSendBlockTitle(
-                        context,
-                        w.uploads(thread: thread),
-                      ),
+                    : composerSendBlockTitle(context, uploads),
                 onSendBlocked: w.conversationPaused
                     ? null
                     : () => raiseComposerSendBlockNotice(
@@ -3485,9 +3433,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     w.uploadsReady(thread: thread),
                 suggestions: composerDirectory.suggestions,
                 onSuggestionsRequested: (prefix) {
-                  if (presentationActive && currentComposer()) {
-                    composerDirectory.request(prefix);
-                  }
+                  if (canCompose()) composerDirectory.request(prefix);
                 },
                 onForceTaskSendWithMentions: !thread
                     ? (text, mentions) =>

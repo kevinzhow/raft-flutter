@@ -34,6 +34,20 @@ const _identityScopes = ['openid', 'profile', 'identity'];
 const _optionalIdentityScopes = ['email'];
 const _directoryScopes = ['agent:read'];
 const _inboundScopes = ['agent:event:write', 'agent:notification:write'];
+const _logoMimes = {
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'png': 'image/png',
+  'gif': 'image/gif',
+  'webp': 'image/webp',
+};
+const _groupSummaries = {
+  'server': 'Server information',
+  'agent': 'Directory, profiles, and status',
+  'channel': 'Public channel information',
+  'computer': 'Status and version',
+  'agent_reminder_write': 'Write due reminders (official apps only)',
+};
 
 List<String> toggleDeclaredScope(Iterable<String> value, String scope) {
   if (_identityScopes.contains(scope)) return [..._identityScopes];
@@ -41,12 +55,11 @@ List<String> toggleDeclaredScope(Iterable<String> value, String scope) {
   if (!next.add(scope)) next.remove(scope);
   return [
     ..._identityScopes,
-    for (final s in [
+    ...[
       ..._optionalIdentityScopes,
       ..._directoryScopes,
       ..._inboundScopes,
-    ])
-      if (next.contains(s)) s,
+    ].where(next.contains),
   ];
 }
 
@@ -55,37 +68,23 @@ List<String> toggleDeclaredScope(Iterable<String> value, String scope) {
   List<String> events,
   String group,
   bool checked,
-) {
-  final nextGroups = checked
-      ? [...groups, group]
-      : [
-          for (final g in groups)
-            if (g != group) g,
-        ];
-  final nextEvents = checked
+) => _sortedSelection(
+  checked ? [...groups, group] : groups.where((g) => g != group).toList(),
+  checked
       ? events
-      : [
-          for (final e in events)
-            if (!(appNotificationEventGroups[e] ?? const <String>[]).contains(
-              group,
-            ))
-              e,
-        ];
-  return _sortedSelection(nextGroups, nextEvents);
-}
+      : events
+            .where(
+              (e) => !(appNotificationEventGroups[e] ?? []).contains(group),
+            )
+            .toList(),
+);
 
 ({List<String> groups, List<String> events}) _sortedSelection(
   List<String> groups,
   List<String> events,
 ) => (
-  groups: [
-    for (final g in appNotificationGroups)
-      if (groups.contains(g)) g,
-  ],
-  events: [
-    for (final e in appNotificationEventGroups.keys)
-      if (events.contains(e)) e,
-  ],
+  groups: appNotificationGroups.where(groups.contains).toList(),
+  events: appNotificationEventGroups.keys.where(events.contains).toList(),
 );
 
 class ConnectedAppEditor extends StatefulWidget {
@@ -102,17 +101,15 @@ class ConnectedAppEditor extends StatefulWidget {
     this.promptTextConsent,
   });
   final WorkspaceController controller;
-
   final Map<String, dynamic>? app;
   final Future<bool>? promptTextConsent;
   final ValueNotifier<ConnectedAppSecret?> secret;
-
   final Future<void> Function({Map<String, dynamic>? created}) onSaved;
   final ValueChanged<Map<String, dynamic>>? onUpdated;
   final VoidCallback onClose;
   final VoidCallback? onOpenInstalledApp;
-
   final bool Function(Object error) onDenied;
+
   @override
   State<ConnectedAppEditor> createState() => _ConnectedAppEditorState();
 }
@@ -130,17 +127,16 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       manifest = TextEditingController(),
       setupUrl = TextEditingController(),
       setupDescription = TextEditingController(),
-      endpoint = TextEditingController();
+      endpoint = TextEditingController(),
+      shareTarget = TextEditingController();
+  final shareTargetFocus = FocusNode();
   String category = 'Other';
   bool setupRequired = false, enableBot = false;
   List<String> scopes = [..._identityScopes];
   List<String> groups = [], events = [];
   Map<String, dynamic>? notifications;
   bool notificationsLoading = false, configOpen = false;
-
   List<Map<String, dynamic>> shareLinks = [];
-  final shareTarget = TextEditingController();
-  final shareTargetFocus = FocusNode();
   ({String linkId, String slug, String url})? shareCreated;
   bool shareLoading = false, shareCopied = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears when the target is edited and on the next create.
@@ -153,16 +149,22 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
 
   bool get live => mounted && generation == w.client.generation;
   String get base => '/integrations/clients/${editing?['id']}';
+  String? get publishStatus => editing?['publishStatus'] as String?;
+  bool get whenToUseTooLong => isAppWhenToUseTooLong(whenToUse.text);
+  bool get clientIdEditable =>
+      editing != null &&
+      editing?['official'] != true &&
+      (publishStatus == 'private' || publishStatus == 'rejected');
   String tr(String s) => raftText(context, s);
-
   String failure(Object e, String fallback) =>
       userErrorText(e, fallback: fallback, where: 'connected app editor');
+  String _notificationsKey(Map<String, dynamic> app) =>
+      'integrations:app-notifications:${app['id']}';
 
   @override
   void initState() {
     super.initState();
-    final app = widget.app;
-    if (app != null) {
+    if (widget.app case final app?) {
       editing = app;
       fill(app);
       unawaited(loadShare());
@@ -248,16 +250,18 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     }
   }
 
-  String _notificationsKey(Map<String, dynamic> app) =>
-      'integrations:app-notifications:${app['id']}';
-
   Map<String, dynamic> _withoutSecrets(Map<String, dynamic> data) => {
     ...data,
     'webhook': {
-      for (final entry in managementMap(data['webhook']).entries)
-        if (!entry.key.toLowerCase().contains('secret')) entry.key: entry.value,
+      for (final e in managementMap(data['webhook']).entries)
+        if (!e.key.toLowerCase().contains('secret')) e.key: e.value,
     },
   };
+
+  Map _requestedNotifications(Map<String, dynamic> data) =>
+      data['pending_revision'] is Map
+      ? data['pending_revision'] as Map
+      : {'groups': data['current_groups'], 'events': data['current_events']};
 
   Future<void> loadNotifications({bool quiet = false}) async {
     final identity = pageIdentity(w);
@@ -271,21 +275,18 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       }
       if (!live) return;
       final accepted = managementMap(data);
-      final draft =
+      final currentWebhook = managementMap(notifications?['webhook']);
+      final hasDraft =
           quiet &&
           (requestChanged ||
-              configOpen !=
-                  (managementMap(notifications?['webhook'])['enabled'] ==
-                      true) ||
-              endpoint.text !=
-                  '${managementMap(notifications?['webhook'])['endpoint_url'] ?? ''}');
-      if (draft) {
+              configOpen != (currentWebhook['enabled'] == true) ||
+              endpoint.text != '${currentWebhook['endpoint_url'] ?? ''}');
+      if (hasDraft) {
         notifications = accepted;
       } else {
         applyNotifications(accepted);
       }
-      final app = editing;
-      if (app != null) {
+      if (editing case final app?) {
         writePageSnapshot(w, _notificationsKey(app), identity, {
           'data': _withoutSecrets(accepted),
         });
@@ -301,30 +302,22 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
 
   void applyNotifications(Map<String, dynamic> data) {
     notifications = data;
-    configOpen = managementMap(data['webhook'])['enabled'] == true;
-    final pending = data['pending_revision'];
-    final requested = pending is Map
-        ? pending
-        : {'groups': data['current_groups'], 'events': data['current_events']};
+    final webhook = managementMap(data['webhook']);
+    configOpen = webhook['enabled'] == true;
+    final requested = _requestedNotifications(data);
     final selection = _sortedSelection(
       managementStrings(requested['groups']),
       managementStrings(requested['events']),
     );
     groups = selection.groups;
     events = selection.events;
-    endpoint.text = '${managementMap(data['webhook'])['endpoint_url'] ?? ''}';
+    endpoint.text = '${webhook['endpoint_url'] ?? ''}';
   }
 
   bool get requestChanged {
     final state = notifications;
     if (state == null) return groups.isNotEmpty || events.isNotEmpty;
-    final pending = state['pending_revision'];
-    final requested = pending is Map
-        ? pending
-        : {
-            'groups': state['current_groups'],
-            'events': state['current_events'],
-          };
+    final requested = _requestedNotifications(state);
     return managementStrings(requested['groups']).join('\u0000') !=
             groups.join('\u0000') ||
         managementStrings(requested['events']).join('\u0000') !=
@@ -338,17 +331,17 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   );
 
   Map<String, dynamic> payload() {
-    Object? value(TextEditingController c) => c.text.isEmpty ? null : c.text;
+    String? nonEmpty(TextEditingController c) => c.text.isEmpty ? null : c.text;
     final editedClientId = clientId.text.trim();
     return {
       'name': name.text,
       if (clientIdEditable && editedClientId.isNotEmpty)
         'clientId': editedClientId,
-      'description': value(description),
-      'whenToUse': value(whenToUse),
-      'homepageUrl': value(homepage),
-      'returnUrl': value(returnUrl),
-      'agentManifestUrl': value(manifest),
+      'description': nonEmpty(description),
+      'whenToUse': nonEmpty(whenToUse),
+      'homepageUrl': nonEmpty(homepage),
+      'returnUrl': nonEmpty(returnUrl),
+      'agentManifestUrl': nonEmpty(manifest),
       'setupUrl': setupRequired ? setupUrl.text : null,
       'setupDescription': setupRequired ? setupDescription.text : null,
       'allowedScopes': scopes,
@@ -356,8 +349,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       'enableBot': enableBot,
     };
   }
-
-  bool get whenToUseTooLong => isAppWhenToUseTooLong(whenToUse.text);
 
   Future<void> save() async {
     if (submitting) return;
@@ -385,29 +376,25 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         return;
       }
     }
-    setState(() {
-      submitting = true;
-      savingId = editing?['id'] as String?;
-      error = null;
-    });
     final isNew = editing == null;
-    try {
-      if (!isNew) {
-        final updated = await w.client.patch(base, data: payload());
-        if (!live) return;
-        final previous = editing!;
-        editing = {...previous, ...managementMap(updated)};
-        widget.onUpdated?.call(editing!);
-        if (notifications != null && requestChanged) {
-          await savePermissions('${editing!['id']}');
+    await guarded(
+      () async {
+        if (!isNew) {
+          final updated = await w.client.patch(base, data: payload());
+          if (!live) return;
+          editing = {...editing!, ...managementMap(updated)};
+          widget.onUpdated?.call(editing!);
+          if (notifications != null && requestChanged) {
+            await savePermissions('${editing!['id']}');
+          }
+          if (live) widget.onClose();
+          return;
         }
-        if (live) widget.onClose();
-      } else {
         final data = <String, dynamic>{
           for (final e in payload().entries)
             if (e.value != null) e.key: e.value,
+          if (clientId.text.isNotEmpty) 'clientId': clientId.text,
         };
-        if (clientId.text.isNotEmpty) data['clientId'] = clientId.text;
         final created = managementMap(
           await withSecondFactorStepUp(
             context,
@@ -418,33 +405,20 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         );
         if (!live) return;
         final client = managementMap(created['client']);
-        final secret = created['clientSecret'];
-        if (secret is String) {
+        if (created['clientSecret'] case final String secret) {
           widget.secret.value = ConnectedAppSecret('${client['id']}', secret);
         }
         if (requestChanged) await savePermissions('${client['id']}');
         if (!live) return;
         widget.onClose();
         await widget.onSaved(created: client);
-      }
-    } catch (e) {
-      if (isSecondFactorStepUpCancelled(e)) {
-      } else if (live && widget.onDenied(e)) {
-        widget.onClose();
-      } else if (live) {
-        error = failure(
-          e,
-          isNew ? 'Failed to create app' : 'Failed to update app',
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          submitting = false;
-          savingId = null;
-        });
-      }
-    }
+      },
+      isNew ? 'Failed to create app' : 'Failed to update app',
+      busy: (b) {
+        submitting = b;
+        savingId = b ? (editing?['id'] as String?) : null;
+      },
+    );
   }
 
   Future<T?> guarded<T>(
@@ -476,6 +450,21 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     if (mounted) setState(done);
   }
 
+  Future<void> _applyUpdatedApp(Object? updated) async {
+    if (!live) return;
+    editing = managementMap(updated);
+    await widget.onSaved();
+  }
+
+  Future<void> _updateLogo(
+    Future<dynamic> Function() request,
+    String fallback,
+  ) => guarded(
+    () async => _applyUpdatedApp(await request()),
+    fallback,
+    busy: (b) => logoUploading = b,
+  );
+
   Future<void> uploadLogo() async {
     final file = await selectImage(
       typeGroup: const XTypeGroup(
@@ -488,45 +477,25 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     if (file == null || !live) return;
     final bytes = await file.readAsBytes();
     if (!live) return;
-    await guarded(
-      () async {
-        final mime = {
-          'jpg': 'image/jpeg',
-          'jpeg': 'image/jpeg',
-          'png': 'image/png',
-          'gif': 'image/gif',
-          'webp': 'image/webp',
-        }[file.name.split('.').last.toLowerCase()];
-        final updated = await w.client.post(
-          '$base/logo',
-          data: FormData.fromMap({
-            'logo': MultipartFile.fromBytes(
-              bytes,
-              filename: file.name,
-              contentType: mime == null ? null : DioMediaType.parse(mime),
-            ),
-          }),
-        );
-        if (live) {
-          editing = managementMap(updated);
-          await widget.onSaved();
-        }
-      },
+    final mime = _logoMimes[file.name.split('.').last.toLowerCase()];
+    await _updateLogo(
+      () => w.client.post(
+        '$base/logo',
+        data: FormData.fromMap({
+          'logo': MultipartFile.fromBytes(
+            bytes,
+            filename: file.name,
+            contentType: mime == null ? null : DioMediaType.parse(mime),
+          ),
+        }),
+      ),
       'Failed to upload app logo',
-      busy: (b) => logoUploading = b,
     );
   }
 
-  Future<void> clearLogo() => guarded(
-    () async {
-      final updated = await w.client.delete('$base/logo');
-      if (live) {
-        editing = managementMap(updated);
-        await widget.onSaved();
-      }
-    },
+  Future<void> clearLogo() => _updateLogo(
+    () => w.client.delete('$base/logo'),
     'Failed to reset app logo',
-    busy: (b) => logoUploading = b,
   );
 
   static String? normalizeShareTargetSlug(String raw) {
@@ -554,15 +523,15 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         if (!live) return;
         if (data['client'] is Map) editing = managementMap(data['client']);
         final link = managementMap(data['link']);
-        final target = '${link['targetServerSlug'] ?? slug}';
         shareLinks = [
           link,
-          for (final other in shareLinks)
-            if (other['targetServerSlug'] != link['targetServerSlug']) other,
+          ...shareLinks.where(
+            (o) => o['targetServerSlug'] != link['targetServerSlug'],
+          ),
         ];
         shareCreated = (
           linkId: '${link['id']}',
-          slug: target,
+          slug: '${link['targetServerSlug'] ?? slug}',
           url:
               '${ContentLinks.originFor(w.client.origin).origin}/integration-invites/${Uri.encodeComponent('${data['token']}')}',
         );
@@ -579,15 +548,11 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     () async {
       final id = '${link['id']}';
       await w.client.delete('$base/share-links/${Uri.encodeComponent(id)}');
-      if (live) {
-        shareLinks = [
-          for (final other in shareLinks)
-            if ('${other['id']}' != id) other,
-        ];
-        if (shareCreated?.linkId == id) {
-          shareCreated = null;
-          shareCopied = false;
-        }
+      if (!live) return;
+      shareLinks = shareLinks.where((o) => '${o['id']}' != id).toList();
+      if (shareCreated?.linkId == id) {
+        shareCreated = null;
+        shareCopied = false;
       }
     },
     'Failed to revoke private share link',
@@ -599,11 +564,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     await guarded(
       () async {
         await w.client.patch(base, data: payload());
-        final updated = await w.client.post('$base/request-publish');
-        if (live) {
-          editing = managementMap(updated);
-          await widget.onSaved();
-        }
+        await _applyUpdatedApp(await w.client.post('$base/request-publish'));
       },
       'Failed to request marketplace publish',
       busy: (b) => savingId = b ? id : null,
@@ -624,11 +585,10 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           throw const FormatException('Invalid publish withdrawal response');
         }
         editing = updated;
-        final onUpdated = widget.onUpdated;
-        if (onUpdated == null) {
-          await widget.onSaved();
-        } else {
+        if (widget.onUpdated case final onUpdated?) {
           onUpdated(updated);
+        } else {
+          await widget.onSaved();
         }
         if (live) unawaited(loadShare());
       },
@@ -637,194 +597,185 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     );
   }
 
+  Future<bool?> _confirmDialog({
+    required String title,
+    String? message,
+    String? codePrefix,
+    String? codeSuffix,
+    required String confirmLabel,
+    required String loadingLabel,
+    required RaftGlyph confirmGlyph,
+    RaftButtonRecipeVariant confirmVariant = RaftButtonRecipeVariant.danger,
+    Key? confirmKey,
+    String? errorFallback,
+    required Future<void> Function() onConfirm,
+  }) => RaftConfirmDialog.show(
+    context,
+    RaftConfirmDialog(
+      title: title,
+      message: message,
+      content: codePrefix == null
+          ? null
+          : RaftInlineCodeMessage(
+              prefix: tr(codePrefix),
+              code: '${editing!['clientId']}',
+              suffix: tr(codeSuffix!),
+            ),
+      confirmLabel: confirmLabel,
+      cancelLabel: tr('Cancel'),
+      loadingLabel: tr(loadingLabel),
+      confirmGlyph: confirmGlyph,
+      confirmVariant: confirmVariant,
+      confirmKey: confirmKey,
+      onConfirm: errorFallback == null
+          ? onConfirm
+          : () async {
+              error = null;
+              try {
+                await onConfirm();
+              } on SecondFactorStepUpCancelled {
+                // Closed "Verify it's you": keep current state.
+              } catch (e) {
+                error = failure(e, errorFallback);
+                rethrow;
+              }
+            },
+    ),
+  );
+
   Future<void> confirmRegenerate() async {
-    final app = editing!;
-    final confirmed = await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        title: raftFormat(context, 'Regenerate client secret for {name}?', {
-          'name': app['name'],
-        }),
-        content: RaftInlineCodeMessage(
-          prefix: tr('The existing client secret for '),
-          code: '${app['clientId']}',
-          suffix: tr(
-            ' will stop working immediately. The new secret is shown once after regeneration.',
-          ),
-        ),
-        confirmLabel: tr('Regenerate'),
-        cancelLabel: tr('Cancel'),
-        loadingLabel: tr('Regenerating...'),
-        confirmGlyph: RaftGlyph.alertTriangle,
-        confirmVariant: RaftButtonRecipeVariant.primary,
-        confirmKey: const ValueKey(
-          'connected-app-regenerate-secret-confirm-button',
-        ),
-        onConfirm: () async {
-          regenerating = true;
-          error = null;
-          try {
-            final data = managementMap(
-              await withSecondFactorStepUp(
-                context,
-                w.client,
-                () => w.client.post('$base/regenerate-secret'),
-                reason: StepUpReason.secret,
-              ),
-            );
-            if (!live) return;
-            editing = managementMap(data['client']);
-            widget.secret.value = ConnectedAppSecret(
-              '${editing!['id']}',
-              '${data['clientSecret']}',
-            );
-            await widget.onSaved();
-          } on SecondFactorStepUpCancelled {
-            // Closed "Verify it's you": the old secret stays.
-          } catch (e) {
-            error = failure(e, 'Failed to regenerate client secret');
-            rethrow;
-          } finally {
-            regenerating = false;
-          }
-        },
+    final confirmed = await _confirmDialog(
+      title: raftFormat(context, 'Regenerate client secret for {name}?', {
+        'name': editing!['name'],
+      }),
+      codePrefix: 'The existing client secret for ',
+      codeSuffix: ' will stop working immediately. The new secret is shown once after regeneration.',
+      confirmLabel: tr('Regenerate'),
+      loadingLabel: 'Regenerating...',
+      confirmGlyph: RaftGlyph.alertTriangle,
+      confirmVariant: RaftButtonRecipeVariant.primary,
+      confirmKey: const ValueKey(
+        'connected-app-regenerate-secret-confirm-button',
       ),
+      errorFallback: 'Failed to regenerate client secret',
+      onConfirm: () async {
+        regenerating = true;
+        try {
+          final data = managementMap(
+            await withSecondFactorStepUp(
+              context,
+              w.client,
+              () => w.client.post('$base/regenerate-secret'),
+              reason: StepUpReason.secret,
+            ),
+          );
+          if (!live) return;
+          editing = managementMap(data['client']);
+          widget.secret.value = ConnectedAppSecret(
+            '${editing!['id']}',
+            '${data['clientSecret']}',
+          );
+          await widget.onSaved();
+        } finally {
+          regenerating = false;
+        }
+      },
     );
-    if (confirmed == true && mounted) setState(() {});
+    if (confirmed == true) refresh();
   }
 
   Future<void> confirmOffline() async {
-    final app = editing!;
-    await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        title: raftFormat(context, 'Request offline review for {name}?', {
-          'name': app['name'],
-        }),
-        content: RaftInlineCodeMessage(
-          prefix: tr(
-            'App Admin must approve before this app is removed from the public marketplace. Until then ',
-          ),
-          code: '${app['clientId']}',
-          suffix: tr(
-            ' stays listed, installable, and usable by existing connections. If approved, the source Server keeps its installation and access. Other Servers lose their installations, and their grants and tokens are revoked.',
-          ),
-        ),
-        confirmLabel: raftTextZh(context, 'Request', '申请'),
-        loadingLabel: tr('Requesting...'),
-        confirmGlyph: RaftGlyph.upload,
-        confirmVariant: RaftButtonRecipeVariant.warning,
-        onConfirm: () async {
-          error = null;
-          try {
-            final updated = await w.client.post('$base/request-unpublish');
-            if (live) {
-              editing = managementMap(updated);
-              await widget.onSaved();
-            }
-          } catch (e) {
-            error = failure(e, 'Failed to request marketplace offline review');
-            rethrow;
-          }
-        },
-      ),
+    await _confirmDialog(
+      title: raftFormat(context, 'Request offline review for {name}?', {
+        'name': editing!['name'],
+      }),
+      codePrefix: 'App Admin must approve before this app is removed from the public marketplace. Until then ',
+      codeSuffix: ' stays listed, installable, and usable by existing connections. If approved, the source Server keeps its installation and access. Other Servers lose their installations, and their grants and tokens are revoked.',
+      confirmLabel: raftTextZh(context, 'Request', '申请'),
+      loadingLabel: 'Requesting...',
+      confirmGlyph: RaftGlyph.upload,
+      confirmVariant: RaftButtonRecipeVariant.warning,
+      errorFallback: 'Failed to request marketplace offline review',
+      onConfirm: () async =>
+          _applyUpdatedApp(await w.client.post('$base/request-unpublish')),
     );
-    if (mounted) setState(() {});
+    refresh();
   }
 
   Future<void> confirmDelete() async {
-    final app = editing!;
-    final deleted = await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        title: raftFormat(context, 'Delete {name}?', {'name': app['name']}),
-        content: RaftInlineCodeMessage(
-          prefix: tr(
-            "This permanently deletes the app's OAuth client, secret, and all grants. Any existing Login with Raft setup using ",
-          ),
-          code: '${app['clientId']}',
-          suffix: tr(
-            " will stop working. If this app was privately shared, every server that installed it will lose access too. This can't be undone.",
-          ),
-        ),
-        confirmLabel: tr('Delete app'),
-        cancelLabel: tr('Cancel'),
-        loadingLabel: tr('Deleting...'),
-        confirmGlyph: RaftGlyph.trash2,
-        confirmKey: const ValueKey('connected-app-delete-confirm-button'),
-        onConfirm: () async {
-          await w.client.delete(base);
-          if (live) await widget.onSaved();
-        },
-      ),
+    final deleted = await _confirmDialog(
+      title: raftFormat(context, 'Delete {name}?', {'name': editing!['name']}),
+      codePrefix: "This permanently deletes the app's OAuth client, secret, and all grants. Any existing Login with Raft setup using ",
+      codeSuffix: " will stop working. If this app was privately shared, every server that installed it will lose access too. This can't be undone.",
+      confirmLabel: tr('Delete app'),
+      loadingLabel: 'Deleting...',
+      confirmGlyph: RaftGlyph.trash2,
+      confirmKey: const ValueKey('connected-app-delete-confirm-button'),
+      onConfirm: () async {
+        await w.client.delete(base);
+        if (live) await widget.onSaved();
+      },
     );
     if (deleted == true && mounted) widget.onClose();
   }
 
-  Future<void> saveEndpoint() async {
-    await guarded(
-      () async {
-        if (configOpen) {
-          final data = managementMap(
-            await w.client.request(
-              'PUT',
-              '$base/app-notifications/webhook',
-              data: {'endpointUrl': endpoint.text},
-            ),
-          );
-          webhookSecret = data['signing_secret'] as String?;
-        } else {
-          await w.client.delete('$base/app-notifications/webhook');
-          webhookSecret = null;
-        }
-        webhookSecretCopied = false;
-        await loadNotifications();
-      },
-      configOpen
-          ? 'Failed to save App Notifications endpoint'
-          : 'Failed to disable App Notifications endpoint',
-      busy: (b) => webhookBusy = b ? 'endpoint' : null,
-    );
+  Future<void> _finishWebhookUpdate(String? secret) async {
+    webhookSecret = secret;
+    webhookSecretCopied = false;
+    await loadNotifications();
   }
 
-  Future<void> confirmRotateSecret() async {
-    await RaftConfirmDialog.show(
-      context,
-      RaftConfirmDialog(
-        title: tr('Rotate signing secret?'),
-        message: tr(
-          'The current signing secret will stop working immediately, so your app must switch to the new one to keep verifying events. The new secret is shown once after rotating.',
-        ),
-        confirmLabel: tr('Rotate secret'),
-        loadingLabel: tr('Rotating...'),
-        confirmGlyph: RaftGlyph.alertTriangle,
-        confirmVariant: RaftButtonRecipeVariant.warning,
-        confirmKey: const ValueKey('app-notifications-rotate-secret-confirm'),
-        onConfirm: rotateSecret,
-      ),
-    );
-  }
-
-  Future<void> rotateSecret() async {
-    await guarded(
-      () async {
+  Future<void> saveEndpoint() => guarded(
+    () async {
+      String? secret;
+      if (configOpen) {
         final data = managementMap(
-          await withSecondFactorStepUp(
-            context,
-            w.client,
-            () =>
-                w.client.post('$base/app-notifications/webhook/rotate-secret'),
-            reason: StepUpReason.secret,
+          await w.client.request(
+            'PUT',
+            '$base/app-notifications/webhook',
+            data: {'endpointUrl': endpoint.text},
           ),
         );
-        webhookSecret = data['signing_secret'] as String?;
-        webhookSecretCopied = false;
-        await loadNotifications();
-      },
-      'Failed to rotate App Notifications secret',
-      busy: (b) => webhookBusy = b ? 'rotate' : null,
-    );
-  }
+        secret = data['signing_secret'] as String?;
+      } else {
+        await w.client.delete('$base/app-notifications/webhook');
+      }
+      await _finishWebhookUpdate(secret);
+    },
+    configOpen
+        ? 'Failed to save App Notifications endpoint'
+        : 'Failed to disable App Notifications endpoint',
+    busy: (b) => webhookBusy = b ? 'endpoint' : null,
+  );
+
+  Future<void> confirmRotateSecret() => _confirmDialog(
+    title: tr('Rotate signing secret?'),
+    message: tr(
+      'The current signing secret will stop working immediately, so your app must switch to the new one to keep verifying events. The new secret is shown once after rotating.',
+    ),
+    confirmLabel: tr('Rotate secret'),
+    loadingLabel: 'Rotating...',
+    confirmGlyph: RaftGlyph.alertTriangle,
+    confirmVariant: RaftButtonRecipeVariant.warning,
+    confirmKey: const ValueKey('app-notifications-rotate-secret-confirm'),
+    onConfirm: rotateSecret,
+  );
+
+  Future<void> rotateSecret() => guarded(
+    () async {
+      final data = managementMap(
+        await withSecondFactorStepUp(
+          context,
+          w.client,
+          () => w.client.post('$base/app-notifications/webhook/rotate-secret'),
+          reason: StepUpReason.secret,
+        ),
+      );
+      await _finishWebhookUpdate(data['signing_secret'] as String?);
+    },
+    'Failed to rotate App Notifications secret',
+    busy: (b) => webhookBusy = b ? 'rotate' : null,
+  );
 
   String groupLabel(String group) =>
       tr(appNotificationGroupLabels[group] ?? group);
@@ -835,30 +786,15 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           'resource': groupLabel(group),
         });
 
-  static const _groupSummaries = <String, String>{
-    'server': 'Server information',
-    'agent': 'Directory, profiles, and status',
-    'channel': 'Public channel information',
-    'computer': 'Status and version',
-    'agent_reminder_write': 'Write due reminders (official apps only)',
-  };
-
-  String? get publishStatus => editing?['publishStatus'] as String?;
-
-  bool get clientIdEditable =>
-      editing != null &&
-      editing?['official'] != true &&
-      (publishStatus == 'private' || publishStatus == 'rejected');
-
   @override
   Widget build(BuildContext context) {
     final app = editing;
-    final status = publishStatus;
     final secret = widget.secret.value;
-    final profileComplete =
-        name.text.trim().isNotEmpty &&
-        description.text.trim().isNotEmpty &&
-        homepage.text.trim().isNotEmpty;
+    final profileComplete = [
+      name,
+      description,
+      homepage,
+    ].every((c) => c.text.trim().isNotEmpty);
     final loginStatus = returnUrl.text.trim().isNotEmpty
         ? (app != null ? 'OAuth ready' : 'Ready to save')
         : 'Not configured (optional)';
@@ -872,7 +808,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         : configOpen
         ? 'Setup'
         : 'Off';
-    final distribution = switch (status) {
+    final distribution = switch (publishStatus) {
       null => 'Available after save',
       'publish_requested' || 'in_review' => 'Review pending',
       'unpublish_requested' => 'Offline pending',
@@ -880,69 +816,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       'rejected' => 'Rejected',
       _ => 'Private',
     };
-    final sections = [
-      RaftAppEditorSection(
-        id: 'profile',
-        title: 'Profile',
-        description: 'Public identity and Marketplace-facing metadata.',
-        status: tr(profileComplete ? 'Complete' : 'Needs details'),
-        child: profile(),
-      ),
-      RaftAppEditorSection(
-        id: 'login',
-        title: 'Login with Raft',
-        description: 'Authorized by the user at login.',
-        status: tr(loginStatus),
-        child: login(),
-      ),
-      RaftAppEditorSection(
-        id: 'setup',
-        title: 'Installation setup',
-        description: 'Tell installers where to connect an external account or configure your App.',
-        status: tr(setupRequired ? 'Setup required' : 'No setup required'),
-        child: RaftAppSetupFields(
-          required: setupRequired,
-          url: setupUrl,
-          description: setupDescription,
-          onRequiredChanged: (v) => setState(() => setupRequired = v),
-        ),
-      ),
-      RaftAppEditorSection(
-        id: 'permissions',
-        title: 'App permissions',
-        description: 'Approved by a Server admin at installation. The app accesses data directly.',
-        status: raftFormat(context, '{count} permissions selected', {
-          'count': groups.length,
-        }),
-        child: permissions(),
-      ),
-      RaftAppEditorSection(
-        id: 'notifications',
-        title: 'Webhook',
-        experimentalBadge: true,
-        description: 'Deliver subscribed events to the app.',
-        status: tr(notificationsStatus),
-        child: webhookSection(),
-      ),
-      if (app != null) ...[
-        RaftAppEditorSection(
-          id: 'distribution',
-          title: 'Distribution',
-          description:
-              'Private sharing, Marketplace review, and publication state.',
-          status: tr(distribution),
-          child: distributionSection(),
-        ),
-        RaftAppEditorSection(
-          id: 'danger',
-          title: 'Danger zone',
-          description: 'Credential rotation, offline review, and deletion stay separate from routine configuration.',
-          status: tr('Restricted'),
-          child: dangerSection(),
-        ),
-      ],
-    ];
-    final showSecret = secret != null;
+    final hasError = error != null && error!.isNotEmpty;
     return RaftConnectedAppEditorCard(
       formTitle: app == null
           ? raftTextZh(context, 'Create Raft app', '创建 Raft 应用')
@@ -950,11 +824,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       closeLabel: tr('Close app form'),
       onClose: widget.onClose,
       submitLabel: tr(
-        submitting
-            ? 'Saving…'
-            : app == null
-            ? 'Create'
-            : 'Save',
+        submitting ? 'Saving…' : (app == null ? 'Create' : 'Save'),
       ),
       onSubmit:
           whenToUseTooLong ||
@@ -964,13 +834,12 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           ? null
           : save,
       railLabel: 'App editor sections',
-      banner: (error != null && error!.isNotEmpty) || showSecret
+      banner: hasError || secret != null
           ? RaftAppEditorStack(
               gap: RaftSpace.x2,
               children: [
-                if (error != null && error!.isNotEmpty)
-                  RaftConnectedAppsError(error!),
-                if (showSecret)
+                if (hasError) RaftConnectedAppsError(error!),
+                if (secret != null)
                   RaftAppEditorSecretReveal(
                     secret: secret.value,
                     copied: secret.copied,
@@ -979,7 +848,68 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
               ],
             )
           : null,
-      sections: sections,
+      sections: [
+        RaftAppEditorSection(
+          id: 'profile',
+          title: 'Profile',
+          description: 'Public identity and Marketplace-facing metadata.',
+          status: tr(profileComplete ? 'Complete' : 'Needs details'),
+          child: profile(),
+        ),
+        RaftAppEditorSection(
+          id: 'login',
+          title: 'Login with Raft',
+          description: 'Authorized by the user at login.',
+          status: tr(loginStatus),
+          child: login(),
+        ),
+        RaftAppEditorSection(
+          id: 'setup',
+          title: 'Installation setup',
+          description: 'Tell installers where to connect an external account or configure your App.',
+          status: tr(setupRequired ? 'Setup required' : 'No setup required'),
+          child: RaftAppSetupFields(
+            required: setupRequired,
+            url: setupUrl,
+            description: setupDescription,
+            onRequiredChanged: (v) => setState(() => setupRequired = v),
+          ),
+        ),
+        RaftAppEditorSection(
+          id: 'permissions',
+          title: 'App permissions',
+          description: 'Approved by a Server admin at installation. The app accesses data directly.',
+          status: raftFormat(context, '{count} permissions selected', {
+            'count': groups.length,
+          }),
+          child: permissions(),
+        ),
+        RaftAppEditorSection(
+          id: 'notifications',
+          title: 'Webhook',
+          experimentalBadge: true,
+          description: 'Deliver subscribed events to the app.',
+          status: tr(notificationsStatus),
+          child: webhookSection(),
+        ),
+        if (app != null) ...[
+          RaftAppEditorSection(
+            id: 'distribution',
+            title: 'Distribution',
+            description:
+                'Private sharing, Marketplace review, and publication state.',
+            status: tr(distribution),
+            child: distributionSection(),
+          ),
+          RaftAppEditorSection(
+            id: 'danger',
+            title: 'Danger zone',
+            description: 'Credential rotation, offline review, and deletion stay separate from routine configuration.',
+            status: tr('Restricted'),
+            child: dangerSection(),
+          ),
+        ],
+      ],
     );
   }
 
@@ -988,8 +918,9 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     widget.secret.value = secret.copy(copied: true);
     secretCopyReset?.cancel();
     secretCopyReset = Timer(const Duration(milliseconds: 1500), () {
-      final current = widget.secret.value;
-      if (current != null) widget.secret.value = current.copy(copied: false);
+      if (widget.secret.value case final current?) {
+        widget.secret.value = current.copy(copied: false);
+      }
     });
   }
 
@@ -1040,7 +971,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
                 uiVariant: RaftButtonVariant.standard,
                 onPressed: logoUploading ? null : uploadLogo,
               ),
-            if (app != null && app['logoUrl'] != null)
+            if (app?['logoUrl'] != null)
               RaftButton(
                 label: tr('Reset'),
                 uiSize: RaftButtonSize.md,
@@ -1182,13 +1113,18 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     ],
   );
 
+  String _pendingRevisionNotice(Map pending) => raftFormat(
+    context,
+    'Revision {revision} is pending App Review. Current approved permissions remain active until review completes.',
+    {'revision': pending['revision']},
+  );
+
   Widget permissions() {
     final pending = notifications?['pending_revision'];
     final source = notifications?['source_installation'];
     final locked =
         notificationsLoading || (editing != null && notifications == null);
-    final bot = managementMap(editing?['bot']);
-    final handle = bot['handle'] as String?;
+    final handle = managementMap(editing?['bot'])['handle'] as String?;
     final openInstalledApp = widget.onOpenInstalledApp;
     final tokens = RaftTokens.of(context);
     return RaftAppEditorStack(
@@ -1214,14 +1150,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           }),
         ),
         if (pending is Map)
-          RaftAppEditorFootnote(
-            raftFormat(
-              context,
-              'Revision {revision} is pending App Review. Current approved permissions remain active until review completes.',
-              {'revision': pending['revision']},
-            ),
-            warning: true,
-          ),
+          RaftAppEditorFootnote(_pendingRevisionNotice(pending), warning: true),
         if (source is Map) sourceInstallation(managementMap(source)),
         const Padding(
           padding: EdgeInsets.symmetric(vertical: RaftSpace.x3),
@@ -1239,7 +1168,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
               value: enableBot,
               onChanged: submitting
                   ? null
-                  : (value) => setState(() => enableBot = value),
+                  : (v) => setState(() => enableBot = v),
             ),
             if (editing?['enableBot'] == true &&
                 enableBot &&
@@ -1310,31 +1239,17 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   );
 
   Widget statusBadge() {
-    if (notificationsLoading) {
-      return const RaftSettingsRecipeBadge(
-        label: 'Loading',
-        appearance: RaftBadgeRecipeAppearance.soft,
-      );
-    }
-    final state = notifications;
-    if (state?['pending_revision'] != null) {
-      return const RaftSettingsRecipeBadge(
-        label: 'Pending app review',
-        appearance: RaftBadgeRecipeAppearance.soft,
-        variant: RaftBadgeRecipeVariant.warning,
-      );
-    }
-    if (managementStrings(state?['current_events']).isNotEmpty) {
-      return const RaftSettingsRecipeBadge(
-        label: 'Request approved',
-        appearance: RaftBadgeRecipeAppearance.soft,
-        variant: RaftBadgeRecipeVariant.success,
-      );
-    }
-    return const RaftSettingsRecipeBadge(
-      label: 'Disabled',
+    final (label, variant) = notificationsLoading
+        ? ('Loading', null)
+        : notifications?['pending_revision'] != null
+        ? ('Pending app review', RaftBadgeRecipeVariant.warning)
+        : managementStrings(notifications?['current_events']).isNotEmpty
+        ? ('Request approved', RaftBadgeRecipeVariant.success)
+        : ('Disabled', RaftBadgeRecipeVariant.muted);
+    return RaftSettingsRecipeBadge(
+      label: label,
       appearance: RaftBadgeRecipeAppearance.soft,
-      variant: RaftBadgeRecipeVariant.muted,
+      variant: variant,
     );
   }
 
@@ -1401,14 +1316,12 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
                   ],
                 ),
               ],
-              if (webhookSecret != null)
+              if (webhookSecret case final secret?)
                 RaftAppEditorSigningSecret(
-                  secret: webhookSecret!,
+                  secret: secret,
                   copied: webhookSecretCopied,
-                  onCopy: () => copy(
-                    webhookSecret!,
-                    done: () => webhookSecretCopied = true,
-                  ),
+                  onCopy: () =>
+                      copy(secret, done: () => webhookSecretCopied = true),
                 ),
               if (!configOpen && savedEnabled)
                 RaftAppEditorActionLine(
@@ -1446,11 +1359,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
                   ),
                 if (pending is Map)
                   RaftAppEditorCallout(
-                    raftFormat(
-                      context,
-                      'Revision {revision} is pending App Review. Current approved permissions remain active until review completes.',
-                      {'revision': pending['revision']},
-                    ),
+                    _pendingRevisionNotice(pending),
                     tone: RaftAppEditorCalloutTone.warning,
                   ),
               ],
@@ -1461,10 +1370,9 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   }
 
   List<Widget> eventGroup(String group) {
-    final list = [
-      for (final e in appNotificationEventGroups.entries)
-        if (e.value.first == group) e,
-    ];
+    final list = appNotificationEventGroups.entries
+        .where((e) => e.value.first == group)
+        .toList();
     if (list.isEmpty) return const [];
     final locked = notificationsLoading || notifications == null;
     return [
@@ -1484,10 +1392,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
               onChanged: (on) => setState(() {
                 final next = on
                     ? [...events, e.key]
-                    : [
-                        for (final v in events)
-                          if (v != e.key) v,
-                      ];
+                    : events.where((v) => v != e.key).toList();
                 events = _sortedSelection(groups, next).events;
               }),
             ),
@@ -1558,89 +1463,85 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     );
   }
 
-  Widget shareLinksControls() {
-    final created = shareCreated;
-    return Column(
-      key: const ValueKey('connected-app-share-links'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: RaftSpace.x3,
-      children: [
-        RaftField(
-          label: tr('Target server'),
-          compact: true,
-          hint: "The server's slug, from its address after /s/. Raft doesn't say whether that server exists, so check the slug: a link for the wrong one never works.",
-          error: shareTargetError == null ? null : tr(shareTargetError!),
-          child: Row(
-            spacing: RaftSpace.x2,
-            children: [
-              Expanded(
-                child: RaftTextInput(
-                  key: const ValueKey('connected-app-share-target-input'),
-                  controller: shareTarget,
-                  focusNode: shareTargetFocus,
-                  mono: true,
-                  autocorrect: false,
-                  hintText: 'server-slug',
-                  invalid: shareTargetError != null,
-                  semanticLabel: tr('Target server'),
-                  onChanged: (_) {
-                    if (shareTargetError != null) {
-                      setState(() => shareTargetError = null);
-                    }
-                  },
-                  onSubmitted: (_) => unawaited(createShare()),
-                ),
-              ),
-              RaftSettingsRecipeButton(
-                key: const ValueKey('connected-app-share-create-button'),
-                label: shareLoading ? 'Working...' : 'Create link',
-                size: RaftButtonRecipeSize.lg,
-                onPressed: shareLoading || shareTarget.text.trim().isEmpty
-                    ? null
-                    : () {
-                        shareTargetFocus.unfocus();
-                        unawaited(createShare());
-                      },
-              ),
-            ],
-          ),
-        ),
-        if (created != null)
-          Column(
-            key: const ValueKey('connected-app-share-created'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: RaftSpace.x2,
-            children: [
-              RaftAppEditorFootnote(
-                raftFormat(
-                  context,
-                  "Link for {slug}. Copy it now: it's shown only once.",
-                  {'slug': created.slug},
-                ),
-              ),
-              RaftAppEditorCopyRow(
-                value: created.url,
-                copied: shareCopied,
-                label: 'Private share URL',
-                onCopy: () {
-                  copy(created.url, done: () => shareCopied = true);
-                  shareCopyReset?.cancel();
-                  shareCopyReset = Timer(
-                    const Duration(milliseconds: 1500),
-                    () => refreshCopied(),
-                  );
+  Widget shareLinksControls() => Column(
+    key: const ValueKey('connected-app-share-links'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: RaftSpace.x3,
+    children: [
+      RaftField(
+        label: tr('Target server'),
+        compact: true,
+        hint: "The server's slug, from its address after /s/. Raft doesn't say whether that server exists, so check the slug: a link for the wrong one never works.",
+        error: shareTargetError == null ? null : tr(shareTargetError!),
+        child: Row(
+          spacing: RaftSpace.x2,
+          children: [
+            Expanded(
+              child: RaftTextInput(
+                key: const ValueKey('connected-app-share-target-input'),
+                controller: shareTarget,
+                focusNode: shareTargetFocus,
+                mono: true,
+                autocorrect: false,
+                hintText: 'server-slug',
+                invalid: shareTargetError != null,
+                semanticLabel: tr('Target server'),
+                onChanged: (_) {
+                  if (shareTargetError != null) {
+                    setState(() => shareTargetError = null);
+                  }
                 },
+                onSubmitted: (_) => unawaited(createShare()),
               ),
-            ],
-          ),
-        if (shareLinks.isNotEmpty)
-          RaftListRowGroup(
-            key: const ValueKey('connected-app-share-link-list'),
-            children: [for (final link in shareLinks) shareLinkRow(link)],
-          ),
-      ],
-    );
-  }
+            ),
+            RaftSettingsRecipeButton(
+              key: const ValueKey('connected-app-share-create-button'),
+              label: shareLoading ? 'Working...' : 'Create link',
+              size: RaftButtonRecipeSize.lg,
+              onPressed: shareLoading || shareTarget.text.trim().isEmpty
+                  ? null
+                  : () {
+                      shareTargetFocus.unfocus();
+                      unawaited(createShare());
+                    },
+            ),
+          ],
+        ),
+      ),
+      if (shareCreated case final created?)
+        Column(
+          key: const ValueKey('connected-app-share-created'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x2,
+          children: [
+            RaftAppEditorFootnote(
+              raftFormat(
+                context,
+                "Link for {slug}. Copy it now: it's shown only once.",
+                {'slug': created.slug},
+              ),
+            ),
+            RaftAppEditorCopyRow(
+              value: created.url,
+              copied: shareCopied,
+              label: 'Private share URL',
+              onCopy: () {
+                copy(created.url, done: () => shareCopied = true);
+                shareCopyReset?.cancel();
+                shareCopyReset = Timer(const Duration(milliseconds: 1500), () {
+                  if (mounted) setState(() => shareCopied = false);
+                });
+              },
+            ),
+          ],
+        ),
+      if (shareLinks.isNotEmpty)
+        RaftListRowGroup(
+          key: const ValueKey('connected-app-share-link-list'),
+          children: [for (final link in shareLinks) shareLinkRow(link)],
+        ),
+    ],
+  );
 
   Widget shareLinkRow(Map<String, dynamic> link) {
     final slug = '${link['targetServerSlug'] ?? ''}';
@@ -1676,18 +1577,12 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     );
   }
 
-  void refreshCopied() {
-    if (mounted) setState(() => shareCopied = false);
-  }
-
   Widget dangerSection() {
-    final app = editing;
-    if (app == null) {
+    if (editing == null) {
       return RaftAppEditorFootnote(
         'Save the app before lifecycle or credential actions become available.',
       );
     }
-    final status = publishStatus;
     return RaftAppEditorStack(
       children: [
         RaftAppEditorActionRow(
@@ -1702,7 +1597,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
             onPressed: submitting || regenerating ? null : confirmRegenerate,
           ),
         ),
-        if (status == 'published')
+        if (publishStatus == 'published')
           RaftAppEditorActionRow(
             title: 'Marketplace lifecycle',
             description: 'Requesting offline review keeps the app live until App Admin approves removal.',
@@ -1716,7 +1611,7 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
           'publish_requested',
           'in_review',
           'rejected',
-        }.contains(status))
+        }.contains(publishStatus))
           RaftAppEditorActionRow(
             key: const ValueKey('connected-app-delete-card'),
             title: 'Delete app',

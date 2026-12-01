@@ -345,14 +345,12 @@ class ServerMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final docked =
-        _tab && t.option('mobileNav.style', or: 'docked') == 'docked';
     final letter = raftAvatarInitials(name, max: 1);
     final text = letter.isEmpty ? 'S' : letter;
-    final slot = docked
+    final slot = _tab
         ? RaftAvatarSlotContext.mobileNavServer
         : RaftAvatarSlotContext.compactList;
-    final initial = docked
+    final initial = _tab
         ? RaftAvatarInitials.server(
             text,
             size: RaftAvatarSize.nearest(slot.size),
@@ -375,7 +373,7 @@ class ServerMark extends StatelessWidget {
       slot: slot,
       agent: false,
       server: true,
-      sizeOverride: docked ? null : size,
+      sizeOverride: _tab ? null : size,
       content: avatarUrl == null
           ? initial
           : RaftSizedImage.avatar(

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
-import 'package:raft_ui/recipes.dart' as rui;
 
 import '../data/workspace_controller.dart';
 import 'activity_row_label.dart' show formatTaskConversationRef;
@@ -443,38 +442,29 @@ class ResourceSearchResults extends StatelessWidget {
         : onSortRecent != null
         ? ('Sort by Newest', onSortRecent)
         : (null, null);
-    final t = RaftTokens.of(context);
-    if (t.option('search.failure', or: 'banner') == 'banner') {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x4),
-        child: RaftBanner(
-          live: false,
-          status: RaftBannerRecipeStatus.warning,
-          glyph: RaftGlyph.triangleAlert,
-          title: raftText(context, title),
-          description: raftText(context, body),
-          footer: action.$1 == null
-              ? null
-              : Padding(
-                  padding: const EdgeInsets.only(top: RaftSpace.x2),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: RaftButton(
-                      label: raftText(context, action.$1!),
-                      uiVariant: RaftButtonVariant.outline,
-                      uiSize: RaftButtonSize.sm,
-                      onPressed: action.$2,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x4),
+      child: RaftBanner(
+        live: false,
+        status: RaftBannerRecipeStatus.warning,
+        glyph: RaftGlyph.triangleAlert,
+        title: raftText(context, title),
+        description: raftText(context, body),
+        footer: action.$1 == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: RaftSpace.x2),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: RaftButton(
+                    label: raftText(context, action.$1!),
+                    uiVariant: RaftButtonVariant.outline,
+                    uiSize: RaftButtonSize.sm,
+                    onPressed: action.$2,
                   ),
                 ),
-        ),
-      );
-    }
-    return RaftQuickSwitcherErrorCard(
-      title: raftText(context, title),
-      body: raftText(context, body),
-      actionLabel: action.$1 == null ? null : raftText(context, action.$1!),
-      onAction: action.$2,
+              ),
+      ),
     );
   }
 
@@ -497,25 +487,13 @@ class ResourceSearchResults extends StatelessWidget {
           MediaQuery.sizeOf(context).width <
           RaftLayoutMetrics.desktopBreakpoint,
     );
-    final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
-    final rt = rui.RaftRecipeTokens(t);
-    final slots = rui.RaftSearchRecipe.resolve(
-      states: rui.RaftRecipeStates({
-        if (t.dark) rui.RaftRecipeStates.dark,
-      }, MediaQuery.sizeOf(context).width),
-      tokens: rt,
-    );
     final highlight = SearchHighlight.pattern(query);
-    Widget slotText(String text, rui.RaftSlotStyle slot) {
-      final base = plain
-          ? t.scale(
-              RaftTypeScale.footnote,
-              color: t.colors['foreground-hint'],
-              weight: identical(slot, slots.sectionHeading)
-                  ? FontWeight.w700
-                  : FontWeight.w400,
-            )
-          : slot.textStyle(rt);
+    Widget summaryText(String text) {
+      final base = t.scale(
+        RaftTypeScale.footnote,
+        color: t.colors['foreground-hint'],
+        weight: FontWeight.w400,
+      );
       return RaftCssText(
         text,
         style: base.copyWith(
@@ -525,64 +503,26 @@ class ResourceSearchResults extends StatelessWidget {
       );
     }
 
-    Widget section(String title, List<WidgetBuilder> children, {int? count}) {
-      final decoration = plain
-          ? const BoxDecoration()
-          : slots.section.decoration(rt);
-      return SliverPadding(
-        padding: plain ? recipe.flatSectionListEndInset : slots.section.margin,
-        sliver: DecoratedSliver(
-          decoration: decoration,
-          sliver: SliverPadding(
-            padding: plain
-                ? EdgeInsets.zero
-                : slots.section.padding.add(decoration.padding),
-            sliver: SliverMainAxisGroup(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: plain
-                      ? recipe.flatSectionHeading(
-                          raftText(context, title),
-                          count,
-                        )
-                      : Padding(
-                          padding: slots.sectionHeading.padding,
-                          child: Row(
-                            spacing: RaftSpace.x2,
-                            children: [
-                              Flexible(
-                                child: slotText(
-                                  raftText(context, title),
-                                  slots.sectionHeading,
-                                ),
-                              ),
-                              if (count != null)
-                                RaftCssText(
-                                  '$count',
-                                  style: t.scale(
-                                    RaftTypeScale.monoMeta,
-                                    mono: true,
-                                    color: t.ui.foregroundHint,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+    Widget section(String title, List<WidgetBuilder> children, {int? count}) =>
+        SliverPadding(
+          padding: recipe.flatSectionListEndInset,
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(
+                child: recipe.flatSectionHeading(
+                  raftText(context, title),
+                  count,
                 ),
-                SliverList.separated(
-                  itemCount: children.length,
-                  itemBuilder: (context, index) => children[index](context),
-                  separatorBuilder: (_, _) => recipe.resultSeparator(
-                    flat: plain,
-                    framedGap: slots.list.rowGap ?? RaftResourceMetrics.gap2,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              SliverList.separated(
+                itemCount: children.length,
+                itemBuilder: (context, index) => children[index](context),
+                separatorBuilder: (_, _) =>
+                    recipe.resultSeparator(flat: true, framedGap: 0),
+              ),
+            ],
           ),
-        ),
-      );
-    }
+        );
 
     Widget surface(
       String key,
@@ -694,38 +634,19 @@ class ResourceSearchResults extends StatelessWidget {
       controller: controller,
       slivers: [
         SliverPadding(
-          padding: raftScrollPadding(
-            context,
-            plain
-                ? recipe.flatResultsInset
-                : slots.viewport.padding.add(
-                    RaftResourceMetrics.searchResultsInset,
-                  ),
-          ),
+          padding: raftScrollPadding(context, recipe.flatResultsInset),
           sliver: SliverMainAxisGroup(
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: plain
-                      ? EdgeInsets.zero
-                      : RaftResourceMetrics.searchSummaryInset,
-                  child: Padding(
-                    padding: plain
-                        ? recipe.flatSummaryInset
-                        : slots.summary.padding.add(
-                            EdgeInsets.only(
-                              bottom: slots.summary.margin.bottom,
-                            ),
+                  padding: recipe.flatSummaryInset,
+                  child: summaryText(
+                    loading
+                        ? raftText(context, 'Searching…')
+                        : searchResultCount(
+                            context,
+                            entities.length + appCount + rows.length,
                           ),
-                    child: slotText(
-                      loading
-                          ? raftText(context, 'Searching…')
-                          : searchResultCount(
-                              context,
-                              entities.length + appCount + rows.length,
-                            ),
-                      slots.summary,
-                    ),
                   ),
                 ),
               ),
@@ -749,14 +670,10 @@ class ResourceSearchResults extends StatelessWidget {
                         Row(
                           children: [
                             Container(
-                              width: plain ? 27 : 32,
-                              height: plain ? 27 : 32,
+                              width: 27,
+                              height: 27,
                               alignment: Alignment.center,
-                              decoration: plain
-                                  ? recipe.flatEntityIconSurface
-                                  : rui.RaftSearchEntityRecipe.resolve(
-                                      tokens: rt,
-                                    ).entityIcon.decoration(rt),
+                              decoration: recipe.flatEntityIconSurface,
                               child: RaftIcon(
                                 entity.kind == 'channel'
                                     ? searchChannelGlyph(entity.row)
@@ -765,15 +682,15 @@ class ResourceSearchResults extends StatelessWidget {
                                     : entity.kind == 'agent'
                                     ? RaftGlyph.bot
                                     : RaftGlyph.user,
-                                size: plain ? 14 : 16,
-                                color: plain ? t.ui.foregroundMuted : null,
+                                size: 14,
+                                color: t.ui.foregroundMuted,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: recipe.entityContentGap(flat: plain),
+                                spacing: recipe.entityContentGap(flat: true),
                                 children: [
                                   Row(
                                     children: [
@@ -782,11 +699,7 @@ class ResourceSearchResults extends StatelessWidget {
                                           text: entity.title,
                                           query: query,
                                           maxLines: 1,
-                                          style: plain
-                                              ? recipe.flatEntityTitle
-                                              : recipe.entityTitle.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                ),
+                                          style: recipe.flatEntityTitle,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
@@ -797,8 +710,7 @@ class ResourceSearchResults extends StatelessWidget {
                                       ],
                                     ],
                                   ),
-                                  if (plain &&
-                                      entity.kind == 'channel' &&
+                                  if (entity.kind == 'channel' &&
                                       entity.row['description'] is String &&
                                       (highlight?.hasMatch(
                                             entity.row['description'] as String,
@@ -815,11 +727,7 @@ class ResourceSearchResults extends StatelessWidget {
                                       raftText(context, entity.subtitle),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: plain
-                                          ? recipe.flatEntityDescription
-                                          : recipe.metadata.copyWith(
-                                              fontWeight: FontWeight.w400,
-                                            ),
+                                      style: recipe.flatEntityDescription,
                                     ),
                                 ],
                               ),

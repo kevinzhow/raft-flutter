@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 const double _tileWidth = 72, _swatchTarget = 44, _swatchDot = 32;
-const double _dotBorder = 1.5, _circle = 999;
+const double _dotBorder = 1.5;
 
 enum HumanAvatarTab {
   background('Background'),
@@ -391,9 +391,7 @@ class _Ring extends StatelessWidget {
       foregroundPainter: RaftCssFocusOutline.rounded(
         enabled: chosen,
         color: t.colors['foreground']!,
-        radius: t.option('avatar.shape', or: 'circle') == 'square'
-            ? t.size('radius.avatar', fallback: 4)
-            : _circle,
+        radius: t.size('radius.avatar', fallback: 4),
       ),
       child: child,
     );

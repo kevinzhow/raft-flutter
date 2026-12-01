@@ -95,8 +95,6 @@ class _HumanAvatarEditMenuState extends State<HumanAvatarEditMenu> {
   }
 }
 
-const double _circle = 999;
-
 class _AvatarEditTrigger extends StatelessWidget {
   const _AvatarEditTrigger({
     required this.avatar,
@@ -109,7 +107,7 @@ class _AvatarEditTrigger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final square = t.option('avatar.shape', or: 'circle') == 'square';
+    final radius = t.size('radius.avatar', fallback: 0);
     final veilFill = ColoredBox(
       color: t.colors['layer-backdrop']!,
       child: Center(
@@ -124,7 +122,7 @@ class _AvatarEditTrigger extends StatelessWidget {
       foregroundPainter: RaftCssFocusOutline.rounded(
         enabled: focusVisible,
         color: t.colors['line-strong']!,
-        radius: square ? t.size('radius.avatar', fallback: 0) : _circle,
+        radius: radius,
       ),
       child: Stack(
         fit: StackFit.passthrough,
@@ -135,14 +133,10 @@ class _AvatarEditTrigger extends StatelessWidget {
               child: IgnorePointer(
                 child: Opacity(
                   opacity: veil ? 1 : 0,
-                  child: square
-                      ? ClipRRect(
-                          borderRadius: raftRoundedBorder(
-                            t.size('radius.avatar', fallback: 0),
-                          ),
-                          child: veilFill,
-                        )
-                      : ClipOval(child: veilFill),
+                  child: ClipRRect(
+                    borderRadius: raftRoundedBorder(radius),
+                    child: veilFill,
+                  ),
                 ),
               ),
             ),

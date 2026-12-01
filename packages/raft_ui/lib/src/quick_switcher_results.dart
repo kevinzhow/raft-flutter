@@ -62,26 +62,23 @@ class RaftQuickSwitcherSkeleton extends StatelessWidget {
       children: [
         for (var i = 0; i < 5; i++)
           Container(
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: t.card,
               border: Border.fromBorderSide(line),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(spacing: 8, children: [bar(96), bar(80), bar(64)]),
-                  const SizedBox(height: 8),
-                  bar(),
-                  const SizedBox(height: 8),
-                  FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: .8,
-                    child: bar(),
-                  ),
-                ],
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Row(spacing: 8, children: [bar(96), bar(80), bar(64)]),
+                bar(),
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: .8,
+                  child: bar(),
+                ),
+              ],
             ),
           ),
       ],
@@ -105,41 +102,39 @@ class RaftQuickSwitcherErrorCard extends StatelessWidget {
     final t = RaftTokens.of(context);
     return Container(
       key: const Key('quick-switcher-error'),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: t.card,
         border: Border.all(color: t.colors['line-muted']!, width: 1),
         boxShadow: t.shadows,
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: RaftTypography.body(
-                t,
-                size: 14,
-                line: 20,
-                weight: FontWeight.w700,
-                color: t.strong,
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: RaftTypography.body(
+              t,
+              size: 14,
+              line: 20,
+              weight: FontWeight.w700,
+              color: t.strong,
             ),
-            const SizedBox(height: 8),
-            Text(
-              body,
-              style: RaftTypography.body(t, size: 12, line: 16, color: t.muted),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            style: RaftTypography.body(t, size: 12, line: 16, color: t.muted),
+          ),
+          if (actionLabel != null) ...[
+            const SizedBox(height: 12),
+            RaftTextButton(
+              label: actionLabel!,
+              visualHeight: RaftMetrics.buttonSm,
+              onPressed: onAction,
             ),
-            if (actionLabel != null) ...[
-              const SizedBox(height: 12),
-              RaftTextButton(
-                label: actionLabel!,
-                visualHeight: RaftMetrics.buttonSm,
-                onPressed: onAction,
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -173,116 +168,57 @@ class RaftQuickSwitcherHit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context), rt = t.recipeTokens;
-    final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
     final m = RaftSearchMessageRecipe.resolve(
       states: t.recipeStates(),
       tokens: rt,
     );
-    TextStyle meta(RaftSlotStyle slot) {
-      final own = slot.textStyle(rt);
-      return m.messageHeader
-          .textStyle(rt)
-          .merge(own)
-          .copyWith(fontFamily: own.fontFamily ?? t.bodyFont);
-    }
-
+    final monoMeta = t.scale(
+      RaftTypeScale.monoMeta,
+      mono: true,
+      color: t.ui.foregroundHint,
+    );
     final textColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: plain
-              ? const EdgeInsets.only(bottom: 2)
-              : nested
-              ? const EdgeInsets.only(bottom: 4)
-              : m.messageHeader.padding.add(
-                  EdgeInsets.only(bottom: m.messageHeader.margin.bottom),
-                ),
-          child: plain
-              ? Row(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: Row(
+            spacing: 6,
+            children: [
+              Expanded(
+                child: RaftFlexShrinkRow(
+                  gap: 6,
+                  truncating: true,
                   children: [
-                    Expanded(
-                      child: RaftFlexShrinkRow(
-                        gap: 6,
-                        truncating: true,
-                        children: [
-                          if (sender.isNotEmpty)
-                            RaftCssText(
-                              sender,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.scale(
-                                RaftTypeScale.callout,
-                                weight: FontWeight.w700,
-                              ),
-                            ),
-                          RaftCssText(
-                            where,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.scale(
-                              RaftTypeScale.monoMeta,
-                              mono: true,
-                              color: t.ui.foregroundHint,
-                            ),
-                          ),
-                          if (threadLabel != null)
-                            RaftFlexShrinkRow(
-                              gap: 4,
-                              truncating: true,
-                              fixed: const {0},
-                              children: [
-                                RaftThreadIcon.search(
-                                  color: t.ui.foregroundHint,
-                                ),
-                                RaftCssText(
-                                  threadLabel!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t.scale(
-                                    RaftTypeScale.monoMeta,
-                                    mono: true,
-                                    color: t.ui.foregroundHint,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          for (final warning in warnings)
-                            RaftBadge(
-                              label: warning,
-                              appearance: RaftBadgeRecipeAppearance.soft,
-                              variant: RaftBadgeRecipeVariant.warning,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (time.isNotEmpty) ...[
-                      const SizedBox(width: 6),
+                    if (sender.isNotEmpty)
                       RaftCssText(
-                        time,
+                        sender,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: t.scale(
-                          RaftTypeScale.monoMeta,
-                          mono: true,
-                          color: t.ui.foregroundHint,
+                          RaftTypeScale.callout,
+                          weight: FontWeight.w700,
                         ),
                       ),
-                    ],
-                  ],
-                )
-              : Wrap(
-                  spacing: m.messageHeader.columnGap ?? 8,
-                  runSpacing: m.messageHeader.rowGap ?? 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(where, style: meta(m.messageMeta)),
+                    RaftCssText(
+                      where,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: monoMeta,
+                    ),
                     if (threadLabel != null)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: m.messageThreadMeta.columnGap ?? 0,
+                      RaftFlexShrinkRow(
+                        gap: 4,
+                        truncating: true,
+                        fixed: const {0},
                         children: [
-                          RaftThreadIcon.search(
-                            color: meta(m.messageThreadMeta).color ?? t.muted,
+                          RaftThreadIcon.search(color: t.ui.foregroundHint),
+                          RaftCssText(
+                            threadLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: monoMeta,
                           ),
-                          Text(threadLabel!, style: meta(m.messageThreadMeta)),
                         ],
                       ),
                     for (final warning in warnings)
@@ -291,33 +227,16 @@ class RaftQuickSwitcherHit extends StatelessWidget {
                         appearance: RaftBadgeRecipeAppearance.soft,
                         variant: RaftBadgeRecipeVariant.warning,
                       ),
-                    if (sender.isNotEmpty)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: m.messageSender.columnGap ?? 4,
-                        children: [
-                          ?avatar,
-                          Flexible(
-                            child: Text(
-                              sender,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: meta(m.messageSender),
-                            ),
-                          ),
-                        ],
-                      ),
-                    if (time.isNotEmpty)
-                      Text(time, style: meta(m.messageTimestamp)),
                   ],
                 ),
-        ),
-        Padding(
-          padding: plain || nested ? EdgeInsets.zero : m.messageBody.padding,
-          child: DefaultTextStyle.merge(
-            style: m.messageBody.textStyle(rt).copyWith(fontFamily: t.bodyFont),
-            child: snippet,
+              ),
+              if (time.isNotEmpty) RaftCssText(time, style: monoMeta),
+            ],
           ),
+        ),
+        DefaultTextStyle.merge(
+          style: m.messageBody.textStyle(rt).copyWith(fontFamily: t.bodyFont),
+          child: snippet,
         ),
       ],
     );
@@ -327,7 +246,7 @@ class RaftQuickSwitcherHit extends StatelessWidget {
       nested: nested,
       first: first,
       onPressed: onPressed,
-      child: plain && avatar != null
+      child: avatar != null
           ? Row(
               spacing: 12,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,28 +260,21 @@ class RaftQuickSwitcherHit extends StatelessWidget {
   }
 
   static TextStyle snippetStyle(RaftTokens t, {bool selected = false}) {
-    if (t.option('listGroup.frame', or: 'framed') == 'plain') {
-      final ink = t.ui.foregroundMuted;
-      final fill = t.ui['brand-soft'];
-      final alpha = (ink.a * 255).round() / 255;
-      int channel(double fg, double bg) =>
-          (fg * 255 * alpha).round() + (bg * 255 * (1 - alpha)).round();
-      return t.scale(
-        RaftTypeScale.callout,
-        color: selected && fill.a == 1
-            ? fill.withValues(
-                red: channel(ink.r, fill.r) / 255,
-                green: channel(ink.g, fill.g) / 255,
-                blue: channel(ink.b, fill.b) / 255,
-              )
-            : ink,
-      );
-    }
-    final rt = t.recipeTokens;
-    return RaftSearchMessageRecipe.resolve(
-      states: t.recipeStates(),
-      tokens: rt,
-    ).messageBody.textStyle(rt).copyWith(fontFamily: t.bodyFont);
+    final ink = t.ui.foregroundMuted;
+    final fill = t.ui['brand-soft'];
+    final alpha = (ink.a * 255).round() / 255;
+    int channel(double fg, double bg) =>
+        (fg * 255 * alpha).round() + (bg * 255 * (1 - alpha)).round();
+    return t.scale(
+      RaftTypeScale.callout,
+      color: selected && fill.a == 1
+          ? fill.withValues(
+              red: channel(ink.r, fill.r) / 255,
+              green: channel(ink.g, fill.g) / 255,
+              blue: channel(ink.b, fill.b) / 255,
+            )
+          : ink,
+    );
   }
 }
 

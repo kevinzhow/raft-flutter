@@ -90,14 +90,12 @@ class RaftQuickSwitcherFrame extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
-                        decoration: BoxDecoration(border: Border(bottom: line)),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          child: field,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
                         ),
+                        decoration: BoxDecoration(border: Border(bottom: line)),
+                        child: field,
                       ),
                       ?filters,
                       Expanded(
@@ -111,24 +109,22 @@ class RaftQuickSwitcherFrame extends StatelessWidget {
                 ),
               ),
               Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(border: Border(top: line)),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    key: const Key('quick-switcher-footer'),
-                    spacing: 4,
-                    children: [
-                      const RaftKbd('↑'),
-                      const RaftKbd('↓'),
-                      Text(selectLabel, style: hint),
-                      const SizedBox(width: 12),
-                      const RaftKbd('↵'),
-                      Text(openLabel, style: hint),
-                    ],
-                  ),
+                child: Row(
+                  key: const Key('quick-switcher-footer'),
+                  spacing: 4,
+                  children: [
+                    const RaftKbd('↑'),
+                    const RaftKbd('↓'),
+                    Text(selectLabel, style: hint),
+                    const SizedBox(width: 12),
+                    const RaftKbd('↵'),
+                    Text(openLabel, style: hint),
+                  ],
                 ),
               ),
             ],
@@ -222,15 +218,7 @@ class RaftQuickSwitcherSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
-    final slots = gen.RaftSearchRecipe.resolve(
-      states: t.recipeStates(),
-      tokens: rt,
-    );
-    final gap = slots.list.rowGap ?? RaftQuickSwitcherMetrics.rowGap;
-    if (heading != null &&
-        count != null &&
-        t.option('listGroup.frame', or: 'framed') == 'plain') {
+    if (heading != null && count != null) {
       final recipe = RaftSearchRecipe(t, mobile: false);
       return Padding(
         padding: recipe.flatSectionListEndInset,
@@ -239,13 +227,19 @@ class RaftQuickSwitcherSection extends StatelessWidget {
           children: [
             recipe.flatSectionHeading(heading!, count),
             for (final (index, child) in children.indexed) ...[
-              if (index > 0) recipe.resultSeparator(flat: true, framedGap: gap),
+              if (index > 0) recipe.resultSeparator(flat: true, framedGap: 0),
               child,
             ],
           ],
         ),
       );
     }
+    final rt = t.recipeTokens;
+    final slots = gen.RaftSearchRecipe.resolve(
+      states: t.recipeStates(),
+      tokens: rt,
+    );
+    final gap = slots.list.rowGap ?? RaftQuickSwitcherMetrics.rowGap;
     if (glyph != null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -280,7 +274,7 @@ class RaftQuickSwitcherSection extends StatelessWidget {
               Padding(
                 padding: slots.sectionHeading.padding,
                 child: Text(
-                  count == null ? heading! : '$heading   $count',
+                  heading!,
                   style: slots.sectionHeading
                       .textStyle(rt)
                       .copyWith(fontFamily: t.bodyFont),

@@ -1,21 +1,21 @@
 import 'package:flutter/widgets.dart';
 
+import 'adaptive_workspace.dart' show RaftPanelResizeHandle;
+import 'banner.dart';
 import 'card.dart' show RaftCard;
 import 'design_primitives.dart';
-import 'raft/css_box.dart' show RaftCssBox;
 import 'focus_visible.dart';
 import 'hover_region.dart';
 import 'icons.dart';
-import 'adaptive_workspace.dart' show RaftPanelResizeHandle;
-import 'panel_edge.dart' show RaftPanelEdge;
-import 'banner.dart';
 import 'indicators.dart';
-import 'raft/avatar.dart' show RaftAvatarSize;
-import 'raft/status.dart';
+import 'panel_edge.dart' show RaftPanelEdge;
 import 'rack_runtime_usage.dart';
+import 'raft/avatar.dart' show RaftAvatarSize;
+import 'raft/css_box.dart' show RaftCssBox;
+import 'raft/status.dart';
+import 'raft/ui_tokens.dart';
 import 'theme.dart';
-import 'tokens/raft_tokens.g.dart'
-    show RaftRadius, RaftTypeScale, RaftTypeStyle;
+import 'tokens/raft_tokens.g.dart' show RaftRadius, RaftTypeScale;
 
 enum RaftRackLayout { list, phone, card }
 
@@ -24,44 +24,55 @@ const double raftRackIdentityWidth = 252;
 const double raftRackCellWidth = 80;
 const double raftRackActionWidth = 184;
 const double raftRackMenuWidth = 32;
-
-double raftRackRuntimeColumnsWidth(int usage, bool other) {
-  if (usage == 0 && !other) return 0;
-  return raftRackGap +
-      1 +
-      usage * (raftRackUsageCellWidth + raftRackGap) +
-      (other ? raftRackOtherCellWidth + raftRackGap : 0);
-}
-
 const double raftRackCardMinWidth = 250;
 
-TextStyle _type(
-  RaftTokens t,
-  RaftTypeStyle s, {
-  Color? color,
-  FontWeight? weight,
-  bool mono = false,
-}) =>
-    (mono
-            ? RaftTypography.mono(
-                t,
-                size: s.fontSize,
-                line: s.lineHeight,
-                color: color,
-              )
-            : RaftTypography.body(
-                t,
-                size: s.fontSize,
-                line: s.lineHeight,
-                color: color,
-              ))
-        .copyWith(fontWeight: weight);
-
-Color _hint(RaftTokens t) => t.colors['foreground-hint']!;
-Color _muted(RaftTokens t) => t.colors['foreground-muted']!;
-Color _warn(RaftTokens t) => t.colors['warning-strong']!;
+double raftRackRuntimeColumnsWidth(int usage, bool other) =>
+    usage == 0 && !other
+    ? 0
+    : raftRackGap +
+          1 +
+          usage * (raftRackUsageCellWidth + raftRackGap) +
+          (other ? raftRackOtherCellWidth + raftRackGap : 0);
 
 enum RaftRackDot { online, offline, upgrade, upgrading }
+
+TextStyle _monoHint(RaftTokens t) =>
+    t.scale(RaftTypeScale.monoMeta, mono: true, color: t.ui.foregroundHint);
+
+Text _singleLine(String text, TextStyle style, {Key? key}) => Text(
+  text,
+  key: key,
+  maxLines: 1,
+  overflow: TextOverflow.ellipsis,
+  style: style,
+);
+
+Column _startColumn(List<Widget> children, {double spacing = 0, Key? key}) =>
+    Column(
+      key: key,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: spacing,
+      children: children,
+    );
+
+Widget _band(
+  Color border, {
+  Key? key,
+  Color? color,
+  EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+    horizontal: 16,
+    vertical: 8,
+  ),
+  required Widget child,
+}) => DecoratedBox(
+  key: key,
+  decoration: BoxDecoration(
+    color: color,
+    border: Border(bottom: BorderSide(color: border)),
+  ),
+  child: Padding(padding: padding, child: child),
+);
 
 class RaftRackComputer {
   const RaftRackComputer({
@@ -89,31 +100,19 @@ class RaftRackComputer {
   });
 
   final RaftGlyph glyph;
-  final String id, name;
+  final String id, name, facts, owner;
   final RaftRackDot dot;
-
-  final bool offline;
-
-  final String facts;
-
-  final String? availableVersion, factNote;
-
-  final String owner;
-
-  final String? diskLowLabel, diskLowTitle, dotLabel;
-
+  final bool offline, selected;
+  final String? availableVersion,
+      factNote,
+      diskLowLabel,
+      diskLowTitle,
+      dotLabel;
   final RaftRackMeter? disk, memory;
   final int agentCount;
-
-  final List<Widget> agents;
-
+  final List<Widget> agents, usageCells, usageLines;
   final List<String> otherRuntimes;
-
-  final List<Widget> usageCells;
   final Widget? otherCell;
-
-  final List<Widget> usageLines;
-  final bool selected;
 }
 
 class RaftRackMeter {
@@ -124,9 +123,9 @@ class RaftRackMeter {
     this.warn = false,
     this.emphasized = false,
   });
-  final String label;
+
+  final String label, text;
   final double? used;
-  final String text;
   final bool warn, emphasized;
 }
 
@@ -137,53 +136,53 @@ class RaftRackDeviceIcon extends StatelessWidget {
     this.label,
     this.glyph = RaftGlyph.monitor,
   });
+
   final RaftGlyph glyph;
   final RaftRackDot dot;
   final String? label;
+
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return SizedBox.square(
-      dimension: 20,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          RaftIcon(glyph, size: 20, color: _muted(t)),
-          Positioned(
-            right: -4,
-            bottom: -4,
-            child: RaftStatus(
-              semanticLabel: label,
-              presence: switch (dot) {
-                RaftRackDot.online => RaftPresence.online,
-                RaftRackDot.offline => RaftPresence.offline,
-                RaftRackDot.upgrade => RaftPresence.error,
-                RaftRackDot.upgrading => RaftPresence.busy,
-              },
-            ),
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 20,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        RaftIcon(glyph, size: 20, color: RaftTokens.of(context).muted),
+        Positioned(
+          right: -4,
+          bottom: -4,
+          child: RaftStatus(
+            semanticLabel: label,
+            presence: switch (dot) {
+              RaftRackDot.online => RaftPresence.online,
+              RaftRackDot.offline => RaftPresence.offline,
+              RaftRackDot.upgrade => RaftPresence.error,
+              RaftRackDot.upgrading => RaftPresence.busy,
+            },
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 class RaftRackResource extends StatelessWidget {
   const RaftRackResource({super.key, required this.meter, this.line = false});
-  final RaftRackMeter meter;
 
+  final RaftRackMeter meter;
   final bool line;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final mono = _type(
-      t,
+    final used = meter.used;
+    final valueText = used == null ? '—' : meter.text;
+    final mono = t.scale(
       RaftTypeScale.monoMeta,
       mono: true,
-      color: meter.warn ? _warn(t) : _hint(t),
+      color: meter.warn ? t.colors['warning-strong'] : t.ui.foregroundHint,
       weight: meter.emphasized || meter.warn ? FontWeight.w700 : null,
     );
-    final used = meter.used;
     final bar = used == null
         ? const SizedBox.shrink()
         : RaftProgressBar(
@@ -196,44 +195,33 @@ class RaftRackResource extends StatelessWidget {
           );
     if (line) {
       return Row(
+        spacing: 8,
         children: [
           SizedBox(
             width: 76,
             child: Text(
               meter.label,
-              style: _type(
-                t,
+              style: t.scale(
                 RaftTypeScale.footnote,
-                color: _muted(t),
+                color: t.muted,
                 weight: meter.emphasized ? FontWeight.w700 : null,
               ),
             ),
           ),
-          const SizedBox(width: 8),
           Expanded(child: bar),
-          const SizedBox(width: 8),
-          Text(used == null ? '—' : meter.text, style: mono),
+          Text(valueText, style: mono),
         ],
       );
     }
     return SizedBox(
       width: raftRackCellWidth,
       child: Semantics(
-        label: '${meter.label}: ${used == null ? '—' : meter.text}',
+        label: '${meter.label}: $valueText',
         excludeSemantics: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              used == null ? '—' : meter.text,
-              style: mono,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (used != null) ...[const SizedBox(height: 4), bar],
-          ],
-        ),
+        child: _startColumn(spacing: 4, [
+          _singleLine(valueText, mono),
+          if (used != null) bar,
+        ]),
       ),
     );
   }
@@ -249,9 +237,11 @@ class RaftRackGroupTitle extends StatelessWidget {
     required this.semanticLabel,
     this.cards = false,
   });
+
   final String title, counts, semanticLabel;
   final bool collapsed, cards;
   final VoidCallback onToggle;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -259,7 +249,7 @@ class RaftRackGroupTitle extends StatelessWidget {
       onPressed: onToggle,
       semanticLabel: semanticLabel,
       builder: (context, state) => Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: 8,
         children: [
           AnimatedRotation(
             turns: collapsed ? -.25 : 0,
@@ -267,49 +257,31 @@ class RaftRackGroupTitle extends StatelessWidget {
             child: RaftIcon(
               RaftGlyph.chevronDown,
               size: 14,
-              color: state.hovered ? t.strong : _hint(t),
+              color: state.hovered ? t.strong : t.ui.foregroundHint,
             ),
           ),
-          const SizedBox(width: 8),
           Flexible(
-            child: Text(
+            child: _singleLine(
               title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _type(
-                t,
+              t.scale(
                 RaftTypeScale.subhead,
                 color: t.strong,
                 weight: FontWeight.w700,
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            counts,
-            style: _type(
-              t,
-              RaftTypeScale.monoMeta,
-              mono: true,
-              color: _hint(t),
-            ),
-          ),
+          Text(counts, style: _monoHint(t)),
         ],
       ),
     );
-    if (cards) {
-      return Padding(padding: const EdgeInsets.only(top: 8), child: toggle);
-    }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: t.colors['layer-canvas'],
-        border: Border(bottom: BorderSide(color: t.colors['line-hairline']!)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: toggle,
-      ),
-    );
+    return cards
+        ? Padding(padding: const EdgeInsets.only(top: 8), child: toggle)
+        : _band(
+            t.ui.lineHairline,
+            color: t.canvas,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: toggle,
+          );
   }
 }
 
@@ -326,18 +298,19 @@ class RaftRackListHeader extends StatelessWidget {
     this.descending = false,
     this.onSort,
   });
+
   final String computerLabel, agentsLabel, diskLabel, memoryLabel;
-  final String? otherLabel;
-
+  final String? otherLabel, sortedKey;
   final List<RaftRackUsageHeading> usage;
-
-  final String? sortedKey;
   final bool descending;
   final ValueChanged<String>? onSort;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final style = _type(t, RaftTypeScale.caption, color: _hint(t));
+    final hint = t.ui.foregroundHint;
+    final style = t.scale(RaftTypeScale.caption, color: hint);
+
     Widget heading(
       String label,
       String? key,
@@ -345,82 +318,66 @@ class RaftRackListHeader extends StatelessWidget {
       Widget Function(Color color)? content,
     }) {
       final sorted = key != null && key == sortedKey;
-      final Widget headingLabel = Row(
+      final labelRow = Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
           Flexible(
             child: content != null
-                ? content(sorted ? t.strong : _hint(t))
-                : Text(
+                ? content(sorted ? t.strong : hint)
+                : _singleLine(
                     label,
-                    style: sorted ? style.copyWith(color: t.strong) : style,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    sorted ? style.copyWith(color: t.strong) : style,
                   ),
           ),
-          if (sorted) ...[
-            const SizedBox(width: 4),
+          if (sorted)
             RaftIcon(
               descending ? RaftGlyph.arrowDown : RaftGlyph.arrowUp,
               size: 12,
               color: t.strong,
             ),
-          ],
         ],
       );
-      final text = key != null && onSort != null
+      final control = key != null && onSort != null
           ? RaftInteractive(
               key: ValueKey('rack-sort-$key'),
               onPressed: () => onSort!(key),
               semanticLabel: label,
-              builder: (_, _) => headingLabel,
+              builder: (_, _) => labelRow,
             )
-          : headingLabel;
+          : labelRow;
       return width == null
-          ? Expanded(child: text)
-          : SizedBox(width: width, child: text);
+          ? Expanded(child: control)
+          : SizedBox(width: width, child: control);
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.colors['line-hairline']!)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            heading(computerLabel, 'name', raftRackIdentityWidth),
-            const SizedBox(width: raftRackGap),
-            heading(agentsLabel, null, null),
-            const SizedBox(width: raftRackGap),
-            heading(diskLabel, 'disk', raftRackCellWidth),
-            const SizedBox(width: raftRackGap),
-            heading(memoryLabel, 'memory', raftRackCellWidth),
-            if (usage.isNotEmpty || otherLabel != null) ...[
-              const SizedBox(width: raftRackGap),
-              Container(width: 1, height: 16, color: t.colors['line-hairline']),
-            ],
-            for (final u in usage) ...[
-              const SizedBox(width: raftRackGap),
-              heading(
-                u.fullName,
-                u.key,
-                raftRackUsageCellWidth,
-                content: (color) => RaftRackRuntimeHeading(
-                  shortName: u.shortName,
-                  fullName: u.fullName,
-                  color: color,
-                ),
+    return _band(
+      t.ui.lineHairline,
+      child: Row(
+        spacing: raftRackGap,
+        children: [
+          heading(computerLabel, 'name', raftRackIdentityWidth),
+          heading(agentsLabel, null, null),
+          heading(diskLabel, 'disk', raftRackCellWidth),
+          heading(memoryLabel, 'memory', raftRackCellWidth),
+          if (usage.isNotEmpty || otherLabel != null)
+            Container(width: 1, height: 16, color: t.ui.lineHairline),
+          for (final u in usage)
+            heading(
+              u.fullName,
+              u.key,
+              raftRackUsageCellWidth,
+              content: (color) => RaftRackRuntimeHeading(
+                shortName: u.shortName,
+                fullName: u.fullName,
+                color: color,
               ),
-            ],
-            if (otherLabel != null) ...[
-              const SizedBox(width: raftRackGap),
-              heading(otherLabel!, null, raftRackOtherCellWidth),
-            ],
-            const SizedBox(width: raftRackGap + raftRackActionWidth),
-            const SizedBox(width: raftRackGap + raftRackMenuWidth),
-          ],
-        ),
+            ),
+          if (otherLabel != null)
+            heading(otherLabel!, null, raftRackOtherCellWidth),
+          const SizedBox(width: raftRackActionWidth),
+          const SizedBox(width: raftRackMenuWidth),
+        ],
       ),
     );
   }
@@ -437,10 +394,10 @@ class RaftRackRow extends StatefulWidget {
     this.noAgentsLabel = 'No agents on this computer yet',
     this.otherRuntimesLabel = 'Other runtimes',
   });
+
   final RaftRackComputer computer;
   final RaftRackLayout layout;
   final VoidCallback onOpen;
-
   final Widget? action, menu;
   final String noAgentsLabel, otherRuntimesLabel;
 
@@ -455,23 +412,23 @@ class _RaftRackRowState extends State<RaftRackRow> {
   @override
   void initState() {
     super.initState();
-    nameFocus.addListener(updateRing);
-    RaftFocusVisible.shared.addListener(updateRing);
+    nameFocus.addListener(_updateRing);
+    RaftFocusVisible.shared.addListener(_updateRing);
   }
 
   @override
   void dispose() {
-    RaftFocusVisible.shared.removeListener(updateRing);
+    RaftFocusVisible.shared.removeListener(_updateRing);
     nameFocus.dispose();
     super.dispose();
   }
 
-  void updateRing() {
+  void _updateRing() {
     final next = nameFocus.hasFocus && RaftFocusVisible.shared.keyboard;
     if (mounted && next != ring) setState(() => ring = next);
   }
 
-  Widget surface(double radius, Widget child) => RaftHoverRegion(
+  Widget _surface(double radius, Widget child) => RaftHoverRegion(
     key: ValueKey('rack-row-${widget.computer.id}'),
     cursor: SystemMouseCursors.click,
     onEnter: (_) => setState(() => hovered = true),
@@ -498,27 +455,35 @@ class _RaftRackRowState extends State<RaftRackRow> {
     ),
   );
 
+  Widget _actionSlot(double width, Widget? action) => SizedBox(
+    width: width,
+    child: Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: action ?? const SizedBox.shrink(),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final c = widget.computer;
     final layout = widget.layout;
     final action = widget.action, menu = widget.menu;
-    final hint = _type(t, RaftTypeScale.monoMeta, mono: true, color: _hint(t));
-    final orange = hint.copyWith(color: _warn(t), fontWeight: FontWeight.w700);
+    final hint = _monoHint(t);
+    final warnStyle = hint.copyWith(
+      color: t.colors['warning-strong'],
+      fontWeight: FontWeight.w700,
+    );
     final name = RaftInteractive(
       key: ValueKey('rack-row-name-${c.id}'),
       focusNode: nameFocus,
       onPressed: widget.onOpen,
       semanticLabel: c.name,
       selected: c.selected ? true : null,
-      builder: (context, _) => ExcludeSemantics(
-        child: Text(
+      builder: (_, _) => ExcludeSemantics(
+        child: _singleLine(
           c.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: _type(
-            t,
+          t.scale(
             RaftTypeScale.callout,
             color: t.strong,
             weight: FontWeight.w700,
@@ -526,24 +491,20 @@ class _RaftRackRowState extends State<RaftRackRow> {
         ),
       ),
     );
-    final diskLow = c.diskLowLabel == null
-        ? null
-        : RaftBadge(
-            key: ValueKey('rack-disk-low-${c.id}'),
-            label: c.diskLowLabel!,
-            appearance: RaftBadgeRecipeAppearance.soft,
-            variant: RaftBadgeRecipeVariant.warning,
-          );
     final identity = Row(
+      spacing: 8,
       children: [
         RaftRackDeviceIcon(dot: c.dot, label: c.dotLabel, glyph: c.glyph),
-        const SizedBox(width: 8),
         Flexible(child: name),
-        if (layout == RaftRackLayout.phone) ...[
-          const SizedBox(width: 8),
+        if (layout == RaftRackLayout.phone)
           Text('${c.agentCount}', style: hint),
-        ],
-        if (diskLow != null) ...[const SizedBox(width: 8), diskLow],
+        if (c.diskLowLabel case final diskLow?)
+          RaftBadge(
+            key: ValueKey('rack-disk-low-${c.id}'),
+            label: diskLow,
+            appearance: RaftBadgeRecipeAppearance.soft,
+            variant: RaftBadgeRecipeVariant.warning,
+          ),
       ],
     );
     final facts = Text.rich(
@@ -551,9 +512,9 @@ class _RaftRackRowState extends State<RaftRackRow> {
         children: [
           TextSpan(text: c.facts),
           if (!c.offline && c.availableVersion != null)
-            TextSpan(text: ' ${c.availableVersion}', style: orange),
+            TextSpan(text: ' ${c.availableVersion}', style: warnStyle),
           if (!c.offline && c.factNote != null)
-            TextSpan(text: ' · ${c.factNote}', style: orange),
+            TextSpan(text: ' · ${c.factNote}', style: warnStyle),
         ],
       ),
       key: ValueKey('rack-row-facts-${c.id}'),
@@ -561,13 +522,12 @@ class _RaftRackRowState extends State<RaftRackRow> {
       maxLines: c.offline && layout == RaftRackLayout.card ? 2 : 1,
       overflow: TextOverflow.ellipsis,
     );
-    final owner = Text(
+    final owner = _singleLine(
       c.owner,
+      t.scale(RaftTypeScale.caption, color: t.ui.foregroundHint),
       key: ValueKey('rack-row-owner-${c.id}'),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: _type(t, RaftTypeScale.caption, color: _hint(t)),
     );
+    final meters = [?c.disk, ?c.memory];
     Widget slots({bool reserve = false}) => c.agents.isEmpty
         ? (reserve
               ? const SizedBox(height: 28)
@@ -596,270 +556,189 @@ class _RaftRackRowState extends State<RaftRackRow> {
               ),
             ),
           );
-    final other = c.otherRuntimes.isEmpty
-        ? null
-        : Text(
-            c.otherRuntimes.join(', '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: hint,
-          );
-    Color? fill() => c.selected
+    final fill = c.selected
         ? t.colors['info-soft']
         : hovered
-        ? t.colors['fill-muted']
+        ? t.ui.fillMuted
         : c.offline
-        ? (t.colors['fill-subtle'] ?? t.colors['layer-canvas'])
+        ? (t.colors['fill-subtle'] ?? t.canvas)
         : null;
 
-    switch (layout) {
-      case RaftRackLayout.card:
-        return surface(
-          RaftRadius.container,
-          RaftCard(
-            background: fill(),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
+    return switch (layout) {
+      RaftRackLayout.card => _surface(
+        RaftRadius.container,
+        RaftCard(
+          background: fill,
+          padding: const EdgeInsets.all(16),
+          child: _startColumn(spacing: 12, [
+            _startColumn([
+              Row(
+                children: [
+                  Expanded(child: identity),
+                  ?menu,
+                ],
+              ),
+              const SizedBox(height: 4),
+              facts,
+              owner,
+            ]),
+            slots(reserve: true),
+            if (!c.offline) ...[
+              _startColumn(spacing: 8, [
+                for (final m in meters) RaftRackResource(meter: m, line: true),
+                ...c.usageLines,
+              ]),
+              if (c.otherRuntimes.isNotEmpty)
                 Row(
+                  spacing: 8,
                   children: [
-                    Expanded(child: identity),
-                    ?menu,
-                  ],
-                ),
-                const SizedBox(height: 4),
-                facts,
-                owner,
-                const SizedBox(height: 12),
-                slots(reserve: true),
-                if (!c.offline) ...[
-                  const SizedBox(height: 12),
-                  if (c.disk != null)
-                    RaftRackResource(meter: c.disk!, line: true),
-                  const SizedBox(height: 8),
-                  if (c.memory != null)
-                    RaftRackResource(meter: c.memory!, line: true),
-                  for (final line in c.usageLines) ...[
-                    const SizedBox(height: 8),
-                    line,
-                  ],
-                  if (other != null) ...[
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Text(
-                          widget.otherRuntimesLabel,
-                          style: _type(
-                            t,
-                            RaftTypeScale.footnote,
-                            color: _muted(t),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(child: other),
-                      ],
+                    Text(
+                      widget.otherRuntimesLabel,
+                      style: t.scale(RaftTypeScale.footnote, color: t.muted),
+                    ),
+                    Expanded(
+                      child: _singleLine(c.otherRuntimes.join(', '), hint),
                     ),
                   ],
-                ],
-                if (action != null) ...[
-                  const SizedBox(height: 12),
-                  Align(
-                    alignment: c.offline
-                        ? AlignmentDirectional.centerStart
-                        : AlignmentDirectional.centerEnd,
-                    child: action,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      case RaftRackLayout.phone:
-        return surface(
-          0,
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill(),
-              border: Border(bottom: BorderSide(color: t.colors['line-seam']!)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
+                ),
+            ],
+            if (action != null)
+              Align(
+                alignment: c.offline
+                    ? AlignmentDirectional.centerStart
+                    : AlignmentDirectional.centerEnd,
+                child: action,
+              ),
+          ]),
+        ),
+      ),
+      RaftRackLayout.phone => _surface(
+        0,
+        _band(
+          t.ui.lineSeam,
+          color: fill,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: _startColumn(spacing: 8, [
+            _startColumn([
+              identity,
+              const SizedBox(height: 2),
+              facts,
+              const SizedBox(height: 4),
+              owner,
+            ]),
+            if (c.agents.isNotEmpty) slots(),
+            if (!c.offline && (c.usageCells.isNotEmpty || c.otherCell != null))
+              Row(
+                key: ValueKey('rack-metrics-${c.id}'),
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
                 children: [
-                  identity,
-                  const SizedBox(height: 2),
-                  facts,
-                  const SizedBox(height: 4),
-                  owner,
-                  if (c.agents.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    slots(),
-                  ],
-                  if (!c.offline &&
-                      (c.usageCells.isNotEmpty || c.otherCell != null)) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      key: ValueKey('rack-metrics-${c.id}'),
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final (i, cell) in c.usageCells.indexed) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.topLeft,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: raftRackUsageCellWidth,
-                                ),
-                                child: cell,
-                              ),
-                            ),
+                  for (final cell in c.usageCells)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: raftRackUsageCellWidth,
                           ),
-                        ],
-                        if (c.otherCell != null) ...[
-                          if (c.usageCells.isNotEmpty) const SizedBox(width: 8),
+                          child: cell,
+                        ),
+                      ),
+                    ),
+                  if (c.otherCell != null)
+                    SizedBox(width: raftRackOtherCellWidth, child: c.otherCell),
+                ],
+              ),
+            ?action,
+          ]),
+        ),
+      ),
+      RaftRackLayout.list => _surface(
+        0,
+        _band(
+          t.ui.lineHairline,
+          color: fill,
+          padding: EdgeInsets.zero,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                spacing: raftRackGap,
+                children: [
+                  SizedBox(
+                    width: raftRackIdentityWidth,
+                    child: _startColumn([
+                      identity,
+                      Padding(
+                        padding: const EdgeInsets.only(left: 28, top: 2),
+                        child: facts,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 28),
+                        child: owner,
+                      ),
+                    ]),
+                  ),
+                  Expanded(child: slots()),
+                  if (c.offline)
+                    _actionSlot(
+                      raftRackCellWidth * 2 +
+                          raftRackGap * 2 +
+                          raftRackActionWidth +
+                          raftRackRuntimeColumnsWidth(
+                            c.usageCells.length,
+                            c.otherCell != null,
+                          ),
+                      action,
+                    )
+                  else ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: raftRackGap,
+                      children: [
+                        for (final m in meters) RaftRackResource(meter: m),
+                        if (c.usageCells.isNotEmpty || c.otherCell != null)
+                          Container(width: 1),
+                        for (final cell in c.usageCells)
+                          SizedBox(width: raftRackUsageCellWidth, child: cell),
+                        if (c.otherCell != null)
                           SizedBox(
                             width: raftRackOtherCellWidth,
                             child: c.otherCell,
                           ),
-                        ],
                       ],
                     ),
+                    _actionSlot(raftRackActionWidth, action),
                   ],
-                  if (action != null) ...[const SizedBox(height: 8), action],
+                  SizedBox(
+                    width: raftRackMenuWidth,
+                    child: menu ?? const SizedBox.shrink(),
+                  ),
                 ],
               ),
             ),
           ),
-        );
-      case RaftRackLayout.list:
-        return surface(
-          0,
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill(),
-              border: Border(
-                bottom: BorderSide(color: t.colors['line-hairline']!),
-              ),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: raftRackIdentityWidth,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          identity,
-                          Padding(
-                            padding: const EdgeInsets.only(left: 28, top: 2),
-                            child: facts,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 28),
-                            child: owner,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: raftRackGap),
-                    Expanded(child: slots()),
-                    const SizedBox(width: raftRackGap),
-                    if (c.offline)
-                      SizedBox(
-                        width:
-                            raftRackCellWidth * 2 +
-                            raftRackGap * 2 +
-                            raftRackActionWidth +
-                            raftRackRuntimeColumnsWidth(
-                              c.usageCells.length,
-                              c.otherCell != null,
-                            ),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: action ?? const SizedBox.shrink(),
-                        ),
-                      )
-                    else ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (c.disk != null) RaftRackResource(meter: c.disk!),
-                          const SizedBox(width: raftRackGap),
-                          if (c.memory != null)
-                            RaftRackResource(meter: c.memory!),
-                          if (c.usageCells.isNotEmpty ||
-                              c.otherCell != null) ...[
-                            const SizedBox(width: raftRackGap),
-                            Container(width: 1),
-                          ],
-                          for (final cell in c.usageCells) ...[
-                            const SizedBox(width: raftRackGap),
-                            SizedBox(
-                              width: raftRackUsageCellWidth,
-                              child: cell,
-                            ),
-                          ],
-                          if (c.otherCell != null) ...[
-                            const SizedBox(width: raftRackGap),
-                            SizedBox(
-                              width: raftRackOtherCellWidth,
-                              child: c.otherCell,
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(width: raftRackGap),
-                      SizedBox(
-                        width: raftRackActionWidth,
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: action ?? const SizedBox.shrink(),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(width: raftRackGap),
-                    SizedBox(
-                      width: raftRackMenuWidth,
-                      child: menu ?? const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-    }
+        ),
+      ),
+    };
   }
 }
 
 class RaftRackRowSkeleton extends StatelessWidget {
   const RaftRackRowSkeleton({super.key, required this.layout});
+
   final RaftRackLayout layout;
+
   @override
   Widget build(BuildContext context) {
-    final bars = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: const [
-        RaftSkeleton(width: 112, height: 14),
-        SizedBox(height: 6),
-        RaftSkeleton(width: 160, height: 10),
-        SizedBox(height: 4),
-        RaftSkeleton(width: 96, height: 10),
-      ],
-    );
+    final bars = _startColumn(const [
+      RaftSkeleton(width: 112, height: 14),
+      SizedBox(height: 6),
+      RaftSkeleton(width: 160, height: 10),
+      SizedBox(height: 4),
+      RaftSkeleton(width: 96, height: 10),
+    ]);
     return ExcludeSemantics(
       child: layout == RaftRackLayout.card
           ? RaftCard(padding: const EdgeInsets.all(16), child: bars)
@@ -875,38 +754,29 @@ class RaftRackAttentionSummary extends StatelessWidget {
   const RaftRackAttentionSummary({super.key, required this.lines});
 
   final List<List<Widget>> lines;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final style = _type(t, RaftTypeScale.callout, color: _muted(t));
-    return DecoratedBox(
+    final style = t.scale(RaftTypeScale.callout, color: t.muted);
+    return _band(
+      t.ui.lineHairline,
       key: const ValueKey('computers-attention-summary'),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.colors['line-hairline']!)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: DefaultTextStyle.merge(
-          style: style,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final parts in lines)
-                Wrap(
-                  spacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    for (var i = 0; i < parts.length; i++) ...[
-                      if (i > 0)
-                        ExcludeSemantics(child: Text('·', style: style)),
-                      parts[i],
-                    ],
-                  ],
-                ),
-            ],
-          ),
-        ),
+      child: DefaultTextStyle.merge(
+        style: style,
+        child: _startColumn([
+          for (final parts in lines)
+            Wrap(
+              spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (var i = 0; i < parts.length; i++) ...[
+                  if (i > 0) ExcludeSemantics(child: Text('·', style: style)),
+                  parts[i],
+                ],
+              ],
+            ),
+        ]),
       ),
     );
   }
@@ -914,22 +784,20 @@ class RaftRackAttentionSummary extends StatelessWidget {
 
 class RaftRackAttentionSummarySkeleton extends StatelessWidget {
   const RaftRackAttentionSummarySkeleton({super.key, required this.lines});
+
   final int lines;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < lines.clamp(0, 2); i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: RaftSkeleton(width: i == 0 ? 224 : 160, height: 16),
-            ),
-        ],
-      ),
+      child: _startColumn([
+        for (var i = 0; i < lines.clamp(0, 2); i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: RaftSkeleton(width: i == 0 ? 224 : 160, height: 16),
+          ),
+      ]),
     ),
   );
 }
@@ -942,81 +810,65 @@ class RaftRackToolbar extends StatelessWidget {
     required this.display,
     this.add,
   });
+
   final Widget search;
   final List<Widget> filters, display;
   final Widget? add;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    return DecoratedBox(
+    return _band(
+      t.ui.lineHairline,
       key: const ValueKey('computers-rack-toolbar'),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.colors['line-hairline']!)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final controls = [
-              ...filters,
-              if (filters.isNotEmpty && display.isNotEmpty)
-                const SizedBox(width: 4),
-              ...display,
-            ];
-            final wide = box.maxWidth >= 900;
-            if (wide) {
-              return Row(
-                children: [
-                  SizedBox(width: 322, child: search),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (var i = 0; i < controls.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              controls[i],
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (add != null) ...[const SizedBox(width: 8), add!],
-                ],
-              );
-            }
-            return Column(
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final controls = [
+            ...filters,
+            if (filters.isNotEmpty && display.isNotEmpty)
+              const SizedBox(width: 4),
+            ...display,
+          ];
+          Widget strip({bool reverse = false}) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            reverse: reverse,
+            child: Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: controls,
+            ),
+          );
+          if (box.maxWidth >= 900) {
+            return Row(
+              spacing: 8,
               children: [
-                Row(
-                  children: [
-                    Expanded(child: search),
-                    if (add != null) ...[const SizedBox(width: 8), add!],
-                  ],
-                ),
-                const SizedBox(height: 8),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < controls.length; i++) ...[
-                        if (i > 0) const SizedBox(width: 8),
-                        controls[i],
-                      ],
-                    ],
+                SizedBox(width: 322, child: search),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: strip(reverse: true),
                   ),
                 ),
+                ?add,
               ],
             );
-          },
-        ),
+          }
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: search),
+                  ?add,
+                ],
+              ),
+              strip(),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1024,18 +876,15 @@ class RaftRackToolbar extends StatelessWidget {
 
 class RaftRackCounts extends StatelessWidget {
   const RaftRackCounts(this.text, {super.key});
+
   final String text;
+
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Text(
-      text,
-      key: const ValueKey('computers-rack-counts'),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: _type(t, RaftTypeScale.monoMeta, mono: true, color: _hint(t)),
-    );
-  }
+  Widget build(BuildContext context) => _singleLine(
+    text,
+    _monoHint(RaftTokens.of(context)),
+    key: const ValueKey('computers-rack-counts'),
+  );
 }
 
 class RaftForceUnbindAgentList extends StatelessWidget {
@@ -1045,8 +894,10 @@ class RaftForceUnbindAgentList extends StatelessWidget {
     required this.listLabel,
     required this.agents,
   });
+
   final String message, listLabel;
   final List<({String id, String name, String meta})> agents;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -1054,65 +905,49 @@ class RaftForceUnbindAgentList extends StatelessWidget {
       key: const ValueKey('force-unbind-dialog-body'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
+      spacing: 12,
       children: [
         RaftBanner(
           status: RaftBannerRecipeStatus.destructive,
           size: RaftBannerRecipeSize.sm,
           description: message,
         ),
-        const SizedBox(height: 12),
         Semantics(
           label: listLabel,
           container: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final a in agents)
-                Padding(
-                  key: ValueKey('force-unbind-agent-${a.id}'),
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: RaftIcon(
-                          RaftGlyph.bot,
-                          size: 16,
-                          color: _muted(t),
+          child: _startColumn([
+            for (final a in agents)
+              Padding(
+                key: ValueKey('force-unbind-agent-${a.id}'),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 10,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: RaftIcon(RaftGlyph.bot, size: 16, color: t.muted),
+                    ),
+                    Expanded(
+                      child: _startColumn([
+                        Text(
+                          a.name,
+                          style: t.scale(
+                            RaftTypeScale.body,
+                            color: t.strong,
+                            weight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              a.name,
-                              style: _type(
-                                t,
-                                RaftTypeScale.body,
-                                color: t.strong,
-                                weight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              a.meta,
-                              style: _type(
-                                t,
-                                RaftTypeScale.callout,
-                                color: _muted(t),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          a.meta,
+                          style: t.scale(RaftTypeScale.callout, color: t.muted),
                         ),
-                      ),
-                    ],
-                  ),
+                      ]),
+                    ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+          ]),
         ),
       ],
     );
@@ -1121,8 +956,10 @@ class RaftForceUnbindAgentList extends StatelessWidget {
 
 class RaftRackRecovery extends StatelessWidget {
   const RaftRackRecovery({super.key, this.label, required this.command});
+
   final String? label;
   final Widget command;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -1132,10 +969,7 @@ class RaftRackRecovery extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (label != null)
-          Text(
-            label!,
-            style: _type(t, RaftTypeScale.footnote, color: _muted(t)),
-          ),
+          Text(label!, style: t.scale(RaftTypeScale.footnote, color: t.muted)),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 192, maxWidth: 520),
           child: command,
@@ -1147,6 +981,7 @@ class RaftRackRecovery extends StatelessWidget {
 
 class RaftRackMenuSpace extends StatelessWidget {
   const RaftRackMenuSpace({super.key});
+
   @override
   Widget build(BuildContext context) =>
       const SizedBox.square(dimension: raftRackMenuWidth);
@@ -1160,10 +995,10 @@ class RaftRackScroller extends StatelessWidget {
     this.header,
     this.extraWidth = 0,
   });
+
   final RaftRackLayout layout;
   final List<Widget> children;
   final Widget? header;
-
   final double extraWidth;
 
   static const double listMinWidth =
@@ -1194,7 +1029,7 @@ class RaftRackScroller extends StatelessWidget {
       return ColoredBox(
         color: layout == RaftRackLayout.phone
             ? (t.colors['layer-card'] ?? t.panel)
-            : t.colors['layer-canvas']!,
+            : t.canvas,
         child: layout == RaftRackLayout.phone
             ? list
             : LayoutBuilder(
@@ -1212,37 +1047,39 @@ class RaftRackScroller extends StatelessWidget {
       );
     }
     return ColoredBox(
-      color: t.colors['layer-canvas']!,
+      color: t.canvas,
       child: LayoutBuilder(
         builder: (context, box) {
           const gap = raftRackGap, pad = 20.0;
-          final inner = box.maxWidth - pad * 2;
-          final perRow = ((inner + gap) / (raftRackCardMinWidth + gap))
-              .floor()
-              .clamp(1, 64);
+          final perRow =
+              ((box.maxWidth - pad * 2 + gap) / (raftRackCardMinWidth + gap))
+                  .floor()
+                  .clamp(1, 64);
           final rows = <Widget>[];
           var pending = <Widget>[];
+          void addRow(Widget row) => rows.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: gap),
+              child: row,
+            ),
+          );
           void flush() {
             if (pending.isEmpty) return;
             final cells = pending;
             pending = [];
-            rows.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: gap),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < perRow; i++) ...[
-                        if (i > 0) const SizedBox(width: gap),
-                        Expanded(
-                          child: i < cells.length
-                              ? cells[i]
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ],
-                  ),
+            addRow(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: gap,
+                  children: [
+                    for (var i = 0; i < perRow; i++)
+                      Expanded(
+                        child: i < cells.length
+                            ? cells[i]
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
                 ),
               ),
             );
@@ -1251,12 +1088,7 @@ class RaftRackScroller extends StatelessWidget {
           for (final child in children) {
             if (child is RaftRackGroupTitle) {
               flush();
-              rows.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: gap),
-                  child: child,
-                ),
-              );
+              addRow(child);
             } else {
               pending.add(child);
               if (pending.length == perRow) flush();
@@ -1284,13 +1116,13 @@ class RaftRackSidePanelLayout extends StatelessWidget {
     this.resizeDefault = 380,
   });
 
-  final double resizeMin, resizeMax, resizeDefault;
+  final double resizeMin, resizeMax, resizeDefault, width;
   final Widget rack;
   final Widget? panel;
-  final double width;
   final ValueChanged<double>? onResize;
   final VoidCallback? onResizeEnd;
   final String resizeLabel;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -1345,21 +1177,21 @@ class RaftRackDropTarget<T extends Object> extends StatelessWidget {
     required this.onDrop,
     required this.child,
   });
+
   final bool Function(T value) accepts;
   final ValueChanged<T> onDrop;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return DragTarget<T>(
-      onWillAcceptWithDetails: (d) => accepts(d.data),
-      onAcceptWithDetails: (d) => onDrop(d.data),
-      builder: (context, candidates, _) => Container(
-        key: const ValueKey('rack-drop-surface'),
-        color: candidates.isEmpty ? null : t.colors['info-soft'],
-        child: child,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DragTarget<T>(
+    onWillAcceptWithDetails: (d) => accepts(d.data),
+    onAcceptWithDetails: (d) => onDrop(d.data),
+    builder: (context, candidates, _) => Container(
+      key: const ValueKey('rack-drop-surface'),
+      color: candidates.isEmpty
+          ? null
+          : RaftTokens.of(context).colors['info-soft'],
+      child: child,
+    ),
+  );
 }

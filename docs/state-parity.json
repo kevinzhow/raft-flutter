@@ -8273,6 +8273,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/agent_detail_view.dart#method:_AgentDetailPanelState._actionButton": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
       "apps/raft_flutter/lib/features/agent_detail_view.dart#method:_AgentDetailPanelState._content": {
         "role": "unresolved",
         "familyRefs": [],
@@ -12234,7 +12240,7 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/channel_settings.dart#local-function:CLASS:_ChannelSettingsState@2691/METHOD:membersStrip@50093/FUNCTION:tile@50299": {
+      "apps/raft_flutter/lib/features/channel_settings.dart#local-function:CLASS:_ChannelSettingsState@2808/METHOD:membersStrip@49304/FUNCTION:tile@49510": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -12251,6 +12257,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
+      },
+      "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState._infoForm": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.build": {
         "role": "unresolved",
@@ -12269,12 +12281,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.deleteChannel": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.editMetadata": {
         "role": "unresolved",
@@ -12923,24 +12929,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/chat_view.dart#local-function:CLASS:_RaftChatViewState@4524/METHOD:attachmentGallery@58720/FUNCTION:view@59625": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/chat_view.dart#local-function:CLASS:_RaftChatViewState@4524/METHOD:buildTimeline@100589/FUNCTION:timelineFor@103869": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-THREAD",
-        "reason": "Composes the timeline at the effective message width when the outline gutter is present."
-      },
-      "apps/raft_flutter/lib/features/chat_view.dart#local-function:CLASS:_RaftChatViewState@4524/METHOD:senderAvatar@70528/FUNCTION:avatar@72578": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/chat_view.dart#method:RaftChatView.createState": {
         "role": "unresolved",
@@ -14190,35 +14178,17 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState._confirmDialog": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
       "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmDelete": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmOffline": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmRegenerate": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmRotateSecret": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-APPS",
-        "reason": "Opens the webhook signing-secret warning from the Apps editor; a mounted behavior test checks its confirm action."
       },
       "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.dangerSection": {
         "role": "unresolved",
@@ -15547,6 +15517,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/fleet_views.dart#function:_showResetAgentDialog": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
       "apps/raft_flutter/lib/features/fleet_views.dart#function:runMemberAgentCommand": {
         "role": "unresolved",
         "familyRefs": [],
@@ -15565,7 +15541,7 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/fleet_views.dart#local-function:FUNCTION:showCredential@3495/FUNCTION:builder@3780": {
+      "apps/raft_flutter/lib/features/fleet_views.dart#local-function:FUNCTION:showCredential@4965/FUNCTION:builder@5218": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -15636,14 +15612,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved surface_factory; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/fleet_views.dart#method:_FleetDetailState.restartReset": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "radio_group"
-        ],
-        "owner": "Choice9 design-system alignment",
-        "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
       },
       "apps/raft_flutter/lib/features/fleet_views.dart#method:_FleetDetailState.runtimeCommand": {
         "role": "unresolved",
@@ -16456,13 +16424,19 @@
         "owner": "Choice9 design-system alignment",
         "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
       },
-      "apps/raft_flutter/lib/features/integrations_views.dart#local-function:CLASS:_IntegrationsState@6230/METHOD:build@48438/FUNCTION:page@48554": {
+      "apps/raft_flutter/lib/features/integrations_views.dart#function:_scopeSummary": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "apps/raft_flutter/lib/features/integrations_views.dart#local-function:CLASS:_IntegrationsState@7519/METHOD:build@47593/FUNCTION:page@47709": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "WP-APPS",
         "reason": "Apps mount or composition of existing Raft controls."
       },
-      "apps/raft_flutter/lib/features/integrations_views.dart#local-function:CLASS:_IntegrationsState@6230/METHOD:section@49232/FUNCTION:appTile@50115": {
+      "apps/raft_flutter/lib/features/integrations_views.dart#local-function:CLASS:_IntegrationsState@7519/METHOD:section@48395/FUNCTION:appTile@48931": {
         "role": "entry_composition",
         "familyRefs": [],
         "owner": "WP-APPS",
@@ -19589,31 +19563,31 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10842/METHOD:build@15332/FUNCTION:message@19854": {
+      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10796/METHOD:build@14904/FUNCTION:message@17349": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10842/METHOD:build@15332/FUNCTION:messageGroup@21570": {
+      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10796/METHOD:build@14904/FUNCTION:messageGroup@19065": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10842/METHOD:build@15332/FUNCTION:section@16532": {
+      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10796/METHOD:build@14904/FUNCTION:section@15603": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
       },
-      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10842/METHOD:build@15332/FUNCTION:slotText@15937": {
+      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10796/METHOD:build@14904/FUNCTION:summaryText@15196": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved builder; real-entry/family/state mapping remains unreviewed."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
-      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10842/METHOD:build@15332/FUNCTION:surface@18839": {
+      "apps/raft_flutter/lib/features/resource_search.dart#local-function:CLASS:ResourceSearchResults@10796/METHOD:build@14904/FUNCTION:surface@16334": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -19678,24 +19652,6 @@
         "owner": "Choice9 design-system alignment",
         "reason": "Reviewed production choice composition/delegation, not a thin-wrapper/no-paint claim or a visual PASS."
       },
-      "apps/raft_flutter/lib/features/resource_view.dart#local-function:CLASS:_ResourceViewState@5923/METHOD:activityList@97695/FUNCTION:bar@97917": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "Activity and Saved",
-        "reason": "Mounts the Activity filter controls in the resource view."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#local-function:CLASS:_ResourceViewState@5923/METHOD:scopedDialog@42365/FUNCTION:buildOwned@42592": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#local-function:CLASS:_ResourceViewState@5923/METHOD:scopedMenu@43186/FUNCTION:buildOwned@43418": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:ResourceView.createState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -19727,12 +19683,6 @@
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.activityToolbar": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.advancedFilters": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -19798,12 +19748,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.filterMenu": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.groupedTasks": {
         "role": "unresolved",
         "familyRefs": [],
@@ -19827,12 +19771,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.privateMenuLabel": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.refreshSaved": {
         "role": "unresolved",
@@ -23283,32 +23221,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/workspace_view.dart#local-function:CLASS:_WorkspaceViewState@5669/METHOD:buildWorkspace@41371/FUNCTION:<anonymous>@41589/FUNCTION:conversation@44553": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "The existing builder has a new lexical identity after moving sidebar code. Its separate family and state mapping remain unreviewed."
-      },
-      "apps/raft_flutter/lib/features/workspace_view.dart#local-function:CLASS:_WorkspaceViewState@5669/METHOD:buildWorkspace@41371/FUNCTION:<anonymous>@41589/FUNCTION:workspace@58028": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "The existing builder has a new lexical identity after moving sidebar code. Its separate family and state mapping remain unreviewed."
-      },
-      "apps/raft_flutter/lib/features/workspace_view.dart#local-function:CLASS:_WorkspaceViewState@5669/METHOD:desktopContentDetail@86725/FUNCTION:header@87944": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "The existing builder has a new lexical identity after moving sidebar code. Its separate family and state mapping remain unreviewed."
-      },
-      "apps/raft_flutter/lib/features/workspace_view.dart#local-function:CLASS:_WorkspaceViewState@5669/METHOD:settingsRailAction@92999/FUNCTION:action@93033": {
-        "role": "entry_composition",
-        "familyRefs": [
-          "workspace-shell"
-        ],
-        "owner": "Shared desktop chrome",
-        "reason": "Composes the mounted Settings rail action using the shared frame action, with route selection and the update badge supplied by the host."
-      },
       "apps/raft_flutter/lib/features/workspace_view.dart#method:WorkspaceView.createState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -25691,18 +25603,6 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#class:_ProfileAvatarAction": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/agent_profile.dart#class:_ProfileAvatarActionState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/agent_profile.dart#class:_RaftActivityLogRowState": {
         "role": "unresolved",
         "familyRefs": [],
@@ -25710,12 +25610,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/agent_profile.dart#class:_RaftOverflowMenuButtonState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/agent_profile.dart#class:_RaftRecipeTextButtonState": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -25733,7 +25627,31 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#local-function:CLASS:RaftWorkspaceTreeView@52095/METHOD:build@53000/FUNCTION:message@56147": {
+      "packages/raft_ui/lib/src/agent_profile.dart#function:_col": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/agent_profile.dart#function:_ellipsis": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/agent_profile.dart#function:_seamBar": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/agent_profile.dart#local-function:CLASS:RaftWorkspaceTreeView@45850/METHOD:build@46713/FUNCTION:headerAction@46940": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/agent_profile.dart#local-function:CLASS:RaftWorkspaceTreeView@45850/METHOD:build@46713/FUNCTION:message@47986": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-SIDEBAR",
@@ -25919,17 +25837,23 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftRecipeTextButton.createState": {
+      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftRecipeTextButton.build": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/agent_profile.dart#method:RaftReminderListView._card": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftReminderListView._chip": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/agent_profile.dart#method:RaftReminderListView._msgRef": {
         "role": "unresolved",
@@ -25985,18 +25909,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_ProfileAvatarAction.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_ProfileAvatarActionState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftActivityLogRowState.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -26004,12 +25916,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftOverflowMenuButtonState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftRecipeTextButtonState.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -26034,18 +25940,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftSkillsSectionState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftWorkspaceFilePreviewState._errorText": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftWorkspaceFilePreviewState._loadingText": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -28011,7 +27905,13 @@
         "owner": "design-system alignment",
         "reason": "WP-SIDE (Web v1.24 channel side area, Tasks / Files cards, web preview): composes raft_ui parts; real-entry/family/state mapping remains unreviewed. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/channel_header.dart#local-function:CLASS:_RaftCssShrinkRow@28859/METHOD:build@29183/FUNCTION:<anonymous>@29764/FUNCTION:text@30044": {
+      "packages/raft_ui/lib/src/channel_header.dart#local-function:CLASS:RaftChannelHeader@13546/METHOD:build@14574/FUNCTION:descriptionTooltip@15180": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/channel_header.dart#local-function:CLASS:_RaftCssShrinkRow@26492/METHOD:build@26816/FUNCTION:<anonymous>@27397/FUNCTION:text@27677": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -29118,35 +29018,47 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@24238/METHOD:_build@28442/FUNCTION:row@34792": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
-      },
-      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@24238/METHOD:_build@28442/FUNCTION:titleContent@31461": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
-      },
-      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@24238/METHOD:_build@28442/FUNCTION:titleWithIndicators@34022": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
-      },
-      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@24238/METHOD:_build@28442/FUNCTION:wrappedTitle@30320": {
-        "role": "entry_composition",
-        "familyRefs": [],
-        "owner": "WP-SIDEBAR",
-        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
-      },
-      "packages/raft_ui/lib/src/components.dart#method:RaftActorTypeBadge._resolved": {
+      "packages/raft_ui/lib/src/components.dart#function:_buildSoftMutedBadge": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/components.dart#function:_resolveSoftMutedBadge": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftAvatar@4613/METHOD:build@5281/FUNCTION:imageOr@5616": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@23755/METHOD:_build@27959/FUNCTION:row@34353": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-SIDEBAR",
+        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
+      },
+      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@23755/METHOD:_build@27959/FUNCTION:titleContent@30722": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-SIDEBAR",
+        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
+      },
+      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@23755/METHOD:_build@27959/FUNCTION:titleWithIndicators@33247": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-SIDEBAR",
+        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
+      },
+      "packages/raft_ui/lib/src/components.dart#local-function:CLASS:RaftNavItem@23755/METHOD:_build@27959/FUNCTION:wrappedTitle@29600": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "WP-SIDEBAR",
+        "reason": "RaftNavItem applies the mounted conversation recipe and composes the row labels and indicators."
       },
       "packages/raft_ui/lib/src/components.dart#method:RaftActorTypeBadge.build": {
         "role": "unresolved",
@@ -29764,31 +29676,7 @@
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#class:_BulkResetDialog": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#class:_BulkResetDialogState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#class:_DeletedWorkspaceNote": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/computer_detail.dart#class:_RaftComputerDetailViewState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#class:_WorkspaceRow": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -29800,11 +29688,41 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#function:_gapColumn": {
+      "packages/raft_ui/lib/src/computer_detail.dart#function:_closeButton": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#function:_col": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#function:_commandGroup": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#function:_ellipsis": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#function:_emptyText": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#function:_noteText": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/computer_detail.dart#function:_rule": {
         "role": "unresolved",
@@ -29824,25 +29742,31 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@10697/METHOD:_agentsSection@50340/FUNCTION:row@52276": {
+      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@11518/METHOD:_agentsSection@48887/FUNCTION:agentRow@50937": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@11518/METHOD:_infoSection@37602/FUNCTION:creatorValue@39033": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@11518/METHOD:_infoSection@37602/FUNCTION:versionValue@37713": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP2 runtime chips",
         "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@10697/METHOD:_infoSection@34281/FUNCTION:versionValue@34418": {
+      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@11518/METHOD:_recoveryGuide@71766/FUNCTION:step@72005": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP2 runtime chips",
         "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@10697/METHOD:_recoveryGuide@73769/FUNCTION:step@74064": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "WP-COMP2 runtime chips",
-        "reason": "Source census candidate (WP-COMP2 Computer page runtime chips, MachineRuntimeChips); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@10697/METHOD:_upgradeAdvice@71752/FUNCTION:lines@72274": {
+      "packages/raft_ui/lib/src/computer_detail.dart#local-function:CLASS:_RaftComputerDetailViewState@11518/METHOD:_upgradeAdvice@69866/FUNCTION:lines@70363": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP2 runtime chips",
@@ -29860,24 +29784,6 @@
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_BulkResetDialog.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_BulkResetDialogState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_DeletedWorkspaceNote.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._actionsSection": {
         "role": "unresolved",
         "familyRefs": [],
@@ -29889,6 +29795,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._commandRichText": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._commandStep": {
         "role": "unresolved",
@@ -29908,11 +29820,11 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._creatorLink": {
+      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._deletedWorkspaceNote": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._descriptionSection": {
         "role": "unresolved",
@@ -29920,11 +29832,11 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._editableEyebrow": {
+      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._fieldError": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._header": {
         "role": "unresolved",
@@ -29933,12 +29845,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._identity": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._identityRaft": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -30010,6 +29916,12 @@
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._workspaceRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
       "packages/raft_ui/lib/src/computer_detail.dart#method:_RaftComputerDetailViewState._workspacesSection": {
         "role": "unresolved",
         "familyRefs": [],
@@ -30045,12 +29957,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/computer_detail.dart#method:_WorkspaceRow.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "packages/raft_ui/lib/src/computer_manual_install.dart#class:RaftComputerManualInstall": {
         "role": "unresolved",
@@ -30394,13 +30300,37 @@
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1 part 3: rack slots, row tab stop, restart progress, row popovers, owner row, delete phase 2); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackListHeader@8327/METHOD:build@8910/FUNCTION:heading@9057": {
+      "packages/raft_ui/lib/src/computers_rack.dart#function:_band": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computers_rack.dart#function:_singleLine": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computers_rack.dart#function:_startColumn": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackListHeader@7577/METHOD:build@8144/FUNCTION:heading@8325": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1 Computers rack / Computer page); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:_RaftRackRowState@12580/METHOD:build@13966/FUNCTION:slots@16321": {
+      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackToolbar@23883/METHOD:build@24172/FUNCTION:<anonymous>@24381/FUNCTION:strip@24603": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:_RaftRackRowState@11094/METHOD:build@12695/FUNCTION:slots@14800": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP1 v1.24 alignment",
@@ -30502,13 +30432,19 @@
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1 Computers rack / Computer page); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#method:_RaftRackRowState.build": {
+      "packages/raft_ui/lib/src/computers_rack.dart#method:_RaftRackRowState._actionSlot": {
         "role": "unresolved",
         "familyRefs": [],
-        "owner": "WP-COMP1 v1.24 alignment",
-        "reason": "Source census candidate (WP-COMP1 part 3: rack slots, row tab stop, restart progress, row popovers, owner row, delete phase 2); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#method:_RaftRackRowState.surface": {
+      "packages/raft_ui/lib/src/computers_rack.dart#method:_RaftRackRowState._surface": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
+      },
+      "packages/raft_ui/lib/src/computers_rack.dart#method:_RaftRackRowState.build": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP1 v1.24 alignment",
@@ -31185,19 +31121,13 @@
         "owner": "design-system alignment",
         "reason": "Resolved paint_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#class:_TextLinkFocusPainter": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/design_primitives.dart#function:_raftControlButtonStyle": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#local-function:CLASS:_RaftDropdownMenuState@59369/METHOD:build@68415/FUNCTION:toggle@68645": {
+      "packages/raft_ui/lib/src/design_primitives.dart#local-function:CLASS:_RaftDropdownMenuState@58242/METHOD:build@67288/FUNCTION:toggle@67518": {
         "role": "entry_composition",
         "familyRefs": [
           "menu",
@@ -31372,6 +31302,12 @@
         "familyRefs": [],
         "owner": "WP-DS3 message family",
         "reason": "Source census candidate (WP-DS3, raft-ui 0.95.3 message family: message row, toolbar, delegated face, system message, inline replies, date divider, jump pills, end fade, code block, markdown, cards, attachments, composer values, inbox item); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "SAM-SLIM",
+        "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
       "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build": {
         "role": "unresolved",
@@ -34375,7 +34311,7 @@
         "owner": "task289 whole-source ownership review",
         "reason": "Current resolved builder at the exact source identity. Family hints do not establish canonical delegation, real-entry applicability, mounted state or visual acceptance; those decisions remain pending."
       },
-      "packages/raft_ui/lib/src/inline_badge_editor.dart#local-function:CLASS:_RaftInlineBadgeEditorState@2041/METHOD:build@3875/FUNCTION:trigger@7981": {
+      "packages/raft_ui/lib/src/inline_badge_editor.dart#local-function:CLASS:_RaftInlineBadgeEditorState@2041/METHOD:build@3875/FUNCTION:trigger@7676": {
         "role": "unresolved",
         "familyRefs": [
           "menu"
@@ -37774,7 +37710,7 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
-      "packages/raft_ui/lib/src/mounted_avatar_recipe.dart#local-function:CLASS:RaftMountedAvatarFrame@4849/METHOD:build@5465/FUNCTION:badge@5839": {
+      "packages/raft_ui/lib/src/mounted_avatar_recipe.dart#local-function:CLASS:RaftMountedAvatarFrame@4867/METHOD:build@5483/FUNCTION:badge@5857": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -38857,19 +38793,7 @@
         "owner": "PanelHeader",
         "reason": "Paints the mounted header action using the resolved PanelAction slot."
       },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._interactive": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelHeaderBar._ghostHeader": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",
@@ -39875,12 +39799,6 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "packages/raft_ui/lib/src/quick_switcher_results.dart#method:RaftQuickSwitcherHit.snippetStyle": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
       "packages/raft_ui/lib/src/quick_switcher_results.dart#method:RaftQuickSwitcherSkeleton.build": {
         "role": "unresolved",
@@ -46832,12 +46750,6 @@
         "owner": "WP-DS1 task-board family",
         "reason": "Source census candidate (WP-DS1 part 2, raft-ui 0.95.3 task board: column chevron, drop state of the lane box, keyboard-focusable trigger and card open area); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/task.dart#function:_taskSectionEmpty": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "packages/raft_ui/lib/src/task.dart#function:_taskSectionTrigger": {
         "role": "unresolved",
         "familyRefs": [],
@@ -49614,7 +49526,6 @@
           "packages/raft_ui/lib/src/agent_combobox.dart#class:RaftAgentCombobox",
           "apps/raft_flutter/lib/features/agent_runtime_editor.dart#class:_AgentRuntimeEditorState",
           "apps/raft_flutter/lib/features/agent_runtime_editor.dart#class:AgentRuntimeEditor",
-          "apps/raft_flutter/lib/features/fleet_views.dart#method:_FleetDetailState.restartReset",
           "packages/raft_ui/lib/src/agent_dialogs.dart#method:_RaftResetAgentDialogState.build",
           "packages/raft_ui/lib/src/agent_dialogs.dart#class:_RaftResetAgentDialogState",
           "packages/raft_ui/lib/src/agent_dialogs.dart#class:RaftResetAgentDialog",
@@ -50508,9 +50419,7 @@
       "surface:apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.deleteChannel": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/channel_settings.dart#method:_ChannelSettingsState.deleteChannel"
-        ],
+        "declarationRefs": [],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
@@ -50589,27 +50498,21 @@
       "surface:apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmDelete": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmDelete"
-        ],
+        "declarationRefs": [],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
       "surface:apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmOffline": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmOffline"
-        ],
+        "declarationRefs": [],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
       "surface:apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmRegenerate": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmRegenerate"
-        ],
+        "declarationRefs": [],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
@@ -53112,7 +53015,7 @@
         "owner": "DropdownMenu",
         "kind": "surface_factory",
         "declarationRefs": [
-          "packages/raft_ui/lib/src/design_primitives.dart#local-function:CLASS:_RaftDropdownMenuState@59369/METHOD:build@68415/FUNCTION:toggle@68645"
+          "packages/raft_ui/lib/src/design_primitives.dart#local-function:CLASS:_RaftDropdownMenuState@58242/METHOD:build@67288/FUNCTION:toggle@67518"
         ],
         "mountStatus": "source_reviewed",
         "reason": "Toggles the anchored dropdown or submenu from its mounted trigger and keeps a mouse-opened submenu active on click."
@@ -53254,9 +53157,7 @@
       "surface:apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmRotateSecret": {
         "owner": "WP-APPS",
         "kind": "surface_factory_candidate",
-        "declarationRefs": [
-          "apps/raft_flutter/lib/features/connected_app_editor.dart#method:_ConnectedAppEditorState.confirmRotateSecret"
-        ],
+        "declarationRefs": [],
         "mountStatus": "unresolved",
         "reason": "Mounted editor test confirms the warning and the request after approval. Capture applicability is unverified."
       }
@@ -56237,16 +56138,6 @@
         "owner": "WP-APPS",
         "reason": "Resolves the generated CodeBlock slots from the viewport and input mode."
       },
-      "apps/raft_flutter/lib/features/page_layout.dart#method:RaftPageHeader.build|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/resource_search.dart#method:ResourceSearchResults.build|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.searchSlots|state:dark": {
         "applicability": "unknown",
         "owner": "design-system alignment",
@@ -56352,22 +56243,22 @@
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftRecipeTextButtonState.build|state:active": {
+      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftRecipeTextButton.build|state:active": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftRecipeTextButtonState.build|state:dark": {
+      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftRecipeTextButton.build|state:dark": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftRecipeTextButtonState.build|state:disabled": {
+      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftRecipeTextButton.build|state:disabled": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/agent_profile.dart#method:_RaftRecipeTextButtonState.build|state:hover": {
+      "packages/raft_ui/lib/src/agent_profile.dart#method:RaftRecipeTextButton.build|state:hover": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
@@ -56771,47 +56662,47 @@
         "owner": "WP-DS2 overlay family",
         "reason": "State use added with the WP-DS2 overlay-family followup (responsive recipe states for the 34px desktop menu rows and the 16px / 24px desktop dialog inset); look/input/real-entry applicability remains unreviewed. No exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:disabled": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:disabled": {
         "applicability": "unknown",
         "owner": "task289 menu/dialog state audit",
         "reason": "Resolved state atom argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:disabled is emitted by this source owner; exact real-entry/state applicability and matching reference capture remain unverified."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible": {
         "applicability": "unknown",
         "owner": "task289 menu/dialog state audit",
         "reason": "Resolved state atom argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:focusVisible is emitted by this source owner; exact real-entry/state applicability and matching reference capture remain unverified."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:hovered": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:hovered": {
         "applicability": "unknown",
         "owner": "task289 menu/dialog state audit",
         "reason": "Resolved state atom argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:hovered is emitted by this source owner; exact real-entry/state applicability and matching reference capture remain unverified."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
         "applicability": "unknown",
         "owner": "WP-DS2 overlay family",
         "reason": "State use added with the WP-DS2 overlay-family followup (responsive recipe states for the 34px desktop menu rows and the 16px / 24px desktop dialog inset); look/input/real-entry applicability remains unreviewed. No exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:data-checked": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:data-checked": {
         "applicability": "unknown",
         "owner": "design-system alignment",
         "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:data-disabled": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:data-disabled": {
         "applicability": "unknown",
         "owner": "task289 menu/dialog state audit",
         "reason": "Resolved state atom data-disabled is emitted by this source owner; exact real-entry/state applicability and matching reference capture remain unverified."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:data-highlighted": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:data-highlighted": {
         "applicability": "unknown",
         "owner": "task289 menu/dialog state audit",
         "reason": "Resolved state atom data-highlighted is emitted by this source owner; exact real-entry/state applicability and matching reference capture remain unverified."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:data-popup-open": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:data-popup-open": {
         "applicability": "required",
         "owner": "DropdownMenu",
         "reason": "Paints the canonical submenu trigger while its nested popup is open."
       },
-      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState.build|state:data-selected": {
+      "packages/raft_ui/lib/src/design_primitives.dart#method:_RaftMenuItemState._buildRow|state:data-selected": {
         "applicability": "unknown",
         "owner": "task289 menu/dialog state audit",
         "reason": "Resolved state atom data-selected is emitted by this source owner; exact real-entry/state applicability and matching reference capture remain unverified."
@@ -57250,41 +57141,6 @@
         "applicability": "required",
         "owner": "PanelHeader",
         "reason": "Resolves the source bar-button extent and pointer-fine icon inset."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._interactive|state:active": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._interactive|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._interactive|state:disabled": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._interactive|state:focus-visible": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelAction._interactive|state:hover": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelHeaderBar.build|state:dark": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
-      },
-      "packages/raft_ui/lib/src/panel_layout.dart#method:RaftPanelHeaderBar.build|state:has:>data-slot=panel-meta": {
-        "applicability": "unknown",
-        "owner": "design-system alignment",
-        "reason": "Resolved state atom use; look/input/real-entry applicability remains unreviewed."
       },
       "packages/raft_ui/lib/src/panel_notice.dart#method:RaftPanelNotice.build|state:dark": {
         "applicability": "unknown",

@@ -258,19 +258,10 @@ class RaftMobileRootHeaderRecipe {
       RaftLayoutMetrics.shellHeaderHeight(tokens, viewportHeight);
   Color get background => tokens.colors['layer-section-header-mobile']!;
   BorderSide get border => RaftMobilePageHeader.defaultBorder(tokens);
-  TextStyle get title =>
-      tokens.option('listGroup.frame', or: 'framed') == 'plain'
-      ? tokens.scale(
-          RaftTypeScale.headline,
-          color: tokens.colors['foreground-on-frame'],
-        )
-      : RaftTypography.heading(
-          tokens,
-          size: 16,
-          line: 24,
-          weight: FontWeight.w700,
-          color: tokens.strong,
-        );
+  TextStyle get title => tokens.scale(
+    RaftTypeScale.headline,
+    color: tokens.colors['foreground-on-frame'],
+  );
 }
 
 class RaftMobileRootHeader extends StatelessWidget {
@@ -343,18 +334,17 @@ class RaftMobileRootHeader extends StatelessWidget {
     }
     final t = recipe.tokens;
     final caption = subtitle;
-    final countHeader =
-        caption != null && t.option('listGroup.frame', or: 'framed') == 'plain';
     final lines = RaftScaled.grows(context) ? null : 1;
-    final name = countHeader
+    final resolvedTitle = raftText(context, title ?? '');
+    final name = caption != null
         ? RaftCssText(
-            raftText(context, title ?? ''),
+            resolvedTitle,
             style: recipe.title,
             maxLines: lines,
             overflow: TextOverflow.ellipsis,
           )
         : Text(
-            raftText(context, title ?? ''),
+            resolvedTitle,
             style: recipe.title,
             maxLines: lines,
             overflow: TextOverflow.ellipsis,
@@ -366,23 +356,15 @@ class RaftMobileRootHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               name,
-              if (countHeader)
-                RaftCssText.rich(
-                  _countCaption(caption, t),
-                  style: t.scale(
-                    RaftTypeScale.caption,
-                    color: t.colors['foreground-on-frame-muted'],
-                  ),
-                  maxLines: lines,
-                  overflow: TextOverflow.ellipsis,
-                )
-              else
-                Text(
-                  caption,
-                  maxLines: lines,
-                  overflow: TextOverflow.ellipsis,
-                  style: RaftTypography.mono(t, color: t.muted),
+              RaftCssText.rich(
+                _countCaption(caption, t),
+                style: t.scale(
+                  RaftTypeScale.caption,
+                  color: t.colors['foreground-on-frame-muted'],
                 ),
+                maxLines: lines,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           );
     return RaftMobilePageHeader(

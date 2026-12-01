@@ -64,19 +64,18 @@ class RaftMountedAvatarRecipe {
   bool get previewMini => avatarContext == RaftMountedAvatarContext.previewMini;
   bool get membersRow => avatarContext == RaftMountedAvatarContext.membersRow;
   bool get compactRow => avatarContext == RaftMountedAvatarContext.compactRow;
-  double get extent => panelHeader
-      ? 36
-      : messageRow
-      ? 32
-      : membersRow
-      ? 28
-      : compactRow
-      ? RaftAvatarSize.sm.extent
-      : sidebarList
-      ? tokens.size('size.avatar.sidebarList', fallback: 18)
-      : previewMini
-      ? 14
-      : 20;
+  double get extent => switch (avatarContext) {
+    RaftMountedAvatarContext.panelHeader => 36,
+    RaftMountedAvatarContext.messageRow => 32,
+    RaftMountedAvatarContext.membersRow => 28,
+    RaftMountedAvatarContext.compactRow => RaftAvatarSize.sm.extent,
+    RaftMountedAvatarContext.sidebarList => tokens.size(
+      'size.avatar.sidebarList',
+      fallback: 18,
+    ),
+    RaftMountedAvatarContext.previewMini => 14,
+    RaftMountedAvatarContext.compactList => 20,
+  };
   RaftAvatarSize get avatarSize => RaftAvatarSize.nearest(extent);
 
   double get borderWidth => 1.5;
@@ -115,35 +114,29 @@ class RaftMountedAvatarFallback extends StatelessWidget {
   final String initials;
   @override
   Widget build(BuildContext context) {
-    final r = RaftMountedAvatarRecipe(
-      RaftTokens.of(context),
-      avatarContext,
-      identity,
-    );
+    final t = RaftTokens.of(context);
+    final r = RaftMountedAvatarRecipe(t, avatarContext, identity);
     if (identity == RaftMountedAvatarIdentity.human &&
         (r.messageRow || r.sidebarList)) {
       return Center(
         child: RaftIcon(
           RaftGlyph.user,
           size: r.placeholderExtent,
-          color: RaftTokens.of(context).ui.stickerInk,
+          color: t.ui.stickerInk,
         ),
       );
     }
     final size = r.avatarSize;
+    final trimmed = initials.trim();
     final text = switch (identity) {
-      RaftMountedAvatarIdentity.human =>
-        RaftTokens.of(context).option('avatar.humanFallback', or: 'initials') ==
-                'icon'
-            ? ''
-            : raftAvatarInitials(initials),
+      RaftMountedAvatarIdentity.human => '',
       RaftMountedAvatarIdentity.agent => raftAvatarInitials(initials, max: 1),
       RaftMountedAvatarIdentity.server =>
-        initials.trim().isEmpty ? 'S' : raftAvatarInitials(initials, max: 1),
+        trimmed.isEmpty ? 'S' : raftAvatarInitials(initials, max: 1),
       RaftMountedAvatarIdentity.app =>
-        initials.trim().isEmpty
+        trimmed.isEmpty
             ? 'A'
-            : initials.trim().characters.take(2).toString().toUpperCase(),
+            : trimmed.characters.take(2).toString().toUpperCase(),
     };
     return text.isEmpty
         ? RaftAvatarPlaceholder(size: size)
