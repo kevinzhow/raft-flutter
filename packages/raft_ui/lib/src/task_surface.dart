@@ -149,7 +149,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       editing != null && editing!.taskId == widget.task['id']
       ? editing!.field
       : null;
-  final popover = MenuController();
   final statusKey = GlobalKey(),
       pullDownStatusKey = GlobalKey(),
       reasonPanelKey = GlobalKey<RaftTaskReasonPanelState>();
@@ -169,7 +168,28 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
 
   ({Map<String, String> value, String name})? handoff;
   final assigneeSearch = TextEditingController();
-  String needle = '';
+
+  bool get _isAssigned =>
+      widget.task['claimedById'] != null &&
+      widget.task['claimedByType'] != null;
+
+  String get _selectedAssigneeId => _isAssigned
+      ? '${widget.task['claimedByType']}:${widget.task['claimedById']}'
+      : 'unassign';
+
+  String _readOnlyMessage(BuildContext context) => raftText(
+    context,
+    'This task predates the channel conversion. Only the source server can change it.',
+  );
+
+  String _actorLabel(
+    BuildContext context,
+    dynamic type,
+    dynamic id,
+    dynamic fallbackName,
+  ) =>
+      widget.displayNameFor?.call('$type', '$id') ??
+      '@${fallbackName ?? raftTextZh(context, 'Unknown', '未知')}';
   @override
   void didUpdateWidget(RaftTaskSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -218,7 +238,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             ? legacyBody(context)
             : modernBody(context, taskColumnHeight: taskColumnHeight));
     final bordered = !(overlay || mobile);
-    final borderWidth = bordered ? (1.0) : 0.0;
+    final borderWidth = bordered ? 1.0 : 0.0;
     final radius = BorderRadius.circular(legacy ? 0 : 8);
     final frameKey = ValueKey(
       legacy ? 'legacy-task-panel' : 'task-thread-modal',
@@ -278,7 +298,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       ),
     );
     final edge = side && size.width >= 1024
-        ? Border(left: BorderSide(color: t.colors['line-hairline']!, width: 1))
+        ? Border(left: BorderSide(color: t.ui.lineHairline, width: 1))
         : null;
     final framed = overlay || mobile
         ? RaftStatusBarSource(
@@ -302,10 +322,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                   key: frameKey,
                   decoration: RaftRecipeDecoration(
                     color: legacy ? t.canvas : t.popover,
-                    border: Border.all(
-                      color: t.colors['line-muted']!,
-                      width: borderWidth,
-                    ),
+                    border: Border.all(color: t.line, width: borderWidth),
                     borderRadius: radius,
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -424,16 +441,21 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         onClose: widget.onClose,
       );
     }
+    Widget tip(String message, Widget child) => RaftTooltip(
+      message: raftText(context, message),
+      excludeFromSemantics: true,
+      child: child,
+    );
     return Container(
       key: const ValueKey('task-modal-bar'),
       constraints: BoxConstraints(
-        minHeight: widget.legacy ? RaftMetrics.panelHeader : (53),
+        minHeight: widget.legacy ? RaftMetrics.panelHeader : 53,
       ),
       padding: EdgeInsets.symmetric(horizontal: widget.legacy ? 20 : 16),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: t.colors[widget.legacy ? 'line-hairline' : 'line-muted']!,
+            color: widget.legacy ? t.ui.lineHairline : t.line,
             width: 1,
           ),
         ),
@@ -448,10 +470,9 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                     ? RaftMetrics.touchTarget
                     : 0,
               ),
-              child: RaftTooltip(
-                message: raftText(context, 'Close Task'),
-                excludeFromSemantics: true,
-                child: RaftRecipeButton(
+              child: tip(
+                'Close Task',
+                RaftRecipeButton(
                   key: const ValueKey('task-back'),
                   variant: widget.legacy
                       ? RaftButtonRecipeVariant.default_
@@ -502,20 +523,18 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             ),
           ),
           if (widget.onViewInThread != null && !widget.legacy)
-            RaftTooltip(
-              message: raftText(context, 'View in thread'),
-              excludeFromSemantics: true,
-              child: RaftThreadViewButton(
+            tip(
+              'View in thread',
+              RaftThreadViewButton(
                 key: const ValueKey('task-modal-view-in-thread'),
                 tooltip: 'View in thread',
                 onPressed: widget.onViewInThread,
               ),
             ),
           if (showClose)
-            RaftTooltip(
-              message: raftText(context, 'Close Task'),
-              excludeFromSemantics: true,
-              child: RaftCloseButton(
+            tip(
+              'Close Task',
+              RaftCloseButton(
                 key: const ValueKey('task-close'),
                 tooltip: 'Close Task',
                 onPressed: widget.onClose,
@@ -682,24 +701,29 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         widget.tasksPage &&
         hasStatus &&
         (widget.canStatus || task['readOnlyReason'] != null) &&
-        (task['claimedById'] == null || task['claimedByType'] == null);
+        !_isAssigned;
     final description = '${task['description'] ?? ''}'.trim();
     final titleStyle = widget.conversation != null
-        ? t
-              .scale(RaftTypeScale.headline, weight: FontWeight.w600)
-              .copyWith(color: t.colors['foreground'])
-        : RaftTypography.body(
+        ? t.scale(RaftTypeScale.headline, weight: FontWeight.w600, color: t.ink)
+        : RaftTypography.heading(
             t,
             size: 16,
             line: 24,
-            color: t.colors['foreground'],
-          ).copyWith(fontFamily: t.headingFont);
+            weight: FontWeight.w400,
+            color: t.ink,
+          );
     final displayTitle = Text(
       '${task['title'] ?? ''}',
       key: const ValueKey('task-modal-title'),
       maxLines: 3,
       overflow: TextOverflow.ellipsis,
       style: titleStyle,
+    );
+    final descriptionContent = _buildDescriptionBlock(
+      context,
+      t,
+      task,
+      description,
     );
     final section = RaftPanelSection(
       topBorder: false,
@@ -723,95 +747,10 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                 : displayTitle,
           ),
         ),
-        if (editingField == RaftTaskHeadField.description)
+        if (descriptionContent != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: headText(RaftTaskHeadField.description, description, null),
-          )
-        else if (description.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: headText(
-              RaftTaskHeadField.description,
-              description,
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final style = widget.conversation == null
-                      ? RaftTypography.heading(
-                          t,
-                          size: 14,
-                          line: 20,
-                          weight: FontWeight.w400,
-                        ).copyWith(color: t.muted)
-                      : t.scale(RaftTypeScale.subhead, color: t.muted);
-                  final measure = TextPainter(
-                    maxLines: 3,
-                    text: TextSpan(text: description, style: style),
-                    textDirection: Directionality.of(context),
-                    textScaler: MediaQuery.textScalerOf(context),
-                  )..layout(maxWidth: constraints.maxWidth);
-                  final long = measure.didExceedMaxLines;
-                  measure.dispose();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        description,
-                        key: const ValueKey('task-modal-description'),
-                        maxLines: long && !descriptionExpanded ? 3 : null,
-                        overflow: long && !descriptionExpanded
-                            ? TextOverflow.ellipsis
-                            : TextOverflow.clip,
-                        style: style,
-                      ),
-                      if (long)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            top: RaftSpace.x1,
-                            bottom: t.desktop && widget.conversation != null
-                                ? RaftSpace.half
-                                : 0,
-                          ),
-                          child: RaftShowMoreToggle(
-                            label: raftText(
-                              context,
-                              descriptionExpanded ? 'Collapse' : 'Show more',
-                            ),
-                            expanded: descriptionExpanded,
-                            onPressed: () => setState(
-                              () => descriptionExpanded = !descriptionExpanded,
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          )
-        else if (widget.conversation?.onAmend != null &&
-            (task.containsKey('description') ||
-                task['hasDescription'] == false))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: RaftButton(
-                key: const ValueKey('task-modal-add-description'),
-                uiVariant: RaftButtonVariant.ghost,
-                uiSize: RaftButtonSize.sm,
-                label: 'Add a description',
-                padding: widget.tasksPage
-                    ? const EdgeInsets.only(right: 12)
-                    : null,
-                onPressed: () => setState(
-                  () => editing = (
-                    taskId: task['id'],
-                    field: RaftTaskHeadField.description,
-                  ),
-                ),
-              ),
-            ),
+            child: descriptionContent,
           ),
         Wrap(
           key: const ValueKey('task-properties'),
@@ -844,7 +783,15 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             property(
               context,
               'Created by',
-              Text(createdBy(context), style: detailsStyle(t)),
+              Text(
+                _actorLabel(
+                  context,
+                  task['createdByType'],
+                  task['createdById'],
+                  task['createdByName'],
+                ),
+                style: detailsStyle(t),
+              ),
             ),
             if (widget.conversation?.createdAt case final createdAt?)
               property(
@@ -877,10 +824,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              raftText(
-                context,
-                'This task predates the channel conversion. Only the source server can change it.',
-              ),
+              _readOnlyMessage(context),
               style: RaftTypography.body(
                 t,
                 size: 12,
@@ -913,6 +857,97 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           ),
       ],
     );
+  }
+
+  Widget? _buildDescriptionBlock(
+    BuildContext context,
+    RaftTokens t,
+    Map<String, dynamic> task,
+    String description,
+  ) {
+    if (editingField == RaftTaskHeadField.description) {
+      return headText(RaftTaskHeadField.description, description, null);
+    }
+    if (description.isNotEmpty) {
+      return headText(
+        RaftTaskHeadField.description,
+        description,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final style = widget.conversation == null
+                ? RaftTypography.heading(
+                    t,
+                    size: 14,
+                    line: 20,
+                    weight: FontWeight.w400,
+                    color: t.muted,
+                  )
+                : t.scale(RaftTypeScale.subhead, color: t.muted);
+            final measure = TextPainter(
+              maxLines: 3,
+              text: TextSpan(text: description, style: style),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout(maxWidth: constraints.maxWidth);
+            final long = measure.didExceedMaxLines;
+            measure.dispose();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  description,
+                  key: const ValueKey('task-modal-description'),
+                  maxLines: long && !descriptionExpanded ? 3 : null,
+                  overflow: long && !descriptionExpanded
+                      ? TextOverflow.ellipsis
+                      : TextOverflow.clip,
+                  style: style,
+                ),
+                if (long)
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: RaftSpace.x1,
+                      bottom: t.desktop && widget.conversation != null
+                          ? RaftSpace.half
+                          : 0,
+                    ),
+                    child: RaftShowMoreToggle(
+                      label: raftText(
+                        context,
+                        descriptionExpanded ? 'Collapse' : 'Show more',
+                      ),
+                      expanded: descriptionExpanded,
+                      onPressed: () => setState(
+                        () => descriptionExpanded = !descriptionExpanded,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+    }
+    if (widget.conversation?.onAmend != null &&
+        (task.containsKey('description') || task['hasDescription'] == false)) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: RaftButton(
+          key: const ValueKey('task-modal-add-description'),
+          uiVariant: RaftButtonVariant.ghost,
+          uiSize: RaftButtonSize.sm,
+          label: 'Add a description',
+          padding: widget.tasksPage ? const EdgeInsets.only(right: 12) : null,
+          onPressed: () => setState(
+            () => editing = (
+              taskId: task['id'],
+              field: RaftTaskHeadField.description,
+            ),
+          ),
+        ),
+      );
+    }
+    return null;
   }
 
   Widget headText(RaftTaskHeadField field, String value, Widget? display) {
@@ -973,37 +1008,22 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   }
 
   TextStyle detailsStyle(RaftTokens t) => widget.tasksPage
-      ? t.scale(RaftTypeScale.callout, color: t.colors['foreground'])
-      : RaftTypography.body(
-          t,
-          size: 14,
-          line: 20,
-          color: t.colors['foreground'],
-        );
+      ? t.scale(RaftTypeScale.callout, color: t.ink)
+      : RaftTypography.body(t, size: 14, line: 20, color: t.ink);
 
   TextStyle termStyle(RaftTokens t) => widget.tasksPage
       ? t.scale(
           RaftTypeScale.footnote,
           weight: FontWeight.w500,
-          color: t.colors['foreground-hint'],
+          color: t.ui.foregroundHint,
         )
       : RaftTypography.body(
           t,
           size: 13,
           line: 18,
           weight: FontWeight.w500,
-          color: t.colors['foreground-hint'],
+          color: t.ui.foregroundHint,
         );
-
-  String createdBy(BuildContext context) {
-    final task = widget.task;
-    final named = widget.displayNameFor?.call(
-      '${task['createdByType']}',
-      '${task['createdById']}',
-    );
-    return named ??
-        '@${task['createdByName'] ?? raftTextZh(context, 'Unknown', '未知')}';
-  }
 
   Widget property(
     BuildContext context,
@@ -1069,10 +1089,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       enabled: widget.canStatus && !widget.busy,
       tooltip: widget.task['readOnlyReason'] == null
           ? null
-          : raftText(
-              context,
-              'This task predates the channel conversion. Only the source server can change it.',
-            ),
+          : _readOnlyMessage(context),
       onSelect: (next) {
         if (next == 'backlog' &&
             value != 'backlog' &&
@@ -1105,16 +1122,15 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
 
   Widget assignee(BuildContext context, {required bool touchSlop}) {
     final t = RaftTokens.of(context), task = widget.task;
-    final assigned =
-        task['claimedById'] != null && task['claimedByType'] != null;
-    final unassigned = raftTextZh(context, 'Unassigned', '未指派');
+    final assigned = _isAssigned;
     final label = assigned
-        ? widget.displayNameFor?.call(
-                '${task['claimedByType']}',
-                '${task['claimedById']}',
-              ) ??
-              '@${task['claimedByName'] ?? raftTextZh(context, 'Unknown', '未知')}'
-        : unassigned;
+        ? _actorLabel(
+            context,
+            task['claimedByType'],
+            task['claimedById'],
+            task['claimedByName'],
+          )
+        : raftTextZh(context, 'Unassigned', '未指派');
     final done = task['status'] == 'done';
     final enabled =
         widget.canAssign && !done && (!widget.busy || handoff != null);
@@ -1123,16 +1139,11 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       inlineProperty: widget.tasksPage && !assigned,
       personProperty: widget.tasksPage && assigned,
       label: label,
-      selectedId: assigned
-          ? '${task['claimedByType']}:${task['claimedById']}'
-          : 'unassign',
+      selectedId: _selectedAssigneeId,
       options: const [],
       enabled: enabled,
       tooltip: task['readOnlyReason'] != null
-          ? raftText(
-              context,
-              'This task predates the channel conversion. Only the source server can change it.',
-            )
+          ? _readOnlyMessage(context)
           : done
           ? raftText(
               context,
@@ -1149,7 +1160,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           return;
         }
         assigneeSearch.clear();
-        needle = '';
         unawaited(widget.onLoadAssignees().catchError((_) {}));
       },
       panelBuilder: (context, close) => handoff != null
@@ -1197,11 +1207,8 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   }
 
   Widget assigneePanel(BuildContext context, VoidCallback close) {
-    final t = RaftTokens.of(context), task = widget.task;
-    final selected =
-        task['claimedById'] != null && task['claimedByType'] != null
-        ? '${task['claimedByType']}:${task['claimedById']}'
-        : 'unassign';
+    final t = RaftTokens.of(context);
+    final selected = _selectedAssigneeId;
     final query = assigneeSearch.text.trim().toLowerCase();
     Widget avatar(Map<String, dynamic> person) {
       final agent = person['actorType'] == 'agent';
@@ -1286,16 +1293,12 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         child: RaftSkeleton(height: 16),
       );
     }
+    final detail = RaftTypography.body(t, size: 12, line: 16, color: t.muted);
     if (widget.historyError != null) {
       return Text(
         raftText(context, 'Unable to load history.'),
         key: const ValueKey('task-history-error'),
-        style: RaftTypography.body(
-          t,
-          size: 12,
-          line: 16,
-          color: t.colors['warning-strong'],
-        ),
+        style: detail.copyWith(color: t.colors['warning-strong']),
       );
     }
     final events = [
@@ -1303,12 +1306,8 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         if (e['eventType'] != 'resource_receipt_recorded') e,
     ];
     if (events.isEmpty) {
-      return Text(
-        raftText(context, 'No history yet'),
-        style: RaftTypography.body(t, size: 12, line: 16, color: t.muted),
-      );
+      return Text(raftText(context, 'No history yet'), style: detail);
     }
-    final detail = RaftTypography.body(t, size: 12, line: 16, color: t.muted);
     String label(dynamic status) =>
         raftText(context, raftTaskStatusLabel('$status'));
     return RaftTimelineSm(
@@ -1386,55 +1385,36 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         ],
       );
     }
-    String? text;
-    if (type == 'created') {
-      text = raftFormat(context, 'Task #{taskNumber} · Status: {status}', {
-        'taskNumber': p['taskNumber'] ?? '—',
-        'status': label(p['status'] ?? 'todo'),
-      });
-    } else if (type == 'amended' && p['changes'] is Map) {
-      text = [
+    final text = switch (type) {
+      'created' => raftFormat(
+        context,
+        'Task #{taskNumber} · Status: {status}',
+        {
+          'taskNumber': p['taskNumber'] ?? '—',
+          'status': label(p['status'] ?? 'todo'),
+        },
+      ),
+      'amended' when p['changes'] is Map => [
         for (final entry in (p['changes'] as Map).entries)
-          () {
-            final field = switch ('${entry.key}') {
-              'title' => raftText(context, 'Title'),
-              'description' => raftText(context, 'Description'),
-              final other => other,
-            };
-            final v = entry.value;
-            final from =
-                v is Map && v.containsKey('from') && v.containsKey('to')
-                ? '${v['from'] ?? '—'}'
-                : '—';
-            final to = v is Map && v.containsKey('from') && v.containsKey('to')
-                ? '${v['to'] ?? '—'}'
-                : v is String
-                ? v
-                : '$v';
-            return raftFormat(context, '{field}: {from} → {to}', {
-              'field': field,
-              'from': from,
-              'to': to,
-            });
-          }(),
-      ].join(' · ');
-    } else if (type == 'assignee_changed') {
-      if (p['assigneeId'] == null) {
-        text = raftText(context, 'Unassigned');
-      } else {
+          _formatAmendment(context, entry),
+      ].join(' · '),
+      'assignee_changed' when p['assigneeId'] == null => raftText(
+        context,
+        'Unassigned',
+      ),
+      'assignee_changed' => () {
         final kind = p['assigneeType'] == 'agent' ? 'agent' : 'user';
-        text = raftFormat(context, 'Assigned to {name}', {
+        return raftFormat(context, 'Assigned to {name}', {
           'name':
               widget.displayNameFor?.call(kind, '${p['assigneeId']}') ?? kind,
         });
-      }
-    } else {
-      text = [
+      }(),
+      _ => [
         for (final entry in p.entries)
           if (entry.value != false && entry.value != null)
-            '${entry.key}: ${entry.value is String ? entry.value : entry.value}',
-      ].join(' · ');
-    }
+            '${entry.key}: ${entry.value}',
+      ].join(' · '),
+    };
     if (text.isEmpty) return null;
     final handoff = p['reason'];
     if (type == 'assignee_changed' &&
@@ -1452,9 +1432,35 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     return RaftTimelineText(text, style: style);
   }
 
+  String _formatAmendment(
+    BuildContext context,
+    MapEntry<dynamic, dynamic> entry,
+  ) {
+    final field = switch ('${entry.key}') {
+      'title' => raftText(context, 'Title'),
+      'description' => raftText(context, 'Description'),
+      final other => other,
+    };
+    final value = entry.value;
+    final isDiff =
+        value is Map && value.containsKey('from') && value.containsKey('to');
+    return raftFormat(context, '{field}: {from} → {to}', {
+      'field': field,
+      'from': isDiff ? '${value['from'] ?? '—'}' : '—',
+      'to': isDiff ? '${value['to'] ?? '—'}' : '$value',
+    });
+  }
+
   Widget legacyBody(BuildContext context) {
     final t = RaftTokens.of(context), task = widget.task;
     String tr(String value) => raftText(context, value);
+    final labelStyle = RaftTypography.mono(t, size: 12, line: 16);
+    final bodyStyle = RaftTypography.heading(
+      t,
+      size: 14,
+      line: 20,
+      weight: FontWeight.w400,
+    );
     return SingleChildScrollView(
       padding: raftScrollPadding(
         context,
@@ -1471,28 +1477,17 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
               children: [
-                Text(
-                  tr('Title'),
-                  style: RaftTypography.mono(t, size: 12, line: 16),
-                ),
+                Text(tr('Title'), style: labelStyle),
                 Text(
                   '${task['title'] ?? ''}',
                   style: RaftTypography.heading(t, size: 18, line: 28),
                 ),
-                Text(
-                  tr('Description'),
-                  style: RaftTypography.mono(t, size: 12, line: 16),
-                ),
+                Text(tr('Description'), style: labelStyle),
                 Text(
                   '${task['description'] ?? ''}'.trim().isEmpty
                       ? tr('No description')
                       : '${task['description']}',
-                  style: RaftTypography.heading(
-                    t,
-                    size: 14,
-                    line: 20,
-                    weight: FontWeight.w400,
-                  ),
+                  style: bodyStyle,
                 ),
               ],
             ),
@@ -1504,13 +1499,13 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               children: [
                 for (final entry in <String, String>{
                   'Created by': '@${task['createdByName'] ?? tr('Unknown')}',
-                  'Created at': taskTime(task['createdAt']),
+                  'Created at': widget.formatTime(task['createdAt']),
                   'Assignee': task['claimedByName'] == null
                       ? tr('Unassigned')
                       : '@${task['claimedByName']}',
                   'Completed': task['completedAt'] == null
                       ? tr('Not done')
-                      : taskTime(task['completedAt']),
+                      : widget.formatTime(task['completedAt']),
                 }.entries)
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1532,12 +1527,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                         child: Text(
                           entry.value,
                           textAlign: TextAlign.right,
-                          style: RaftTypography.heading(
-                            t,
-                            size: 14,
-                            line: 20,
-                            weight: FontWeight.w400,
-                          ),
+                          style: bodyStyle,
                         ),
                       ),
                     ],
@@ -1554,8 +1544,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       ),
     );
   }
-
-  String taskTime(dynamic value) => widget.formatTime(value);
 }
 
 RaftSlotStyle taskAssigneeSurface(RaftTokens t) {

@@ -105,6 +105,7 @@ class RaftAdminCheckboxRow extends StatelessWidget {
     final t = RaftTokens.of(context), text = RaftSettingsText(t);
     final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
       children: [
         Padding(
           padding: EdgeInsets.only(top: description == null ? 0 : 2),
@@ -115,22 +116,20 @@ class RaftAdminCheckboxRow extends StatelessWidget {
             onChanged: onChanged,
           ),
         ),
-        const SizedBox(width: 12),
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onChanged == null ? null : () => onChanged!(!checked),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
               children: [
                 RaftCssText(raftText(context, title), style: text.title),
-                if (description case final description?) ...[
-                  const SizedBox(height: 2),
+                if (description case final description?)
                   RaftCssText(
                     raftText(context, description),
                     style: text.description,
                   ),
-                ],
               ],
             ),
           ),
@@ -221,6 +220,7 @@ class RaftAdminsCard extends StatelessWidget {
     final canPromote = selected != null && roleOptions.isNotEmpty && !saving;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: RaftSpace.x3,
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
@@ -264,82 +264,49 @@ class RaftAdminsCard extends StatelessWidget {
               expand: !wide,
               onPressed: canPromote ? onPromote : null,
             );
-            final first = RaftListRow(
-              variant: RaftListRowVariant.plain,
-              interactive: false,
-              children: [
-                RaftListRowBody(
-                  children: [
-                    const RaftListRowTitle('Add owner/admin'),
-                    Padding(
-                      padding: const EdgeInsets.only(top: RaftSpace.x2),
-                      child: wide
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(child: picker),
-                                const SizedBox(width: RaftSpace.x2),
-                                SizedBox(width: 120, child: roleSelect),
-                                const SizedBox(width: RaftSpace.x2),
-                                promote,
-                              ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                picker,
-                                const SizedBox(height: RaftSpace.x2),
-                                roleSelect,
-                                const SizedBox(height: RaftSpace.x2),
-                                promote,
-                              ],
-                            ),
-                    ),
-                    ?note,
-                  ],
-                ),
-              ],
-            );
+            final first = _plainRow([
+              RaftListRowBody(
+                children: [
+                  const RaftListRowTitle('Add owner/admin'),
+                  Padding(
+                    padding: const EdgeInsets.only(top: RaftSpace.x2),
+                    child: wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: RaftSpace.x2,
+                            children: [
+                              Expanded(child: picker),
+                              SizedBox(width: 120, child: roleSelect),
+                              promote,
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: RaftSpace.x2,
+                            children: [picker, roleSelect, promote],
+                          ),
+                  ),
+                  ?note,
+                ],
+              ),
+            ]);
             return RaftListRowGroup(
               children: [
                 first,
                 if (rows.isEmpty)
-                  const RaftListRow(
-                    variant: RaftListRowVariant.plain,
-                    interactive: false,
-                    children: [
-                      RaftListRowBody(
-                        children: [
-                          RaftListRowDescription(
-                            'No owners or admins yet',
-                            wrap: true,
-                          ),
-                        ],
-                      ),
-                    ],
-                  )
+                  _emptyRow('No owners or admins yet')
                 else
-                  for (final row in rows)
-                    _AdminListRow(row: row, saving: saving),
+                  for (final row in rows) _buildRow(context, row),
               ],
             );
           },
         ),
-        if (error case final error?) ...[
-          const SizedBox(height: RaftSpace.x3),
-          RaftErrorBanner(error, small: true),
-        ],
+        if (error case final error?) RaftErrorBanner(error, small: true),
       ],
     );
   }
-}
 
-class _AdminListRow extends StatelessWidget {
-  const _AdminListRow({required this.row, required this.saving});
-  final RaftAdminRow row;
-  final bool saving;
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildRow(BuildContext context, RaftAdminRow row) {
     final t = RaftTokens.of(context);
     final p = row.principal;
     return RaftAvatarListRow(
@@ -392,7 +359,6 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
   final link = LayerLink();
   final search = TextEditingController();
   final region = GlobalKey();
-  double width = 0;
 
   @override
   void dispose() {
@@ -453,6 +419,7 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
               : const EdgeInsets.symmetric(horizontal: 12),
           color: hover ? t.colors['primary-soft'] : null,
           child: Row(
+            spacing: 8,
             children: [
               Expanded(
                 child: RaftCssText(
@@ -469,7 +436,6 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
               AnimatedRotation(
                 turns: open ? .25 : 0,
                 duration: raftMotionDuration(
@@ -612,69 +578,60 @@ class RaftAdminInvitesCard extends StatelessWidget {
     return RaftListRowGroup(
       children: [
         if (invites.isEmpty)
-          const _EmptyRow('No pending invites')
+          _emptyRow('No pending invites')
         else
           for (final invite in invites)
-            RaftListRow(
-              key: ValueKey('admin-invite-${invite.id}'),
-              variant: RaftListRowVariant.plain,
-              interactive: false,
-              children: [
-                RaftListRowBody(children: [RaftListRowTitle(invite.email)]),
-                RaftListRowMeta(invite.date),
-                _IconAction(
-                  key: ValueKey('admin-invite-revoke-${invite.id}'),
-                  tooltip: 'Revoke invite',
-                  glyph: RaftGlyph.x,
-                  size: 14,
-                  onPressed: invite.onRevoke,
-                ),
-              ],
-            ),
+            _plainRow(key: ValueKey('admin-invite-${invite.id}'), [
+              RaftListRowBody(children: [RaftListRowTitle(invite.email)]),
+              RaftListRowMeta(invite.date),
+              _iconAction(
+                context,
+                key: ValueKey('admin-invite-revoke-${invite.id}'),
+                tooltip: 'Revoke invite',
+                glyph: RaftGlyph.x,
+                onPressed: invite.onRevoke,
+              ),
+            ]),
       ],
     );
   }
 }
 
-class _IconAction extends StatelessWidget {
-  const _IconAction({
-    super.key,
-    required this.tooltip,
-    required this.glyph,
-    required this.size,
-    required this.onPressed,
-  });
-  final String tooltip;
-  final RaftGlyph glyph;
-  final double size;
-  final VoidCallback? onPressed;
-  @override
-  Widget build(BuildContext context) => RaftTooltip(
-    message: raftText(context, tooltip),
+Color _hairline(RaftTokens t) => t.colors['line-hairline'] ?? t.line;
+
+Widget _plainRow(List<Widget> children, {Key? key}) => RaftListRow(
+  key: key,
+  variant: RaftListRowVariant.plain,
+  interactive: false,
+  children: children,
+);
+
+Widget _emptyRow(String message) => _plainRow([
+  RaftListRowBody(children: [RaftListRowDescription(message, wrap: true)]),
+]);
+
+Widget _iconAction(
+  BuildContext context, {
+  Key? key,
+  required String tooltip,
+  required RaftGlyph glyph,
+  required VoidCallback? onPressed,
+}) {
+  final text = raftText(context, tooltip);
+  return RaftTooltip(
+    key: key,
+    message: text,
     child: Semantics(
-      label: raftText(context, tooltip),
+      label: text,
       button: true,
       child: RaftSettingsRecipeButton(
         label: '',
         glyph: glyph,
-        glyphSize: size,
+        glyphSize: 14,
         size: RaftButtonRecipeSize.iconMd,
         onPressed: onPressed,
       ),
     ),
-  );
-}
-
-class _EmptyRow extends StatelessWidget {
-  const _EmptyRow(this.message);
-  final String message;
-  @override
-  Widget build(BuildContext context) => RaftListRow(
-    variant: RaftListRowVariant.plain,
-    interactive: false,
-    children: [
-      RaftListRowBody(children: [RaftListRowDescription(message, wrap: true)]),
-    ],
   );
 }
 
@@ -736,111 +693,97 @@ class RaftAdminJoinLinksCard extends StatelessWidget {
         final wide = constraints.maxWidth >= raftSettingsRowNarrowWidth;
         return RaftListRowGroup(
           children: [
-            RaftListRow(
-              variant: RaftListRowVariant.plain,
-              interactive: false,
-              children: [
-                RaftListRowBody(
-                  children: [
-                    if (wide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: maxField),
-                          const SizedBox(width: RaftSpace.x3),
-                          Expanded(child: expiresField),
-                        ],
-                      )
-                    else ...[
-                      maxField,
-                      const SizedBox(height: RaftSpace.x3),
-                      expiresField,
-                    ],
-                    if (createError case final error?) ...[
-                      const SizedBox(height: RaftSpace.x3),
-                      RaftErrorBanner(error, small: true),
-                    ],
+            _plainRow([
+              RaftListRowBody(
+                children: [
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: RaftSpace.x3,
+                      children: [
+                        Expanded(child: maxField),
+                        Expanded(child: expiresField),
+                      ],
+                    )
+                  else ...[
+                    maxField,
                     const SizedBox(height: RaftSpace.x3),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: RaftSettingsRecipeButton(
-                        key: const ValueKey('admin-join-link-create'),
-                        label: creating ? 'Creating…' : 'Create invite link',
-                        glyph: RaftGlyph.plus,
-                        glyphSize: 14,
-                        size: RaftButtonRecipeSize.md,
-                        onPressed: creating ? null : onCreate,
-                      ),
-                    ),
+                    expiresField,
                   ],
-                ),
-              ],
-            ),
+                  if (createError case final error?) ...[
+                    const SizedBox(height: RaftSpace.x3),
+                    RaftErrorBanner(error, small: true),
+                  ],
+                  const SizedBox(height: RaftSpace.x3),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: RaftSettingsRecipeButton(
+                      key: const ValueKey('admin-join-link-create'),
+                      label: creating ? 'Creating…' : 'Create invite link',
+                      glyph: RaftGlyph.plus,
+                      glyphSize: 14,
+                      size: RaftButtonRecipeSize.md,
+                      onPressed: creating ? null : onCreate,
+                    ),
+                  ),
+                ],
+              ),
+            ]),
             if (links.isEmpty)
               if (!loading)
-                const _EmptyRow('No active invite links')
+                _emptyRow('No active invite links')
               else
                 const SizedBox.shrink()
             else
-              for (final link in links) _JoinLinkRow(link: link),
+              for (final link in links) _buildLinkRow(context, link),
           ],
         );
       },
     );
   }
-}
 
-class _JoinLinkRow extends StatelessWidget {
-  const _JoinLinkRow({required this.link});
-  final RaftAdminJoinLink link;
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildLinkRow(BuildContext context, RaftAdminJoinLink link) {
     final t = RaftTokens.of(context), text = RaftSettingsText(t);
-    return RaftListRow(
-      key: ValueKey('admin-join-link-${link.id}'),
-      variant: RaftListRowVariant.plain,
-      interactive: false,
-      children: [
-        RaftListRowBody(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: t.colors['fill-muted'] ?? text.panel,
-                borderRadius: BorderRadius.circular(
-                  t.size('radius.control', fallback: RaftRadius.control),
-                ),
-              ),
-              child: SelectableText(
-                link.url,
-                maxLines: 1,
-                style: RaftTypography.mono(
-                  t,
-                  size: 12,
-                  line: 18,
-                  color: text.strong,
-                ),
+    return _plainRow(key: ValueKey('admin-join-link-${link.id}'), [
+      RaftListRowBody(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: t.colors['fill-muted'] ?? text.panel,
+              borderRadius: BorderRadius.circular(
+                t.size('radius.control', fallback: RaftRadius.control),
               ),
             ),
-            RaftListRowMeta(link.meta),
-          ],
-        ),
-        _IconAction(
-          key: ValueKey('admin-join-link-copy-${link.id}'),
-          tooltip: 'Copy invite link',
-          glyph: link.copied ? RaftGlyph.check : RaftGlyph.copy,
-          size: 14,
-          onPressed: link.onCopy,
-        ),
-        _IconAction(
-          key: ValueKey('admin-join-link-revoke-${link.id}'),
-          tooltip: 'Revoke invite link',
-          glyph: RaftGlyph.x,
-          size: 14,
-          onPressed: link.onRevoke,
-        ),
-      ],
-    );
+            child: SelectableText(
+              link.url,
+              maxLines: 1,
+              style: RaftTypography.mono(
+                t,
+                size: 12,
+                line: 18,
+                color: text.strong,
+              ),
+            ),
+          ),
+          RaftListRowMeta(link.meta),
+        ],
+      ),
+      _iconAction(
+        context,
+        key: ValueKey('admin-join-link-copy-${link.id}'),
+        tooltip: 'Copy invite link',
+        glyph: link.copied ? RaftGlyph.check : RaftGlyph.copy,
+        onPressed: link.onCopy,
+      ),
+      _iconAction(
+        context,
+        key: ValueKey('admin-join-link-revoke-${link.id}'),
+        tooltip: 'Revoke invite link',
+        glyph: RaftGlyph.x,
+        onPressed: link.onRevoke,
+      ),
+    ]);
   }
 }
 
@@ -956,10 +899,10 @@ class RaftAgreementBody extends StatelessWidget {
         flushList();
         continue;
       }
-      if (unordered != null || ordered != null) {
+      if (unordered ?? ordered case final match?) {
         pushParagraph();
         final kind = unordered != null ? 'ul' : 'ol';
-        final item = (unordered ?? ordered)!.group(1)!.trim();
+        final item = match.group(1)!.trim();
         if (list == null || list!.$1 != kind) {
           flushList();
           list = (kind, <String>[]);
@@ -1003,22 +946,20 @@ class RaftAgreementBody extends StatelessWidget {
       style: base,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
         children: [
-          for (final (i, (kind, lines)) in blocks.indexed) ...[
-            if (i > 0) const SizedBox(height: 8),
+          for (final (kind, lines) in blocks)
             if (kind == 'p')
               RaftCssText(lines.join('\n'), style: base)
             else
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
                 children: [
-                  for (final (j, line) in lines.indexed) ...[
-                    if (j > 0) const SizedBox(height: 4),
+                  for (final (j, line) in lines.indexed)
                     item(kind == 'ul' ? '•  ' : '${j + 1}. ', line),
-                  ],
                 ],
               ),
-          ],
         ],
       ),
     );
@@ -1056,6 +997,7 @@ class RaftAdminAgreementCard extends StatelessWidget {
     return RaftSettingsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
         children: [
           RaftAdminCheckboxRow(
             checkboxKey: const ValueKey('admin-agreement-enabled'),
@@ -1065,7 +1007,6 @@ class RaftAdminAgreementCard extends StatelessWidget {
             onChanged: busy ? null : onEnabled,
           ),
           if (enabled) ...[
-            const SizedBox(height: 16),
             RaftSettingsField(
               label: 'Title',
               child: RaftRecipeInput(
@@ -1075,7 +1016,6 @@ class RaftAdminAgreementCard extends StatelessWidget {
                 enabled: !busy,
               ),
             ),
-            const SizedBox(height: 16),
             RaftSettingsField(
               label: 'Body',
               child: Column(
@@ -1101,6 +1041,7 @@ class RaftAdminAgreementCard extends StatelessWidget {
                   SizedBox(height: 10),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
                     children: [
                       Expanded(
                         child: tooLong
@@ -1122,7 +1063,6 @@ class RaftAdminAgreementCard extends StatelessWidget {
                               )
                             : const SizedBox.shrink(),
                       ),
-                      const SizedBox(width: 12),
                       RaftTextareaCounter(
                         length: body.text.length,
                         limit: maxLength,
@@ -1132,15 +1072,15 @@ class RaftAdminAgreementCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: t.colors['layer-canvas-muted'],
+                color: t.sidebar,
                 border: Border.all(color: text.softEdge, width: 1),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
                 children: [
                   RaftCssText(
                     raftText(context, 'Preview'),
@@ -1152,7 +1092,6 @@ class RaftAdminAgreementCard extends StatelessWidget {
                       color: text.faint,
                     ),
                   ),
-                  const SizedBox(height: 8),
                   RaftAgreementBody(
                     source: body.text,
                     style: raftSettingsBody(
@@ -1166,27 +1105,33 @@ class RaftAdminAgreementCard extends StatelessWidget {
               ),
             ),
           ],
-          if (error case final error?) ...[
-            const SizedBox(height: 16),
-            RaftAdminWarning(error),
-          ],
-          const SizedBox(height: 16),
-          RaftCssText(
-            raftText(
-              context,
-              'Saving creates a new version; previous accepted versions remain auditable.',
-            ),
-            style: raftSettingsBody(t, size: 11, line: 16.5, color: text.faint),
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: RaftAdminSaveButton(
-              key: const ValueKey('admin-agreement-save'),
-              state: save,
-              savedCheck: false,
-              onPressed: onSave,
-            ),
+          if (error case final error?) RaftAdminWarning(error),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              RaftCssText(
+                raftText(
+                  context,
+                  'Saving creates a new version; previous accepted versions remain auditable.',
+                ),
+                style: raftSettingsBody(
+                  t,
+                  size: 11,
+                  line: 16.5,
+                  color: text.faint,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: RaftAdminSaveButton(
+                  key: const ValueKey('admin-agreement-save'),
+                  state: save,
+                  savedCheck: false,
+                  onPressed: onSave,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1207,12 +1152,10 @@ class RaftPublicChannelList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context), text = RaftSettingsText(t);
     final radius = BorderRadius.circular(6);
+    final hairline = _hairline(t);
     if (channels.isEmpty) {
       return CustomPaint(
-        foregroundPainter: RaftDashedBorderPainter(
-          t.colors['line-hairline'] ?? t.colors['line-muted']!,
-          1,
-        ),
+        foregroundPainter: RaftDashedBorderPainter(hairline, 1),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
           child: SizedBox(
@@ -1233,7 +1176,6 @@ class RaftPublicChannelList extends StatelessWidget {
         ),
       );
     }
-    final hairline = t.colors['line-hairline'] ?? t.colors['line-muted']!;
     return Container(
       constraints: const BoxConstraints(maxHeight: 120),
       decoration: BoxDecoration(
@@ -1259,6 +1201,7 @@ class RaftPublicChannelList extends StatelessWidget {
                       ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
                   children: [
                     Container(
                       margin: const EdgeInsets.only(top: 2),
@@ -1268,7 +1211,7 @@ class RaftPublicChannelList extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: t.colors['layer-inset'],
                         borderRadius: radius,
-                        border: Border.all(color: t.colors['line-muted']!),
+                        border: Border.all(color: t.line),
                       ),
                       child: RaftIcon(
                         RaftGlyph.hash,
@@ -1277,10 +1220,10 @@ class RaftPublicChannelList extends StatelessWidget {
                         color: text.strong,
                       ),
                     ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
                         children: [
                           RaftCssText(
                             channel.name,
@@ -1289,8 +1232,7 @@ class RaftPublicChannelList extends StatelessWidget {
                             style: text.title.copyWith(color: t.strong),
                           ),
                           if (channel.description case final d?
-                              when d.isNotEmpty) ...[
-                            const SizedBox(height: 2),
+                              when d.isNotEmpty)
                             RaftCssText(
                               d,
                               maxLines: 1,
@@ -1302,7 +1244,6 @@ class RaftPublicChannelList extends StatelessWidget {
                                 color: t.muted,
                               ),
                             ),
-                          ],
                         ],
                       ),
                     ),
@@ -1315,6 +1256,9 @@ class RaftPublicChannelList extends StatelessWidget {
     );
   }
 }
+
+TextStyle _relaxedMutedBody(RaftTokens t) =>
+    raftSettingsBody(t, size: 12, line: 12 * 1.625, color: t.muted);
 
 class RaftPublicVisibilityCard extends StatelessWidget {
   const RaftPublicVisibilityCard({
@@ -1346,6 +1290,7 @@ class RaftPublicVisibilityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final titleStyle = RaftSettingsText(t, semanticTypography: true).title;
     final eyebrow = raftSettingsBody(
       t,
       size: 12,
@@ -1361,29 +1306,21 @@ class RaftPublicVisibilityCard extends StatelessWidget {
       Key key,
     ) => Row(
       crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: 16,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
             children: [
-              RaftCssText(
-                raftText(context, title),
-                style: RaftSettingsText(t, semanticTypography: true).title,
-              ),
-              const SizedBox(height: 4),
+              RaftCssText(raftText(context, title), style: titleStyle),
               RaftCssText(
                 raftText(context, description),
-                style: raftSettingsBody(
-                  t,
-                  size: 12,
-                  line: 12 * 1.625,
-                  color: t.muted,
-                ),
+                style: _relaxedMutedBody(t),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 16),
         RaftSwitch(
           key: key,
           value: value,
@@ -1394,23 +1331,14 @@ class RaftPublicVisibilityCard extends StatelessWidget {
         ),
       ],
     );
-    final hairline = t.colors['line-hairline'] ?? t.colors['line-muted']!;
-    Widget secondLevel(Key key, Widget child) => Padding(
-      key: key,
-      padding: const EdgeInsets.only(left: 4),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: hairline)),
-        ),
-        child: Padding(padding: const EdgeInsets.only(left: 16), child: child),
-      ),
-    );
+    final hairline = _hairline(t);
     return RaftSettingsCard.box(
       t,
       padding: const EdgeInsets.all(16),
       radius: BorderRadius.circular(8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
         children: [
           switchRow(
             'Make this server public',
@@ -1419,37 +1347,47 @@ class RaftPublicVisibilityCard extends StatelessWidget {
             onPublic,
             const ValueKey('public-visibility-switch'),
           ),
-          if (publicUrl case final url?) ...[
-            const SizedBox(height: 16),
-            RaftCssText(raftText(context, 'Public page'), style: eyebrow),
-            const SizedBox(height: 4),
-            Row(
+          if (publicUrl case final url?)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 4,
               children: [
-                Expanded(child: RaftSettingsReadonlyValue(value: url)),
-                const SizedBox(width: 8),
-                RaftSettingsRecipeButton(
-                  key: const ValueKey('public-visibility-copy-url'),
-                  label: copied ? 'Copied' : 'Copy',
-                  glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
-                  glyphSize: 15,
-                  size: RaftButtonRecipeSize.lg,
-                  onPressed: onCopy,
+                RaftCssText(raftText(context, 'Public page'), style: eyebrow),
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(child: RaftSettingsReadonlyValue(value: url)),
+                    RaftSettingsRecipeButton(
+                      key: const ValueKey('public-visibility-copy-url'),
+                      label: copied ? 'Copied' : 'Copy',
+                      glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
+                      glyphSize: 15,
+                      size: RaftButtonRecipeSize.lg,
+                      onPressed: onCopy,
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-          const SizedBox(height: 16),
-          secondLevel(
-            const ValueKey('public-search-setting'),
-            switchRow(
-              'Allow search engines',
-              'Search engines can show the channels visible to anyone, and their threads, in search results. Turning it off stops this, though results already listed can take a while to drop out. The channels stay public.',
-              publiclyVisible && searchEngines,
-              onSearchEngines,
-              const ValueKey('public-search-switch'),
+          Padding(
+            key: const ValueKey('public-search-setting'),
+            padding: const EdgeInsets.only(left: 4),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: hairline)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: switchRow(
+                  'Allow search engines',
+                  'Search engines can show the channels visible to anyone, and their threads, in search results. Turning it off stops this, though results already listed can take a while to drop out. The channels stay public.',
+                  publiclyVisible && searchEngines,
+                  onSearchEngines,
+                  const ValueKey('public-search-switch'),
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 16),
           Container(
             key: const ValueKey('public-visibility-channels'),
             padding: const EdgeInsets.only(top: 16),
@@ -1458,12 +1396,12 @@ class RaftPublicVisibilityCard extends StatelessWidget {
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
               children: [
                 RaftCssText(
                   raftText(context, 'Channels visible to anyone'),
-                  style: RaftSettingsText(t, semanticTypography: true).title,
+                  style: titleStyle,
                 ),
-                const SizedBox(height: 8),
                 if (loading)
                   RaftSkeleton(
                     fromRecipe: true,
@@ -1475,10 +1413,7 @@ class RaftPublicVisibilityCard extends StatelessWidget {
               ],
             ),
           ),
-          if (error case final error?) ...[
-            const SizedBox(height: 16),
-            RaftAdminWarning(error),
-          ],
+          if (error case final error?) RaftAdminWarning(error),
         ],
       ),
     );
@@ -1494,25 +1429,19 @@ class RaftPublicVisibilityConfirmBody extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
       children: [
         RaftCssText(
           raftText(context, 'These channels will become readable by anyone:'),
           style: RaftConfirmDialog.messageStyle(t).copyWith(color: t.strong),
         ),
-        const SizedBox(height: 16),
         RaftPublicChannelList(channels: channels),
-        const SizedBox(height: 16),
         RaftCssText(
           raftText(
             context,
             'You marked these channels visible to Guests earlier. That choice will now apply to everyone, not only the Guests you invited. You will not be asked again for each channel.',
           ),
-          style: raftSettingsBody(
-            t,
-            size: 12,
-            line: 12 * 1.625,
-            color: t.muted,
-          ),
+          style: _relaxedMutedBody(t),
         ),
       ],
     );

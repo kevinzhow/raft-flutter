@@ -121,14 +121,13 @@ class RaftSectionHeader extends StatelessWidget {
     final slot = t.typeSlot('mono-meta');
     final left = Row(
       mainAxisSize: wrap ? MainAxisSize.min : MainAxisSize.max,
+      spacing: 8,
       children: [
-        if (icon != null) ...[
+        if (icon != null)
           IconTheme.merge(
             data: IconThemeData(color: t.semantic.foregroundMuted),
             child: icon!,
           ),
-          const SizedBox(width: 8),
-        ],
         Flexible(
           child: RaftSectionEyebrow(
             label,
@@ -143,7 +142,7 @@ class RaftSectionHeader extends StatelessWidget {
                         fontSize: slot.fontSize,
                         height: slot.lineHeight / slot.fontSize,
                         fontWeight: FontWeight.w400,
-                        color: t.colors['foreground-hint'],
+                        color: t.ui.foregroundHint,
                       ),
                     ),
                   ],
@@ -157,12 +156,10 @@ class RaftSectionHeader extends StatelessWidget {
       );
     }
     return Row(
+      spacing: 8,
       children: [
         Expanded(child: left),
-        if (action != null) ...[
-          const SizedBox(width: 8),
-          _inlineBox(context, action!),
-        ],
+        if (action != null) _inlineBox(context, action!),
       ],
     );
   }
@@ -327,6 +324,7 @@ class _RaftCollapsibleSectionHeaderState
             crossAxisAlignment: widget.leadingDisclosure
                 ? CrossAxisAlignment.start
                 : CrossAxisAlignment.center,
+            spacing: widget.leadingDisclosure ? RaftSpace.x1 : RaftSpace.x2,
             children: widget.leadingDisclosure
                 ? [
                     Padding(
@@ -335,10 +333,9 @@ class _RaftCollapsibleSectionHeaderState
                       ),
                       child: marker,
                     ),
-                    const SizedBox(width: RaftSpace.x1),
                     label,
                   ]
-                : [label, const SizedBox(width: RaftSpace.x2), marker],
+                : [label, marker],
           );
     final semanticLabel = widget.count == null
         ? widget.label
@@ -377,16 +374,14 @@ class _RaftCollapsibleSectionHeaderState
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
+          spacing: 8,
           children: [
             Expanded(
               child: inline
                   ? summary
                   : Semantics(expanded: widget.expanded, child: summary),
             ),
-            if (widget.action != null) ...[
-              const SizedBox(width: 8),
-              widget.action!,
-            ],
+            ?widget.action,
           ],
         ),
         ListenableBuilder(
@@ -851,21 +846,17 @@ class _SelectionRow extends StatelessWidget {
               color: ink,
             ),
             child: Row(
+              spacing: 8,
               children: [
-                if (o.reserveLeadingSlot || o.leading != null) ...[
+                if (o.reserveLeadingSlot || o.leading != null)
                   SizedBox.square(
                     dimension: 20,
                     child: Center(child: o.leading),
                   ),
-                  const SizedBox(width: 8),
-                ],
                 Expanded(
                   child: Align(alignment: Alignment.centerLeft, child: label),
                 ),
-                if (o.checked) ...[
-                  const SizedBox(width: 8),
-                  RaftIcon(RaftGlyph.check, size: 12, color: ink),
-                ],
+                if (o.checked) RaftIcon(RaftGlyph.check, size: 12, color: ink),
               ],
             ),
           ),

@@ -81,7 +81,6 @@ class RaftOverflowSheet extends StatelessWidget {
     final mobile = size.width < RaftLayoutMetrics.desktopBreakpoint;
     const headerHeight = RaftMetrics.brutalPanelHeader;
     final headerColor = t.colors['layer-drawer-header']!;
-    final edge = t.colors['line-muted']!;
     final titleStyle = raftCssTextStyle(
       family: t.bodyFont,
       step: (16, 20),
@@ -97,6 +96,7 @@ class RaftOverflowSheet extends StatelessWidget {
         Semantics(
           header: true,
           child: Row(
+            spacing: 8,
             children: [
               Flexible(
                 child: Text(
@@ -107,22 +107,20 @@ class RaftOverflowSheet extends StatelessWidget {
                   style: titleStyle,
                 ),
               ),
-              if (badge != null) ...[
-                const SizedBox(width: 8),
+              if (badge case final badge?)
                 RaftBadge(
                   key: const ValueKey('channel-overflow-visibility-badge'),
-                  label: raftText(context, badge!),
+                  label: raftText(context, badge),
                   appearance: RaftBadgeRecipeAppearance.soft,
                   variant: badgeTone,
                   fontFamily: t.bodyFont,
                 ),
-              ],
             ],
           ),
         ),
-        if (subtitle != null && subtitle!.isNotEmpty)
+        if (subtitle case final subtitle? when subtitle.isNotEmpty)
           Text(
-            raftCollapseWhitespace(subtitle!),
+            raftCollapseWhitespace(subtitle),
             key: const ValueKey('channel-overflow-identity-desc'),
             maxLines: grows ? null : 1,
             overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
@@ -146,11 +144,12 @@ class RaftOverflowSheet extends StatelessWidget {
             : const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           color: headerColor,
-          border: Border(bottom: BorderSide(color: edge, width: 1)),
+          border: Border(bottom: BorderSide(color: t.line, width: 1)),
         ),
         child: Row(
+          spacing: 8,
           children: [
-            if (mobile) ...[
+            if (mobile)
               RaftTouchTargetExpander(
                 minSize: const Size.square(RaftMetrics.touchTarget),
                 child: RaftSettingsRecipeButton(
@@ -164,15 +163,14 @@ class RaftOverflowSheet extends StatelessWidget {
                   onPressed: onClose,
                 ),
               ),
-              const SizedBox(width: 8),
-            ],
             Expanded(child: identity),
           ],
         ),
       ),
     );
 
-    return _OverflowDrawerFrame(
+    return _overflowDrawerFrame(
+      context,
       page: page,
       child: Column(
         children: [
@@ -202,97 +200,86 @@ class RaftOverflowSheet extends StatelessWidget {
     );
   }
 
-  Widget _detailsSurface(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return ColoredBox(
-      key: const ValueKey('channel-details'),
-      color: t.ui.layerCanvas,
-      child: SizedBox.expand(
-        key: const ValueKey('channel-overflow-sheet'),
-        child: Column(
-          children: [
-            _ChannelDetailsHeader(
-              page: page,
-              onClose: onClose,
-              closeLabel: closeLabel,
-              headerWrapper: headerWrapper,
-            ),
-            Expanded(
-              child: CustomScrollView(
-                key: bodyKey,
-                slivers: [
-                  SliverToBoxAdapter(
-                    child:
-                        identityContent ??
-                        _ChannelDetailsIdentity(
-                          title: title,
-                          badge: badge,
-                          description: subtitle,
-                          action: identityAction,
-                          archived: archived,
-                        ),
-                  ),
-                  for (final child in children)
-                    if (child is RaftOverflowPanelBody)
-                      SliverPadding(
-                        key: const Key('channel-settings-panel'),
-                        padding: EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          16,
-                          16 + MediaQuery.paddingOf(context).bottom,
-                        ),
-                        sliver: SliverList.list(children: child.children),
-                      )
-                    else
-                      SliverToBoxAdapter(child: child),
-                ],
-              ),
-            ),
-          ],
-        ),
+  Widget _detailsSurface(BuildContext context) => _detailsFrame(context, [
+    _detailsHeader(
+      context,
+      page: page,
+      onClose: onClose,
+      closeLabel: closeLabel,
+      headerWrapper: headerWrapper,
+    ),
+    Expanded(
+      child: CustomScrollView(
+        key: bodyKey,
+        slivers: [
+          SliverToBoxAdapter(
+            child:
+                identityContent ??
+                _ChannelDetailsIdentity(
+                  title: title,
+                  badge: badge,
+                  description: subtitle,
+                  action: identityAction,
+                  archived: archived,
+                ),
+          ),
+          for (final child in children)
+            if (child is RaftOverflowPanelBody)
+              SliverPadding(
+                key: const Key('channel-settings-panel'),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
+                ),
+                sliver: SliverList.list(children: child.children),
+              )
+            else
+              SliverToBoxAdapter(child: child),
+        ],
       ),
-    );
-  }
+    ),
+  ]);
 }
 
-class _ChannelDetailsHeader extends StatelessWidget {
-  const _ChannelDetailsHeader({
-    required this.page,
-    required this.onClose,
-    this.closeLabel = 'Close Channel Details and Settings',
-    this.headerWrapper,
-  });
-  final Widget Function(BuildContext, Widget)? headerWrapper;
-  final bool page;
-  final VoidCallback onClose;
-  final String closeLabel;
+Widget _detailsFrame(BuildContext context, List<Widget> children) => ColoredBox(
+  key: const ValueKey('channel-details'),
+  color: RaftTokens.of(context).ui.layerCanvas,
+  child: SizedBox.expand(
+    key: const ValueKey('channel-overflow-sheet'),
+    child: Column(children: children),
+  ),
+);
 
-  @override
-  Widget build(BuildContext context) {
-    final header = RaftPanelHeaderBar(
-      title: raftText(context, 'Details'),
-      background: RaftTokens.of(context).ui.layerCanvas,
-      bottomRule: true,
-      bottomBorder: page
-          ? null
-          : RaftSidePanelFrame.headerRule(RaftTokens.of(context)),
-      onBack: page ? onClose : null,
-      backKey: const ValueKey('channel-overflow-back'),
-      backTooltip: raftText(context, 'Back'),
-      actions: [
-        if (!page)
-          RaftPanelAction(
-            key: const ValueKey('channel-details-close'),
-            glyph: RaftGlyph.x,
-            tooltip: raftText(context, closeLabel),
-            onPressed: onClose,
-            minHitExtent: RaftMetrics.touchTarget,
-          ),
-      ],
-    );
-    return headerWrapper?.call(context, header) ?? header;
-  }
+Widget _detailsHeader(
+  BuildContext context, {
+  required bool page,
+  required VoidCallback onClose,
+  String closeLabel = 'Close Channel Details and Settings',
+  Widget Function(BuildContext, Widget)? headerWrapper,
+}) {
+  final t = RaftTokens.of(context);
+  final header = RaftPanelHeaderBar(
+    title: raftText(context, 'Details'),
+    background: t.ui.layerCanvas,
+    bottomRule: true,
+    bottomBorder: page ? null : RaftSidePanelFrame.headerRule(t),
+    onBack: page ? onClose : null,
+    backKey: const ValueKey('channel-overflow-back'),
+    backTooltip: raftText(context, 'Back'),
+    actions: [
+      if (!page)
+        RaftPanelAction(
+          key: const ValueKey('channel-details-close'),
+          glyph: RaftGlyph.x,
+          tooltip: raftText(context, closeLabel),
+          onPressed: onClose,
+          minHitExtent: RaftMetrics.touchTarget,
+        ),
+    ],
+  );
+  return headerWrapper?.call(context, header) ?? header;
 }
 
 class _ChannelDetailsIdentity extends StatefulWidget {
@@ -340,15 +327,15 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
       builder: (context, box) {
         final stacked = grows || box.maxWidth < 320;
         final identity = Row(
+          spacing: RaftSpace.x3,
           children: [
             RaftIconTile(
-              glyph: widget.badge == 'Private'
-                  ? RaftGlyph.lock
-                  : widget.badge == 'Direct message'
-                  ? RaftGlyph.user
-                  : RaftGlyph.hash,
+              glyph: switch (widget.badge) {
+                'Private' => RaftGlyph.lock,
+                'Direct message' => RaftGlyph.user,
+                _ => RaftGlyph.hash,
+              },
             ),
-            const SizedBox(width: RaftSpace.x3),
             Flexible(
               child: Semantics(
                 header: true,
@@ -361,11 +348,7 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
                 ),
               ),
             ),
-            if (!stacked)
-              for (final badge in badges) ...[
-                const SizedBox(width: RaftSpace.x3),
-                badge,
-              ],
+            if (!stacked) ...badges,
           ],
         );
         return Padding(
@@ -373,27 +356,25 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: RaftSpace.x3,
             children: [
               if (!stacked && widget.action != null)
                 Row(
+                  spacing: RaftSpace.x3,
                   children: [
                     Expanded(child: identity),
-                    const SizedBox(width: RaftSpace.x3),
                     widget.action!,
                   ],
                 )
               else
                 identity,
-              if (stacked && (badges.isNotEmpty || widget.action != null)) ...[
-                const SizedBox(height: RaftSpace.x3),
+              if (stacked && (badges.isNotEmpty || widget.action != null))
                 Wrap(
                   spacing: RaftSpace.x3,
                   runSpacing: RaftSpace.x3,
                   children: [...badges, ?widget.action],
                 ),
-              ],
-              if (description.isNotEmpty) ...[
-                const SizedBox(height: 12),
+              if (description.isNotEmpty)
                 LayoutBuilder(
                   builder: (context, box) {
                     final painter = TextPainter(
@@ -432,7 +413,6 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
                     );
                   },
                 ),
-              ],
             ],
           ),
         );
@@ -457,68 +437,67 @@ class RaftOverflowBareSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!details) return _OverflowDrawerFrame(page: page, child: child);
-    return ColoredBox(
-      key: const ValueKey('channel-details'),
-      color: RaftTokens.of(context).ui.layerCanvas,
-      child: SizedBox.expand(
-        key: const ValueKey('channel-overflow-sheet'),
-        child: Column(
-          children: [
-            if (!page)
-              _ChannelDetailsHeader(
-                page: false,
-                onClose: onClose!,
-                headerWrapper: headerWrapper,
-              ),
-            Expanded(child: child),
-          ],
+    if (!details)
+      return _overflowDrawerFrame(context, page: page, child: child);
+    return _detailsFrame(context, [
+      if (!page)
+        _detailsHeader(
+          context,
+          page: false,
+          onClose: onClose!,
+          headerWrapper: headerWrapper,
         ),
-      ),
-    );
+      Expanded(child: child),
+    ]);
   }
 }
 
-class _OverflowDrawerFrame extends StatelessWidget {
-  const _OverflowDrawerFrame({required this.page, required this.child});
-  final bool page;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final size = MediaQuery.sizeOf(context);
-    final paper = t.colors['layer-drawer']!;
-    return Align(
-      alignment: Alignment.centerRight,
-      child: SizedBox(
-        key: const ValueKey('channel-overflow-sheet'),
-        width: page
-            ? size.width
-            : math.min(
-                size.width,
-                t.size('size.channelOverflowDrawer', fallback: 448),
-              ),
-        height: double.infinity,
-        child: Material(
-          color: paper,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(page ? 0 : 12),
+Widget _overflowDrawerFrame(
+  BuildContext context, {
+  required bool page,
+  required Widget child,
+}) {
+  final t = RaftTokens.of(context);
+  final size = MediaQuery.sizeOf(context);
+  return Align(
+    alignment: Alignment.centerRight,
+    child: SizedBox(
+      key: const ValueKey('channel-overflow-sheet'),
+      width: page
+          ? size.width
+          : math.min(
+              size.width,
+              t.size('size.channelOverflowDrawer', fallback: 448),
+            ),
+      height: double.infinity,
+      child: Material(
+        color: t.colors['layer-drawer']!,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(page ? 0 : 12),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          decoration: BoxDecoration(
+            border: RaftPanelEdge.left(context, RaftPanelEdgeStyle.drawer),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            decoration: BoxDecoration(
-              border: RaftPanelEdge.left(context, RaftPanelEdgeStyle.drawer),
-            ),
-            child: DefaultTextStyle.merge(
-              style: TextStyle(fontFamily: t.bodyFont, color: t.strong),
-              child: child,
-            ),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(fontFamily: t.bodyFont, color: t.strong),
+            child: child,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
+
+TextStyle _sectionTitleStyle(RaftTokens t) => t.formSectionTitle(
+  raftCssTextStyle(
+    family: t.bodyFont,
+    step: RaftTextSteps.base,
+    weight: FontWeight.w700,
+    color: t.strong,
+  ),
+);
 
 class RaftOverflowPanelBody extends StatelessWidget {
   const RaftOverflowPanelBody({super.key, required this.children})
@@ -530,36 +509,29 @@ class RaftOverflowPanelBody extends StatelessWidget {
   final bool _sliver;
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
+    final padding = EdgeInsets.fromLTRB(
+      16,
+      12,
+      16,
+      16 + MediaQuery.paddingOf(context).bottom,
+    );
+    final decoration = BoxDecoration(
+      border: Border(top: BorderSide(color: RaftTokens.of(context).line)),
+    );
     if (_sliver) {
-      final decoration = BoxDecoration(
-        border: Border(top: BorderSide(color: t.colors['line-muted']!)),
-      );
       return DecoratedSliver(
         key: const ValueKey('channel-settings-panel'),
         decoration: decoration,
         sliver: SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            12,
-            16,
-            16 + MediaQuery.paddingOf(context).bottom,
-          ).add(decoration.padding),
+          padding: padding.add(decoration.padding),
           sliver: SliverList.list(children: children),
         ),
       );
     }
     return Container(
       key: const ValueKey('channel-settings-panel'),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        12,
-        16,
-        16 + MediaQuery.paddingOf(context).bottom,
-      ),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: t.colors['line-muted']!)),
-      ),
+      padding: padding,
+      decoration: decoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,
@@ -585,31 +557,20 @@ class RaftOverflowGroupHeading extends StatelessWidget {
       padding: EdgeInsets.only(top: t.formSectionWeb ? 16 : 20, bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: t.formSectionWeb ? 2 : 4,
         children: [
-          Text(
-            raftText(context, title),
-            style: t.formSectionTitle(
-              raftCssTextStyle(
-                family: t.bodyFont,
-                step: RaftTextSteps.base,
-                weight: FontWeight.w700,
-                color: t.strong,
-              ),
-            ),
-          ),
-          if (description != null) ...[
-            SizedBox(height: t.formSectionWeb ? 2 : 4),
+          Text(raftText(context, title), style: _sectionTitleStyle(t)),
+          if (description case final description?)
             Text(
-              raftText(context, description!),
+              raftText(context, description),
               style: t.formSectionDescription(
                 raftCssTextStyle(
                   family: t.bodyFont,
                   step: RaftTextSteps.xs,
-                  color: t.colors['foreground-muted'],
+                  color: t.muted,
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -644,7 +605,6 @@ class RaftChannelInfoForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final hairline = t.colors['line-muted']!;
     final details = descriptionHint != null;
     final cancelButton = RaftSettingsRecipeButton(
       key: const ValueKey('channel-settings-discard-draft'),
@@ -666,6 +626,9 @@ class RaftChannelInfoForm extends StatelessWidget {
       size: details ? RaftButtonRecipeSize.md : RaftButtonRecipeSize.sm,
       onPressed: !canSave || saving ? null : onSave,
     );
+    final buttons = details
+        ? [saveButton, cancelButton]
+        : [cancelButton, saveButton];
     return Container(
       padding: details
           ? const EdgeInsets.fromLTRB(16, 16, 16, 0)
@@ -673,10 +636,11 @@ class RaftChannelInfoForm extends StatelessWidget {
       decoration: details
           ? null
           : BoxDecoration(
-              border: Border(bottom: BorderSide(color: hairline)),
+              border: Border(bottom: BorderSide(color: t.line)),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
           RaftProductFormField(
             label: 'Name',
@@ -692,7 +656,6 @@ class RaftChannelInfoForm extends StatelessWidget {
               onSubmitted: onSubmitName,
             ),
           ),
-          const SizedBox(height: 12),
           RaftProductFormField(
             label: 'Description',
             optional: true,
@@ -707,26 +670,20 @@ class RaftChannelInfoForm extends StatelessWidget {
               enabled: descriptionEnabled,
             ),
           ),
-          const SizedBox(height: 12),
           if (RaftScaled.grows(context))
             Wrap(
               alignment: details ? WrapAlignment.start : WrapAlignment.end,
               spacing: 8,
               runSpacing: 8,
-              children: details
-                  ? [saveButton, cancelButton]
-                  : [cancelButton, saveButton],
+              children: buttons,
             )
           else
             Row(
               mainAxisAlignment: details
                   ? MainAxisAlignment.start
                   : MainAxisAlignment.end,
-              children: [
-                details ? saveButton : cancelButton,
-                const SizedBox(width: 8),
-                details ? cancelButton : saveButton,
-              ],
+              spacing: 8,
+              children: buttons,
             ),
         ],
       ),
@@ -800,41 +757,28 @@ class RaftOverflowActions extends StatelessWidget {
       padding: const EdgeInsets.only(top: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
         children: [
-          Text(
-            raftText(context, title),
-            style: t.formSectionTitle(
-              raftCssTextStyle(
-                family: t.bodyFont,
-                step: RaftTextSteps.base,
-                weight: FontWeight.w700,
-                color: t.strong,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
+          Text(raftText(context, title), style: _sectionTitleStyle(t)),
           Column(
             key: const ValueKey('channel-settings-action-zone'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
             children: [
-              for (var i = 0; i < actions.length; i++) ...[
-                if (i > 0) const SizedBox(height: 8),
+              for (final action in actions)
                 RaftSettingsRecipeButton(
-                  key: actions[i].id == null
-                      ? null
-                      : ValueKey<String>(actions[i].id!),
-                  label: actions[i].label,
-                  glyph: actions[i].glyph,
+                  key: action.id == null ? null : ValueKey<String>(action.id!),
+                  label: action.label,
+                  glyph: action.glyph,
                   glyphSize: 14,
-                  variant: actions[i].danger
+                  variant: action.danger
                       ? RaftButtonRecipeVariant.danger
                       : RaftButtonRecipeVariant.outline,
                   size: RaftButtonRecipeSize.md,
                   expand: true,
-                  semanticLabel: actions[i].semanticLabel,
-                  onPressed: actions[i].disabled ? null : actions[i].onPressed,
+                  semanticLabel: action.semanticLabel,
+                  onPressed: action.disabled ? null : action.onPressed,
                 ),
-              ],
             ],
           ),
         ],
@@ -992,25 +936,16 @@ class RaftMembersStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final muted = t.colors['foreground-muted']!;
-    final headingStyle = t.formSectionTitle(
-      raftCssTextStyle(
-        family: t.bodyFont,
-        step: RaftTextSteps.base,
-        weight: FontWeight.w700,
-        color: t.strong,
-      ),
-    );
     final summaryStyle = raftCssTextStyle(
       family: t.bodyFont,
       step: RaftTextSteps.xs,
       weight: FontWeight.w700,
-      color: muted,
+      color: t.muted,
     );
     final headingText = Text(
       raftText(context, heading),
       key: const ValueKey('channel-overflow-members-heading'),
-      style: headingStyle,
+      style: _sectionTitleStyle(t),
     );
     final chevron = RaftIcon(
       RaftGlyph.chevronRight,
@@ -1068,7 +1003,8 @@ class RaftMembersStrip extends StatelessWidget {
                 key: const ValueKey('channel-overflow-members-more'),
                 behavior: HitTestBehavior.opaque,
                 onTap: onOpen,
-                child: _TextTile(
+                child: _textTile(
+                  context,
                   '+$overflow',
                   extent: details ? tileSize : null,
                 ),
@@ -1079,7 +1015,7 @@ class RaftMembersStrip extends StatelessWidget {
                 child: details
                     ? CustomPaint(
                         painter: _DashedEdgePainter(
-                          color: muted,
+                          color: t.muted,
                           width: 1.5,
                           radius: 4,
                         ),
@@ -1107,7 +1043,8 @@ class RaftMembersStrip extends StatelessWidget {
                           excludeSemantics: true,
                           child: Opacity(
                             opacity: loading ? .4 : 1,
-                            child: const _TextTile(
+                            child: _textTile(
+                              context,
                               '+',
                               dashed: true,
                               large: true,
@@ -1159,6 +1096,7 @@ class RaftMembersStrip extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
         children: [
           Semantics(
             button: true,
@@ -1169,25 +1107,26 @@ class RaftMembersStrip extends StatelessWidget {
               child: RaftScaled.grows(context)
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
                       children: [
                         headingText,
-                        const SizedBox(height: 4),
                         Row(
+                          spacing: 4,
                           children: [
                             Flexible(child: Text(summary, style: summaryStyle)),
-                            const SizedBox(width: 4),
                             chevron,
                           ],
                         ),
                       ],
                     )
                   : Row(
+                      spacing: 8,
                       children: [
                         headingText,
-                        const SizedBox(width: 8),
                         Expanded(
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
+                            spacing: 4,
                             children: [
                               Flexible(
                                 child: Text(
@@ -1197,7 +1136,6 @@ class RaftMembersStrip extends StatelessWidget {
                                   style: summaryStyle,
                                 ),
                               ),
-                              const SizedBox(width: 4),
                               chevron,
                             ],
                           ),
@@ -1206,7 +1144,6 @@ class RaftMembersStrip extends StatelessWidget {
                     ),
             ),
           ),
-          const SizedBox(height: 8),
           grid,
         ],
       ),
@@ -1214,60 +1151,54 @@ class RaftMembersStrip extends StatelessWidget {
   }
 }
 
-class _TextTile extends StatelessWidget {
-  const _TextTile(
-    this.text, {
-    this.dashed = false,
-    this.large = false,
-    this.extent,
-  });
-  final String text;
-  final bool dashed, large;
-  final double? extent;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final r = RaftMountedAvatarRecipe(
-      t,
-      RaftMountedAvatarContext.panelHeader,
-      RaftMountedAvatarIdentity.human,
-    );
-    final frame = RaftMountedAvatarFrame(
-      name: text,
-      extent: extent,
-      avatarContext: RaftMountedAvatarContext.panelHeader,
-      child: Center(
-        child: Text(
-          text,
-          textScaler: TextScaler.noScaling,
-          style: TextStyle(
-            fontFamily: t.bodyFont,
-            fontSize: large ? 18 : 14,
-            height: large ? 28 / 18 : 20 / 14,
-            fontWeight: FontWeight.w700,
-            color: r.placeholderForeground,
-          ),
+Widget _textTile(
+  BuildContext context,
+  String text, {
+  bool dashed = false,
+  bool large = false,
+  double? extent,
+}) {
+  final t = RaftTokens.of(context);
+  final r = RaftMountedAvatarRecipe(
+    t,
+    RaftMountedAvatarContext.panelHeader,
+    RaftMountedAvatarIdentity.human,
+  );
+  final frame = RaftMountedAvatarFrame(
+    name: text,
+    extent: extent,
+    avatarContext: RaftMountedAvatarContext.panelHeader,
+    child: Center(
+      child: Text(
+        text,
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(
+          fontFamily: t.bodyFont,
+          fontSize: large ? 18 : 14,
+          height: large ? 28 / 18 : 20 / 14,
+          fontWeight: FontWeight.w700,
+          color: r.placeholderForeground,
         ),
       ),
-    );
-    if (!dashed) return frame;
-    return Stack(
-      children: [
-        frame,
-        Positioned.fill(
-          child: IgnorePointer(
-            child: CustomPaint(
-              painter: _DashedEdgePainter(
-                color: r.border,
-                width: r.borderWidth,
-                radius: r.radius,
-              ),
+    ),
+  );
+  if (!dashed) return frame;
+  return Stack(
+    children: [
+      frame,
+      Positioned.fill(
+        child: IgnorePointer(
+          child: CustomPaint(
+            painter: _DashedEdgePainter(
+              color: r.border,
+              width: r.borderWidth,
+              radius: r.radius,
             ),
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
 class _DashedEdgePainter extends CustomPainter {

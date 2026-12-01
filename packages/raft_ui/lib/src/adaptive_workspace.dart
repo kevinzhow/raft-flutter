@@ -252,6 +252,18 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
         );
       },
     );
+    Widget threadPanel({double? width, Widget? child}) => panel(
+      const Key('workspace-thread-panel'),
+      width,
+      child ?? thread(),
+      sideFrame: true,
+    );
+    Widget profilePanel() => panel(
+      const Key('workspace-profile-panel'),
+      profileWidth,
+      profile(),
+      sideFrame: false,
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -275,54 +287,25 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
                 ),
               ),
             if (focused)
-              Expanded(
-                child: panel(
-                  const Key('workspace-thread-panel'),
-                  null,
-                  thread(),
-                  sideFrame: true,
-                ),
-              )
+              Expanded(child: threadPanel())
             else if (split && both) ...[
-              panel(
-                const Key('workspace-thread-panel'),
-                threadSize,
-                thread(),
-                sideFrame: true,
-              ),
-              panel(
-                const Key('workspace-profile-panel'),
-                profileWidth,
-                profile(),
-                sideFrame: false,
-              ),
+              threadPanel(width: threadSize),
+              profilePanel(),
             ] else if (split && profileOverThread)
-              panel(
-                const Key('workspace-thread-panel'),
-                threadSize,
-                Stack(
+              threadPanel(
+                width: threadSize,
+                child: Stack(
                   fit: StackFit.expand,
                   children: [
                     Positioned.fill(child: ExcludeFocus(child: thread())),
                     Positioned.fill(child: profile()),
                   ],
                 ),
-                sideFrame: true,
               )
             else if (split && widget.thread != null)
-              panel(
-                const Key('workspace-thread-panel'),
-                threadSize,
-                thread(),
-                sideFrame: true,
-              )
+              threadPanel(width: threadSize)
             else if (split && widget.profile != null)
-              panel(
-                const Key('workspace-profile-panel'),
-                profileWidth,
-                profile(),
-                sideFrame: false,
-              ),
+              profilePanel(),
           ],
         ),
         if (folded && widget.thread != null && !foldInSideRow)
@@ -416,8 +399,8 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
 
   Widget navigationRail(RaftTokens t, double railWidth, bool onRight) {
     final rail = RaftRailEdgeScope(onRight: onRight, child: widget.rail);
-    final divider = (onRight) && !widget.sidebarVisible
-        ? Border(left: BorderSide(color: t.colors['line-muted']!))
+    final divider = onRight && !widget.sidebarVisible
+        ? Border(left: BorderSide(color: t.line))
         : null;
     return SizedBox(
       key: railSlot,
@@ -494,25 +477,21 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
       }
       if (widget.sidebarVisible) retainedSidebar = widget.sidebar;
       final t = RaftTokens.of(context);
-      final railWidth = RaftLayoutMetrics.railWidth(
-        t,
-        MediaQuery.sizeOf(context).height,
-      );
+      final screenHeight = MediaQuery.sizeOf(context).height;
+      final railWidth = RaftLayoutMetrics.railWidth(t, screenHeight);
       final onRight = widget.navigationOnRight;
       final sidebarColor = t.colors['layer-sidebar'] ?? t.sidebar;
       final sidebarLine = BorderSide(
-        color: t.colors['line-sidebar-frame'] ?? t.colors['line-muted']!,
+        color: t.colors['line-sidebar-frame'] ?? t.line,
         width: t.size('stroke.sidebarFrame', fallback: 1),
       );
       final sidebarBorder = onRight
           ? Border(left: sidebarLine)
           : Border(right: sidebarLine);
+      final navExtent = railWidth + (widget.sidebarVisible ? sidebarWidth : 0);
+      final rightNavExtent = onRight ? navExtent : 0.0;
       final hasThread = widget.thread != null || widget.profile != null;
-      final conversationWidth =
-          width -
-          railWidth -
-          (widget.sidebarVisible ? sidebarWidth : 0) -
-          widget.trailingExtent;
+      final conversationWidth = width - navExtent - widget.trailingExtent;
       final (saved: sideSaved, floor: sideFloor) = _sideWidths;
       const chatMin = 360.0;
       const threadMin = 360.0;
@@ -523,10 +502,11 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
           hasThread &&
           conversationWidth >= splitMin &&
           (width >= RaftLayoutMetrics.threadPortraitSplitViewport ||
-              width > MediaQuery.sizeOf(context).height);
-      final standaloneMax =
-          (width - railWidth - (widget.sidebarVisible ? sidebarWidth : 0) - 320)
-              .clamp(threadMin, width * .6);
+              width > screenHeight);
+      final standaloneMax = (width - navExtent - 320).clamp(
+        threadMin,
+        width * .6,
+      );
       final threadMax = sideFloor > 0
           ? math.min(
               standaloneMax,
@@ -541,6 +521,18 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
                     (savedThread - threadMin) /
                     (savedThread - threadMin + sideSaved - sideFloor)
           : savedThread;
+      Positioned resizeHandle({
+        double? left,
+        double? right,
+        required RaftPanelResizeHandle child,
+      }) => Positioned(
+        left: left,
+        right: right,
+        top: 0,
+        bottom: 0,
+        width: 8,
+        child: child,
+      );
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -566,12 +558,9 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
             ],
           ),
           if (widget.sidebarVisible)
-            Positioned(
+            resizeHandle(
               left: onRight ? null : railWidth + sidebarWidth - 4,
               right: onRight ? railWidth + sidebarWidth - 4 : null,
-              top: 0,
-              bottom: 0,
-              width: 8,
               child: RaftPanelResizeHandle(
                 key: const Key('sidebar-resize-handle'),
                 label: widget.sidebarResizeLabel,
@@ -581,19 +570,14 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
               ),
             ),
           if (sideThread && widget.thread != null && !focusedThread(sideThread))
-            Positioned(
+            resizeHandle(
               right:
                   (columns(conversationWidth, actualThread)
                       ? profileWidth
                       : 0) +
                   actualThread -
                   4 +
-                  (onRight
-                      ? railWidth + (widget.sidebarVisible ? sidebarWidth : 0)
-                      : 0),
-              top: 0,
-              bottom: 0,
-              width: 8,
+                  rightNavExtent,
               child: RaftPanelResizeHandle(
                 key: const Key('thread-resize-handle'),
                 label: widget.threadResizeLabel,
@@ -606,17 +590,8 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
               widget.profile != null &&
               (widget.thread == null ||
                   columns(conversationWidth, actualThread)))
-            Positioned(
-              right:
-                  profileWidth -
-                  4 +
-                  widget.trailingExtent +
-                  (onRight
-                      ? railWidth + (widget.sidebarVisible ? sidebarWidth : 0)
-                      : 0),
-              top: 0,
-              bottom: 0,
-              width: 8,
+            resizeHandle(
+              right: profileWidth - 4 + widget.trailingExtent + rightNavExtent,
               child: RaftPanelResizeHandle(
                 key: const Key('profile-resize-handle'),
                 label: widget.profileResizeLabel,
@@ -671,10 +646,8 @@ class RaftPanelResizeHandle extends StatefulWidget {
 }
 
 class _ResizeHandleState extends State<RaftPanelResizeHandle> {
-  static Color _hairline(RaftTokens t, bool active) {
-    final ink = t.colors['foreground']!;
-    return active ? ink : ink.withValues(alpha: .25);
-  }
+  static Color _hairline(RaftTokens t, bool active) =>
+      active ? t.ink : t.ink.withValues(alpha: .25);
 
   final modality = RaftFocusVisible.shared;
   bool focused = false, hovering = false;
@@ -726,22 +699,17 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent || event is KeyRepeatEvent) {
             final step = HardwareKeyboard.instance.isShiftPressed ? 64.0 : 16.0;
-            if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-              change(widget.reversed ? step : -step);
-              return KeyEventResult.handled;
-            }
-            if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-              change(widget.reversed ? -step : step);
-              return KeyEventResult.handled;
-            }
-            if (event.logicalKey == LogicalKeyboardKey.home &&
-                widget.min != null) {
-              change(widget.min! - widget.value);
-              return KeyEventResult.handled;
-            }
-            if (event.logicalKey == LogicalKeyboardKey.end &&
-                widget.max != null) {
-              change(widget.max! - widget.value);
+            final delta = switch (event.logicalKey) {
+              LogicalKeyboardKey.arrowLeft => widget.reversed ? step : -step,
+              LogicalKeyboardKey.arrowRight => widget.reversed ? -step : step,
+              LogicalKeyboardKey.home when widget.min != null =>
+                widget.min! - widget.value,
+              LogicalKeyboardKey.end when widget.max != null =>
+                widget.max! - widget.value,
+              _ => null,
+            };
+            if (delta != null) {
+              change(delta);
               return KeyEventResult.handled;
             }
           }
@@ -783,7 +751,7 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
                             color: focusVisible
                                 ? t.ink
                                 : hovering || dragValue != null
-                                ? t.colors['foreground-muted']!
+                                ? t.muted
                                 : Colors.transparent,
                           ),
                         ),
@@ -795,7 +763,7 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
                         color: widget.hairline
                             ? _hairline(t, hovering || dragValue != null)
                             : focusVisible && !hovering && dragValue == null
-                            ? (t.colors['foreground']!)
+                            ? t.ink
                             : Colors.transparent,
                       ),
                     ),
@@ -871,10 +839,9 @@ class RaftWorkspaceRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final recipe = RaftRailRecipe(
-      t,
-      viewportHeight: MediaQuery.sizeOf(context).height,
-    );
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final shortScreen = screenHeight <= 600;
+    final recipe = RaftRailRecipe(t, viewportHeight: screenHeight);
     final bounds = RaftControlBounds(
       visualHeight: recipe.itemSize,
       density: RaftDensityScope.of(context),
@@ -888,12 +855,10 @@ class RaftWorkspaceRail extends StatelessWidget {
       ),
     ).nav;
     final navPadding = nav.padding.resolve(Directionality.of(context));
-    final headerHeight = RaftLayoutMetrics.shellHeaderHeight(
-      t,
-      MediaQuery.sizeOf(context).height,
-    );
+    final headerHeight = RaftLayoutMetrics.shellHeaderHeight(t, screenHeight);
     final visualSize = recipe.itemSize;
-    final footerScrolls = phone && MediaQuery.sizeOf(context).height <= 600;
+    final footerScrolls = phone && shortScreen;
+    final inlinePad = phone ? 0.0 : t.size('space.railInline', fallback: 0);
 
     final onRight = RaftRailEdgeScope.onRightOf(context);
     final divider = thinDivider
@@ -931,9 +896,10 @@ class RaftWorkspaceRail extends StatelessWidget {
                             height: bounds.layoutHeight,
                           ),
                           onPressed: onWorkspace,
-                          icon: _RailAvatar(
+                          icon: RaftMountedAvatarFrame(
                             name: workspaceName,
-                            size: visualSize - 4,
+                            identity: RaftMountedAvatarIdentity.server,
+                            extent: shortScreen ? 32 : visualSize - 4,
                           ),
                         ),
                       ),
@@ -942,20 +908,18 @@ class RaftWorkspaceRail extends StatelessWidget {
                   key: itemAreaKey,
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
-                      phone ? 0 : t.size('space.railInline', fallback: 0),
+                      inlinePad,
                       pointerFrame
                           ? navPadding.top
                           : topBar
-                          ? MediaQuery.sizeOf(context).height <= 600
-                                ? 4
-                                : 8
+                          ? (shortScreen ? 4 : 8)
                           : t.size(
-                              MediaQuery.sizeOf(context).height <= 600
+                              shortScreen
                                   ? 'space.railNavTopCompact'
                                   : 'space.railNavTop',
                               fallback: navPadding.top,
                             ),
-                      phone ? 0 : t.size('space.railInline', fallback: 0),
+                      inlinePad,
                       t.size('space.railNavBottom', fallback: 8),
                     ),
                     child: Column(
@@ -1016,20 +980,6 @@ class RaftWorkspaceRail extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _RailAvatar extends StatelessWidget {
-  const _RailAvatar({required this.name, required this.size});
-  final String name;
-  final double size;
-  @override
-  Widget build(BuildContext context) {
-    return RaftMountedAvatarFrame(
-      name: name,
-      identity: RaftMountedAvatarIdentity.server,
-      extent: MediaQuery.sizeOf(context).height <= 600 ? 32 : size,
     );
   }
 }

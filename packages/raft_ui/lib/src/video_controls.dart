@@ -493,14 +493,34 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
       required String label,
       required VoidCallback? onTap,
       bool filled = false,
-    }) => _ControlButton(
+    }) => Semantics(
       key: key,
-      glyph: glyph,
+      button: true,
       label: label,
+      excludeSemantics: true,
       onTap: onTap,
-      filled: filled,
-      box: box,
-      onInteract: widget.onInteract,
+      child: RaftHoverRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            widget.onInteract?.call();
+            onTap?.call();
+          },
+          child: SizedBox(
+            width: box,
+            height: box,
+            child: Center(
+              child: RaftIcon(
+                glyph,
+                size: 16,
+                color: Colors.white,
+                filled: filled,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -716,53 +736,6 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
       },
     );
   }
-}
-
-class _ControlButton extends StatelessWidget {
-  const _ControlButton({
-    super.key,
-    required this.glyph,
-    required this.label,
-    required this.onTap,
-    this.filled = false,
-    this.box = 48,
-    this.onInteract,
-  });
-  final RaftGlyph glyph;
-  final String label;
-  final VoidCallback? onTap, onInteract;
-  final bool filled;
-  final double box;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    onTap: onTap,
-    child: RaftHoverRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          onInteract?.call();
-          onTap?.call();
-        },
-        child: SizedBox(
-          width: box,
-          height: box,
-          child: Center(
-            child: RaftIcon(
-              glyph,
-              size: 16,
-              color: Colors.white,
-              filled: filled,
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _VideoRail extends StatefulWidget {

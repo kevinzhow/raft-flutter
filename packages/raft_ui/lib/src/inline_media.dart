@@ -164,7 +164,6 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
       states: t.recipeStates(hovered: actionHovered),
       tokens: rt,
     ).action;
-    final width = MediaQuery.sizeOf(context).width;
     final openLabel = raftFormat(context, 'Open {filename} in Preview', {
       'filename': widget.filename,
     });
@@ -191,105 +190,108 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
       ),
     };
     final interactive = widget.state != RaftInlineMediaState.failed;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: (width - 112).clamp(0, 448).toDouble(),
-        ),
-        child: _CardBox(
-          child: RaftRecipeBox(
-            key: const Key('inline-video'),
-            style: s.root,
-            tokens: rt,
-            clip: true,
-            child: RaftVideoOverlay(
-              filename: widget.filename,
-              interactive: interactive,
-              ready: ready,
-              buffering: widget.buffering,
-              playing: widget.playing,
-              position: widget.position,
-              duration: widget.duration,
-              volume: widget.volume,
-              touch: widget.touch,
-              onTogglePlay: widget.onTogglePlay,
-              onSeek: widget.onSeek,
-              onVolume: widget.onVolume,
-              onOpen: widget.onOpenPreview,
-              onDownload: widget.onDownload,
-              extra: [
-                if (widget.onOpenPreview != null)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: RaftTooltip(
-                      message: openLabel,
-                      excludeFromSemantics: true,
-                      child: Semantics(
-                        button: true,
-                        label: openLabel,
-                        child: RaftHoverRegion(
-                          cursor: SystemMouseCursors.click,
-                          onEnter: (_) => setState(() => actionHovered = true),
-                          onExit: (_) => setState(() => actionHovered = false),
-                          child: GestureDetector(
-                            key: const Key('inline-video-expand'),
-                            behavior: HitTestBehavior.opaque,
-                            onTap: widget.onOpenPreview,
-                            child: RaftRecipeBox(
-                              style: action,
-                              tokens: rt,
-                              width: 24,
-                              height: 24,
-                              child: const Center(
-                                child: RaftIcon(RaftGlyph.eye, size: 12),
+    return _inlineCardFrame(
+      context,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final cardWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 448.0;
+          return SizedBox(
+            width: cardWidth,
+            height: (cardWidth * 9 / 16).roundToDouble(),
+            child: RaftRecipeBox(
+              key: const Key('inline-video'),
+              style: s.root,
+              tokens: rt,
+              clip: true,
+              child: RaftVideoOverlay(
+                filename: widget.filename,
+                interactive: interactive,
+                ready: ready,
+                buffering: widget.buffering,
+                playing: widget.playing,
+                position: widget.position,
+                duration: widget.duration,
+                volume: widget.volume,
+                touch: widget.touch,
+                onTogglePlay: widget.onTogglePlay,
+                onSeek: widget.onSeek,
+                onVolume: widget.onVolume,
+                onOpen: widget.onOpenPreview,
+                onDownload: widget.onDownload,
+                extra: [
+                  if (widget.onOpenPreview != null)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: RaftTooltip(
+                        message: openLabel,
+                        excludeFromSemantics: true,
+                        child: Semantics(
+                          button: true,
+                          label: openLabel,
+                          child: RaftHoverRegion(
+                            cursor: SystemMouseCursors.click,
+                            onEnter: (_) =>
+                                setState(() => actionHovered = true),
+                            onExit: (_) =>
+                                setState(() => actionHovered = false),
+                            child: GestureDetector(
+                              key: const Key('inline-video-expand'),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: widget.onOpenPreview,
+                              child: RaftRecipeBox(
+                                style: action,
+                                tokens: rt,
+                                width: 24,
+                                height: 24,
+                                child: const Center(
+                                  child: RaftIcon(RaftGlyph.eye, size: 12),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
+                ],
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (widget.poster != null &&
+                          widget.state != RaftInlineMediaState.failed)
+                        widget.poster!,
+                      fallback,
+                    ],
                   ),
-              ],
-              child: ColoredBox(
-                color: Colors.black,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (widget.poster != null &&
-                        widget.state != RaftInlineMediaState.failed)
-                      widget.poster!,
-                    fallback,
-                  ],
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-class _CardBox extends StatelessWidget {
-  const _CardBox({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = constraints.maxWidth.isFinite
-          ? constraints.maxWidth
-          : 448.0;
-      return SizedBox(
-        width: width,
-        height: (width * 9 / 16).roundToDouble(),
-        child: child,
-      );
-    },
-  );
-}
+Widget _inlineCardFrame(
+  BuildContext context, {
+  required Widget child,
+  double maxCardWidth = 448.0,
+}) => Align(
+  alignment: Alignment.centerLeft,
+  child: ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: (MediaQuery.sizeOf(context).width - 112)
+          .clamp(0, maxCardWidth)
+          .toDouble(),
+    ),
+    child: child,
+  ),
+);
 
 enum RaftVideoPreviewFailure { unavailable, unsupported }
 
@@ -349,44 +351,41 @@ class RaftVideoPosterCard extends StatelessWidget {
       states: t.recipeStates(),
       tokens: rt,
     );
-    final screen = MediaQuery.sizeOf(context);
-    final maxWidth = (screen.width - 112).clamp(0, maxCardWidth).toDouble();
+    final screenHeight = MediaQuery.sizeOf(context).height;
     final label = raftFormat(context, 'Play Video {filename}', {
       'filename': filename,
     });
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth.isFinite
-                ? constraints.maxWidth
-                : maxCardWidth;
-            final box = boxFor(
-              width,
-              aspectRatio,
-              screenHeight: screen.height,
-              maxHeightFraction: maxHeightFraction,
-            );
-            return SizedBox(
-              width: box.width,
-              height: box.height,
-              child: RaftInteractive(
-                key: const Key('inline-video-poster-card'),
-                onPressed: onOpen,
-                semanticLabel: label,
-                builder: (_, _) => RaftRecipeBox(
-                  key: const Key('inline-video'),
-                  style: s.root,
-                  tokens: rt,
-                  clip: true,
-                  child: _picture(context, t, s),
-                ),
+    return _inlineCardFrame(
+      context,
+      maxCardWidth: maxCardWidth,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : maxCardWidth;
+          final box = boxFor(
+            width,
+            aspectRatio,
+            screenHeight: screenHeight,
+            maxHeightFraction: maxHeightFraction,
+          );
+          return SizedBox(
+            width: box.width,
+            height: box.height,
+            child: RaftInteractive(
+              key: const Key('inline-video-poster-card'),
+              onPressed: onOpen,
+              semanticLabel: label,
+              builder: (_, _) => RaftRecipeBox(
+                key: const Key('inline-video'),
+                style: s.root,
+                tokens: rt,
+                clip: true,
+                child: _picture(context, t, s),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -400,7 +399,7 @@ class RaftVideoPosterCard extends StatelessWidget {
     final Widget picture = image == null
         ? ColoredBox(
             key: const Key('inline-video-placeholder'),
-            color: t.colors['layer-canvas-muted']!,
+            color: t.sidebar,
           )
         // ignore: raft_lints/avoid_raw_image_decode -- The provider comes from an AttachmentImageRepository lease: already decoded at the card's size and owned by the repository.
         : Image(
@@ -408,8 +407,7 @@ class RaftVideoPosterCard extends StatelessWidget {
             fit: BoxFit.cover,
             gaplessPlayback: true,
             excludeFromSemantics: true,
-            errorBuilder: (_, _, _) =>
-                ColoredBox(color: t.colors['layer-canvas-muted']!),
+            errorBuilder: (_, _, _) => ColoredBox(color: t.sidebar),
           );
     final Widget stage = heroTag == null
         ? picture
@@ -430,7 +428,25 @@ class RaftVideoPosterCard extends StatelessWidget {
         Center(
           child: loading
               ? const RaftSpinner(size: 24, inverse: true)
-              : const _PlayDisc(),
+              : DecoratedBox(
+                  key: const Key('inline-video-play'),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: .55),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: RaftIcon(
+                        RaftGlyph.play,
+                        size: 22,
+                        color: Colors.white,
+                        filled: true,
+                      ),
+                    ),
+                  ),
+                ),
         ),
         if (length != null && length > Duration.zero)
           Positioned(
@@ -487,11 +503,8 @@ class RaftVideoPosterCard extends StatelessWidget {
         tokens: rt,
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            RaftIcon(glyph, size: 13),
-            const SizedBox(width: 4),
-            Text(label),
-          ],
+          spacing: 4,
+          children: [RaftIcon(glyph, size: 13), Text(label)],
         ),
       ),
     );
@@ -511,13 +524,13 @@ class RaftVideoPosterCard extends StatelessWidget {
           tokens: rt,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            spacing: 8,
             children: [
               RaftRecipeBox(
                 style: s.failureIcon,
                 tokens: rt,
                 child: const RaftIcon(RaftGlyph.alertTriangle, size: 24),
               ),
-              const SizedBox(height: 8),
               Text(
                 unsupported
                     ? raftText(
@@ -527,7 +540,6 @@ class RaftVideoPosterCard extends StatelessWidget {
                     : raftText(context, "Couldn't load this video preview."),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
               if (unsupported)
                 download
               else
@@ -552,31 +564,6 @@ class RaftVideoPosterCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PlayDisc extends StatelessWidget {
-  const _PlayDisc();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    key: const Key('inline-video-play'),
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: .55),
-      shape: BoxShape.circle,
-    ),
-    child: const SizedBox(
-      width: 48,
-      height: 48,
-      child: Center(
-        child: RaftIcon(
-          RaftGlyph.play,
-          size: 22,
-          color: Colors.white,
-          filled: true,
-        ),
-      ),
-    ),
-  );
 }
 
 String raftAudioTimestamp(Duration value) {
@@ -618,31 +605,9 @@ class RaftInlineAudio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final line = t.colors['line-muted']!;
-    final strong = t.strong;
     final downloadLabel = raftFormat(context, 'Download {filename}', {
       'filename': filename,
     });
-    Widget square(double size, Widget child) => Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: t.panel,
-        border: Border.all(color: t.colors['line-muted']!),
-      ),
-      child: child,
-    );
-    final headerIcon = Container(
-      width: 32,
-      height: 32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: t.colors['primary-soft'],
-        border: Border.all(color: line, width: 1),
-      ),
-      child: RaftIcon(RaftGlyph.music, size: 16, color: strong),
-    );
     final download = state == RaftInlineMediaState.failed || onDownload == null
         ? null
         : RaftTooltip(
@@ -655,66 +620,18 @@ class RaftInlineAudio extends StatelessWidget {
                 key: const Key('audio-download'),
                 behavior: HitTestBehavior.opaque,
                 onTap: onDownload,
-                child: square(
+                child: _audioSquareBox(
+                  t,
                   28,
                   RaftIcon(RaftGlyph.download, size: 14, color: t.muted),
                 ),
               ),
             ),
           );
-    final header = Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Row(
-              spacing: 8,
-              children: [
-                headerIcon,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RaftTooltip(
-                        message: filename,
-                        child: Text(
-                          filename,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: t.headingFont,
-                            fontSize: 14,
-                            height: 20 / 14,
-                            fontWeight: FontWeight.w700,
-                            color: strong,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        raftText(context, 'Audio file'),
-                        style: TextStyle(
-                          fontFamily: t.headingFont,
-                          fontSize: 12,
-                          height: 16 / 12,
-                          fontWeight: FontWeight.w700,
-                          color: t.colors['foreground-hint'],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (download != null) ...[const SizedBox(width: 8), download],
-        ],
-      ),
-    );
     final loadingLabel = raftFormat(context, 'Loading {filename}', {
       'filename': filename,
     });
-    final inset = t.colors['layer-inset'];
+    final metaStyle = _audioHeadingStyle(t, 12, 16, t.muted);
     Widget failedAction(
       Key key,
       RaftGlyph glyph,
@@ -730,135 +647,128 @@ class RaftInlineAudio extends StatelessWidget {
         children: [RaftIcon(glyph, size: 13), Text(raftText(context, label))],
       ),
     );
-    final Widget body = state == RaftInlineMediaState.ready
-        ? _AudioPlayer(
-            filename: filename,
-            playing: playing,
-            position: position,
-            duration: duration,
-            volume: volume,
-            onTogglePlay: onTogglePlay,
-            onSeek: onSeek,
-            onVolume: onVolume,
-          )
-        : state == RaftInlineMediaState.failed && failureMessage != null
-        ? Container(
-            key: const Key('audio-failed'),
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            decoration: BoxDecoration(
-              color: inset,
-              border: Border.all(color: line),
-            ),
-            child: DefaultTextStyle.merge(
-              style: TextStyle(
-                fontFamily: t.headingFont,
-                fontSize: 12,
-                height: 16 / 12,
-                fontWeight: FontWeight.w700,
-                color: t.muted,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
+    final Widget body = switch (state) {
+      RaftInlineMediaState.ready => _AudioPlayer(
+        filename: filename,
+        playing: playing,
+        position: position,
+        duration: duration,
+        volume: volume,
+        onTogglePlay: onTogglePlay,
+        onSeek: onSeek,
+        onVolume: onVolume,
+      ),
+      RaftInlineMediaState.failed when failureMessage != null => Container(
+        key: const Key('audio-failed'),
+        constraints: const BoxConstraints(minHeight: 40),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: t.colors['layer-inset'],
+          border: Border.all(color: t.line),
+        ),
+        child: DefaultTextStyle.merge(
+          style: metaStyle,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              Text(failureMessage!, textAlign: TextAlign.center),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
                 children: [
-                  Text(failureMessage!, textAlign: TextAlign.center),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      if (onRetry != null)
-                        failedAction(
-                          const Key('audio-retry'),
-                          RaftGlyph.refreshCw,
-                          'Retry',
-                          onRetry,
-                        ),
-                      if (onNetworkSettings != null)
-                        failedAction(
-                          const Key('audio-network-settings'),
-                          RaftGlyph.network,
-                          'Network Settings',
-                          onNetworkSettings,
-                        ),
-                      failedAction(
-                        const Key('audio-placeholder'),
-                        RaftGlyph.download,
-                        'Download to View',
-                        onDownload,
-                      ),
-                    ],
+                  if (onRetry != null)
+                    failedAction(
+                      const Key('audio-retry'),
+                      RaftGlyph.refreshCw,
+                      'Retry',
+                      onRetry,
+                    ),
+                  if (onNetworkSettings != null)
+                    failedAction(
+                      const Key('audio-network-settings'),
+                      RaftGlyph.network,
+                      'Network Settings',
+                      onNetworkSettings,
+                    ),
+                  failedAction(
+                    const Key('audio-placeholder'),
+                    RaftGlyph.download,
+                    'Download to View',
+                    onDownload,
                   ),
                 ],
               ),
-            ),
-          )
-        : GestureDetector(
-            key: const Key('audio-placeholder'),
-            behavior: HitTestBehavior.opaque,
-            onTap: state == RaftInlineMediaState.failed
-                ? onDownload
-                : state == RaftInlineMediaState.idle
-                ? onTogglePlay
-                : null,
-            child: Container(
-              height: 40,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: inset,
-                border: Border.all(color: line),
-              ),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(
-                  fontFamily: t.headingFont,
-                  fontSize: 12,
-                  height: 16 / 12,
-                  fontWeight: FontWeight.w700,
-                  color: t.muted,
-                ),
-                child: state == RaftInlineMediaState.loading
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 8,
-                        children: [
-                          const RaftSpinner(size: 12),
-                          Text(loadingLabel),
-                        ],
-                      )
-                    : state == RaftInlineMediaState.failed
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 6,
-                        children: [
-                          const RaftIcon(RaftGlyph.download, size: 13),
-                          Text(raftText(context, 'Download to View')),
-                        ],
-                      )
-                    : Text(loadingLabel),
-              ),
-            ),
-          );
-    final width = MediaQuery.sizeOf(context).width;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: (width - 112).clamp(0, 448).toDouble(),
+            ],
+          ),
         ),
+      ),
+      _ => GestureDetector(
+        key: const Key('audio-placeholder'),
+        behavior: HitTestBehavior.opaque,
+        onTap: switch (state) {
+          RaftInlineMediaState.failed => onDownload,
+          RaftInlineMediaState.idle => onTogglePlay,
+          _ => null,
+        },
         child: Container(
-          key: const Key('inline-audio'),
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
+          height: 40,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: t.panel,
-            border: Border.all(color: line, width: 1),
+            color: t.colors['layer-inset'],
+            border: Border.all(color: t.line),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [header, body],
+          child: DefaultTextStyle.merge(
+            style: metaStyle,
+            child: switch (state) {
+              RaftInlineMediaState.loading => Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [const RaftSpinner(size: 12), Text(loadingLabel)],
+              ),
+              RaftInlineMediaState.failed => Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 6,
+                children: [
+                  const RaftIcon(RaftGlyph.download, size: 13),
+                  Text(raftText(context, 'Download to View')),
+                ],
+              ),
+              _ => Text(loadingLabel),
+            },
           ),
+        ),
+      ),
+    };
+    return _inlineCardFrame(
+      context,
+      child: Container(
+        key: const Key('inline-audio'),
+        width: double.infinity,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: t.panel,
+          border: Border.all(color: t.line),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _audioHeader(
+              context,
+              t,
+              filename: filename,
+              iconBoxSize: 32,
+              iconSize: 16,
+              gap: 8,
+              bottomPadding: 8,
+              subtitleColor: t.colors['foreground-hint'],
+              tooltipFilename: true,
+              trailing: download,
+            ),
+            body,
+          ],
         ),
       ),
     );
@@ -889,8 +799,6 @@ class RaftAudioPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final line = t.colors['line-muted']!;
-    final strong = t.strong;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -909,63 +817,22 @@ class RaftAudioPreview extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: t.panel,
-                  border: Border.all(color: line, width: 1),
+                  border: Border.all(color: t.line),
                   boxShadow: t.themeShadows.sm.outer,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: t.colors['primary-soft'],
-                              border: Border.all(color: line, width: 1),
-                            ),
-                            child: RaftIcon(
-                              RaftGlyph.music,
-                              size: 20,
-                              color: strong,
-                            ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  filename,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: t.headingFont,
-                                    fontSize: 14,
-                                    height: 20 / 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: strong,
-                                  ),
-                                ),
-                                Text(
-                                  raftText(context, 'Audio file'),
-                                  style: TextStyle(
-                                    fontFamily: t.headingFont,
-                                    fontSize: 12,
-                                    height: 16 / 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: t.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+                    _audioHeader(
+                      context,
+                      t,
+                      filename: filename,
+                      iconBoxSize: 40,
+                      iconSize: 20,
+                      gap: 12,
+                      bottomPadding: 12,
+                      subtitleColor: t.muted,
                     ),
                     _AudioPlayer(
                       filename: filename,
@@ -986,6 +853,83 @@ class RaftAudioPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+TextStyle _audioHeadingStyle(
+  RaftTokens t,
+  double size,
+  double lineHeight,
+  Color? color,
+) => TextStyle(
+  fontFamily: t.headingFont,
+  fontSize: size,
+  height: lineHeight / size,
+  fontWeight: FontWeight.w700,
+  color: color,
+);
+
+Widget _audioSquareBox(RaftTokens t, double size, Widget child) => Container(
+  width: size,
+  height: size,
+  alignment: Alignment.center,
+  decoration: BoxDecoration(
+    color: t.panel,
+    border: Border.all(color: t.line),
+  ),
+  child: child,
+);
+
+Widget _audioHeader(
+  BuildContext context,
+  RaftTokens t, {
+  required String filename,
+  required double iconBoxSize,
+  required double iconSize,
+  required double gap,
+  required double bottomPadding,
+  required Color? subtitleColor,
+  bool tooltipFilename = false,
+  Widget? trailing,
+}) {
+  final title = Text(
+    filename,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: _audioHeadingStyle(t, 14, 20, t.strong),
+  );
+  return Padding(
+    padding: EdgeInsets.only(bottom: bottomPadding),
+    child: Row(
+      spacing: gap,
+      children: [
+        Container(
+          width: iconBoxSize,
+          height: iconBoxSize,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: t.colors['primary-soft'],
+            border: Border.all(color: t.line),
+          ),
+          child: RaftIcon(RaftGlyph.music, size: iconSize, color: t.strong),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              tooltipFilename
+                  ? RaftTooltip(message: filename, child: title)
+                  : title,
+              Text(
+                raftText(context, 'Audio file'),
+                style: _audioHeadingStyle(t, 12, 16, subtitleColor),
+              ),
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 class _AudioPlayer extends StatelessWidget {
@@ -1010,7 +954,6 @@ class _AudioPlayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final line = t.colors['line-muted']!;
     final known = duration > Duration.zero;
     final bounded = known && position > duration ? duration : position;
     final progress = known
@@ -1028,10 +971,11 @@ class _AudioPlayer extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: t.colors['layer-inset'],
-        border: Border.all(color: line),
+        border: Border.all(color: t.line),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        spacing: 6,
         children: [
           Row(
             spacing: 8,
@@ -1043,15 +987,10 @@ class _AudioPlayer extends StatelessWidget {
                   key: const Key('audio-play-toggle'),
                   behavior: HitTestBehavior.opaque,
                   onTap: onTogglePlay,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: t.panel,
-                      border: Border.all(color: t.colors['line-muted']!),
-                    ),
-                    child: RaftIcon(
+                  child: _audioSquareBox(
+                    t,
+                    28,
+                    RaftIcon(
                       playing ? RaftGlyph.pause : RaftGlyph.play,
                       size: 14,
                       color: t.strong,
@@ -1099,7 +1038,6 @@ class _AudioPlayer extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.only(left: 36),
             child: Row(
@@ -1155,7 +1093,10 @@ class _RailSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final line = t.colors['line-muted']!;
+    final boxBorder = BoxDecoration(
+      color: t.panel,
+      border: Border.all(color: t.line),
+    );
     return Semantics(
       slider: true,
       label: semanticLabel,
@@ -1190,10 +1131,7 @@ class _RailSlider extends StatelessWidget {
                 children: [
                   Container(
                     height: rail,
-                    decoration: BoxDecoration(
-                      color: t.panel,
-                      border: Border.all(color: line),
-                    ),
+                    decoration: boxBorder,
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
                       widthFactor: value,
@@ -1206,10 +1144,7 @@ class _RailSlider extends StatelessWidget {
                     child: Container(
                       width: thumb,
                       height: thumb,
-                      decoration: BoxDecoration(
-                        color: t.panel,
-                        border: Border.all(color: line),
-                      ),
+                      decoration: boxBorder,
                     ),
                   ),
                 ],
