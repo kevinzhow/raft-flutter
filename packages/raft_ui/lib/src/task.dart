@@ -902,32 +902,19 @@ class RaftTaskBoardColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final rt = RaftRecipeTokens(t);
-    final flat = t.option('taskBoard.column', or: 'flat') == 'flat';
-    // Raft: raft-ui 0.95.3 with the window and the input (34px trigger with a
-    // mouse from 768px); the frozen looks keep their base states.
     final r = RaftTaskBoardColumnRecipe.resolve(
-      states: flat ? t.recipeStates(responsive: true) : t.recipeStates(),
+      states: t.recipeStates(responsive: true),
       tokens: rt,
     );
     final label = raftText(context, raftTaskStatusLabel(status));
     final countText = Text(
       count,
-      style: flat
-          // TaskBoardColumnCount: `font-mono text-mono-meta text-foreground-hint`.
-          ? r.count
-                .textStyle(rt)
-                .copyWith(
-                  fontFamily: t.monoFont,
-                  fontFamilyFallback: const ['monospace'],
-                )
-          : r.count
-                .textStyle(rt)
-                .copyWith(
-                  fontFamily: t.monoFont,
-                  fontSize: 12,
-                  height: 16 / 12,
-                  color: t.colors['foreground-muted'],
-                ),
+      style: r.count
+          .textStyle(rt)
+          .copyWith(
+            fontFamily: t.monoFont,
+            fontFamilyFallback: const ['monospace'],
+          ),
     );
     final heading = Row(
       mainAxisSize: MainAxisSize.min,
@@ -948,106 +935,63 @@ class RaftTaskBoardColumn extends StatelessWidget {
         key: triggerKey,
         onPressed: onToggle,
         radius: r.trigger.borderRadius,
-        builder: (hovered) => flat
-            ? ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: r.trigger.minHeight ?? 32,
-                ),
-                // `flex justify-between gap-2`: heading, then the chevron.
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  spacing: r.trigger.columnGap ?? 8,
-                  children: [
-                    Flexible(child: heading),
-                    _TaskColumnChevron(
-                      open: !collapsed,
-                      size: r.chevron.target('& svg')?.width ?? 14,
-                      // `text-foreground-hint group-hover:text-foreground`.
-                      color: hovered
-                          ? t.ui.foreground
-                          : r.chevron.textStyle(rt).color ??
-                                t.ui.foregroundHint,
-                    ),
-                  ],
-                ),
-              )
-            : Padding(padding: r.trigger.padding, child: heading),
-      ),
-    );
-    // raft-ui 0.95.3 taskBoardColumn: a flat 232px lane (no border, fill or
-    // padding; "the column itself never changes fill"), `mb-2` under the
-    // trigger while open. A collapsed column a card may drop on shows
-    // `outline: 1.5px dashed line-strong; outline-offset: 4px`. The frozen
-    // looks keep the bordered 320px lane card (taskBoard.column).
-    if (flat) {
-      final radius = r.root.borderRadius?.topLeft.x ?? 0;
-      final column = SizedBox(
-        width: r.root.width,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            trigger,
-            if (!collapsed) ...[
-              const SizedBox(height: 8),
-              Flexible(
-                child: _TaskDropScope(
-                  allowed: dropActive,
-                  blockedLabel: dropActive ? null : dropBlockedLabel,
-                  child: body,
-                ),
+        builder: (hovered) => ConstrainedBox(
+          constraints: BoxConstraints(minHeight: r.trigger.minHeight ?? 32),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: r.trigger.columnGap ?? 8,
+            children: [
+              Flexible(child: heading),
+              _TaskColumnChevron(
+                open: !collapsed,
+                size: r.chevron.target('& svg')?.width ?? 14,
+                color: hovered
+                    ? t.ui.foreground
+                    : r.chevron.textStyle(rt).color ?? t.ui.foregroundHint,
               ),
             ],
-          ],
-        ),
-      );
-      if (!(collapsed && dropActive)) return column;
-      final outline = RaftTaskBoardColumnRecipe.resolve(
-        states: t.recipeStates(
-          responsive: true,
-          extra: const ['data-drop-collapsed=true', 'data-drop-state=allowed'],
-        ),
-        tokens: rt,
-      ).root;
-      return CustomPaint(
-        foregroundPainter: _LaneEmptyPainter(
-          null,
-          outline.outlineColor?.resolve(rt) ?? t.ui.lineStrong,
-          outline.outlineWidth ?? 0,
-          radius,
-          outset: outline.outlineOffset ?? 0,
-        ),
-        child: column,
-      );
-    }
-    return RaftRecipeBox(
-      style: r.root,
-      tokens: rt,
-      // TasksPanel className: `border border-line-muted bg-fill-muted/30`
-      // (brutal `border-2 border-black/20 bg-white/30`), drop-allowed
-      // `border-line-strong bg-primary-soft` (brutal black border).
-      decorationOverride: (d) => d.copyWith(
-        color: dropActive
-            ? t.colors['primary-soft']
-            : t.colors['fill-muted']!.withValues(alpha: .3),
-        border: Border.all(
-          color: dropActive
-              ? (t.colors['line-strong']!)
-              : t.colors['line-muted']!,
-          width: 1,
+          ),
         ),
       ),
+    );
+    final radius = r.root.borderRadius?.topLeft.x ?? 0;
+    final column = SizedBox(
+      width: r.root.width,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           trigger,
           if (!collapsed) ...[
-            const SizedBox(height: 12),
-            Flexible(child: body),
+            const SizedBox(height: 8),
+            Flexible(
+              child: _TaskDropScope(
+                allowed: dropActive,
+                blockedLabel: dropActive ? null : dropBlockedLabel,
+                child: body,
+              ),
+            ),
           ],
         ],
       ),
+    );
+    if (!(collapsed && dropActive)) return column;
+    final outline = RaftTaskBoardColumnRecipe.resolve(
+      states: t.recipeStates(
+        responsive: true,
+        extra: const ['data-drop-collapsed=true', 'data-drop-state=allowed'],
+      ),
+      tokens: rt,
+    ).root;
+    return CustomPaint(
+      foregroundPainter: _LaneEmptyPainter(
+        null,
+        outline.outlineColor?.resolve(rt) ?? t.ui.lineStrong,
+        outline.outlineWidth ?? 0,
+        radius,
+        outset: outline.outlineOffset ?? 0,
+      ),
+      child: column,
     );
   }
 }
@@ -1171,11 +1115,7 @@ class RaftTaskLaneEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    if (t.option(
-          board ? 'taskBoard.column' : 'listGroup.frame',
-          or: board ? 'flat' : 'framed',
-        ) ==
-        (board ? 'flat' : 'plain')) {
+    if (board || t.option('listGroup.frame', or: 'framed') == 'plain') {
       final drop = board ? _TaskDropScope.of(context) : null;
       if (drop?.allowed ?? false) return const SizedBox.shrink();
       final blocked = drop?.blockedLabel;

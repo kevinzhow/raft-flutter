@@ -16,7 +16,6 @@ import 'components.dart' show RaftSidebarUnreadCount;
 import 'icons.dart';
 import 'localization.dart';
 import 'primitive_tokens.dart';
-import 'public_page_mark.dart';
 import 'workspace_button.dart';
 import 'workspace_shell.dart' show RaftWorkspaceRailAction;
 import 'rail_attention.dart';
@@ -34,7 +33,7 @@ import 'recipes/popover.g.dart';
 import 'recipes/recipe_runtime.dart' show RaftRecipeStates, RaftSlotStyle;
 import 'raft/avatar.dart' show RaftAvatarBadge, RaftAvatarSize;
 import 'raft/blink_snap.dart';
-import 'raft/css_box.dart' show RaftCssBox, raftControlBorderPx;
+import 'raft/css_box.dart' show raftControlBorderPx;
 import 'raft/status.dart' show RaftStatus, RaftStatusSize, RaftStatusVariant;
 import 'raft/ui_tokens.dart' show RaftTokensUi;
 import 'panel_layout.dart' show RaftCssText, RaftCssFocusOutline;
@@ -124,129 +123,6 @@ class RaftMobileNavRecipe {
         ];
 }
 
-class _MobileItemRecipe extends RaftControlRecipe {
-  const _MobileItemRecipe(super.tokens, {super.selected});
-  @override
-  bool get transformsOnInteraction => false;
-  @override
-  double get disabledOpacity => .45;
-  @override
-  Color foregroundFor({bool hovered = false}) =>
-      hovered && !selected ? tokens.muted : foreground;
-  @override
-  Color get background => selected
-      ? tokens.dark
-            ? tokens.colors['fill-muted']!
-            : tokens.panel
-      : Colors.transparent;
-  @override
-  Color backgroundForInteraction({
-    bool hovered = false,
-    bool pressed = false,
-  }) => pressed && !selected ? tokens.colors['fill-strong']! : background;
-  @override
-  Color get foreground =>
-      selected ? tokens.strong : tokens.colors['foreground-placeholder']!;
-  @override
-  Color get focusRing => tokens.colors['line-strong']!;
-  // CSS :focus-visible is an outside outline, separate from selected shadows.
-  // Consumed by RaftControl's modality-gated outside-RRect painter.
-  @override
-  double get focusOutlineWidth => 2;
-  @override
-  double get focusOutlineOffset => 2;
-  @override
-  BorderRadius get radius => BorderRadius.circular(22);
-  @override
-  BorderSide side({bool hovered = false}) => BorderSide.none;
-  @override
-  EdgeInsets get padding => EdgeInsets.zero;
-  @override
-  double get insetHighlightAlpha => tokens.dark && selected ? .06 : 0;
-  @override
-  Gradient? get overlayGradient => selected && !tokens.dark
-      ? LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: .12),
-            Colors.black.withValues(alpha: .06),
-          ],
-        )
-      : null;
-  @override
-  TextStyle get textStyle =>
-      RaftTypography.body(
-        tokens,
-        size: 10,
-        line: 15,
-        weight: FontWeight.w400,
-        color: foreground,
-        // `tracking-wider`; CSS line boxes split leading evenly.
-      ).copyWith(
-        letterSpacing: .5,
-        leadingDistribution: TextLeadingDistribution.even,
-      );
-  @override
-  List<BoxShadow> shadows({
-    bool hovered = false,
-    bool pressed = false,
-    bool focused = false,
-  }) => [
-    if (selected && tokens.dark) ...[
-      BoxShadow(color: Colors.black.withValues(alpha: .6), spreadRadius: 1),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: .5),
-        offset: const Offset(0, 24),
-        blurRadius: 44,
-        spreadRadius: -12,
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: .45),
-        offset: const Offset(0, 10),
-        blurRadius: 16,
-        spreadRadius: -6,
-      ),
-      BoxShadow(
-        color: Colors.black.withValues(alpha: .4),
-        offset: const Offset(0, 4),
-        blurRadius: 6,
-        spreadRadius: -3,
-      ),
-    ],
-    if (selected && !tokens.dark) ...[
-      BoxShadow(
-        color: RaftPrimitiveColors.black.withValues(alpha: .071),
-        offset: const Offset(0, .5),
-      ),
-      BoxShadow(color: tokens.ink.withValues(alpha: .08), spreadRadius: 1),
-      BoxShadow(
-        color: RaftPrimitiveColors.black.withValues(alpha: .031),
-        offset: const Offset(0, 18),
-        blurRadius: 24,
-        spreadRadius: -12,
-      ),
-      BoxShadow(
-        color: RaftPrimitiveColors.black.withValues(alpha: .039),
-        offset: const Offset(0, 12),
-        blurRadius: 12,
-        spreadRadius: -6,
-      ),
-      BoxShadow(
-        color: RaftPrimitiveColors.black.withValues(alpha: .039),
-        offset: const Offset(0, 4),
-        blurRadius: 6,
-        spreadRadius: -3,
-      ),
-      BoxShadow(
-        color: tokens.colors['line-muted']!.withValues(alpha: .45),
-        spreadRadius: 1,
-      ),
-    ],
-  ];
-}
-
-/// Presentation only. The caller owns guest visibility, detail hiding and tab resets.
 class RaftMobileNav extends StatelessWidget {
   const RaftMobileNav({
     super.key,
@@ -261,175 +137,23 @@ class RaftMobileNav extends StatelessWidget {
   final String selectedId;
   final ValueChanged<String> onSelected;
   final double? bottomInset, viewportHeight;
-
-  /// One more equal-width cell after [items]: the server tab
-  /// ([RaftMobileNavServerTab]). It is never selected and owns its own press.
   final Widget? trailing;
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    // The whole bar is what the server popover anchors to.
-    return _MobileNavBarAnchor(child: _bar0(context));
-  }
-
-  Widget _bar0(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final recipe = RaftMobileNavRecipe(
-      t,
-      viewportHeight: viewportHeight ?? MediaQuery.sizeOf(context).height,
-    );
-    final inset = bottomInset ?? MediaQuery.viewPaddingOf(context).bottom;
-    if (t.option('mobileNav.style', or: 'docked') == 'docked') {
-      return RaftChrome(
+    if (items.isEmpty) return const SizedBox.shrink();
+    return _MobileNavBarAnchor(
+      child: RaftChrome(
         child: RaftLargeContentScope(
           child: _DockedMobileNav(
             items: items,
             trailing: trailing,
             selectedId: selectedId,
             onSelected: onSelected,
-            bottomInset: inset,
-            viewportHeight: recipe.viewportHeight,
+            bottomInset:
+                bottomInset ?? MediaQuery.viewPaddingOf(context).bottom,
+            viewportHeight: viewportHeight ?? MediaQuery.sizeOf(context).height,
           ),
         ),
-      );
-    }
-    final touch = RaftDensityScope.of(context) == RaftDensity.touch;
-    // Fixed chrome: label text is bounded (RaftChrome) and, once that hides
-    // growth, a long press shows the item large (Large Content Viewer).
-    return RaftChrome(
-      child: RaftLargeContentScope(
-        child: LayoutBuilder(
-          builder: (context, constraints) =>
-              _bar(context, constraints, t, recipe, inset, touch),
-        ),
-      ),
-    );
-  }
-
-  Widget _bar(
-    BuildContext context,
-    BoxConstraints constraints,
-    RaftTokens t,
-    RaftMobileNavRecipe recipe,
-    double inset,
-    bool touch,
-  ) {
-    // The count sits on the glyph's upper right corner and may overhang
-    // the cell: the capsule gap (Elegant) and the neighbour's rule
-    // (Brutal) leave room for "99+".
-    Widget badged(RaftMobileNavItem i, Widget glyph) => i.badgeCount <= 0
-        ? glyph
-        : Stack(
-            clipBehavior: Clip.none,
-            children: [
-              glyph,
-              Positioned(
-                top: -8,
-                left: 11,
-                child: Semantics(
-                  key: ValueKey('mobile-nav-badge-${i.id}'),
-                  label: raftFormat(context, '{count} unread', {
-                    'count': i.badgeCount > 99 ? '99+' : i.badgeCount,
-                  }),
-                  child: ExcludeSemantics(
-                    child: RaftSidebarUnreadCount(count: i.badgeCount),
-                  ),
-                ),
-              ),
-            ],
-          );
-    Widget item(RaftMobileNavItem i, int index) {
-      final selected = i.id == selectedId;
-      final height = recipe.itemHeight;
-      Widget control = Semantics(
-        selected: selected,
-        child: RaftControl(
-          key: i.key,
-          onPressed: i.enabled ? () => onSelected(i.id) : null,
-          tooltip: raftText(context, i.label),
-          semanticLabel: raftText(context, i.label),
-          visualHeight: height,
-          visualWidth: 44,
-          minimumTargetSize: touch ? math.max(48, height) : height,
-          recipe: _MobileItemRecipe(t, selected: selected),
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              badged(i, RaftIcon(i.glyph, size: 18)),
-              if (i.attention)
-                Positioned(
-                  top: -4,
-                  right: -4,
-                  child: _AttentionDot(
-                    t,
-                    key: i.attentionKey,
-                    label: i.attentionLabel,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-      control = RaftLargeContentViewer(
-        label: raftText(context, i.label),
-        enabled: i.enabled,
-        onActivate: () => onSelected(i.id),
-        iconBuilder: (context, size) => RaftIcon(i.glyph, size: size),
-        child: control,
-      );
-      return control;
-    }
-
-    final cells = items.length + (trailing == null ? 0 : 1);
-    final bar = Container(
-      key: const ValueKey('mobile-nav-source-capsule'),
-      width: recipe.capsuleWidth(cells),
-      height: recipe.capsuleHeight,
-      padding: EdgeInsets.zero,
-      decoration: BoxDecoration(
-        color: recipe.background,
-        borderRadius: BorderRadius.circular(1000),
-        boxShadow: recipe.rootShadows,
-      ),
-      child: Stack(
-        // Expanded touch targets fit INSIDE the source capsule and its
-        // gaps. They never borrow pixels from the neighboring body.
-        children: [
-          for (var index = 0; index < items.length; index++)
-            Positioned(
-              left:
-                  recipe.capsuleInset +
-                  index * (44 + recipe.itemGap) -
-                  (touch ? 2 : 0),
-              top: recipe.capsuleInset - (touch ? 2 : 0),
-              width: touch ? 48 : 44,
-              height: touch ? 48 : 44,
-              child: item(items[index], index),
-            ),
-          if (trailing != null)
-            Positioned(
-              left:
-                  recipe.capsuleInset +
-                  items.length * (44 + recipe.itemGap) -
-                  (touch ? 2 : 0),
-              top: recipe.capsuleInset - (touch ? 2 : 0),
-              width: touch ? 48 : 44,
-              height: touch ? 48 : 44,
-              child: trailing!,
-            ),
-        ],
-      ),
-    );
-    return Padding(
-      padding: EdgeInsets.only(top: 8, bottom: recipe.bottomSpace(inset)),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        widthFactor: 1,
-        heightFactor: 1,
-        child: bar,
       ),
     );
   }
@@ -446,7 +170,7 @@ class RaftMobileServerSelectorRecipe {
   final double viewportHeight;
   bool get compact => viewportHeight <= 600;
   double get contentAngle => compact ? 0 : -2 * math.pi / 180;
-  double get chevronAngle => _stickerWorkspace(tokens) ? 0 : -contentAngle;
+  double get chevronAngle => 0;
   double get controlHeight =>
       compact ? tokens.size('size.mobileWorkspaceCompact', fallback: 24) : 36;
   EdgeInsets get contentInset => compact
@@ -518,200 +242,16 @@ class RaftMobileServerSelector extends StatelessWidget {
   /// The server menu is open (the WorkspaceButton's pressed fill).
   final bool open;
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final recipe = RaftMobileServerSelectorRecipe(
-      t,
-      viewportHeight: viewportHeight ?? MediaQuery.sizeOf(context).height,
-    );
-    if (_stickerWorkspace(t)) {
-      return RaftWorkspaceButton(
-        name: label,
-        avatarUrl: avatarUrl,
-        onPressed: onPressed,
-        attention: attention,
-        attentionLabel: attentionLabel,
-        focusNode: focusNode,
-        publicPageLive: publicPageLive,
-        open: open,
-      );
-    }
-    return _SelectorControl(
-      recipe: recipe,
-      label: label,
-      onPressed: onPressed,
-      attention: attention,
-      attentionLabel: attentionLabel,
-      focusNode: focusNode,
-      publicPageLive: publicPageLive,
-    );
-  }
-}
-
-class _SelectorControl extends StatelessWidget {
-  const _SelectorControl({
-    required this.recipe,
-    required this.label,
-    required this.onPressed,
-    required this.attention,
-    this.attentionLabel,
-    this.focusNode,
-    this.publicPageLive = false,
-  });
-  final RaftMobileServerSelectorRecipe recipe;
-  final String label;
-  final VoidCallback? onPressed;
-  final bool attention;
-  final String? attentionLabel;
-  final FocusNode? focusNode;
-  final bool publicPageLive;
-  @override
-  Widget build(BuildContext context) => RaftControl(
-    focusNode: focusNode,
+  Widget build(BuildContext context) => RaftWorkspaceButton(
+    name: label,
+    avatarUrl: avatarUrl,
     onPressed: onPressed,
-    semanticLabel: null,
-    visualHeight: recipe.controlHeight,
-    recipe: _SelectorRecipe(recipe.tokens),
-    padding: recipe.contentInset,
-    child: CustomPaint(
-      painter: recipe.compact ? null : _SelectorPainter(recipe),
-      child: Transform.rotate(
-        angle: recipe.contentAngle,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  fit: FlexFit.loose,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 200),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: recipe.titleStyle,
-                    ),
-                  ),
-                ),
-                if (publicPageLive) ...[
-                  const SizedBox(width: 6),
-                  RaftPublicPageGlobe(
-                    live: true,
-                    size: 14,
-                    color: recipe.foreground,
-                  ),
-                ],
-                const SizedBox(width: 6),
-                Transform.rotate(
-                  angle: recipe.chevronAngle,
-                  child: RaftIcon(
-                    RaftGlyph.chevronDown,
-                    size: 16,
-                    color: recipe.foreground,
-                  ),
-                ),
-              ],
-            ),
-            if (attention)
-              Positioned(
-                // `-right-1 -top-1` of the padding-box anchor: 4px beyond it,
-                // that is 12 / 4px past the content box.
-                top: -8,
-                right: -16,
-                child: Semantics(
-                  label: attentionLabel,
-                  child: _AttentionDot(recipe.tokens),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
+    attention: attention,
+    attentionLabel: attentionLabel,
+    focusNode: focusNode,
+    publicPageLive: publicPageLive,
+    open: open,
   );
-}
-
-class _SelectorRecipe extends RaftControlRecipe {
-  const _SelectorRecipe(super.tokens);
-  @override
-  bool get transformsOnInteraction => false;
-  @override
-  Color get background => Colors.transparent;
-  @override
-  Color backgroundFor({bool hovered = false}) => Colors.transparent;
-  @override
-  BorderSide side({bool hovered = false}) => BorderSide.none;
-  @override
-  Gradient? get overlayGradient => null;
-  @override
-  double get insetHighlightAlpha => 0;
-  @override
-  List<BoxShadow> shadows({
-    bool hovered = false,
-    bool pressed = false,
-    bool focused = false,
-  }) => focused
-      ? [BoxShadow(color: tokens.colors['line-strong']!, spreadRadius: 2)]
-      : const [];
-}
-
-class _SelectorPainter extends CustomPainter {
-  const _SelectorPainter(this.recipe);
-  final RaftMobileServerSelectorRecipe recipe;
-  @override
-  void paint(Canvas canvas, Size size) {
-    // `.mobile-server-selector-vector-surface { inset: -2px }` is measured
-    // from the button's padding box (the button has a 2px transparent
-    // border), so the SVG covers exactly the button's border box and its
-    // viewBox maps 1:1.
-    final inset = recipe.contentInset;
-    final buttonSize = Size(
-      size.width + inset.horizontal,
-      size.height + inset.vertical,
-    );
-    canvas.save();
-    canvas.translate(-inset.left, -inset.top);
-    Path path(double shadow) {
-      final points = recipe.polygon(buttonSize, shadowOffset: shadow);
-      return Path()..addPolygon(points, true);
-    }
-
-    canvas.drawPath(
-      path(2),
-      Paint()..color = RaftTokenSet.light.product.brutalBlack,
-    );
-    canvas.drawPath(path(0), Paint()..color = Colors.black);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_SelectorPainter old) =>
-      old.recipe.viewportHeight != recipe.viewportHeight ||
-      old.recipe.tokens != recipe.tokens;
-}
-
-/// The tab's attention pixel (Web v1.24 `ActivityTabUnreadDot`): a 10px status
-/// pixel (the `lg` status size's radius and edge, the ink border) in the accent.
-class _AttentionDot extends StatelessWidget {
-  const _AttentionDot(this.tokens, {super.key, this.label});
-  final RaftTokens tokens;
-  final String? label;
-  @override
-  Widget build(BuildContext context) {
-    const size = RaftStatusSize.lg;
-    final dot = RaftCssBox(
-      radius: size.radius,
-      fill: tokens.ui[RaftStatusVariant.accent.token],
-      borderWidth: raftControlBorderPx(context, size.border),
-      borderColor: tokens.ui.stickerInk,
-      width: 10,
-      height: 10,
-    );
-    return label == null
-        ? ExcludeSemantics(child: dot)
-        : Semantics(label: raftText(context, label!), image: true, child: dot);
-  }
 }
 
 /// Web TabRootBar's PanelSectionHeader frame, used by phone page headers.
@@ -793,7 +333,7 @@ class RaftMobileRootHeader extends StatelessWidget {
       viewportHeight: viewportHeight ?? MediaQuery.sizeOf(context).height,
       inset: inset,
     );
-    if (workspace && _stickerWorkspace(recipe.tokens) && leading != null) {
+    if (workspace && leading != null) {
       return _MobileWorkspaceHeader(
         recipe: recipe,
         leading: leading!,
@@ -938,7 +478,7 @@ class RaftMobileNotificationButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    if (onFrame || (mobileHeader && _stickerWorkspace(t))) {
+    if (onFrame || mobileHeader) {
       final frameExtent = t.size('css.frame-item-height', fallback: 36);
       final extent = onFrame
           ? (t.desktop ? RaftLayoutMetrics.desktopControl : frameExtent)

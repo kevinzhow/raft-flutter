@@ -546,10 +546,7 @@ class _RaftAgentInlineTextState extends State<RaftAgentInlineText> {
                   : SystemMouseCursors.click,
               style: TextStyle(
                 fontWeight: link.fontWeight,
-                decoration:
-                    t.option('button.linkDecoration', or: 'none') == 'underline'
-                    ? TextDecoration.underline
-                    : TextDecoration.none,
+                decoration: TextDecoration.underline,
                 color: color?.withValues(alpha: color.a * (link.opacity ?? 1)),
               ),
             ),
@@ -790,11 +787,7 @@ class RaftAgentDialogButton extends StatelessWidget {
           ? (accent
                 ? RaftButtonRecipeVariant.accent
                 : RaftButtonRecipeVariant.primary)
-          : (RaftTokens.of(context)
-                        .option('dialog.cancelSurface', or: 'outline') ==
-                    'ghost'
-                ? RaftButtonRecipeVariant.ghost
-                : RaftButtonRecipeVariant.outline),
+          : RaftButtonRecipeVariant.ghost,
       size: size,
       expand: expand,
       onPressed: onPressed,

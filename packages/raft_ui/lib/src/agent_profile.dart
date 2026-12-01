@@ -9,13 +9,10 @@ import 'raft/segmented_control.dart'
 import 'card.dart' show RaftCard;
 import 'follow_newest_list.dart' show RaftFollowNewestList;
 import 'hover_region.dart';
-import 'css_pixel_snap.dart';
 import 'anchored_popup.dart';
 import 'dismiss_scope.dart';
 import 'dialog_card.dart' show RaftRecipeButton;
 import 'error_presentation.dart';
-
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -317,14 +314,12 @@ class RaftAvatarSlot extends StatelessWidget {
           _ => slot.size,
         };
     final sticker = t.option('sticker.ring', or: 'none') == 'dieCut';
-    final square = t.option('avatar.shape', or: 'circle') == 'square';
     final inkBorder = t.option('control.edge', or: 'ring') == 'inkBorder';
     final s = RaftAvatarRecipe.resolve(
       type_: agent ? RaftAvatarRecipeType.agent : RaftAvatarRecipeType.human,
       size: RaftAvatarRecipeSize.xl,
       tokens: rt,
     );
-    // Avatar fallback `& > svg`: 24 at xl/lg, 18 at md, 12 at xs.
     final icon = sticker
         ? RaftAvatarSize.nearest(extent).icon
         : slot == RaftAvatarSlotContext.previewMini
@@ -336,9 +331,7 @@ class RaftAvatarSlot extends StatelessWidget {
         : 12.0;
     final key = pixelKey(avatarUrl);
     final base = s.root.decoration(rt);
-    final radius = square
-        ? BorderRadius.circular(t.size('radius.avatar', fallback: 0))
-        : BorderRadius.circular(extent / 2);
+    final radius = BorderRadius.circular(t.size('radius.avatar', fallback: 0));
     // `border-2 border-transparent bg-clip-padding`: the fill stops
     // at the padding box, so the transparent border shows the surface behind
     // (a BoxDecoration colour would also paint under the border).
@@ -401,14 +394,8 @@ class RaftAvatarSlot extends StatelessWidget {
         child: child,
       );
     }
-    // `rounded-full bg-clip-padding border-2 border-transparent`: the circle
-    // the artwork is clipped to is the padding box, `border` smaller than the
-    // slot on each side (not the outer box, which would show the artwork's
-    // corners cut by a circle wider than the padding box).
     final BorderRadius? inner = BorderRadius.circular(
-      square
-          ? t.size('radius.avatarInner', fallback: 0)
-          : math.max(0, extent / 2 - slot.border),
+      t.size('radius.avatarInner', fallback: 0),
     );
     if (clipPadding && base.color != null) {
       child = DecoratedBox(
@@ -1197,10 +1184,7 @@ class RaftActivityLogEntry {
   final double detailExtra;
 }
 
-/// AgentDetailPanel Activity tab: diagnostics header (`border-b-2 px-5 py-2`
-/// + copy action) and AgentActivityLog rows (`flex items-start gap-2 px-3`).
-/// No rows show the Web EmptyState (the log has no loading or error state).
-class RaftActivityLogView extends StatefulWidget {
+class RaftActivityLogView extends StatelessWidget {
   const RaftActivityLogView({
     super.key,
     required this.entries,
@@ -1210,151 +1194,41 @@ class RaftActivityLogView extends StatefulWidget {
   });
   final List<RaftActivityLogEntry> entries;
   final VoidCallback? onCopy;
-
-  /// The Back to bottom pill's text for [count] arrivals ("3 new steps").
   final String Function(int count)? newStepsLabel;
-
-  /// The log's region name (Web `aria-label` "Activity").
   final String? semanticLabel;
-  @override
-  State<RaftActivityLogView> createState() => _RaftActivityLogViewState();
-}
-
-class _RaftActivityLogViewState extends State<RaftActivityLogView> {
-  final scroll = ScrollController();
-
-  List<RaftActivityLogEntry> get entries => widget.entries;
-  VoidCallback? get onCopy => widget.onCopy;
-
-  /// Web `bottomRef.scrollIntoView()` on mount and whenever `log.length`
-  /// changes: the log always ends at its newest row. Rows build lazily, so the
-  /// extent can still grow after the first jump: jump again once it settles.
-  void _toBottom({int again = 2}) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !scroll.hasClients) return;
-      final end = scroll.position.maxScrollExtent;
-      if (scroll.offset != end) scroll.jumpTo(end);
-      if (again > 0) _toBottom(again: again - 1);
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _toBottom();
-  }
-
-  @override
-  void didUpdateWidget(RaftActivityLogView old) {
-    super.didUpdateWidget(old);
-    if (old.entries.length != widget.entries.length) _toBottom();
-  }
-
-  @override
-  void dispose() {
-    scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // v1.21.23 RawActivityLog: no diagnostics header, a hairline-strung list of
-    // square presence pixels (`px-4 py-3`, rows `py-1.5`); a57b9dab kept the
-    // diagnostics header and the 1-line rows (agentActivity.look).
-    if (t.option('agentActivity.look', or: 'web23') == 'web23') {
-      return ColoredBox(
-        color: t.colors['layer-canvas']!,
-        child: entries.isEmpty
-            ? RaftProductEmptyState(
-                title: raftText(context, 'No activity yet'),
-                description: raftText(
-                  context,
-                  'Start the agent to see its activity log.',
-                ),
-                icon: (context, size, color) =>
-                    RaftIcon(RaftGlyph.activity, size: size, color: color),
-              )
-            : RaftFollowNewestList(
-                rowKeys: [
-                  for (var i = 0; i < entries.length; i++)
-                    entries[i].id ?? 'row-$i',
-                ],
-                newStepsLabel: widget.newStepsLabel,
-                semanticLabel: widget.semanticLabel,
-                padding: raftScrollPadding(
-                  context,
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                ),
-                itemBuilder: (context, i) => RaftActivityLogRow(
-                  entries[i],
-                  first: i == 0,
-                  last: i == entries.length - 1,
-                ),
-              ),
-      );
-    }
     return ColoredBox(
-      color: t.colors['layer-panel']!,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            // `px-5 py-2`; the ghost copy action sits in an inline
-            // `<span>` whose line box is 1px taller than the 24px button.
-            padding: EdgeInsets.symmetric(
-              horizontal: 20,
-              // ignore: raft_lints/off_grid_spacing -- measured 1px taller header split over both sides
-              vertical: 8.5,
-            ),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: t.colors['line-muted']!, width: 1),
+      color: t.colors['layer-canvas']!,
+      child: entries.isEmpty
+          ? RaftProductEmptyState(
+              title: raftText(context, 'No activity yet'),
+              description: raftText(
+                context,
+                'Start the agent to see its activity log.',
+              ),
+              icon: (context, size, color) =>
+                  RaftIcon(RaftGlyph.activity, size: size, color: color),
+            )
+          : RaftFollowNewestList(
+              rowKeys: [
+                for (var i = 0; i < entries.length; i++)
+                  entries[i].id ?? 'row-$i',
+              ],
+              newStepsLabel: newStepsLabel,
+              semanticLabel: semanticLabel,
+              padding: raftScrollPadding(
+                context,
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+              itemBuilder: (context, i) => RaftActivityLogRow(
+                entries[i],
+                first: i == 0,
+                last: i == entries.length - 1,
               ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: RaftSectionEyebrow(
-                    raftText(context, 'Activity Diagnostics'),
-                  ),
-                ),
-                // `CopyableCodeAction` of a `CopyableCodeRoot size="sm"`: a
-                // ghost 24px icon button.
-                RaftRecipeButton(
-                  variant: RaftButtonRecipeVariant.ghost,
-                  size: RaftButtonRecipeSize.iconXs,
-                  glyph: RaftGlyph.copy,
-                  glyphSize: 12,
-                  tooltip: raftText(context, 'Copy diagnostic info'),
-                  foreground: t.colors['foreground-muted'],
-                  onPressed: onCopy,
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: entries.isEmpty
-                ? RaftProductEmptyState(
-                    title: raftText(context, 'No activity yet'),
-                    description: raftText(
-                      context,
-                      'Start the agent to see its activity log.',
-                    ),
-                    icon: (context, size, color) =>
-                        RaftIcon(RaftGlyph.activity, size: size, color: color),
-                  )
-                : ListView(
-                    controller: scroll,
-                    padding: raftScrollPadding(
-                      context,
-                      const EdgeInsets.symmetric(vertical: 8),
-                    ),
-                    children: [for (final e in entries) _RaftActivityRow(e)],
-                  ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1556,237 +1430,6 @@ class _RaftActivityLogRowState extends State<RaftActivityLogRow> {
           ),
         body,
       ],
-    );
-  }
-}
-
-class _RaftActivityRow extends StatefulWidget {
-  const _RaftActivityRow(this.entry);
-  final RaftActivityLogEntry entry;
-  @override
-  State<_RaftActivityRow> createState() => _RaftActivityRowState();
-}
-
-class _RaftActivityRowState extends State<_RaftActivityRow> {
-  bool expanded = false;
-
-  /// The outline badge's box height (recipe height, else line + padding + border).
-  double _badgeHeight(RaftTokens t) {
-    final s = RaftBadgeRecipe.resolve(
-      appearance: RaftBadgeRecipeAppearance.outline,
-      variant: RaftBadgeRecipeVariant.default_,
-      tokens: RaftRecipeTokens(t),
-    ).root;
-    return s.height ??
-        (s.lineHeight ?? 1) * (s.fontSize ?? 10) + s.padding.vertical + 2;
-  }
-
-  List<InlineSpan> _text(
-    BuildContext context,
-    String text,
-    TextStyle style, {
-    required bool refs,
-  }) {
-    final link = widget.entry.linkify;
-    if (!refs || link == null) return [TextSpan(text: text, style: style)];
-    return [
-      for (final span in link(context, text, style))
-        if (span is TextSpan && span.style == null)
-          TextSpan(text: span.text, style: style, children: span.children)
-        else
-          span,
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final e = widget.entry;
-    final strong = t.strong;
-    final primary = raftCssText.merge(
-      RaftTypography.heading(
-        t,
-        size: 14,
-        line: 20,
-        weight: FontWeight.w500,
-        color: strong,
-      ),
-    );
-    final monoMuted = RaftPanelText.monoCaption(t);
-    final inline = e.inlineDetail;
-    final hasInline = inline != null && inline.isNotEmpty;
-    final detailStyle = e.inlineMono
-        // The zero-width break points split the run, and each glyph then
-        // advances by a whole pixel (7.0 instead of the font's 7.2 at 12px):
-        // `letterSpacing` (paid twice, by the glyph and its break point)
-        // restores the fractional advance so lines wrap where Blink's do.
-        ? monoMuted.copyWith(height: 20 / 12, letterSpacing: 0.05)
-        : primary.copyWith(
-            fontWeight: FontWeight.w400,
-            color: raftPanelInk(t, .6, t.colors['foreground-muted']!),
-          );
-    final badgeH = e.badge == null ? 0.0 : _badgeHeight(t);
-    // The badge centre sits 11.17 below the line top.
-    final badgeTop = math.max(0.0, (11.17) - badgeH / 2);
-    // CSS grows the line box when the middle-aligned badge ends below it;
-    // [RaftCssText] keeps whole 20px lines, so the row takes the difference.
-    final badgeGrowth = e.badge == null
-        ? 0.0
-        : math.max(0.0, badgeTop + badgeH - 20);
-    final title = e.expandable
-        ? RaftHoverRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => expanded = !expanded),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: RaftCssText(e.title, style: primary)),
-                  // Web ExpandableEntry: the Subagent badge follows the title
-                  // and precedes the chevron.
-                  if (e.badge != null) ...[
-                    const SizedBox(width: 6),
-                    RaftRecipeBadge(
-                      e.badge!,
-                      appearance: RaftBadgeRecipeAppearance.outline,
-                      variant: RaftBadgeRecipeVariant.default_,
-                      mono: true,
-                    ),
-                  ],
-                  const SizedBox(width: 4),
-                  Transform.rotate(
-                    angle: expanded ? 1.5708 : 0,
-                    child: RaftIcon(
-                      RaftGlyph.chevronRight,
-                      size: 12,
-                      color: strong,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        : RaftCssText.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: e.title, style: primary),
-                if (e.badge != null) ...[
-                  const WidgetSpan(child: SizedBox(width: 6)),
-                  WidgetSpan(
-                    // `align-middle`: the badge's centre sits at the baseline
-                    // plus half the x-height, so its box starts `11.55 - h/2`
-                    // below the line top (the row grows by [badgeGrowth]).
-                    alignment: PlaceholderAlignment.top,
-                    child: SizedBox(
-                      height: 20,
-                      child: Align(
-                        alignment: Alignment.topLeft,
-                        widthFactor: 1,
-                        child: Transform.translate(
-                          // A top-aligned placeholder starts 2px below the
-                          // CSS line top in this paragraph (measured).
-                          offset: Offset(0, badgeTop - 2),
-                          // Blink snaps the badge's edges to whole pixels.
-                          child: RaftCssPixelSnap(
-                            child: SizedBox(
-                              height: badgeH,
-                              child: RaftRecipeBadge(
-                                e.badge!,
-                                appearance: RaftBadgeRecipeAppearance.outline,
-                                variant: RaftBadgeRecipeVariant.default_,
-                                mono: true,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                if (hasInline) ...[
-                  const WidgetSpan(child: SizedBox(width: 6)),
-                  if (e.inlineMono)
-                    TextSpan(
-                      // `break-all` mono input.
-                      text: inline.characters.join('​'),
-                      style: detailStyle,
-                    )
-                  else
-                    ..._text(context, inline, detailStyle, refs: true),
-                ],
-              ],
-            ),
-            style: primary,
-          );
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: e.compact ? 4 : 6,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: RaftCssText(
-              e.time,
-              style: raftCssText.merge(
-                RaftTypography.mono(
-                  t,
-                  color: raftPanelInk(
-                    t,
-                    .4,
-                    t.colors['foreground-placeholder']!,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: RaftActivityDot(color: e.dot, small: true),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (badgeGrowth > 0)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: badgeGrowth),
-                    child: title,
-                  )
-                else
-                  title,
-                // The `<p mt-0.5>` stays (2px) even when its text is empty.
-                if (e.detail != null)
-                  Padding(
-                    padding: EdgeInsets.only(top: 2, bottom: e.detailExtra),
-                    child: e.detail!.isEmpty
-                        ? const SizedBox.shrink()
-                        : RaftCssText.rich(
-                            TextSpan(
-                              children: _text(
-                                context,
-                                e.detail!,
-                                monoMuted,
-                                refs: true,
-                              ),
-                            ),
-                            style: monoMuted,
-                            maxLines: e.expandable && !expanded ? 2 : null,
-                            overflow: e.expandable && !expanded
-                                ? TextOverflow.ellipsis
-                                : null,
-                          ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

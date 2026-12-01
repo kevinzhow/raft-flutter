@@ -1,14 +1,9 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
 import 'icons.dart';
 import 'panel_layout.dart' show RaftCssText;
 import 'theme.dart';
 
-/// The metrics of raft-ui 0.95.3 `EmptyState` that change with a mouse from
-/// 768 (`md:pointer-fine`): sides 16 (`px-(--page-inset)`) instead of 24, the
-/// title `text-headline` 16/24 instead of 17/22, the description `text-callout`
-/// 14/22 instead of 14/20. By touch the pack's own tokens stand.
 ({
   double inline,
   double titleSize,
@@ -20,7 +15,7 @@ raftEmptyStateMetrics(RaftTokens t) {
   if (t.desktop) {
     final title = t.typeSlot('headline'), body = t.typeSlot('callout');
     return (
-      inline: 16, // `--page-inset`
+      inline: 16,
       titleSize: title.fontSize,
       titleLine: title.lineHeight,
       bodySize: body.fontSize,
@@ -36,10 +31,6 @@ raftEmptyStateMetrics(RaftTokens t) {
   );
 }
 
-/// raft-ui `EmptyState`: a [glyph] (36px, `foreground-hint`), a bold title, one
-/// sentence and at most one [action], centred. Semantic copy belongs to the
-/// caller; every visual value comes from the theme pack. Without a [glyph] the
-/// pack's `emptyState.defaultGlyph` stands in (a Lucide message square).
 class RaftEmptyState extends StatelessWidget {
   const RaftEmptyState({
     super.key,
@@ -53,47 +44,29 @@ class RaftEmptyState extends StatelessWidget {
 
   final String title, detail;
   final double? blockPadding;
-
-  /// Web `titleHeading`: the title is the heading of an area this empty state
-  /// fills on its own (a screen reader finds it by heading).
   final bool titleHeading;
-
-  /// Lucide glyph.
   final RaftGlyph? glyph;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final css = t.option('emptyState.textLayout', or: 'css') == 'css';
-    final bodyBase = DefaultTextStyle.of(context).style;
     final m = raftEmptyStateMetrics(t);
-    final titleSize = m.titleSize;
-    final bodySize = m.bodySize;
     final titleStyle = TextStyle(
       locale: t.textLocale,
       fontFamilyFallback: t.fontFallback,
       fontWeight: FontWeight.w700,
       letterSpacing: 0,
       fontFamily: t.fontFamily('font.emptyTitle'),
-      fontSize: titleSize,
-      height: m.titleLine / titleSize,
+      fontSize: m.titleSize,
+      height: m.titleLine / m.titleSize,
       color: t.colors['foreground-empty-title'] ?? t.muted,
     );
-    final bodyStyle = bodyBase.copyWith(
-      fontSize: bodySize,
-      height: m.bodyLine / bodySize,
+    final bodyStyle = DefaultTextStyle.of(context).style.copyWith(
+      fontSize: m.bodySize,
+      height: m.bodyLine / m.bodySize,
       color: t.colors['foreground-empty-body'] ?? t.muted,
     );
-    Widget text(String value, TextStyle style) => css
-        ? RaftCssText(value, style: style, textAlign: TextAlign.center)
-        : Text(value, style: style, textAlign: TextAlign.center);
-    final size = t.size('size.emptyGlyph', fallback: 36);
-    final iconColor = t.colors['foreground-empty-icon'] ?? t.strong;
-    final forum =
-        glyph == null &&
-        t.option('emptyState.defaultGlyph', or: 'messageSquare') == 'forum';
-    final effectiveGlyph = glyph ?? (forum ? null : RaftGlyph.messageSquare);
     final contentMax = t.size('size.emptyContentMax', fallback: 384);
     final descriptionMax = t.size('size.emptyDescriptionMax', fallback: 300);
     return Center(
@@ -109,12 +82,20 @@ class RaftEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (effectiveGlyph != null)
-                RaftIcon(effectiveGlyph, size: size, color: iconColor)
-              else
-                Icon(Icons.forum_outlined, size: size, color: iconColor),
+              RaftIcon(
+                glyph ?? RaftGlyph.messageSquare,
+                size: t.size('size.emptyGlyph', fallback: 36),
+                color: t.colors['foreground-empty-icon'] ?? t.strong,
+              ),
               SizedBox(height: t.size('space.emptyIconAfter', fallback: 16)),
-              Semantics(header: titleHeading, child: text(title, titleStyle)),
+              Semantics(
+                header: titleHeading,
+                child: RaftCssText(
+                  title,
+                  style: titleStyle,
+                  textAlign: TextAlign.center,
+                ),
+              ),
               const SizedBox(height: 8),
               ConstrainedBox(
                 constraints: BoxConstraints(
@@ -122,7 +103,11 @@ class RaftEmptyState extends StatelessWidget {
                       ? descriptionMax
                       : double.infinity,
                 ),
-                child: text(detail, bodyStyle),
+                child: RaftCssText(
+                  detail,
+                  style: bodyStyle,
+                  textAlign: TextAlign.center,
+                ),
               ),
               if (action != null)
                 Padding(

@@ -1,6 +1,5 @@
 part of 'client.dart';
 
-/// Trusted in-process desktop engines share one credential owner; children never rotate or persist.
 abstract interface class SharedSessionAuthority {
   Stream<SharedSessionSnapshot?> get changes;
   Future<SharedSessionSnapshot?> read();
@@ -9,7 +8,6 @@ abstract interface class SharedSessionAuthority {
   Future<SharedSessionSnapshot> synchronizeUser();
 }
 
-/// Memory-only credential handoff; epoch binds a window to one accepted login.
 class SharedSessionSnapshot {
   const SharedSessionSnapshot({
     required this.origin,
@@ -27,7 +25,6 @@ class SharedSessionSnapshot {
 extension SharedClientSession on RaftClient {
   Session? get sessionForSharing => _closed ? null : _session;
 
-  /// A rejected credential is never an explicit logout POST.
   Future<void> endSharedSession(SessionEndReason reason) =>
       reason == SessionEndReason.userRequested
       ? logout(reason: reason)
@@ -56,12 +53,9 @@ extension SharedClientSession on RaftClient {
 
   bool _acceptSharedSession(SharedSessionSnapshot? next) {
     if (_closed || _sharedRevoked) return false;
-    if (next == null) {
-      _retireSharedSession();
-      return false;
-    }
     final prev = _sharedSnapshot;
-    if (next.origin != origin ||
+    if (next == null ||
+        next.origin != origin ||
         next.principal == null ||
         prev != null &&
             (prev.epoch != next.epoch || prev.principal != next.principal)) {
@@ -114,11 +108,10 @@ extension SharedClientSession on RaftClient {
         _sharedSnapshot?.epoch != before.epoch) {
       throw const RaftApiException.staleScope();
     }
-    if (next.revision < _sharedSnapshot!.revision) {
-      _lastRotatedAt = DateTime.now();
-      return;
+    if (next.revision >= _sharedSnapshot!.revision &&
+        !_acceptSharedSession(next)) {
+      throw const RaftApiException.staleScope();
     }
-    if (!_acceptSharedSession(next)) throw const RaftApiException.staleScope();
     _lastRotatedAt = DateTime.now();
   }
 

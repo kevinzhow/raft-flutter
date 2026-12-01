@@ -2,8 +2,6 @@ part of 'client.dart';
 
 final _channelReadPath = RegExp(r'^/channels/[^/]+/read$');
 
-/// Runs `POST /channels/:id/read` interceptors synchronously into the adapter
-/// so a live-message turn enters the adapter before yielding.
 bool _channelReadStaysOnThisTurn(
   Dio http,
   String method,
@@ -62,8 +60,7 @@ class _ChannelReadChain {
       final step = _ReadStep();
       Object? result;
       try {
-        final dynamic fn = _interceptors[i].onRequest;
-        result = fn(options, step);
+        result = (_interceptors[i].onRequest as dynamic)(options, step);
       } catch (e, s) {
         if (!step.isCompleted) step.reject(_asDio(e, s, options));
       }
@@ -105,8 +102,9 @@ class _ChannelReadChain {
         StateError('Read dispatch stopped without a request.'),
       );
     }
-    if (prepared.cancelToken?.cancelError case final err?)
+    if (prepared.cancelToken?.cancelError case final err?) {
       return Future.error(err);
+    }
     Future<ResponseBody> pending;
     try {
       pending = _http.httpClientAdapter.fetch(
@@ -172,24 +170,37 @@ class _ChannelReadChain {
     return response;
   }
 
+  Future<void> _runStep(
+    Future<void> settled,
+    bool Function() done,
+    RequestOptions req,
+    Object? Function() invoke,
+    void Function(DioException) onErr,
+  ) async {
+    Object? result;
+    try {
+      result = invoke();
+    } catch (e, s) {
+      if (!done()) onErr(_asDio(e, s, req));
+    }
+    if (!done()) {
+      _observe(result, req, (e) {
+        if (!done()) onErr(e);
+      });
+      await settled;
+    }
+  }
+
   Future<Response<dynamic>> _responses(Response<dynamic> response) async {
     for (final interceptor in _interceptors) {
       final step = _ResponseStep();
-      Object? result;
-      try {
-        final dynamic fn = interceptor.onResponse;
-        result = fn(response, step);
-      } catch (e, s) {
-        if (!step.isCompleted)
-          step.reject(_asDio(e, s, response.requestOptions));
-      }
-      final settled = step.settled;
-      if (!step.isCompleted) {
-        _observe(result, response.requestOptions, (e) {
-          if (!step.isCompleted) step.reject(e);
-        });
-        await settled;
-      }
+      await _runStep(
+        step.settled,
+        () => step.isCompleted,
+        response.requestOptions,
+        () => (interceptor.onResponse as dynamic)(response, step),
+        step.reject,
+      );
       final out = step.outcome;
       if (out is Response) {
         if (step.stop) return out;
@@ -212,20 +223,13 @@ class _ChannelReadChain {
   Future<Response<dynamic>> _errors(DioException error) async {
     for (final interceptor in _interceptors) {
       final step = _ErrorStep();
-      Object? result;
-      try {
-        final dynamic fn = interceptor.onError;
-        result = fn(error, step);
-      } catch (e, s) {
-        if (!step.isCompleted) step.next(_asDio(e, s, error.requestOptions));
-      }
-      final settled = step.settled;
-      if (!step.isCompleted) {
-        _observe(result, error.requestOptions, (e) {
-          if (!step.isCompleted) step.next(e);
-        });
-        await settled;
-      }
+      await _runStep(
+        step.settled,
+        () => step.isCompleted,
+        error.requestOptions,
+        () => (interceptor.onError as dynamic)(error, step),
+        step.next,
+      );
       final out = step.outcome;
       if (out is Response) return out;
       if (out is DioException) {
@@ -239,11 +243,13 @@ class _ChannelReadChain {
   }
 }
 
+Future<void> _settle(Future<dynamic> f) =>
+    f.then((_) {}, onError: (Object _, StackTrace _) {});
+
 class _ReadStep extends RequestInterceptorHandler {
   Object? outcome;
   bool follow = false;
-  Future<void> get settled =>
-      future.then((_) {}, onError: (Object _, StackTrace _) {});
+  Future<void> get settled => _settle(future);
   @override
   void next(RequestOptions o) {
     outcome = o;
@@ -268,8 +274,7 @@ class _ReadStep extends RequestInterceptorHandler {
 class _ResponseStep extends ResponseInterceptorHandler {
   Object? outcome;
   bool stop = false;
-  Future<void> get settled =>
-      future.then((_) {}, onError: (Object _, StackTrace _) {});
+  Future<void> get settled => _settle(future);
   @override
   void next(Response<dynamic> r) {
     outcome = r;
@@ -294,8 +299,7 @@ class _ResponseStep extends ResponseInterceptorHandler {
 class _ErrorStep extends ErrorInterceptorHandler {
   Object? outcome;
   bool stop = false;
-  Future<void> get settled =>
-      future.then((_) {}, onError: (Object _, StackTrace _) {});
+  Future<void> get settled => _settle(future);
   @override
   void next(DioException e) {
     outcome = e;

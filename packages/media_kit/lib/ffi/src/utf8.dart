@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:ffi';
-import 'dart:typed_data';
 
 import 'package:media_kit/ffi/src/allocation.dart';
 
@@ -8,13 +7,7 @@ final class Utf8 extends Opaque {}
 
 String? _htmlCharsetChar(int b) {
   if (b < 32 || b > 255) return null;
-  if (b >= 127 &&
-      b <= 160 &&
-      b != 129 &&
-      b != 141 &&
-      b != 143 &&
-      b != 144 &&
-      b != 157) {
+  if (b >= 127 && b <= 160 && !const {129, 141, 143, 144, 157}.contains(b)) {
     return ' ';
   }
   return String.fromCharCode(b);
@@ -38,32 +31,29 @@ extension Utf8Pointer on Pointer<Utf8> {
     final result = utf8.decode(bytes, allowMalformed: true);
     try {
       if (result.contains('\uFFFD')) {
-        final characters = result.split('');
-        for (int i = 0; i < length; i++) {
-          if (characters[i] == '\uFFFD') {
-            final replacement = _htmlCharsetChar(bytes[i]);
-            if (replacement != null) characters[i] = replacement;
+        final chars = result.split('');
+        for (var i = 0; i < length; i++) {
+          if (chars[i] == '\uFFFD') {
+            chars[i] = _htmlCharsetChar(bytes[i]) ?? chars[i];
           }
         }
-        return characters.join('');
+        return chars.join();
       }
     } catch (_) {}
     return result;
   }
 
   static int _length(Pointer<Uint8> codeUnits) {
-    var length = 0;
-    while (codeUnits[length] != 0) {
-      length++;
+    var len = 0;
+    while (codeUnits[len] != 0) {
+      len++;
     }
-    return length;
+    return len;
   }
 
-  void _ensureNotNullptr(String operation) {
+  void _ensureNotNullptr(String op) {
     if (this == nullptr) {
-      throw UnsupportedError(
-        "Operation '$operation' not allowed on a 'nullptr'.",
-      );
+      throw UnsupportedError("Operation '$op' not allowed on a 'nullptr'.");
     }
   }
 }
@@ -71,10 +61,10 @@ extension Utf8Pointer on Pointer<Utf8> {
 extension StringUtf8Pointer on String {
   Pointer<Utf8> toNativeUtf8({Allocator allocator = malloc}) {
     final units = utf8.encode(this);
-    final Pointer<Uint8> result = allocator<Uint8>(units.length + 1);
-    final Uint8List nativeString = result.asTypedList(units.length + 1);
-    nativeString.setAll(0, units);
-    nativeString[units.length] = 0;
+    final result = allocator<Uint8>(units.length + 1);
+    result.asTypedList(units.length + 1)
+      ..setAll(0, units)
+      ..[units.length] = 0;
     return result.cast();
   }
 }

@@ -48,8 +48,9 @@ String? localizeNotificationKey(
   final t = notificationCopy[key];
   if (t == null) return null;
   final m = translate(t);
-  if (_ph.allMatches(m).any((x) => int.parse(x[1]!) >= args.length))
+  if (_ph.allMatches(m).any((x) => int.parse(x[1]!) >= args.length)) {
     return null;
+  }
   final s = m.replaceAllMapped(_ph, (x) => args[int.parse(x[1]!)]);
   return s.trim().isEmpty ? null : s;
 }

@@ -36,8 +36,9 @@ class NativeAppIcon extends ChangeNotifier {
   }
 
   Future<(bool, RaftAppIconPalette)> _read() async {
-    if (!await api.supportsAlternateIcons)
+    if (!await api.supportsAlternateIcons) {
       return (false, RaftAppIconPalette.yellow);
+    }
     final n = await api.alternateIconName;
     final c = RaftAppIconPalette.values.where((p) => _name(p) == n).firstOrNull;
     if (c == null) throw const FormatException('Unknown native icon');
@@ -75,8 +76,9 @@ class NativeAppIcon extends ChangeNotifier {
     try {
       await api.setAlternateIconName(iconName: _name(choice), isSilent: false);
       _adopt(await _read());
-      if (selected != choice)
+      if (selected != choice) {
         throw const FormatException('Icon readback mismatch');
+      }
       await launchTheme.refresh();
     } catch (_) {
       try {

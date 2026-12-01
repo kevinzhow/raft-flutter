@@ -15,109 +15,57 @@ import 'widget.dart';
 /// Type for a function that creates image widgets.
 typedef ImageBuilder = Widget Function(Uri uri, String? imageDirectory, double? width, double? height);
 
-/// A default image builder handling http/https, resource, data, and file URLs.
+/// Default image builder handling http/https, resource, data, and file URLs.
 // ignore: prefer_function_declarations_over_variables
-final ImageBuilder kDefaultImageBuilder = (
-  Uri uri,
-  String? imageDirectory,
-  double? width,
-  double? height,
-) {
+final ImageBuilder kDefaultImageBuilder = (Uri uri, String? imageDirectory, double? width, double? height) {
   if (uri.scheme == 'http' || uri.scheme == 'https') {
-    return Image.network(
-      uri.toString(),
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
-  } else if (uri.scheme == 'data') {
-    return _handleDataSchemeUri(uri, width, height);
-  } else if (uri.scheme == 'resource') {
-    return Image.asset(
-      uri.path,
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
-  } else {
-    final Uri fileUri;
-
-    if (imageDirectory != null) {
-      try {
-        fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
-      } catch (error, stackTrace) {
-        // Handle any invalid file URI's.
-        return Builder(
-          builder: (BuildContext context) {
-            return kDefaultImageErrorWidgetBuilder(context, error, stackTrace);
-          },
-        );
-      }
-    } else {
-      fileUri = uri;
-    }
-
-    if (fileUri.scheme == 'http' || fileUri.scheme == 'https') {
-      return Image.network(
-        fileUri.toString(),
-        width: width,
-        height: height,
-        errorBuilder: kDefaultImageErrorWidgetBuilder,
-      );
-    } else {
-      final String src = p.join(p.current, fileUri.toString());
-      return Image.network(
-        src,
-        width: width,
-        height: height,
-        errorBuilder: kDefaultImageErrorWidgetBuilder,
-      );
-    }
+    return Image.network(uri.toString(), width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
   }
+  if (uri.scheme == 'data') return _handleDataSchemeUri(uri, width, height);
+  if (uri.scheme == 'resource') {
+    return Image.asset(uri.path, width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
+  }
+  final Uri fileUri;
+  if (imageDirectory != null) {
+    try {
+      fileUri = Uri.parse(p.join(imageDirectory, uri.toString()));
+    } catch (error, stackTrace) {
+      return Builder(builder: (BuildContext context) => kDefaultImageErrorWidgetBuilder(context, error, stackTrace));
+    }
+  } else {
+    fileUri = uri;
+  }
+  final String src = (fileUri.scheme == 'http' || fileUri.scheme == 'https')
+      ? fileUri.toString()
+      : p.join(p.current, fileUri.toString());
+  return Image.network(src, width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
 };
 
-/// A default error widget builder for handling image errors.
+/// Default error widget builder for image errors.
 // ignore: prefer_function_declarations_over_variables
-final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder = (
-  BuildContext context,
-  Object error,
-  StackTrace? stackTrace,
-) {
-  return const SizedBox();
-};
+final ImageErrorWidgetBuilder kDefaultImageErrorWidgetBuilder =
+    (BuildContext c, Object e, StackTrace? s) => const SizedBox();
 
-/// A default style sheet generator.
-final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?)
+/// Default style sheet generator.
 // ignore: prefer_function_declarations_over_variables
-    kFallbackStyle = (
-  BuildContext context,
-  MarkdownStyleSheetBaseTheme? baseTheme,
-) {
+final MarkdownStyleSheet Function(BuildContext, MarkdownStyleSheetBaseTheme?) kFallbackStyle =
+    (BuildContext context, MarkdownStyleSheetBaseTheme? baseTheme) {
   final MarkdownStyleSheet result = switch (baseTheme) {
     MarkdownStyleSheetBaseTheme.platform when _userAgent.toDart.contains('Mac OS X') =>
       MarkdownStyleSheet.fromCupertinoTheme(CupertinoTheme.of(context)),
     MarkdownStyleSheetBaseTheme.cupertino => MarkdownStyleSheet.fromCupertinoTheme(CupertinoTheme.of(context)),
     _ => MarkdownStyleSheet.fromTheme(Theme.of(context)),
   };
-
-  return result.copyWith(
-    textScaler: MediaQuery.textScalerOf(context),
-  );
+  return result.copyWith(textScaler: MediaQuery.textScalerOf(context));
 };
 
-Widget _handleDataSchemeUri(Uri uri, final double? width, final double? height) {
+Widget _handleDataSchemeUri(Uri uri, double? width, double? height) {
   final String mimeType = uri.data!.mimeType;
   if (mimeType.startsWith('image/')) {
-    return Image.memory(
-      uri.data!.contentAsBytes(),
-      width: width,
-      height: height,
-      errorBuilder: kDefaultImageErrorWidgetBuilder,
-    );
-  } else if (mimeType.startsWith('text/')) {
-    return Text(uri.data!.contentAsString());
+    return Image.memory(uri.data!.contentAsBytes(),
+        width: width, height: height, errorBuilder: kDefaultImageErrorWidgetBuilder);
   }
-  return const SizedBox();
+  return mimeType.startsWith('text/') ? Text(uri.data!.contentAsString()) : const SizedBox();
 }
 
 @JS('window.navigator.userAgent')

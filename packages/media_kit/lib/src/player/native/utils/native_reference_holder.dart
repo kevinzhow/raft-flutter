@@ -14,16 +14,23 @@ typedef NativeReferenceHolderCallback = void Function(List<Pointer<Void>>);
 
 class NativeReferenceHolder {
   static const int kReferenceBufferSize = 512;
-
+  static const String kTag = 'media_kit: NativeReferenceHolder:';
   static final NativeReferenceHolder instance = NativeReferenceHolder._();
-
   static bool initialized = false;
-
   NativeReferenceHolder._();
 
+  final Lock _lock = Lock();
+  final Completer<void> _completer = Completer<void>();
+  final File _file = File(
+    path.join(
+      TempFile.directory,
+      'com.alexmercerind.media_kit.NativeReferenceHolder.$pid',
+    ),
+  );
+  late final Pointer<IntPtr> _referenceBuffer;
+
   static void ensureInitialized(NativeReferenceHolderCallback callback) {
-    if (!kDebugMode) return;
-    if (initialized) return;
+    if (!kDebugMode || initialized) return;
     initialized = true;
     instance._ensureInitialized(callback);
   }
@@ -31,75 +38,40 @@ class NativeReferenceHolder {
   void _ensureInitialized(NativeReferenceHolderCallback callback) async {
     if (!await _file.exists_()) {
       _referenceBuffer = calloc<IntPtr>(kReferenceBufferSize);
-      final address = _referenceBuffer.address;
-      await _file.write_(address.toString());
-      print('$kTag Allocated $address');
+      await _file.write_('${_referenceBuffer.address}');
+      print('$kTag Allocated ${_referenceBuffer.address}');
     } else {
       final address = int.parse((await _file.readAsString_())!);
       _referenceBuffer = Pointer<IntPtr>.fromAddress(address);
       print('$kTag Located $address');
     }
-
     final references = <Pointer<Void>>[];
-
-    for (int i = 0; i < kReferenceBufferSize; i++) {
-      final referencePtr = _referenceBuffer + i;
-      final referenceAddress = referencePtr.value;
-      referencePtr.value = 0;
-      if (referenceAddress != 0) {
-        references.add(Pointer.fromAddress(referenceAddress));
-      }
+    for (var i = 0; i < kReferenceBufferSize; i++) {
+      final ptr = _referenceBuffer + i;
+      final addr = ptr.value;
+      ptr.value = 0;
+      if (addr != 0) references.add(Pointer.fromAddress(addr));
     }
-
     callback(references);
-
     _completer.complete();
   }
 
-  Future<void> add(Pointer reference) async {
-    if (!initialized) return;
-    if (reference == nullptr) return;
+  Future<void> _update(Pointer ref, int match, int replace) async {
+    if (!initialized || ref == nullptr) return;
     await _completer.future;
     return _lock.synchronized(() async {
-      for (int i = 0; i < kReferenceBufferSize; i++) {
-        final referenceValue = _referenceBuffer + i;
-        final referencePtr = Pointer.fromAddress(referenceValue.value);
-        if (referencePtr.address == 0) {
-          referenceValue.value = reference.address;
+      for (var i = 0; i < kReferenceBufferSize; i++) {
+        final slot = _referenceBuffer + i;
+        if (slot.value == match) {
+          slot.value = replace;
           break;
         }
       }
     });
   }
 
-  Future<void> remove(Pointer reference) async {
-    if (!initialized) return;
-    if (reference == nullptr) return;
-    await _completer.future;
-    return _lock.synchronized(() async {
-      for (int i = 0; i < kReferenceBufferSize; i++) {
-        final referenceValue = _referenceBuffer + i;
-        final referencePtr = Pointer.fromAddress(referenceValue.value);
-        if (referencePtr.address == reference.address) {
-          referenceValue.value = 0;
-          break;
-        }
-      }
-    });
-  }
-
-  final Lock _lock = Lock();
-
-  final Completer<void> _completer = Completer<void>();
-
-  final File _file = File(
-    path.join(
-      TempFile.directory,
-      'com.alexmercerind.media_kit.NativeReferenceHolder.$pid',
-    ),
-  );
-
-  late final Pointer<IntPtr> _referenceBuffer;
-
-  static const String kTag = 'media_kit: NativeReferenceHolder:';
+  Future<void> add(Pointer reference) =>
+      _update(reference, 0, reference.address);
+  Future<void> remove(Pointer reference) =>
+      _update(reference, reference.address, 0);
 }

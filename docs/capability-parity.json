@@ -16206,7 +16206,7 @@
    "flutterEntry": "public_page_mark.dart RaftPublicPageGlobe in the mobile server selector; the desktop top bar belongs to the shell package",
    "flutterRefs": [
     {
-     "file": "packages/raft_ui/lib/src/mobile_navigation.dart",
+     "file": "packages/raft_ui/lib/src/workspace_button.dart",
      "needle": "RaftPublicPageGlobe"
     }
    ],

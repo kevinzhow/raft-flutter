@@ -1,5 +1,4 @@
 // ignore_for_file: constant_identifier_names
-
 import 'dart:ffi';
 import 'dart:io';
 
@@ -26,23 +25,19 @@ bool _checkIfExecmemRestricted() {
         -1,
         0,
       );
-      if (mapping.address == MAP_FAILED) {
-        return true;
-      }
+      if (mapping.address == MAP_FAILED) return true;
       munmap(mapping, 4096);
     } catch (_) {}
   }
   return false;
 }
 
-const PROT_READ = 0x1;
-const PROT_WRITE = 0x2;
-const PROT_EXEC = 0x4;
-
-const MAP_FAILED = -1;
-const MAP_PRIVATE = 0x2;
-const MAP_ANONYMOUS = 0x20;
-
+const PROT_READ = 0x1,
+    PROT_WRITE = 0x2,
+    PROT_EXEC = 0x4,
+    MAP_FAILED = -1,
+    MAP_PRIVATE = 0x2,
+    MAP_ANONYMOUS = 0x20;
 typedef MmapFunctionNative = Pointer<Void> Function(
   Pointer<Void>,
   Size,
@@ -59,6 +54,5 @@ typedef MmapFunctionDart = Pointer<Void> Function(
   int,
   int,
 );
-
 typedef MunmapFunctionNative = Int32 Function(Pointer<Void>, Size);
 typedef MunmapFunctionDart = int Function(Pointer<Void>, int);

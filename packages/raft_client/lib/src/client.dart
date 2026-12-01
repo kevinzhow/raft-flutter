@@ -13,14 +13,15 @@ import 'client_config.dart';
 import 'hidden_history.dart';
 import 'legal_acceptance.dart';
 import 'models.dart';
+import 'proxy/transport_stub.dart'
+    if (dart.library.io) 'proxy/transport_io.dart';
 import 'rate_limit_governor.dart';
 import 'request_meter.dart';
 import 'runtime_form.dart' show runtimeFormRequestQuery;
 import 'second_factor.dart';
 import 'server_rate_limits.dart';
-import 'proxy/transport_stub.dart'
-    if (dart.library.io) 'proxy/transport_io.dart';
 import 'session_policy.dart';
+import 'wire_helpers.dart';
 
 part 'channel_read_dispatch.dart';
 part 'shared_session.dart';
@@ -50,10 +51,6 @@ class RaftApiException implements Exception {
       structured = false,
       staleScope = false;
 
-  /// The request was fenced because the account or workspace it was started
-  /// under changed (a server switch, a deletion, a sign-out) before it
-  /// finished. It did not fail: its result is simply no longer wanted, so no
-  /// surface should present it as an error.
   const RaftApiException.staleScope([
     this.message = 'The account or server changed.',
   ]) : status = null,
@@ -61,6 +58,7 @@ class RaftApiException implements Exception {
        details = const {},
        structured = false,
        staleScope = true;
+
   RaftApiException.response(
     this.message, {
     this.status,
@@ -70,299 +68,203 @@ class RaftApiException implements Exception {
        structured = body != null && body['error'] is String,
        staleScope = false;
 
-  final bool staleScope;
-
-  /// The server (or this client's own pacing) answered 429: the request was
-  /// not processed and may be repeated after [retryAfter].
+  final bool staleScope, structured;
   bool get rateLimited => status == 429;
-
-  /// How long the server asked to wait (`Retry-After` / `RateLimit-Reset`).
   final Duration? retryAfter;
-
-  /// The response carried the Raft server's JSON error object. A status with
-  /// no such body (an HTML page, an empty reply) came from a proxy, a WAF or a
-  /// captive portal, not from the server's auth layer.
-  final bool structured;
-
-  /// Allow-listed structured receipts; never part of the printable error.
   final Map<String, dynamic> details;
   final String message;
   final int? status;
-
-  /// The server's machine-readable `code`, when it sent a string one (Web
-  /// `getApiErrorResponse`).
-  String? get code => switch (details['code']) {
-    final String code when code.isNotEmpty => code,
-    _ => null,
-  };
+  String? get code => nonEmpty(details['code']);
   @override
   String toString() => message;
 }
 
-/// A 401 whose body says the password sent with the request was wrong.
 bool _passwordIncorrect(Object? body) =>
     body is Map && body['code'] == 'password_incorrect';
 
-Map<String, dynamic> _errorDetails(Map? body, int? status) {
-  const keys = {
-    'code',
-    'retryable',
-    // Contract errors of the direct-upload routes: the wait the server asked
-    // for (UPLOAD_OBJECT_NOT_FOUND, UPLOAD_VERIFICATION_IN_PROGRESS).
-    'retryAfterMs',
-    'conversionJob',
-    'conversionCommand',
-    'serverId',
-    'limitSide',
-    'limitServerId',
-    'uploadScope',
-    'uploadCount',
-    'archivedChannelId',
-    'archivedChannelName',
-    'archivedChannelType',
-    'canUnarchiveArchivedChannel',
-    // Joint-invite rejections (`joint_invitee_not_found`, ...): the target
-    // server slug and the exact invitee the server refused, which the create
-    // dialog localizes into its own sentence. Plain strings only.
-    'targetServerSlug',
-    'invitee',
-    // agreement_required / agreement_changed: the community agreement the
-    // caller must accept before joining (a public guest join, a community
-    // server or an invite); public text, not a credential.
-    'agreement',
-    // Form-validation issues (`[{code, pointer}]`); the pointer names the
-    // field that failed (runtime form v2 create / edit).
-    'issues',
-    'errorCode',
-    // account_link_required: the pending "sign in and connect" handle and
-    // what it is for (`pendingLinkToken`, `provider`, `email`, `expiresAt`,
-    // `signInMethods`); LEGAL_ACCEPTANCE_REQUIRED / TERMS_CHANGED: the
-    // current terms (`legal`). Short-lived handles and public text only.
-    'pendingLinkToken',
-    'provider',
-    'email',
-    'expiresAt',
-    'signInMethods',
-    'legal',
-    // A cloud agent's provider refused a GitHub connection step: its own
-    // plain-text reason (`providerMessage`), shown as "The provider refused:".
-    'providerMessage',
-    // Its code and status (a server from before the `details` envelope writes
-    // them at the top level), shown only by Copy details; and the 502
-    // partial disconnect's word that a copy of the credential can only be
-    // revoked on GitHub.
-    'providerCode',
-    'providerStatus',
-    'revokeOnGithub',
-    // Agent migration start refusals: which computer lacks which runtime
-    // (COMPUTER_CAPABILITY_INSUFFICIENT) or needs a Raft Computer update
-    // (MIGRATION_RESUMABLE_CAPABILITY_REQUIRED); the view validates the shape.
-    'details',
-    // OAuth refusals (`invalid_scope`): the server's own sentence, which Web's
-    // Login with Raft page shows instead of the short error code.
-    'error_description',
-    // Two-step verification refusals: when a lock ends (`lockedUntil`) and
-    // which factors can answer a step-up (`methods`). No secrets.
-    'lockedUntil',
-    'methods',
-    // A lost task edit race (PATCH /tasks/:id 409): the revision to save
-    // against next (Web TaskHeadEditor `staleRevisionOf`).
-    'currentRevision',
-    // APP_PERMISSIONS_CHANGED (an app install, 409): the app's current login
-    // scopes, data groups and prompt-text revision, which the next install
-    // confirms (Web `appPermissionsChangedCurrentSet`). Public app metadata.
-    'current_scopes',
-    'current_groups',
-    'current_text_revision_id',
-    'current_text',
-    // Account deletion (routes/accountDeletion.ts): the 403 `scheduledFor`,
-    // and the 409 `sole_owner_servers` list of servers to hand over first.
-    'scheduledFor',
-    'servers',
-    // others_agents_on_computer (revoke-computer-key, 409): other people's
-    // agents on the Computer, each with its owner and reminder times, which
-    // Delete Computer lists with Notify owner (Web othersAgentsApi.ts).
-    'agents',
-    // The context route's `history_limited` 404: the message behind the plan's
-    // history cutoff (ids, names and short previews the viewer may read).
-    'hiddenTarget',
-  };
-  dynamic freeze(dynamic value) {
-    if (value is Map) {
-      return Map<String, dynamic>.unmodifiable({
-        for (final entry in value.entries)
-          if (entry.key is String) entry.key as String: freeze(entry.value),
-      });
-    }
-    if (value is List) return List<dynamic>.unmodifiable(value.map(freeze));
-    return value;
-  }
+const _errorDetailKeys = {
+  'code',
+  'retryable',
+  'retryAfterMs',
+  'conversionJob',
+  'conversionCommand',
+  'serverId',
+  'limitSide',
+  'limitServerId',
+  'uploadScope',
+  'uploadCount',
+  'archivedChannelId',
+  'archivedChannelName',
+  'archivedChannelType',
+  'canUnarchiveArchivedChannel',
+  'targetServerSlug',
+  'invitee',
+  'agreement',
+  'issues',
+  'errorCode',
+  'pendingLinkToken',
+  'provider',
+  'email',
+  'expiresAt',
+  'signInMethods',
+  'legal',
+  'providerMessage',
+  'providerCode',
+  'providerStatus',
+  'revokeOnGithub',
+  'details',
+  'error_description',
+  'lockedUntil',
+  'methods',
+  'currentRevision',
+  'current_scopes',
+  'current_groups',
+  'current_text_revision_id',
+  'current_text',
+  'scheduledFor',
+  'servers',
+  'agents',
+  'hiddenTarget',
+};
+const _stringDetailKeys = {
+  'targetServerSlug',
+  'invitee',
+  'pendingLinkToken',
+  'provider',
+  'email',
+  'expiresAt',
+  'providerMessage',
+  'providerCode',
+  'error_description',
+  'lockedUntil',
+  'scheduledFor',
+};
+const _uploadScopeKeys = {'sessionIds', 'transferIntentIds', 'reservationIds'};
 
-  Map<String, dynamic> receipt(dynamic value, Set<String> receiptKeys) =>
-      value is Map
-      ? {
-          for (final key in receiptKeys)
-            if (value.containsKey(key)) key: value[key],
-        }
-      : {};
+Map<String, dynamic> _errorDetails(Map? body, int? status) {
+  dynamic freeze(dynamic v) => v is Map
+      ? Map<String, dynamic>.unmodifiable({
+          for (final e in v.entries)
+            if (e.key is String) e.key as String: freeze(e.value),
+        })
+      : v is List
+      ? List<dynamic>.unmodifiable(v.map(freeze))
+      : v;
+
   dynamic selected(String key) {
-    final value = body![key];
-    if (key == 'errorCode') return value == 'FORM_INVALID' ? value : null;
-    if (const {
-      'targetServerSlug',
-      'invitee',
-      'pendingLinkToken',
-      'provider',
-      'email',
-      'expiresAt',
-      'providerMessage',
-      'providerCode',
-      'error_description',
-      'lockedUntil',
-      'scheduledFor',
-    }.contains(key)) {
-      return value is String ? value : null;
-    }
-    if (key == 'providerStatus') return value is int ? value : null;
-    if (key == 'revokeOnGithub') return value == true ? true : null;
-    if (key == 'methods') {
-      return [
-        if (value is List)
-          for (final method in value)
-            if (method is String) method,
-      ];
-    }
-    if (key == 'signInMethods') {
-      return {
-        ...receipt(value, {'password'}),
-        'providers': [
-          if (value is Map && value['providers'] is List)
-            for (final p in value['providers'] as List)
-              if (p is String) p,
-        ],
-      };
-    }
-    if (key == 'legal') {
-      return receipt(value, {
+    final v = body![key];
+    if (_stringDetailKeys.contains(key)) return str(v);
+    return switch (key) {
+      'errorCode' => v == 'FORM_INVALID' ? v : null,
+      'providerStatus' => v is int ? v : null,
+      'revokeOnGithub' => v == true ? true : null,
+      'methods' => strList(v),
+      'signInMethods' => {
+        ...pickKeys(v, const {'password'}),
+        'providers': strList(v is Map ? v['providers'] : null),
+      },
+      'legal' => pickKeys(v, const {
         'termsVersion',
         'privacyVersion',
         'termsUrl',
         'privacyUrl',
-      });
-    }
-    if (key == 'uploadScope')
-      return receipt(value, {
-        'sessionIds',
-        'transferIntentIds',
-        'reservationIds',
-      });
-    if (key == 'issues') {
-      final actionCardForm = body['errorCode'] == 'FORM_INVALID';
-      return [
-        if (value is List)
-          for (final issue in actionCardForm ? value.take(24) : value)
-            if (issue is Map)
-              receipt(
-                issue,
-                actionCardForm
-                    ? {'code', 'field', 'message'}
-                    : {'code', 'pointer'},
-              ),
-      ];
-    }
-    if (key == 'agreement') {
-      return receipt(value, {'id', 'title', 'bodyMarkdown', 'version'});
-    }
-    if (key == 'servers') {
-      return [
-        if (value is List)
-          for (final server in value)
-            if (server is Map)
-              receipt(server, {'id', 'name', 'slug', 'memberCount'}),
-      ];
-    }
-    if (key == 'agents') {
-      return [
-        if (value is List)
-          for (final agent in value)
-            if (agent is Map)
-              {
-                ...receipt(agent, {
-                  'id',
-                  'name',
-                  'ownerNotifiedAt',
-                  'ownerNextNotifyAt',
-                  'personalAssistant',
-                }),
-                if (agent['owner'] is Map)
-                  'owner': receipt(agent['owner'], {'id', 'name'}),
-                // others_agents_on_computers (account deletion, 409): where
-                // each one is.
-                if (agent['server'] is Map)
-                  'server': receipt(agent['server'], {'id', 'name', 'slug'}),
-                if (agent['computer'] is Map)
-                  'computer': receipt(agent['computer'], {'id', 'name'}),
-              },
-      ];
-    }
-    if (key == 'conversionCommand')
-      return receipt(value, {
+      }),
+      'uploadScope' => pickKeys(v, _uploadScopeKeys),
+      'agreement' => pickKeys(v, const {
+        'id',
+        'title',
+        'bodyMarkdown',
+        'version',
+      }),
+      'conversionCommand' => pickKeys(v, const {
         'id',
         'kind',
         'status',
         'jobId',
         'error',
         'createdAt',
-      });
-    if (key == 'conversionJob') {
-      final job = receipt(value, {
-        'id',
-        'status',
-        'phase',
-        'canCancel',
-        'progress',
-        'error',
-      });
-      if (job['progress'] is Map)
-        job['progress'] = receipt(job['progress'], {
-          'rollbackState',
-          'retryState',
-          'errorCode',
-          'failedAt',
-          'relockedAt',
-          'canonicalCopyStarted',
-          'audienceCutoverAt',
-          'uploadCount',
-          'uploadScope',
+      }),
+      'servers' => [
+        for (final s in mapList(v))
+          pickKeys(s, const {'id', 'name', 'slug', 'memberCount'}),
+      ],
+      'issues' => () {
+        final form = body['errorCode'] == 'FORM_INVALID';
+        final rows = v is List ? (form ? v.take(24) : v) : const [];
+        final k = form
+            ? const {'code', 'field', 'message'}
+            : const {'code', 'pointer'};
+        return [
+          for (final i in rows)
+            if (i is Map) pickKeys(i, k),
+        ];
+      }(),
+      'agents' => [
+        for (final a in mapList(v))
+          {
+            ...pickKeys(a, const {
+              'id',
+              'name',
+              'ownerNotifiedAt',
+              'ownerNextNotifyAt',
+              'personalAssistant',
+            }),
+            if (a['owner'] is Map)
+              'owner': pickKeys(a['owner'], const {'id', 'name'}),
+            if (a['server'] is Map)
+              'server': pickKeys(a['server'], const {'id', 'name', 'slug'}),
+            if (a['computer'] is Map)
+              'computer': pickKeys(a['computer'], const {'id', 'name'}),
+          },
+      ],
+      'conversionJob' => () {
+        final job = pickKeys(v, const {
+          'id',
+          'status',
+          'phase',
+          'canCancel',
+          'progress',
+          'error',
         });
-      final progress = job['progress'];
-      if (progress is Map && progress['uploadScope'] is Map)
-        progress['uploadScope'] = receipt(progress['uploadScope'], {
-          'sessionIds',
-          'transferIntentIds',
-          'reservationIds',
-        });
-      return job;
-    }
-    return value;
+        if (job['progress'] is Map) {
+          final p = pickKeys(job['progress'], const {
+            'rollbackState',
+            'retryState',
+            'errorCode',
+            'failedAt',
+            'relockedAt',
+            'canonicalCopyStarted',
+            'audienceCutoverAt',
+            'uploadCount',
+            'uploadScope',
+          });
+          if (p['uploadScope'] is Map) {
+            p['uploadScope'] = pickKeys(p['uploadScope'], _uploadScopeKeys);
+          }
+          job['progress'] = p;
+        }
+        return job;
+      }(),
+      _ => v,
+    };
   }
 
   return Map<String, dynamic>.unmodifiable({
-    for (final key in keys)
-      if (body?.containsKey(key) == true) key: freeze(selected(key)),
+    for (final k in _errorDetailKeys)
+      if (body?.containsKey(k) == true) k: freeze(selected(k)),
     if (status == 404 &&
         body?['code'] == 'history_limited' &&
         body?['canonicalTarget'] is Map)
       'canonicalTarget': freeze({
-        for (final key in const [
+        for (final k in const [
           'kind',
           'channelId',
           'threadChannelId',
           'threadParentMessageId',
           'messageId',
         ])
-          if (body!['canonicalTarget'][key] is String)
-            key: body['canonicalTarget'][key],
+          if (body!['canonicalTarget'][k] is String)
+            k: body['canonicalTarget'][k],
       }),
   });
 }
@@ -376,27 +278,16 @@ class UploadCancellation {
     _token.cancel('User cancelled upload');
     final callbacks = [..._onCancelled];
     _onCancelled.clear();
-    for (final callback in callbacks) {
-      callback();
+    for (final cb in callbacks) {
+      cb();
     }
   }
 
-  /// Runs [callback] when this is cancelled (at once when it already is):
-  /// a transfer derived from this one is cancelled together with it.
-  void whenCancelled(void Function() callback) {
-    if (cancelled) {
-      callback();
-    } else {
-      _onCancelled.add(callback);
-    }
-  }
-
-  /// For a transfer the client does not send itself (a presigned storage PUT).
+  void whenCancelled(void Function() callback) =>
+      cancelled ? callback() : _onCancelled.add(callback);
   CancelToken get cancelToken => _token;
 }
 
-/// [RaftClient.emitSocketEventWithAck] got no acknowledgement: `not_connected`,
-/// `stale` (the connection or account changed) or `timeout`.
 class RaftSocketAckException implements Exception {
   const RaftSocketAckException(this.reason);
   final String reason;
@@ -408,21 +299,10 @@ class RaftEvent {
   const RaftEvent(this.name, this.payload, {this.ack});
   final String name;
   final dynamic payload;
-
-  /// Set only when the server sent the event with an acknowledgement
-  /// (socket.io `emit(..., callback)`, e.g. `notification:desktop` to a
-  /// desktop that reports `ackAlerts`). Calling it sends [data] back to the
-  /// server once; later calls are ignored. Null for every other event.
   final void Function(Object? data)? ack;
 
-  /// The event socket.io's `onAny` hands over. An event sent with an ack
-  /// arrives as `(name, [payload, ackFn])` (or `(name, ackFn)` without a
-  /// payload): the payload is unwrapped and the callback kept as [ack]. Any
-  /// other shape (no ack) is passed through unchanged.
   factory RaftEvent.fromSocket(String name, [dynamic data]) {
-    if (data is Function) {
-      return RaftEvent(name, null, ack: _socketAck(data));
-    }
+    if (data is Function) return RaftEvent(name, null, ack: _socketAck(data));
     if (data is List && data.isNotEmpty && data.last is Function) {
       final rest = data.sublist(0, data.length - 1);
       return RaftEvent(
@@ -443,6 +323,19 @@ class RaftEvent {
     };
   }
 }
+
+typedef _ReqOpts = ({
+  dynamic data,
+  Map<String, dynamic>? query,
+  bool authorized,
+  bool retried,
+  UploadCancellation? cancellation,
+  void Function(int, int)? onSendProgress,
+  Map<String, dynamic>? headers,
+  bool acceptServerExit,
+  Duration? receiveTimeout,
+  bool workspaceScoped,
+});
 
 /// Human API transport; refresh rotation is shared by HTTP and socket recovery.
 class RaftClient {
@@ -474,17 +367,11 @@ class RaftClient {
     _sharedSubscription = sharedSessionAuthority?.changes.listen(
       _acceptSharedSession,
     );
-    // Every Dio interceptor costs the request an event-loop turn, so the
-    // counter is attached only when a tool or test asked for it before the
-    // client was built.
     if (RequestMeter.instance.enabled) {
       http.interceptors.add(RequestMeter.instance.interceptor());
     }
   }
 
-  /// Waits between background attempts to confirm a session the server could
-  /// not be asked about (network down, 5xx, a proxy's 4xx). The last entry
-  /// repeats. An empty list disables automatic retries.
   static const defaultRecoveryBackoff = <Duration>[
     Duration(seconds: 2),
     Duration(seconds: 5),
@@ -493,13 +380,7 @@ class RaftClient {
     Duration(seconds: 60),
   ];
   static const _refreshCooldown = Duration(seconds: 3);
-
-  /// 429 answers a request waits out (honouring `Retry-After`) before the
-  /// caller sees the error.
   static const rateLimitRetries = 2;
-
-  /// Reads served from RisingWave that Web retries once when the server
-  /// answers 503 `rw_overloaded` (Web `getWithRwOverloadRetry`).
   static const rwOverloadRetriedPaths = {
     '/channels/unread',
     '/channels/inbox',
@@ -508,59 +389,58 @@ class RaftClient {
   };
   static const rwOverloadDefaultRetryAfter = Duration(seconds: 2);
   static const rwOverloadMaxRetryAfter = Duration(seconds: 10);
+  static const _proactiveRefreshSpacing = Duration(seconds: 60);
+  static const ssoRequiredText =
+      'Your organization requires you to sign in with its single sign-on.';
+
   final Map<String, ({Future<dynamic> flight, DateTime at})> _singleFlight = {};
-
-  /// A read already in flight is joined only while it is this young: one that
-  /// has stalled longer is not shared with a fresh attempt (a retry must not
-  /// wait on the stall it is retrying).
   Duration singleFlightWindow = const Duration(seconds: 4);
-
-  /// Admission control for the server's rate-limited routes.
   final RateLimitGovernor governor;
   final Future<void> Function(Duration) _sleep;
-
-  /// GETs answered from an identical request already in flight.
   int singleFlightJoins = 0;
   int rateLimitRetriesSent = 0;
-  static const _proactiveRefreshSpacing = Duration(seconds: 60);
 
-  final String origin;
-  final String clientKind;
+  final String origin, clientKind;
   final SessionStore sessionStore;
   final SharedSessionAuthority? sharedSessionAuthority;
   StreamSubscription<SharedSessionSnapshot?>? _sharedSubscription;
   SharedSessionSnapshot? _sharedSnapshot;
   bool _sharedRevoked = false;
-
-  /// Receives a structured, token-free record of every sign-out and every
-  /// credential failure that kept the session.
   final SessionAuditSink? auditSink;
-
-  /// A background guest must never sign the account out: when the server
-  /// rejects its credentials it only stops; the foreground meets the same
-  /// rejection on its own and ends the session with the user in front of it.
   final bool allowSessionEnd;
-
-  /// The device's IANA timezone, reported once per signed-in account when the
-  /// server exposes the observation fields (Web `reportBrowserTimezoneObservation`).
-  /// Null disables the report.
   final Future<String?> Function()? timezoneProbe;
   String? _timezoneReportedFor;
   final List<Duration> recoveryBackoff;
   final Dio http;
   Session? _session;
   RaftRecord? user;
-
-  /// Server v1.24 enterprise SSO enforcement: a Server that requires its
-  /// single sign-on refuses every request of this session with 403
-  /// `SSO_REQUIRED` (and the socket handshake with `SSO_REQUIRED`). Web sends
-  /// the person to that Server's SSO sign-in (utils/ssoSignIn.ts); this
-  /// client has no SSO sign-in, so it records the server's sentence here and
-  /// emits `auth:sso-required` once for the app to say so and offer signing
-  /// out (the one route the server still accepts).
   String? ssoRequired;
-  static const ssoRequiredText =
-      'Your organization requires you to sign in with its single sign-on.';
+  final accountDeletion = AccountDeletionGate();
+  final hiddenHistory = HiddenHistoryStore();
+  String? serverId;
+  int _generation = 0, _authenticationGeneration = 0;
+  int get generation => _generation;
+  int get authenticationGeneration => _authenticationGeneration;
+  bool get signedIn => _session != null;
+  io.Socket? _socket;
+  Future<void>? _refreshing, _credentialsReady, _disposing;
+  Timer? _authRetry, _recoveryTimer;
+  Future<void> _persistence = Future<void>.value();
+  int _persisting = 0;
+  bool _closed = false;
+  final _events = StreamController<RaftEvent>.broadcast();
+  Stream<RaftEvent> get events => _events.stream;
+  bool get connected => _socket?.connected ?? false;
+  String? get socketId =>
+      _socket != null && _socket!.connected ? _socket!.id : null;
+  bool restoredOffline = false, sessionDegraded = false;
+  SessionEndReason? lastEndReason;
+  Duration? _recoveryHint;
+  int _recoveryAttempt = 0, _socketRetries = 0;
+  DateTime? _lastRotatedAt;
+  ({DateTime at, RaftApiException error})? _refreshFailure;
+  Future<void> get sessionValidated => _sessionValidated;
+  Future<void> _sessionValidated = Future<void>.value();
 
   void _noteSsoRequired(String message) {
     if (ssoRequired != null) return;
@@ -569,53 +449,11 @@ class RaftClient {
     _emit(RaftEvent('auth:sso-required', {'message': ssoRequired}));
   }
 
-  /// A scheduled account deletion (403 `account_deletion_pending`): the app
-  /// shows its own page in place of the shell. See account_deletion.dart.
-  final accountDeletion = AccountDeletionGate();
-
   void _accountDeletionChanged() {
-    // The socket is refused too; don't let it keep reconnecting behind the page.
     if (accountDeletion.active) suspendConnection();
     _emit(const RaftEvent(accountDeletionEventName, null));
   }
 
-  String? serverId;
-  int _generation = 0;
-  int _authenticationGeneration = 0;
-  int get generation => _generation;
-
-  /// Account authority lifetime, independent of the selected workspace.
-  int get authenticationGeneration => _authenticationGeneration;
-  bool get signedIn => _session != null;
-  io.Socket? _socket;
-  Future<void>? _refreshing;
-  Timer? _authRetry;
-  Future<void> _persistence = Future<void>.value();
-  // Session writes queued or running. [dispose] waits for them only while this
-  // is non-zero: awaiting an already completed [_persistence] adds nothing in
-  // production, but in a widget test (client created in the FakeAsync zone) the
-  // continuation is a microtask of that zone and a tear-down that awaits
-  // `dispose()` would never resume.
-  int _persisting = 0;
-  Future<void>? _credentialsReady;
-  Future<void>? _disposing;
-  bool _closed = false;
-  final _events = StreamController<RaftEvent>.broadcast();
-  Stream<RaftEvent> get events => _events.stream;
-  bool get connected => _socket?.connected ?? false;
-
-  /// The id the server knows this connection by (socket.io `socket.id`),
-  /// or null while it is not connected. `POST /notifications/test` names the
-  /// desktop socket to deliver to with it.
-  String? get socketId {
-    final socket = _socket;
-    return socket != null && socket.connected ? socket.id : null;
-  }
-
-  /// Sends [event] with [payload] on the live connection (for example
-  /// `presence:activity`). Never queued: false, and nothing is sent, while
-  /// the socket is not connected; the caller re-sends on the next
-  /// `connected` event.
   bool emitSocketEvent(String event, [Object? payload]) {
     final socket = _socket;
     if (_closed || socket == null || !socket.connected) return false;
@@ -623,12 +461,6 @@ class RaftClient {
     return true;
   }
 
-  /// Sends [event] with [payload] and waits for the server's acknowledgement
-  /// (socket.io `emitWithAck`, Web `socket.timeout(ms).emitWithAck(...)`):
-  /// completes with the acknowledgement's data (its single argument, or the
-  /// list of them). Throws [RaftSocketAckException] when the socket is not
-  /// connected, the connection is replaced or closed before the answer, or
-  /// no answer arrives within [timeout]. Never queued.
   Future<Object?> emitSocketEventWithAck(
     String event, [
     Object? payload,
@@ -659,21 +491,6 @@ class RaftClient {
     );
   }
 
-  bool restoredOffline = false;
-
-  /// The session is kept but the server has not confirmed it recently
-  /// (transient refresh/account-check failure). Cleared when it does.
-  bool sessionDegraded = false;
-
-  /// Why the last session ended, or null if none ended since [restore].
-  SessionEndReason? lastEndReason;
-  Timer? _recoveryTimer;
-  Duration? _recoveryHint;
-  int _recoveryAttempt = 0;
-  int _socketRetries = 0;
-  DateTime? _lastRotatedAt;
-  ({DateTime at, RaftApiException error})? _refreshFailure;
-
   void _audit(
     String kind,
     String reason, {
@@ -691,9 +508,7 @@ class RaftClient {
           detail: detail == null ? null : sanitizeAuditDetail(detail),
         ),
       );
-    } catch (_) {
-      // Diagnostics must never affect authentication.
-    }
+    } catch (_) {}
   }
 
   void _emit(RaftEvent event) {
@@ -717,25 +532,6 @@ class RaftClient {
     return pending;
   }
 
-  /// Settles when the stored session restored by [restore] has been checked
-  /// against `/auth/me` (accepted, offline, or ended).
-  Future<void> get sessionValidated => _sessionValidated;
-  Future<void> _sessionValidated = Future<void>.value();
-
-  /// Restores the stored session. With [cachedFirst] and a session that
-  /// carries the last accepted account record, [user] is that record at once
-  /// so the app can paint its local cache without a network round trip; the
-  /// account is then revalidated in the background. A changed record emits
-  /// `account:updated` (the app fences a different principal), a rejected
-  /// session ends with `session:ended`, and an unreachable server leaves the
-  /// session in [restoredOffline].
-  ///
-  /// [credentialsReady] settles when a background guest holding the session
-  /// has stopped (it never throws and is bounded by the caller). Display,
-  /// requests and the socket do not wait for it. Credential rotation and
-  /// stored-session writes do, and then continue from the latest stored record.
-  /// [onLocalSession] reports whether an accepted local account is available,
-  /// before waiting for ownership or the network.
   Future<bool> restore({
     bool cachedFirst = false,
     Future<void>? credentialsReady,
@@ -744,89 +540,62 @@ class RaftClient {
     if (sharedSessionAuthority != null) {
       return _restoreSharedSession(cachedFirst, onLocalSession);
     }
-    final authentication = ++_authenticationGeneration;
+    final auth = ++_authenticationGeneration;
     _generation++;
     lastEndReason = null;
     final Session? stored;
     try {
       stored = await sessionStore.read(origin);
     } catch (e) {
-      // Not "no stored credentials": the Keystore/Keychain failed or the
-      // record is unreadable. Nothing is deleted; the caller retries.
-      _audit(
-        'restore_failed',
-        'storage_read',
-        detail: e.runtimeType.toString(),
-      );
+      _audit('restore_failed', 'storage_read', detail: '${e.runtimeType}');
       throw SessionRestoreException(
         SessionRestoreFailureKind.storage,
         cause: e,
       );
     }
-    if (authentication != _authenticationGeneration || _closed) return false;
+    if (auth != _authenticationGeneration || _closed) return false;
     _session = stored;
     if (credentialsReady == null) {
       _credentialsReady = null;
     } else {
       late final Future<void> handoff;
-      handoff = _reloadOwnedCredentials(
-        credentialsReady,
-        authentication,
-        stored,
-        () {
-          if (identical(_credentialsReady, handoff)) _credentialsReady = null;
-        },
-      );
+      handoff = _reloadOwnedCredentials(credentialsReady, auth, stored, () {
+        if (identical(_credentialsReady, handoff)) _credentialsReady = null;
+      });
       _credentialsReady = handoff;
     }
     final cached = cachedFirst && _session?.cachedUser != null;
     onLocalSession?.call(cached);
     if (cached) {
       user = RaftRecord(Map<String, dynamic>.from(_session!.cachedUser!));
-      _sessionValidated = _validateRestoredSession(authentication);
+      _sessionValidated = _validateRestoredSession(auth);
       return true;
     }
-    if (authentication != _authenticationGeneration ||
-        _closed ||
-        _session == null) {
+    if (auth != _authenticationGeneration || _closed || _session == null) {
       return false;
     }
     try {
       user = RaftRecord(Map<String, dynamic>.from(await get('/auth/me')));
       _reportTimezone();
-      // A guest handoff may have replaced or removed the stored session.
       final s = _session;
-      if (s == null || _closed || authentication != _authenticationGeneration) {
+      if (s == null || _closed || auth != _authenticationGeneration) {
         return false;
       }
-      _session = Session(
-        accessToken: s.accessToken,
-        refreshToken: s.refreshToken,
-        installationId: s.installationId,
-        refreshAttemptId: s.refreshAttemptId,
-        cachedUser: user!.json,
-      );
-      // The credentials are accepted; a failed write only loses the cached
-      // account record, never the session.
+      _session = s.withCachedUser(user!.json);
       final saved = _persist(_session).catchError((Object e) {
-        _audit('store_error', 'write_failed', detail: e.runtimeType.toString());
+        _audit('store_error', 'write_failed', detail: '${e.runtimeType}');
       });
       if (_credentialsReady == null) {
         await saved;
       } else {
-        // The write waits for the guest to stop; restore must not.
         unawaited(saved);
       }
     } catch (e) {
       final s = _session;
-      if (s == null || _closed || authentication != _authenticationGeneration) {
-        // Ended (a definitive rejection already signed out) or superseded.
+      if (s == null || _closed || auth != _authenticationGeneration) {
         return false;
       }
       if (e is RaftApiException && accountDeletion.pending) {
-        // Scheduled for deletion: every API but the deletion's own answers
-        // 403, /auth/me too. The sign-in is good; the app shows the pending
-        // page, which needs no account record.
         user = RaftRecord(
           Map<String, dynamic>.from(s.cachedUser ?? {'id': _tokenSubject}),
         );
@@ -847,7 +616,7 @@ class RaftClient {
         'account_check_failed',
         status: status,
         endpoint: '/auth/me',
-        detail: e is RaftApiException ? null : e.runtimeType.toString(),
+        detail: e is RaftApiException ? null : '${e.runtimeType}',
       );
       if (s.cachedUser != null) {
         user = RaftRecord(Map<String, dynamic>.from(s.cachedUser!));
@@ -871,44 +640,34 @@ class RaftClient {
     return true;
   }
 
-  // A background guest may rotate or reject the stored session while the UI
-  // paints its cache and sends requests. Never rotate credentials or write the
-  // initial snapshot until the guest has stopped and the latest complete
-  // credential record is read.
   Future<void> _reloadOwnedCredentials(
     Future<void> ready,
-    int authentication,
+    int auth,
     Session? snapshot,
     void Function() clearReady,
   ) async {
     try {
       try {
         await ready;
-      } catch (_) {
-        // A failed handoff signal must not poison the session: carry on from
-        // the stored record, which the fenced guest can no longer change.
-      }
-      if (_closed || authentication != _authenticationGeneration) return;
+      } catch (_) {}
+      if (_closed || auth != _authenticationGeneration) return;
       final Session? latest;
       try {
         latest = await sessionStore.read(origin);
       } catch (e) {
-        // A transient storage error must neither escape uncaught nor leave
-        // _credentialsReady permanently rejected (blocking refresh/logout).
         _audit(
           'store_error',
           'handoff_read_failed',
-          detail: e.runtimeType.toString(),
+          detail: '${e.runtimeType}',
         );
         return;
       }
-      if (_closed || authentication != _authenticationGeneration) return;
+      if (_closed || auth != _authenticationGeneration) return;
       final principal = snapshot?.cachedUser?['id'];
       if (latest == null && snapshot != null ||
           principal != null &&
-              latest != null &&
-              latest.cachedUser != null &&
-              latest.cachedUser!['id'] != principal) {
+              latest?.cachedUser != null &&
+              latest!.cachedUser!['id'] != principal) {
         _session = null;
         user = null;
         serverId = null;
@@ -921,7 +680,6 @@ class RaftClient {
             : SessionEndReason.principalChanged;
         lastEndReason = reason;
         _audit('session_end', reason.code, endpoint: 'handoff');
-        // Do not overwrite a different principal's newly stored session.
         _emit(const RaftEvent('session:ended', null));
         return;
       }
@@ -935,24 +693,14 @@ class RaftClient {
           !identical(current, snapshot) &&
           current.cachedUser != null;
       final merged = userUpdated
-          ? Session(
-              accessToken: latest.accessToken,
-              refreshToken: latest.refreshToken,
-              installationId: latest.installationId,
-              refreshAttemptId: latest.refreshAttemptId,
-              cachedUser: current.cachedUser,
-            )
+          ? latest.withCachedUser(current.cachedUser)
           : latest;
       _session = merged;
       clearReady();
       if (userUpdated) {
         unawaited(
           _persist(merged).catchError((Object e) {
-            _audit(
-              'store_error',
-              'write_failed',
-              detail: e.runtimeType.toString(),
-            );
+            _audit('store_error', 'write_failed', detail: '${e.runtimeType}');
           }),
         );
       }
@@ -961,16 +709,10 @@ class RaftClient {
     }
   }
 
-  Future<void> _validateRestoredSession(int authentication) async {
-    await _validateOnce(authentication);
-  }
+  Future<void> _validateRestoredSession(int auth) => _validateOnce(auth);
 
-  /// One `/auth/me` check of the held session. True when the question is
-  /// settled (accepted, or definitively rejected and signed out); false when
-  /// the server could not answer, in which case the session is kept and a
-  /// retry is scheduled.
-  Future<bool> _validateOnce(int authentication) async {
-    bool current() => !_closed && authentication == _authenticationGeneration;
+  Future<bool> _validateOnce(int auth) async {
+    bool current() => !_closed && auth == _authenticationGeneration;
     try {
       if (!current() || _session == null) return true;
       final next = RaftRecord(
@@ -984,20 +726,10 @@ class RaftClient {
       final recovered = restoredOffline || sessionDegraded;
       restoredOffline = false;
       _markHealthy();
-      _session = Session(
-        accessToken: s.accessToken,
-        refreshToken: s.refreshToken,
-        installationId: s.installationId,
-        refreshAttemptId: s.refreshAttemptId,
-        cachedUser: next.json,
-      );
-      // Validation (and what waits on it) must not wait for a guest to stop:
-      // the write is applied once the handoff has settled.
+      _session = s.withCachedUser(next.json);
       final saved = _persist(_session).catchError((Object _) {});
       if (_credentialsReady == null) await saved;
-      if (changed && current()) {
-        _emit(const RaftEvent('account:updated', null));
-      }
+      if (changed && current()) _emit(const RaftEvent('account:updated', null));
       if (recovered && current()) {
         _audit('recovered', 'account_confirmed');
         _emit(const RaftEvent('session:recovered', null));
@@ -1007,8 +739,6 @@ class RaftClient {
       if (!current() || _session == null) return true;
       if (e is RaftApiException &&
           credentialVerdict(e) == SessionVerdict.endSession) {
-        // The server said the account or session is gone (a failed refresh
-        // already signed out above).
         await _endSession(
           SessionEndReason.accountRejected,
           e,
@@ -1016,14 +746,12 @@ class RaftClient {
         );
         return true;
       }
-      // Offline, 5xx, 429, a proxy's 4xx, a body that is not an account:
-      // keep the cached account and its credentials, try again later.
       _audit(
         'session_kept',
         'account_check_failed',
         status: e is RaftApiException ? e.status : null,
         endpoint: '/auth/me',
-        detail: e is RaftApiException ? null : e.runtimeType.toString(),
+        detail: e is RaftApiException ? null : '${e.runtimeType}',
       );
       restoredOffline = true;
       _markDegraded();
@@ -1057,9 +785,6 @@ class RaftClient {
     }
     var delay =
         recoveryBackoff[math.min(_recoveryAttempt, recoveryBackoff.length - 1)];
-    // Many devices that lost the network together must not return together:
-    // spread each wait by +-20 %. A server that said how long to wait
-    // (Retry-After on a 429) is not asked earlier than that.
     delay = Duration(
       milliseconds:
           (delay.inMilliseconds * (0.8 + 0.4 * governor.random.nextDouble()))
@@ -1069,17 +794,15 @@ class RaftClient {
     _recoveryHint = null;
     if (hint != null && hint > delay) delay = hint;
     _recoveryAttempt++;
-    final authentication = _authenticationGeneration;
+    final auth = _authenticationGeneration;
     _recoveryTimer = Timer(delay, () {
       _recoveryTimer = null;
-      if (_closed || authentication != _authenticationGeneration) return;
-      unawaited(_validateOnce(authentication));
+      if (!_closed && auth == _authenticationGeneration) {
+        unawaited(_validateOnce(auth));
+      }
     });
   }
 
-  /// Asks the server about a kept-but-unconfirmed session now (the app calls
-  /// this on resume and from a manual retry). Settles true when confirmed or
-  /// definitively rejected, false when the server still cannot answer.
   Future<bool> retrySession() async {
     if (_closed || _session == null) return true;
     _recoveryTimer?.cancel();
@@ -1088,41 +811,33 @@ class RaftClient {
     return _validateOnce(_authenticationGeneration);
   }
 
-  /// [link] finishes a pending "sign in and connect": the password sign-in
-  /// also connects the social provider, or fails without a session.
+  Future<dynamic> _authPost(String path, Map<String, dynamic> data) async {
+    final auth = ++_authenticationGeneration;
+    final result = await request('POST', path, data: data, authorized: false);
+    if (_closed || auth != _authenticationGeneration) {
+      throw const RaftApiException(
+        'The authentication attempt is no longer active.',
+      );
+    }
+    return result;
+  }
+
   Future<void> login(
     String email,
     String password, {
     AccountLinkContinuation? link,
   }) async {
-    final authGeneration = ++_authenticationGeneration;
-    final result = await request(
-      'POST',
-      '/auth/login',
-      data: {
-        'email': email,
-        'password': password,
-        if (link != null) 'pendingLinkToken': link.token,
-      },
-      authorized: false,
-    );
-    if (_closed || authGeneration != _authenticationGeneration) {
-      throw const RaftApiException(
-        'The authentication attempt is no longer active.',
-      );
-    }
-    final challenge = SecondFactorChallenge.read(result);
-    if (challenge != null) {
+    final result = await _authPost('/auth/login', {
+      'email': email,
+      'password': password,
+      if (link != null) 'pendingLinkToken': link.token,
+    });
+    if (SecondFactorChallenge.read(result) case final challenge?) {
       throw SecondFactorRequired(challenge, email: email, link: link);
     }
     await _adoptSignIn(result, link);
   }
 
-  /// The second step of a sign-in that answered [SecondFactorRequired]: an
-  /// authenticator [code] or a [backupCode], or [recovery] to finish a ready
-  /// email reset (the challenge lists `recovery`). Answers like the first step
-  /// would have without two-step verification, so the session is adopted the
-  /// same way (Web `verifySecondFactorSignIn`).
   Future<void> verifySecondFactor(
     SecondFactorRequired pending, {
     String? code,
@@ -1135,30 +850,16 @@ class RaftClient {
         'Answer with exactly one of code, backupCode, recovery.',
       );
     }
-    final authGeneration = ++_authenticationGeneration;
-    final result = await request(
-      'POST',
-      '/auth/second-factor/verify',
-      data: {
-        'challenge': pending.challenge.challenge,
-        if (code != null) 'code': code,
-        if (backupCode != null) 'backupCode': backupCode,
-        if (recovery) 'recovery': true,
-        if (pending.codeVerifier != null) 'codeVerifier': pending.codeVerifier,
-      },
-      authorized: false,
-    );
-    if (_closed || authGeneration != _authenticationGeneration) {
-      throw const RaftApiException(
-        'The authentication attempt is no longer active.',
-      );
-    }
+    final result = await _authPost('/auth/second-factor/verify', {
+      'challenge': pending.challenge.challenge,
+      if (code != null) 'code': code,
+      if (backupCode != null) 'backupCode': backupCode,
+      if (recovery) 'recovery': true,
+      if (pending.codeVerifier != null) 'codeVerifier': pending.codeVerifier,
+    });
     await _adoptSignIn(result, pending.link);
   }
 
-  /// Marks this sign-in as having passed the second step for the next ten
-  /// minutes, so a write refused with 403 `second_factor_step_up_required`
-  /// can be sent again (Web `stepUpThisSignIn`).
   Future<void> stepUpSecondFactor({String? code, String? backupCode}) async {
     if ((code == null) == (backupCode == null)) {
       throw ArgumentError('Answer with exactly one of code or backupCode.');
@@ -1173,30 +874,23 @@ class RaftClient {
     );
   }
 
-  /// A sign-in answer with tokens becomes this client's session. An answer
-  /// without them (a shape this client cannot read) fails the sign-in with a
-  /// typed error instead of a cast error.
   Future<void> _adoptSignIn(
     dynamic result,
     AccountLinkContinuation? link,
   ) async {
-    final unconfirmed = accountLinkNotCompleted(result, link);
-    if (unconfirmed != null) throw unconfirmed;
+    if (accountLinkNotCompleted(result, link) case final err?) throw err;
     final session = result is Map ? Session.tryFromJson(result) : null;
     if (session == null || result['user'] is! Map) {
       throw const RaftApiException('Sign-in failed');
     }
     _session = session;
     user = RaftRecord(Map<String, dynamic>.from(result['user']));
-    // Scheduled for deletion: the pending page before any boot request
-    // answers 403 (Web `applyPasswordSignIn`).
     accountDeletion.noteSignIn(result['accountDeletion']);
     _generation++;
     await _persist(_session);
     _reportTimezone();
   }
 
-  /// Registration requires the caller to collect explicit agreement first.
   Future<void> register(
     String email,
     String password, {
@@ -1204,28 +898,19 @@ class RaftClient {
     String legalAcceptanceSource = 'signup',
     LegalVersions legal = LegalVersions.current,
   }) async {
-    if (!acceptTerms)
+    if (!acceptTerms) {
       throw const RaftApiException(
         'Accept the terms and privacy policy to create an account.',
       );
-    final authGeneration = ++_authenticationGeneration;
-    final result = await request(
-      'POST',
-      '/auth/register',
-      authorized: false,
-      data: {
-        'email': email,
-        'password': password,
-        'acceptTerms': true,
-        'termsVersion': legal.termsVersion,
-        'privacyVersion': legal.privacyVersion,
-        'legalAcceptanceSource': legalAcceptanceSource,
-      },
-    );
-    if (_closed || authGeneration != _authenticationGeneration)
-      throw const RaftApiException(
-        'The authentication attempt is no longer active.',
-      );
+    }
+    final result = await _authPost('/auth/register', {
+      'email': email,
+      'password': password,
+      'acceptTerms': true,
+      'termsVersion': legal.termsVersion,
+      'privacyVersion': legal.privacyVersion,
+      'legalAcceptanceSource': legalAcceptanceSource,
+    });
     _session = Session.fromJson(Map<String, dynamic>.from(result));
     user = RaftRecord(Map<String, dynamic>.from(result['user']));
     _generation++;
@@ -1240,27 +925,18 @@ class RaftClient {
     LegalVersions legal = LegalVersions.current,
     AccountLinkContinuation? link,
   }) async {
-    final authGeneration = ++_authenticationGeneration;
-    final result = await request(
-      'POST',
-      '/auth/mobile/oauth/complete',
-      authorized: false,
-      data: {
-        'code': code,
-        'codeVerifier': codeVerifier,
-        if (link != null) 'pendingLinkToken': link.token,
-        if (acceptTerms) 'acceptTerms': true,
-        if (acceptTerms) 'termsVersion': legal.termsVersion,
-        if (acceptTerms) 'privacyVersion': legal.privacyVersion,
-        if (acceptTerms) 'legalAcceptanceSource': 'oauth',
+    final result = await _authPost('/auth/mobile/oauth/complete', {
+      'code': code,
+      'codeVerifier': codeVerifier,
+      if (link != null) 'pendingLinkToken': link.token,
+      if (acceptTerms) ...{
+        'acceptTerms': true,
+        'termsVersion': legal.termsVersion,
+        'privacyVersion': legal.privacyVersion,
+        'legalAcceptanceSource': 'oauth',
       },
-    );
-    if (_closed || authGeneration != _authenticationGeneration)
-      throw const RaftApiException(
-        'The authentication attempt is no longer active.',
-      );
-    final challenge = SecondFactorChallenge.read(result);
-    if (challenge != null) {
+    });
+    if (SecondFactorChallenge.read(result) case final challenge?) {
       throw SecondFactorRequired(
         challenge,
         codeVerifier: codeVerifier,
@@ -1270,10 +946,6 @@ class RaftClient {
     await _adoptSignIn(result, link);
   }
 
-  /// Signs out on the user's behalf and revokes the refresh token on the
-  /// server. Involuntary sign-outs go through [_endSession] instead and never
-  /// revoke: the server already said the credentials are dead, and revoking
-  /// with a stale token would revoke the family a newer owner is using.
   Future<void> logout({
     Future<Session?>? revocationSession,
     SessionEndReason reason = SessionEndReason.userRequested,
@@ -1289,9 +961,6 @@ class RaftClient {
     String? endpoint,
   }) async {
     final status = cause is RaftApiException ? cause.status : null;
-    // A requested deletion signed every sign-in out at the server: whatever
-    // still asks gets a 401, which must not replace the confirmation with the
-    // sign-in page. OK signs out.
     if (!allowSessionEnd || accountDeletion.requested) {
       _audit(
         'session_end_suppressed',
@@ -1332,45 +1001,32 @@ class RaftClient {
     _generation++;
     _socket?.dispose();
     _socket = null;
-    Session? revoked = old;
-    if (revocationSession == null) {
-      if (revoke) {
-        await _persist(null);
-      } else {
-        // The credentials are already dead; a storage failure must not keep
-        // the signed-out state from reaching the app.
-        await _persist(null).catchError((Object e) {
-          _audit(
-            'store_error',
-            'clear_failed',
-            detail: e.runtimeType.toString(),
-          );
-        });
-      }
-    } else {
-      // Attach both waits immediately: a failed handoff must not leave an
-      // unobserved persistence or revocation-record failure.
+    var revoked = old;
+    if (revocationSession != null) {
       revoked = (await Future.wait<Session?>([
         revocationSession,
         _persist(null).then((_) => null),
       ])).first;
+    } else if (revoke) {
+      await _persist(null);
+    } else {
+      await _persist(null).catchError((Object e) {
+        _audit('store_error', 'clear_failed', detail: '${e.runtimeType}');
+      });
     }
-    Future<dynamic>? revocation;
-    if (revoke && revoked != null) {
-      revocation = request(
-        'POST',
-        '/auth/logout',
-        data: {'refreshToken': revoked.refreshToken},
-        authorized: false,
-      );
-    }
+    final revocation = revoke && revoked != null
+        ? request(
+            'POST',
+            '/auth/logout',
+            data: {'refreshToken': revoked.refreshToken},
+            authorized: false,
+          )
+        : null;
     _emit(const RaftEvent('session:ended', null));
     if (revocation != null) {
       try {
         await revocation;
-      } catch (_) {
-        /* Local logout remains effective offline. */
-      }
+      } catch (_) {}
     }
   }
 
@@ -1382,26 +1038,23 @@ class RaftClient {
     _socket = null;
   }
 
-  /// A successful server exit can itself revoke its socket membership before
-  /// the HTTP response arrives. Accept that acknowledgement for this exact
-  /// server, while retaining the authentication-generation fence.
   Future<dynamic> exitServer(String id, {bool delete = false}) => request(
     delete ? 'DELETE' : 'POST',
     '/servers/$id${delete ? '' : '/leave'}',
     acceptServerExit: true,
   );
 
-  /// Tells the server which timezone this device observes: background
-  /// analytics enrichment, never a sign-in blocker. Older servers (no
-  /// `firstObservedTimezone` on the account) are not asked.
   void _reportTimezone() {
     final probe = timezoneProbe, current = user;
-    if (probe == null || current == null || _closed) return;
-    if (!current.json.containsKey('firstObservedTimezone')) return;
-    final id = current.id;
-    if (_timezoneReportedFor == id) return;
-    _timezoneReportedFor = id;
-    unawaited(_postTimezone(probe, id));
+    if (probe == null ||
+        current == null ||
+        _closed ||
+        !current.json.containsKey('firstObservedTimezone') ||
+        _timezoneReportedFor == current.id) {
+      return;
+    }
+    _timezoneReportedFor = current.id;
+    unawaited(_postTimezone(probe, current.id));
   }
 
   Future<void> _postTimezone(
@@ -1421,29 +1074,26 @@ class RaftClient {
       );
       final current = user;
       if (result is Map && !_closed && current != null && current.id == id) {
-        const keys = {
-          'firstObservedTimezone',
-          'firstObservedTimezoneAt',
-          'lastObservedTimezone',
-          'lastObservedTimezoneAt',
-        };
         user = RaftRecord({
           ...current.json,
-          for (final key in keys)
-            if (result.containsKey(key)) key: result[key],
+          ...pickKeys(result, const {
+            'firstObservedTimezone',
+            'firstObservedTimezoneAt',
+            'lastObservedTimezone',
+            'lastObservedTimezoneAt',
+          }),
         });
       }
     } catch (_) {
-      // Observation is analytics enrichment; the next account check retries.
       if (_timezoneReportedFor == id) _timezoneReportedFor = null;
     }
   }
 
   Future<void> reloadUser() async {
     if (sharedSessionAuthority case final authority?) {
-      final next = await authority.synchronizeUser();
-      if (!_acceptSharedSession(next))
+      if (!_acceptSharedSession(await authority.synchronizeUser())) {
         throw const RaftApiException.staleScope();
+      }
       return;
     }
     await _adoptUser(
@@ -1451,10 +1101,6 @@ class RaftClient {
     );
   }
 
-  /// Replaces the signed-in user with [json], the user an account route
-  /// answered with (Web `useAuthStore.setState({ user: data })` after
-  /// `PUT /auth/me/avatar-recipe`), without asking `/auth/me` again. Under a
-  /// shared session the authority owns the user, so it is read back.
   Future<void> replaceUser(Map<String, dynamic> json) async {
     if (sharedSessionAuthority != null) return reloadUser();
     await _adoptUser(RaftRecord(Map<String, dynamic>.from(json)));
@@ -1464,59 +1110,32 @@ class RaftClient {
     final s = _session;
     if (s == null) return;
     user = next;
-    _session = Session(
-      accessToken: s.accessToken,
-      refreshToken: s.refreshToken,
-      installationId: s.installationId,
-      refreshAttemptId: s.refreshAttemptId,
-      cachedUser: next.json,
-    );
+    _session = s.withCachedUser(next.json);
     await _persist(_session);
     _emit(const RaftEvent('account:updated', null));
   }
 
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) =>
       request('GET', path, query: query);
-
-  /// Read an account-owned resource without attaching the active workspace.
   Future<dynamic> getForAccount(String path) => _accountRequest('GET', path);
-
-  /// Read a picker directory without changing the active workspace. Authentication
-  /// changes still fence the response and refresh/retry preserves this server.
   Future<dynamic> getForServer(
     String server,
     String path, {
     Map<String, dynamic>? query,
-  }) => _request(
-    'GET',
-    path,
-    query: query,
-    workspaceScoped: false,
-    headers: {'X-Server-Id': server},
-  );
-
-  /// A write addressed to [server] while the active workspace stays as it is
-  /// (an install on a server the person picked, not the one they are in).
+  }) => requestForServer('GET', server, path, query: query);
   Future<dynamic> postForServer(String server, String path, {dynamic data}) =>
-      _request(
-        'POST',
-        path,
-        data: data,
-        workspaceScoped: false,
-        headers: {'X-Server-Id': server},
-      );
-
-  /// Any write addressed to [server] while the active workspace stays as it
-  /// is (Delete Account hands over, or archives an agent of, another server).
+      requestForServer('POST', server, path, data: data);
   Future<dynamic> requestForServer(
     String method,
     String server,
     String path, {
     dynamic data,
+    Map<String, dynamic>? query,
   }) => _request(
     method,
     path,
     data: data,
+    query: query,
     workspaceScoped: false,
     headers: {'X-Server-Id': server},
   );
@@ -1552,26 +1171,19 @@ class RaftClient {
     receiveTimeout: receiveTimeout,
   );
 
-  /// An account-level read: fenced by the authentication generation only,
-  /// so a concurrent server switch does not retire it.
   Future<dynamic> _accountRequest(String method, String path) =>
       _request(method, path, workspaceScoped: false);
 
   static const _priorityKey = #raftRequestPriority;
+  static const _bytesKey = #raftResponseBytes;
+  static const _headersKey = #raftRequestHeaders;
+  static const _sharedKey = #raftSharedReads;
 
-  /// The priority requests started in this zone carry (foreground unless
-  /// inside [runBackground]).
   static RequestPriority get currentPriority =>
       Zone.current[_priorityKey] as RequestPriority? ??
       RequestPriority.foreground;
 
-  static const _bytesKey = #raftResponseBytes;
-
-  /// An authenticated read of a binary response (an image the server holds
-  /// behind the session, not behind a signed link). Failures are the usual
-  /// [RaftApiException]s; the error body is not decoded.
   Future<Uint8List> getBytes(String path) => _readBytes(() => get(path));
-
   Future<Uint8List> getPublicBytes(String path) =>
       _readBytes(() => request('GET', path, authorized: false));
 
@@ -1582,12 +1194,6 @@ class RaftClient {
     throw const RaftApiException('The server did not return a file.');
   }
 
-  static const _headersKey = #raftRequestHeaders;
-
-  /// Runs [body] so that every request it starts carries [headers] (an
-  /// explicit `headers:` argument of the request wins). For per-surface
-  /// headers such as `Accept-Language` on the runtime form reads; subclasses
-  /// and fakes of the client need no change.
   static T runWithHeaders<T>(Map<String, String> headers, T Function() body) =>
       runZoned(
         body,
@@ -1595,40 +1201,18 @@ class RaftClient {
           _headersKey: {...currentRequestHeaders, ...headers},
         },
       );
-
-  /// The headers [runWithHeaders] applies to requests started right here.
   static Map<String, String> get currentRequestHeaders =>
       Zone.current[_headersKey] as Map<String, String>? ?? const {};
-
-  static const _sharedKey = #raftSharedReads;
-
-  /// Runs [body] so that identical GETs started inside it while one is in
-  /// flight (same path, query, server, principal and credentials, started
-  /// less than [singleFlightWindow] ago) share one HTTP request. For reads
-  /// that do not depend on anything the caller fences on; a write sent in
-  /// between ends the sharing (read-after-write).
   static T runShared<T>(T Function() body) =>
       runZoned(body, zoneValues: {_sharedKey: true});
-
-  /// Runs [body] so that every request it starts is background work:
-  /// prefetch, warming, periodic polls and post-reconnect refreshes. They
-  /// yield to the user's own requests when a rate limit is near and are never
-  /// retried after a 429. Subclasses and fakes of the client need no change.
   static T runBackground<T>(T Function() body) =>
       runZoned(body, zoneValues: {_priorityKey: RequestPriority.background});
 
-  /// Admission, single-flight and the 429 wait around [_send].
-  ///
-  /// * Identical GETs in flight at the same moment (same path, query, server
-  ///   and credentials) share one HTTP request; every extra caller receives
-  ///   its own copy of the decoded body.
-  /// * The server's rate-limited routes are paced by [governor]; a background
-  ///   request that would have to wait is refused at once.
-  /// * A 429 is answered by waiting `Retry-After` (plus jitter) and asking
-  ///   again, at most [rateLimitRetries] times and never longer than the
-  ///   governor's `maxWait`; after that the caller sees a
-  ///   [RaftApiException] with `rateLimited` and `retryAfter`. A 429 never
-  ///   ends a session.
+  bool _scopeStale(int auth, int workspace, bool workspaceScoped) =>
+      _closed ||
+      auth != _authenticationGeneration ||
+      workspace != (workspaceScoped ? _generation : 0);
+
   Future<dynamic> _request(
     String method,
     String path, {
@@ -1647,12 +1231,8 @@ class RaftClient {
     final level = priority ?? RaftClient.currentPriority;
     final scoped = currentRequestHeaders;
     if (scoped.isNotEmpty) headers = {...scoped, ...?headers};
-    // Runtime-form reads and create/save advertise the client capabilities
-    // (Web `runtimeFormV2ClientCapabilityParams`): one place for create and edit.
     query = runtimeFormRequestQuery(method, path, data, query);
-    Future<dynamic> transmit() => _sendPaced(
-      method,
-      path,
+    final opts = (
       data: data,
       query: query,
       authorized: authorized,
@@ -1663,24 +1243,21 @@ class RaftClient {
       acceptServerExit: acceptServerExit,
       receiveTimeout: receiveTimeout,
       workspaceScoped: workspaceScoped,
-      priority: level,
     );
     Future<dynamic> send() {
-      if (!authorized || sharedSessionAuthority == null) return transmit();
-      final authentication = _authenticationGeneration, workspace = _generation;
+      if (!authorized || sharedSessionAuthority == null) {
+        return _sendPaced(method, path, opts, level);
+      }
+      final auth = _authenticationGeneration, ws = _generation;
       return _ensureSharedSession().then((_) {
-        if (authentication != _authenticationGeneration ||
-            workspaceScoped && workspace != _generation) {
+        if (auth != _authenticationGeneration ||
+            workspaceScoped && ws != _generation) {
           throw const RaftApiException.staleScope();
         }
-        return transmit();
+        return _sendPaced(method, path, opts, level);
       });
     }
 
-    // Identical reads share one request only where the caller says it is
-    // safe ([runShared]): the client cannot see the caller's authority (role,
-    // channel membership, ...), and a read started after such a change must
-    // not be answered by one started before it.
     final shared =
         method == 'GET' &&
         cancellation == null &&
@@ -1689,8 +1266,6 @@ class RaftClient {
         Zone.current[_sharedKey] == true;
     if (!shared) {
       if (method == 'GET') return send();
-      // Read-after-write: a read started once a write has been sent must not
-      // join a read that began before it (it would return the old state).
       _singleFlight.clear();
       return send().whenComplete(_singleFlight.clear);
     }
@@ -1714,11 +1289,8 @@ class RaftClient {
       singleFlightJoins++;
       return pending.flight.then(_cloneJson);
     }
-    late final Future<dynamic> flight;
-    flight = send();
+    final flight = send();
     _singleFlight[key] = (flight: flight, at: governor.now());
-    // Whoever started it observes the error; joiners get their own copy of it
-    // through [pending.then] above, so the entry must never go unhandled.
     flight
         .then<void>((_) {}, onError: (Object _, StackTrace _) {})
         .whenComplete(() {
@@ -1731,38 +1303,26 @@ class RaftClient {
 
   Future<dynamic> _sendPaced(
     String method,
-    String path, {
-    dynamic data,
-    Map<String, dynamic>? query,
-    bool authorized = true,
-    bool retried = false,
-    UploadCancellation? cancellation,
-    void Function(int, int)? onSendProgress,
-    Map<String, dynamic>? headers,
-    bool acceptServerExit = false,
-    Duration? receiveTimeout,
-    bool workspaceScoped = true,
-    RequestPriority priority = RequestPriority.foreground,
-  }) async {
+    String path,
+    _ReqOpts o,
+    RequestPriority priority,
+  ) async {
     final limits = ServerRateLimits.forRequest(method, path);
-    final authentication = _authenticationGeneration;
-    final workspace = workspaceScoped ? _generation : 0;
-    // Credential and session endpoints are answered at once (the person typing
-    // decides to retry; the session check has its own recovery timer, which
-    // honours Retry-After); nothing else waits behind a closed account bucket.
-    final waits = authorized && !path.startsWith('/auth/');
+    final auth = _authenticationGeneration;
+    final ws = o.workspaceScoped ? _generation : 0;
+    final waits = o.authorized && !path.startsWith('/auth/');
     var overloadRetried = false;
     for (var attempt = 0; ; attempt++) {
       try {
         if (limits.isNotEmpty) {
-          if (cancellation?.cancelled == true) {
+          if (o.cancellation?.cancelled == true) {
             throw const RaftApiException('The request was cancelled.');
           }
           try {
             await governor.acquire(
               limits,
               waits ? priority : RequestPriority.background,
-              cancelled: cancellation?._token.whenCancel,
+              cancelled: o.cancellation?._token.whenCancel,
             );
           } on RateLimitWaitCancelled {
             throw const RaftApiException('The request was cancelled.');
@@ -1773,29 +1333,18 @@ class RaftClient {
               retryAfter: limited.retryAfter,
             );
           }
-          if (cancellation?.cancelled == true) {
+          if (o.cancellation?.cancelled == true) {
             throw const RaftApiException('The request was cancelled.');
           }
-          if (authorized &&
-              (_closed ||
-                  authentication != _authenticationGeneration ||
-                  workspace != (workspaceScoped ? _generation : 0))) {
+          if (o.authorized && _scopeStale(auth, ws, o.workspaceScoped)) {
             throw const RaftApiException.staleScope();
           }
         }
         return await _send(
           method,
           path,
-          data: data is FormData ? data.clone() : data,
-          query: query,
-          authorized: authorized,
-          retried: retried,
-          cancellation: cancellation,
-          onSendProgress: onSendProgress,
-          headers: headers,
-          acceptServerExit: acceptServerExit,
-          receiveTimeout: receiveTimeout,
-          workspaceScoped: workspaceScoped,
+          o.data is FormData ? (o.data as FormData).clone() : o.data,
+          o,
         );
       } on RaftApiException catch (e) {
         final wait = e.retryAfter;
@@ -1804,15 +1353,10 @@ class RaftClient {
             wait != null &&
             method == 'GET' &&
             rwOverloadRetriedPaths.contains(path) &&
-            cancellation?.cancelled != true) {
-          // Web getWithRwOverloadRetry: these reads come from RisingWave. A
-          // first load after a saturated pool has nothing to keep, so retry
-          // once after the server's hint; more would add load while it is behind.
+            o.cancellation?.cancelled != true) {
           overloadRetried = true;
           await _sleep(wait);
-          if (_closed ||
-              authentication != _authenticationGeneration ||
-              workspace != (workspaceScoped ? _generation : 0)) {
+          if (_scopeStale(auth, ws, o.workspaceScoped)) {
             throw const RaftApiException.staleScope();
           }
           continue;
@@ -1823,104 +1367,87 @@ class RaftClient {
             attempt >= rateLimitRetries ||
             priority == RequestPriority.background ||
             wait > governor.maxWait ||
-            cancellation?.cancelled == true) {
+            o.cancellation?.cancelled == true) {
           rethrow;
         }
         rateLimitRetriesSent++;
         await _sleep(
           backoffDelay(attempt, hint: wait, random: governor.random),
         );
-        if (_closed ||
-            authentication != _authenticationGeneration ||
-            workspace != (workspaceScoped ? _generation : 0)) {
+        if (_scopeStale(auth, ws, o.workspaceScoped)) {
           throw const RaftApiException.staleScope();
         }
       }
     }
   }
 
-  static dynamic _cloneJson(dynamic value) {
-    if (value is Map) {
-      return <String, dynamic>{
-        for (final e in value.entries) '${e.key}': _cloneJson(e.value),
-      };
-    }
-    if (value is List) return [for (final e in value) _cloneJson(e)];
-    return value;
-  }
+  static dynamic _cloneJson(dynamic v) => v is Map
+      ? <String, dynamic>{
+          for (final e in v.entries) '${e.key}': _cloneJson(e.value),
+        }
+      : v is List
+      ? [for (final e in v) _cloneJson(e)]
+      : v;
 
-  /// One HTTP exchange: the credential fence, the access-token refresh and a
-  /// single retry after it. Rate-limit admission, single-flight and the 429
-  /// wait live in [_request], around this.
   Future<dynamic> _send(
     String method,
-    String path, {
+    String path,
     dynamic data,
-    Map<String, dynamic>? query,
-    bool authorized = true,
-    bool retried = false,
-    UploadCancellation? cancellation,
-    void Function(int, int)? onSendProgress,
-    Map<String, dynamic>? headers,
-    bool acceptServerExit = false,
-    Duration? receiveTimeout,
-    bool workspaceScoped = true,
+    _ReqOpts o, {
+    bool? retried,
   }) async {
-    final authentication = _authenticationGeneration;
-    int generation() => workspaceScoped ? _generation : 0;
-    final requestGeneration = generation();
+    final isRetried = retried ?? o.retried;
+    final auth = _authenticationGeneration;
+    int gen() => o.workspaceScoped ? _generation : 0;
+    final reqGen = gen();
     final exit =
-        acceptServerExit &&
+        o.acceptServerExit &&
         serverId != null &&
         (method == 'DELETE' && path == '/servers/$serverId' ||
             method == 'POST' && path == '/servers/$serverId/leave');
-    if (authorized) {
-      // Never waits for another engine: the foreground owns the session. A
-      // guest handoff only gates credential rotation (see [refresh]).
-      if (_closed ||
-          authentication != _authenticationGeneration ||
-          requestGeneration != generation()) {
-        throw const RaftApiException.staleScope();
-      }
+    if (o.authorized &&
+        (_closed || auth != _authenticationGeneration || reqGen != gen())) {
+      throw const RaftApiException.staleScope();
     }
-    final sentAccessToken = authorized ? _session?.accessToken : null;
+    final sentAccessToken = o.authorized ? _session?.accessToken : null;
     final requestHeaders = <String, dynamic>{
-      ...?headers,
-      if (authorized && _session != null)
+      ...?o.headers,
+      if (o.authorized && _session != null)
         'Authorization': 'Bearer ${_session!.accessToken}',
-      if (authorized && workspaceScoped && serverId != null)
+      if (o.authorized && o.workspaceScoped && serverId != null)
         'X-Server-Id': serverId,
     };
+    bool changedScope() =>
+        o.authorized &&
+        (auth != _authenticationGeneration || reqGen != gen() && !exit);
     try {
-      // Evaluating this call hands a channel read to the adapter before the
-      // await yields. Other requests keep Dio's own chain.
-      final Response<dynamic> response =
+      final response =
           _channelReadStaysOnThisTurn(
             http,
             method,
             path,
             data: data,
-            onSendProgress: onSendProgress,
+            onSendProgress: o.onSendProgress,
           )
           ? await _dispatchChannelRead(
               http,
               method: method,
               path: path,
               data: data,
-              query: query,
+              query: o.query,
               headers: requestHeaders,
-              receiveTimeout: receiveTimeout,
-              cancelToken: cancellation?._token,
+              receiveTimeout: o.receiveTimeout,
+              cancelToken: o.cancellation?._token,
             )
           : await http.request<dynamic>(
               path,
               data: data,
-              queryParameters: query,
-              cancelToken: cancellation?._token,
-              onSendProgress: onSendProgress,
+              queryParameters: o.query,
+              cancelToken: o.cancellation?._token,
+              onSendProgress: o.onSendProgress,
               options: Options(
                 method: method,
-                receiveTimeout: receiveTimeout,
+                receiveTimeout: o.receiveTimeout,
                 headers: requestHeaders,
                 responseType: Zone.current[_bytesKey] == true
                     ? ResponseType.bytes
@@ -1931,87 +1458,60 @@ class RaftClient {
         ServerRateLimits.forRequest(method, path),
         response.headers,
       );
-      if (authorized &&
-          (authentication != _authenticationGeneration ||
-              requestGeneration != generation() && !exit))
+      if (changedScope()) {
         throw const RaftApiException.staleScope(
           'The account or server changed. Try again.',
         );
+      }
       return response.data;
     } on DioException catch (e) {
-      if (authorized &&
-          (authentication != _authenticationGeneration ||
-              requestGeneration != generation() && !exit)) {
+      if (changedScope()) {
         throw const RaftApiException.staleScope(
           'The account or server changed. Try again.',
         );
       }
       if (e.response?.statusCode == 401 &&
-          authorized &&
-          !retried &&
-          // A wrong password sent inline (POST /me/account/deletion) is a 401
-          // about that password, not this sign-in: refreshing and resending
-          // it would count the attempt twice (Web api/client.ts).
+          o.authorized &&
+          !isRetried &&
           !_passwordIncorrect(e.response?.data) &&
           (!path.startsWith('/auth/') || path == '/auth/me') &&
           _session != null) {
-        if (requestGeneration != generation() ||
-            authentication != _authenticationGeneration) {
+        if (reqGen != gen() || auth != _authenticationGeneration) {
           throw const RaftApiException.staleScope();
         }
-        // Another caller may already have rotated the credentials while this
-        // request was in flight: retry with them instead of rotating again.
         if (_session?.accessToken == sentAccessToken) {
           final recent = _refreshFailure;
           if (recent != null &&
               DateTime.now().difference(recent.at) < _refreshCooldown) {
-            // The server just failed to answer a refresh: do not hammer it
-            // with every request that meets an expired access token.
             throw recent.error;
           }
           await refresh();
         }
-        if (requestGeneration != generation() ||
-            authentication != _authenticationGeneration)
+        if (reqGen != gen() || auth != _authenticationGeneration) {
           throw const RaftApiException.staleScope();
+        }
         return _send(
           method,
           path,
-          data: data is FormData ? data.clone() : data,
-          query: query,
+          data is FormData ? data.clone() : data,
+          o,
           retried: true,
-          cancellation: cancellation,
-          onSendProgress: onSendProgress,
-          headers: headers,
-          acceptServerExit: acceptServerExit,
-          receiveTimeout: receiveTimeout,
-          workspaceScoped: workspaceScoped,
         );
       }
-      final body = e.response?.data;
-      final status = e.response?.statusCode;
+      final body = e.response?.data, status = e.response?.statusCode;
       Duration? retryAfter;
+      final limits = ServerRateLimits.forRequest(method, path);
       if (status == 429) {
-        // Every client request that meets a 429 closes that limiter for the
-        // wait the server asked for, whoever sent it.
         retryAfter =
             retryAfterOf(e.response?.headers, governor.now()) ??
             const Duration(seconds: 5);
-        governor.limitedBy(
-          ServerRateLimits.forRequest(method, path),
-          retryAfter,
-        );
+        governor.limitedBy(limits, retryAfter);
       } else {
-        governor.observe(
-          ServerRateLimits.forRequest(method, path),
-          e.response?.headers,
-        );
+        governor.observe(limits, e.response?.headers);
         if (status == 503 &&
             body is Map &&
             body['code'] == 'rw_overloaded' &&
             body['retryable'] == true) {
-          // Web overloadRetry.rwOverloadRetryDelayMs: the server's hint, 2 s
-          // when it sent none, never more than 10 s.
           final hint = retryAfterOf(e.response?.headers, governor.now());
           retryAfter = hint == null
               ? rwOverloadDefaultRetryAfter
@@ -2020,13 +1520,13 @@ class RaftClient {
               : hint;
         }
       }
-      if (authorized &&
+      if (o.authorized &&
           status == 403 &&
           body is Map &&
           body['code'] == 'SSO_REQUIRED') {
         _noteSsoRequired('${body['error'] ?? ''}');
       }
-      if (authorized) accountDeletion.noteRefusal(status, body);
+      if (o.authorized) accountDeletion.noteRefusal(status, body);
       throw RaftApiException.response(
         body is Map
             ? (body['error'] ?? body['message'] ?? 'Request failed').toString()
@@ -2047,13 +1547,9 @@ class RaftClient {
       ));
       return;
     }
-    final authentication = _authenticationGeneration;
-    final before = _session;
-    // Rotation is the only step that must not overlap a guest's rotation:
-    // wait (bounded by the owner) until the guest has stopped, then continue
-    // from the latest stored credentials and its pending refresh attempt.
+    final auth = _authenticationGeneration, before = _session;
     if (_credentialsReady != null) await _credentialsReady;
-    if (_closed || authentication != _authenticationGeneration) {
+    if (_closed || auth != _authenticationGeneration) {
       throw const RaftApiException('The account changed.');
     }
     final adopted = _session;
@@ -2062,7 +1558,6 @@ class RaftClient {
         adopted.accessToken != before.accessToken &&
         adopted.refreshAttemptId == null &&
         !_accessNeedsRefresh) {
-      // The guest already rotated; the caller retries with its credentials.
       return;
     }
     await (_refreshing ??= _rotate().whenComplete(() => _refreshing = null));
@@ -2076,24 +1571,22 @@ class RaftClient {
       current.refreshAttemptId == expected.refreshAttemptId;
 
   Future<void> _rotate() async {
-    final authentication = _authenticationGeneration;
-    final initial = _session;
+    final auth = _authenticationGeneration, initial = _session;
     if (initial == null) {
       throw const RaftApiException('Sign in again.', status: 401);
     }
     var old = initial;
     bool stillCurrent(Session expected) =>
         !_closed &&
-        authentication == _authenticationGeneration &&
+        auth == _authenticationGeneration &&
         _sameCredentials(_session, expected);
     try {
       if (old.refreshAttemptId == null) {
-        final withAttempt = old.withAttempt(
+        old = old.withAttempt(
           'arf_${const Uuid().v4().replaceAll('-', '').substring(0, 16)}',
         );
-        _session = withAttempt;
-        old = withAttempt;
-        await _persist(withAttempt);
+        _session = old;
+        await _persist(old);
       }
       if (!stillCurrent(old)) return;
       final value = await request(
@@ -2107,13 +1600,9 @@ class RaftClient {
         },
       );
       if (!stillCurrent(old)) return;
-      final access = value is Map ? value['accessToken'] : null;
-      final refresh = value is Map ? value['refreshToken'] : null;
-      if (access is! String ||
-          access.isEmpty ||
-          refresh is! String ||
-          refresh.isEmpty) {
-        // A 200 that is not a token pair (captive portal, proxy page).
+      final access = value is Map ? nonEmpty(value['accessToken']) : null;
+      final refresh = value is Map ? nonEmpty(value['refreshToken']) : null;
+      if (access == null || refresh == null) {
         throw const RaftApiException(
           'The refresh response was not recognized.',
         );
@@ -2130,12 +1619,8 @@ class RaftClient {
       _refreshFailure = null;
       if (sessionDegraded && !restoredOffline) _markHealthy();
       await _persist(refreshed);
-      if (!_closed &&
-          authentication == _authenticationGeneration &&
-          _sameCredentials(_session, refreshed)) {
+      if (stillCurrent(refreshed)) {
         _socket?.auth = _authenticateSocket;
-        // Consumers may re-read accepted credentials only after rotation.
-        // The event deliberately contains neither access nor refresh tokens.
         if (refreshed.accessToken != old.accessToken) {
           _emit(const RaftEvent('session:credentials-updated', null));
         }
@@ -2143,9 +1628,7 @@ class RaftClient {
     } on RaftApiException catch (e) {
       if (!stillCurrent(old)) rethrow;
       if (credentialVerdict(e) == SessionVerdict.endSession) {
-        // Another owner may have rotated the token first (single-use
-        // rotation): adopt its record instead of treating that as rejection.
-        if (await _adoptRotatedElsewhere(old, authentication)) return;
+        if (await _adoptRotatedElsewhere(old, auth)) return;
         await _endSession(
           SessionEndReason.refreshRejected,
           e,
@@ -2165,18 +1648,17 @@ class RaftClient {
       }
       rethrow;
     } catch (e) {
-      // Storage or decoding failures while rotating never sign out.
       _audit(
         'session_kept',
         'refresh_local_error',
         endpoint: '/auth/refresh',
-        detail: e.runtimeType.toString(),
+        detail: '${e.runtimeType}',
       );
       rethrow;
     }
   }
 
-  Future<bool> _adoptRotatedElsewhere(Session old, int authentication) async {
+  Future<bool> _adoptRotatedElsewhere(Session old, int auth) async {
     final Session? latest;
     try {
       latest = await sessionStore.read(origin);
@@ -2184,15 +1666,13 @@ class RaftClient {
       return false;
     }
     if (_closed ||
-        authentication != _authenticationGeneration ||
-        !_sameCredentials(_session, old)) {
+        auth != _authenticationGeneration ||
+        !_sameCredentials(_session, old) ||
+        latest == null ||
+        latest.refreshToken == old.refreshToken) {
       return false;
     }
-    if (latest == null || latest.refreshToken == old.refreshToken) {
-      return false;
-    }
-    final principal = old.cachedUser?['id'];
-    final stored = latest.cachedUser?['id'];
+    final principal = old.cachedUser?['id'], stored = latest.cachedUser?['id'];
     if (principal != null && stored != null && principal != stored) {
       return false;
     }
@@ -2200,13 +1680,7 @@ class RaftClient {
     final cachedUser = !identical(currentUser, old.cachedUser)
         ? currentUser
         : latest.cachedUser ?? currentUser;
-    _session = Session(
-      accessToken: latest.accessToken,
-      refreshToken: latest.refreshToken,
-      installationId: latest.installationId,
-      refreshAttemptId: latest.refreshAttemptId,
-      cachedUser: cachedUser,
-    );
+    _session = latest.withCachedUser(cachedUser);
     _audit(
       'session_kept',
       'adopted_rotated_credentials',
@@ -2222,54 +1696,40 @@ class RaftClient {
     'clientKind': clientKind,
   };
 
-  /// The `sub` of the access token: the account it belongs to.
-  String get _tokenSubject {
+  Map<String, dynamic>? _jwtPayload() {
     try {
-      final payload = jsonDecode(
+      final raw = jsonDecode(
         utf8.decode(
           base64Url.decode(
             base64Url.normalize(_session!.accessToken.split('.')[1]),
           ),
         ),
       );
-      return payload['sub'] is String ? payload['sub'] as String : '';
+      return asMap(raw);
     } catch (_) {
-      return '';
+      return null;
     }
   }
 
+  String get _tokenSubject => textOf(_jwtPayload()?['sub']);
+
   bool get _accessNeedsRefresh {
-    try {
-      final payload = jsonDecode(
-        utf8.decode(
-          base64Url.decode(
-            base64Url.normalize(_session!.accessToken.split('.')[1]),
-          ),
-        ),
-      );
-      final exp = payload['exp'];
-      return exp is num &&
-          exp <= DateTime.now().millisecondsSinceEpoch / 1000 + 30;
-    } catch (_) {
-      return false;
-    }
+    final exp = _jwtPayload()?['exp'];
+    return exp is num &&
+        exp <= DateTime.now().millisecondsSinceEpoch / 1000 + 30;
   }
 
   void _authenticateSocket(void Function(Map) callback) async {
-    final generation = _generation;
+    final gen = _generation;
     try {
       if (sharedSessionAuthority != null) await _ensureSharedSession();
-      // A device clock that is ahead makes every token look expired: do not
-      // rotate on each socket handshake because of it.
       final last = _lastRotatedAt;
       final recentlyRotated =
           last != null &&
           DateTime.now().difference(last) < _proactiveRefreshSpacing;
       if (_accessNeedsRefresh && !recentlyRotated) await refresh();
-    } catch (_) {
-      /* Retry policy keeps transient failures distinct from logout. */
-    }
-    if (_session != null && generation == _generation) callback(_socketAuth);
+    } catch (_) {}
+    if (_session != null && gen == _generation) callback(_socketAuth);
   }
 
   void connect() => _connectOwned();
@@ -2304,10 +1764,6 @@ class RaftClient {
     socket.onDisconnect((reason) {
       if (epoch != _generation) return;
       _emit(const RaftEvent('disconnected', null));
-      // The server ended the connection (sign-out elsewhere, membership
-      // change, restart): socket.io does not reconnect by itself. Connect
-      // again; a revoked session is then told apart by the handshake, which
-      // asks the refresh endpoint, not by this event.
       if (reason == 'io server disconnect' && _session != null) {
         _scheduleSocketRetry(
           socket,
@@ -2324,16 +1780,12 @@ class RaftClient {
           'notServerMember': text.contains('Not a member of this server'),
         }),
       );
-      final lower = text.toLowerCase();
       if (text.contains('SSO_REQUIRED')) {
-        // Refused until this session signs in with the Server's SSO: no
-        // retry, the app says so (Web socketBridge connectRejected).
         _noteSsoRequired('');
         return;
       }
+      final lower = text.toLowerCase();
       if (lower.contains('token')) {
-        // "Invalid or expired token" / "Invalid token type": ask the refresh
-        // endpoint. Only its definitive answer can end the session.
         _audit('socket_auth', 'token_rejected', detail: text);
         try {
           await refresh();
@@ -2352,22 +1804,14 @@ class RaftClient {
           }
         }
       } else if (lower.contains('authentication')) {
-        // "Authentication changed; reconnect required" / "Authentication
-        // required": a reconnect re-reads the credentials.
         _audit('socket_auth', 'reconnect_required', detail: text);
         if (_session != null) _scheduleSocketRetry(socket, epoch);
       }
     });
-    socket.io.on('reconnect_attempt', (_) {
-      socket.auth = _authenticateSocket;
-    });
+    socket.io.on('reconnect_attempt', (_) => socket.auth = _authenticateSocket);
     socket.connect();
   }
 
-  /// Web `scheduleServerDisconnectReconnect`: a deploy drains every socket at
-  /// once, so the first reconnect after a server-initiated disconnect is
-  /// spread over 1-5 s (0.5x to 2.5x the first backoff step) instead of every
-  /// client returning at the same instant.
   Duration serverDisconnectReconnectDelay() {
     final base = recoveryBackoff.isEmpty
         ? const Duration(seconds: 2)
@@ -2397,14 +1841,9 @@ class RaftClient {
     });
   }
 
-  void resume(BigInt seq) {
-    _socket?.emit('sync:resume', {'lastSeq': seq.toInt()});
-  }
+  void resume(BigInt seq) =>
+      _socket?.emit('sync:resume', {'lastSeq': seq.toInt()});
 
-  /// `sync:resume` of a round's first resume (server v1.24 syncResume.ts):
-  /// [sinceHorizon] is the `horizon` the previous round's answer carried, so
-  /// the server also sends messages that committed late behind it. Without a
-  /// horizon it is the plain [resume].
   void resumeSince(BigInt seq, String? sinceHorizon) {
     if (sinceHorizon == null) return resume(seq);
     _socket?.emit('sync:resume', {
@@ -2413,30 +1852,17 @@ class RaftClient {
     });
   }
 
-  /// Pause the live transport while preserving credentials and history.
   void suspendConnection() {
     _authRetry?.cancel();
     _socket?.disconnect();
   }
 
-  void recoverConnection(BigInt seq) {
-    if (connected) {
-      resume(seq);
-    } else {
-      connect();
-    }
-  }
-
+  void recoverConnection(BigInt seq) => connected ? resume(seq) : connect();
   void joinChannel(String channelId) =>
       _socket?.emit('join:channel', channelId);
-
-  /// Web ThreadPanel: a closed thread leaves its room.
   void leaveChannel(String channelId) =>
       _socket?.emit('leave:channel', channelId);
 
-  /// This deployment's client config ([RaftClientConfig]). Read without
-  /// credentials or a server; any failure (an older server's 404, a timeout,
-  /// an odd answer) is [RaftClientConfig.fallback], never an error.
   Future<RaftClientConfig> clientConfig() async {
     try {
       return RaftClientConfig.fromJson(
@@ -2453,30 +1879,26 @@ class RaftClient {
     }
   }
 
-  Future<List<RaftRecord>> servers() async => (await get('/servers') as List)
-      .map((e) => RaftRecord(Map<String, dynamic>.from(e)))
-      .toList();
+  Future<List<RaftRecord>> servers() async => [
+    for (final e in await get('/servers') as List)
+      RaftRecord(Map<String, dynamic>.from(e)),
+  ];
 
-  /// The account's server directory read as an account-level fact: a
-  /// concurrent server switch does not retire it (authentication still does).
-  Future<List<RaftRecord>> accountServers() async =>
-      (await _accountRequest('GET', '/servers') as List)
-          .map((e) => RaftRecord(Map<String, dynamic>.from(e)))
-          .toList();
+  Future<List<RaftRecord>> accountServers() async => [
+    for (final e in await _accountRequest('GET', '/servers') as List)
+      RaftRecord(Map<String, dynamic>.from(e)),
+  ];
 
-  /// Account-wide unread summary survives a selected-server switch while
-  /// retaining the account request's principal and authentication fences.
   Future<dynamic> accountUnreadSummary() =>
       _accountRequest('GET', '/servers/unread-summary');
 
-  Future<List<RaftChannel>> channels({bool dm = false}) async => (await get(
-    dm ? '/channels/dm' : '/channels',
-    query: dm ? null : {'archived': 'include'},
-  ) as List).map((e) => RaftChannel(Map<String, dynamic>.from(e))).toList();
-
-  /// What the plan's history cutoff hides, as the message pages and a jump's
-  /// context 404 reported it (Web `useHiddenHistoryStore`).
-  final hiddenHistory = HiddenHistoryStore();
+  Future<List<RaftChannel>> channels({bool dm = false}) async => [
+    for (final e in await get(
+      dm ? '/channels/dm' : '/channels',
+      query: dm ? null : {'archived': 'include'},
+    ) as List)
+      RaftChannel(Map<String, dynamic>.from(e)),
+  ];
 
   Future<Map<String, dynamic>> messagePage(
     String id, {
@@ -2489,8 +1911,8 @@ class RaftClient {
         '/messages/channel/$id',
         query: {
           'limit': limit,
-          if (before != null) 'before': before.toString(),
-          if (after != null) 'after': after.toString(),
+          if (before != null) 'before': '$before',
+          if (after != null) 'after': '$after',
         },
       ),
     );
@@ -2498,8 +1920,6 @@ class RaftClient {
     return page;
   }
 
-  /// `GET /messages/context/:target`. A target behind the cutoff answers 404
-  /// `history_limited` with the hidden target's preview, kept for the paywall.
   Future<Map<String, dynamic>> messageContext(String id, String target) async {
     try {
       final page = Map<String, dynamic>.from(
@@ -2522,9 +1942,6 @@ class RaftClient {
 
   String newRandomId() => const Uuid().v4();
 
-  /// The Content-Type of an upload's file part: what a browser sends for the
-  /// picked file (Web's `FormData` carries `File.type`); without it dio says
-  /// `application/octet-stream`, and the server cannot tell it is a picture.
   static DioMediaType? _partType(String? mimeType) {
     if (mimeType == null || mimeType.isEmpty) return null;
     try {
@@ -2534,6 +1951,23 @@ class RaftClient {
     }
   }
 
+  Future<List<Map<String, dynamic>>> _uploadPart(
+    String channelId,
+    MultipartFile file, {
+    UploadCancellation? cancellation,
+    void Function(int, int)? onProgress,
+  }) async {
+    final result = await request(
+      'POST',
+      '/attachments/upload',
+      data: FormData.fromMap({'channelId': channelId, 'files': file}),
+      receiveTimeout: Duration.zero,
+      cancellation: cancellation,
+      onSendProgress: onProgress,
+    );
+    return mapList(result['attachments']);
+  }
+
   Future<List<Map<String, dynamic>>> upload(
     String channelId,
     Uint8List bytes,
@@ -2541,33 +1975,17 @@ class RaftClient {
     UploadCancellation? cancellation,
     void Function(int, int)? onProgress,
     String? mimeType,
-  }) async {
-    final form = FormData.fromMap({
-      'channelId': channelId,
-      'files': MultipartFile.fromBytes(
-        bytes,
-        filename: filename,
-        contentType: _partType(mimeType),
-      ),
-    });
-    final result = await request(
-      'POST',
-      '/attachments/upload',
-      data: form,
-      // Like Web's upload request, wait for server-side file processing rather
-      // than inheriting the ordinary API's 30s response timer. The connection
-      // timeout, network errors and explicit cancellation still apply.
-      receiveTimeout: Duration.zero,
-      cancellation: cancellation,
-      onSendProgress: onProgress,
-    );
-    return (result['attachments'] as List)
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-  }
+  }) => _uploadPart(
+    channelId,
+    MultipartFile.fromBytes(
+      bytes,
+      filename: filename,
+      contentType: _partType(mimeType),
+    ),
+    cancellation: cancellation,
+    onProgress: onProgress,
+  );
 
-  /// A new stream is opened for each attempt, including an auth refresh retry.
-  /// Platform files remain in private storage rather than being copied to bytes.
   Future<List<Map<String, dynamic>>> uploadStream(
     String channelId,
     Stream<List<int>> Function() openRead,
@@ -2576,27 +1994,17 @@ class RaftClient {
     UploadCancellation? cancellation,
     void Function(int, int)? onProgress,
     String? mimeType,
-  }) async {
-    final result = await request(
-      'POST',
-      '/attachments/upload',
-      data: FormData.fromMap({
-        'channelId': channelId,
-        'files': MultipartFile.fromStream(
-          openRead,
-          length,
-          filename: filename,
-          contentType: _partType(mimeType),
-        ),
-      }),
-      receiveTimeout: Duration.zero,
-      cancellation: cancellation,
-      onSendProgress: onProgress,
-    );
-    return (result['attachments'] as List)
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList();
-  }
+  }) => _uploadPart(
+    channelId,
+    MultipartFile.fromStream(
+      openRead,
+      length,
+      filename: filename,
+      contentType: _partType(mimeType),
+    ),
+    cancellation: cancellation,
+    onProgress: onProgress,
+  );
 
   Future<RaftMessage> send(
     String channelId,
@@ -2616,9 +2024,6 @@ class RaftClient {
     timezone: timezone,
   )).message;
 
-  /// [send] plus the wrapped receipt fields of `POST /v2/messages`
-  /// (`pendingMentionActions`, `unresolvedMentionHandles`,
-  /// `deliveryWarnings`); an unwrapped body yields an empty receipt.
   Future<({RaftMessage message, Map<String, dynamic> receipt})> sendWithReceipt(
     String channelId,
     String content, {
@@ -2638,9 +2043,7 @@ class RaftClient {
         'randomId': randomId ?? const Uuid().v4(),
         if (attachments != null) 'attachmentIds': attachments,
         if (mentions != null)
-          'mentions': [
-            for (final mention in mentions) Map<String, dynamic>.from(mention),
-          ],
+          'mentions': [for (final m in mentions) Map<String, dynamic>.from(m)],
       },
     );
     final wrapped = value is Map && value['message'] is Map;

@@ -13,9 +13,9 @@ class RaftRecord {
       json[key]?.toString() ?? fallback;
   String get id => string('id');
   String firstNonEmpty(Iterable<String> keys, [String fallback = '']) {
-    for (final key in keys) {
-      final value = json[key]?.toString();
-      if (value != null && value.isNotEmpty) return value;
+    for (final k in keys) {
+      final v = json[k]?.toString();
+      if (v != null && v.isNotEmpty) return v;
     }
     return fallback;
   }
@@ -57,8 +57,8 @@ class RaftChannel extends RaftRecord {
     {'channelId': final String id} && final Map l when id.isNotEmpty => (
       channelId: id,
       joined: l['joined'] == true,
-      unreadCount: (l['unreadCount'] as num?)?.toInt() ?? 0,
-      mentionCount: (l['mentionCount'] as num?)?.toInt() ?? 0,
+      unreadCount: countOf(l['unreadCount']),
+      mentionCount: countOf(l['mentionCount']),
     ),
     _ => null,
   };
@@ -120,6 +120,14 @@ class Session {
     installationId: installationId,
     refreshAttemptId: attempt,
     cachedUser: cachedUser,
+  );
+
+  Session withCachedUser(Map<String, dynamic>? user) => Session(
+    accessToken: accessToken,
+    refreshToken: refreshToken,
+    installationId: installationId,
+    refreshAttemptId: refreshAttemptId,
+    cachedUser: user,
   );
 
   static Session? tryFromJson(Map json) {

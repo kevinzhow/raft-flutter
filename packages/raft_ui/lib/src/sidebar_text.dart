@@ -1,10 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'panel_layout.dart' show RaftCssText;
-import 'theme.dart';
 
-/// Sidebar line boxes follow the mounted CSS; frozen packs keep their
-/// original Flutter paragraph metrics. Content still follows system text size.
 class RaftSidebarText extends StatelessWidget {
   const RaftSidebarText(
     this.data, {
@@ -38,47 +35,23 @@ class RaftSidebarText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final css =
-        RaftTokens.of(context).option('sidebar.textLayout', or: 'natural') ==
-        'css';
-    final Widget text;
-    if (css) {
-      text = span == null
-          ? RaftCssText(
-              data!,
-              style: style,
-              maxLines: maxLines,
-              overflow: overflow,
-              textAlign: textAlign,
-              softWrap: softWrap,
-            )
-          : RaftCssText.rich(
-              span!,
-              style: style,
-              maxLines: maxLines,
-              overflow: overflow,
-              textAlign: textAlign,
-              softWrap: softWrap,
-            );
-    } else {
-      text = span == null
-          ? Text(
-              data!,
-              style: style,
-              maxLines: maxLines,
-              overflow: overflow,
-              textAlign: textAlign,
-              softWrap: softWrap,
-            )
-          : Text.rich(
-              span!,
-              style: style,
-              maxLines: maxLines,
-              overflow: overflow,
-              textAlign: textAlign,
-              softWrap: softWrap,
-            );
-    }
+    final text = span == null
+        ? RaftCssText(
+            data!,
+            style: style,
+            maxLines: maxLines,
+            overflow: overflow,
+            textAlign: textAlign,
+            softWrap: softWrap,
+          )
+        : RaftCssText.rich(
+            span!,
+            style: style,
+            maxLines: maxLines,
+            overflow: overflow,
+            textAlign: textAlign,
+            softWrap: softWrap,
+          );
     return textScaler == null
         ? text
         : MediaQuery(

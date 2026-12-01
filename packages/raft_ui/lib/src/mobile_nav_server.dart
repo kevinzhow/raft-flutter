@@ -291,7 +291,7 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
       child: RaftInteractive(
         focusNode: focus,
         semanticLabel: widget.semanticLabel ?? label,
-        tooltip: scope == null || !scope.geometry.labels ? label : null,
+        tooltip: scope == null ? label : null,
         onPressed: press,
         builder: (context, state) => scope == null
             ? _capsuleCell(context, state)
@@ -366,21 +366,13 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
         borderRadius: _tokenRadius(g.n('radius.mobileNavSticker', 8)),
       ),
     );
-    final style = g.labelStyle(false);
     final text = ExcludeSemantics(
-      child: t.option('mobileNav.textLayout', or: 'css') == 'css'
-          ? RaftCssText(
-              raftText(context, widget.label),
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            )
-          : Text(
-              raftText(context, widget.label),
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+      child: RaftCssText(
+        raftText(context, widget.label),
+        style: g.labelStyle(false),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
     return SizedBox(
       width: width,
@@ -403,7 +395,7 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
                 clipBehavior: Clip.none,
                 alignment: Alignment.topCenter,
                 children: [
-                  if (g.iconSticker) g.box(sticker),
+                  g.box(sticker),
                   Padding(
                     padding: EdgeInsets.only(
                       top: g.n('space.mobileNavItemTop', 4),
@@ -412,9 +404,9 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (g.glyphs) g.box(_avatar(context, docked: true)),
-                        if (g.glyphs && g.labels)
+                        if (g.glyphs)
                           SizedBox(height: g.n('space.mobileNavGlyphLabel', 7)),
-                        if (g.labels) text,
+                        text,
                       ],
                     ),
                   ),

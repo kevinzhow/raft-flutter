@@ -1,14 +1,6 @@
 class AudioParams {
-  final String? format;
-
-  final int? sampleRate;
-
-  final String? channels;
-
-  final int? channelCount;
-
-  final String? hrChannels;
-
+  final String? format, channels, hrChannels;
+  final int? sampleRate, channelCount;
   const AudioParams({
     this.format,
     this.sampleRate,
@@ -16,34 +8,19 @@ class AudioParams {
     this.channelCount,
     this.hrChannels,
   });
-
   @override
-  operator ==(Object other) {
-    if (identical(this, other)) return true;
-
-    return other is AudioParams &&
-        other.format == format &&
-        other.sampleRate == sampleRate &&
-        other.channels == channels &&
-        other.channelCount == channelCount &&
-        other.hrChannels == hrChannels;
-  }
-
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AudioParams &&
+          other.format == format &&
+          other.sampleRate == sampleRate &&
+          other.channels == channels &&
+          other.channelCount == channelCount &&
+          other.hrChannels == hrChannels);
   @override
   int get hashCode =>
-      format.hashCode ^
-      sampleRate.hashCode ^
-      channels.hashCode ^
-      channelCount.hashCode ^
-      hrChannels.hashCode;
-
+      Object.hash(format, sampleRate, channels, channelCount, hrChannels);
   @override
   String toString() =>
-      'AudioParams('
-      'format: $format, '
-      'sampleRate: $sampleRate, '
-      'channels: $channels, '
-      'channelCount: $channelCount, '
-      'hrChannels: $hrChannels'
-      ')';
+      'AudioParams(format: $format, sampleRate: $sampleRate, channels: $channels, channelCount: $channelCount, hrChannels: $hrChannels)';
 }

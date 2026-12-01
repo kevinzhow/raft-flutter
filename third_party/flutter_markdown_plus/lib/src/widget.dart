@@ -6,85 +6,44 @@ import 'dart:convert';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../flutter_markdown_plus.dart';
 import '_functions_io.dart' if (dart.library.js_interop) '_functions_web.dart';
 
-/// Signature for callbacks used by [MarkdownWidget] when
-/// [MarkdownWidget.selectable] is set to true and the user changes selection.
-///
-/// The callback will return the entire block of text available for selection,
-/// along with the current [selection] and the [cause] of the selection change.
-/// This is a wrapper of [SelectionChangedCallback] with additional context
-/// [text] for the caller to process.
-///
-/// Used by [MarkdownWidget.onSelectionChanged]
+/// Callback when selection changes in selectable Markdown.
 typedef MarkdownOnSelectionChangedCallback = void Function(
     String? text, TextSelection selection, SelectionChangedCause? cause);
 
-/// Signature for callbacks used by [MarkdownWidget] when the user taps a link.
-/// The callback will return the link text, destination, and title from the
-/// Markdown link tag in the document.
-///
-/// Used by [MarkdownWidget.onTapLink].
+/// Callback when a Markdown link is tapped.
 typedef MarkdownTapLinkCallback = void Function(String text, String? href, String title);
 
-/// Signature for custom image widget.
-///
-/// Used by [MarkdownWidget.imageBuilder]
+/// Signature for custom image widget builders.
 typedef MarkdownImageBuilder = Widget Function(Uri uri, String? title, String? alt);
 
 /// Decoration for an embedded horizontal table or code scroll view.
-///
-/// The renderer owns and disposes [controller]. [child] is its unchanged
-/// [SingleChildScrollView], including the stylesheet padding and stock content.
-/// [thumbVisibility] is the table stylesheet value, or null for a code block.
-/// When omitted, the renderer keeps its original [Scrollbar].
 typedef MarkdownScrollbarBuilder = Widget Function(
-  BuildContext context,
-  ScrollController controller,
-  Widget child,
-  bool? thumbVisibility,
-);
+    BuildContext context, ScrollController controller, Widget child, bool? thumbVisibility);
 
-/// Signature for custom checkbox widget.
-///
-/// Used by [MarkdownWidget.checkboxBuilder]
+/// Signature for custom checkbox widget builders.
 typedef MarkdownCheckboxBuilder = Widget Function(bool value);
 
-/// Signature for custom bullet widget.
-///
-/// Used by [MarkdownWidget.bulletBuilder]
-typedef MarkdownBulletBuilder = Widget Function(
-  MarkdownBulletParameters parameters,
-);
+/// Signature for custom bullet widget builders.
+typedef MarkdownBulletBuilder = Widget Function(MarkdownBulletParameters parameters);
 
-/// An parameters of [MarkdownBulletBuilder].
-///
-/// Used by [MarkdownWidget.bulletBuilder]
+/// Parameters passed to [MarkdownBulletBuilder].
 class MarkdownBulletParameters {
   /// Creates a new instance of [MarkdownBulletParameters].
-  const MarkdownBulletParameters({
-    required this.index,
-    required this.style,
-    required this.nestLevel,
-  });
+  const MarkdownBulletParameters({required this.index, required this.style, required this.nestLevel});
 
-  /// The index of the bullet on that nesting level.
-  final int index;
+  /// Bullet index and nesting level.
+  final int index, nestLevel;
 
   /// The style of the bullet.
   final BulletStyle style;
-
-  /// The nest level of the bullet.
-  final int nestLevel;
 }
 
-/// Enumeration sent to the user when calling [MarkdownBulletBuilder]
-///
-/// Use this to differentiate the bullet styling when building your own.
+/// Bullet styling enumeration for [MarkdownBulletBuilder].
 enum BulletStyle {
   /// An ordered list.
   orderedList,
@@ -93,129 +52,58 @@ enum BulletStyle {
   unorderedList,
 }
 
-/// Creates a format [TextSpan] given a string.
-///
-/// Used by [MarkdownWidget] to highlight the contents of `pre` elements.
+/// Creates a formatted [TextSpan] for `pre` elements.
 abstract class SyntaxHighlighter {
   // ignore: one_member_abstracts
   /// Returns the formatted [TextSpan] for the given string.
   TextSpan format(String source);
 }
 
-/// An interface for an element builder.
+/// Interface for a custom Markdown element builder.
 abstract class MarkdownElementBuilder {
-  /// For block syntax has to return true.
-  ///
-  /// By default returns false.
+  /// Returns true for block-level elements.
   bool isBlockElement() => false;
 
-  /// Called when an Element has been reached, before its children have been
-  /// visited.
+  /// Called before visiting an element's children.
   void visitElementBefore(md.Element element) {}
 
-  /// Called when a text node has been reached.
-  ///
-  /// If [MarkdownWidget.styleSheet] has a style of this tag, will passing
-  /// to [preferredStyle].
-  ///
-  /// If you needn't build a widget, return null.
+  /// Called when visiting a text node.
   Widget? visitText(md.Text text, TextStyle? preferredStyle) => null;
 
-  /// Called when an Element has been reached, after its children have been
-  /// visited.
-  ///
-  /// If [MarkdownWidget.styleSheet] has a style with this tag, it will be
-  /// passed as [preferredStyle].
-  ///
-  /// If parent element has [TextStyle] set, it will be passed as
-  /// [parentStyle].
-  ///
-  /// If a widget build isn't needed, return null.
+  /// Called after visiting an element's children, with [BuildContext].
   Widget? visitElementAfterWithContext(
-    BuildContext context,
-    md.Element element,
-    TextStyle? preferredStyle,
-    TextStyle? parentStyle,
-  ) {
-    return visitElementAfter(element, preferredStyle);
-  }
+          BuildContext context, md.Element element, TextStyle? preferredStyle, TextStyle? parentStyle) =>
+      visitElementAfter(element, preferredStyle);
 
-  /// Called when an Element has been reached, after its children have been
-  /// visited.
-  ///
-  /// If [MarkdownWidget.styleSheet] has a style of this tag, will passing
-  /// to [preferredStyle].
-  ///
-  /// If you needn't build a widget, return null.
+  /// Deprecated hook called after visiting an element's children.
   @Deprecated('Use visitElementAfterWithContext() instead.')
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) => null;
 }
 
-/// Enum to specify which theme being used when creating [MarkdownStyleSheet]
-///
-/// [material] - create MarkdownStyleSheet based on MaterialTheme
-/// [cupertino] - create MarkdownStyleSheet based on CupertinoTheme
-/// [platform] - create MarkdownStyleSheet based on the Platform where the
-/// is running on. Material on Android and Cupertino on iOS
+/// Base theme used when creating a fallback [MarkdownStyleSheet].
 enum MarkdownStyleSheetBaseTheme {
-  /// Creates a MarkdownStyleSheet based on MaterialTheme.
+  /// Material theme.
   material,
 
-  /// Creates a MarkdownStyleSheet based on CupertinoTheme.
+  /// Cupertino theme.
   cupertino,
 
-  /// Creates a MarkdownStyleSheet whose theme is based on the current platform.
+  /// Platform-adaptive theme.
   platform,
 }
 
-/// Enumeration of alignment strategies for the cross axis of list items.
+/// Cross-axis alignment strategies for list items.
 enum MarkdownListItemCrossAxisAlignment {
-  /// Uses [CrossAxisAlignment.baseline] for the row the bullet and the list
-  /// item are placed in.
-  ///
-  /// This alignment will ensure that the bullet always lines up with
-  /// the list text on the baseline.
-  ///
-  /// However, note that this alignment does not support intrinsic height
-  /// measurements because [RenderFlex] does not support it for
-  /// [CrossAxisAlignment.baseline].
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/311 for cases,
-  /// where this might be a problem for you.
-  ///
-  /// See also:
-  /// * [start], which allows for intrinsic height measurements.
+  /// Baseline alignment between bullet and item text.
   baseline,
 
-  /// Uses [CrossAxisAlignment.start] for the row the bullet and the list item
-  /// are placed in.
-  ///
-  /// This alignment will ensure that intrinsic height measurements work.
-  ///
-  /// However, note that this alignment might not line up the bullet with the
-  /// list text in the way you would expect in certain scenarios.
-  /// See https://github.com/flutter/flutter_markdown_plus/issues/169 for example
-  /// cases that do not produce expected results.
-  ///
-  /// See also:
-  /// * [baseline], which will position the bullet and list item on the
-  ///   baseline.
+  /// Top alignment supporting intrinsic height measurements.
   start,
 }
 
-/// A base class for widgets that parse and display Markdown.
-///
-/// Supports all standard Markdown from the original
-/// [Markdown specification](https://github.github.com/gfm/).
-///
-/// See also:
-///
-///  * [Markdown], which is a scrolling container of Markdown.
-///  * [MarkdownBody], which is a non-scrolling container of Markdown.
-///  * <https://github.github.com/gfm/>
+/// Base class for widgets that parse and display Markdown.
 abstract class MarkdownWidget extends StatefulWidget {
   /// Creates a widget that parses and displays Markdown.
-  ///
-  /// The [data] argument must not be null.
   const MarkdownWidget({
     super.key,
     required this.data,
@@ -242,126 +130,70 @@ abstract class MarkdownWidget extends StatefulWidget {
     this.softLineBreak = false,
   });
 
-  /// The Markdown to display.
+  /// The Markdown source text to display.
   final String data;
 
-  /// If true, the text is selectable.
-  ///
-  /// Defaults to false.
-  final bool selectable;
+  /// Boolean display options.
+  final bool selectable, fitContent, softLineBreak;
 
-  /// The styles to use when displaying the Markdown.
-  ///
-  /// If null, the styles are inferred from the current [Theme].
+  /// Styles to apply when displaying Markdown.
   final MarkdownStyleSheet? styleSheet;
 
-  /// Setting to specify base theme for MarkdownStyleSheet
-  ///
-  /// Default to [MarkdownStyleSheetBaseTheme.material]
+  /// Base theme for the fallback stylesheet.
   final MarkdownStyleSheetBaseTheme? styleSheetTheme;
 
-  /// The syntax highlighter used to color text in `pre` elements.
-  ///
-  /// If null, the [MarkdownStyleSheet.code] style is used for `pre` elements.
+  /// Syntax highlighter for `pre` elements.
   final SyntaxHighlighter? syntaxHighlighter;
 
-  /// Called when the user taps a link.
+  /// Link tap callback.
   final MarkdownTapLinkCallback? onTapLink;
 
-  /// Called when the user changes selection when [selectable] is set to true.
+  /// Selection change callback when [selectable] is true.
   final MarkdownOnSelectionChangedCallback? onSelectionChanged;
 
-  /// Default tap handler used when [selectable] is set to true
+  /// Tap handler when [selectable] is true.
   final VoidCallback? onTapText;
 
-  /// Builds the text selection toolbar when [selectable] is set to true.
-  ///
-  /// Defaults to the platform-adaptive Flutter text selection toolbar. Set this
-  /// to null to suppress the text selection context menu.
+  /// Context menu builder when [selectable] is true.
   final EditableTextContextMenuBuilder? contextMenuBuilder;
 
-  static Widget _defaultContextMenuBuilder(
-    BuildContext context,
-    EditableTextState editableTextState,
-  ) {
-    return AdaptiveTextSelectionToolbar.editableText(
-      editableTextState: editableTextState,
-    );
-  }
+  static Widget _defaultContextMenuBuilder(BuildContext context, EditableTextState editableTextState) =>
+      AdaptiveTextSelectionToolbar.editableText(editableTextState: editableTextState);
 
-  /// The base directory holding images referenced by Img tags with local or network file paths.
+  /// Base directory for relative image paths.
   final String? imageDirectory;
 
-  /// Collection of custom block syntax types to be used parsing the Markdown data.
+  /// Custom block syntaxes.
   final List<md.BlockSyntax>? blockSyntaxes;
 
-  /// Collection of custom inline syntax types to be used parsing the Markdown data.
+  /// Custom inline syntaxes.
   final List<md.InlineSyntax>? inlineSyntaxes;
 
-  /// Markdown syntax extension set
-  ///
-  /// Defaults to [md.ExtensionSet.gitHubFlavored]
+  /// Markdown extension set.
   final md.ExtensionSet? extensionSet;
 
-  /// Call when build an image widget.
+  /// Custom image widget builder.
   final MarkdownImageBuilder? imageBuilder;
 
-  /// Call when build a checkbox widget.
+  /// Custom checkbox widget builder.
   final MarkdownCheckboxBuilder? checkboxBuilder;
 
-  /// Called when building a bullet
+  /// Custom bullet widget builder.
   final MarkdownBulletBuilder? bulletBuilder;
 
   /// Optional decoration for embedded table and code scroll views.
-  ///
-  /// Does not replace their controller, viewport, sizing or rendered content.
   final MarkdownScrollbarBuilder? scrollbarBuilder;
 
-  /// Render certain tags, usually used with [extensionSet]
-  ///
-  /// For example, we will add support for `sub` tag:
-  ///
-  /// ```dart
-  /// builders: {
-  ///   'sub': SubscriptBuilder(),
-  /// }
-  /// ```
-  ///
-  /// The `SubscriptBuilder` is a subclass of [MarkdownElementBuilder].
+  /// Custom tag element builders.
   final Map<String, MarkdownElementBuilder> builders;
 
-  /// Add padding for different tags (use only for block elements and img)
-  ///
-  /// For example, we will add padding for `img` tag:
-  ///
-  /// ```dart
-  /// paddingBuilders: {
-  ///   'img': ImgPaddingBuilder(),
-  /// }
-  /// ```
-  ///
-  /// The `ImgPaddingBuilder` is a subclass of [MarkdownPaddingBuilder].
+  /// Custom tag padding builders.
   final Map<String, MarkdownPaddingBuilder> paddingBuilders;
 
-  /// Whether to allow the widget to fit the child content.
-  final bool fitContent;
-
-  /// Controls the cross axis alignment for the bullet and list item content
-  /// in lists.
-  ///
-  /// Defaults to [MarkdownListItemCrossAxisAlignment.baseline], which
-  /// does not allow for intrinsic height measurements.
+  /// Cross-axis alignment for list items.
   final MarkdownListItemCrossAxisAlignment listItemCrossAxisAlignment;
 
-  /// The soft line break is used to identify the spaces at the end of aline of
-  /// text and the leading spaces in the immediately following the line of text.
-  ///
-  /// Default these spaces are removed in accordance with the Markdown
-  /// specification on soft line breaks when lines of text are joined.
-  final bool softLineBreak;
-
-  /// Subclasses should override this function to display the given children,
-  /// which are the parsed representation of [data].
+  /// Builds the widget tree for the parsed Markdown children.
   @protected
   Widget build(BuildContext context, List<Widget>? children);
 
@@ -396,25 +228,16 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
   }
 
   void _parseMarkdown() {
-    final MarkdownStyleSheet fallbackStyleSheet = kFallbackStyle(context, widget.styleSheetTheme);
-    final MarkdownStyleSheet styleSheet = fallbackStyleSheet.merge(widget.styleSheet);
-
+    final MarkdownStyleSheet styleSheet = kFallbackStyle(context, widget.styleSheetTheme).merge(widget.styleSheet);
     _disposeRecognizers();
-
     final md.Document document = md.Document(
       blockSyntaxes: widget.blockSyntaxes,
       inlineSyntaxes: widget.inlineSyntaxes,
       extensionSet: widget.extensionSet ?? md.ExtensionSet.gitHubFlavored,
       encodeHtml: false,
     );
-
-    // Parse the source Markdown data into nodes of an Abstract Syntax Tree.
-    final List<String> lines = const LineSplitter().convert(widget.data);
-    final List<md.Node> astNodes = document.parseLines(lines);
-
-    // Configure a Markdown widget builder to traverse the AST nodes and
-    // create a widget tree based on the elements.
-    final MarkdownBuilder builder = MarkdownBuilder(
+    final List<md.Node> astNodes = document.parseLines(const LineSplitter().convert(widget.data));
+    _children = MarkdownBuilder(
       delegate: this,
       selectable: widget.selectable,
       styleSheet: styleSheet,
@@ -431,41 +254,29 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
       onTapText: widget.onTapText,
       contextMenuBuilder: widget.contextMenuBuilder,
       softLineBreak: widget.softLineBreak,
-    );
-
-    _children = builder.build(astNodes);
+    ).build(astNodes);
   }
 
   void _disposeRecognizers() {
-    if (_recognizers.isEmpty) {
-      return;
-    }
-    final List<GestureRecognizer> localRecognizers = List<GestureRecognizer>.from(_recognizers);
+    if (_recognizers.isEmpty) return;
+    final List<GestureRecognizer> local = List<GestureRecognizer>.from(_recognizers);
     _recognizers.clear();
-    for (final GestureRecognizer recognizer in localRecognizers) {
-      recognizer.dispose();
+    for (final GestureRecognizer r in local) {
+      r.dispose();
     }
   }
 
   @override
   GestureRecognizer createLink(String text, String? href, String title) {
-    final TapGestureRecognizer recognizer = TapGestureRecognizer()
-      ..onTap = () {
-        if (widget.onTapLink != null) {
-          widget.onTapLink!(text, href, title);
-        }
-      };
-    _recognizers.add(recognizer);
-    return recognizer;
+    final TapGestureRecognizer r = TapGestureRecognizer()..onTap = () => widget.onTapLink?.call(text, href, title);
+    _recognizers.add(r);
+    return r;
   }
 
   @override
   TextSpan formatText(MarkdownStyleSheet styleSheet, String code) {
     code = code.replaceAll(RegExp(r'\n$'), '');
-    if (widget.syntaxHighlighter != null) {
-      return widget.syntaxHighlighter!.format(code);
-    }
-    return TextSpan(style: styleSheet.code, text: code);
+    return widget.syntaxHighlighter?.format(code) ?? TextSpan(style: styleSheet.code, text: code);
   }
 
   @override
@@ -473,16 +284,8 @@ class _MarkdownWidgetState extends State<MarkdownWidget> implements MarkdownBuil
 }
 
 /// A non-scrolling widget that parses and displays Markdown.
-///
-/// Supports all GitHub Flavored Markdown from the
-/// [specification](https://github.github.com/gfm/).
-///
-/// See also:
-///
-///  * [Markdown], which is a scrolling container of Markdown.
-///  * <https://github.github.com/gfm/>
 class MarkdownBody extends MarkdownWidget {
-  /// Creates a non-scrolling widget that parses and displays Markdown.
+  /// Creates a non-scrolling Markdown widget.
   const MarkdownBody({
     super.key,
     required super.data,
@@ -510,35 +313,22 @@ class MarkdownBody extends MarkdownWidget {
     super.softLineBreak,
   });
 
-  /// If [shrinkWrap] is `true`, [MarkdownBody] will take the minimum height
-  /// that wraps its content. Otherwise, [MarkdownBody] will expand to the
-  /// maximum allowed height.
+  /// Whether [MarkdownBody] wraps its content height.
   final bool shrinkWrap;
 
   @override
-  Widget build(BuildContext context, List<Widget>? children) {
-    if (children!.length == 1 && shrinkWrap) {
-      return children.single;
-    }
-    return Column(
-      mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
-      crossAxisAlignment: fitContent ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
-      children: children,
-    );
-  }
+  Widget build(BuildContext context, List<Widget>? children) => (children!.length == 1 && shrinkWrap)
+      ? children.single
+      : Column(
+          mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
+          crossAxisAlignment: fitContent ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
+          children: children,
+        );
 }
 
 /// A scrolling widget that parses and displays Markdown.
-///
-/// Supports all GitHub Flavored Markdown from the
-/// [specification](https://github.github.com/gfm/).
-///
-/// See also:
-///
-///  * [MarkdownBody], which is a non-scrolling container of Markdown.
-///  * <https://github.github.com/gfm/>
 class Markdown extends MarkdownWidget {
-  /// Creates a scrolling widget that parses and displays Markdown.
+  /// Creates a scrolling Markdown widget.
   const Markdown({
     super.key,
     required super.data,
@@ -569,77 +359,48 @@ class Markdown extends MarkdownWidget {
     super.softLineBreak,
   });
 
-  /// The amount of space by which to inset the children.
+  /// Padding around the Markdown content.
   final EdgeInsets padding;
 
-  /// An object that can be used to control the position to which this scroll view is scrolled.
-  ///
-  /// See also: [ScrollView.controller]
+  /// Scroll controller for the [ListView].
   final ScrollController? controller;
 
-  /// How the scroll view should respond to user input.
-  ///
-  /// See also: [ScrollView.physics]
+  /// Scroll physics for the [ListView].
   final ScrollPhysics? physics;
 
-  /// Whether the extent of the scroll view in the scroll direction should be
-  /// determined by the contents being viewed.
-  ///
-  /// See also: [ScrollView.shrinkWrap]
-  final bool shrinkWrap;
-
-  /// If true, the markdown is rendered in a non-scrolling [Column] instead of
-  /// a scrolling [ListView]. Use this when the widget is already inside a
-  /// scrolling parent.
-  final bool noScroll;
+  /// Scrolling layout flags.
+  final bool shrinkWrap, noScroll;
 
   @override
-  Widget build(BuildContext context, List<Widget>? children) {
-    if (noScroll) {
-      final List<Widget> childrenWithPadding = <Widget>[];
-      for (final Widget child in children ?? <Widget>[]) {
-        childrenWithPadding.add(Padding(padding: padding, child: child));
-      }
-      return Column(children: childrenWithPadding);
-    }
-    return ListView(
-      padding: padding,
-      controller: controller,
-      physics: physics,
-      shrinkWrap: shrinkWrap,
-      children: children!,
-    );
-  }
+  Widget build(BuildContext context, List<Widget>? children) => noScroll
+      ? Column(children: <Widget>[for (final Widget c in children ?? <Widget>[]) Padding(padding: padding, child: c)])
+      : ListView(
+          padding: padding, controller: controller, physics: physics, shrinkWrap: shrinkWrap, children: children!);
 }
 
-/// Parse [task list items](https://github.github.com/gfm/#task-list-items-extension-).
-///
-/// This class is no longer used as Markdown now supports checkbox syntax natively.
+/// Deprecated task list inline syntax.
 @Deprecated('Use [OrderedListWithCheckBoxSyntax] or [UnorderedListWithCheckBoxSyntax]')
 class TaskListSyntax extends md.InlineSyntax {
   /// Creates a new instance.
   @Deprecated('Use [OrderedListWithCheckBoxSyntax] or [UnorderedListWithCheckBoxSyntax]')
-  TaskListSyntax() : super(_pattern);
-
-  static const String _pattern = r'^ *\[([ xX])\] +';
+  TaskListSyntax() : super(r'^ *\[([ xX])\] +');
 
   @override
   bool onMatch(md.InlineParser parser, Match match) {
-    final md.Element el = md.Element.withTag('input');
-    el.attributes['type'] = 'checkbox';
-    el.attributes['disabled'] = 'true';
-    el.attributes['checked'] = '${match[1]!.trim().isNotEmpty}';
+    final md.Element el = md.Element.withTag('input')
+      ..attributes['type'] = 'checkbox'
+      ..attributes['disabled'] = 'true'
+      ..attributes['checked'] = '${match[1]!.trim().isNotEmpty}';
     parser.addNode(el);
     return true;
   }
 }
 
-/// An interface for an padding builder for element.
+/// Interface for a custom Markdown element padding builder.
 abstract class MarkdownPaddingBuilder {
-  /// Called when an Element has been reached, before its children have been
-  /// visited.
+  /// Called before visiting an element's children.
   void visitElementBefore(md.Element element) {}
 
-  /// Called when a widget node has been rendering and need tag padding.
+  /// Returns the padding to apply to the rendered tag.
   EdgeInsets getPadding() => EdgeInsets.zero;
 }

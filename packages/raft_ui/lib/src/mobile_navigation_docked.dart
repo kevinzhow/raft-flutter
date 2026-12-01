@@ -99,17 +99,10 @@ class _DockedNavGeometry {
   final bool touch;
   final double viewportHeight, inset, outside;
   double n(String name, double value) => t.size(name, fallback: value);
-  bool get labels =>
-      t.option('mobileNav.labels', or: 'withLabels') == 'withLabels';
   bool get glyphs => viewportHeight > n('size.mobileNavGlyphHideHeight', 0);
-  bool get iconSticker =>
-      t.option('mobileNav.selection', or: 'iconSticker') == 'iconSticker';
   double get top => n('space.mobileNavTop', 6);
   double get lineTop => n('stroke.mobileNavTop', 1);
   double get lineBottom => n('stroke.mobileNavBottom', 0);
-  // raft-ui 0.95.3: pb max(8, min(inset, 34)), counted together with the
-  // system inset its host paints below the bar (`outside`). Frozen looks set
-  // no floor (0).
   double get safe => math.max(
     n('size.mobileNavSafeMin', 0) - outside,
     math.min(inset, n('size.mobileNavSafeMax', 34)),
@@ -118,11 +111,10 @@ class _DockedNavGeometry {
     final size = n('type.mobileNavLabel.size', 10);
     final content =
         n('space.mobileNavItemTop', 4) +
-        (glyphs ? n('size.mobileNavGlyph', 22) : 0) +
-        (glyphs && labels ? n('space.mobileNavGlyphLabel', 7) : 0) +
-        (labels
-            ? n('type.mobileNavLabel.line', 12) * scaler.scale(size) / size
-            : 0);
+        (glyphs
+            ? n('size.mobileNavGlyph', 22) + n('space.mobileNavGlyphLabel', 7)
+            : 0) +
+        n('type.mobileNavLabel.line', 12) * scaler.scale(size) / size;
     return math.max(
       n(glyphs ? 'size.mobileNavItem' : 'size.mobileNavItemCompact', 45),
       content,
@@ -131,7 +123,6 @@ class _DockedNavGeometry {
 
   double get rootHeight => lineTop + top + height + lineBottom + safe;
   double get targetHeight => touch ? math.max(48, height) : height;
-  // The full hit box stays inside chrome; the visual retains its source top.
   double get targetTop => math.max(
     0,
     math.min(
@@ -139,10 +130,7 @@ class _DockedNavGeometry {
       top + height + safe - targetHeight,
     ),
   );
-  Widget box(Widget child) =>
-      t.option('mobileNav.boxLayout', or: 'css') == 'css'
-      ? RaftBlinkSnap(child: child)
-      : child;
+  Widget box(Widget child) => RaftBlinkSnap(child: child);
   TextStyle labelStyle(bool selected) =>
       RaftTypography.body(
         t,
@@ -194,7 +182,6 @@ class _DockedNavItem extends StatelessWidget {
       key: item.key,
       semanticLabel: raftText(context, item.label),
       selected: selected,
-      tooltip: geometry.labels ? null : raftText(context, item.label),
       onPressed: item.enabled ? () => onSelected(item.id) : null,
       builder: (context, state) => SizedBox(
         width: width,
@@ -229,13 +216,7 @@ class _DockedNavItem extends StatelessWidget {
                             ),
                           ),
                     child: ColoredBox(
-                      color: !geometry.iconSticker
-                          ? (state.pressed
-                                ? t.colors['layer-mobile-nav-pressed']!
-                                : selected
-                                ? t.colors['layer-mobile-nav-selected']!
-                                : Colors.transparent)
-                          : Colors.transparent,
+                      color: Colors.transparent,
                       child: _content(context, state),
                     ),
                   ),
@@ -252,16 +233,16 @@ class _DockedNavItem extends StatelessWidget {
     clipBehavior: Clip.none,
     alignment: Alignment.topCenter,
     children: [
-      if (geometry.iconSticker) geometry.box(_sticker(context, state)),
+      geometry.box(_sticker(context, state)),
       Padding(
         padding: EdgeInsets.only(top: n('space.mobileNavItemTop', 4)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (geometry.glyphs) _glyph(context),
-            if (geometry.glyphs && geometry.labels)
+            if (geometry.glyphs)
               SizedBox(height: n('space.mobileNavGlyphLabel', 7)),
-            if (geometry.labels) _label(context),
+            _label(context),
           ],
         ),
       ),
@@ -336,7 +317,7 @@ class _DockedNavItem extends StatelessWidget {
         children: [
           glyph,
           Positioned(
-            top: geometry.iconSticker ? -8 : -3,
+            top: -8,
             left: 11,
             child: Semantics(
               key: ValueKey('mobile-nav-badge-${item.id}'),
@@ -353,25 +334,14 @@ class _DockedNavItem extends StatelessWidget {
     return glyph;
   }
 
-  Widget _label(BuildContext context) {
-    final label = raftText(context, item.label),
-        style = geometry.labelStyle(selected);
-    return ExcludeSemantics(
-      child: t.option('mobileNav.textLayout', or: 'css') == 'css'
-          ? RaftCssText(
-              label,
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            )
-          : Text(
-              label,
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-    );
-  }
+  Widget _label(BuildContext context) => ExcludeSemantics(
+    child: RaftCssText(
+      raftText(context, item.label),
+      style: geometry.labelStyle(selected),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    ),
+  );
 }
 
 /// The system bottom inset: the view's own (hosts that paint it below the bar

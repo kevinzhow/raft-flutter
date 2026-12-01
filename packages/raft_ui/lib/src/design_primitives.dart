@@ -156,11 +156,7 @@ class RaftSidebarRecipe {
   bool get desktop => viewportWidth >= RaftLayoutMetrics.desktopBreakpoint;
   bool get product => variant == RaftSidebarVariant.mountedProduct;
   bool get headerOverlaysContent => !product;
-  // Mobile-inline Sidebar uses its own surface option; the desktop sidebar
-  // keeps its dedicated role. Other legacy muted surfaces stay unchanged.
-  Color get bodyBackground =>
-      !desktop &&
-          tokens.option('sidebar.mobileSurface', or: 'sidebar') == 'canvas'
+  Color get bodyBackground => !desktop
       ? tokens.canvas
       : tokens.colors['layer-sidebar'] ?? tokens.sidebar;
   double get headerHeight => product && desktop && workspaceEnabled
@@ -1547,9 +1543,7 @@ class RaftMenuRecipe {
         ];
 }
 
-/// raft-ui `Spinner`, the one spinner of the client: the pixel grid (a theme
-/// pack may choose the ring instead), with caller overrides.
-class RaftSpinner extends StatefulWidget {
+class RaftSpinner extends StatelessWidget {
   const RaftSpinner({
     super.key,
     this.size,
@@ -1557,205 +1551,40 @@ class RaftSpinner extends StatefulWidget {
     this.recipeSize,
   });
 
-  /// Explicit physical slot size. Wins over the recipe's intrinsic extent.
   final double? size;
-
-  /// Source size axis; retained separately from a caller's physical override.
   final RaftSpinnerRecipeSize? recipeSize;
   final bool inverse;
-  @override
-  State<RaftSpinner> createState() => _RaftSpinnerState();
-}
-
-class _RaftSpinnerState extends State<RaftSpinner>
-    with TickerProviderStateMixin {
-  late final spin = AnimationController(vsync: this);
-  late final dash = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  );
-  bool reduced = false;
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final t = RaftTokens.of(context);
-    final pixel = t.option('spinner.style', or: 'ring') == 'pixel';
-    final quarter = t.option('spinner.ringShape', or: 'sweep') == 'quarter';
-    reduced = MediaQuery.disableAnimationsOf(context);
-    spin.duration = Duration(
-      milliseconds: t.size('duration.spinnerTurn', fallback: 1600).round(),
-    );
-    if (reduced || pixel) {
-      spin.stop();
-      dash.stop();
-    } else {
-      // ignore: raft_lints/avoid_unreviewed_idle_work -- Loop driven by an AnimationController whose vsync is this State, so TickerMode (hidden routes, offstage tabs, folded panels) mutes it, it is disposed with the widget, and reduced motion stops it.
-      spin.repeat();
-      // ignore: raft_lints/avoid_unreviewed_idle_work -- Loop driven by an AnimationController whose vsync is this State, so TickerMode (hidden routes, offstage tabs, folded panels) mutes it, it is disposed with the widget, and reduced motion stops it.
-      if (quarter) {
-        dash.stop();
-      } else {
-        // ignore: raft_lints/avoid_unreviewed_idle_work -- State vsync and TickerMode bound this animation; reduced motion stops it and dispose retires it.
-        dash.repeat();
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    spin.dispose();
-    dash.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final pixel = t.option('spinner.style', or: 'ring') == 'pixel';
-    final quarter = t.option('spinner.ringShape', or: 'sweep') == 'quarter';
-    final fixed = t.option('spinner.foreground', or: 'inherited') == 'fixed';
-    if (pixel) {
-      final size = switch (widget.recipeSize) {
-        RaftSpinnerRecipeSize.xs => RaftPixelSpinnerSize.xs,
-        RaftSpinnerRecipeSize.md => RaftPixelSpinnerSize.md,
-        RaftSpinnerRecipeSize.lg => RaftPixelSpinnerSize.lg,
-        _ => RaftPixelSpinnerSize.sm,
-      };
-      final ambient = DefaultTextStyle.of(context).style;
-      final color = size
-          .resolve(t.recipeTokens, inverse: widget.inverse)
-          .root
-          .text(
-            t.recipeTokens,
-            base: ambient.copyWith(
-              color: fixed
-                  ? t.colors['foreground-spinner']!
-                  : ambient.color ?? t.ink,
-            ),
-          )
-          .color;
-      final grid = RaftPixelSpinner(size: size, color: color);
-      return ExcludeSemantics(
-        child: RepaintBoundary(
-          child: widget.size == null && widget.recipeSize != null
-              ? grid
-              : SizedBox.square(
-                  dimension:
-                      widget.size ??
-                      t.size('size.spinnerDefault', fallback: 12),
-                  child: Center(child: grid),
-                ),
-        ),
-      );
-    }
-    final dimension =
-        widget.size ??
-        switch (widget.recipeSize) {
-          RaftSpinnerRecipeSize.xs => 10.0,
-          RaftSpinnerRecipeSize.sm => 16.0,
-          RaftSpinnerRecipeSize.md => 20.0,
-          RaftSpinnerRecipeSize.lg => 32.0,
-          null => t.size('size.spinnerDefault', fallback: 14),
-        };
-    // [inverse]: on a dark surface (the video stage, a dark button) in every
-    // theme.
-    final color = widget.inverse
-        ? Colors.white
-        : fixed
-        ? t.colors['foreground-spinner']!
-        : IconTheme.of(context).color ?? t.ink;
-    // The spinner repaints every frame while it is mounted. Its own repaint
-    // boundary keeps that to the spinner's layer instead of re-recording the
-    // button, page or list that happens to contain it.
+    final pixelSize = switch (recipeSize) {
+      RaftSpinnerRecipeSize.xs => RaftPixelSpinnerSize.xs,
+      RaftSpinnerRecipeSize.md => RaftPixelSpinnerSize.md,
+      RaftSpinnerRecipeSize.lg => RaftPixelSpinnerSize.lg,
+      _ => RaftPixelSpinnerSize.sm,
+    };
+    final ambient = DefaultTextStyle.of(context).style;
+    final color = pixelSize
+        .resolve(t.recipeTokens, inverse: inverse)
+        .root
+        .text(
+          t.recipeTokens,
+          base: ambient.copyWith(color: ambient.color ?? t.ink),
+        )
+        .color;
+    final grid = RaftPixelSpinner(size: pixelSize, color: color);
     return ExcludeSemantics(
       child: RepaintBoundary(
-        child: SizedBox.square(
-          dimension: dimension,
-          child: AnimatedBuilder(
-            animation: Listenable.merge([spin, dash]),
-            builder: (_, _) => CustomPaint(
-              painter: _SpinnerPainter(
-                quarter: quarter,
-                stroke: t.size('stroke.spinnerRing', fallback: 0),
-                radiusRatio: t.size(
-                  'ratio.spinnerRingRadius',
-                  fallback: 10 / 24,
-                ),
-                inset: t.size('space.spinnerRingInset', fallback: 0),
-                arcOpacity: t.size('opacity.spinnerArc', fallback: .8),
-                color: color,
-                rotation: reduced ? 0 : spin.value,
-                phase: reduced ? .5 : dash.value,
-                reduced: reduced,
+        child: size == null && recipeSize != null
+            ? grid
+            : SizedBox.square(
+                dimension: size ?? t.size('size.spinnerDefault', fallback: 12),
+                child: Center(child: grid),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
-}
-
-class _SpinnerPainter extends CustomPainter {
-  const _SpinnerPainter({
-    required this.color,
-    required this.quarter,
-    required this.stroke,
-    required this.radiusRatio,
-    required this.inset,
-    required this.arcOpacity,
-    required this.rotation,
-    required this.phase,
-    required this.reduced,
-  });
-  final bool reduced, quarter;
-  final double stroke, radiusRatio, inset, arcOpacity;
-  final Color color;
-  final double rotation, phase;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = this.stroke > 0 ? this.stroke : size.width * 2.5 / 24;
-    final rect = Rect.fromCircle(
-      center: size.center(Offset.zero),
-      radius: size.width * radiusRatio - inset,
-    );
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.rotate(rotation * math.pi * 2);
-    canvas.translate(-size.width / 2, -size.height / 2);
-    paint.color = color.withValues(alpha: .2);
-    canvas.drawOval(rect, paint);
-    paint.color = color.withValues(alpha: arcOpacity);
-    paint.strokeCap = quarter ? StrokeCap.butt : StrokeCap.round;
-    final eased = Curves.easeInOut.transform(phase);
-    final length = reduced
-        ? 72.0
-        : phase < .5
-        ? 1 + 89 * Curves.easeInOut.transform(phase * 2)
-        : 90.0;
-    final offset = reduced ? -30.0 : -124 * eased;
-    canvas.drawArc(
-      rect,
-      -math.pi / 2 + offset / 150 * math.pi * 2,
-      quarter ? math.pi / 2 : length / 150 * math.pi * 2,
-      false,
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SpinnerPainter old) =>
-      old.quarter != quarter ||
-      old.stroke != stroke ||
-      old.radiusRatio != radiusRatio ||
-      old.inset != inset ||
-      old.arcOpacity != arcOpacity ||
-      old.rotation != rotation ||
-      old.phase != phase ||
-      old.color != color ||
-      old.reduced != reduced;
 }
 
 @immutable

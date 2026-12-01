@@ -13,14 +13,14 @@ int? intOf(Object? v) => switch (v) {
   final double d when d.isFinite && d == d.roundToDouble() => d.toInt(),
   _ => null,
 };
+int countOf(Object? v) => v is num ? v.toInt() : 0;
 DateTime? isoTime(Object? v) => v is String ? DateTime.tryParse(v) : null;
-DateTime? epochMs(Object? v) {
-  final ms = intOf(v);
-  return ms == null
-      ? null
-      : DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
-}
-
+String? validIso(Object? v) =>
+    v is String && v.isNotEmpty && DateTime.tryParse(v) != null ? v : null;
+DateTime? epochMs(Object? v) => switch (intOf(v)) {
+  final int ms => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+  null => null,
+};
 List<String> strList(Object? v) =>
     v is List ? v.whereType<String>().toList() : [];
 List<String>? strListOrNull(Object? v) =>
@@ -37,3 +37,10 @@ T? byWire<T>(List<T> values, String Function(T) wire, Object? v) {
   }
   return null;
 }
+
+Map<String, dynamic> pickKeys(Object? v, Set<String> keys) => v is Map
+    ? {
+        for (final k in keys)
+          if (v.containsKey(k)) k: v[k],
+      }
+    : {};

@@ -27,8 +27,7 @@ class RaftButtonColors {
     bool highContrast = false,
   }) {
     final ui = t.ui;
-    if (disabled &&
-        t.option('button.disabledSurface', or: 'muted') == 'muted') {
+    if (disabled) {
       return resolve(
         ui,
         variant,
@@ -53,10 +52,7 @@ class RaftButtonColors {
     var fill =
         (variant == RaftButtonVariant.primary ||
             variant == RaftButtonVariant.accent)
-        ? role(
-            'layer-button-$name-${t.option('emphasis.fill', or: 'solid')}',
-            base.fill,
-          )
+        ? role('layer-button-$name-solid', base.fill)
         : role('layer-button-$name', base.fill);
     var border = variant.isSticker
         ? role('line-button-emphasis', base.border)
@@ -67,7 +63,7 @@ class RaftButtonColors {
       fill = role('layer-button-danger-high-contrast', fill);
       fore = role('foreground-button-danger-high-contrast', fore);
     }
-    if (overlay && !disabled) {
+    if (overlay) {
       if (t.option('button.hoverSurface', or: 'overlay') == 'overlay') {
         fill = variant.isSticker
             ? raftChromeBlend(ui.stickerPressed, fill)

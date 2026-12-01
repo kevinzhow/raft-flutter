@@ -165,5 +165,6 @@ class AccountDeletionServerClient extends RaftClient {
     String server,
     String path, {
     dynamic data,
+    Map<String, dynamic>? query,
   }) => answer(method, path, data, server);
 }

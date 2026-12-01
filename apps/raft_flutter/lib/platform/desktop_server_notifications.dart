@@ -157,11 +157,11 @@ class DesktopServerNotifications {
     return true;
   }
 
-  Future<void> _onEvent(RaftEvent e) async {
+  Future<void> _onEvent(RaftEvent event) async {
     final c = _client;
-    if (e.name != 'notification:desktop' || c == null) return;
-    if (await deliver(c, e.payload) != DesktopDelivery.dropped) {
-      e.ack?.call({'received': true, 'socketId': c.socketId});
+    if (event.name != 'notification:desktop' || c == null) return;
+    if (await deliver(c, event.payload) != DesktopDelivery.dropped) {
+      event.ack?.call({'received': true, 'socketId': c.socketId});
     }
   }
 

@@ -148,13 +148,7 @@ class RaftMountedAvatarFallback extends StatelessWidget {
       identity,
     );
     if (identity == RaftMountedAvatarIdentity.human &&
-        (r.messageRow ||
-            (r.sidebarList &&
-                r.tokens.option(
-                      'avatar.sidebarHumanFallback',
-                      or: 'identity',
-                    ) ==
-                    'user'))) {
+        (r.messageRow || r.sidebarList)) {
       return Center(
         child: RaftIcon(
           RaftGlyph.user,

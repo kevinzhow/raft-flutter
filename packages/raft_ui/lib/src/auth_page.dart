@@ -1752,76 +1752,33 @@ class RaftOnboardingHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // v1.21.23: eyebrow `font-mono text-mono-meta text-foreground-hint`, title
-    // `mt-2 text-title sm:text-display`, description `mt-3 text-subhead
-    // text-foreground-muted`; a57b9dab: 10px bold eyebrow, 24/30 title, 14/20.
-    if (t.option('onboarding.heading', or: 'web23') == 'web23') {
-      final display = MediaQuery.sizeOf(context).width >= 640;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            eyebrow,
-            style: RaftTypography.mono(
-              t,
-              size: 12,
-              line: 16,
-              color: t.colors['foreground-hint'],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: t
-                .scale(
-                  display ? RaftTypeScale.display : RaftTypeScale.title,
-                  color: t.colors['foreground'],
-                )
-                .copyWith(fontFamily: t.headingFont),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            description,
-            style: t.scale(RaftTypeScale.subhead, color: t.muted),
-          ),
-        ],
-      );
-    }
+    final display = MediaQuery.sizeOf(context).width >= 640;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           eyebrow,
-          style: TextStyle(
-            fontFamily: t.monoFont,
-            fontSize: 10,
-            height: 1.5,
-            fontWeight: FontWeight.w700,
-            color: t.muted,
-            leadingDistribution: TextLeadingDistribution.even,
+          style: RaftTypography.mono(
+            t,
+            size: 12,
+            line: 16,
+            color: t.colors['foreground-hint'],
           ),
         ),
         const SizedBox(height: 8),
         Text(
           title,
-          style: RaftTypography.heading(t, size: 24, line: 30).copyWith(
-            color: t.strong,
-            leadingDistribution: TextLeadingDistribution.even,
-          ),
+          style: t
+              .scale(
+                display ? RaftTypeScale.display : RaftTypeScale.title,
+                color: t.colors['foreground'],
+              )
+              .copyWith(fontFamily: t.headingFont),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Text(
           description,
-          style:
-              RaftTypography.heading(
-                t,
-                size: 14,
-                line: 20,
-                weight: FontWeight.w400,
-              ).copyWith(
-                color: t.muted,
-                leadingDistribution: TextLeadingDistribution.even,
-              ),
+          style: t.scale(RaftTypeScale.subhead, color: t.muted),
         ),
       ],
     );

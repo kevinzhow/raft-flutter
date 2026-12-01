@@ -4,20 +4,6 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
-// Ed25519 (RFC 8032, pure) signature verification over a streamed message.
-//
-// Why not a package: the app's dependency tree has no Ed25519 implementation,
-// and the published ones take the whole message as one `Uint8List`, while the
-// signed message here is the whole AppImage (well over 100 MB). Verification
-// needs only public data, so it is the short reference arithmetic of RFC 8032
-// section 6 on `BigInt` plus the SHA-512 from `package:crypto` (already a
-// dependency), fed chunk by chunk while the update is hashed anyway. The same
-// arithmetic signs in `tool/appcast.py`; both are pinned by the RFC 8032 test
-// vectors (test/ed25519_test.dart, tool/tests/test_appcast.py).
-//
-// The key pair is the one Sparkle uses for macOS and Windows (the base64 of
-// the raw 32-byte public key; signatures are the base64 of the raw 64 bytes).
-
 final BigInt _p = (BigInt.one << 255) - BigInt.from(19);
 final BigInt _l =
     (BigInt.one << 252) +
@@ -32,14 +18,13 @@ final _Point _identity = (BigInt.zero, BigInt.one, BigInt.one, BigInt.zero);
 
 BigInt? _recoverX(BigInt y, int sign) {
   if (y >= _p) return null;
-  final x2 = (y * y - BigInt.one) * (_d * y * y + BigInt.one).modInverse(_p);
-  final square = x2 % _p;
+  final square =
+      (y * y - BigInt.one) * (_d * y * y + BigInt.one).modInverse(_p) % _p;
   if (square == BigInt.zero) return sign == 1 ? null : BigInt.zero;
   var x = square.modPow((_p + BigInt.from(3)) >> 3, _p);
   if ((x * x - square) % _p != BigInt.zero) x = x * _sqrtMinusOne % _p;
   if ((x * x - square) % _p != BigInt.zero) return null;
-  if ((x.isOdd ? 1 : 0) != sign) x = _p - x;
-  return x;
+  return (x.isOdd ? 1 : 0) != sign ? _p - x : x;
 }
 
 final _Point _base = () {
@@ -58,9 +43,7 @@ _Point _add(_Point a, _Point b) {
 }
 
 _Point _multiply(BigInt scalar, _Point point) {
-  var result = _identity;
-  var addend = point;
-  var rest = scalar;
+  var result = _identity, addend = point, rest = scalar;
   while (rest > BigInt.zero) {
     if (rest.isOdd) result = _add(result, addend);
     addend = _add(addend, addend);
@@ -72,17 +55,15 @@ _Point _multiply(BigInt scalar, _Point point) {
 _Point? _decode(List<int> bytes) {
   if (bytes.length != 32) return null;
   final value = _littleEndian(bytes);
-  final sign = (value >> 255).toInt();
   final y = value & ((BigInt.one << 255) - BigInt.one);
-  final x = _recoverX(y, sign);
+  final x = _recoverX(y, (value >> 255).toInt());
   return x == null ? null : (x, y, BigInt.one, x * y % _p);
 }
 
 Uint8List _encode(_Point point) {
-  final zInverse = point.$3.modInverse(_p);
-  final x = point.$1 * zInverse % _p, y = point.$2 * zInverse % _p;
-  final value = y | ((x.isOdd ? BigInt.one : BigInt.zero) << 255);
-  return _toLittleEndian(value, 32);
+  final zInv = point.$3.modInverse(_p);
+  final x = point.$1 * zInv % _p, y = point.$2 * zInv % _p;
+  return _toLittleEndian(y | ((x.isOdd ? BigInt.one : BigInt.zero) << 255), 32);
 }
 
 Uint8List _toLittleEndian(BigInt value, int length) {
@@ -115,19 +96,9 @@ class _DigestSink implements Sink<Digest> {
   void close() {}
 }
 
-/// Checks one Ed25519 signature over a message that arrives in chunks.
-///
-/// ```dart
-/// final check = Ed25519Verifier.fromBase64(publicKey, signature);
-/// check.add(chunk); // the message, in order
-/// final valid = check.close();
-/// ```
 class Ed25519Verifier {
   Ed25519Verifier._(this._a, this._r, this._s, this._sink, this._input);
 
-  /// Throws [FormatException] when the key or the signature is not a valid
-  /// encoding (wrong length, a point off the curve, or `S` out of range), so a
-  /// malformed value is told apart from a signature that simply does not match.
   factory Ed25519Verifier(List<int> publicKey, List<int> signature) {
     if (publicKey.length != 32) {
       throw const FormatException('An Ed25519 public key is 32 bytes.');
@@ -152,8 +123,6 @@ class Ed25519Verifier {
     return Ed25519Verifier._(a, r, s, sink, input);
   }
 
-  /// The Sparkle text forms: base64 of the 32-byte key and of the 64-byte
-  /// signature. Throws [FormatException] like the default constructor.
   factory Ed25519Verifier.fromBase64(String publicKey, String signature) =>
       Ed25519Verifier(_base64(publicKey), _base64(signature));
 
@@ -165,7 +134,6 @@ class Ed25519Verifier {
     }
   }
 
-  /// True when [text] is a base64 Ed25519 public key (32 bytes, on the curve).
   static bool isPublicKey(String text) {
     try {
       final bytes = _base64(text);
@@ -181,10 +149,8 @@ class Ed25519Verifier {
   final ByteConversionSink _input;
   bool _closed = false;
 
-  /// Feeds the next part of the signed message.
   void add(List<int> chunk) => _input.add(chunk);
 
-  /// Ends the message and returns whether the signature is valid for it.
   bool close() {
     if (_closed) throw StateError('The verifier is already closed.');
     _closed = true;
@@ -194,11 +160,6 @@ class Ed25519Verifier {
   }
 }
 
-/// Signs [message] with the 32-byte [seed] (RFC 8032) and returns the public
-/// key and the 64-byte signature.
-///
-/// For tests only: the app never signs. Releases are signed by
-/// `tool/appcast.py` in CI; the tests cross-check the two.
 @visibleForTesting
 ({Uint8List publicKey, Uint8List signature}) ed25519SignForTesting(
   List<int> seed,
@@ -222,7 +183,6 @@ class Ed25519Verifier {
   );
 }
 
-/// Convenience for a message held in memory: false for any malformed input.
 bool verifyEd25519(
   List<int> publicKey,
   List<int> signature,

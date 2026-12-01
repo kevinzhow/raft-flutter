@@ -592,18 +592,10 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
       child: content ?? RaftCssText(raftText(context, message ?? '')),
     );
     if (!widget.plainMessage &&
-        widget.confirmVariant == RaftButtonRecipeVariant.danger &&
-        t.option('confirm.explanation', or: 'plain') == 'dangerBanner') {
-      // The shared confirmation surface has a known fill. Precompose its
-      // translucent danger banner as Chromium does, while retaining live
-      // blending when a custom dialog surface is itself translucent.
+        widget.confirmVariant == RaftButtonRecipeVariant.danger) {
       final fill = t.colors['layer-banner-destructive'];
       final dialogFill = t.themeOverrides?.colors['layer-dialog'] ?? t.popover;
-      final background =
-          t.option('banner.style', or: 'recipe') == 'raft' &&
-              fill != null &&
-              fill.a < 1 &&
-              dialogFill.a == 1
+      final background = fill != null && fill.a < 1 && dialogFill.a == 1
           ? raftChromeBlend(fill, dialogFill)
           : null;
       body = RaftBanner(

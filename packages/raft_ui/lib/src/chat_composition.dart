@@ -349,12 +349,8 @@ class RaftConversationTabsRecipe {
   final RaftTokens tokens;
   final bool mobile;
   final RaftDensity density;
-  RaftTabsVariant get variant =>
-      tokens.option('conversationTabs.variant', or: 'underline') == 'default'
-      ? RaftTabsVariant.standard
-      : RaftTabsVariant.underline;
-  bool get compactSticker =>
-      !mobile && tokens.desktop && variant == RaftTabsVariant.standard;
+  RaftTabsVariant get variant => RaftTabsVariant.standard;
+  bool get compactSticker => !mobile && tokens.desktop;
   double get sourceTabHeight => compactSticker
       ? RaftLayoutMetrics.desktopControl
       : tokens.size(
@@ -882,7 +878,6 @@ class _ComposerTaskToggleState extends State<RaftComposerTaskToggle> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final native = t.option('checkbox.mark', or: 'fillCheck') == 'fillCheck';
     final face = t.size('size.composerTaskToggle', fallback: 32);
     return TextFieldTapRegion(
       child: Semantics(
@@ -913,26 +908,8 @@ class _ComposerTaskToggleState extends State<RaftComposerTaskToggle> {
               children: [
                 RaftCheckboxIndicator(
                   checked: widget.checked,
-                  disabled: native && widget.onChanged == null,
+                  disabled: widget.onChanged == null,
                   size: t.size('size.composerTaskCheckbox', fallback: 20),
-                  style: native
-                      ? null
-                      : RaftCheckboxIndicatorStyle(
-                          fill: widget.checked
-                              ? t.colors['layer-composer-task-checked']
-                              : t.panel,
-                          borderColor: t.colors['line-composer-task'],
-                          markColor: t.colors['foreground-inverse'],
-                          radius: 0,
-                          borderWidth:
-                              t.option('checkbox.mark', or: 'strokeCheck') ==
-                                  'thickStroke'
-                              ? 2
-                              : 1,
-                          // Both a57 optional appearances use the same mark.
-                          markSize: 10,
-                          markStrokeWidth: 4,
-                        ),
                 ),
                 SizedBox(width: t.size('space.composerTaskGap', fallback: 8)),
                 Text(widget.label),

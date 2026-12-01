@@ -4,34 +4,19 @@ import 'dart:typed_data';
 
 import 'appimage_failure.dart';
 
-/// Opens an HTTP client for [url] (the app passes its proxy-aware one, which
-/// is why the package never constructs a client itself).
 typedef AppImageHttpClientFactory = Future<HttpClient> Function(Uri url);
 
-/// The little HTTP the delta update needs: whole small bodies and byte
-/// ranges, following GitHub's redirect from the release asset URL to its
-/// short-lived CDN URL by hand so a `Range` header survives every hop.
 class AppImageHttp {
   AppImageHttp(this._factory, {this.idleTimeout = const Duration(seconds: 30)});
-
   final AppImageHttpClientFactory _factory;
   final Duration idleTimeout;
   HttpClient? _client;
   final Map<Uri, Uri> _resolved = {};
+  int bytesReceived = 0, rangeRequests = 0;
 
-  /// Response body bytes received so far (whole bodies and ranges).
-  int bytesReceived = 0;
-
-  /// Requests that carried a `Range` header.
-  int rangeRequests = 0;
-
-  Future<HttpClient> _clientFor(Uri url) async {
-    final existing = _client;
-    if (existing != null) return existing;
-    final client = await _factory(url);
-    client.connectionTimeout = const Duration(seconds: 15);
-    return _client = client;
-  }
+  Future<HttpClient> _clientFor(Uri url) async =>
+      _client ??= (await _factory(url))
+        ..connectionTimeout = const Duration(seconds: 15);
 
   void close() {
     _client?.close(force: true);
@@ -41,8 +26,7 @@ class AppImageHttp {
   Future<HttpClientResponse> _open(Uri url, {String? range}) async {
     var current = _resolved[url] ?? url;
     for (var hop = 0; hop < 8; hop++) {
-      final client = await _clientFor(current);
-      final request = await client.getUrl(current);
+      final request = await (await _clientFor(current)).getUrl(current);
       request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
       if (range != null) request.headers.set(HttpHeaders.rangeHeader, range);
@@ -84,8 +68,6 @@ class AppImageHttp {
     );
   }
 
-  /// The whole body at [url] (at most [limit] bytes). A 404 is reported as
-  /// [AppImageUpdateFailureKind.noDeltaFile] only when [missing] says so.
   Future<Uint8List> getBytes(
     Uri url, {
     int limit = 8 << 20,
@@ -94,7 +76,6 @@ class AppImageHttp {
     try {
       var response = await _open(url).timeout(idleTimeout);
       if (const {401, 403, 410}.contains(response.statusCode)) {
-        // A stale CDN link: resolve the asset URL again, once.
         await response.drain<void>();
         _resolved.remove(url);
         response = await _open(url).timeout(idleTimeout);
@@ -127,8 +108,6 @@ class AppImageHttp {
     }
   }
 
-  /// Streams bytes `[start, end)` of [url] to [onData], retrying a broken
-  /// connection from the first byte not yet delivered.
   Future<void> getRange(
     Uri url,
     int start,
@@ -152,7 +131,6 @@ class AppImageHttp {
         }
         if (response.statusCode != 206) {
           await response.drain<void>();
-          // The CDN link may have expired; resolve again once.
           if (_resolved.remove(url) != null &&
               const {401, 403, 404, 410}.contains(response.statusCode) &&
               attempt < attempts) {

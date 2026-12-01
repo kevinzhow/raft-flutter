@@ -3,10 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
-/// A `.zsync` control file (zsync 0.6.x format, written by `zsyncmake`): a
-/// text header, a blank line, then for every block of the target file its
-/// rolling checksum (the last [rsumBytes] bytes of the big-endian 32-bit
-/// rsum) and the first [checksumBytes] bytes of its MD4.
 @immutable
 class ZsyncControl {
   const ZsyncControl._({
@@ -23,32 +19,16 @@ class ZsyncControl {
     required this.strong,
   });
 
-  final String fileName;
-
-  /// The `URL:` header: the target file, relative to the control file's URL or
-  /// absolute.
-  final String url;
-
-  /// Size of the file the control file describes.
-  final int length;
-  final int blockSize;
-
-  /// Hash-Lengths: how many consecutive blocks must match their rsum before
-  /// a candidate is verified (1 or 2), rsum bytes per block (1-4) and MD4
-  /// bytes per block (1-16).
-  final int sequenceMatches, rsumBytes, checksumBytes;
-
-  /// Lowercase hex SHA-1 of the whole target file.
-  final String sha1;
-  final int blockCount;
-
-  /// The stored rsum of every block (low [rsumBytes] bytes of `a << 16 | b`).
+  final String fileName, url, sha1;
+  final int length,
+      blockSize,
+      sequenceMatches,
+      rsumBytes,
+      checksumBytes,
+      blockCount;
   final Uint32List weak;
-
-  /// The stored MD4 prefixes, [checksumBytes] per block, back to back.
   final Uint8List strong;
 
-  /// Parses [bytes]; throws [FormatException] naming the problem otherwise.
   static ZsyncControl parse(Uint8List bytes) {
     var end = -1;
     for (var i = 0; i + 1 < bytes.length && i < 16384; i++) {
@@ -100,13 +80,11 @@ class ZsyncControl {
       throw const FormatException('The .zsync hash lengths are unsupported.');
     }
     final blocks = (length + blockSize - 1) ~/ blockSize;
-    final rowBytes = rsum + checksum;
-    final tableStart = end + 2;
+    final rowBytes = rsum + checksum, tableStart = end + 2;
     if (bytes.length - tableStart != blocks * rowBytes) {
       throw const FormatException('The .zsync block table has the wrong size.');
     }
-    final weak = Uint32List(blocks);
-    final strong = Uint8List(blocks * checksum);
+    final weak = Uint32List(blocks), strong = Uint8List(blocks * checksum);
     for (var i = 0; i < blocks; i++) {
       final row = tableStart + i * rowBytes;
       var value = 0;
@@ -131,10 +109,7 @@ class ZsyncControl {
     );
   }
 
-  /// Mask applied to a computed 32-bit rsum before comparing it with [weak].
   int get weakMask => rsumBytes == 4 ? 0xffffffff : (1 << (8 * rsumBytes)) - 1;
-
-  /// Bytes of block [index] in the target (the last block may be shorter).
   int blockLength(int index) =>
       index == blockCount - 1 ? length - index * blockSize : blockSize;
 }

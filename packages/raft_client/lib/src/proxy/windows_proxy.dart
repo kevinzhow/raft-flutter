@@ -7,42 +7,33 @@ import 'package:ffi/ffi.dart';
 import 'proxy_types.dart';
 import 'resolver.dart';
 
-// winhttp.h layouts. dart:ffi lays the structs out with the platform ABI, so
-// the BOOL/DWORD (4 byte) and pointer (8 byte) members get the same padding the
-// C compiler gives them.
 final class _IeProxyConfig extends ffi.Struct {
   @ffi.Int32()
-  external int autoDetect; // BOOL fAutoDetect
-  external ffi.Pointer<Utf16> autoConfigUrl; // LPWSTR lpszAutoConfigUrl
-  external ffi.Pointer<Utf16> proxy; // LPWSTR lpszProxy
-  external ffi.Pointer<Utf16> proxyBypass; // LPWSTR lpszProxyBypass
+  external int autoDetect;
+  external ffi.Pointer<Utf16> autoConfigUrl, proxy, proxyBypass;
 }
 
 final class _AutoProxyOptions extends ffi.Struct {
   @ffi.Uint32()
-  external int flags; // dwFlags
+  external int flags, autoDetectFlags;
+  external ffi.Pointer<Utf16> autoConfigUrl;
+  external ffi.Pointer<ffi.Void> reserved;
   @ffi.Uint32()
-  external int autoDetectFlags; // dwAutoDetectFlags
-  external ffi.Pointer<Utf16> autoConfigUrl; // LPCWSTR lpszAutoConfigUrl
-  external ffi.Pointer<ffi.Void> reserved; // LPVOID lpvReserved
-  @ffi.Uint32()
-  external int reserved2; // DWORD dwReserved
+  external int reserved2;
   @ffi.Int32()
-  external int autoLogonIfChallenged; // BOOL fAutoLogonIfChallenged
+  external int autoLogonIfChallenged;
 }
 
 final class _ProxyInfo extends ffi.Struct {
   @ffi.Uint32()
-  external int accessType; // dwAccessType
-  external ffi.Pointer<Utf16> proxy; // LPWSTR lpszProxy
-  external ffi.Pointer<Utf16> proxyBypass; // LPWSTR lpszProxyBypass
+  external int accessType;
+  external ffi.Pointer<Utf16> proxy, proxyBypass;
 }
 
 const _autoproxyAutoDetect = 0x1, _autoproxyConfigUrl = 0x2;
 const _autoDetectDhcp = 0x1, _autoDetectDnsA = 0x2;
 const _accessTypeNoProxy = 1;
 
-/// The raw WinHTTP answer for [WindowsProxyResolver.snapshot].
 class WindowsIeProxy {
   const WindowsIeProxy({
     this.autoDetect = false,
@@ -54,8 +45,6 @@ class WindowsIeProxy {
   final String? pacUrl, proxy, bypass;
 }
 
-/// Turns the IE / Windows "Proxy settings" into a snapshot. Pure, so it is
-/// tested on every host.
 SystemProxySnapshot windowsSnapshot(WindowsIeProxy ie) {
   final parsed = ie.proxy == null || ie.proxy!.isEmpty
       ? (http: null, https: null, socks: null)
@@ -82,53 +71,65 @@ SystemProxySnapshot windowsSnapshot(WindowsIeProxy ie) {
   );
 }
 
-/// Windows: `WinHttpGetIEProxyConfigForCurrentUser` for the configuration and
-/// `WinHttpGetProxyForUrl` for auto-detect / PAC. Both run in a short-lived
-/// isolate, so a slow WPAD lookup never blocks the UI isolate.
+typedef _VoidPtr = ffi.Pointer<ffi.Void>;
+typedef _Utf16Ptr = ffi.Pointer<Utf16>;
+typedef _GlobalFree = _VoidPtr Function(_VoidPtr);
+typedef _ReadIeC = ffi.Int32 Function(ffi.Pointer<_IeProxyConfig>);
+typedef _ReadIe = int Function(ffi.Pointer<_IeProxyConfig>);
+typedef _WinOpenC = _VoidPtr Function(
+  _Utf16Ptr,
+  ffi.Uint32,
+  _Utf16Ptr,
+  _Utf16Ptr,
+  ffi.Uint32,
+);
+typedef _WinOpen = _VoidPtr Function(_Utf16Ptr, int, _Utf16Ptr, _Utf16Ptr, int);
+typedef _WinCloseC = ffi.Int32 Function(_VoidPtr);
+typedef _WinClose = int Function(_VoidPtr);
+typedef _ForUrlC = ffi.Int32 Function(
+  _VoidPtr,
+  _Utf16Ptr,
+  ffi.Pointer<_AutoProxyOptions>,
+  ffi.Pointer<_ProxyInfo>,
+);
+typedef _ForUrl = int Function(
+  _VoidPtr,
+  _Utf16Ptr,
+  ffi.Pointer<_AutoProxyOptions>,
+  ffi.Pointer<_ProxyInfo>,
+);
+
 class WindowsProxyResolver implements SystemProxyResolver {
   @override
   bool get canResolvePac => true;
-
   @override
-  Future<SystemProxySnapshot> snapshot() async {
-    final ie = await Isolate.run(_readIeConfig);
-    return windowsSnapshot(ie);
-  }
-
+  Future<SystemProxySnapshot> snapshot() async =>
+      windowsSnapshot(await Isolate.run(_readIeConfig));
   @override
-  Future<List<ProxyEntry>> resolve(Uri url) async {
-    final text = await Isolate.run(() => _proxyForUrl(url.toString()));
-    return parsePacResult(text);
-  }
-
+  Future<List<ProxyEntry>> resolve(Uri url) async =>
+      parsePacResult(await Isolate.run(() => _proxyForUrl(url.toString())));
   @override
   Stream<void> get changes => const Stream<void>.empty();
 
   static WindowsIeProxy _readIeConfig() {
     final winhttp = ffi.DynamicLibrary.open('winhttp.dll');
     final kernel = ffi.DynamicLibrary.open('kernel32.dll');
-    final read = winhttp
-        .lookupFunction<
-          ffi.Int32 Function(ffi.Pointer<_IeProxyConfig>),
-          int Function(ffi.Pointer<_IeProxyConfig>)
-        >('WinHttpGetIEProxyConfigForCurrentUser');
-    final globalFree = kernel
-        .lookupFunction<
-          ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>),
-          ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>)
-        >('GlobalFree');
+    final read = winhttp.lookupFunction<_ReadIeC, _ReadIe>(
+      'WinHttpGetIEProxyConfigForCurrentUser',
+    );
+    final globalFree = kernel.lookupFunction<_GlobalFree, _GlobalFree>(
+      'GlobalFree',
+    );
     final config = calloc<_IeProxyConfig>();
     try {
       if (read(config) == 0) return const WindowsIeProxy();
-      String? text(ffi.Pointer<Utf16> p) =>
-          p == ffi.nullptr ? null : p.toDartString();
+      String? text(_Utf16Ptr p) => p == ffi.nullptr ? null : p.toDartString();
       final ie = WindowsIeProxy(
         autoDetect: config.ref.autoDetect != 0,
         pacUrl: text(config.ref.autoConfigUrl),
         proxy: text(config.ref.proxy),
         bypass: text(config.ref.proxyBypass),
       );
-      // The three strings are allocated by WinHTTP with GlobalAlloc.
       for (final p in [
         config.ref.autoConfigUrl,
         config.ref.proxy,
@@ -142,54 +143,19 @@ class WindowsProxyResolver implements SystemProxyResolver {
     }
   }
 
-  /// Runs WPAD / the PAC script for [url]; returns a PAC-style result
-  /// (`PROXY a:1;b:2`, `DIRECT`). An empty string means "not decided".
   static String _proxyForUrl(String url) {
     final winhttp = ffi.DynamicLibrary.open('winhttp.dll');
     final kernel = ffi.DynamicLibrary.open('kernel32.dll');
-    final open = winhttp
-        .lookupFunction<
-          ffi.Pointer<ffi.Void> Function(
-            ffi.Pointer<Utf16>,
-            ffi.Uint32,
-            ffi.Pointer<Utf16>,
-            ffi.Pointer<Utf16>,
-            ffi.Uint32,
-          ),
-          ffi.Pointer<ffi.Void> Function(
-            ffi.Pointer<Utf16>,
-            int,
-            ffi.Pointer<Utf16>,
-            ffi.Pointer<Utf16>,
-            int,
-          )
-        >('WinHttpOpen');
-    final close = winhttp
-        .lookupFunction<
-          ffi.Int32 Function(ffi.Pointer<ffi.Void>),
-          int Function(ffi.Pointer<ffi.Void>)
-        >('WinHttpCloseHandle');
-    final forUrl = winhttp
-        .lookupFunction<
-          ffi.Int32 Function(
-            ffi.Pointer<ffi.Void>,
-            ffi.Pointer<Utf16>,
-            ffi.Pointer<_AutoProxyOptions>,
-            ffi.Pointer<_ProxyInfo>,
-          ),
-          int Function(
-            ffi.Pointer<ffi.Void>,
-            ffi.Pointer<Utf16>,
-            ffi.Pointer<_AutoProxyOptions>,
-            ffi.Pointer<_ProxyInfo>,
-          )
-        >('WinHttpGetProxyForUrl');
-    final globalFree = kernel
-        .lookupFunction<
-          ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>),
-          ffi.Pointer<ffi.Void> Function(ffi.Pointer<ffi.Void>)
-        >('GlobalFree');
-
+    final open = winhttp.lookupFunction<_WinOpenC, _WinOpen>('WinHttpOpen');
+    final close = winhttp.lookupFunction<_WinCloseC, _WinClose>(
+      'WinHttpCloseHandle',
+    );
+    final forUrl = winhttp.lookupFunction<_ForUrlC, _ForUrl>(
+      'WinHttpGetProxyForUrl',
+    );
+    final globalFree = kernel.lookupFunction<_GlobalFree, _GlobalFree>(
+      'GlobalFree',
+    );
     final agent = 'Raft'.toNativeUtf16();
     final session = open(
       agent,
@@ -204,7 +170,7 @@ class WindowsProxyResolver implements SystemProxyResolver {
     final options = calloc<_AutoProxyOptions>();
     final info = calloc<_ProxyInfo>();
     final target = url.toNativeUtf16();
-    ffi.Pointer<Utf16> pacNative = ffi.nullptr;
+    var pacNative = ffi.nullptr.cast<Utf16>();
     try {
       var flags = 0;
       if (ie.autoDetect) {
@@ -228,10 +194,10 @@ class WindowsProxyResolver implements SystemProxyResolver {
         if (p != ffi.nullptr) globalFree(p.cast());
       }
       if (direct) return 'DIRECT';
-      // `a:1;b:2` or `http=a:1;https=b:2`: PAC-style entries for the parser.
       final parsed = parseWinHttpProxy(proxy);
-      final secure = url.startsWith('https');
-      final chosen = secure ? (parsed.https ?? parsed.http) : parsed.http;
+      final chosen = url.startsWith('https')
+          ? (parsed.https ?? parsed.http)
+          : parsed.http;
       if (chosen != null) return 'PROXY ${chosen.authority}';
       if (parsed.socks != null) return 'SOCKS ${parsed.socks!.authority}';
       return 'DIRECT';

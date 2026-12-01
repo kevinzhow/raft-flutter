@@ -1,55 +1,24 @@
-import 'package:media_kit/src/models/track.dart';
-import 'package:media_kit/src/models/playlist.dart';
 import 'package:media_kit/src/models/audio_device.dart';
 import 'package:media_kit/src/models/audio_params.dart';
-import 'package:media_kit/src/models/video_params.dart';
+import 'package:media_kit/src/models/playlist.dart';
 import 'package:media_kit/src/models/playlist_mode.dart';
+import 'package:media_kit/src/models/track.dart';
+import 'package:media_kit/src/models/video_params.dart';
 
 class PlayerState {
   final Playlist playlist;
-
-  final bool playing;
-
-  final bool completed;
-
-  final Duration position;
-
-  final Duration duration;
-
-  final double volume;
-
-  final double rate;
-
-  final double pitch;
-
-  final bool buffering;
-
-  final Duration buffer;
-
-  final double bufferingPercentage;
-
+  final bool playing, completed, buffering, shuffle;
+  final Duration position, duration, buffer;
+  final double volume, rate, pitch, bufferingPercentage;
   final PlaylistMode playlistMode;
-
-  final bool shuffle;
-
   final AudioParams audioParams;
-
   final VideoParams videoParams;
-
   final double? audioBitrate;
-
   final AudioDevice audioDevice;
-
   final List<AudioDevice> audioDevices;
-
   final Track track;
-
   final Tracks tracks;
-
-  final int? width;
-
-  final int? height;
-
+  final int? width, height;
   final List<String> subtitle;
 
   const PlayerState({
@@ -102,59 +71,33 @@ class PlayerState {
     int? width,
     int? height,
     List<String>? subtitle,
-  }) {
-    return PlayerState(
-      playlist: playlist ?? this.playlist,
-      playing: playing ?? this.playing,
-      completed: completed ?? this.completed,
-      position: position ?? this.position,
-      duration: duration ?? this.duration,
-      volume: volume ?? this.volume,
-      rate: rate ?? this.rate,
-      pitch: pitch ?? this.pitch,
-      buffering: buffering ?? this.buffering,
-      bufferingPercentage: bufferingPercentage ?? this.bufferingPercentage,
-      buffer: buffer ?? this.buffer,
-      playlistMode: playlistMode ?? this.playlistMode,
-      shuffle: shuffle ?? this.shuffle,
-      audioParams: audioParams ?? this.audioParams,
-      videoParams: videoParams ?? this.videoParams,
-      audioBitrate: audioBitrate ?? this.audioBitrate,
-      audioDevice: audioDevice ?? this.audioDevice,
-      audioDevices: audioDevices ?? this.audioDevices,
-      track: track ?? this.track,
-      tracks: tracks ?? this.tracks,
-      width: width ?? this.width,
-      height: height ?? this.height,
-      subtitle: subtitle ?? this.subtitle,
-    );
-  }
+  }) => PlayerState(
+    playlist: playlist ?? this.playlist,
+    playing: playing ?? this.playing,
+    completed: completed ?? this.completed,
+    position: position ?? this.position,
+    duration: duration ?? this.duration,
+    volume: volume ?? this.volume,
+    rate: rate ?? this.rate,
+    pitch: pitch ?? this.pitch,
+    buffering: buffering ?? this.buffering,
+    bufferingPercentage: bufferingPercentage ?? this.bufferingPercentage,
+    buffer: buffer ?? this.buffer,
+    playlistMode: playlistMode ?? this.playlistMode,
+    shuffle: shuffle ?? this.shuffle,
+    audioParams: audioParams ?? this.audioParams,
+    videoParams: videoParams ?? this.videoParams,
+    audioBitrate: audioBitrate ?? this.audioBitrate,
+    audioDevice: audioDevice ?? this.audioDevice,
+    audioDevices: audioDevices ?? this.audioDevices,
+    track: track ?? this.track,
+    tracks: tracks ?? this.tracks,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    subtitle: subtitle ?? this.subtitle,
+  );
 
   @override
   String toString() =>
-      'Player('
-      'playlist: $playlist, '
-      'playing: $playing, '
-      'completed: $completed, '
-      'position: $position, '
-      'duration: $duration, '
-      'volume: $volume, '
-      'rate: $rate, '
-      'pitch: $pitch, '
-      'buffering: $buffering, '
-      'bufferingPercentage: $bufferingPercentage, '
-      'buffer: $buffer, '
-      'playlistMode: $playlistMode, '
-      'shuffle: $shuffle, '
-      'audioParams: $audioParams, '
-      'videoParams: $videoParams, '
-      'audioBitrate: $audioBitrate, '
-      'audioDevice: $audioDevice, '
-      'audioDevices: $audioDevices, '
-      'track: $track, '
-      'tracks: $tracks, '
-      'width: $width, '
-      'height: $height, '
-      'subtitle: $subtitle'
-      ')';
+      'Player(playlist: $playlist, playing: $playing, completed: $completed, position: $position, duration: $duration, volume: $volume, rate: $rate, pitch: $pitch, buffering: $buffering, bufferingPercentage: $bufferingPercentage, buffer: $buffer, playlistMode: $playlistMode, shuffle: $shuffle, audioParams: $audioParams, videoParams: $videoParams, audioBitrate: $audioBitrate, audioDevice: $audioDevice, audioDevices: $audioDevices, track: $track, tracks: $tracks, width: $width, height: $height, subtitle: $subtitle)';
 }

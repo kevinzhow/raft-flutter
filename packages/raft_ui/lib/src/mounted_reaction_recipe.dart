@@ -22,8 +22,7 @@ class RaftMountedReactionRecipe extends RaftControlRecipe {
 
   /// raft-ui 0.7 `messageReaction` (`h-6 rounded-chip pl-1.5 pr-2 bg-fill-muted`).
   final bool raft;
-  static bool raftOf(RaftTokens t) =>
-      t.option('reaction.style', or: 'recipe') == 'raft';
+  static bool raftOf(RaftTokens t) => true;
   double get height => raft ? 24 : 20;
   @override
   bool get transformsOnInteraction => false;
@@ -257,19 +256,15 @@ class RaftMountedReactionAdd extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final raft = RaftMountedReactionRecipe.raftOf(t);
     return RaftControl(
       semanticLabel: label,
       tooltip: label,
       onPressed: onPressed,
-      visualHeight: raft ? 24 : 20,
-      minimumTargetSize: raft ? 24 : 20,
-      recipe: _ReactionAddRecipe(t, raft: raft),
+      visualHeight: 24,
+      minimumTargetSize: 24,
+      recipe: _ReactionAddRecipe(t, raft: true),
       child: ExcludeSemantics(
-        // `addButton`: `px-1.5 [&_svg]:size-4` in `text-foreground-muted`.
-        child: raft
-            ? RaftIcon(RaftGlyph.plus, size: 16, color: t.ui.foregroundMuted)
-            : const RaftIcon(RaftGlyph.plus, size: 13, strokeWidth: 2.5),
+        child: RaftIcon(RaftGlyph.plus, size: 16, color: t.ui.foregroundMuted),
       ),
     );
   }

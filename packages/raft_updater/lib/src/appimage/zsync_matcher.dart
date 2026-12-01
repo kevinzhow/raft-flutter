@@ -4,20 +4,12 @@ import 'dart:typed_data';
 import 'md4.dart';
 import 'zsync_control.dart';
 
-/// Where each block of the new file can be copied from in the file we already
-/// have: [source] holds the byte offset of an identical block in the seed, or
-/// -1 when the block has to be downloaded.
 class ZsyncMatch {
   const ZsyncMatch(this.source, this.matchedBlocks);
   final Int64List source;
   final int matchedBlocks;
 }
 
-/// Finds the blocks of [control]'s target that already exist, at any byte
-/// offset, in the file at [seedPath]: zsync's rolling-checksum search.
-///
-/// Synchronous and CPU-bound; run it in an isolate. [progress] receives the
-/// scanned fraction (0..1) now and then.
 ZsyncMatch matchSeed(
   String seedPath,
   ZsyncControl control, {
@@ -57,8 +49,6 @@ class _Matcher {
   late final Int64List _source = Int64List(_c.blockCount)
     ..fillRange(0, _c.blockCount, -1);
 
-  // Open-addressing table of block indexes (+1), keyed by the rsum of the
-  // block (and of its successor when two matches in a row are required).
   late final int _tableBits = _bits(_fullBlocks * 2);
   late final Int32List _table = Int32List(1 << _tableBits);
   late final int _filterBits = (_tableBits + 6).clamp(16, 27);
@@ -82,15 +72,31 @@ class _Matcher {
     }
     _index();
     _scan();
-    final matched = _shareDuplicates();
-    return ZsyncMatch(_source, matched);
+    return ZsyncMatch(_source, _shareDuplicates());
   }
 
   int _second(int i) => _seq == 2 ? _c.weak[i + 1] : 0;
 
+  bool _sameStrong(int block, Uint8List other, int offset) {
+    final base = block * _cl;
+    for (var k = 0; k < _cl; k++) {
+      if (_c.strong[base + k] != other[offset + k]) return false;
+    }
+    return true;
+  }
+
+  (int, int) _windowSum(Uint8List data, int offset) {
+    var a = 0, b = 0;
+    for (var i = 0; i < _bs; i++) {
+      a += data[offset + i];
+      b += a;
+    }
+    return (a & 0xffff, b & 0xffff);
+  }
+
   void _index() {
     final last = _seq == 2 ? _fullBlocks - 1 : _fullBlocks;
-    final cl = _cl;
+    final tableMask = (1 << _tableBits) - 1;
     for (var i = 0; i < last; i++) {
       final first = _c.weak[i], second = _second(i);
       final hash = _hash(first, second);
@@ -98,20 +104,13 @@ class _Matcher {
       var duplicate = false;
       while (_table[slot] != 0) {
         final other = _table[slot] - 1;
-        if (_c.weak[other] == first && _second(other) == second) {
-          var same = true;
-          for (var k = 0; k < cl; k++) {
-            if (_c.strong[other * cl + k] != _c.strong[i * cl + k]) {
-              same = false;
-              break;
-            }
-          }
-          if (same) {
-            duplicate = true;
-            break;
-          }
+        if (_c.weak[other] == first &&
+            _second(other) == second &&
+            _sameStrong(other, _c.strong, i * _cl)) {
+          duplicate = true;
+          break;
         }
-        slot = (slot + 1) & ((1 << _tableBits) - 1);
+        slot = (slot + 1) & tableMask;
       }
       if (duplicate) continue;
       _table[slot] = i + 1;
@@ -120,57 +119,36 @@ class _Matcher {
     }
   }
 
+  int _readInto(Uint8List dst, int at, int want) {
+    _file.setPositionSync(at);
+    var read = 0;
+    while (read < want) {
+      final n = _file.readIntoSync(dst, read, want);
+      if (n <= 0) break;
+      read += n;
+    }
+    return read;
+  }
+
   void _load(int at) {
     final want = (_seedLength - at) < _buffer.length
         ? _seedLength - at
         : _buffer.length;
-    _file.setPositionSync(at);
-    var read = 0;
-    while (read < want) {
-      final n = _file.readIntoSync(_buffer, read, want);
-      if (n <= 0) break;
-      read += n;
-    }
     _base = at;
-    _bufferLength = read;
-  }
-
-  /// Rolling-sum state of the two windows (see [_scan]).
-  int _a1 = 0, _b1 = 0, _a2 = 0, _b2 = 0;
-
-  void _initWindows(int rel) {
-    var a = 0, b = 0;
-    for (var i = 0; i < _bs; i++) {
-      a += _buffer[rel + i];
-      b += a;
-    }
-    _a1 = a & 0xffff;
-    _b1 = b & 0xffff;
-    if (_seq == 2) {
-      a = 0;
-      b = 0;
-      for (var i = 0; i < _bs; i++) {
-        a += _buffer[rel + _bs + i];
-        b += a;
-      }
-      _a2 = a & 0xffff;
-      _b2 = b & 0xffff;
-    }
+    _bufferLength = _readInto(_buffer, at, want);
   }
 
   void _scan() {
     final bs = _bs, seq = _seq, mask = _mask, span = _seq * _bs;
     final tableMask = (1 << _tableBits) - 1;
-    final cl = _cl;
-    var x = 0;
-    var reports = 0;
+    final buffer = _buffer;
+    var x = 0, reports = 0;
     while (x + span <= _seedLength) {
       _load(x);
       if (_bufferLength < span) break;
       var rel = 0;
-      _initWindows(0);
-      var a1 = _a1, b1 = _b1, a2 = _a2, b2 = _b2;
-      final buffer = _buffer;
+      var (a1, b1) = _windowSum(buffer, 0);
+      var (a2, b2) = seq == 2 ? _windowSum(buffer, bs) : (0, 0);
       var reload = false;
       while (true) {
         final first = ((a1 << 16) | b1) & mask;
@@ -178,23 +156,14 @@ class _Matcher {
         final hash = _hash(first, second);
         final bit = hash >>> (32 - _filterBits);
         if ((_filter[bit >> 3] & (1 << (bit & 7))) != 0) {
-          var slot = hash >>> (32 - _tableBits);
-          var next = -1;
+          var slot = hash >>> (32 - _tableBits), next = -1;
           while (_table[slot] != 0) {
             final i = _table[slot] - 1;
-            if (_c.weak[i] == first && _second(i) == second) {
-              final digest = _md4.digest(buffer, rel, bs);
-              var same = true;
-              for (var k = 0; k < cl; k++) {
-                if (digest[k] != _c.strong[i * cl + k]) {
-                  same = false;
-                  break;
-                }
-              }
-              if (same) {
-                next = _claim(i, x);
-                break;
-              }
+            if (_c.weak[i] == first &&
+                _second(i) == second &&
+                _sameStrong(i, _md4.digest(buffer, rel, bs), 0)) {
+              next = _claim(i, x);
+              break;
             }
             slot = (slot + 1) & tableMask;
           }
@@ -217,9 +186,9 @@ class _Matcher {
         a1 = (a1 - out + into) & 0xffff;
         b1 = (b1 - bs * out + a1) & 0xffff;
         if (seq == 2) {
-          final out2 = into, into2 = buffer[rel + span];
-          a2 = (a2 - out2 + into2) & 0xffff;
-          b2 = (b2 - bs * out2 + a2) & 0xffff;
+          final into2 = buffer[rel + span];
+          a2 = (a2 - into + into2) & 0xffff;
+          b2 = (b2 - bs * into + a2) & 0xffff;
         }
         rel++;
         x++;
@@ -230,29 +199,14 @@ class _Matcher {
     _progress?.call(1);
   }
 
-  /// Block [i] equals the seed at [at]; take it and every following block that
-  /// also matches in place. Returns the seed offset after the last one.
   int _claim(int i, int at) {
     if (_source[i] < 0) _source[i] = at;
     var block = i + 1, position = at + _bs;
     while (block < _fullBlocks && position + _bs <= _seedLength) {
-      final data = _window(position);
-      var a = 0, b = 0;
-      for (var k = 0; k < _bs; k++) {
-        a += data.$1[data.$2 + k];
-        b += a;
-      }
-      final rsum = (((a & 0xffff) << 16) | (b & 0xffff)) & _mask;
-      if (rsum != _c.weak[block]) break;
-      final digest = _md4.digest(data.$1, data.$2, _bs);
-      var same = true;
-      for (var k = 0; k < _cl; k++) {
-        if (digest[k] != _c.strong[block * _cl + k]) {
-          same = false;
-          break;
-        }
-      }
-      if (!same) break;
+      final (buf, off) = _window(position);
+      final (a, b) = _windowSum(buf, off);
+      if ((((a << 16) | b) & _mask) != _c.weak[block]) break;
+      if (!_sameStrong(block, _md4.digest(buf, off, _bs), 0)) break;
       if (_source[block] < 0) _source[block] = position;
       block++;
       position += _bs;
@@ -263,18 +217,10 @@ class _Matcher {
   (Uint8List, int) _window(int position) {
     final rel = position - _base;
     if (rel >= 0 && rel + _bs <= _bufferLength) return (_buffer, rel);
-    _file.setPositionSync(position);
-    var read = 0;
-    while (read < _bs) {
-      final n = _file.readIntoSync(_scratch, read, _bs);
-      if (n <= 0) break;
-      read += n;
-    }
+    _readInto(_scratch, position, _bs);
     return (_scratch, 0);
   }
 
-  /// Identical blocks elsewhere in the new file share one source; returns the
-  /// number of blocks with a source.
   int _shareDuplicates() {
     final byContent = <int, List<int>>{};
     int key(int i) {
@@ -286,14 +232,6 @@ class _Matcher {
       return (_c.weak[i] << 32) | tail;
     }
 
-    bool same(int i, int j) {
-      if (_c.weak[i] != _c.weak[j]) return false;
-      for (var k = 0; k < _cl; k++) {
-        if (_c.strong[i * _cl + k] != _c.strong[j * _cl + k]) return false;
-      }
-      return true;
-    }
-
     for (var i = 0; i < _fullBlocks; i++) {
       if (_source[i] >= 0) byContent.putIfAbsent(key(i), () => []).add(i);
     }
@@ -301,7 +239,7 @@ class _Matcher {
     for (var i = 0; i < _fullBlocks; i++) {
       if (_source[i] < 0) {
         for (final j in byContent[key(i)] ?? const <int>[]) {
-          if (same(i, j)) {
+          if (_c.weak[i] == _c.weak[j] && _sameStrong(i, _c.strong, j * _cl)) {
             _source[i] = _source[j];
             break;
           }

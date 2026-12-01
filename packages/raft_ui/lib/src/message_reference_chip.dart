@@ -93,12 +93,7 @@ InlineSpan raftMentionTextSpan(
 }) {
   if (!own) {
     final t = RaftTokens.of(context);
-    final resolver = RaftRecipeTokens(t);
-    final style = _secondaryMention(t, resolver);
-    return TextSpan(
-      text: label,
-      style: _secondaryMentionTextStyle(t, resolver, style, base),
-    );
+    return TextSpan(text: label, style: _secondaryMentionTextStyle(t, base));
   }
   return WidgetSpan(
     alignment: PlaceholderAlignment.baseline,
@@ -121,21 +116,8 @@ RaftSlotStyle _secondaryMention(RaftTokens tokens, RaftRecipeTokens resolver) =>
       tokens: resolver,
     ).root;
 
-TextStyle _secondaryMentionTextStyle(
-  RaftTokens tokens,
-  RaftRecipeTokens resolver,
-  RaftSlotStyle style,
-  TextStyle base,
-) {
-  final fixed =
-      tokens.option('messageReference.chipLayout', or: 'intrinsic') == 'fixed';
-  return base.copyWith(
-    fontWeight: fixed ? FontWeight.w700 : style.fontWeight,
-    color: fixed
-        ? tokens.colors['foreground']
-        : style.color?.resolve(resolver) ?? base.color,
-  );
-}
+TextStyle _secondaryMentionTextStyle(RaftTokens tokens, TextStyle base) => base
+    .copyWith(fontWeight: FontWeight.w700, color: tokens.colors['foreground']);
 
 /// Inline span for one reference inside a markdown paragraph. [base] is the
 /// surrounding paragraph style (the recipes use `font-size: inherit`).
@@ -164,7 +146,7 @@ InlineSpan raftReferenceSpan(
     final color = s.color?.resolve(resolver) ?? base.color;
     child = RaftUnderlinedText(
       label,
-      style: _secondaryMentionTextStyle(t, resolver, s, base),
+      style: _secondaryMentionTextStyle(t, base),
       underlineColor: decoration?.resolve(resolver, currentColor: color),
     );
   } else {
@@ -281,13 +263,12 @@ class RaftReferenceChip extends StatelessWidget {
             appearance.kind == RaftReferenceKind.message)) {
       return _sourceChip(context, t, sticker: true);
     }
-    if (t.option('messageReference.chipLayout', or: 'intrinsic') == 'fixed' &&
-        const {
-          RaftReferenceKind.channel,
-          RaftReferenceKind.thread,
-          RaftReferenceKind.permalink,
-          RaftReferenceKind.permalinkUnavailable,
-        }.contains(appearance.kind)) {
+    if (const {
+      RaftReferenceKind.channel,
+      RaftReferenceKind.thread,
+      RaftReferenceKind.permalink,
+      RaftReferenceKind.permalinkUnavailable,
+    }.contains(appearance.kind)) {
       return _sourceChip(context, t, sticker: false);
     }
     final resolver = RaftRecipeTokens(t);

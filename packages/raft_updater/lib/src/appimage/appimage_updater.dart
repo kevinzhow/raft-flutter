@@ -16,8 +16,6 @@ import 'zsync_control.dart';
 import 'zsync_matcher.dart';
 import 'zsync_plan.dart';
 
-/// The release to install: the fields of the platform's
-/// `build-manifest-appimage-x64.json` the update verifies against.
 @immutable
 class AppImageRelease {
   const AppImageRelease({
@@ -27,26 +25,12 @@ class AppImageRelease {
     required this.bytes,
     this.edSignature = '',
   });
-
-  /// Full release tag, e.g. `v0.1.0+7`.
-  final String tag;
-
-  /// The AppImage asset name, e.g. `raft-flutter-0.1.0+7-appimage-x64.AppImage`.
-  final String artifact;
-
-  /// Lowercase hex SHA-256 of the AppImage the release published.
-  final String sha256;
+  final String tag, artifact, sha256, edSignature;
   final int bytes;
-
-  /// Base64 Ed25519 signature (64 bytes) of the whole AppImage, the manifest's
-  /// `edSignature`; made by the release publisher with the Sparkle key. Empty
-  /// when the manifest has none; the update refuses to install without it.
-  final String edSignature;
 }
 
 enum AppImageUpdatePhase { idle, running, ready, failed }
 
-/// What the update is doing now; the Updates card renders this.
 enum AppImageUpdateStage { preparing, downloading, verifying, installing }
 
 @immutable
@@ -68,8 +52,6 @@ class AppImageUpdateStatus {
 
   final AppImageUpdatePhase phase;
   final AppImageUpdateStage? stage;
-
-  /// Overall progress 0..1 (meaningful while running).
   final double progress;
   final AppImageUpdateFailure? failure;
 
@@ -85,7 +67,6 @@ class AppImageUpdateStatus {
   int get hashCode => Object.hash(phase, stage, progress, failure?.kind);
 }
 
-/// Numbers of the last finished update, logged once for diagnostics.
 @immutable
 class AppImageTransferReport {
   const AppImageTransferReport({
@@ -99,7 +80,6 @@ class AppImageTransferReport {
     required this.verify,
     required this.total,
   });
-
   final int targetBytes, reusedBytes, downloadedBytes, controlBytes, requests;
   final Duration scan, download, verify, total;
 
@@ -112,17 +92,6 @@ class AppImageTransferReport {
       'total ${total.inMilliseconds} ms';
 }
 
-/// Replaces the running AppImage with the next release, transferring only the
-/// blocks that changed (the zsync algorithm, compatible with `.zsync` files
-/// from `zsyncmake` and AppImageUpdate).
-///
-/// Flow: fetch the release's `.zsync` file, find the unchanged blocks in the
-/// current file, download only the rest with HTTP range requests, assemble
-/// `.<name>.part` beside the AppImage, verify SHA-1 (from the `.zsync`),
-/// SHA-256 (from the release manifest) and the release's Ed25519 signature
-/// (against the public key compiled into the app), then move it over the
-/// original with the old file kept as a backup until the move succeeded. The running
-/// process keeps using the old file's inode; [restart] starts the new one.
 class AppImageUpdater {
   AppImageUpdater({
     required this.path,
@@ -142,20 +111,13 @@ class AppImageUpdater {
        _processId = processId ?? pid,
        _log = log ?? debugPrint;
 
-  /// The real path of the AppImage this process runs from.
-  final String path;
+  final String path, publicKey;
   final AppImageUpdateInformation information;
-
-  /// Base64 Ed25519 public key (the Sparkle key) the release signature is
-  /// verified against, compiled into the build.
-  final String publicKey;
-  final int rangeGap, pieceSize, connections;
-
+  final int rangeGap, pieceSize, connections, _processId;
   final AppImageHttp _http;
   final Uri? _origin;
   final Map<String, String> _environment;
   final Future<void> Function() _quit;
-  final int _processId;
   final void Function(String message) _log;
 
   // ignore: raft_lints/avoid_unreleased_resource -- Owned by the app-wide AppUpdater, which is never torn down.
@@ -163,9 +125,7 @@ class AppImageUpdater {
     const AppImageUpdateStatus.idle(),
   );
   ValueListenable<AppImageUpdateStatus> get status => _status;
-
   AppImageTransferReport? lastReport;
-
   bool _cancelled = false;
   Isolate? _scanner;
 
@@ -178,14 +138,12 @@ class AppImageUpdater {
       .exitApplication(AppExitType.required)
       .then((_) {});
 
-  /// Leaves a failed state (the card offers the update again).
   void reset() {
     if (_status.value.phase == AppImageUpdatePhase.failed) {
       _status.value = const AppImageUpdateStatus.idle();
     }
   }
 
-  /// Stops a running update and removes its partial file.
   void cancel() {
     if (_status.value.phase != AppImageUpdatePhase.running) return;
     _cancelled = true;
@@ -193,22 +151,19 @@ class AppImageUpdater {
     _http.close();
   }
 
-  Uri _zsyncUrl(AppImageRelease release) {
-    final info = information;
-    switch (info) {
-      case GithubReleasesInformation():
-        final asset = '${release.artifact}.zsync';
-        if (!info.matches(asset)) {
-          throw AppImageUpdateFailure(
-            AppImageUpdateFailureKind.releaseMismatch,
-            asset,
-          );
-        }
-        return info.assetUrl(release.tag, asset, origin: _origin);
-      case DirectZsyncInformation():
-        return info.url;
-    }
-  }
+  Uri _zsyncUrl(AppImageRelease release) => switch (information) {
+    final GithubReleasesInformation info => () {
+      final asset = '${release.artifact}.zsync';
+      if (!info.matches(asset)) {
+        throw AppImageUpdateFailure(
+          AppImageUpdateFailureKind.releaseMismatch,
+          asset,
+        );
+      }
+      return info.assetUrl(release.tag, asset, origin: _origin);
+    }(),
+    final DirectZsyncInformation info => info.url,
+  };
 
   void _set(AppImageUpdateStage stage, double progress) {
     if (_cancelled) {
@@ -217,37 +172,25 @@ class AppImageUpdater {
     _status.value = AppImageUpdateStatus.running(stage, progress.clamp(0, 1));
   }
 
-  /// Runs the whole update. Never throws: the outcome is [status] (ready or
-  /// failed with the reason).
   Future<void> install(AppImageRelease release) async {
     if (_status.value.phase == AppImageUpdatePhase.running) return;
     _cancelled = false;
+    void fail(AppImageUpdateFailureKind k, [String d = '']) => _status.value =
+        AppImageUpdateStatus.failed(AppImageUpdateFailure(k, d));
     if (release.sha256.length != 64 || release.bytes <= 0) {
-      _status.value = const AppImageUpdateStatus.failed(
-        AppImageUpdateFailure(AppImageUpdateFailureKind.missingChecksum),
-      );
-      return;
+      return fail(AppImageUpdateFailureKind.missingChecksum);
     }
     final signature = release.edSignature.trim();
     if (signature.isEmpty || !Ed25519Verifier.isPublicKey(publicKey)) {
-      _status.value = AppImageUpdateStatus.failed(
-        AppImageUpdateFailure(
-          AppImageUpdateFailureKind.missingSignature,
-          signature.isEmpty ? 'no signature in the manifest' : 'no public key',
-        ),
+      return fail(
+        AppImageUpdateFailureKind.missingSignature,
+        signature.isEmpty ? 'no signature in the manifest' : 'no public key',
       );
-      return;
     }
     try {
       Ed25519Verifier.fromBase64(publicKey, signature);
-    } on FormatException catch (error) {
-      _status.value = AppImageUpdateStatus.failed(
-        AppImageUpdateFailure(
-          AppImageUpdateFailureKind.badSignature,
-          error.message,
-        ),
-      );
-      return;
+    } on FormatException catch (e) {
+      return fail(AppImageUpdateFailureKind.badSignature, e.message);
     }
     final clock = Stopwatch()..start();
     _set(AppImageUpdateStage.preparing, 0);
@@ -256,8 +199,6 @@ class AppImageUpdater {
       _status.value = const AppImageUpdateStatus.ready();
     } on Object catch (error) {
       await _discard();
-      // Closing the client to cancel surfaces as a network error; the user's
-      // reason wins.
       final failure = _cancelled
           ? const AppImageUpdateFailure(AppImageUpdateFailureKind.cancelled)
           : error is AppImageUpdateFailure
@@ -276,20 +217,16 @@ class AppImageUpdater {
   }
 
   AppImageUpdateFailure? _translate(Object error) {
-    if (error is FileSystemException) {
-      final code = error.osError?.errorCode;
-      if (code == 28) {
-        return AppImageUpdateFailure(
-          AppImageUpdateFailureKind.diskFull,
-          _folder,
-        );
-      }
-      if (code == 13 || code == 1 || code == 30) {
-        return AppImageUpdateFailure(
-          AppImageUpdateFailureKind.notWritable,
-          _folder,
-        );
-      }
+    if (error is! FileSystemException) return null;
+    final code = error.osError?.errorCode;
+    if (code == 28) {
+      return AppImageUpdateFailure(AppImageUpdateFailureKind.diskFull, _folder);
+    }
+    if (code == 13 || code == 1 || code == 30) {
+      return AppImageUpdateFailure(
+        AppImageUpdateFailureKind.notWritable,
+        _folder,
+      );
     }
     return null;
   }
@@ -299,14 +236,13 @@ class AppImageUpdater {
       final file = File(_part);
       if (file.existsSync()) file.deleteSync();
     } on FileSystemException {
-      // Nothing more to do; the next attempt removes it first.
+      // Best-effort cleanup of stale partial download.
     }
   }
 
   Future<void> _run(AppImageRelease release, Stopwatch clock) async {
     await _discard();
-    final baseline = _http.bytesReceived,
-        baselineRequests = _http.rangeRequests;
+    final baseline = _http.bytesReceived, baseReq = _http.rangeRequests;
     final zsyncUrl = _zsyncUrl(release);
     final controlBytes = await _http.getBytes(
       zsyncUrl,
@@ -315,10 +251,10 @@ class AppImageUpdater {
     final ZsyncControl control;
     try {
       control = ZsyncControl.parse(controlBytes);
-    } on FormatException catch (error) {
+    } on FormatException catch (e) {
       throw AppImageUpdateFailure(
         AppImageUpdateFailureKind.releaseMismatch,
-        error.message,
+        e.message,
       );
     }
     final target = zsyncUrl.resolve(control.url);
@@ -344,9 +280,8 @@ class AppImageUpdater {
 
     final verifyWatch = Stopwatch()..start();
     _set(AppImageUpdateStage.verifying, 0.9);
-    final part = _part;
-    final key = publicKey, signature = release.edSignature;
-    final digests = await Isolate.run(() => _hashFile(part, key, signature));
+    final part = _part, key = publicKey, sig = release.edSignature;
+    final digests = await Isolate.run(() => _hashFile(part, key, sig));
     if (_cancelled) {
       throw const AppImageUpdateFailure(AppImageUpdateFailureKind.cancelled);
     }
@@ -355,8 +290,6 @@ class AppImageUpdater {
         digests.$2 != release.sha256.toLowerCase()) {
       throw const AppImageUpdateFailure(AppImageUpdateFailureKind.verification);
     }
-    // The checksums only prove the file matches what the release lists; the
-    // signature proves the publisher made it. Nothing is replaced before this.
     if (!digests.$3) {
       throw const AppImageUpdateFailure(
         AppImageUpdateFailureKind.badSignature,
@@ -372,7 +305,7 @@ class AppImageUpdater {
       reusedBytes: plan.reusedBytes,
       downloadedBytes: _http.bytesReceived - afterControl,
       controlBytes: controlTransfer,
-      requests: _http.rangeRequests - baselineRequests,
+      requests: _http.rangeRequests - baseReq,
       scan: scanWatch.elapsed,
       download: downloadWatch.elapsed,
       verify: verifyWatch.elapsed,
@@ -382,8 +315,7 @@ class AppImageUpdater {
   }
 
   Future<ZsyncMatch> _scan(ZsyncControl control) async {
-    final messages = ReceivePort();
-    final errors = ReceivePort();
+    final messages = ReceivePort(), errors = ReceivePort();
     final done = Completer<ZsyncMatch>();
     messages.listen((Object? message) {
       if (message is double) {
@@ -422,7 +354,7 @@ class AppImageUpdater {
     final control = plan.control;
     final output = await File(_part).open(mode: FileMode.write);
     final seed = await File(path).open();
-    var aborted = false;
+    var aborted = false, done = 0;
     var lock = Future<void>.value();
     Future<void> write(int offset, Uint8List data) {
       final next = lock.then((_) async {
@@ -438,23 +370,19 @@ class AppImageUpdater {
       return next;
     }
 
-    var done = 0;
-    final total = control.length;
     void advance(int bytes) {
       done += bytes;
-      _set(AppImageUpdateStage.downloading, 0.1 + 0.8 * done / total);
+      _set(AppImageUpdateStage.downloading, 0.1 + 0.8 * done / control.length);
     }
 
     try {
       await output.truncate(control.length);
       for (final copy in plan.copies) {
         for (var at = 0; at < copy.length; at += 1 << 20) {
-          final length = copy.length - at < 1 << 20
-              ? copy.length - at
-              : 1 << 20;
+          final len = copy.length - at < 1 << 20 ? copy.length - at : 1 << 20;
           await seed.setPosition(copy.seedOffset + at);
-          final data = await seed.read(length);
-          if (data.length != length) {
+          final data = await seed.read(len);
+          if (data.length != len) {
             throw const AppImageUpdateFailure(
               AppImageUpdateFailureKind.unexpected,
               'the current file changed',
@@ -468,11 +396,8 @@ class AppImageUpdater {
       var next = 0;
       Future<void> worker() async {
         while (next < queue.length && !aborted) {
-          final piece = queue[next++];
-          await _http.getRange(target, piece.start, piece.end, (
-            offset,
-            chunk,
-          ) async {
+          final p = queue[next++];
+          await _http.getRange(target, p.start, p.end, (offset, chunk) async {
             await write(offset, chunk);
             advance(chunk.length);
           });
@@ -502,8 +427,6 @@ class AppImageUpdater {
     if (_cancelled) {
       throw const AppImageUpdateFailure(AppImageUpdateFailureKind.cancelled);
     }
-    // The new file keeps the old one's permissions (the AppImage must stay
-    // executable); chmod comes from the host's PATH, not the bundled libraries.
     final chmod = await Process.run(
       'chmod',
       ['--reference=$path', _part],
@@ -518,8 +441,6 @@ class AppImageUpdater {
     }
   }
 
-  /// Old file -> backup, new file -> original name, backup removed on success
-  /// and restored if the second rename fails.
   Future<void> _install() async {
     final backup = File(_backup);
     try {
@@ -533,34 +454,28 @@ class AppImageUpdater {
     }
     try {
       File(_part).renameSync(path);
-    } on FileSystemException catch (error) {
+    } on FileSystemException catch (e) {
       try {
         backup.renameSync(path);
       } on FileSystemException {
-        // The backup stays beside the AppImage under its own name.
+        // Best-effort cleanup of stale partial download.
       }
       throw AppImageUpdateFailure(
         AppImageUpdateFailureKind.replace,
-        error.osError?.message ?? '',
+        e.osError?.message ?? '',
       );
     }
     try {
       backup.deleteSync();
     } on FileSystemException {
-      // Harmless leftover; the next update replaces it.
+      // Best-effort cleanup of stale partial download.
     }
   }
 
-  /// Starts the installed AppImage once this process has exited, then quits
-  /// this one. The new instance must not start while this one still holds the
-  /// application's single-instance name, so a detached shell waits for our
-  /// pid. Returns false when the new process could not be started.
   Future<bool> restart() async {
     if (_status.value.phase != AppImageUpdatePhase.ready) return false;
     const script =
         r'''i=0; while kill -0 "$1" 2>/dev/null && [ "$i" -lt 150 ]; do sleep 0.2; i=$((i+1)); done; exec "$2" ${3:+"$3"}''';
-    // Started with --appimage-extract-and-run (no FUSE): the runtime unpacks
-    // into appimage_extracted_*, so the new instance needs the same flag.
     final extracted = (_environment['APPDIR'] ?? '').contains(
       'appimage_extracted_',
     );
@@ -587,44 +502,31 @@ class AppImageUpdater {
   }
 }
 
-void _scanEntry((SendPort, String, ZsyncControl) job) {
-  final (port, path, control) = job;
-  final match = matchSeed(path, control, progress: port.send);
-  Isolate.exit(port, match);
-}
+void _scanEntry((SendPort, String, ZsyncControl) job) =>
+    Isolate.exit(job.$1, matchSeed(job.$2, job.$3, progress: job.$1.send));
 
-/// SHA-1, SHA-256 and whether [signature] is a valid Ed25519 signature of the
-/// file under [publicKey], in one pass over the file.
-(String, String, bool) _hashFile(
-  String path,
-  String publicKey,
-  String signature,
-) {
-  final sha1Sink = _DigestSink(), sha256Sink = _DigestSink();
-  final sha1Input = sha1.startChunkedConversion(sha1Sink);
-  final sha256Input = sha256.startChunkedConversion(sha256Sink);
-  final signed = Ed25519Verifier.fromBase64(publicKey, signature);
+(String, String, bool) _hashFile(String path, String publicKey, String sig) {
+  final s1 = _DigestSink(), s2 = _DigestSink();
+  final i1 = sha1.startChunkedConversion(s1);
+  final i2 = sha256.startChunkedConversion(s2);
+  final signed = Ed25519Verifier.fromBase64(publicKey, sig);
   final file = File(path).openSync();
   try {
-    final buffer = Uint8List(1 << 20);
+    final buf = Uint8List(1 << 20);
     while (true) {
-      final read = file.readIntoSync(buffer);
+      final read = file.readIntoSync(buf);
       if (read <= 0) break;
-      final view = Uint8List.sublistView(buffer, 0, read);
-      sha1Input.add(view);
-      sha256Input.add(view);
+      final view = Uint8List.sublistView(buf, 0, read);
+      i1.add(view);
+      i2.add(view);
       signed.add(view);
     }
   } finally {
     file.closeSync();
   }
-  sha1Input.close();
-  sha256Input.close();
-  return (
-    sha1Sink.value.toString(),
-    sha256Sink.value.toString(),
-    signed.close(),
-  );
+  i1.close();
+  i2.close();
+  return ('${s1.value}', '${s2.value}', signed.close());
 }
 
 class _DigestSink implements Sink<Digest> {

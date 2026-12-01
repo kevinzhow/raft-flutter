@@ -9,11 +9,9 @@ import 'package:web_socket/web_socket.dart' as ws;
 
 import 'system_proxy.dart';
 
-/// Waits (bounded) for a PAC answer before the first request to a host.
 class ProxyReadyInterceptor extends Interceptor {
-  ProxyReadyInterceptor([SystemProxy? proxy]) : _proxy = proxy;
+  ProxyReadyInterceptor([this._proxy]);
   final SystemProxy? _proxy;
-
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -24,8 +22,6 @@ class ProxyReadyInterceptor extends Interceptor {
   }
 }
 
-/// A [Dio] whose connections follow [SystemProxy]. Every app `Dio` is built
-/// here (`proxy_hook_guard_test` fails on a bare `Dio()` in `lib/`).
 Dio createProxiedDio(
   BaseOptions? options, {
   void Function(io.HttpClient client)? configure,
@@ -45,9 +41,6 @@ Dio createProxiedDio(
   return dio;
 }
 
-/// socket.io's WebSocket transport, connected through [SystemProxy]
-/// (`dart:io` `WebSocket.connect(customClient:)`). `ws:`/`wss:` are matched
-/// against `http:`/`https:` proxy rules, as dart:io does.
 Future<ws.WebSocket> proxiedWebSocketConnector(
   Uri uri, {
   Iterable<String>? protocols,
@@ -62,12 +55,11 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
   try {
     // ignore: raft_lints/avoid_unproxied_network_client -- The proxy hook itself: builds the Dio, its IOHttpClientAdapter and the socket.io WebSocket around SystemProxy.createHttpClient.
     final socket = await io.WebSocket.connect(
-      uri.toString(),
+      '$uri',
       protocols: protocols,
       headers: headers,
       customClient: client,
     );
-    // The socket owns its connection; the client only existed to dial it.
     unawaited(
       socket.done
           .then((_) {}, onError: (Object _) {})
@@ -83,6 +75,5 @@ Future<ws.WebSocket> proxiedWebSocketConnector(
   }
 }
 
-/// Adds the proxy-aware connector to socket.io options.
 sio.OptionBuilder applyProxyTransport(sio.OptionBuilder builder) =>
     builder.setWebSocketConnector(proxiedWebSocketConnector);

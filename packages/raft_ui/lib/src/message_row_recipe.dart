@@ -243,8 +243,7 @@ class RaftMessageRowRecipe {
       tokens.size(name, fallback: source);
   bool get trailingTime =>
       tokens.option('messageHeader.timePosition', or: 'trailing') == 'trailing';
-  bool get baselineHeader =>
-      tokens.option('messageHeader.align', or: 'center') == 'baseline';
+  bool get baselineHeader => true;
   double get borderWidth => number('stroke.messageRow', 0);
   double get minimumHeight =>
       continuation ? 0 : number('size.messageRowMin', 0);
@@ -299,9 +298,7 @@ class RaftMessageRowRecipe {
   double get gap => mobile ? number('space.messageRowGapCompact', 12) : 12;
   double get headerReserve => number('space.messageHeaderReserve', 0);
   double get headerGap => number('space.messageHeaderGap', 6);
-  double get headerLine => raftToolbar
-      ? sizeTier.nameLineFor(tokens)
-      : number('size.messageHeaderLine', 20);
+  double get headerLine => sizeTier.nameLineFor(tokens);
   double get bodyGap => continuation
       ? 0
       : mobile
@@ -336,45 +333,24 @@ class RaftMessageRowRecipe {
   double get translationLift => 1;
   double get footerGap =>
       6; // Mounted MessageItemFooter overrides generic Elegant desktop mt10.
-  /// raft-ui 0.7 `messageItem` toolbar (`messageToolbar.style`).
-  bool get raftToolbar =>
-      tokens.option('messageToolbar.style', or: 'recipe') == 'raft';
-  // raft-ui 0.95.3 `toolbar` / `toolbarButton`: the desktop variant
-  // (`md:pointer-fine`) is 34px buttons (`size-control`, radius 8), below it
-  // 28px (`size-7`, radius chip); the bar is `-(button + 8) / 2` above the row.
-  double get toolbarTop => raftToolbar ? -(toolbarButtonExtent + 8) / 2 : 4;
-
-  /// MessageHoverToolbar overrides the recipe's `right-[29px]`: `right-2`,
-  /// `max-md:right-0.5` (brutal: `-right-1.5`, its narrow row wraps the
-  /// padding box in extra inset).
-  double get toolbarRight => raftToolbar ? 12 : (!mobile ? 8 : 2);
-  double get toolbarButtonExtent => raftToolbar
-      ? (tokens.desktop ? 34 : 28) // `--control-height` (desktop) / `size-7`
-      : 28;
-  double get toolbarButtonRadius => !raftToolbar
-      ? 6
-      : tokens.size(
-          tokens.desktop ? 'radius.control' : 'radius.chip',
-          fallback: tokens.desktop ? 8 : 6,
-        );
-  double get toolbarGap => raftToolbar ? 4 : 2;
+  bool get raftToolbar => true;
+  double get toolbarTop => -(toolbarButtonExtent + 8) / 2;
+  double get toolbarRight => 12;
+  double get toolbarButtonExtent => tokens.desktop ? 34 : 28;
+  double get toolbarButtonRadius => tokens.size(
+    tokens.desktop ? 'radius.control' : 'radius.chip',
+    fallback: tokens.desktop ? 8 : 6,
+  );
+  double get toolbarGap => 4;
   EdgeInsets get toolbarPadding => EdgeInsets.symmetric(
     horizontal: number('space.messageToolbarInline', 4),
-    vertical: number('space.messageToolbarBlock', raftToolbar ? 4 : 2),
+    vertical: number('space.messageToolbarBlock', 4),
   );
   Color get background {
-    if (raftToolbar) {
-      // `--mi-row-fill`: located, search match and checked win over hover.
-      if (highlighted || searchMatch || checked) {
-        return tokens.colors['info-soft']!;
-      }
-      return attention ? tokens.colors['fill-subtle']! : Colors.transparent;
+    if (highlighted || searchMatch || checked) {
+      return tokens.colors['info-soft']!;
     }
-    return highlighted
-        ? tokens.colors['info']!.withValues(alpha: .1)
-        : attention
-        ? tokens.colors['ink-2']!
-        : Colors.transparent;
+    return attention ? tokens.colors['fill-subtle']! : Colors.transparent;
   }
 
   Color get border => Colors.transparent;
@@ -1720,7 +1696,6 @@ class _RaftMessageToolbarActionState extends State<RaftMessageToolbarAction> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final raft = t.option('messageToolbar.style', or: 'recipe') == 'raft';
     final metrics = RaftMessageRowRecipe(
       t,
       viewportWidth: raftBreakpointWidth(context),
@@ -1752,10 +1727,9 @@ class _RaftMessageToolbarActionState extends State<RaftMessageToolbarAction> {
         active: widget.active,
         popupOpen: widget.popupOpen,
         pressed: widget.pressed,
-        raft: raft,
         radiusPx: metrics.toolbarButtonRadius,
       ),
-      child: SizedBox.square(dimension: raft ? 16 : 13, child: widget.icon),
+      child: SizedBox.square(dimension: 16, child: widget.icon),
     );
     if (!custom) return control;
     control = Semantics(
@@ -1805,38 +1779,29 @@ class _MessageActionRecipe extends RaftControlRecipe {
     required this.active,
     required this.popupOpen,
     this.pressed = false,
-    this.raft = false,
     this.radiusPx = 6,
   }) : super(variant: RaftControlVariant.ghost);
-  final bool active, popupOpen, pressed, raft;
+  final bool active, popupOpen, pressed;
   final double radiusPx;
   @override
   bool get transformsOnInteraction => false;
   @override
-  BorderRadius get radius => BorderRadius.circular(raft ? radiusPx : 6);
+  BorderRadius get radius => BorderRadius.circular(radiusPx);
   @override
   Color get foreground => foregroundFor();
   @override
-  Color foregroundFor({bool hovered = false}) => raft
-      // `text-foreground-muted data-active:text-foreground`.
-      ? tokens.colors[active ? 'foreground' : 'foreground-muted']!
-      : active
-      ? tokens.colors['accent-strong']!
-      : hovered || popupOpen
-      ? tokens.strong
-      : tokens.colors['foreground-icon']!;
+  Color foregroundFor({bool hovered = false}) =>
+      tokens.colors[active ? 'foreground' : 'foreground-muted']!;
   @override
   Color backgroundFor({bool hovered = false}) {
     if (pressed) {
-      // `bg-attention-soft hover:overlay-medium`: the chip of a reaction you
-      // added.
       final soft = tokens.ui['attention-soft'];
       return hovered && !popupOpen
           ? Color.alphaBlend(tokens.ui.fillPressed, soft)
           : soft;
     }
     return hovered || popupOpen
-        ? tokens.colors[raft ? 'fill-pressed' : 'fill-muted']!
+        ? tokens.colors['fill-pressed']!
         : Colors.transparent;
   }
 
@@ -1850,11 +1815,7 @@ class _MessageActionRecipe extends RaftControlRecipe {
     bool hovered = false,
     bool pressed = false,
     bool focused = false,
-  }) => focused
-      ? (raft
-            ? tokens.focusShadows
-            : [BoxShadow(color: focusRing, spreadRadius: .5)])
-      : const [];
+  }) => focused ? tokens.focusShadows : const [];
 }
 
 class _MessageToolbarClip extends CustomClipper<Rect> {

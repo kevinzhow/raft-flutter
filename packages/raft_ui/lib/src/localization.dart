@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'l10n/packed_zh.dart' show decodePackedZh;
 import 'l10n/zh_index.g.dart' show zhCatalogAll;
 
 // Plain-text catalog derived from pinned Web en/zh-cn catalogs (26f77ef),
@@ -74,14 +75,19 @@ List<InlineSpan> raftRichText(
 }
 
 /// Every Chinese catalog entry: the l10n/zh_*.dart files plus [raftChineseLateAdditions].
-const raftChinese = <String, String>{
+late final Map<String, String> raftChinese = Map.unmodifiable({
   ...zhCatalogAll,
   ...raftChineseLateAdditions,
-};
+});
 
-/// Former tail of the single catalog map. Keys here must not repeat in a
+/// Packed base catalog plus late additions. Keys here must not repeat in a
 /// l10n/zh_*.dart catalog (zh_catalog_files_test.dart).
-const raftChineseLateAdditions = <String, String>{
+late final Map<String, String> raftChineseLateAdditions = Map.unmodifiable({
+  ...decodePackedZh(),
+  ..._raftChineseLateAdditions,
+});
+
+const _raftChineseLateAdditions = <String, String>{
   "Show": "显示",
   "Hide": "隐藏",
   "Share": "分享",

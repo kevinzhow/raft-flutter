@@ -1,9 +1,5 @@
 part of 'mobile_navigation.dart';
 
-bool _stickerWorkspace(RaftTokens t) =>
-    t.option('mobileWorkspace.surface', or: 'polygon') == 'sticker';
-
-/// Sidebar's phone Home header, whose actions use their natural frame boxes.
 class _MobileWorkspaceHeader extends StatelessWidget {
   const _MobileWorkspaceHeader({
     required this.recipe,

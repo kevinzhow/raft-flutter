@@ -10,7 +10,7 @@ import 'interaction.dart';
 import 'system_inset.dart';
 import 'tap_slop.dart';
 import 'auth_page.dart';
-import 'agent_profile.dart' show RaftPanelSection, raftPanelRuleColor;
+import 'agent_profile.dart' show RaftPanelSection;
 import 'indicators.dart' show RaftSkeleton;
 import 'panel_layout.dart' show RaftCssLineBox, RaftCssText;
 import 'recipes/button_variants.g.dart';
@@ -54,10 +54,6 @@ import 'status_bar.dart';
 
 /// LegacyTaskPanel's container is selected by MainLayout, independently of
 /// the modern task modal and of the task's accepted metadata.
-/// Web v1.21.23 TaskProperties look (the Raft pack) or the a57b9dab one.
-bool _webHead(RaftTokens t) =>
-    t.option('taskModal.head', or: 'web23') == 'web23';
-
 enum RaftLegacyTaskPresentation { side, modal, mobileModal }
 
 /// Mounted Source TaskModalBar/TaskModalHead/TaskProperties and the separate
@@ -755,22 +751,16 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         (widget.canStatus || task['readOnlyReason'] != null) &&
         (task['claimedById'] == null || task['claimedByType'] == null);
     final description = '${task['description'] ?? ''}'.trim();
-    // v1.21.23 PanelHeading is a bare flex slot: the title inherits the
-    // body text (16/24 regular); a57b9dab drew it 18px bold.
-    // Task v2 (Web TASK_HEAD_TITLE_CLASS): `text-headline
-    // font-semibold text-foreground`.
     final titleStyle = widget.conversation != null
         ? t
               .scale(RaftTypeScale.headline, weight: FontWeight.w600)
               .copyWith(color: t.colors['foreground'])
-        : _webHead(t)
-        ? RaftTypography.body(
+        : RaftTypography.body(
             t,
             size: 16,
             line: 24,
             color: t.colors['foreground'],
-          ).copyWith(fontFamily: t.headingFont)
-        : RaftTypography.heading(t, size: 18, line: 24.75);
+          ).copyWith(fontFamily: t.headingFont);
     final displayTitle = Text(
       '${task['title'] ?? ''}',
       key: const ValueKey('task-modal-title'),
@@ -892,9 +882,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               ),
             ),
           ),
-        // v1.21.23 TaskProperties: the facts row first, History folds under it
-        // (`pt-4` section eyebrow); a57b9dab put the History block above.
-        if (!_webHead(t)) historyBlock(context),
         Wrap(
           key: const ValueKey('task-properties'),
           spacing: 24,
@@ -957,7 +944,7 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               ),
           ],
         ),
-        if (_webHead(t)) historyBlock(context),
+        historyBlock(context),
         if (task['readOnlyReason'] != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -1018,85 +1005,55 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  /// `mb-4 border-b border-line-muted theme-brutal:border-black/10 pb-3`
-  /// around the History toggle (`mb-1 flex w-full items-center gap-1
-  /// text-left text-xs font-bold` + 14px chevron) and, open, `mt-3` content.
   Widget historyBlock(BuildContext context) {
     final t = RaftTokens.of(context);
-    final web = _webHead(t);
     return Padding(
-      padding: web
-          ? const EdgeInsets.only(top: 16)
-          : const EdgeInsets.only(bottom: 16),
-      child: Container(
-        padding: web ? EdgeInsets.zero : const EdgeInsets.only(bottom: 12),
-        decoration: web
-            ? null
-            : BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: raftPanelRuleColor(t)),
-                ),
-              ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            RaftInteractive(
-              key: const ValueKey('task-properties-history'),
-              semanticLabel: raftText(context, 'History'),
-              onPressed: () => setState(() => historyOpen = !historyOpen),
-              builder: (context, state) => Semantics(
-                expanded: historyOpen,
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: web ? 0 : 4),
-                  child: Row(
-                    spacing: 4,
-                    children: [
-                      RaftCssText(
-                        raftText(context, 'History'),
-                        // SectionEyebrow: 13/18 bold hint (v1.21.23).
-                        style: web
-                            ? t.sectionEyebrow()
-                            : RaftTypography.body(
-                                t,
-                                size: 12,
-                                line: 16,
-                                weight: FontWeight.w700,
-                                color: t.strong,
-                              ),
-                      ),
-                      RaftIcon(
-                        historyOpen
-                            ? RaftGlyph.chevronDown
-                            : RaftGlyph.chevronRight,
-                        size: 14,
-                        color: web ? t.colors['foreground-eyebrow'] : t.strong,
-                      ),
-                      const Spacer(),
-                    ],
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          RaftInteractive(
+            key: const ValueKey('task-properties-history'),
+            semanticLabel: raftText(context, 'History'),
+            onPressed: () => setState(() => historyOpen = !historyOpen),
+            builder: (context, state) => Semantics(
+              expanded: historyOpen,
+              child: Row(
+                spacing: 4,
+                children: [
+                  RaftCssText(
+                    raftText(context, 'History'),
+                    style: t.sectionEyebrow(),
                   ),
-                ),
+                  RaftIcon(
+                    historyOpen
+                        ? RaftGlyph.chevronDown
+                        : RaftGlyph.chevronRight,
+                    size: 14,
+                    color: t.colors['foreground-eyebrow'],
+                  ),
+                  const Spacer(),
+                ],
               ),
             ),
-            if (historyOpen)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: history(context),
-              ),
-          ],
-        ),
+          ),
+          if (historyOpen)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: history(context),
+            ),
+        ],
       ),
     );
   }
 
-  /// raft-ui `DescriptionDetails`: elegant `text-sm leading-5
-  /// text-foreground-muted`, brutal `text-sm text-foreground`.
   TextStyle detailsStyle(RaftTokens t) => widget.tasksPage
       ? t.scale(RaftTypeScale.callout, color: t.colors['foreground'])
       : RaftTypography.body(
           t,
           size: 14,
           line: 20,
-          color: _webHead(t) ? t.colors['foreground'] : t.muted,
+          color: t.colors['foreground'],
         );
 
   TextStyle termStyle(RaftTokens t) => widget.tasksPage
@@ -1105,20 +1062,12 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           weight: FontWeight.w500,
           color: t.colors['foreground-hint'],
         )
-      : _webHead(t)
-      ? RaftTypography.body(
+      : RaftTypography.body(
           t,
           size: 13,
           line: 18,
           weight: FontWeight.w500,
           color: t.colors['foreground-hint'],
-        )
-      : RaftTypography.body(
-          t,
-          size: 11,
-          line: 11,
-          weight: FontWeight.w500,
-          color: t.colors['foreground-placeholder'],
         );
 
   String createdBy(BuildContext context) {

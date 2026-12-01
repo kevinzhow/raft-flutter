@@ -1297,8 +1297,9 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       final deniedAt = await _denial(scope);
       if (deniedAt > page.revision) return;
       final existing = await _marker(scope);
-      if (((existing?['evictionRevision'] as int?) ?? 0) > page.revision)
+      if (((existing?['evictionRevision'] as int?) ?? 0) > page.revision) {
         return;
+      }
       if (existing != null &&
           (existing['authority'] != scope.authority ||
               ((existing['permissionFloor'] as int?) ?? 0) > page.revision)) {

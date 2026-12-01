@@ -399,11 +399,7 @@ class RaftSettingsPanelHeader extends StatelessWidget {
     return RaftPanelHeaderBar(
       title: raftText(context, title),
       titleSlot: mobile ? null : titleSlot,
-      // v1.21.23 page heads carry no icon tile (pageHeader.icon).
-      iconSlot:
-          !mobile &&
-              glyph != null &&
-              (iconTile || t.option('pageHeader.icon', or: 'none') == 'tile')
+      iconSlot: !mobile && glyph != null && iconTile
           ? Container(
               width: 27,
               height: 27,

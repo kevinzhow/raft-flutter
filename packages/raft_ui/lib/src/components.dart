@@ -1020,12 +1020,7 @@ class RaftNavItem extends StatelessWidget {
     final activity = unread == 0 && (activityValue?.isNotEmpty ?? false)
         ? activityValue
         : null;
-    final uniform =
-        t.option('sidebarItem.sectionContent', or: 'sectionScoped') ==
-        'uniform';
-    // Current SidebarPeerRowBody keeps its subtitle beside the name; activity
-    // replaces only the runtime in the separate trailing column.
-    final description = activity != null && !uniform ? null : this.description;
+    final description = this.description;
     final metadata = unread == 0 ? activity ?? metaText : null;
     final conversation = conversationKind == null
         ? null
@@ -1247,38 +1242,7 @@ class RaftNavItem extends StatelessWidget {
             else
               leading,
             SizedBox(width: t.size('space.sidebarItemGap', fallback: 6)),
-            Expanded(
-              child: activity != null && !uniform
-                  ? LayoutBuilder(
-                      builder: (context, box) => Row(
-                        children: [
-                          Expanded(child: titleWithIndicators(context)),
-                          const SizedBox(width: 8),
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: box.maxWidth * .58,
-                            ),
-                            child: ExcludeSemantics(
-                              child: RaftSidebarText(
-                                activity,
-                                key: const Key('nav-item-activity'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.end,
-                                style: RaftTypography.heading(
-                                  t,
-                                  size: 12,
-                                  line: 16,
-                                  weight: FontWeight.w500,
-                                ).copyWith(color: t.colors['foreground-muted']),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : titleWithIndicators(context),
-            ),
+            Expanded(child: titleWithIndicators(context)),
             if (_mutedIcon && (unread > 0 || hasDraft))
               const SizedBox(width: 4),
             if (_mention) ...[
@@ -1289,8 +1253,7 @@ class RaftNavItem extends StatelessWidget {
               ),
               SizedBox(width: t.size('space.sidebarItemGap', fallback: 6)),
             ],
-            if (uniform &&
-                !_mention &&
+            if (!_mention &&
                 (trailing != null ||
                     unread > 0 ||
                     _threadSegment ||
@@ -1299,8 +1262,7 @@ class RaftNavItem extends StatelessWidget {
                     hasDraft ||
                     metadata?.isNotEmpty == true))
               SizedBox(width: t.size('space.sidebarItemGap', fallback: 6)),
-            if (uniform &&
-                !_channel &&
+            if (!_channel &&
                 unread <= 0 &&
                 (hasDraft || metadata?.isNotEmpty == true))
               ConstrainedBox(

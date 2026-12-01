@@ -55,9 +55,7 @@ class RaftConversationFinderField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final border = t.option('finder.boxLayout', or: 'natural') == 'css'
-        ? raftControlBorderPx(context, 1.5)
-        : 1.5;
+    final border = raftControlBorderPx(context, 1.5);
     final grows = RaftScaled.grows(context);
     final style = RaftTypography.body(
       t,

@@ -2,13 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-/// The AppImage update-information string embedded in the runtime's
-/// `.upd_info` ELF section (AppImageSpec, "update information").
-///
-/// `tool/appimage.py` embeds [official] with `appimagetool --updateinformation`
-/// and `tool/tests/test_appimage.py` fails if the two differ. Isolated test
-/// builds embed nothing, so [AppImageUpdateInformation.read] finds no
-/// information and they never update into the official build.
 @immutable
 sealed class AppImageUpdateInformation {
   const AppImageUpdateInformation();
@@ -16,26 +9,21 @@ sealed class AppImageUpdateInformation {
   static const String official =
       'gh-releases-zsync|kevinzhow|raft-flutter|latest|raft-flutter-*-appimage-x64.AppImage.zsync';
 
-  /// Null when [text] is not a supported `zsync|URL` or
-  /// `gh-releases-zsync|owner|repo|latest|pattern` string.
   static AppImageUpdateInformation? parse(String text) {
     final parts = text.trim().split('|');
     switch (parts.first) {
       case 'zsync':
         if (parts.length != 2) return null;
         final url = Uri.tryParse(parts[1]);
-        if (url == null ||
-            !(url.isScheme('https') || url.isScheme('http')) ||
-            url.host.isEmpty) {
-          return null;
-        }
-        return DirectZsyncInformation(url);
+        return url != null &&
+                (url.isScheme('https') || url.isScheme('http')) &&
+                url.host.isNotEmpty
+            ? DirectZsyncInformation(url)
+            : null;
       case 'gh-releases-zsync':
-        if (parts.length != 5) return null;
         final safe = RegExp(r'^[A-Za-z0-9._-]+$');
-        // Only the newest stable release is followed: the app learns its tag
-        // from the same `releases/latest` manifest that drives the red dot.
-        if (!safe.hasMatch(parts[1]) ||
+        if (parts.length != 5 ||
+            !safe.hasMatch(parts[1]) ||
             !safe.hasMatch(parts[2]) ||
             parts[3] != 'latest' ||
             parts[4].isEmpty ||
@@ -51,23 +39,19 @@ sealed class AppImageUpdateInformation {
     return null;
   }
 
-  /// The string stored in the AppImage at [path], or null when the file is not
-  /// an ELF AppImage or has an empty `.upd_info` section.
-  static AppImageUpdateInformation? read(String path) {
-    final text = readUpdateInformationText(path);
-    return text == null ? null : parse(text);
-  }
+  static AppImageUpdateInformation? read(String path) =>
+      switch (readUpdateInformationText(path)) {
+        final text? => parse(text),
+        null => null,
+      };
 }
 
-/// `zsync|URL`: a fixed `.zsync` URL (the AppImage it describes is the one the
-/// control file's `URL:` header names).
 @immutable
 class DirectZsyncInformation extends AppImageUpdateInformation {
   const DirectZsyncInformation(this.url);
   final Uri url;
 }
 
-/// `gh-releases-zsync|owner|repo|latest|pattern`.
 @immutable
 class GithubReleasesInformation extends AppImageUpdateInformation {
   const GithubReleasesInformation({
@@ -77,21 +61,15 @@ class GithubReleasesInformation extends AppImageUpdateInformation {
   });
   final String owner, repository, pattern;
 
-  /// Whether the release asset [name] is the `.zsync` this string selects
-  /// (`*` matches any run of characters, as in AppImageUpdate).
-  bool matches(String name) {
-    final expression = RegExp(
-      '^${pattern.split('*').map(RegExp.escape).join('.*')}\$',
-    );
-    return expression.hasMatch(name);
-  }
+  bool matches(String name) =>
+      RegExp('^${pattern.split('*').map(RegExp.escape).join('.*')}\$')
+          .hasMatch(name);
 
-  /// `https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>`.
   Uri assetUrl(String tag, String asset, {Uri? origin}) {
     final base = origin ?? Uri.parse('https://github.com');
     return base.replace(
       pathSegments: [
-        ...base.pathSegments.where((segment) => segment.isNotEmpty),
+        ...base.pathSegments.where((s) => s.isNotEmpty),
         owner,
         repository,
         'releases',
@@ -103,10 +81,6 @@ class GithubReleasesInformation extends AppImageUpdateInformation {
   }
 }
 
-/// Reads `.upd_info` from the ELF file at [path]; null when absent or empty.
-///
-/// The type-2 runtime is a 64-bit little-endian ELF followed by the squashfs
-/// image, so only the section header table at the end of the runtime is read.
 String? readUpdateInformationText(String path) {
   final RandomAccessFile file;
   try {
@@ -121,9 +95,8 @@ String? readUpdateInformationText(String path) {
         header[1] != 0x45 ||
         header[2] != 0x4c ||
         header[3] != 0x46 ||
-        header[4] != 2 || // ELFCLASS64
+        header[4] != 2 ||
         header[5] != 1) {
-      // ELFDATA2LSB
       return null;
     }
     final view = ByteData.sublistView(header);
@@ -154,18 +127,17 @@ String? readUpdateInformationText(String path) {
     final nameBytes = _readExactly(file, names.offset, names.size);
     if (nameBytes == null) return null;
     for (var index = 0; index < entries; index++) {
-      final candidate = section(index);
-      if (candidate.name >= nameBytes.length) continue;
-      var end = candidate.name;
+      final c = section(index);
+      if (c.name >= nameBytes.length) continue;
+      var end = c.name;
       while (end < nameBytes.length && nameBytes[end] != 0) {
         end++;
       }
-      if (String.fromCharCodes(nameBytes.sublist(candidate.name, end)) !=
-          '.upd_info') {
+      if (String.fromCharCodes(nameBytes.sublist(c.name, end)) != '.upd_info') {
         continue;
       }
-      if (candidate.size == 0 || candidate.size > 4096) return null;
-      final data = _readExactly(file, candidate.offset, candidate.size);
+      if (c.size == 0 || c.size > 4096) return null;
+      final data = _readExactly(file, c.offset, c.size);
       if (data == null) return null;
       final stop = data.indexOf(0);
       final text = String.fromCharCodes(stop < 0 ? data : data.sublist(0, stop))
@@ -184,8 +156,7 @@ Uint8List? _readExactly(RandomAccessFile file, int at, int length) {
   if (at < 0 || length < 0 || at + length > file.lengthSync()) return null;
   file.setPositionSync(at);
   final data = Uint8List(length);
-  var read = 0;
-  while (read < length) {
+  for (var read = 0; read < length;) {
     final count = file.readIntoSync(data, read, length);
     if (count <= 0) return null;
     read += count;
