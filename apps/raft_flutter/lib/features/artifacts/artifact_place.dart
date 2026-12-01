@@ -53,7 +53,7 @@ final List<(ArtifactPlace, ArtifactPlaceOpener)> artifactPlaces = [
   (ArtifactPlace.channelColumn, _channelColumn),
   (ArtifactPlace.listDetail, _listDetail),
   (ArtifactPlace.dialogCover, openArtifactDialogCover),
-  (ArtifactPlace.shellColumn, (c, w, t, _) => openShellArtifact(c, w, t)),
+  (ArtifactPlace.shellColumn, (c, _, t, _) => openShellArtifact(c, t)),
 ];
 
 /// Opens the Artifact [target] names where [context] is ([artifactPlaces]).
