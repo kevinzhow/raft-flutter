@@ -23,6 +23,15 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart' show RaftTooltip;
 
+Widget _errorBanner(String message) =>
+    RaftErrorBanner(message, small: true, bold: true);
+
+TextStyle _body12(
+  RaftTokens t, {
+  FontWeight weight = FontWeight.w400,
+  Color? color,
+}) => RaftTypography.body(t, size: 12, line: 16, weight: weight, color: color);
+
 @immutable
 class RaftServerLab {
   const RaftServerLab({
@@ -34,13 +43,8 @@ class RaftServerLab {
     this.disabledReason = '',
     this.onChanged,
   });
-  final String key, name, description;
-
-  final bool checked;
-
-  final bool editable;
-
-  final String disabledReason;
+  final String key, name, description, disabledReason;
+  final bool checked, editable;
   final ValueChanged<bool>? onChanged;
 }
 
@@ -76,36 +80,33 @@ class RaftServerLabsSection extends StatelessWidget {
       line: 20,
       color: text.muted,
     );
-    Widget warning(String message) =>
-        RaftErrorBanner(message, small: true, bold: true);
     final body = switch (status) {
       RaftServerLabsStatus.loading => const Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
           RaftSkeleton(fromRecipe: true, width: double.infinity, height: 40),
-          SizedBox(height: 12),
           RaftSkeleton(fromRecipe: true, width: double.infinity, height: 64),
-          SizedBox(height: 12),
           RaftSkeleton(fromRecipe: true, width: double.infinity, height: 64),
         ],
       ),
       RaftServerLabsStatus.unavailable => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: RaftIcon(RaftGlyph.alertTriangle, size: 16, color: t.muted),
           ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
               children: [
                 Text(
                   raftText(context, 'Labs settings unavailable'),
                   style: text.title,
                 ),
-                const SizedBox(height: 4),
                 Text(
                   raftText(
                     context,
@@ -118,7 +119,7 @@ class RaftServerLabsSection extends StatelessWidget {
           ),
         ],
       ),
-      RaftServerLabsStatus.failed => warning(
+      RaftServerLabsStatus.failed => _errorBanner(
         error ?? raftText(context, 'Failed to load Labs settings.'),
       ),
       RaftServerLabsStatus.ready => Column(
@@ -133,17 +134,18 @@ class RaftServerLabsSection extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 32),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: 16,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
                       children: [
                         Text(
                           raftText(context, 'Server labs access'),
                           style: text.title,
                         ),
-                        if (!canSetMaster) ...[
-                          const SizedBox(height: 4),
+                        if (!canSetMaster)
                           Text(
                             raftText(
                               context,
@@ -151,11 +153,9 @@ class RaftServerLabsSection extends StatelessWidget {
                             ),
                             style: note,
                           ),
-                        ],
                       ],
                     ),
                   ),
-                  const SizedBox(width: 16),
                   RaftSwitch(
                     key: const ValueKey('server-labs-master'),
                     value: masterEnabled,
@@ -196,10 +196,12 @@ class RaftServerLabsSection extends StatelessWidget {
                   opacity: lab.editable ? 1 : .6,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
+                    spacing: 16,
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 4,
                           children: [
                             Text(
                               lab.name,
@@ -207,19 +209,15 @@ class RaftServerLabsSection extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: text.title,
                             ),
-                            const SizedBox(height: 4),
                             Text(lab.description, style: description),
-                            if (lab.disabledReason.isNotEmpty) ...[
-                              const SizedBox(height: 4),
+                            if (lab.disabledReason.isNotEmpty)
                               Text(
                                 raftText(context, lab.disabledReason),
                                 style: note,
                               ),
-                            ],
                           ],
                         ),
                       ),
-                      const SizedBox(width: 16),
                       SizedBox(
                         width: 44,
                         child: Align(
@@ -241,7 +239,10 @@ class RaftServerLabsSection extends StatelessWidget {
                   ),
                 ),
               ),
-          if (error != null) ...[const SizedBox(height: 16), warning(error!)],
+          if (error case final error?) ...[
+            const SizedBox(height: 16),
+            _errorBanner(error),
+          ],
         ],
       ),
     };
@@ -272,12 +273,9 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
     this.canAdd = true,
   });
   final List<Widget> rows;
-  final bool loading;
+  final bool loading, canAdd;
   final String? error;
-
   final VoidCallback? onAdd;
-
-  final bool canAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -291,6 +289,7 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 768),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 16,
           children: [
             RaftSettingsSectionHeader(
               label: 'Provider connections',
@@ -307,7 +306,6 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
                       onPressed: canAdd ? onAdd : null,
                     ),
             ),
-            const SizedBox(height: 16),
             Text(
               raftText(
                 context,
@@ -315,8 +313,7 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
               ),
               style: text.bodyMuted.copyWith(color: muted),
             ),
-            if (error != null) ...[
-              const SizedBox(height: 16),
+            if (error case final error?)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -327,7 +324,7 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
                   border: Border.all(color: edge, width: 2),
                 ),
                 child: Text(
-                  raftText(context, error!),
+                  raftText(context, error),
                   style: RaftTypography.body(
                     t,
                     size: 14,
@@ -337,16 +334,11 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
                   ),
                 ),
               ),
-            ],
-            const SizedBox(height: 16),
             if (loading)
               const SizedBox(height: 128, child: Center(child: RaftSpinner()))
             else if (rows.isEmpty)
               CustomPaint(
-                foregroundPainter: RaftDashedBorderPainter(
-                  t.colors['line-muted']!,
-                  2,
-                ),
+                foregroundPainter: RaftDashedBorderPainter(edge, 2),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 22,
@@ -355,7 +347,7 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
                   child: Text(
                     raftText(context, 'No provider connections yet'),
                     textAlign: TextAlign.center,
-                    style: text.bodyMuted.copyWith(color: t.muted),
+                    style: text.bodyMuted.copyWith(color: muted),
                   ),
                 ),
               )
@@ -414,7 +406,7 @@ class RaftMessagingBridgesSection extends StatelessWidget {
           ],
         ),
         if (failed)
-          RaftBanner(
+          const RaftBanner(
             status: RaftBannerRecipeStatus.warning,
             size: RaftBannerRecipeSize.lg,
             glyph: RaftGlyph.alertTriangle,
@@ -439,7 +431,6 @@ class RaftMcpAction {
   final RaftGlyph glyph;
   final String tooltip;
   final RaftButtonRecipeVariant variant;
-
   final VoidCallback? onPressed;
 }
 
@@ -504,14 +495,10 @@ class RaftMcpServersSection extends StatefulWidget {
     this.usage = false,
   });
 
-  final bool usage;
+  final bool usage, loading, scrollable;
   final List<RaftMcpServerRow> servers;
   final List<RaftMcpRecommendation> recommendations;
-  final bool loading;
-
-  final bool scrollable;
   final String? error;
-
   final VoidCallback? onAddServer;
 
   @override
@@ -525,15 +512,18 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
-    final description = RaftTypography.body(
-      t,
-      size: 12,
-      line: 16,
-      color: text.muted,
-    );
+    final description = _body12(t, color: text.muted);
+    WidgetBuilder item(double top, Widget Function() build) =>
+        (_) => top == 0
+        ? build()
+        : Padding(
+            padding: EdgeInsets.only(top: top),
+            child: build(),
+          );
     Widget header(String label, int count, {Widget? action, String? detail}) =>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 4,
           children: [
             RaftSettingsSectionHeader(
               label: label,
@@ -541,10 +531,8 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
               bottom: 0,
               action: action,
             ),
-            if (detail != null) ...[
-              const SizedBox(height: 4),
+            if (detail != null)
               Text(raftText(context, detail), style: description),
-            ],
           ],
         );
     Widget addButton({bool primary = false}) => RaftButton(
@@ -558,21 +546,18 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
       onPressed: widget.onAddServer,
     );
     final items = <WidgetBuilder>[
-      if (widget.error != null)
-        (_) => RaftErrorBanner(widget.error!, small: true, bold: true),
-      (_) => Padding(
-        padding: EdgeInsets.only(top: widget.error == null ? 0 : 24),
-        child: header(
+      if (widget.error case final error?) (_) => _errorBanner(error),
+      item(
+        widget.error == null ? 0 : 24,
+        () => header(
           widget.usage ? 'MCP usage' : 'MCP servers',
           widget.servers.length,
           action: widget.usage
               ? (widget.loading
                     ? Text(
                         raftText(context, 'Loading usage…'),
-                        style: RaftTypography.body(
+                        style: _body12(
                           t,
-                          size: 12,
-                          line: 16,
                           weight: FontWeight.w700,
                           color: t.muted,
                         ),
@@ -587,9 +572,9 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
         ),
       ),
       if (widget.loading)
-        (_) => Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(
+        item(
+          12,
+          () => Text(
             raftText(context, 'Loading MCP servers…'),
             style: RaftTypography.mono(
               t,
@@ -600,9 +585,12 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
           ),
         )
       else if (widget.servers.isEmpty)
-        (_) => Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: _McpEmptyState(
+        item(
+          12,
+          () => _buildMcpEmptyState(
+            context,
+            t,
+            text,
             usage: widget.usage,
             action: widget.onAddServer == null || widget.usage
                 ? null
@@ -611,11 +599,13 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
         )
       else
         for (final server in widget.servers)
-          (_) => Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: _McpServerCard(
-              key: ValueKey('mcp-server-${server.id}'),
-              server: server,
+          item(
+            12,
+            () => _buildMcpServerCard(
+              context,
+              t,
+              text,
+              server,
               toolsOpen: expanded.contains(server.id),
               onToggleTools: () => setState(() {
                 if (!expanded.remove(server.id)) expanded.add(server.id);
@@ -623,33 +613,33 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
             ),
           ),
       if (widget.recommendations.isNotEmpty) ...[
-        (_) => Padding(
-          padding: const EdgeInsets.only(top: 24),
-          child: header(
+        item(
+          24,
+          () => header(
             'Recommended',
             widget.recommendations.length,
             detail: 'Common MCP servers with connection details prefilled.',
           ),
         ),
         for (final r in widget.recommendations)
-          (_) => Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: RaftCard.item(
+          item(
+            12,
+            () => RaftCard.item(
               key: ValueKey('mcp-recommendation-${r.id}'),
               interactive: false,
               child: Row(
+                spacing: 12,
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
                       children: [
                         Text(r.name, style: text.title),
-                        const SizedBox(height: 4),
                         Text(r.description, style: text.bodyMuted),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
                   RaftButton(
                     label: r.added ? 'Added' : 'Add',
                     glyph: r.added ? RaftGlyph.check : RaftGlyph.plus,
@@ -681,356 +671,306 @@ class _RaftMcpServersSectionState extends State<RaftMcpServersSection> {
   }
 }
 
-class _McpServerCard extends StatelessWidget {
-  const _McpServerCard({
-    super.key,
-    required this.server,
-    required this.toolsOpen,
-    required this.onToggleTools,
-  });
-  final RaftMcpServerRow server;
-  final bool toolsOpen;
-  final VoidCallback onToggleTools;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final text = RaftSettingsText(t);
-    final line = t.colors['line-muted']!;
-    Widget badge(String label, Color fill, {Color? color}) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: fill,
-        border: Border.all(color: line),
+Widget _buildMcpServerCard(
+  BuildContext context,
+  RaftTokens t,
+  RaftSettingsText text,
+  RaftMcpServerRow server, {
+  required bool toolsOpen,
+  required VoidCallback onToggleTools,
+}) {
+  final line = t.colors['line-muted']!;
+  Widget badge(String label, Color fill, {Color? color}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      color: fill,
+      border: Border.all(color: line),
+    ),
+    child: Text(
+      label,
+      style: RaftTypography.body(
+        t,
+        size: 10,
+        line: 15,
+        weight: FontWeight.w700,
+        color: color ?? text.strong,
       ),
-      child: Text(
-        label,
-        style: RaftTypography.body(
-          t,
-          size: 10,
-          line: 15,
-          weight: FontWeight.w700,
-          color: color ?? text.strong,
-        ),
-      ),
-    );
-    final oauth = server.oauthStatus ?? 'disconnected';
-    final (oauthFill, oauthInk) = switch (oauth) {
-      'connected' => (t.colors['success-soft']!, t.colors['success-strong']!),
-      'error' => (t.colors['danger-soft']!, t.colors['danger-strong']!),
-      _ => (t.colors['accent-soft']!, t.colors['accent-strong']!),
-    };
-    final muted = RaftTypography.body(t, size: 14, line: 20, color: t.muted);
-    final placeholder = t.colors['foreground-placeholder']!;
-    return RaftCard.item(
-      interactive: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(server.name, style: text.title),
-                        if (!server.enabled)
-                          badge(
-                            raftText(context, 'Disabled'),
-                            t.colors['fill-muted']!,
-                          ),
-                        badge(server.provider, text.panel),
-                        if (server.authMode == 'oauth')
-                          badge('OAuth $oauth', oauthFill, color: oauthInk)
-                        else if (server.hasCredentials)
-                          badge(
-                            raftText(context, 'Credentials stored'),
-                            t.colors['accent-soft']!,
-                            color: t.colors['accent-strong'],
-                          ),
-                      ],
-                    ),
-                    if (server.description != null &&
-                        server.description!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(server.description!, style: muted),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(
-                      server.endpointUrl,
-                      style: RaftTypography.mono(
-                        t,
-                        size: 12,
-                        line: 16,
-                        color: placeholder,
-                      ),
-                    ),
-                    if (server.usageCalls != null) ...[
-                      const SizedBox(height: 12),
-                      _McpUsageGrid(server: server),
-                    ],
-                    if (server.lastCheckError != null) ...[
-                      const SizedBox(height: 12),
-                      RaftErrorBanner(
-                        server.lastCheckError!,
-                        small: true,
-                        bold: true,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (server.actions.isNotEmpty) ...[
-                const SizedBox(width: 12),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    for (final action in server.actions)
-                      RaftTooltip(
-                        message: raftText(context, action.tooltip),
-                        child: Semantics(
-                          label: raftText(context, action.tooltip),
-                          child: RaftSettingsRecipeButton(
-                            label: '',
-                            glyph: action.glyph,
-                            glyphSize: 14,
-                            variant: action.variant,
-                            size: RaftButtonRecipeSize.iconSm,
-                            onPressed: action.onPressed,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: GestureDetector(
-              key: ValueKey('mcp-tools-toggle-${server.id}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onToggleTools,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 4,
+    ),
+  );
+  final oauth = server.oauthStatus ?? 'disconnected';
+  final (oauthFill, oauthInk) = switch (oauth) {
+    'connected' => (t.colors['success-soft']!, t.colors['success-strong']!),
+    'error' => (t.colors['danger-soft']!, t.colors['danger-strong']!),
+    _ => (t.colors['accent-soft']!, t.colors['accent-strong']!),
+  };
+  final muted = RaftTypography.body(t, size: 14, line: 20, color: t.muted);
+  final placeholder = t.colors['foreground-placeholder']!;
+  return RaftCard.item(
+    key: ValueKey('mcp-server-${server.id}'),
+    interactive: false,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  RaftIcon(
-                    toolsOpen ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
-                    size: 13,
-                    color: text.muted,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(server.name, style: text.title),
+                      if (!server.enabled)
+                        badge(
+                          raftText(context, 'Disabled'),
+                          t.colors['fill-muted']!,
+                        ),
+                      badge(server.provider, text.panel),
+                      if (server.authMode == 'oauth')
+                        badge('OAuth $oauth', oauthFill, color: oauthInk)
+                      else if (server.hasCredentials)
+                        badge(
+                          raftText(context, 'Credentials stored'),
+                          t.colors['accent-soft']!,
+                          color: t.colors['accent-strong'],
+                        ),
+                    ],
                   ),
-                  RaftUnderlinedText(
-                    '${server.tools.length} ${server.tools.length == 1 ? 'tool' : 'tools'}',
-                    style: RaftTypography.body(
+                  if (server.description case final desc?
+                      when desc.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(desc, style: muted),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    server.endpointUrl,
+                    style: RaftTypography.mono(
                       t,
                       size: 12,
                       line: 16,
-                      weight: FontWeight.w700,
-                      color: t.muted,
+                      color: placeholder,
                     ),
                   ),
+                  if (server.usageCalls != null) ...[
+                    const SizedBox(height: 12),
+                    _buildMcpUsageGrid(context, t, server),
+                  ],
+                  if (server.lastCheckError case final checkError?) ...[
+                    const SizedBox(height: 12),
+                    _errorBanner(checkError),
+                  ],
                 ],
               ),
             ),
-          ),
-          if (toolsOpen) ...[
-            const SizedBox(height: 8),
-            Container(
-              constraints: const BoxConstraints(maxHeight: 320),
-              decoration: BoxDecoration(
-                color: t.colors['fill-muted']!.withValues(alpha: .4),
-                border: Border.symmetric(
-                  horizontal: BorderSide(color: t.colors['line-muted']!),
-                ),
-              ),
-              child: server.tools.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 12,
-                      ),
-                      child: Text(
-                        raftText(
-                          context,
-                          'Test this server to discover tools.',
+            if (server.actions.isNotEmpty)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  for (final action in server.actions)
+                    RaftTooltip(
+                      message: raftText(context, action.tooltip),
+                      child: Semantics(
+                        label: raftText(context, action.tooltip),
+                        child: RaftSettingsRecipeButton(
+                          label: '',
+                          glyph: action.glyph,
+                          glyphSize: 14,
+                          variant: action.variant,
+                          size: RaftButtonRecipeSize.iconSm,
+                          onPressed: action.onPressed,
                         ),
-                        style: text.description,
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      child: Wrap(
-                        children: [
-                          for (final tool in server.tools)
-                            FractionallySizedBox(
-                              widthFactor: .5,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minHeight: 64,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: t.colors['line-muted']!,
-                                    ),
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      tool.label,
-                                      style: RaftTypography.body(
-                                        t,
-                                        size: 14,
-                                        line: 20,
-                                        weight: FontWeight.w700,
-                                        color: text.strong,
-                                      ),
-                                    ),
-                                    if (tool.description != null) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        tool.description!,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: text.description,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
                       ),
                     ),
-            ),
+                ],
+              ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _McpUsageGrid extends StatelessWidget {
-  const _McpUsageGrid({required this.server});
-  final RaftMcpServerRow server;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final strong = RaftTypography.body(
-      t,
-      size: 12,
-      line: 16,
-      weight: FontWeight.w700,
-      color: t.strong,
-    );
-    final value = RaftTypography.body(t, size: 12, line: 16, color: t.muted);
-    final wide = MediaQuery.sizeOf(context).width >= 640;
-    Widget cell(String label, String text, {bool mono = false}) {
-      final column = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(raftText(context, label), style: strong),
-          Text(
-            text,
-            style: mono
-                ? RaftTypography.mono(t, size: 12, line: 16, color: value.color)
-                : value,
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: GestureDetector(
+            key: ValueKey('mcp-tools-toggle-${server.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onToggleTools,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                RaftIcon(
+                  toolsOpen ? RaftGlyph.chevronUp : RaftGlyph.chevronDown,
+                  size: 13,
+                  color: text.muted,
+                ),
+                RaftUnderlinedText(
+                  '${server.tools.length} ${server.tools.length == 1 ? 'tool' : 'tools'}',
+                  style: _body12(t, weight: FontWeight.w700, color: t.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (toolsOpen) ...[
+          const SizedBox(height: 8),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 320),
+            decoration: BoxDecoration(
+              color: t.colors['fill-muted']!.withValues(alpha: .4),
+              border: Border.symmetric(horizontal: BorderSide(color: line)),
+            ),
+            child: server.tools.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      raftText(context, 'Test this server to discover tools.'),
+                      style: text.description,
+                    ),
+                  )
+                : SingleChildScrollView(
+                    child: Wrap(
+                      children: [
+                        for (final tool in server.tools)
+                          FractionallySizedBox(
+                            widthFactor: .5,
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 64),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border(bottom: BorderSide(color: line)),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: 2,
+                                children: [
+                                  Text(
+                                    tool.label,
+                                    style: RaftTypography.body(
+                                      t,
+                                      size: 14,
+                                      line: 20,
+                                      weight: FontWeight.w700,
+                                      color: text.strong,
+                                    ),
+                                  ),
+                                  if (tool.description case final desc?)
+                                    Text(
+                                      desc,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: text.description,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
           ),
         ],
-      );
-      return wide ? Expanded(child: column) : column;
-    }
+      ],
+    ),
+  );
+}
 
-    final cells = [
+Widget _buildMcpUsageGrid(
+  BuildContext context,
+  RaftTokens t,
+  RaftMcpServerRow server,
+) {
+  final strong = _body12(t, weight: FontWeight.w700, color: t.strong);
+  final value = _body12(t, color: t.muted);
+  final wide = MediaQuery.sizeOf(context).width >= 640;
+  Widget cell(String label, String text, {bool mono = false}) {
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(raftText(context, label), style: strong),
+        Text(
+          text,
+          style: mono
+              ? RaftTypography.mono(t, size: 12, line: 16, color: value.color)
+              : value,
+        ),
+      ],
+    );
+    return wide ? Expanded(child: column) : column;
+  }
+
+  return Flex(
+    direction: wide ? Axis.horizontal : Axis.vertical,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: [
       cell('Calls', server.usageCalls ?? ''),
       cell('Last used', server.usageLastUsed ?? ''),
       cell('Last tool', server.usageLastTool ?? '', mono: true),
-    ];
-    if (!wide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: cells,
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: cells,
-    );
-  }
+    ],
+  );
 }
 
-class _McpEmptyState extends StatelessWidget {
-  const _McpEmptyState({this.action, this.usage = false});
-  final Widget? action;
-  final bool usage;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final text = RaftSettingsText(t);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: t.dark ? t.colors['layer-inset'] : t.colors['fill-muted'],
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: RaftIcon(
-              RaftGlyph.blocks,
-              size: 18,
-              color: t.colors['foreground-placeholder'],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            raftText(
-              context,
-              usage ? 'No MCP usage yet' : 'No managed MCP servers yet',
-            ),
-            textAlign: TextAlign.center,
-            style: RaftTypography.heading(
-              t,
-              size: 14,
-              line: 20,
-              weight: FontWeight.w500,
-            ).copyWith(color: t.dark ? t.muted : t.colors['foreground']),
-          ),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
-            child: Text(
-              raftText(
-                context,
-                usage
-                    ? 'Enabled MCP servers are available automatically and appear here after this agent calls one.'
-                    : 'Add a Streamable HTTP server or start from a recommended integration.',
-              ),
-              textAlign: TextAlign.center,
-              style: text.bodyMuted.copyWith(height: 1.625),
-            ),
-          ),
-          if (action != null) ...[const SizedBox(height: 20), action!],
-        ],
+Widget _buildMcpEmptyState(
+  BuildContext context,
+  RaftTokens t,
+  RaftSettingsText text, {
+  Widget? action,
+  bool usage = false,
+}) => Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+  child: Column(
+    children: [
+      Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: t.dark ? t.colors['layer-inset'] : t.colors['fill-muted'],
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: RaftIcon(
+          RaftGlyph.blocks,
+          size: 18,
+          color: t.colors['foreground-placeholder'],
+        ),
       ),
-    );
-  }
-}
+      const SizedBox(height: 8),
+      Text(
+        raftText(
+          context,
+          usage ? 'No MCP usage yet' : 'No managed MCP servers yet',
+        ),
+        textAlign: TextAlign.center,
+        style: RaftTypography.heading(
+          t,
+          size: 14,
+          line: 20,
+          weight: FontWeight.w500,
+        ).copyWith(color: t.dark ? t.muted : t.colors['foreground']),
+      ),
+      const SizedBox(height: 8),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 260),
+        child: Text(
+          raftText(
+            context,
+            usage
+                ? 'Enabled MCP servers are available automatically and appear here after this agent calls one.'
+                : 'Add a Streamable HTTP server or start from a recommended integration.',
+          ),
+          textAlign: TextAlign.center,
+          style: text.bodyMuted.copyWith(height: 1.625),
+        ),
+      ),
+      if (action != null) ...[const SizedBox(height: 20), action],
+    ],
+  ),
+);

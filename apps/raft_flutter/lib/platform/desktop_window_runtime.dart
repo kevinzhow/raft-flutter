@@ -14,6 +14,14 @@ import 'desktop_drafts.dart';
 
 const _host = MethodChannel('app.raft/desktop-window');
 
+void _bindPrepareClose(Future<bool> Function() prepareExit) {
+  _host.setMethodCallHandler(
+    (call) async => call.method == 'prepareClose'
+        ? prepareExit()
+        : throw MissingPluginException(),
+  );
+}
+
 Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
   if (kIsWeb ||
       !const {
@@ -53,11 +61,7 @@ Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
         observeWindows().then(broker.removeClosed, onError: (Object _) {}),
       );
     });
-    _host.setMethodCallHandler(
-      (call) async => call.method == 'prepareClose'
-          ? broker.prepareExit()
-          : throw MissingPluginException(),
-    );
+    _bindPrepareClose(broker.prepareExit);
     return broker;
   }
   late final Map value;
@@ -83,11 +87,7 @@ Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
     await _host.invokeMethod<void>('forceClose');
     rethrow;
   }
-  _host.setMethodCallHandler(
-    (call) async => call.method == 'prepareClose'
-        ? child.prepareExit()
-        : throw MissingPluginException(),
-  );
+  _bindPrepareClose(child.prepareExit);
   try {
     final lease = await child._invoke('cacheLease');
     if (lease is! Map) {
@@ -259,13 +259,14 @@ class _NativePeer implements DesktopWindowPeer {
   final WindowMethodChannel channel;
   @override
   String get id => window.windowId;
+  Future<T?> _call<T>(String method, int seconds, [Object? arg]) =>
+      channel.invokeMethod<T>(method, arg).timeout(Duration(seconds: seconds));
+
   @override
   Future<void> focus() async {
     await ready.timeout(const Duration(seconds: 20));
     await window.show();
-    await channel
-        .invokeMethod<void>('focus')
-        .timeout(const Duration(seconds: 5));
+    await _call<void>('focus', 5);
   }
 
   @override
@@ -275,28 +276,20 @@ class _NativePeer implements DesktopWindowPeer {
           .timeout(const Duration(seconds: 7), onTimeout: () => false) ==
       true;
   @override
-  Future<void> cancelClose() async => channel
-      .invokeMethod<void>('cancelClose')
-      .timeout(const Duration(seconds: 2));
+  Future<void> cancelClose() => _call<void>('cancelClose', 2);
 
   @override
   Future<void> close() async {
     try {
-      await channel
-          .invokeMethod<void>('close')
-          .timeout(const Duration(seconds: 3));
+      await _call<void>('close', 3);
     } finally {
       await channel.setMethodCallHandler(null);
     }
   }
 
   @override
-  Future<void> publish(SharedSessionSnapshot? snapshot) => channel
-      .invokeMethod<void>(
-        'session',
-        snapshot == null ? null : _encode(snapshot),
-      )
-      .timeout(const Duration(seconds: 3));
+  Future<void> publish(SharedSessionSnapshot? snapshot) =>
+      _call<void>('session', 3, snapshot == null ? null : _encode(snapshot));
 }
 
 class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
@@ -407,17 +400,21 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
     }
 
     await channel.setMethodCallHandler(handle);
-    _accept(_decode(await _invoke('read')));
-    _windows = onWindowsChanged.listen((_) {
-      unawaited(read().then<void>((_) {}, onError: (Object _) => _revoke()));
-    });
+    _applySnapshot(await _invoke('read'));
+    _windows = onWindowsChanged.listen((_) => _probeSession());
     // ignore: raft_lints/avoid_unreviewed_idle_work -- One bounded native ownership probe per ten seconds, with a five-second timeout and no HTTP polling; revocation/dispose cancels it.
     _heartbeat = Timer.periodic(
       const Duration(seconds: 10),
-      (_) => unawaited(
-        read().then<void>((_) {}, onError: (Object _) => _revoke()),
-      ),
+      (_) => _probeSession(),
     );
+  }
+
+  void _probeSession() =>
+      unawaited(read().then<void>((_) {}, onError: (Object _) => _revoke()));
+
+  SharedSessionSnapshot _applySnapshot(Object? raw) {
+    _accept(_decode(raw));
+    return _snapshot!;
   }
 
   void _accept(SharedSessionSnapshot next) {
@@ -438,11 +435,9 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
   Future<SharedSessionSnapshot?> read() async {
     if (_closed) return null;
     try {
-      final next = _decode(
+      return _applySnapshot(
         await _invoke('read').timeout(const Duration(seconds: 5)),
       );
-      _accept(next);
-      return _snapshot;
     } catch (_) {
       await _revoke();
       rethrow;
@@ -450,24 +445,13 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
   }
 
   @override
-  Future<SharedSessionSnapshot> refresh(int revision) async {
-    try {
-      final value = await _invoke(
-        'refresh',
-        revision,
-      ).timeout(const Duration(seconds: 45));
-      _accept(_decode(value));
-      return _snapshot!;
-    } catch (_) {
-      rethrow;
-    }
-  }
+  Future<SharedSessionSnapshot> refresh(int revision) async => _applySnapshot(
+    await _invoke('refresh', revision).timeout(const Duration(seconds: 45)),
+  );
 
   @override
-  Future<SharedSessionSnapshot> synchronizeUser() async {
-    _accept(_decode(await _invoke('user')));
-    return _snapshot!;
-  }
+  Future<SharedSessionSnapshot> synchronizeUser() async =>
+      _applySnapshot(await _invoke('user'));
 
   @override
   Future<void> end(SessionEndReason reason) async {

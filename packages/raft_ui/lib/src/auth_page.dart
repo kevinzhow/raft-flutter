@@ -47,6 +47,55 @@ class RaftAuthHeaderScope extends InheritedWidget {
       external != oldWidget.external;
 }
 
+Widget _authCanvas(BuildContext context, RaftTokens t, Widget child) {
+  final safe = MediaQuery.paddingOf(context);
+  final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+  return Material(
+    color: t.canvas,
+    child: DefaultTextStyle.merge(
+      style: TextStyle(fontFamily: t.headingFont, color: t.semantic.foreground),
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: safe.top,
+          bottom: keyboard > 0 ? keyboard : safe.bottom + 16,
+        ),
+        child: child,
+      ),
+    ),
+  );
+}
+
+TextStyle _mutedHeading(
+  RaftTokens t, {
+  double size = 14,
+  double line = 20,
+  Color? color,
+}) => RaftTypography.heading(
+  t,
+  size: size,
+  line: line,
+  weight: FontWeight.w400,
+  color: color ?? t.muted,
+);
+
+Widget _serverLink(String server, VoidCallback? onServer) => RaftAuthTextLink(
+  key: const Key('login-server'),
+  label: server,
+  onTap: onServer,
+  small: true,
+  inline: true,
+);
+
+Widget _paddedBanner(
+  String text, {
+  Key? key,
+  bool info = false,
+  bool success = false,
+}) => Padding(
+  padding: const EdgeInsets.only(bottom: 16),
+  child: RaftAuthBanner(key: key, text: text, info: info, success: success),
+);
+
 class RaftAuthShell extends StatelessWidget {
   const RaftAuthShell({
     super.key,
@@ -71,7 +120,6 @@ class RaftAuthShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final safe = MediaQuery.paddingOf(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final externalHeader = RaftAuthHeaderScope.externalOf(context);
     final wide = MediaQuery.sizeOf(context).width >= 640; // Tailwind `sm`
     final content = Padding(
@@ -79,9 +127,10 @@ class RaftAuthShell extends StatelessWidget {
           padding ??
           (formPanel
               ? EdgeInsets.symmetric(horizontal: wide ? 40 : 24, vertical: 40)
-              : wide
-              ? const EdgeInsets.fromLTRB(32, 56, 32, 56)
-              : const EdgeInsets.fromLTRB(20, 40, 20, 40)),
+              : EdgeInsets.symmetric(
+                  horizontal: wide ? 32 : 20,
+                  vertical: wide ? 56 : 40,
+                )),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -90,51 +139,35 @@ class RaftAuthShell extends StatelessWidget {
         ),
       ),
     );
-    final page = Material(
-      color: t.canvas,
-      child: DefaultTextStyle.merge(
-        style: TextStyle(
-          fontFamily: t.headingFont,
-          color: t.semantic.foreground,
-        ),
-        child: Padding(
-          padding: EdgeInsets.only(
-            top: safe.top,
-            bottom: keyboard > 0 ? keyboard : safe.bottom + 16,
-          ),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final bar = RaftAuthTopBar(server: server, onServer: onServer);
-              if (!box.hasBoundedHeight) {
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [if (!externalHeader) bar, content],
-                );
-              }
-              final barHeight = externalHeader
-                  ? 0.0
-                  : RaftAuthTopBar.heightFor(t);
-              return RaftKeyboardScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!externalHeader) bar,
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: (box.maxHeight - barHeight).clamp(
-                          0.0,
-                          double.infinity,
-                        ),
-                      ),
-                      child: Align(child: content),
-                    ),
-                  ],
+    final page = _authCanvas(
+      context,
+      t,
+      LayoutBuilder(
+        builder: (context, box) {
+          final bar = RaftAuthTopBar(server: server, onServer: onServer);
+          if (!box.hasBoundedHeight) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [if (!externalHeader) bar, content],
+            );
+          }
+          final barHeight = externalHeader ? 0.0 : RaftAuthTopBar.heightFor(t);
+          return RaftKeyboardScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!externalHeader) bar,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(0.0, box.maxHeight - barHeight),
+                  ),
+                  child: Align(child: content),
                 ),
-              );
-            },
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
     final footerServer = externalHeader && server != null;
@@ -164,13 +197,7 @@ class RaftAuthShell extends StatelessWidget {
                 onTap: onServer,
                 excludeSemantics: true,
                 label: '${raftText(context, 'Server URL')}: $server',
-                child: RaftAuthTextLink(
-                  key: const Key('login-server'),
-                  label: server!,
-                  onTap: onServer,
-                  small: true,
-                  inline: true,
-                ),
+                child: _serverLink(server!, onServer),
               ),
             ),
         ],
@@ -191,15 +218,16 @@ class RaftAuthTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final width = MediaQuery.sizeOf(context).width;
+    final headerColor = t.colors['layer-auth-header'] ?? t.panel;
     return RaftStatusBarSource(
-      color: t.colors['layer-auth-header'] ?? t.panel,
+      color: headerColor,
       child: Container(
         height: heightFor(t),
         padding: EdgeInsets.symmetric(
           horizontal: width >= 768 ? 32 : (width >= 640 ? 24 : 16),
         ),
         decoration: BoxDecoration(
-          color: t.colors['layer-auth-header'] ?? t.panel,
+          color: headerColor,
           border: Border(
             bottom: BorderSide(color: t.colors['line-auth-header']!),
           ),
@@ -208,17 +236,11 @@ class RaftAuthTopBar extends StatelessWidget {
           children: [
             const RaftBrandMark(RaftBrandMarkKind.logo, height: 20),
             const Spacer(),
-            if (server != null)
+            if (server case final server?)
               Semantics(
                 button: true,
                 label: raftText(context, 'Server URL'),
-                child: RaftAuthTextLink(
-                  key: const Key('login-server'),
-                  label: server!,
-                  onTap: onServer,
-                  small: true,
-                  inline: true,
-                ),
+                child: _serverLink(server, onServer),
               ),
           ],
         ),
@@ -245,12 +267,24 @@ class RaftAuthIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final descriptionStyle = RaftTypography.heading(
+    final descriptionStyle = _mutedHeading(
       t,
       size: t.size('type.authDescription.size', fallback: 15),
       line: t.size('type.authDescription.line', fallback: 20),
-      weight: FontWeight.w400,
-    ).copyWith(color: t.muted);
+    );
+    final descriptionWidget = switch ((descriptionSpan, description)) {
+      (final span?, _) => Text.rich(
+        span,
+        textAlign: TextAlign.center,
+        style: descriptionStyle,
+      ),
+      (_, final text?) => Text(
+        text,
+        textAlign: TextAlign.center,
+        style: descriptionStyle,
+      ),
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(
@@ -269,22 +303,12 @@ class RaftAuthIntro extends StatelessWidget {
               t,
               size: t.size('type.authTitle.size', fallback: 22),
               line: t.size('type.authTitle.line', fallback: 28),
-            ).copyWith(color: t.semantic.foreground),
+              color: t.semantic.foreground,
+            ),
           ),
-          if (descriptionSpan != null) ...[
+          if (descriptionWidget != null) ...[
             const SizedBox(height: 8),
-            Text.rich(
-              descriptionSpan!,
-              textAlign: TextAlign.center,
-              style: descriptionStyle,
-            ),
-          ] else if (description != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              description!,
-              textAlign: TextAlign.center,
-              style: descriptionStyle,
-            ),
+            descriptionWidget,
           ],
           ...children,
         ],
@@ -350,18 +374,13 @@ class _RaftAuthBrowserHelpState extends State<RaftAuthBrowserHelp> {
     return Column(
       key: const ValueKey('auth-browser-help'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
       children: [
         Text(
           tr("Browser didn't open?"),
           textAlign: TextAlign.center,
-          style: RaftTypography.heading(
-            t,
-            size: 14,
-            line: 20,
-            weight: FontWeight.w400,
-          ).copyWith(color: t.muted),
+          style: _mutedHeading(t),
         ),
-        const SizedBox(height: 4),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 16,
@@ -392,24 +411,15 @@ class RaftAuthUsageDataNotice extends StatelessWidget {
   const RaftAuthUsageDataNotice({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Text(
-      raftText(
-        context,
-        'Raft collects usage data to improve the product. You can turn it off anytime in Settings.',
-      ),
-      key: const Key('legal-usage-data-notice'),
-      textAlign: TextAlign.center,
-      style: RaftTypography.heading(
-        t,
-        size: 12,
-        line: 16,
-        weight: FontWeight.w400,
-        color: t.muted,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    raftText(
+      context,
+      'Raft collects usage data to improve the product. You can turn it off anytime in Settings.',
+    ),
+    key: const Key('legal-usage-data-notice'),
+    textAlign: TextAlign.center,
+    style: _mutedHeading(RaftTokens.of(context), size: 12, line: 16),
+  );
 }
 
 class RaftAuthSubmit extends StatelessWidget {
@@ -471,18 +481,18 @@ class RaftAuthOrDivider extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Row(
+        spacing: 12,
         children: [
           rule,
-          const SizedBox(width: 12),
           Text(
             label,
             style: RaftTypography.heading(
               t,
               size: 12,
               line: 16,
-            ).copyWith(color: t.muted),
+              color: t.muted,
+            ),
           ),
-          const SizedBox(width: 12),
           rule,
         ],
       ),
@@ -538,9 +548,12 @@ class RaftAuthLegalCheckbox extends StatefulWidget {
   State<RaftAuthLegalCheckbox> createState() => _RaftAuthLegalCheckboxState();
 }
 
-class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
-  late final terms = TapGestureRecognizer()..onTap = widget.onTerms;
-  late final privacy = TapGestureRecognizer()..onTap = widget.onPrivacy;
+mixin _LegalLinksState<T extends StatefulWidget> on State<T> {
+  VoidCallback get _onTerms;
+  VoidCallback get _onPrivacy;
+
+  late final terms = TapGestureRecognizer()..onTap = () => _onTerms();
+  late final privacy = TapGestureRecognizer()..onTap = () => _onPrivacy();
 
   @override
   void dispose() {
@@ -548,6 +561,37 @@ class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
     privacy.dispose();
     super.dispose();
   }
+
+  Widget buildLegalCopy(
+    BuildContext context, {
+    required String template,
+    required TextStyle style,
+    required double linkSize,
+    TextAlign? textAlign,
+    TextStyle? legacyLink,
+  }) => RaftUnderlines(
+    child: Text.rich(
+      textAlign: textAlign,
+      TextSpan(
+        style: style,
+        children: raftRichText(context, template, {
+          'terms': (text) =>
+              _legalLink(context, text, terms, linkSize, legacy: legacyLink),
+          'privacy': (text) =>
+              _legalLink(context, text, privacy, linkSize, legacy: legacyLink),
+        }),
+      ),
+    ),
+  );
+}
+
+class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox>
+    with _LegalLinksState {
+  @override
+  VoidCallback get _onTerms => widget.onTerms;
+
+  @override
+  VoidCallback get _onPrivacy => widget.onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -560,41 +604,17 @@ class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
             size: callout.fontSize,
             line: callout.lineHeight,
             weight: FontWeight.w600,
-          ).copyWith(color: t.semantic.foreground)
-        : RaftTypography.heading(
-            t,
-            size: 14,
-            line: 20,
-            weight: FontWeight.w400,
-          ).copyWith(color: t.muted);
+            color: t.semantic.foreground,
+          )
+        : _mutedHeading(t);
     final link = base.copyWith(fontWeight: FontWeight.w700, color: t.strong);
     final onChanged = widget.onChanged;
-    Widget copy = RaftUnderlines(
-      child: Text.rich(
-        TextSpan(
-          style: base,
-          children: raftRichText(
-            context,
-            'I agree to the <terms>Terms of Service</terms> and acknowledge the <privacy>Privacy Policy</privacy>.',
-            {
-              'terms': (text) => _legalLink(
-                context,
-                text,
-                terms,
-                base.fontSize ?? 14,
-                legacy: link,
-              ),
-              'privacy': (text) => _legalLink(
-                context,
-                text,
-                privacy,
-                base.fontSize ?? 14,
-                legacy: link,
-              ),
-            },
-          ),
-        ),
-      ),
+    Widget copy = buildLegalCopy(
+      context,
+      template: 'I agree to the <terms>Terms of Service</terms> and acknowledge the <privacy>Privacy Policy</privacy>.',
+      style: base,
+      linkSize: base.fontSize ?? 14,
+      legacyLink: link,
     );
     if (web124 && onChanged != null) {
       copy = GestureDetector(
@@ -605,6 +625,7 @@ class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: web124 ? 8 : 10, // gap-2 / gap-2.5
       children: [
         Padding(
           padding: EdgeInsets.only(top: web124 ? 0 : 2), // mt-0.5
@@ -614,7 +635,6 @@ class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
             onChanged: widget.onChanged,
           ),
         ),
-        SizedBox(width: web124 ? 8 : 10), // gap-2 / gap-2.5
         Expanded(child: copy),
       ],
     );
@@ -677,16 +697,13 @@ class RaftAuthLegalNotice extends StatefulWidget {
   State<RaftAuthLegalNotice> createState() => _RaftAuthLegalNoticeState();
 }
 
-class _RaftAuthLegalNoticeState extends State<RaftAuthLegalNotice> {
-  late final terms = TapGestureRecognizer()..onTap = widget.onTerms;
-  late final privacy = TapGestureRecognizer()..onTap = widget.onPrivacy;
+class _RaftAuthLegalNoticeState extends State<RaftAuthLegalNotice>
+    with _LegalLinksState {
+  @override
+  VoidCallback get _onTerms => widget.onTerms;
 
   @override
-  void dispose() {
-    terms.dispose();
-    privacy.dispose();
-    super.dispose();
-  }
+  VoidCallback get _onPrivacy => widget.onPrivacy;
 
   @override
   Widget build(BuildContext context) {
@@ -696,21 +713,12 @@ class _RaftAuthLegalNoticeState extends State<RaftAuthLegalNotice> {
       size: RaftSansSize.caption,
       color: t.muted,
     ).copyWith(height: t.size('type.authLegal.line', fallback: 16) / 12);
-    return RaftUnderlines(
-      child: Text.rich(
-        textAlign: TextAlign.center,
-        TextSpan(
-          style: base,
-          children: raftRichText(
-            context,
-            'By continuing, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.',
-            {
-              'terms': (text) => _legalLink(context, text, terms, 12),
-              'privacy': (text) => _legalLink(context, text, privacy, 12),
-            },
-          ),
-        ),
-      ),
+    return buildLegalCopy(
+      context,
+      template: 'By continuing, you agree to the <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.',
+      style: base,
+      linkSize: 12,
+      textAlign: TextAlign.center,
     );
   }
 }
@@ -829,11 +837,11 @@ TextStyle _linkStyle(
       : primary
       ? (underlined ? FontWeight.w600 : FontWeight.w500)
       : (underlined ? FontWeight.w500 : FontWeight.w400);
-  final line = size == 14
-      ? 20.0
-      : size == 13
-      ? 18.0
-      : 16.0;
+  final line = switch (size) {
+    14 => 20.0,
+    13 => 18.0,
+    _ => 16.0,
+  };
   final base = sans
       ? RaftTypography.body(t, size: size, line: line, weight: weight)
       : RaftTypography.heading(t, size: size, line: line, weight: weight);
@@ -913,20 +921,6 @@ class RaftAuthBanner extends StatelessWidget {
   );
 }
 
-List<Widget> _gap16(List<Widget> children) => [
-  for (final (i, child) in children.indexed) ...[
-    if (i > 0) const SizedBox(height: 16),
-    child,
-  ],
-];
-
-TextStyle _helper(RaftTokens t, Color color) => RaftTypography.heading(
-  t,
-  size: 12,
-  line: 16,
-  weight: FontWeight.w400,
-).copyWith(color: color);
-
 class RaftAuthAvatarField extends StatelessWidget {
   const RaftAuthAvatarField({
     super.key,
@@ -947,13 +941,14 @@ class RaftAuthAvatarField extends StatelessWidget {
     String tr(String s) => raftText(context, s);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
       children: [
         Text(
           tr('Profile picture'),
           style: RaftTypography.heading(t, size: 14, line: 20),
         ),
-        const SizedBox(height: 4),
         Row(
+          spacing: 12,
           children: [
             DecoratedBox(
               decoration: RaftCssBoxDecoration(boxShadow: null),
@@ -961,12 +956,12 @@ class RaftAuthAvatarField extends StatelessWidget {
                   avatar ??
                   RaftAvatar(name: name, size: 56, imageUrl: imageUrl),
             ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
                 children: [
-                  if (avatar == null) ...[
+                  if (avatar == null)
                     RaftTextButton(
                       label: tr('Upload'),
                       glyph: RaftGlyph.camera,
@@ -974,11 +969,14 @@ class RaftAuthAvatarField extends StatelessWidget {
                       minimumTargetSize: RaftMetrics.buttonSm,
                       onPressed: onUpload,
                     ),
-                    const SizedBox(height: 4),
-                  ],
                   Text(
                     tr('A default is picked for you.'),
-                    style: _helper(t, t.semantic.foregroundHint),
+                    style: _mutedHeading(
+                      t,
+                      size: 12,
+                      line: 16,
+                      color: t.semantic.foregroundHint,
+                    ),
                   ),
                 ],
               ),
@@ -1005,12 +1003,7 @@ class RaftAuthSessionFooter extends StatelessWidget {
         children: [
           Text(
             '${raftText(context, 'Signed in as')} $name.\u00A0',
-            style: RaftTypography.heading(
-              t,
-              size: 14,
-              line: 20,
-              weight: FontWeight.w400,
-            ).copyWith(color: t.muted),
+            style: _mutedHeading(t),
           ),
           RaftAuthTextLink(
             label: raftText(context, 'Sign out'),
@@ -1113,6 +1106,18 @@ class RaftAuthPage extends StatelessWidget {
         : 16.0;
     final reserving =
         providers.isEmpty && reservedProviders > 0 && social && link == null;
+    Widget field(
+      String label,
+      Widget child,
+      String? error, {
+      Widget? labelAction,
+    }) => RaftAuthField(
+      label: tr(label),
+      surface: false,
+      error: error,
+      labelAction: labelAction,
+      child: child,
+    );
     return RaftAuthShell(
       server: server,
       onServer: onServer,
@@ -1128,59 +1133,33 @@ class RaftAuthPage extends StatelessWidget {
                 : null,
           ),
           if (link != null && !link.terminal)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: RaftAuthBanner(
-                text: raftFormat(
-                  context,
-                  "This email already has a Raft account. Sign in the way you usually do, and we'll connect {provider} and take you into Raft.",
-                  {'provider': link.providerLabel},
-                ),
+            _paddedBanner(
+              raftFormat(
+                context,
+                "This email already has a Raft account. Sign in the way you usually do, and we'll connect {provider} and take you into Raft.",
+                {'provider': link.providerLabel},
               ),
             ),
-          if (banner != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16), // mb-4
-              child: RaftAuthBanner(text: banner!),
-            ),
-          if (notice != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: RaftAuthBanner(text: tr(notice!), info: true),
-            ),
+          if (banner case final banner?) _paddedBanner(banner),
+          if (notice case final notice?) _paddedBanner(tr(notice), info: true),
           if (mode == RaftAuthMode.reset)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: RaftAuthBanner(
-                key: const Key('reset-device-login-notice'),
-                text: tr(
-                  "Setting a new password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again.",
-                ),
-                info: true,
+            _paddedBanner(
+              tr(
+                "Setting a new password signs you out everywhere. Computers and agent credentials set up through a device login (Raft Computer, the raft CLI) stop working too, so you'll need to log in on them again.",
               ),
+              key: const Key('reset-device-login-notice'),
+              info: true,
             ),
           if (emailField != null && form)
-            RaftAuthField(
-              label: tr('Email'),
-              surface: false,
-              error: emailError,
-              child: emailField!,
-            ),
+            field('Email', emailField!, emailError),
           if (tokenField != null)
-            RaftAuthField(
-              label: tr('Password reset link or code'),
-              surface: false,
-              error: tokenError,
-              child: tokenField!,
-            ),
+            field('Password reset link or code', tokenField!, tokenError),
           if (passwordField != null && form) ...[
             if (emailField != null || tokenField != null) SizedBox(height: gap),
-            RaftAuthField(
-              label: tr(
-                mode == RaftAuthMode.reset ? 'New password' : 'Password',
-              ),
-              surface: false,
-              error: passwordError,
+            field(
+              mode == RaftAuthMode.reset ? 'New password' : 'Password',
+              passwordField!,
+              passwordError,
               labelAction: mode == RaftAuthMode.login
                   ? RaftAuthTextLink(
                       key: const Key('login-forgot-password'),
@@ -1188,17 +1167,11 @@ class RaftAuthPage extends StatelessWidget {
                       onTap: () => onMode(RaftAuthMode.forgot),
                     )
                   : null,
-              child: passwordField!,
             ),
           ],
           if (confirmField != null) ...[
             SizedBox(height: gap),
-            RaftAuthField(
-              label: tr('Confirm password'),
-              surface: false,
-              error: confirmError,
-              child: confirmField!,
-            ),
+            field('Confirm password', confirmField!, confirmError),
           ],
           if (mode == RaftAuthMode.register) ...[
             SizedBox(height: gap),
@@ -1221,13 +1194,12 @@ class RaftAuthPage extends StatelessWidget {
               onPressed: onSubmit,
             ),
           ],
-          if (link != null && !link.terminal && !link.passwordSignIn) ...[
+          if (link != null && !link.terminal && !link.passwordSignIn)
             RaftAuthTextLink(
               key: const Key('login-forgot-password'),
               label: tr('Forgot password?'),
               onTap: () => onMode(RaftAuthMode.forgot),
             ),
-          ],
           if (mode == RaftAuthMode.register) ...[
             SizedBox(height: gap),
             const RaftAuthUsageDataNotice(),
@@ -1242,13 +1214,17 @@ class RaftAuthPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       RaftAuthOrDivider(label: tr('or')),
-                      for (var i = 0; i < reservedProviders; i++) ...[
-                        if (i > 0) const SizedBox(height: 8),
-                        const RaftAuthSocialButton(
-                          provider: 'google',
-                          label: '',
-                        ),
-                      ],
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          for (var i = 0; i < reservedProviders; i++)
+                            const RaftAuthSocialButton(
+                              provider: 'google',
+                              label: '',
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -1259,9 +1235,9 @@ class RaftAuthPage extends StatelessWidget {
             Column(
               key: const ValueKey('auth-social-buttons'),
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8, // space-y-2
               children: [
-                for (final (i, provider) in providers.indexed) ...[
-                  if (i > 0) const SizedBox(height: 8), // space-y-2
+                for (final provider in providers)
                   RaftAuthSocialButton(
                     key: ValueKey('auth-social-${provider.id}'),
                     provider: provider.id,
@@ -1272,7 +1248,6 @@ class RaftAuthPage extends StatelessWidget {
                         ? null
                         : () => onProvider!(provider.id),
                   ),
-                ],
               ],
             ),
             if (onCancelBrowser != null &&
@@ -1409,12 +1384,7 @@ class RaftAuthVerifyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     String tr(String s) => raftText(context, s);
-    final muted14 = RaftTypography.heading(
-      t,
-      size: 14,
-      line: 20,
-      weight: FontWeight.w400,
-    ).copyWith(color: t.muted);
+    final muted14 = _mutedHeading(t);
     final mono14 = TextStyle(
       fontFamily: t.monoFont,
       fontSize: 14,
@@ -1442,27 +1412,15 @@ class RaftAuthVerifyPage extends StatelessWidget {
                 tr("Can't find it? Check your spam folder."),
                 key: const Key('verify-check-spam'),
                 textAlign: TextAlign.center,
-                style: RaftTypography.heading(
-                  t,
-                  size: 13,
-                  line: 18,
-                  weight: FontWeight.w400,
-                ).copyWith(color: t.muted),
+                style: _mutedHeading(t, size: 13, line: 18),
               ),
             ],
           ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: RaftAuthBanner(text: error!),
-            ),
+          if (error case final error?) _paddedBanner(error),
           if (resent)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: RaftAuthBanner(
-                text: tr('Verification email resent! Check your inbox.'),
-                success: true,
-              ),
+            _paddedBanner(
+              tr('Verification email resent! Check your inbox.'),
+              success: true,
             ),
           if (verifying)
             Padding(
@@ -1523,9 +1481,9 @@ class RaftAuthVerifyPage extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8, // gap-2
               children: [
                 Expanded(child: tokenField),
-                const SizedBox(width: 8), // gap-2
                 RaftPrimaryAction(
                   child: RaftButton(
                     key: const Key('verify-submit'),
@@ -1624,69 +1582,50 @@ class RaftOnboardingShell extends StatelessWidget {
       );
     }
     final t = RaftTokens.of(context);
-    final safe = MediaQuery.paddingOf(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-
     final divider = BorderSide(color: t.colors['line-onboarding-panel']!);
-    return Material(
-      color: t.canvas,
-      child: DefaultTextStyle.merge(
-        style: TextStyle(
-          fontFamily: t.headingFont,
-          color: t.semantic.foreground,
-        ),
-        child: Padding(
-          padding: EdgeInsets.only(
-            top: safe.top,
-            bottom: keyboard > 0 ? keyboard : safe.bottom + 16,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                flex: 2,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: t.canvas,
-                    border: Border(right: divider),
-                  ),
-                  child: Stack(
-                    children: [
-                      LayoutBuilder(
-                        builder: (context, box) => RaftKeyboardScrollView(
-                          padding: const EdgeInsets.all(40),
+    return _authCanvas(
+      context,
+      t,
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Container(
+              decoration: BoxDecoration(
+                color: t.canvas,
+                border: Border(right: divider),
+              ),
+              child: Stack(
+                children: [
+                  LayoutBuilder(
+                    builder: (context, box) => RaftKeyboardScrollView(
+                      padding: const EdgeInsets.all(40),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: math.max(0, box.maxHeight - 80),
+                        ),
+                        child: Center(
                           child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: math.max(0, box.maxHeight - 80),
-                            ),
-                            child: Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 448,
-                                ),
-                                child: RaftCssPixelSnap(child: child),
-                              ),
-                            ),
+                            constraints: const BoxConstraints(maxWidth: 448),
+                            child: RaftCssPixelSnap(child: child),
                           ),
                         ),
                       ),
-                      if (!RaftAuthHeaderScope.externalOf(context))
-                        const Positioned(
-                          left: 40,
-                          top: 32,
-                          child: RaftBrandMark(
-                            RaftBrandMarkKind.logo,
-                            height: 20,
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
+                  if (!RaftAuthHeaderScope.externalOf(context))
+                    const Positioned(
+                      left: 40,
+                      top: 32,
+                      child: RaftBrandMark(RaftBrandMarkKind.logo, height: 20),
+                    ),
+                ],
               ),
-              Expanded(flex: 3, child: RaftOnboardingDotPane(child: preview!)),
-            ],
+            ),
           ),
-        ),
+          Expanded(flex: 3, child: RaftOnboardingDotPane(child: preview!)),
+        ],
       ),
     );
   }
@@ -1715,13 +1654,14 @@ class RaftOnboardingPage extends StatelessWidget {
     narrowPadding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: _gap16([
+      spacing: 16,
+      children: [
         RaftAuthIntro(title: title),
         if (banner != null) RaftAuthBanner(text: banner!),
         if (notice != null) RaftAuthBanner(text: notice!, info: true),
         ...children,
         ?footer,
-      ]),
+      ],
     ),
   );
 }
@@ -1732,7 +1672,8 @@ class RaftAuthFormColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: _gap16(children),
+    spacing: 16,
+    children: children,
   );
 }
 
@@ -1740,18 +1681,8 @@ class RaftAuthNote extends StatelessWidget {
   const RaftAuthNote(this.text, {super.key});
   final String text;
   @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Text(
-      text,
-      style: RaftTypography.heading(
-        t,
-        size: 14,
-        line: 20,
-        weight: FontWeight.w400,
-      ).copyWith(color: t.muted),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Text(text, style: _mutedHeading(RaftTokens.of(context)));
 }
 
 class RaftAuthHandleInput extends StatelessWidget {

@@ -8,7 +8,13 @@ import 'package:raft_ui/raft_ui.dart' show RaftIdleTimer;
 import '../data/history_capacity.dart';
 import '../data/message_history.dart';
 import '../data/workspace_cache_codec.dart';
-import 'message_history.dart' show HistoryOperationOrder;
+import 'message_history.dart'
+    show
+        HistoryOperationOrder,
+        HistorySql,
+        decodeCacheMap,
+        historyScopeWhere,
+        sqlPlaceholders;
 import 'history_size_counters.dart';
 import 'history_evictions.dart';
 import 'history_retention.dart';
@@ -55,27 +61,43 @@ class SqliteHistoryCapacity implements HistoryCapacity {
   final _timer = RaftIdleTimer(yieldToAnimation: false);
   bool _closed = false;
   static const walLimit = 16 << 20;
-  static const _scopeWhere =
-      'origin=? AND principal=? AND server=? AND channel=?';
+  static const _scopeWhere = historyScopeWhere;
 
-  List<Variable> _vars(Iterable<Object> values) => [
-    for (final value in values)
-      if (value is int) Variable(value) else Variable('$value'),
-  ];
-  Future<List<QueryRow>> _query(String sql, Iterable<Object> args) =>
-      db.customSelect(sql, variables: _vars(args)).get();
+  static int _chargedBytes(int raw) => (raw * 3 + 1) ~/ 2;
+
+  Future<T> _readyOrder<T>(Future<T> Function() action) => order(() async {
+    await ready();
+    return action();
+  });
+
+  void _enqueuePending(HistoryAccount account) {
+    if (_closed) return;
+    _pending.add(account);
+    if (!_timer.isActive) _schedule();
+  }
+
+  Iterable<HistoryProtectedRows> _liveProtectedScopes(HistoryAccount a) sync* {
+    for (final read in [..._owners.values, ?pending]) {
+      for (final scope in read()) {
+        if (scope.account == a) yield scope;
+      }
+    }
+  }
+
+  Future<void> _clearProtectedTables() async {
+    await db.sqlExec('DELETE FROM history_protected');
+    await db.sqlExec('DELETE FROM history_protected_scopes');
+  }
 
   Future<void> openNow() async {
-    await db.customStatement('PRAGMA wal_autocheckpoint=256');
-    await db.customStatement('PRAGMA journal_size_limit=$walLimit');
+    await db.sqlExec('PRAGMA wal_autocheckpoint=256');
+    await db.sqlExec('PRAGMA journal_size_limit=$walLimit');
     await _counters.openNow();
     await _retention.migrateNow();
-    await db.customStatement(
-      '''CREATE TEMP TABLE IF NOT EXISTS history_protected (
+    await db.sqlExec('''CREATE TEMP TABLE IF NOT EXISTS history_protected (
       server TEXT NOT NULL, channel TEXT NOT NULL, id TEXT NOT NULL,
-      PRIMARY KEY(server,channel,id))''',
-    );
-    await db.customStatement(
+      PRIMARY KEY(server,channel,id))''');
+    await db.sqlExec(
       '''CREATE TEMP TABLE IF NOT EXISTS history_protected_scopes (
       server TEXT NOT NULL, channel TEXT NOT NULL, PRIMARY KEY(server,channel))''',
     );
@@ -83,11 +105,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
 
   Future<void> _initialize() => _initializing ??= () async {
     while (!_closed) {
-      final done = await order(() async {
-        await ready();
-        return _counters.backfillNow();
-      });
-      if (done) return;
+      if (await _readyOrder(_counters.backfillNow)) return;
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     throw StateError('History maintenance retired.');
@@ -138,39 +156,32 @@ class SqliteHistoryCapacity implements HistoryCapacity {
   }
 
   Future<void> admitNow(MessageHistoryScope scope, int addedBytes) async {
-    if (hardLimitEnabled && addedBytes > 0) {
-      final account = HistoryAccount(scope.origin, scope.principal);
+    if (addedBytes <= 0) return;
+    final account = HistoryAccount(scope.origin, scope.principal);
+    if (hardLimitEnabled) {
       final usage = await _usageNow(account, physical: false);
       final free = await availableSpace(await _pathNow());
       if (usage.budget > 0 &&
-              usage.retainedCharge + (addedBytes * 3 + 1) ~/ 2 >
+              usage.retainedCharge + _chargedBytes(addedBytes) >
                   usage.budget * 3 ~/ 2 ||
           free != null && free - addedBytes < (1 << 30)) {
         _hardFull.add(account);
         _refusedBytes[account] = addedBytes;
-        if (automatic && !_closed) {
-          _pending.add(account);
-          if (!_timer.isActive) _schedule();
-        }
+        if (automatic) _enqueuePending(account);
         throw const HistoryCapacityExceeded();
       }
       _hardFull.remove(account);
       _refusedBytes.remove(account);
     }
-    if (addedBytes > 0 &&
-        _blocked.contains(HistoryAccount(scope.origin, scope.principal))) {
-      final a = HistoryAccount(scope.origin, scope.principal);
-      final liveHold = [..._owners.values, ?pending].any(
-        (read) => read().any(
-          (s) =>
-              s.account == a &&
-              s.server == scope.server &&
-              s.channel == scope.channel &&
-              s.wholeChannel,
-        ),
+    if (_blocked.contains(account)) {
+      final liveHold = _liveProtectedScopes(account).any(
+        (s) =>
+            s.server == scope.server &&
+            s.channel == scope.channel &&
+            s.wholeChannel,
       );
       if (liveHold || await _retention.holdsNow(scope)) return;
-      _retryLater(a);
+      _retryLater(account);
       throw const HistoryCapacityExceeded();
     }
   }
@@ -181,8 +192,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     final previous = _dirty[account];
     final total = _dirty[account] = (previous ?? 0) + math.max(0, bytes);
     if (automatic && (previous == null || total >= (8 << 20))) {
-      _pending.add(account);
-      if (!_timer.isActive) _schedule();
+      _enqueuePending(account);
     }
   }
 
@@ -222,14 +232,12 @@ class SqliteHistoryCapacity implements HistoryCapacity {
   }
 
   Future<int> _budgetNow(HistoryAccount a) async {
-    final rows = await _query(
+    final row = await db.sqlFirst(
       "SELECT payload FROM workspace_cache WHERE origin=? AND principal=? AND server='' AND kind='history-budget' AND id=''",
       [a.origin, a.principal],
     );
-    if (rows.isEmpty) return defaultBudget;
-    final value = await decodeWorkspaceCache(
-      rows.single.read<String>('payload'),
-    );
+    if (row == null) return defaultBudget;
+    final value = await decodeWorkspaceCache(row.read<String>('payload'));
     return value is int && historyBudgetTiers.contains(value)
         ? value
         : defaultBudget;
@@ -240,13 +248,15 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     if (!historyBudgetTiers.contains(bytes)) {
       throw ArgumentError.value(bytes, 'bytes');
     }
-    await order(() async {
-      await ready();
-      await db.customStatement(
-        "INSERT INTO workspace_cache VALUES(?,?,'','history-budget','',?) ON CONFLICT(origin,principal,server,kind,id) DO UPDATE SET payload=excluded.payload",
-        [a.origin, a.principal, '$bytes'],
-      );
-    });
+    await _readyOrder(
+      () => db.upsertCache([
+        a.origin,
+        a.principal,
+        '',
+        'history-budget',
+        '',
+      ], '$bytes'),
+    );
     while (!_closed) {
       final running = _maintenance[a];
       if (running == null) break;
@@ -257,40 +267,33 @@ class SqliteHistoryCapacity implements HistoryCapacity {
 
   @override
   Future<void> opened(HistoryAccount a, String server, String channel) =>
-      order(() async {
-        await ready();
-        await _retention.openedNow(a, server, channel);
-      });
+      _readyOrder(() => _retention.openedNow(a, server, channel));
 
   @override
   Future<bool> isKept(HistoryAccount a, String server, String channel) =>
-      order(() async {
-        await ready();
-        return (await _query(
-          "SELECT 1 FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind='history-kept' AND id=?",
-          [a.origin, a.principal, server, channel],
-        )).isNotEmpty;
-      });
+      _readyOrder(
+        () async =>
+            await db.sqlFirst(
+              "SELECT 1 FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind='history-kept' AND id=?",
+              [a.origin, a.principal, server, channel],
+            ) !=
+            null,
+      );
+
   @override
   Future<void> keep(
     HistoryAccount a,
     String server,
     String channel,
     bool value,
-  ) => order(() async {
-    await ready();
-    if (value) {
-      await db.customStatement(
-        "INSERT OR IGNORE INTO workspace_cache VALUES(?,?,?,'history-kept',?,'true')",
-        [a.origin, a.principal, server, channel],
-      );
-    } else {
-      await db.customStatement(
-        "DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind='history-kept' AND id=?",
-        [a.origin, a.principal, server, channel],
-      );
-    }
-  });
+  ) => _readyOrder(
+    () => db.sqlExec(
+      value
+          ? "INSERT OR IGNORE INTO workspace_cache VALUES(?,?,?,'history-kept',?,'true')"
+          : "DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind='history-kept' AND id=?",
+      [a.origin, a.principal, server, channel],
+    ),
+  );
 
   @override
   Future<HistoryDiskUsage> usage(HistoryAccount a) async {
@@ -303,7 +306,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     final refused = _refusedBytes[a] ?? 0;
     final full =
         facts.$1.budget > 0 &&
-            facts.$1.retainedCharge + (refused * 3 + 1) ~/ 2 >=
+            facts.$1.retainedCharge + _chargedBytes(refused) >=
                 facts.$1.budget * 3 ~/ 2 ||
         free != null && free - refused < (1 << 30);
     if (!full) _hardFull.remove(a);
@@ -315,29 +318,27 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     bool physical = true,
     bool protectedFull = false,
   }) async {
-    final sizes = await _query(
+    final size = await db.sqlFirst(
       'SELECT * FROM raft_history_sizes WHERE origin=? AND principal=?',
       [a.origin, a.principal],
     );
-    final shadows = await _query(
+    final shadowRow = await db.sqlFirst(
       'SELECT weight FROM raft_history_cache_sizes WHERE origin=? AND principal=?',
       [a.origin, a.principal],
     );
-    final weight = sizes.isEmpty ? 0 : sizes.single.read<int>('weight');
-    final payload = sizes.isEmpty ? 0 : sizes.single.read<int>('payload');
-    final shadow = shadows.isEmpty ? 0 : shadows.single.read<int>('weight');
-    final estimate = math.max(0, (3 * (weight + shadow) + 1) ~/ 2);
+    final weight = size?.read<int>('weight') ?? 0;
+    final payload = size?.read<int>('payload') ?? 0;
+    final shadow = shadowRow?.read<int>('weight') ?? 0;
+    final estimate = math.max(0, _chargedBytes(weight + shadow));
     final budget = await _budgetNow(a);
     final reserve = estimate == 0
         ? 0
         : math.min(walLimit, budget == 0 ? walLimit : budget ~/ 64);
-    Future<int> pragma(String name) async =>
-        (await _query('PRAGMA $name', [])).single.data.values.single as int;
-    final pageSize = await pragma('page_size');
-    final free = await pragma('freelist_count') * pageSize;
+    final pageSize = await db.sqlPragma('page_size');
+    final free = await db.sqlPragma('freelist_count') * pageSize;
     var database = 0, wal = 0;
     if (physical) {
-      database = await pragma('page_count') * pageSize;
+      database = await db.sqlPragma('page_count') * pageSize;
       final path = await _pathNow();
       if (path.isNotEmpty) {
         database = await File(path).length();
@@ -351,28 +352,27 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       reservedWalBytes: reserve,
       databaseBytes: database,
       walBytes: wal,
-      indexBytes: math.max(0, (3 * (weight - payload) + 1) ~/ 2),
+      indexBytes: math.max(0, _chargedBytes(weight - payload)),
       freeBytes: free,
-      rows: sizes.isEmpty ? 0 : sizes.single.read<int>('rows'),
+      rows: size?.read<int>('rows') ?? 0,
       pendingCompaction: free > 0,
       protectedFull: protectedFull || _blocked.contains(a),
       hardFull: _hardFull.contains(a),
     );
   }
 
-  Future<String> _pathNow() async => (await _query('PRAGMA database_list', []))
-      .where((row) => row.read<String>('name') == 'main')
-      .single
-      .read<String>('file');
+  Future<String> _pathNow() async =>
+      (await db.sqlQuery('PRAGMA database_list'))
+          .where((row) => row.read<String>('name') == 'main')
+          .single
+          .read<String>('file');
 
   @override
   Future<HistoryCompactionPlan> compactionPlan(HistoryAccount a) async {
     await _initialize();
     final facts = await order(() async {
       final path = await _pathNow();
-      final mode =
-          (await _query('PRAGMA auto_vacuum', [])).single.data.values.single
-              as int;
+      final mode = await db.sqlPragma('auto_vacuum');
       final size = await _usageNow(a);
       return (path, mode, size.databaseBytes, size.walBytes);
     });
@@ -455,11 +455,10 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       }
       if (!plan.enoughSpace) throw HistoryCompactionSpaceRequired(plan);
     }
-    var measured = await order(() async {
-      await ready();
+    var measured = await _readyOrder(() async {
       live();
       try {
-        await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+        await db.sqlQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       } catch (_) {
         _retryLater(a);
       }
@@ -477,8 +476,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       round++
     ) {
       if (_closed) break;
-      final dropped = await order(() async {
-        await ready();
+      final dropped = await _readyOrder(() async {
         live();
         return _evictNow(a, measured.retainedCharge - target, budgetAtStart);
       });
@@ -504,7 +502,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       _blocked.remove(a);
       final refused = _refusedBytes[a] ?? 0;
       if (measured.budget == 0 ||
-          measured.retainedCharge + (refused * 3 + 1) ~/ 2 <=
+          measured.retainedCharge + _chargedBytes(refused) <=
               measured.budget * 3 ~/ 2) {
         _hardFull.remove(a);
         _refusedBytes.remove(a);
@@ -521,16 +519,14 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       );
       await order(() async {
         live();
-        await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+        await db.sqlQuery('PRAGMA wal_checkpoint(TRUNCATE)');
       });
     }
     if (!blocked &&
         (reclaimPending ||
             measured.budget != 0 &&
-                measured.retainedCharge > measured.budget) &&
-        !_closed) {
-      _pending.add(a);
-      if (!_timer.isActive) _schedule();
+                measured.retainedCharge > measured.budget)) {
+      _enqueuePending(a);
     }
     return order(() async {
       live();
@@ -546,7 +542,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
   }) async {
     final mode = await order(() async {
       live();
-      return (await _query('PRAGMA auto_vacuum', [])).single.data.values.single;
+      return db.sqlPragma('auto_vacuum');
     });
     if (mode == 0) {
       if (!compact || !allowFullVacuum) return false;
@@ -556,24 +552,18 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       await order(() async {
         live();
         if ((await _pathNow()).isEmpty) return;
-        await db.customStatement('PRAGMA auto_vacuum=INCREMENTAL');
-        await db.customStatement('VACUUM');
+        await db.sqlExec('PRAGMA auto_vacuum=INCREMENTAL');
+        await db.sqlExec('VACUUM');
       });
       return false;
     }
     for (var round = 0; round < 32; round++) {
       final counts = await order(() async {
         live();
-        Future<int> free() async =>
-            (await _query(
-                  'PRAGMA freelist_count',
-                  [],
-                )).single.data.values.single
-                as int;
-        final before = await free();
+        final before = await db.sqlPragma('freelist_count');
         if (before == 0) return (0, 0);
-        await db.customStatement('PRAGMA incremental_vacuum(128)');
-        return (before, await free());
+        await db.sqlExec('PRAGMA incremental_vacuum(128)');
+        return (before, await db.sqlPragma('freelist_count'));
       });
       if (counts.$2 == 0 || counts.$2 >= counts.$1) return false;
       if (round < 31) {
@@ -588,23 +578,19 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     int neededBytes,
     int expectedBudget,
   ) async {
-    await db.customStatement(
+    await db.sqlExec(
       '''CREATE INDEX IF NOT EXISTS raft_history_lru
       ON raft_history_rows(origin,principal,touched,server,channel,message_id)''',
     );
     return db.transaction(() async {
       if (await _budgetNow(a) != expectedBudget) return -1;
-      await db.customStatement('DELETE FROM history_protected');
-      await db.customStatement('DELETE FROM history_protected_scopes');
+      await _clearProtectedTables();
       final held = <(String, String, String)>{};
       final entire = await _retention.protectedNow(a);
-      for (final read in [..._owners.values, ?pending]) {
-        for (final scope in read()) {
-          if (scope.account != a) continue;
-          if (scope.wholeChannel) entire.add((scope.server, scope.channel));
-          for (final id in scope.ids) {
-            held.add((scope.server, scope.channel, id));
-          }
+      for (final scope in _liveProtectedScopes(a)) {
+        if (scope.wholeChannel) entire.add((scope.server, scope.channel));
+        for (final id in scope.ids) {
+          held.add((scope.server, scope.channel, id));
         }
       }
       await db.batch((batch) {
@@ -622,7 +608,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
           );
         }
       });
-      final available = await _query(
+      final available = await db.sqlQuery(
         '''SELECT r.server,r.channel,r.message_id,r.seq_key,r.byte_size FROM raft_history_rows r
         WHERE r.origin=? AND r.principal=? AND r.tombstone=0
         AND NOT EXISTS (SELECT 1 FROM history_protected p WHERE p.server=r.server
@@ -645,7 +631,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       var freed = 0;
       for (final row in available) {
         candidates.add(row);
-        freed += (3 * row.read<int>('byte_size') + 1) ~/ 2;
+        freed += _chargedBytes(row.read<int>('byte_size'));
         if (freed >= neededBytes) break;
       }
       final groups = <(String, String), List<QueryRow>>{};
@@ -659,17 +645,14 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       }
       for (final entry in groups.entries) {
         final server = entry.key.$1, channel = entry.key.$2;
-        final markers = await _query(
+        final markerRow = await db.sqlFirst(
           "SELECT payload FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind='message-history' AND id=?",
           [a.origin, a.principal, server, channel],
         );
-        final marker = markers.isEmpty
-            ? <String, dynamic>{}
-            : Map<String, dynamic>.from(
-                await decodeWorkspaceCache(
-                  markers.single.read<String>('payload'),
-                ) as Map,
-              );
+        final marker = markerRow == null
+            ? const <String, dynamic>{}
+            : await decodeCacheMap(markerRow.read<String>('payload')) ??
+                  const <String, dynamic>{};
         final scope = MessageHistoryScope(
           origin: a.origin,
           principal: a.principal,
@@ -682,8 +665,9 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         final ids = entry.value
             .map((r) => r.read<String>('message_id'))
             .toList();
-        await db.customStatement(
-          "UPDATE raft_history_rows SET tombstone=2,payload='{}',byte_size=0,revision=? WHERE $_scopeWhere AND message_id IN (${List.filled(ids.length, '?').join(',')})",
+        await db.sqlExec(
+          "UPDATE raft_history_rows SET tombstone=2,payload='{}',byte_size=0,revision=? "
+          "WHERE $_scopeWhere AND message_id IN (${sqlPlaceholders(ids.length)})",
           [revision, ...scope.key, ...ids],
         );
         final sequences =
@@ -692,8 +676,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         await _shadowNow(scope, ids.toSet());
         await HistoryEvictions(db).trimNow(scope);
       }
-      await db.customStatement('DELETE FROM history_protected');
-      await db.customStatement('DELETE FROM history_protected_scopes');
+      await _clearProtectedTables();
       return candidates.length;
     });
   }
@@ -703,15 +686,15 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     String lower,
     String upper,
   ) async {
-    final prior = await _query(
+    final prior = await db.sqlFirst(
       'SELECT lower_key,upper_key,verified FROM raft_history_ranges WHERE $_scopeWhere AND lower_key<=? ORDER BY lower_key DESC LIMIT 1',
       [...scope.key, lower],
     );
     final affected = [
-      if (prior.isNotEmpty &&
-          prior.single.read<String>('upper_key').compareTo(lower) >= 0)
-        prior.single,
-      ...await _query(
+      if (prior != null &&
+          prior.read<String>('upper_key').compareTo(lower) >= 0)
+        prior,
+      ...await db.sqlQuery(
         'SELECT lower_key,upper_key,verified FROM raft_history_ranges WHERE $_scopeWhere AND lower_key>? AND lower_key<=?',
         [...scope.key, lower, upper],
       ),
@@ -720,11 +703,11 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       final lo = range.read<String>('lower_key'),
           hi = range.read<String>('upper_key'),
           stamp = range.read<int>('verified');
-      await db.customStatement(
+      await db.sqlExec(
         'DELETE FROM raft_history_ranges WHERE $_scopeWhere AND lower_key=? AND upper_key=?',
         [...scope.key, lo, hi],
       );
-      Future<void> put(String first, String last) => db.customStatement(
+      Future<void> put(String first, String last) => db.sqlExec(
         'INSERT INTO raft_history_ranges VALUES(?,?,?,?,?,?,?)',
         [...scope.key, first, last, stamp],
       );
@@ -735,7 +718,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         await put(historySequenceKey(BigInt.parse(upper) + BigInt.one), hi);
       }
     }
-    await db.customStatement(
+    await db.sqlExec(
       'DELETE FROM raft_history_checks WHERE $_scopeWhere',
       scope.key,
     );
@@ -745,7 +728,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     MessageHistoryScope scope,
     Set<String> removed,
   ) async {
-    final shadows = await _query(
+    final shadows = await db.sqlQuery(
       "SELECT rowid,payload FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND ((kind='window' AND id=?) OR (kind='thread-window' AND CASE WHEN json_valid(payload) THEN json_extract(payload,'\$.threadChannelId') END=?))",
       [
         scope.origin,
@@ -773,10 +756,10 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         'messages': rows,
         'hasMore': true,
       });
-      await db.customStatement(
-        'UPDATE workspace_cache SET payload=? WHERE rowid=?',
-        [payload, record.read<int>('rowid')],
-      );
+      await db.sqlExec('UPDATE workspace_cache SET payload=? WHERE rowid=?', [
+        payload,
+        record.read<int>('rowid'),
+      ]);
     }
   }
 }

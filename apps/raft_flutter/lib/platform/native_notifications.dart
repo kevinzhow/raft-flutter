@@ -101,6 +101,13 @@ class NativeNotificationService extends ChangeNotifier {
 
   static const _unavailable =
       'System notifications are unavailable on this device.';
+  static const _settingsLoadError =
+      'Notification settings could not be loaded on this device.';
+  static const _settingsSaveError =
+      'Notification settings could not be saved on this device.';
+  static const _allowInSettingsError =
+      'Allow notifications in system settings to receive alerts.';
+
   void setBackgroundError(String? value) {
     if (backgroundError == value) return;
     backgroundError = value;
@@ -113,27 +120,61 @@ class NativeNotificationService extends ChangeNotifier {
   TargetPlatform get platform => _platform;
 
   bool permissionPromptSkipped = false;
-  bool get receivesMessages =>
-      _platform == TargetPlatform.android ||
-      _platform == TargetPlatform.iOS ||
-      _platform == TargetPlatform.macOS ||
-      _platform == TargetPlatform.linux;
-  bool get canOpenSettings =>
-      _platform == TargetPlatform.android ||
-      _platform == TargetPlatform.iOS ||
-      _platform == TargetPlatform.macOS ||
-      _platform == TargetPlatform.windows;
+  bool get receivesMessages => const {
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+    TargetPlatform.linux,
+  }.contains(_platform);
+  bool get canOpenSettings => const {
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+  }.contains(_platform);
 
-  bool get systemManaged =>
-      _platform == TargetPlatform.macOS ||
-      _platform == TargetPlatform.windows ||
-      _platform == TargetPlatform.linux;
+  bool get systemManaged => const {
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  }.contains(_platform);
 
   bool get hasPermissionPrompt => const {
     TargetPlatform.macOS,
     TargetPlatform.iOS,
     TargetPlatform.android,
   }.contains(_platform);
+
+  T? _resolvePlugin<T extends FlutterLocalNotificationsPlatform>() =>
+      _plugin.resolvePlatformSpecificImplementation<T>();
+
+  String _unreadLabel(int count) =>
+      localize('{count} unread').replaceAll('{count}', '$count');
+
+  Map<dynamic, dynamic>? _decodePayload(String payload) {
+    try {
+      final decoded = jsonDecode(payload);
+      return decoded is Map ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _enqueue(
+    Future<void> Function() action, {
+    bool swallowErrors = false,
+  }) {
+    final next = _tail.then((_) => action());
+    _tail = swallowErrors ? next.catchError((Object _) {}) : next;
+    return _tail;
+  }
+
+  Future<void> _cancelAllIfAvailable() async {
+    if (!available) return;
+    try {
+      await _cancelAll();
+    } catch (_) {}
+  }
 
   void _updateEnabled() {
     enabled =
@@ -144,34 +185,23 @@ class NativeNotificationService extends ChangeNotifier {
     if (!ownsSystemIntegration) return false;
     if (_platform == TargetPlatform.windows) return _windows.permitted();
     if (_platform == TargetPlatform.iOS) {
-      final ios = _plugin
-          .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin
-          >();
-      if (request) {
-        return await ios?.requestPermissions(
-              alert: true,
-              badge: true,
-              sound: true,
-            ) ??
-            false;
-      }
-      return (await ios?.checkPermissions())?.isEnabled ?? false;
+      final ios = _resolvePlugin<IOSFlutterLocalNotificationsPlugin>();
+      return request
+          ? await ios?.requestPermissions(
+                  alert: true,
+                  badge: true,
+                  sound: true,
+                ) ??
+                false
+          : (await ios?.checkPermissions())?.isEnabled ?? false;
     }
     if (_platform == TargetPlatform.macOS) {
-      final mac = _plugin
-          .resolvePlatformSpecificImplementation<
-            MacOSFlutterLocalNotificationsPlugin
-          >();
-      if (request) {
-        return await mac?.requestPermissions(alert: true, sound: true) ?? false;
-      }
-      return (await mac?.checkPermissions())?.isEnabled ?? false;
+      final mac = _resolvePlugin<MacOSFlutterLocalNotificationsPlugin>();
+      return request
+          ? await mac?.requestPermissions(alert: true, sound: true) ?? false
+          : (await mac?.checkPermissions())?.isEnabled ?? false;
     }
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
+    final android = _resolvePlugin<AndroidFlutterLocalNotificationsPlugin>();
     final allowed =
         (request
             ? await android?.requestNotificationsPermission()
@@ -249,20 +279,13 @@ class NativeNotificationService extends ChangeNotifier {
       error = _unavailable;
     }
     initialized = true;
-    if (available) {
-      try {
-        await _cancelAll();
-      } catch (_) {}
-    }
+    await _cancelAllIfAvailable();
     notifyListeners();
   }
 
   Future<void> _readLinuxCapabilities() async {
     try {
-      final linux = _plugin
-          .resolvePlatformSpecificImplementation<
-            LinuxFlutterLocalNotificationsPlugin
-          >();
+      final linux = _resolvePlugin<LinuxFlutterLocalNotificationsPlugin>();
       _bodyMarkup = (await linux?.getCapabilities())?.bodyMarkup ?? false;
     } catch (_) {
       _bodyMarkup = false;
@@ -280,15 +303,10 @@ class NativeNotificationService extends ChangeNotifier {
     enabled = false;
     _wanted = false;
     if (error != _unavailable) error = null;
-    _tail = _tail.then((_) async {
+    await _enqueue(() async {
       await initialize();
-      if (available) {
-        try {
-          await _cancelAll();
-        } catch (_) {}
-      }
+      await _cancelAllIfAvailable();
     });
-    await _tail;
     if (scope != null && !systemManaged) {
       try {
         await _preferenceTail;
@@ -299,7 +317,7 @@ class NativeNotificationService extends ChangeNotifier {
       } catch (_) {
         if (epoch != _epoch || revision != _preferenceRevision) return;
         _wanted = false;
-        error = 'Notification settings could not be loaded on this device.';
+        error = _settingsLoadError;
       }
     }
     _updateEnabled();
@@ -334,54 +352,49 @@ class NativeNotificationService extends ChangeNotifier {
         scope == _scope &&
         _detachedAccount == account &&
         _belongsToAccount(account);
-    _tail = _tail
-        .then((_) async {
-          if (!current()) return;
-          final server = _scope!.split('\n').last;
-          if (total == 0 || !members.contains(server)) {
-            await _cancelAll();
-            if (!current()) return;
-            return;
-          }
-          final residual = _live[residualKey];
-          if (residual == null) return;
-          final accounted = _live.entries
-              .where((entry) => entry.key != residualKey)
-              .fold<int>(0, (sum, entry) => sum + entry.value.unread);
-          final wanted = total > accounted ? total - accounted : 0;
-          if (wanted == residual.unread) return;
-          if (wanted == 0) {
-            await _cancel(residual.id);
-            if (!current()) return;
-            _live.remove(residualKey);
-          } else {
-            await refreshPermission();
-            if (!current() || !enabled || !permitted || !available) return;
-            final body = localize('{count} unread')
-                .replaceAll('{count}', '$wanted');
-            await _show(
-              id: residual.id,
-              title: residual.title,
-              body: body,
-              payload: residualPayload,
-              unread: wanted,
-              quiet: true,
-              update: true,
-            );
-            if (!current()) return;
-            _live[residualKey] = LiveNotice(
-              id: residual.id,
-              unread: wanted,
-              quiet: true,
-              title: residual.title,
-              body: body,
-            );
-          }
-          if (!current()) return;
-          await _syncSummary();
-        })
-        .catchError((Object _) {});
-    await _tail;
+    await _enqueue(() async {
+      if (!current()) return;
+      final server = _scope!.split('\n').last;
+      if (total == 0 || !members.contains(server)) {
+        await _cancelAll();
+        return;
+      }
+      final residual = _live[residualKey];
+      if (residual == null) return;
+      final accounted = _live.entries
+          .where((entry) => entry.key != residualKey)
+          .fold<int>(0, (sum, entry) => sum + entry.value.unread);
+      final wanted = total > accounted ? total - accounted : 0;
+      if (wanted == residual.unread) return;
+      if (wanted == 0) {
+        await _cancel(residual.id);
+        if (!current()) return;
+        _live.remove(residualKey);
+      } else {
+        await refreshPermission();
+        if (!current() || !enabled || !permitted || !available) return;
+        final body = _unreadLabel(wanted);
+        await _show(
+          id: residual.id,
+          title: residual.title,
+          body: body,
+          payload: residualPayload,
+          unread: wanted,
+          quiet: true,
+          update: true,
+        );
+        if (!current()) return;
+        _live[residualKey] = LiveNotice(
+          id: residual.id,
+          unread: wanted,
+          quiet: true,
+          title: residual.title,
+          body: body,
+        );
+      }
+      if (!current()) return;
+      await _syncSummary();
+    }, swallowErrors: true);
   }
 
   Future<void> bindAuthenticatedWorkspace(String? scope) async {
@@ -398,7 +411,7 @@ class NativeNotificationService extends ChangeNotifier {
       if (epoch != _epoch) return;
       activationAsked = true;
       _activationHistoryReady = true;
-      error = 'Notification settings could not be loaded on this device.';
+      error = _settingsLoadError;
     }
     await refreshPermission();
   }
@@ -483,7 +496,7 @@ class NativeNotificationService extends ChangeNotifier {
         enabled = false;
         _permissionRequest = null;
         _wanted = false;
-        error = 'Notification settings could not be saved on this device.';
+        error = _settingsSaveError;
         notifyListeners();
         return;
       }
@@ -491,17 +504,13 @@ class NativeNotificationService extends ChangeNotifier {
     if (!current()) return;
     if (systemManaged) {
       _updateEnabled();
-      error = value && !permitted
-          ? 'Allow notifications in system settings to receive alerts.'
-          : null;
+      error = value && !permitted ? _allowInSettingsError : null;
       notifyListeners();
       return;
     }
     enabled = value && available && permitted;
     _wanted = hasPermissionPrompt ? value : enabled;
-    error = value && !enabled
-        ? 'Allow notifications in system settings to receive alerts.'
-        : null;
+    error = value && !enabled ? _allowInSettingsError : null;
     final savedValue = _wanted;
     _preferenceTail = _preferenceTail.then((_) async {
       if (!current()) return;
@@ -513,23 +522,14 @@ class NativeNotificationService extends ChangeNotifier {
         if (current()) {
           enabled = false;
           _wanted = false;
-          error = 'Notification settings could not be saved on this device.';
+          error = _settingsSaveError;
         }
       }
     });
     await _preferenceTail;
     if (!current()) return;
     if (!enabled) {
-      _tail = _tail.then((_) async {
-        if (available) {
-          try {
-            await _cancelAll();
-          } catch (_) {}
-        }
-      });
-      try {
-        await _tail;
-      } catch (_) {}
+      await _enqueue(_cancelAllIfAvailable, swallowErrors: true);
     }
     if (current()) notifyListeners();
   }
@@ -544,7 +544,7 @@ class NativeNotificationService extends ChangeNotifier {
       permitted = permission;
       _updateEnabled();
       if ((_wanted || systemManaged) && !permitted) {
-        error = 'Allow notifications in system settings to receive alerts.';
+        error = _allowInSettingsError;
       } else if (permitted) {
         error = null;
       }
@@ -565,9 +565,9 @@ class NativeNotificationService extends ChangeNotifier {
     int? unread,
     bool quiet = false,
     String? conversation,
-  }) async {
+  }) {
     final epoch = _epoch;
-    _tail = _tail.then((_) async {
+    return _enqueue(() async {
       await refreshPermission();
       if (epoch != _epoch ||
           !enabled ||
@@ -608,14 +608,13 @@ class NativeNotificationService extends ChangeNotifier {
         notifyListeners();
       }
     });
-    await _tail;
   }
 
   Future<void> cancelConversations(Iterable<String> conversations) async {
     final epoch = _epoch;
     final wanted = conversations.where(_live.containsKey).toList();
     if (wanted.isEmpty) return;
-    _tail = _tail.then((_) async {
+    await _enqueue(() async {
       if (epoch != _epoch || !available) return;
       for (final conversation in wanted) {
         final live = _live.remove(conversation);
@@ -628,17 +627,13 @@ class NativeNotificationService extends ChangeNotifier {
         await _syncSummary();
       } catch (_) {}
     });
-    await _tail;
   }
 
   String? _conversationOf(String payload) {
+    final raw = _decodePayload(payload)?['uri'];
+    if (raw is! String) return null;
     try {
-      final p = jsonDecode(payload);
-      final target = ContentTarget.parse(
-        Uri.parse(p['uri'] as String),
-        origin: Uri(),
-      );
-      return target?.conversationId;
+      return ContentTarget.parse(Uri.parse(raw), origin: Uri())?.conversationId;
     } catch (_) {
       return null;
     }
@@ -649,8 +644,8 @@ class NativeNotificationService extends ChangeNotifier {
       return conversationNotificationId(_scope!, conversation);
     }
     try {
-      final p = jsonDecode(payload);
-      final uri = Uri.parse(p['uri'] as String);
+      final raw = _decodePayload(payload)?['uri'];
+      final uri = Uri.parse(raw as String);
       final message = uri.queryParameters['messageId'] ?? uri.pathSegments.last;
       return messageNotificationId(_scope!, message);
     } catch (_) {
@@ -666,32 +661,24 @@ class NativeNotificationService extends ChangeNotifier {
       return;
     }
     final total = _live.values.fold<int>(0, (sum, live) => sum + live.unread);
-    final label = localize('{count} unread').replaceAll('{count}', '$total');
+    final label = _unreadLabel(total);
     await _plugin.show(
       id: id,
       title: 'Raft',
       body: label,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          quietChannelId,
-          quietChannelName,
-          channelDescription: quietChannelDescription,
-          icon: 'ic_notification',
-          importance: Importance.low,
-          priority: Priority.low,
-          groupKey: _groupKey,
-          setAsGroupSummary: true,
-          groupAlertBehavior: GroupAlertBehavior.children,
-          onlyAlertOnce: true,
-          visibility: NotificationVisibility.private,
-          styleInformation: InboxStyleInformation(
-            [
-              for (final live in _live.values.take(7))
-                '${live.title}: ${live.body}',
-            ],
-            contentTitle: 'Raft',
-            summaryText: label,
-          ),
+      notificationDetails: _androidDetails(
+        unread: null,
+        quiet: true,
+        update: true,
+        group: _groupKey,
+        summary: true,
+        style: InboxStyleInformation(
+          [
+            for (final live in _live.values.take(7))
+              '${live.title}: ${live.body}',
+          ],
+          contentTitle: 'Raft',
+          summaryText: label,
         ),
       ),
     );
@@ -735,23 +722,13 @@ class NativeNotificationService extends ChangeNotifier {
       if (!await launchUrl(Uri.parse('ms-settings:notifications'))) {
         throw StateError('Windows notification settings could not be opened.');
       }
-      return;
-    }
-    if (_platform == TargetPlatform.iOS) {
+    } else if (_platform == TargetPlatform.iOS) {
       await launchUrl(Uri.parse('app-settings:'));
-      return;
-    }
-    if (_platform == TargetPlatform.android) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
+    } else if (_platform == TargetPlatform.android) {
+      await _resolvePlugin<AndroidFlutterLocalNotificationsPlugin>()
           ?.openAppNotificationSettings();
     } else if (_platform == TargetPlatform.macOS) {
-      await _plugin
-          .resolvePlatformSpecificImplementation<
-            MacOSFlutterLocalNotificationsPlugin
-          >()
+      await _resolvePlugin<MacOSFlutterLocalNotificationsPlugin>()
           ?.openAppNotificationSettings();
     }
   }
@@ -807,6 +784,8 @@ class NativeNotificationService extends ChangeNotifier {
     required bool quiet,
     required bool update,
     required String? group,
+    bool summary = false,
+    StyleInformation? style,
   }) => NotificationDetails(
     android: AndroidNotificationDetails(
       quiet ? quietChannelId : messageChannelId,
@@ -819,21 +798,20 @@ class NativeNotificationService extends ChangeNotifier {
       priority: quiet ? Priority.low : Priority.high,
       visibility: NotificationVisibility.private,
       groupKey: group,
+      setAsGroupSummary: summary,
       groupAlertBehavior: GroupAlertBehavior.children,
       onlyAlertOnce: update || quiet,
       number: unread,
-      subText: unread != null && unread > 1
-          ? localize('{count} unread').replaceAll('{count}', '$unread')
-          : null,
+      subText: unread != null && unread > 1 ? _unreadLabel(unread) : null,
+      styleInformation: style,
     ),
   );
 
   NotificationDetails _darwinDetails(String payload) {
-    String? thread;
-    try {
-      thread = (jsonDecode(payload) as Map)['serverId'] as String?;
-    } catch (_) {}
-    final details = DarwinNotificationDetails(threadIdentifier: thread);
+    final thread = _decodePayload(payload)?['serverId'];
+    final details = DarwinNotificationDetails(
+      threadIdentifier: thread is String ? thread : null,
+    );
     return NotificationDetails(iOS: details, macOS: details);
   }
 

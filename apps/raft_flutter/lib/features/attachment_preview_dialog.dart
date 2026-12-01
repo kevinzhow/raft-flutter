@@ -32,6 +32,92 @@ import 'attachment_comments_view.dart';
 import 'attachment_video_comments.dart';
 import 'attachment_transfer_view.dart';
 
+const _videoExts = ['.mp4', '.webm', '.mov'];
+const _videoMimes = {'video/mp4', 'video/webm', 'video/quicktime'};
+const _audioExts = [
+  '.mp3',
+  '.wav',
+  '.m4a',
+  '.aac',
+  '.ogg',
+  '.oga',
+  '.opus',
+  '.weba',
+  '.flac',
+];
+const _audioMimes = {
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/wave',
+  'audio/aac',
+  'audio/mp4',
+  'audio/x-m4a',
+  'audio/ogg',
+  'audio/opus',
+  'audio/webm',
+  'audio/flac',
+  'audio/x-flac',
+};
+const _diffExts = ['.diff', '.patch'];
+const _diffMimes = {'text/x-diff', 'text/x-patch', 'application/x-patch'};
+const _legacyExcelExts = ['.xls', '.xlt', '.xla', '.xlm', '.xlc', '.xlw'];
+const _csvMimes = {'text/csv', 'application/csv', 'application/vnd.ms-excel'};
+const _xlsxMime =
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const _markdownMimes = {'text/markdown', 'text/x-markdown'};
+const _textDocumentMimes = {
+  'application/json',
+  'application/xml',
+  'application/yaml',
+  'application/x-yaml',
+  'application/toml',
+  'application/x-sh',
+};
+const _textDocumentExts = [
+  '.txt',
+  '.text',
+  '.log',
+  '.ini',
+  '.conf',
+  '.cfg',
+  '.properties',
+  '.toml',
+  '.yaml',
+  '.yml',
+  '.json',
+  '.xml',
+  '.sql',
+  '.gradle',
+  '.sh',
+  '.bash',
+  '.zsh',
+  '.kt',
+  '.kts',
+  '.java',
+  '.swift',
+  '.ets',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.py',
+  '.rb',
+  '.go',
+  '.rs',
+  '.c',
+  '.h',
+  '.cpp',
+  '.hpp',
+];
+const _documentDataKinds = {'text', 'markdown', 'csv', 'xlsx'};
+const _previewUnavailableError =
+    'Preview unavailable. Download the original file.';
+const _mediaPlayError =
+    'The media could not be played. Download the original file.';
+
 String? attachmentPreviewKind(Map<String, dynamic> metadata) {
   final name = '${metadata['filename'] ?? ''}'.toLowerCase();
   final mime = '${metadata['mimeType'] ?? ''}'
@@ -40,108 +126,22 @@ String? attachmentPreviewKind(Map<String, dynamic> metadata) {
       .first
       .trim();
   bool ext(List<String> values) => values.any(name.endsWith);
-  if (ext(['.pdf']) || mime == 'application/pdf') return 'pdf';
-  if (ext(['.mp4', '.webm', '.mov']) ||
-      ['video/mp4', 'video/webm', 'video/quicktime'].contains(mime)) {
-    return 'video';
-  }
-  if (ext([
-        '.mp3',
-        '.wav',
-        '.m4a',
-        '.aac',
-        '.ogg',
-        '.oga',
-        '.opus',
-        '.weba',
-        '.flac',
-      ]) ||
-      [
-        'audio/mpeg',
-        'audio/mp3',
-        'audio/wav',
-        'audio/x-wav',
-        'audio/wave',
-        'audio/aac',
-        'audio/mp4',
-        'audio/x-m4a',
-        'audio/ogg',
-        'audio/opus',
-        'audio/webm',
-        'audio/flac',
-        'audio/x-flac',
-      ].contains(mime)) {
-    return 'audio';
-  }
-  if (ext(['.diff', '.patch']) ||
-      ['text/x-diff', 'text/x-patch', 'application/x-patch'].contains(mime)) {
-    return null;
-  }
-  if (ext(['.html', '.htm']) || mime == 'text/html') return null;
-  if (!ext(['.xls', '.xlt', '.xla', '.xlm', '.xlc', '.xlw']) &&
-      (ext(['.csv']) ||
-          [
-            'text/csv',
-            'application/csv',
-            'application/vnd.ms-excel',
-          ].contains(mime))) {
+  if (name.endsWith('.pdf') || mime == 'application/pdf') return 'pdf';
+  if (ext(_videoExts) || _videoMimes.contains(mime)) return 'video';
+  if (ext(_audioExts) || _audioMimes.contains(mime)) return 'audio';
+  if (ext(_diffExts) || _diffMimes.contains(mime)) return null;
+  if (ext(const ['.html', '.htm']) || mime == 'text/html') return null;
+  if (!ext(_legacyExcelExts) &&
+      (name.endsWith('.csv') || _csvMimes.contains(mime))) {
     return 'document';
   }
-  if (ext(['.xlsx']) ||
-      mime ==
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+  if (name.endsWith('.xlsx') || mime == _xlsxMime) return 'document';
+  if (ext(const ['.md', '.markdown']) || _markdownMimes.contains(mime)) {
     return 'document';
   }
-  if (ext(['.md', '.markdown']) ||
-      ['text/markdown', 'text/x-markdown'].contains(mime)) {
-    return 'document';
-  }
-  if (mime.startsWith('text/') && !['text/csv', 'text/html'].contains(mime) ||
-      [
-        'application/json',
-        'application/xml',
-        'application/yaml',
-        'application/x-yaml',
-        'application/toml',
-        'application/x-sh',
-      ].contains(mime) ||
-      ext([
-        '.txt',
-        '.text',
-        '.log',
-        '.ini',
-        '.conf',
-        '.cfg',
-        '.properties',
-        '.toml',
-        '.yaml',
-        '.yml',
-        '.json',
-        '.xml',
-        '.sql',
-        '.gradle',
-        '.sh',
-        '.bash',
-        '.zsh',
-        '.kt',
-        '.kts',
-        '.java',
-        '.swift',
-        '.ets',
-        '.ts',
-        '.tsx',
-        '.js',
-        '.jsx',
-        '.mjs',
-        '.py',
-        '.rb',
-        '.go',
-        '.rs',
-        '.c',
-        '.h',
-        '.cpp',
-        '.hpp',
-      ])) {
+  if ((mime.startsWith('text/') && mime != 'text/csv' && mime != 'text/html') ||
+      _textDocumentMimes.contains(mime) ||
+      ext(_textDocumentExts)) {
     return 'document';
   }
   return null;
@@ -258,8 +258,54 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
   final commentSession = RaftAttachmentCommentState();
   VideoCommentAnchors? videoComments;
   String get kind => attachmentPreviewKind(widget.metadata) ?? 'unsupported';
+  String get _filename => '${widget.metadata['filename'] ?? ''}';
+  String get _attachmentId => '${widget.metadata['id']}';
+  String? get _ownerChannelId =>
+      widget.channelId ?? widget.metadata['channelId'] as String?;
+  int? get _sizeBytes => (widget.metadata['sizeBytes'] as num?)?.toInt();
   bool get current =>
       mounted && !invalidated && !cancel.isCancelled && widget.authorized();
+
+  void _evictPageBytes() {
+    if (pageBytes != null) unawaited(raftEvictMemoryImage(pageBytes!));
+  }
+
+  void _detachRoute(ModalRoute<dynamic>? r) {
+    r?.animation?.removeListener(routeMoved);
+    r?.navigator?.userGestureInProgressNotifier.removeListener(routeMoved);
+  }
+
+  Future<void> _openAudioPlayer(File file) async {
+    final own =
+        (widget.playerFactory ?? () => createAttachmentPlayer(video: false))();
+    ownPlayer = own;
+    bindPlayer(own);
+    await own.open(AttachmentSource.file(file));
+  }
+
+  PlayerHold _acquireVideoSession({
+    bool hdr = false,
+    Duration start = Duration.zero,
+  }) {
+    final owner = _ownerChannelId;
+    final key = attachmentMediaKey(widget.metadata);
+    return widget.controller.attachmentMedia.playerSessions.acquire(
+      hdr ? '$key|hdr' : key,
+      scope: widget.controller.attachmentImageScope,
+      channelId: owner,
+      viewer: true,
+      create:
+          widget.playerFactory ??
+          () => createAttachmentPlayer(video: true, hdr: hdr),
+      source: () => attachmentStreamSource(
+        widget.controller,
+        _attachmentId,
+        channelId: owner,
+        start: start,
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -278,7 +324,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
   void scopeChanged() {
     if (!widget.authorized()) {
       invalidated = true;
-      if (pageBytes != null) unawaited(raftEvictMemoryImage(pageBytes!));
+      _evictPageBytes();
       setState(() {
         document = null;
         pageBytes = null;
@@ -323,16 +369,11 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       ownPlayer = null;
       unawaited(old?.dispose());
       try {
-        final own =
-            (widget.playerFactory ??
-            () => createAttachmentPlayer(video: false))();
-        ownPlayer = own;
-        bindPlayer(own);
-        await own.open(AttachmentSource.file(lease!.file));
+        await _openAudioPlayer(lease!.file);
       } catch (caught) {
         if (current) {
           setState(() {
-            error = 'Preview unavailable. Download the original file.';
+            error = _previewUnavailableError;
             mediaFailure = failureOfError(caught);
           });
         }
@@ -393,12 +434,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         if (value is! Map ||
             value['status'] != 'ok' ||
             value['data'] is! Map ||
-            ![
-              'text',
-              'markdown',
-              'csv',
-              'xlsx',
-            ].contains(value['data']['kind'])) {
+            !_documentDataKinds.contains(value['data']['kind'])) {
           throw const FormatException('The file cannot be previewed.');
         }
         setState(() {
@@ -407,23 +443,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         });
         unawaited(storeDocument(document!, truncated));
       } else if (kind == 'video') {
-        final owner =
-            widget.channelId ?? widget.metadata['channelId'] as String?;
-        final acquired = widget.controller.attachmentMedia.playerSessions
-            .acquire(
-              attachmentMediaKey(widget.metadata),
-              scope: widget.controller.attachmentImageScope,
-              channelId: owner,
-              viewer: true,
-              create:
-                  widget.playerFactory ??
-                  () => createAttachmentPlayer(video: true),
-              source: () => attachmentStreamSource(
-                widget.controller,
-                '${widget.metadata['id']}',
-                channelId: owner,
-              ),
-            );
+        final acquired = _acquireVideoSession();
         hold = acquired;
         bindPlayer(acquired.player);
         await acquired.ready;
@@ -439,12 +459,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         if (kind == 'pdf') {
           await loadPage(0);
         } else {
-          final own =
-              (widget.playerFactory ??
-              () => createAttachmentPlayer(video: false))();
-          ownPlayer = own;
-          bindPlayer(own);
-          await own.open(AttachmentSource.file(prepared.file));
+          await _openAudioPlayer(prepared.file);
         }
       } else {
         throw const FormatException('The file cannot be previewed.');
@@ -460,10 +475,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         return;
       }
       if (current && ticket == request && localFetch && lease == null) {
-        logUserError(
-          failure,
-          where: 'attachment preview ${widget.metadata['id']}',
-        );
+        logUserError(failure, where: 'attachment preview $_attachmentId');
         setState(() {
           unavailable = fetchFailureText(failure);
           unavailableRetry = retry;
@@ -472,8 +484,8 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         setState(() {
           error = userErrorText(
             failure,
-            fallback: 'Preview unavailable. Download the original file.',
-            where: 'attachment preview ${widget.metadata['id']}',
+            fallback: _previewUnavailableError,
+            where: 'attachment preview $_attachmentId',
           );
           if (kind == 'video' || (kind == 'audio' && lease != null)) {
             mediaFailure = failureOfError(failure);
@@ -495,33 +507,19 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
   }
 
   Future<SharedFileLease?> fetchOriginal() async {
-    final owner = widget.channelId ?? widget.metadata['channelId'] as String?;
-    Future<String> resolveUrl() => widget.controller.attachmentMedia.url(
-      '${widget.metadata['id']}',
-      channelId: owner,
-    );
+    final owner = _ownerChannelId;
+    final media = widget.controller.attachmentMedia;
     final files = widget.files ?? AttachmentPreviewFiles();
-    final filename = '${widget.metadata['filename'] ?? 'attachment'}';
     return files.loadCached(
-      cache: widget.controller.attachmentMedia.diskCache,
-      key: widget.controller.attachmentMedia.cacheKey(
-        widget.metadata,
-        'file',
-        channelId: owner ?? '',
-      ),
-      resolveUrl: resolveUrl,
+      cache: media.diskCache,
+      key: media.cacheKey(widget.metadata, 'file', channelId: owner ?? ''),
+      resolveUrl: () => media.url(_attachmentId, channelId: owner),
       refreshUrl: () {
-        widget.controller.attachmentMedia.invalidateUrl(
-          '${widget.metadata['id']}',
-        );
-        return widget.controller.attachmentMedia.url(
-          '${widget.metadata['id']}',
-          channelId: owner,
-          refresh: true,
-        );
+        media.invalidateUrl(_attachmentId);
+        return media.url(_attachmentId, channelId: owner, refresh: true);
       },
-      filename: filename,
-      expectedBytes: (widget.metadata['sizeBytes'] as num?)?.toInt(),
+      filename: '${widget.metadata['filename'] ?? 'attachment'}',
+      expectedBytes: _sizeBytes,
       cancel: cancel,
       authorized: () => current,
       onProgress: transfer.report,
@@ -532,7 +530,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     'too_large' => 'This file exceeds the server preview size limit. Download the original file to view it.',
     'unreadable' => 'The file could not be read and may be damaged. Download the original file to view it.',
     'unsupported' => 'This file format is not supported for preview. Download the original file to view it.',
-    _ => 'Preview unavailable. Download the original file.',
+    _ => _previewUnavailableError,
   };
 
   static String fetchFailureText(Object error) {
@@ -564,7 +562,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       !tooLargeToFetch;
 
   bool get tooLargeToFetch {
-    final size = (widget.metadata['sizeBytes'] as num?)?.toInt();
+    final size = _sizeBytes;
     return size != null && size > AttachmentPreviewFiles.maxBytes;
   }
 
@@ -658,7 +656,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       final value = jsonDecode(utf8.decode(bytes));
       if (value is Map &&
           value['data'] is Map &&
-          ['text', 'markdown', 'csv', 'xlsx'].contains(value['data']['kind'])) {
+          _documentDataKinds.contains(value['data']['kind'])) {
         return (
           Map<String, dynamic>.from(value['data'] as Map),
           value['truncated'] == true,
@@ -682,13 +680,8 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     } catch (_) {}
   }
 
-  AttachmentImageStoreKey get documentKey =>
-      widget.controller.attachmentMedia.cacheKey(
-        widget.metadata,
-        'preview',
-        channelId:
-            widget.channelId ?? widget.metadata['channelId'] as String? ?? '',
-      );
+  AttachmentImageStoreKey get documentKey => widget.controller.attachmentMedia
+      .cacheKey(widget.metadata, 'preview', channelId: _ownerChannelId ?? '');
 
   void bindPlayer(AttachmentPlayer next) {
     final old = playbackEvents;
@@ -702,7 +695,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       setState(() {
         playback = value;
         if (value.error) {
-          error = 'The media could not be played. Download the original file.';
+          error = _mediaPlayError;
           mediaFailure = value.failure ?? mediaFailure;
           unawaited(next.pause().catchError((_) {}));
         }
@@ -724,11 +717,10 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         widget.controller.attachmentMedia.playerSessions.hdrVerdicts;
     final known = verdicts[key];
     if (known != null) return known;
-    final owner = widget.channelId ?? widget.metadata['channelId'] as String?;
     final url = AttachmentFiles.attachmentUri(
       await widget.controller.attachmentMedia.url(
-        '${widget.metadata['id']}',
-        channelId: owner,
+        _attachmentId,
+        channelId: _ownerChannelId,
         coalesce: true,
       ),
     );
@@ -764,22 +756,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       final base = shared.player.playback;
       await shared.player.pause();
       pausedPlaying = base.playing;
-      final owner = widget.channelId ?? widget.metadata['channelId'] as String?;
-      final native = widget.controller.attachmentMedia.playerSessions.acquire(
-        '${attachmentMediaKey(widget.metadata)}|hdr',
-        scope: widget.controller.attachmentImageScope,
-        channelId: owner,
-        viewer: true,
-        create:
-            widget.playerFactory ??
-            () => createAttachmentPlayer(video: true, hdr: true),
-        source: () => attachmentStreamSource(
-          widget.controller,
-          '${widget.metadata['id']}',
-          channelId: owner,
-          start: base.position,
-        ),
-      );
+      final native = _acquireVideoSession(hdr: true, start: base.position);
       hdrHold = native;
       await native.ready;
       if (!current || exiting || !identical(hdrHold, native)) {
@@ -855,8 +832,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     super.didChangeDependencies();
     final next = ModalRoute.of(context);
     if (identical(next, route)) return;
-    route?.animation?.removeListener(routeMoved);
-    route?.navigator?.userGestureInProgressNotifier.removeListener(routeMoved);
+    _detachRoute(route);
     route = next;
     next?.animation?.addListener(routeMoved);
     next?.navigator?.userGestureInProgressNotifier.addListener(routeMoved);
@@ -882,7 +858,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         authorized: () => current,
       );
       if (!current) return;
-      if (pageBytes != null) unawaited(raftEvictMemoryImage(pageBytes!));
+      _evictPageBytes();
       setState(() {
         page = next;
         pageBytes = value.bytes;
@@ -907,7 +883,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     } catch (caught) {
       if (current) {
         setState(() {
-          error = 'The media could not be played. Download the original file.';
+          error = _mediaPlayError;
           mediaFailure = player?.playback.failure ?? failureOfError(caught);
         });
       }
@@ -924,7 +900,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     videoComments?.dispose();
     commentSession.dispose();
     WidgetsBinding.instance.removeObserver(this);
-    if (pageBytes != null) unawaited(raftEvictMemoryImage(pageBytes!));
+    _evictPageBytes();
     pageBytes = null;
     unawaited(releaseInputs());
     super.dispose();
@@ -933,10 +909,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
   Future<void> releaseInputs() => cleanup ??= () async {
     final heldLease = lease;
     try {
-      route?.animation?.removeListener(routeMoved);
-      route?.navigator?.userGestureInProgressNotifier.removeListener(
-        routeMoved,
-      );
+      _detachRoute(route);
       await playbackEvents?.cancel();
       await endHdr(rebind: false);
       hold?.release();
@@ -964,8 +937,8 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       document == null;
 
   String get transferMeta {
-    final name = '${widget.metadata['filename'] ?? ''}';
-    final size = (widget.metadata['sizeBytes'] as num?)?.toInt();
+    final name = _filename;
+    final size = _sizeBytes;
     final extension = name.contains('.')
         ? name.split('.').last.toUpperCase()
         : '${widget.metadata['mimeType'] ?? ''}';
@@ -974,19 +947,15 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         : '$extension · ${RaftAttachmentCard.formatSize(size)}';
   }
 
-  Widget transferPanel(BuildContext context) {
-    final name = '${widget.metadata['filename'] ?? ''}';
-    final size = (widget.metadata['sizeBytes'] as num?)?.toInt();
-    return RaftFileTransferPanel(
-      filename: name,
-      meta: transferMeta,
-      progress: transferView,
-      fallbackTotal: size,
-      failed: fetchFailed,
-      onCancel: widget.onClose,
-      onRetry: retry,
-    );
-  }
+  Widget transferPanel(BuildContext context) => RaftFileTransferPanel(
+    filename: _filename,
+    meta: transferMeta,
+    progress: transferView,
+    fallbackTotal: _sizeBytes,
+    failed: fetchFailed,
+    onCancel: widget.onClose,
+    onRetry: retry,
+  );
 
   Widget errorPane(BuildContext context) {
     final failure = mediaFailure;
@@ -1017,34 +986,133 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     );
   }
 
-  Widget pager() => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      RaftIconButton(
-        glyph: RaftGlyph.chevronLeft,
-        tooltip: 'Previous Page',
-        visualSize: 28,
-        minimumTargetSize: 48,
-        variant: RaftControlVariant.ghost,
-        onPressed: !loading && page > 0 ? () => loadPage(page - 1) : null,
-      ),
-      Text('${page + 1} / $pageCount'),
-      RaftIconButton(
-        glyph: RaftGlyph.chevronRight,
-        tooltip: 'Next Page',
-        visualSize: 28,
-        minimumTargetSize: 48,
-        variant: RaftControlVariant.ghost,
-        onPressed: !loading && page + 1 < pageCount
-            ? () => loadPage(page + 1)
+  Widget pager() {
+    Widget navButton(RaftGlyph glyph, String tooltip, int? target) =>
+        RaftIconButton(
+          glyph: glyph,
+          tooltip: tooltip,
+          visualSize: 28,
+          minimumTargetSize: 48,
+          variant: RaftControlVariant.ghost,
+          onPressed: target == null ? null : () => loadPage(target),
+        );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        navButton(
+          RaftGlyph.chevronLeft,
+          'Previous Page',
+          !loading && page > 0 ? page - 1 : null,
+        ),
+        Text('${page + 1} / $pageCount'),
+        navButton(
+          RaftGlyph.chevronRight,
+          'Next Page',
+          !loading && page + 1 < pageCount ? page + 1 : null,
+        ),
+      ],
+    );
+  }
+
+  Widget _previewBody(BuildContext context) {
+    if (!current) return const SizedBox.shrink();
+    if (dependency != null) {
+      return LinuxDependencyNotice(
+        feature: dependency!.feature,
+        onRetry: retry,
+        onDownload: () => unawaited(widget.onDownload()),
+      );
+    }
+    if (fetching || fetchFailed) return Center(child: transferPanel(context));
+    if (loading) {
+      return Center(
+        child: RaftSpinner(
+          inverse: kind == 'video',
+          size: kind == 'video' ? 32 : null,
+        ),
+      );
+    }
+    if (unavailable != null) {
+      return RaftPreviewUnavailable(
+        filename: _filename,
+        meta: transferMeta,
+        reason: unavailable!,
+        busy: opening,
+        onOpen: canOpenWithSystem && unavailableRetry == null
+            ? openWithSystem
             : null,
-      ),
-    ],
-  );
+        onRetry: unavailableRetry,
+        onDownload: widget.onDownload,
+      );
+    }
+    if (error != null) return errorPane(context);
+    if (document != null) {
+      return Column(
+        children: [
+          if (local != null)
+            RaftPreviewNotice(
+              message: raftFormat(
+                context,
+                'Large file: showing the first {count} lines.',
+                {'count': local!.shown},
+              ),
+              onOpen: canOpenWithSystem ? openWithSystem : null,
+              onDownload: widget.onDownload,
+            ),
+          Expanded(
+            child: RaftDocumentPreview(data: document!, truncated: truncated),
+          ),
+        ],
+      );
+    }
+    if (kind == 'pdf' && pageBytes != null) {
+      return InteractiveViewer(
+        child: RaftSizedImage.memory(
+          pageBytes!,
+          fit: BoxFit.contain,
+          zoom: raftZoomableImageScale,
+          evictOnDispose: true,
+        ),
+      );
+    }
+    if (kind == 'video' && player != null) {
+      return videoComments!.overlay(
+        context,
+        playback,
+        RaftVideoViewer(
+          filename: _filename,
+          video: videoSurface(player!),
+          videoSize: playback.videoSize,
+          playing: playback.playing,
+          buffering: playback.buffering,
+          position: playback.position,
+          duration: playback.duration,
+          volume: playback.volume,
+          onTogglePlay: () => action((p) => p.toggle()),
+          onSeek: (v) => action((p) => p.seek(v)),
+          onVolume: (v) => action((p) => p.volume(v)),
+          onDownload: current ? widget.onDownload : null,
+        ),
+      );
+    }
+    if (kind == 'audio' && player != null) {
+      return RaftAudioPreview(
+        filename: _filename,
+        playing: playback.playing,
+        position: playback.position,
+        duration: playback.duration,
+        volume: (playback.volume / 100).clamp(0.0, 1.0),
+        onTogglePlay: () => action((p) => p.toggle()),
+        onSeek: (v) => action((p) => p.seek(v)),
+        onVolume: (v) => action((p) => p.volume(v * 100)),
+      );
+    }
+    return const SizedBox.shrink();
+  }
 
   @override
   Widget build(BuildContext context) => RaftAttachmentPreviewShell(
-    filename: '${widget.metadata['filename'] ?? ''}',
+    filename: _filename,
     page: widget.page,
     onClose: widget.onClose,
     onDownload: current ? widget.onDownload : null,
@@ -1058,107 +1126,14 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
             controller: widget.controller,
             attachmentId: widget.metadata['id'] as String,
             hostMessageId: widget.hostMessageId,
-            filename: '${widget.metadata['filename'] ?? ''}',
+            filename: _filename,
             authorized: () => current,
             sheet: sheet,
           )
         : null,
     child: Column(
       children: [
-        Expanded(
-          child: !current
-              ? const SizedBox.shrink()
-              : dependency != null
-              ? LinuxDependencyNotice(
-                  feature: dependency!.feature,
-                  onRetry: retry,
-                  onDownload: () => unawaited(widget.onDownload()),
-                )
-              : fetching || fetchFailed
-              ? Center(child: transferPanel(context))
-              : loading
-              ? Center(
-                  child: RaftSpinner(
-                    inverse: kind == 'video',
-                    size: kind == 'video' ? 32 : null,
-                  ),
-                )
-              : unavailable != null
-              ? RaftPreviewUnavailable(
-                  filename: '${widget.metadata['filename'] ?? ''}',
-                  meta: transferMeta,
-                  reason: unavailable!,
-                  busy: opening,
-                  onOpen: canOpenWithSystem && unavailableRetry == null
-                      ? openWithSystem
-                      : null,
-                  onRetry: unavailableRetry,
-                  onDownload: widget.onDownload,
-                )
-              : error != null
-              ? errorPane(context)
-              : document != null
-              ? Column(
-                  children: [
-                    if (local != null)
-                      RaftPreviewNotice(
-                        message: raftFormat(
-                          context,
-                          'Large file: showing the first {count} lines.',
-                          {'count': local!.shown},
-                        ),
-                        onOpen: canOpenWithSystem ? openWithSystem : null,
-                        onDownload: widget.onDownload,
-                      ),
-                    Expanded(
-                      child: RaftDocumentPreview(
-                        data: document!,
-                        truncated: truncated,
-                      ),
-                    ),
-                  ],
-                )
-              : kind == 'pdf' && pageBytes != null
-              ? InteractiveViewer(
-                  child: RaftSizedImage.memory(
-                    pageBytes!,
-                    fit: BoxFit.contain,
-                    zoom: raftZoomableImageScale,
-                    evictOnDispose: true,
-                  ),
-                )
-              : kind == 'video' && player != null
-              ? videoComments!.overlay(
-                  context,
-                  playback,
-                  RaftVideoViewer(
-                    filename: '${widget.metadata['filename'] ?? ''}',
-                    video: videoSurface(player!),
-                    videoSize: playback.videoSize,
-                    playing: playback.playing,
-                    buffering: playback.buffering,
-                    position: playback.position,
-                    duration: playback.duration,
-                    volume: playback.volume,
-                    onTogglePlay: () => action((p) => p.toggle()),
-                    onSeek: (v) => action((p) => p.seek(v)),
-                    onVolume: (v) => action((p) => p.volume(v)),
-                    onDownload: current ? widget.onDownload : null,
-                  ),
-                )
-              : kind == 'audio' && player != null
-              ? RaftAudioPreview(
-                  filename: '${widget.metadata['filename'] ?? ''}',
-                  playing: playback.playing,
-                  position: playback.position,
-                  duration: playback.duration,
-                  volume: (playback.volume / 100).clamp(0.0, 1.0),
-                  onTogglePlay: () => action((p) => p.toggle()),
-                  onSeek: (v) => action((p) => p.seek(v)),
-                  onVolume: (v) => action((p) => p.volume(v * 100)),
-                )
-              : const SizedBox.shrink(),
-        ),
+        Expanded(child: _previewBody(context)),
         if (current && kind == 'pdf' && pageCount > 0) pager(),
       ],
     ),

@@ -194,6 +194,56 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
           action();
         };
 
+  RaftButton _button(
+    BuildContext context,
+    String key,
+    String label,
+    RaftButtonVariant variant,
+    VoidCallback? onPressed, {
+    RaftGlyph? glyph,
+    bool busy = false,
+    bool closeFirst = true,
+  }) {
+    final text = raftText(context, label);
+    return RaftButton(
+      key: ValueKey(key),
+      label: text,
+      glyph: glyph,
+      busy: busy,
+      loadingLabel: text,
+      uiVariant: variant,
+      uiSize: RaftButtonSize.md,
+      onPressed: closeFirst ? _dialog(onPressed) : onPressed,
+    );
+  }
+
+  static Widget _section({
+    Key? key,
+    double vertical = 12,
+    Border? border,
+    Color? color,
+    required Widget child,
+  }) => Container(
+    key: key,
+    padding: EdgeInsets.symmetric(horizontal: 16, vertical: vertical),
+    decoration: border != null || color != null
+        ? BoxDecoration(color: color, border: border)
+        : null,
+    child: child,
+  );
+
+  static Widget _warningRow(_UsageInk ink, Widget child) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: RaftIcon(RaftGlyph.alertTriangle, size: 16, color: ink.warning),
+      ),
+      Expanded(child: child),
+    ],
+  );
+
   static Widget _statusBadge(
     BuildContext context,
     String label,
@@ -219,22 +269,19 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final ink = _UsageInk(t);
-    final hairline = BorderSide(color: t.colors['line-hairline']!);
+    final ink = _UsageInk(RaftTokens.of(context));
     final auth = data.auth;
     final showsUsage = data.showsUsage;
     final authOnly = data.provider == null || data.state == 'unsupported';
-    final readiness = data.readiness;
     final surfaceKey = ValueKey(
       data.provider != null
           ? 'runtime-usage-surface-${data.provider!.toLowerCase()}'
           : 'runtime-auth-surface-${data.runtimeId ?? data.name}',
     );
-    final header = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(border: Border(bottom: hairline)),
+    final header = _section(
+      border: Border(bottom: ink.hairline),
       child: Row(
+        spacing: 12,
         children: [
           Expanded(
             child: Column(
@@ -248,48 +295,47 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                         })
                       : data.name,
                   key: const ValueKey('runtime-usage-title'),
-                  style: ink.sans(14, 20, ink.strong, FontWeight.w900),
+                  style: ink.body(ink.strong, FontWeight.w900),
                 ),
                 if (auth != null)
-                  _authHeaderLine(
+                  ?_authHeaderLine(
                     context,
                     ink,
                     auth,
                     showsUsage && data.accounts.isNotEmpty,
                     authOnly,
                   ),
-                if (data.version?.trim().isNotEmpty == true)
+                if (data.version?.trim() case final version?
+                    when version.isNotEmpty)
                   Text(
-                    data.version!.trim(),
+                    version,
                     key: const ValueKey('runtime-usage-version'),
-                    style: ink
-                        .sans(10, 15, ink.hint)
-                        .copyWith(fontFamily: t.monoFont),
+                    style: ink.mono,
                   ),
                 Text(
                   raftText(
                     context,
                     'Visible to server admins and the person who connected this Computer',
                   ),
-                  style: ink.sans(11, 16.5, ink.hint),
+                  style: ink.caption,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
           RaftCloseButton(onPressed: onClose, tooltip: 'Close runtime usage'),
         ],
       ),
     );
     final bodyChildren = <Widget>[
-      if (readiness != null) _readinessNotice(readiness, ink, hairline),
+      if (data.readiness case final readiness?)
+        _readinessNotice(readiness, ink),
       if (showsUsage)
-        _contents(context, ink, hairline)
+        _contents(context, ink)
       else if (auth != null)
         _providerRows(context, ink, auth),
     ];
     final Widget? footer = showsUsage
-        ? _actions(context, ink, hairline)
+        ? _actions(context, ink)
         : switch (_authAction(context, ink, auth)) {
             final action? => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -329,157 +375,106 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
     );
   }
 
-  Widget _authHeaderLine(
+  Widget? _authHeaderLine(
     BuildContext context,
     _UsageInk ink,
     RaftRuntimeAuthData auth,
     bool usageShowsAccount,
     bool authOnly,
   ) {
-    Widget topBadge(
-      Key key,
-      String label,
-      bool success, {
-      bool pixel = false,
-    }) => Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: _statusBadge(context, label, success, key: key, pixel: pixel),
-      ),
-    );
+    Widget badge(Key key, String label, bool success, {bool pixel = false}) =>
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _statusBadge(context, label, success, key: key, pixel: pixel),
+        );
     final status = auth.status;
+    Widget? content;
     if (auth.perProvider) {
-      if (status != 'logged_out') return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
+      if (status == 'logged_out') {
+        content = Text(
           raftText(context, 'No provider signed in on this Computer'),
           key: const ValueKey('runtime-auth-no-providers'),
-          style: ink.sans(14, 20, ink.muted),
-        ),
-      );
-    }
-    if (auth.providerKey) {
-      if (status != 'logged_in' && status != 'logged_out') {
-        return const SizedBox.shrink();
+          style: ink.body(ink.muted),
+        );
       }
-      final ok = status == 'logged_in';
-      return topBadge(
-        ValueKey(
-          ok
-              ? 'runtime-provider-configured'
-              : 'runtime-provider-not-configured',
-        ),
-        ok ? 'Provider configured' : 'No provider configured',
-        ok,
-        pixel: true,
-      );
-    }
-    if (status == 'logged_out') {
-      return topBadge(
+    } else if (auth.providerKey) {
+      if (status == 'logged_in' || status == 'logged_out') {
+        final ok = status == 'logged_in';
+        content = badge(
+          ValueKey(
+            ok
+                ? 'runtime-provider-configured'
+                : 'runtime-provider-not-configured',
+          ),
+          ok ? 'Provider configured' : 'No provider configured',
+          ok,
+          pixel: true,
+        );
+      }
+    } else if (status == 'logged_out') {
+      content = badge(
         const ValueKey('runtime-auth-logged-out'),
         'Signed out',
         false,
       );
-    }
-    final account = status == 'logged_in' && !usageShowsAccount
-        ? auth.accountText
-        : null;
-    if (account != null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          account,
-          key: const ValueKey('runtime-auth-account'),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: ink.sans(14, 20, ink.strong, FontWeight.w700),
-        ),
+    } else if (status == 'logged_in' &&
+        !usageShowsAccount &&
+        auth.accountText != null) {
+      content = Text(
+        auth.accountText!,
+        key: const ValueKey('runtime-auth-account'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: ink.body(ink.strong, FontWeight.w700),
       );
-    }
-    if (authOnly && status == 'logged_in') {
-      return topBadge(
+    } else if (authOnly && status == 'logged_in') {
+      content = badge(
         const ValueKey('runtime-auth-logged-in'),
         'Signed in',
         true,
       );
     }
-    return const SizedBox.shrink();
+    return content == null
+        ? null
+        : Padding(padding: const EdgeInsets.only(top: 4), child: content);
   }
 
-  Widget _readinessNotice(
-    RaftRuntimeReadinessNotice notice,
-    _UsageInk ink,
-    BorderSide hairline,
-  ) => Container(
-    key: const ValueKey('runtime-readiness-notice'),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    decoration: BoxDecoration(border: Border(bottom: hairline)),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: RaftIcon(
-            RaftGlyph.alertTriangle,
-            size: 16,
-            color: ink.t.colors['warning-strong'],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
+  Widget _readinessNotice(RaftRuntimeReadinessNotice notice, _UsageInk ink) =>
+      _section(
+        key: const ValueKey('runtime-readiness-notice'),
+        border: Border(bottom: ink.hairline),
+        child: _warningRow(
+          ink,
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
             children: [
               Text(
                 notice.heading,
-                style: ink.sans(14, 20, ink.strong, FontWeight.w500),
+                style: ink.body(ink.strong, FontWeight.w500),
               ),
-              const SizedBox(height: 4),
-              Text(notice.body, style: ink.sans(14, 20, ink.muted)),
-              if (notice.linkText != null) ...[
-                const SizedBox(height: 4),
+              Text(notice.body, style: ink.body(ink.muted)),
+              if (notice.linkText case final linkText?)
                 RaftTextLink(
                   key: const ValueKey('runtime-readiness-link'),
-                  label: notice.linkText!,
+                  label: linkText,
                   onPressed: notice.onOpenLink,
                 ),
-              ],
             ],
           ),
         ),
-      ],
-    ),
-  );
+      );
 
-  Widget _actions(BuildContext context, _UsageInk ink, BorderSide hairline) {
-    final limit = data.limitReset;
+  Widget _actions(BuildContext context, _UsageInk ink) {
     final claude = data.claudeLimitReset;
     final authAction = _authAction(context, ink, data.auth);
-    RaftButton btn(
-      String key,
-      String label,
-      RaftGlyph? glyph,
-      RaftButtonVariant variant,
-      VoidCallback? onPressed, {
-      bool busy = false,
-    }) => RaftButton(
-      key: ValueKey(key),
-      label: raftText(context, label),
-      glyph: glyph,
-      busy: busy,
-      loadingLabel: raftText(context, label),
-      uiVariant: variant,
-      uiSize: RaftButtonSize.md,
-      onPressed: onPressed,
-    );
-    return Container(
+    return _section(
       key: const ValueKey('runtime-usage-actions'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(border: Border(top: hairline)),
+      vertical: 10,
+      border: Border(top: ink.hairline),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
         children: [
           Wrap(
             spacing: 8,
@@ -494,66 +489,65 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  btn(
+                  _button(
+                    context,
                     'runtime-usage-refresh',
                     'Refresh',
-                    data.refreshing ? null : RaftGlyph.refreshCw,
                     RaftButtonVariant.outline,
                     data.refreshDisabled || data.refreshing ? null : onRefresh,
+                    glyph: data.refreshing ? null : RaftGlyph.refreshCw,
                     busy: data.refreshing,
+                    closeFirst: false,
                   ),
-                  if (limit != null)
-                    btn(
+                  if (data.limitReset case final limit?)
+                    _button(
+                      context,
                       'runtime-limit-reset-action',
                       'Use a reset',
-                      RaftGlyph.timerReset,
                       limit.primary
                           ? RaftButtonVariant.primary
                           : RaftButtonVariant.outline,
-                      _dialog(limit.onUse),
+                      limit.onUse,
+                      glyph: RaftGlyph.timerReset,
                     ),
-                  if (claude?.onView != null)
-                    btn(
+                  if (claude?.onView case final onView?)
+                    _button(
+                      context,
                       'claude-limit-resets-view-action',
                       'View available resets',
-                      RaftGlyph.listChecks,
                       RaftButtonVariant.outline,
-                      _dialog(claude!.onView),
+                      onView,
+                      glyph: RaftGlyph.listChecks,
                     ),
-                  if (claude?.onUseFiveHour != null)
-                    btn(
+                  if (claude?.onUseFiveHour case final onUseFiveHour?)
+                    _button(
+                      context,
                       'claude-limit-reset-five-hour-action',
                       'Use 5-hour reset',
-                      RaftGlyph.timerReset,
                       RaftButtonVariant.primary,
-                      _dialog(claude!.onUseFiveHour),
+                      onUseFiveHour,
+                      glyph: RaftGlyph.timerReset,
                     ),
                 ],
               ),
             ],
           ),
           if (claude?.ownerOnly == true)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                raftText(
-                  context,
-                  'Only the person who connected this Computer can use its Claude resets.',
-                ),
-                key: const ValueKey('claude-limit-resets-owner-only'),
-                style: ink.sans(11, 16.5, ink.hint),
+            Text(
+              raftText(
+                context,
+                'Only the person who connected this Computer can use its Claude resets.',
               ),
+              key: const ValueKey('claude-limit-resets-owner-only'),
+              style: ink.caption,
             ),
-          if (data.statusText != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  data.statusText!,
-                  key: const ValueKey('runtime-usage-status'),
-                  style: ink.sans(11, 16.5, ink.hint),
-                ),
+          if (data.statusText case final statusText?)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                statusText,
+                key: const ValueKey('runtime-usage-status'),
+                style: ink.caption,
               ),
             ),
         ],
@@ -567,20 +561,6 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
     RaftRuntimeAuthData? auth,
   ) {
     if (auth == null) return null;
-    RaftButton btn(
-      String key,
-      String label,
-      RaftGlyph glyph,
-      RaftButtonVariant variant,
-      VoidCallback? action,
-    ) => RaftButton(
-      key: ValueKey(key),
-      label: raftText(context, label),
-      glyph: glyph,
-      uiVariant: variant,
-      uiSize: RaftButtonSize.md,
-      onPressed: _dialog(action),
-    );
     final provVariant = auth.outlineAction
         ? RaftButtonVariant.outline
         : RaftButtonVariant.primary;
@@ -589,55 +569,55 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
       RaftRuntimeAuthActionKind.hint => Text(
         auth.hint ?? '',
         key: const ValueKey('runtime-auth-unavailable'),
-        style: ink.sans(11, 16.5, ink.hint),
+        style: ink.caption,
       ),
       RaftRuntimeAuthActionKind.unavailable => Column(
         key: const ValueKey('runtime-auth-cli-unavailable'),
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
-          Text(auth.unavailableText ?? '', style: ink.sans(11, 16.5, ink.hint)),
-          if (auth.installCommand != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              raftText(context, 'On macOS or Linux:'),
-              style: ink.sans(11, 16.5, ink.hint),
-            ),
-            const SizedBox(height: 4),
+          Text(auth.unavailableText ?? '', style: ink.caption),
+          if (auth.installCommand case final installCommand?) ...[
+            Text(raftText(context, 'On macOS or Linux:'), style: ink.caption),
             RaftCopyableCode(
-              auth.installCommand!,
+              installCommand,
               codeKey: const ValueKey('runtime-auth-install-line'),
             ),
           ],
         ],
       ),
-      RaftRuntimeAuthActionKind.addProvider => btn(
+      RaftRuntimeAuthActionKind.addProvider => _button(
+        context,
         'runtime-auth-add-provider',
         'Add provider',
-        RaftGlyph.plus,
         provVariant,
         auth.onSignIn,
+        glyph: RaftGlyph.plus,
       ),
-      RaftRuntimeAuthActionKind.connectProvider => btn(
+      RaftRuntimeAuthActionKind.connectProvider => _button(
+        context,
         'runtime-auth-connect-provider',
         'Connect provider',
-        RaftGlyph.keyRound,
         provVariant,
         auth.onConnectProvider,
+        glyph: RaftGlyph.keyRound,
       ),
-      RaftRuntimeAuthActionKind.signOut => btn(
+      RaftRuntimeAuthActionKind.signOut => _button(
+        context,
         'runtime-auth-sign-out',
         'Sign out',
-        RaftGlyph.logOut,
         RaftButtonVariant.ghost,
         auth.onSignOut,
+        glyph: RaftGlyph.logOut,
       ),
-      RaftRuntimeAuthActionKind.signIn => btn(
+      RaftRuntimeAuthActionKind.signIn => _button(
+        context,
         'runtime-auth-sign-in',
         'Sign in',
-        RaftGlyph.logIn,
         RaftButtonVariant.primary,
         auth.onSignIn,
+        glyph: RaftGlyph.logIn,
       ),
     };
   }
@@ -687,20 +667,20 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                           p.label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: ink.sans(14, 20, ink.strong, FontWeight.w600),
+                          style: ink.body(ink.strong, FontWeight.w600),
                         ),
-                        Text(p.detail, style: ink.sans(12, 16, ink.muted)),
+                        Text(p.detail, style: ink.small(ink.muted)),
                       ],
                     ),
                   ),
-                  if (p.onSignOut != null)
-                    RaftButton(
-                      key: ValueKey('runtime-auth-provider-sign-out-${p.id}'),
-                      label: raftText(context, p.isKey ? 'Remove' : 'Sign out'),
+                  if (p.onSignOut case final onSignOut?)
+                    _button(
+                      context,
+                      'runtime-auth-provider-sign-out-${p.id}',
+                      p.isKey ? 'Remove' : 'Sign out',
+                      RaftButtonVariant.ghost,
+                      onSignOut,
                       glyph: p.isKey ? null : RaftGlyph.logOut,
-                      uiVariant: RaftButtonVariant.ghost,
-                      uiSize: RaftButtonSize.md,
-                      onPressed: _dialog(p.onSignOut),
                     ),
                 ],
               ),
@@ -710,57 +690,47 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
     );
   }
 
-  Widget _contents(BuildContext context, _UsageInk ink, BorderSide divider) {
+  Widget _contents(BuildContext context, _UsageInk ink) {
     final t = ink.t;
-    const pad = EdgeInsets.symmetric(horizontal: 16, vertical: 20);
+    final divider = ink.hairline;
     if (data.loading && data.state == null) {
-      return Padding(
-        padding: pad,
+      return _section(
+        vertical: 20,
         child: Text(
           raftText(context, 'Reading cached snapshot…'),
-          style: ink.sans(14, 20, ink.muted),
+          style: ink.body(ink.muted),
         ),
       );
     }
     if (data.loadError && data.state == null) {
-      final warn = t.colors['warning-strong']!;
-      return Padding(
-        padding: pad,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: RaftIcon(RaftGlyph.alertTriangle, size: 16, color: warn),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                raftText(context, 'Cached usage could not be read.'),
-                style: ink.sans(14, 20, warn),
-              ),
-            ),
-          ],
+      return _section(
+        vertical: 20,
+        child: _warningRow(
+          ink,
+          Text(
+            raftText(context, 'Cached usage could not be read.'),
+            style: ink.body(ink.warning),
+          ),
         ),
       );
     }
     if (!data.known) {
-      return Padding(
-        padding: pad,
+      return _section(
+        vertical: 20,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
           children: [
             Text(
               raftText(context, 'No snapshot yet'),
-              style: ink.sans(14, 20, ink.strong, FontWeight.w700),
+              style: ink.body(ink.strong, FontWeight.w700),
             ),
-            const SizedBox(height: 4),
             Text(
               raftText(
                 context,
                 'Usage shows here once this Computer reports it. Provider credentials never leave it.',
               ),
-              style: ink.sans(12, 16, ink.muted),
+              style: ink.small(ink.muted),
             ),
           ],
         ),
@@ -773,12 +743,10 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (stale)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: t.colors['warning-soft'],
-                border: Border(bottom: divider),
-              ),
+            _section(
+              vertical: 8,
+              color: t.colors['warning-soft'],
+              border: Border(bottom: divider),
               child: Text(
                 raftText(
                   context,
@@ -788,21 +756,18 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
               ),
             ),
           for (final (i, account) in data.accounts.indexed)
-            Container(
-              decoration: BoxDecoration(
-                border: i == 0 ? null : Border(top: divider),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            _section(
+              border: i == 0 ? null : Border(top: divider),
               child: _account(context, ink, account),
             ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(border: Border(top: divider)),
+          _section(
+            vertical: 8,
+            border: Border(top: divider),
             child: Text(
               raftFormat(context, 'Updated {updated}', {
                 'updated': data.updated ?? raftText(context, 'recently'),
               }),
-              style: ink.sans(11, 16.5, ink.hint),
+              style: ink.caption,
             ),
           ),
         ],
@@ -830,12 +795,14 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
       'reauth_required' => 'Sign in again on this Computer. Last-known percentages are hidden until the provider authenticates.',
       _ => '',
     };
+    final identity = account.identity;
     final resets = account.resetsText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
           children: [
             Expanded(
               child: Column(
@@ -845,30 +812,28 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                     account.plan ?? raftText(context, 'Runtime account'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ink.sans(14, 20, ink.strong, FontWeight.w700),
+                    style: ink.body(ink.strong, FontWeight.w700),
                   ),
-                  if (account.identity != null || resets != null)
+                  if (identity != null || resets != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          if (account.identity != null)
+                          if (identity != null)
                             Flexible(
                               child: Text(
-                                account.identity!,
+                                identity,
                                 key: const ValueKey(
                                   'runtime-account-masked-label',
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: ink
-                                    .sans(10, 15, ink.hint)
-                                    .copyWith(fontFamily: t.monoFont),
+                                style: ink.mono,
                               ),
                             ),
-                          if (account.identity != null && resets != null)
+                          if (identity != null && resets != null)
                             Container(
                               width: 1,
                               height: 12,
@@ -889,33 +854,22 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
             _statusBadge(context, healthWord, ok, pixel: true),
           ],
         ),
-        if (note == null)
-          const SizedBox.shrink()
-        else if (note.isNotEmpty)
+        if (note != null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              raftText(context, note),
-              style: ink.sans(12, 16, ink.muted),
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, window) in account.windows.indexed)
-                  Padding(
-                    padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
-                    child: _window(context, ink, window),
+            child: note.isNotEmpty
+                ? Text(raftText(context, note), style: ink.small(ink.muted))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      for (final window in account.windows)
+                        _window(context, ink, window),
+                    ],
                   ),
-              ],
-            ),
           ),
       ],
     );
@@ -932,10 +886,7 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
       spacing: 12,
       runSpacing: 2,
       children: [
-        Text(
-          window.label,
-          style: ink.sans(12, 16, ink.strong, FontWeight.w600),
-        ),
+        Text(window.label, style: ink.small(ink.strong, FontWeight.w600)),
         trailing,
       ],
     );
@@ -943,47 +894,42 @@ class RaftRuntimeUsageSurface extends StatelessWidget {
       return headerRow(
         Text(
           raftText(context, 'Usage unavailable'),
-          style: ink.sans(12, 16, ink.t.colors['warning-strong']!),
+          style: ink.small(ink.warning),
         ),
       );
     }
-    final reset = window.reset;
-    final value = window.usedUp
-        ? (reset == null
-              ? raftText(context, 'Used up')
-              : raftFormat(context, 'Used up · back {reset}', {'reset': reset}))
-        : (reset == null
-              ? raftFormat(
-                  context,
-                  '{percent}% used · reset time unavailable',
-                  {'percent': window.percent},
-                )
-              : raftFormat(context, '{percent}% used · resets {reset}', {
-                  'percent': window.percent,
-                  'reset': reset,
-                }));
+    final value = switch ((window.usedUp, window.reset)) {
+      (true, null) => raftText(context, 'Used up'),
+      (true, final reset) => raftFormat(context, 'Used up · back {reset}', {
+        'reset': reset,
+      }),
+      (false, null) => raftFormat(
+        context,
+        '{percent}% used · reset time unavailable',
+        {'percent': window.percent},
+      ),
+      (false, final reset) => raftFormat(
+        context,
+        '{percent}% used · resets {reset}',
+        {'percent': window.percent, 'reset': reset},
+      ),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
       children: [
         headerRow(
-          Text(
-            value,
-            textAlign: TextAlign.right,
-            style: ink.sans(12, 16, ink.muted),
-          ),
+          Text(value, textAlign: TextAlign.right, style: ink.small(ink.muted)),
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Semantics(
-            label: window.label,
-            value: value,
-            child: RaftProgressBar(
-              value: window.usedUp ? 100 : window.percent.toDouble(),
-              size: RaftProgressRecipeSize.sm,
-              tone: window.usedUp || window.percent >= 80
-                  ? RaftProgressRecipeVariant.warning
-                  : RaftProgressRecipeVariant.information,
-            ),
+        Semantics(
+          label: window.label,
+          value: value,
+          child: RaftProgressBar(
+            value: window.usedUp ? 100 : window.percent.toDouble(),
+            size: RaftProgressRecipeSize.sm,
+            tone: window.usedUp || window.percent >= 80
+                ? RaftProgressRecipeVariant.warning
+                : RaftProgressRecipeVariant.information,
           ),
         ),
       ],
@@ -997,6 +943,8 @@ class _UsageInk {
   Color get strong => t.colors['foreground-strong']!;
   Color get muted => t.colors['foreground-muted']!;
   Color get hint => t.colors['foreground-hint']!;
+  Color get warning => t.colors['warning-strong']!;
+  BorderSide get hairline => BorderSide(color: t.colors['line-hairline']!);
   TextStyle sans(double size, double line, Color color, [FontWeight? w]) =>
       raftCssText.merge(
         RaftTypography.body(
@@ -1007,7 +955,35 @@ class _UsageInk {
           weight: w ?? FontWeight.w400,
         ),
       );
+  TextStyle body(Color color, [FontWeight? w]) => sans(14, 20, color, w);
+  TextStyle small(Color color, [FontWeight? w]) => sans(12, 16, color, w);
+  TextStyle get caption => sans(11, 16.5, hint);
+  TextStyle get mono => sans(10, 15, hint).copyWith(fontFamily: t.monoFont);
 }
+
+Widget _usageCardBox(
+  RaftTokens t, {
+  required Key key,
+  required double width,
+  required RaftRuntimeUsageData data,
+  required VoidCallback onRefresh,
+  required VoidCallback onClose,
+}) => RaftRecipeBox(
+  key: key,
+  style: RaftCardRecipe.resolve(
+    states: t.recipeStates(),
+    tokens: t.recipeTokens,
+  ).root,
+  tokens: t.recipeTokens,
+  width: width,
+  padding: EdgeInsets.zero,
+  clip: true,
+  child: RaftRuntimeUsageSurface(
+    data: data,
+    onRefresh: onRefresh,
+    onClose: onClose,
+  ),
+);
 
 class RaftRuntimeWarningChip extends StatelessWidget {
   const RaftRuntimeWarningChip({super.key, required this.label});
@@ -1074,10 +1050,6 @@ class _RaftRuntimeUsageChipState extends State<RaftRuntimeUsageChip> {
       },
       card: (context) {
         final width = (MediaQuery.sizeOf(context).width - 16).clamp(0, 390);
-        final style = RaftCardRecipe.resolve(
-          states: t.recipeStates(),
-          tokens: t.recipeTokens,
-        ).root;
         return Semantics(
           scopesRoute: true,
           explicitChildNodes: true,
@@ -1086,18 +1058,13 @@ class _RaftRuntimeUsageChipState extends State<RaftRuntimeUsageChip> {
               raftFormat(context, '{runtime} runtime account usage', {
                 'runtime': widget.data.name,
               }),
-          child: RaftRecipeBox(
+          child: _usageCardBox(
+            t,
             key: const ValueKey('runtime-usage-card'),
-            style: style,
-            tokens: t.recipeTokens,
             width: width.toDouble(),
-            padding: EdgeInsets.zero,
-            clip: true,
-            child: RaftRuntimeUsageSurface(
-              data: widget.data,
-              onRefresh: widget.onRefresh,
-              onClose: card.close,
-            ),
+            data: widget.data,
+            onRefresh: widget.onRefresh,
+            onClose: card.close,
           ),
         );
       },
@@ -1174,10 +1141,6 @@ class RaftRuntimeUsageSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final style = RaftCardRecipe.resolve(
-      states: t.recipeStates(),
-      tokens: t.recipeTokens,
-    ).root;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Align(
       alignment: Alignment.bottomCenter,
@@ -1187,18 +1150,13 @@ class RaftRuntimeUsageSheet extends StatelessWidget {
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(context).height * .82,
           ),
-          child: RaftRecipeBox(
+          child: _usageCardBox(
+            t,
             key: const ValueKey('runtime-usage-sheet'),
-            style: style,
-            tokens: t.recipeTokens,
             width: double.infinity,
-            padding: EdgeInsets.zero,
-            clip: true,
-            child: RaftRuntimeUsageSurface(
-              data: data,
-              onRefresh: onRefresh,
-              onClose: onClose,
-            ),
+            data: data,
+            onRefresh: onRefresh,
+            onClose: onClose,
           ),
         ),
       ),

@@ -252,23 +252,19 @@ class AppLinkStore {
                 (
                   id: id,
                   name: name,
-                  icon: switch (row['app']['icon']) {
-                    final String icon => icon,
-                    _ => null,
-                  },
+                  icon: row['app']['icon'] is String
+                      ? row['app']['icon'] as String
+                      : null,
                   date: date,
                   allowed: key == 'allowed',
                 ),
       ];
-    } on RaftApiException catch (error) {
+    } catch (error) {
+      if (error is! RaftApiException && error is! FormatException) rethrow;
       if (!latest()) return;
-      if (error.status == 404) {
+      if (error is RaftApiException && error.status == 404) {
         consentChoices.value = const [];
       } else if (consentChoices.value == null) {
-        consentChoicesFailed.value = true;
-      }
-    } on FormatException {
-      if (latest() && consentChoices.value == null) {
         consentChoicesFailed.value = true;
       }
     }
@@ -331,14 +327,11 @@ class AppLinkStore {
             ..removeWhere((_, link) => link.app.id == app);
         }
       }
-    } on RaftApiException catch (error) {
+    } catch (error) {
       if (!current) return false;
-      _choices[app] = error.status == 404
+      _choices[app] = error is RaftApiException && error.status == 404
           ? AppLinkChoice.declined
           : AppLinkChoice.failed;
-    } catch (_) {
-      if (!current) return false;
-      _choices[app] = AppLinkChoice.failed;
     }
     _notify();
     return choice(app) != AppLinkChoice.failed;
@@ -499,12 +492,10 @@ class AppLinkMessage extends ChangeNotifier {
       return true;
     } on RaftApiException catch (error) {
       if (error.rateLimited && attached && current && seq == _seq) {
-        final seconds = (error.retryAfter?.inSeconds ?? 1).clamp(1, 60);
-        store._readHold = DateTime.now().add(Duration(seconds: seconds));
-        _readRetry?.cancel();
-        _readRetry = Timer(Duration(seconds: seconds), () {
-          unawaited(read(urls: urls));
-        });
+        _scheduleReadRetry(
+          (error.retryAfter?.inSeconds ?? 1).clamp(1, 60),
+          urls,
+        );
       }
       return false;
     } catch (_) {
@@ -512,20 +503,23 @@ class AppLinkMessage extends ChangeNotifier {
     }
   }
 
+  void _scheduleReadRetry(int seconds, Set<String>? urls) {
+    final delay = Duration(seconds: seconds);
+    store._readHold = DateTime.now().add(delay);
+    _readRetry?.cancel();
+    if (!attached || (urls != null && urls.isEmpty)) return;
+    _readRetry = Timer(delay, () => unawaited(read(urls: urls)));
+  }
+
   void _retry(Map<String, int> retry) {
     final seconds = retry.values.reduce(
       (first, second) => first > second ? first : second,
     );
-    store._readHold = DateTime.now().add(Duration(seconds: seconds));
     final urls = {
       for (final url in retry.keys)
         if ((_retries[url] = (_retries[url] ?? 0) + 1) <= 3) url,
     };
-    _readRetry?.cancel();
-    if (urls.isEmpty || !attached) return;
-    _readRetry = Timer(Duration(seconds: seconds), () {
-      unawaited(read(urls: urls));
-    });
+    _scheduleReadRetry(seconds, urls);
   }
 
   AppLinkOperation operation(String url) =>
@@ -586,6 +580,12 @@ class AppLinkOperation {
     'resolved_manually',
   };
   static const _pollSeconds = [2, 5, 15, 60];
+  static const _actionsUnavailable = "Card actions aren't available right now.";
+
+  static bool _knownState(Object? state) =>
+      _open.contains(state) || _closed.contains(state);
+
+  Future<bool> _refreshCard() => owner.read(urls: {url}, force: true);
 
   Future<dynamic> _post(String path, {required Map<String, Object?> data}) =>
       _client.request(
@@ -619,43 +619,39 @@ class AppLinkOperation {
   ) async {
     if (busy || button.disabledReason != null) return;
     if (!owner.current) {
-      _finish("Card actions aren't available right now.");
+      _finish(_actionsUnavailable);
       return;
     }
     notice = null;
     label = button.label;
     if (action is AppLinkRefresh) {
       _change(AppLinkPhase.refreshing);
-      final read = await owner.read(urls: {url}, force: true);
-      _finish(read ? null : "Couldn't refresh this card. Try again.");
+      _finish(
+        await _refreshCard() ? null : "Couldn't refresh this card. Try again.",
+      );
       return;
     }
     if (action is! AppLinkExecute || action.handle == null) return;
     if (card.readAt != null &&
         DateTime.now().difference(card.readAt!) >= const Duration(minutes: 9)) {
       _change(AppLinkPhase.refreshing);
-      final read = await owner.read(urls: {url}, force: true);
-      if (!read) {
-        _finish("Couldn't refresh this card. Try again.");
-        return;
+      if (!await _refreshCard()) {
+        return _finish("Couldn't refresh this card. Try again.");
       }
       final fresh = owner.links[url];
-      if (fresh is! AppLinkPreview) {
-        _finish('This card changed. Check it and try again.');
-        return;
-      }
-      final candidate = fresh.buttons.entries.where((entry) {
-        final next = entry.value;
-        return next is AppLinkExecute &&
-            next.id == action.id &&
-            next.handle != null &&
-            next.undoWindow == action.undoWindow &&
-            entry.key.label == button.label &&
-            entry.key.disabledReason == null;
-      }).firstOrNull;
-      if (candidate == null) {
-        _finish('This card changed. Check it and try again.');
-        return;
+      final candidate = fresh is! AppLinkPreview
+          ? null
+          : fresh.buttons.entries.where((entry) {
+              final next = entry.value;
+              return next is AppLinkExecute &&
+                  next.id == action.id &&
+                  next.handle != null &&
+                  next.undoWindow == action.undoWindow &&
+                  entry.key.label == button.label &&
+                  entry.key.disabledReason == null;
+            }).firstOrNull;
+      if (fresh is! AppLinkPreview || candidate == null) {
+        return _finish('This card changed. Check it and try again.');
       }
       _change(null);
       await press(fresh, candidate.key, candidate.value, confirm);
@@ -718,7 +714,7 @@ class AppLinkOperation {
 
   Future<void> _execute(String handle, {(String, String)? prepared}) async {
     if (!owner.current) {
-      _finish("Card actions aren't available right now.");
+      _finish(_actionsUnavailable);
       return;
     }
     owner._seq++;
@@ -768,11 +764,11 @@ class AppLinkOperation {
       if (!owner.current) return;
       if (response
           case {'operation_id': final String id, 'state': final String state}
-          when _open.contains(state) || _closed.contains(state)) {
+          when _knownState(state)) {
         _accept(id, state, refresh: true);
       } else if (response case {'state': 'not_visible'}) {
-        await owner.read(urls: {url}, force: true);
-        _finish("Card actions aren't available right now.");
+        await _refreshCard();
+        _finish(_actionsUnavailable);
       } else {
         await _recover(requestId: requestId);
       }
@@ -817,8 +813,7 @@ class AppLinkOperation {
             'state': final String state,
             'receipt_revision': final int revision,
           }
-          when revision >= 0 &&
-              (_open.contains(state) || _closed.contains(state))) {
+          when revision >= 0 && _knownState(state)) {
         _accept(id, state, receiptRevision: revision, refresh: true);
         return;
       }
@@ -844,14 +839,14 @@ class AppLinkOperation {
           _finish('This button was already used.');
         }
       case 410:
-        await owner.read(urls: {url}, force: true);
+        await _refreshCard();
         _finish('This card was out of date and has been refreshed. Try again.');
       case 429:
         _finish('Too many card actions. Try again in {seconds}s.', {
           'seconds': error.retryAfter?.inSeconds ?? 1,
         });
       case 404:
-        _finish("Card actions aren't available right now.");
+        _finish(_actionsUnavailable);
       default:
         _finish("Couldn't run this action. Try again.");
     }
@@ -875,7 +870,7 @@ class AppLinkOperation {
       }
       _receiptRevision = receiptRevision;
     }
-    if (refresh) unawaited(owner.read(urls: {url}, force: true));
+    if (refresh) unawaited(_refreshCard());
     final message = switch (state) {
       'sent' => 'Sent. Waiting for the app.',
       'accepted' => 'Accepted. The app is finishing it.',
@@ -967,52 +962,47 @@ class AppLinkOperation {
       if (id == null || !owner.current || !owner.attached) return;
       _polls++;
       _polling = true;
+      Object? response;
+      RaftApiException? apiError;
       try {
-        final response = await _post(
+        response = await _post(
           '/link-cards/status',
           data: {'operation_id': id},
         );
-        _polling = false;
-        if (!owner.current || _operationId != id) return;
-        if (response
-            case {
-              'operation_id': final String receiptId,
-              'state': final String state,
-            }
-            when receiptId == id) {
-          if (state == 'not_visible') {
-            unawaited(owner.read(urls: {url}, force: true));
-            _finish(null);
-            return;
-          }
-          if (response case {'receipt_revision': final int revision}
-              when revision >= 0 &&
-                  (_open.contains(state) || _closed.contains(state))) {
-            final result = response['app_result'];
-            _accept(
-              id,
-              state,
-              receiptRevision: revision,
-              appToast: result is Map ? result['toast'] : null,
-              refresh: _closed.contains(state),
-            );
-            return;
-          }
-        }
       } on RaftApiException catch (error) {
-        _polling = false;
-        if (!owner.current || _operationId != id) return;
-        if (error.status == 404) {
-          _finish(null);
-          return;
-        }
-        if (error.rateLimited) {
-          _schedule(retryAfter: error.retryAfter);
-          return;
-        }
+        apiError = error;
       } catch (_) {
+        apiError = null;
+      } finally {
         _polling = false;
-        if (!owner.current || _operationId != id) return;
+      }
+      if (!owner.current || _operationId != id) return;
+      if (apiError != null) {
+        if (apiError.status == 404) return _finish(null);
+        if (apiError.rateLimited) {
+          return _schedule(retryAfter: apiError.retryAfter);
+        }
+      } else if (response
+          case {
+            'operation_id': final String receiptId,
+            'state': final String state,
+          }
+          when receiptId == id) {
+        if (state == 'not_visible') {
+          unawaited(_refreshCard());
+          return _finish(null);
+        }
+        if (response case {'receipt_revision': final int revision}
+            when revision >= 0 && _knownState(state)) {
+          final result = response['app_result'];
+          return _accept(
+            id,
+            state,
+            receiptRevision: revision,
+            appToast: result is Map ? result['toast'] : null,
+            refresh: _closed.contains(state),
+          );
+        }
       }
       _schedule();
     }

@@ -168,24 +168,28 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
   }
 }
 
+Rect? _renderRectIn(BuildContext context, RenderObject? ancestor) {
+  if (!context.mounted) return null;
+  final box = context.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+  final rect = MatrixUtils.transformRect(
+    box.getTransformTo(ancestor),
+    Offset.zero & box.size,
+  );
+  return rect.isFinite ? rect : null;
+}
+
 class _StraightRectTween extends RectTween {
   _StraightRectTween({super.begin, super.end, this.live});
   final Rect? Function()? live;
 
   @override
   Rect? transform(double t) {
-    final from = begin;
-    final to = live?.call() ?? end;
-    if (from == null || to == null) return super.transform(t);
-    return Rect.fromLTRB(
-      _lerp(from.left, to.left, t),
-      _lerp(from.top, to.top, t),
-      _lerp(from.right, to.right, t),
-      _lerp(from.bottom, to.bottom, t),
-    );
+    final from = begin, to = live?.call() ?? end;
+    return from == null || to == null
+        ? super.transform(t)
+        : Rect.lerp(from, to, t);
   }
-
-  static double _lerp(double a, double b, double t) => a + (b - a) * t;
 }
 
 class RaftMediaHero extends StatefulWidget {
@@ -222,16 +226,8 @@ class _RaftMediaHeroState extends State<RaftMediaHero> {
     _route = ModalRoute.of(context);
   }
 
-  Rect? _liveBounds() {
-    if (!mounted) return null;
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    final rect = MatrixUtils.transformRect(
-      box.getTransformTo(_route?.subtreeContext?.findRenderObject()),
-      Offset.zero & box.size,
-    );
-    return rect.isFinite ? rect : null;
-  }
+  Rect? _liveBounds() =>
+      _renderRectIn(context, _route?.subtreeContext?.findRenderObject());
 
   RectTween _rectTween(Rect? begin, Rect? end) =>
       _StraightRectTween(begin: begin, end: end, live: _liveBounds);
@@ -316,8 +312,7 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
   }
 
   void _unwatch() {
-    final listener = _listener;
-    if (listener != null) _stream?.removeListener(listener);
+    if (_listener case final listener?) _stream?.removeListener(listener);
     _stream = null;
     _listener = null;
   }
@@ -335,17 +330,10 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
         : math.max(w, h);
   }
 
-  static Size? _visibleSize(BuildContext hero) {
-    if (!hero.mounted) return null;
-    final box = hero.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    final ancestor = Navigator.maybeOf(hero)?.context.findRenderObject();
-    final rect = MatrixUtils.transformRect(
-      box.getTransformTo(ancestor),
-      Offset.zero & box.size,
-    );
-    return rect.isFinite ? rect.size : null;
-  }
+  static Size? _visibleSize(BuildContext hero) => _renderRectIn(
+    hero,
+    Navigator.maybeOf(hero)?.context.findRenderObject(),
+  )?.size;
 
   Size? _cardBox, _stageBox;
 
@@ -358,39 +346,29 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
       _stageBox = _visibleSize(widget.stage) ?? _stageBox;
       final cardBox = _cardBox, stageBox = _stageBox, bitmap = _bitmap;
       final radius = _cardEnd?.radius ?? BorderRadius.zero;
+      Size? size;
+      if (bitmap != null &&
+          !bitmap.isEmpty &&
+          cardBox != null &&
+          stageBox != null) {
+        final fromCard = _scale(bitmap, cardBox, _cardEnd?.fit ?? BoxFit.cover);
+        final toStage = _scale(
+          bitmap,
+          stageBox,
+          _stageEnd?.fit ?? BoxFit.contain,
+        );
+        final scale = fromCard + (toStage - fromCard) * t;
+        size = Size(bitmap.width * scale, bitmap.height * scale);
+      }
       return ClipRRect(
         key: const ValueKey('media-hero-shuttle'),
         borderRadius: BorderRadius.lerp(radius, BorderRadius.zero, t)!,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            if (bitmap == null ||
-                bitmap.isEmpty ||
-                cardBox == null ||
-                stageBox == null) {
-              return _picture(null, constraints.biggest);
-            }
-            final fromCard = _scale(
-              bitmap,
-              cardBox,
-              _cardEnd?.fit ?? BoxFit.cover,
-            );
-            final toStage = _scale(
-              bitmap,
-              stageBox,
-              _stageEnd?.fit ?? BoxFit.contain,
-            );
-            final scale = fromCard + (toStage - fromCard) * t;
-            return _picture(
-              Size(bitmap.width * scale, bitmap.height * scale),
-              constraints.biggest,
-            );
-          },
-        ),
+        child: _picture(size),
       );
     },
   );
 
-  Widget _picture(Size? size, Size clip) {
+  Widget _picture(Size? size) {
     // ignore: raft_lints/avoid_raw_image_decode -- The shuttle paints the host's already decoded card / stage bitmap.
     final image = Image(
       key: const ValueKey('media-hero-shuttle-picture'),
@@ -514,54 +492,52 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    return RaftChrome(child: _strip(context, t));
-  }
-
-  Widget _strip(BuildContext context, RaftTokens t) {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: widget.compact ? 0 : 16 - _pad),
-        child: Listener(
-          onPointerSignal: _wheel,
-          child: SizedBox(
-            key: const ValueKey('lightbox-thumbnails'),
-            height: _thumb + 2 * _pad,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _viewport = constraints.maxWidth;
-                final scrolls = _total + 2 * _pad > _viewport;
-                final side = scrolls ? _pad : (_viewport - _total) / 2;
-                _scroll ??= ScrollController(
-                  initialScrollOffset: _offsetFor(widget.index, _viewport),
-                );
-                final list = ListView.separated(
-                  key: const ValueKey('lightbox-thumbnail-scroll'),
-                  controller: _scroll,
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: side,
-                    vertical: _pad,
-                  ),
-                  itemCount: widget.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: _gap),
-                  itemBuilder: (context, i) => _thumbAt(context, t, i),
-                );
-                if (!scrolls) return list;
-                return ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (r) => const LinearGradient(
-                    colors: [
-                      Color(0x00000000),
-                      Color(0xFF000000),
-                      Color(0xFF000000),
-                      Color(0x00000000),
-                    ],
-                    stops: [0, .05, .95, 1],
-                  ).createShader(r),
-                  child: list,
-                );
-              },
+    return RaftChrome(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: widget.compact ? 0 : 16 - _pad),
+          child: Listener(
+            onPointerSignal: _wheel,
+            child: SizedBox(
+              key: const ValueKey('lightbox-thumbnails'),
+              height: _thumb + 2 * _pad,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  _viewport = constraints.maxWidth;
+                  final scrolls = _total + 2 * _pad > _viewport;
+                  final side = scrolls ? _pad : (_viewport - _total) / 2;
+                  _scroll ??= ScrollController(
+                    initialScrollOffset: _offsetFor(widget.index, _viewport),
+                  );
+                  final list = ListView.separated(
+                    key: const ValueKey('lightbox-thumbnail-scroll'),
+                    controller: _scroll,
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: side,
+                      vertical: _pad,
+                    ),
+                    itemCount: widget.items.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: _gap),
+                    itemBuilder: (context, i) => _thumbAt(context, t, i),
+                  );
+                  if (!scrolls) return list;
+                  return ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (r) => const LinearGradient(
+                      colors: [
+                        Color(0x00000000),
+                        Color(0xFF000000),
+                        Color(0xFF000000),
+                        Color(0x00000000),
+                      ],
+                      stops: [0, .05, .95, 1],
+                    ).createShader(r),
+                    child: list,
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -574,9 +550,10 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
     final active = i == widget.index;
     final sticker = !widget.compact;
     final onHud = t.ui['foreground-on-hud'];
+    final chromeInk = sticker ? onHud : Colors.white;
     final border = active
-        ? (t.colors[sticker ? 'selected' : 'accent-strong']!)
-        : (sticker ? onHud : Colors.white).withValues(alpha: .3);
+        ? t.colors[sticker ? 'selected' : 'accent-strong']!
+        : chromeInk.withValues(alpha: .3);
     final image = item.thumbnail;
     final thumb = _thumb;
     final stickerRadius = t.size('radius.sticker', fallback: 4);
@@ -601,7 +578,7 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
             Image(image: image, fit: BoxFit.cover)
           else
             ColoredBox(
-              color: (sticker ? onHud : Colors.white).withValues(alpha: .2),
+              color: chromeInk.withValues(alpha: .2),
               child: Center(
                 child: Text(
                   '${i + 1}',
@@ -632,6 +609,7 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
                   fit: BoxFit.scaleDown,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 4,
                     children: [
                       const RaftIcon(
                         RaftGlyph.play,
@@ -639,10 +617,9 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
                         color: Colors.white,
                         filled: true,
                       ),
-                      if (item.duration != null) ...[
-                        const SizedBox(width: 4),
+                      if (item.duration case final duration?)
                         Text(
-                          raftMediaDuration(item.duration!),
+                          raftMediaDuration(duration),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 9,
@@ -651,7 +628,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
@@ -708,7 +684,6 @@ class RaftMediaChromeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
     void press() {
       final box = context.findRenderObject();
       onPressed(
@@ -724,28 +699,28 @@ class RaftMediaChromeButton extends StatelessWidget {
         onActivate: press,
         iconBuilder: (context, size) =>
             RaftIcon(glyph, size: size, color: IconTheme.of(context).color),
-        child: _button(t, press),
-      ),
-    );
-  }
-
-  Widget _button(RaftTokens t, VoidCallback press) {
-    return RaftInteractive(
-      semanticLabel: label,
-      onPressed: press,
-      builder: (_, state) => SizedBox.square(
-        dimension: raftMediaChromeTarget,
-        child: Center(
-          child: Container(
-            width: 38,
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: state.pressed ? .62 : .42),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        child: RaftInteractive(
+          semanticLabel: label,
+          onPressed: press,
+          builder: (_, state) => SizedBox.square(
+            dimension: raftMediaChromeTarget,
+            child: Center(
+              child: Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(
+                    alpha: state.pressed ? .62 : .42,
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: .16),
+                  ),
+                ),
+                child: RaftIcon(glyph, size: 18, color: Colors.white),
+              ),
             ),
-            child: RaftIcon(glyph, size: 18, color: Colors.white),
           ),
         ),
       ),
@@ -1044,18 +1019,20 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
     final t = RaftTokens.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
     final alwaysShown = MediaQuery.accessibleNavigationOf(context);
-    Widget layer(Widget Function(BuildContext) build) => _ChromeBuilder(
-      chrome: widget.chrome,
-      drag: progress,
-      phase: phase,
-      builder: (context, shown, drag, flight) {
-        final visible = (shown || alwaysShown) && flight == _Flight.settled;
+    final chromeListenable = Listenable.merge([widget.chrome, progress, phase]);
+    Widget layer(Widget Function(BuildContext) build) => ListenableBuilder(
+      listenable: chromeListenable,
+      builder: (context, _) {
+        final flight = phase.value;
+        final visible =
+            (widget.chrome.value || alwaysShown) && flight == _Flight.settled;
         final fade = reduced
             ? Duration.zero
             : flight == _Flight.leaving
             ? RaftMediaMotionTokens.chromeFadeOut
             : raftMediaChromeFade;
-        final dragFade = 1 - (drag * raftMediaDismissDistance / 40).clamp(0, 1);
+        final dragFade =
+            1 - (progress.value * raftMediaDismissDistance / 40).clamp(0, 1);
         return IgnorePointer(
           ignoring: !visible,
           child: AnimatedOpacity(
@@ -1067,12 +1044,43 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
       },
     );
 
+    Widget gradientBar({
+      required double topAlpha,
+      required double bottomAlpha,
+      required Widget child,
+    }) => Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: topAlpha),
+                    Colors.black.withValues(alpha: bottomAlpha),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+
     final top = layer((context) {
       final grows = RaftScaled.grows(context);
-      final barHeight = topBar + (0);
+      Widget labelText(String text, TextStyle style) => Text(
+        text,
+        maxLines: grows ? null : 1,
+        overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
+        style: style,
+      );
       final row = Container(
-        height: grows ? null : barHeight,
-        constraints: grows ? BoxConstraints(minHeight: barHeight) : null,
+        height: grows ? null : topBar,
+        constraints: grows ? BoxConstraints(minHeight: topBar) : null,
         padding: EdgeInsets.fromLTRB(
           4 + safe.left,
           safe.top,
@@ -1092,11 +1100,9 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  labelText(
                     widget.title,
-                    maxLines: grows ? null : 1,
-                    overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
-                    style: TextStyle(
+                    TextStyle(
                       fontFamily: t.headingFont,
                       fontSize: 15,
                       height: 1.25,
@@ -1104,14 +1110,10 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
                       color: Colors.white,
                     ),
                   ),
-                  if (widget.subtitle != null)
-                    Text(
-                      widget.subtitle!,
-                      maxLines: grows ? null : 1,
-                      overflow: grows
-                          ? TextOverflow.clip
-                          : TextOverflow.ellipsis,
-                      style: TextStyle(
+                  if (widget.subtitle case final subtitle?)
+                    labelText(
+                      subtitle,
+                      TextStyle(
                         fontFamily: t.bodyFont,
                         fontSize: 12,
                         height: 1.35,
@@ -1121,9 +1123,9 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
                 ],
               ),
             ),
-            if (widget.counter != null) ...[
+            if (widget.counter case final counter?) ...[
               const SizedBox(width: 6),
-              widget.counter!,
+              counter,
             ],
             for (final action in widget.actions)
               RaftMediaChromeButton(
@@ -1135,75 +1137,41 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
           ],
         ),
       );
-      final bar = Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: .8),
-                      Colors.black.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          row,
-        ],
-      );
       return _ReportSize(
         onSize: (size) => _measured(bar: size.height),
-        child: RaftChrome(child: RaftLargeContentScope(child: bar)),
+        child: RaftChrome(
+          child: RaftLargeContentScope(
+            child: gradientBar(topAlpha: .8, bottomAlpha: 0, child: row),
+          ),
+        ),
       );
     });
 
-    final bottom = layer((context) {
-      final content = Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hasCaption) _MediaCaption(text: widget.caption!),
-          if (hasStrip)
-            SizedBox(height: raftMediaStripBand, child: widget.strip!),
-        ],
-      );
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0),
-                      Colors.black.withValues(alpha: .78),
-                    ],
-                  ),
-                ),
-              ),
+    final bottom = layer(
+      (context) => gradientBar(
+        topAlpha: 0,
+        bottomAlpha: .78,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            safe.left,
+            12,
+            safe.right,
+            safe.bottom + 8,
+          ),
+          child: _ReportSize(
+            onSize: (size) => _measured(content: size.height),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hasCaption) _MediaCaption(text: widget.caption!),
+                if (hasStrip)
+                  SizedBox(height: raftMediaStripBand, child: widget.strip!),
+              ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              safe.left,
-              12,
-              safe.right,
-              safe.bottom + 8,
-            ),
-            child: _ReportSize(
-              onSize: (size) => _measured(content: size.height),
-              child: content,
-            ),
-          ),
-        ],
-      );
-    });
+        ),
+      ),
+    );
 
     final scrim = _route?.scrim;
     final stageFade = _route?.stage;
@@ -1213,22 +1181,16 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ValueListenableBuilder<double>(
-          valueListenable: progress,
-          builder: (_, drag, _) => scrim == null
-              ? ColoredBox(
-                  key: const ValueKey('media-scrim'),
-                  color: Colors.black.withValues(alpha: 1 - drag),
-                )
-              : AnimatedBuilder(
-                  animation: scrim,
-                  builder: (_, _) => ColoredBox(
-                    key: const ValueKey('media-scrim'),
-                    color: Colors.black.withValues(
-                      alpha: (1 - drag) * scrim.value,
-                    ),
-                  ),
-                ),
+        ListenableBuilder(
+          listenable: scrim == null
+              ? progress
+              : Listenable.merge([progress, scrim]),
+          builder: (_, _) => ColoredBox(
+            key: const ValueKey('media-scrim'),
+            color: Colors.black.withValues(
+              alpha: (1 - progress.value) * (scrim?.value ?? 1),
+            ),
+          ),
         ),
         Positioned.fill(
           child: stage(
@@ -1285,12 +1247,15 @@ class _ReportSizeState extends State<_ReportSize> {
     widget.onSize(box.size);
   }
 
+  void _schedule() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+    _schedule();
     return NotificationListener<SizeChangedLayoutNotification>(
       onNotification: (_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _report());
+        _schedule();
         return false;
       },
       child: SizeChangedLayoutNotifier(child: widget.child),
@@ -1322,25 +1287,6 @@ class RaftMediaChromeInsets extends InheritedWidget {
 
 enum _Flight { entering, settled, leaving }
 
-class _ChromeBuilder extends StatelessWidget {
-  const _ChromeBuilder({
-    required this.chrome,
-    required this.drag,
-    required this.phase,
-    required this.builder,
-  });
-  final ValueListenable<bool> chrome;
-  final ValueListenable<double> drag;
-  final ValueListenable<_Flight> phase;
-  final Widget Function(BuildContext, bool, double, _Flight) builder;
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([chrome, drag, phase]),
-    builder: (context, _) =>
-        builder(context, chrome.value, drag.value, phase.value),
-  );
-}
-
 class _MediaCaption extends StatefulWidget {
   const _MediaCaption({required this.text});
   final String text;
@@ -1354,6 +1300,7 @@ class _MediaCaptionState extends State<_MediaCaption> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
+    final collapsedHeight = _captionHeight(context) - 12;
     return Semantics(
       container: true,
       label: widget.text,
@@ -1364,10 +1311,10 @@ class _MediaCaptionState extends State<_MediaCaption> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
           child: SizedBox(
-            height: expanded ? null : _captionHeight(context) - 12,
+            height: expanded ? null : collapsedHeight,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: expanded ? 200 : _captionHeight(context) - 12,
+                maxHeight: expanded ? 200 : collapsedHeight,
               ),
               child: SingleChildScrollView(
                 physics: expanded

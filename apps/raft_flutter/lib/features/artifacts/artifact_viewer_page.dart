@@ -79,6 +79,25 @@ const _sidePanelWidth = 320.0;
 const _commentsPanelWidth = 340.0;
 const _headerActionsMinWidth = 440;
 const _collectionMetaMinHeight = 27.0;
+const _sheetOnlyPolicy = RaftPresentationPolicy(
+  compact: RaftSurfaceForm.sheet,
+  medium: RaftSurfaceForm.sheet,
+  wide: RaftSurfaceForm.sheet,
+);
+const _osDisplayNames = {
+  'android': 'Android',
+  'ios': 'iOS',
+  'linux': 'Linux',
+  'macos': 'macOS',
+  'windows': 'Windows',
+};
+
+void _removeRouteNextFrame(RaftPresentedRoute<void>? route) {
+  if (route == null) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (route.isActive) route.navigator?.removeRoute(route);
+  });
+}
 
 class ArtifactWorkspaceViewer extends StatefulWidget {
   const ArtifactWorkspaceViewer({
@@ -202,6 +221,16 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     });
   }
 
+  void _setCommentsPanel({
+    _Panel nextPanel = _Panel.none,
+    ArtifactCommentInsert? nextReport,
+  }) {
+    panel = nextPanel;
+    discussionLanding = false;
+    _commentsIntent = null;
+    report = nextReport;
+  }
+
   void _discussionScopeChanged() {
     if (!mounted ||
         discussion?.current != false ||
@@ -209,11 +238,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         report != null) {
       return;
     }
-    setState(() {
-      panel = _Panel.none;
-      discussionLanding = false;
-      _commentsIntent = null;
-    });
+    setState(_setCommentsPanel);
   }
 
   bool get _regularCommentsOpen =>
@@ -243,11 +268,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final store = discussion!;
     final route = raftPresentedRoute<void>(
       context,
-      policy: const RaftPresentationPolicy(
-        compact: RaftSurfaceForm.sheet,
-        medium: RaftSurfaceForm.sheet,
-        wide: RaftSurfaceForm.sheet,
-      ),
+      policy: _sheetOnlyPolicy,
       label: raftText(context, 'Comments'),
       sheetFillsHeight: true,
       sheetFixedHeight: (context) =>
@@ -276,12 +297,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   void _closeComments() {
     final fromMore = _commentsIntent?.fromMore ?? false;
-    setState(() {
-      discussionLanding = false;
-      panel = _Panel.none;
-      _commentsIntent = null;
-      report = null;
-    });
+    setState(_setCommentsPanel);
     _focusCommentsEntry(fromMore: fromMore);
   }
 
@@ -397,13 +413,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
 
   @override
   void dispose() {
-    final regular = _regularCommentsRoute;
+    _removeRouteNextFrame(_regularCommentsRoute);
     _regularCommentsRoute = null;
-    if (regular != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (regular.isActive) regular.navigator?.removeRoute(regular);
-      });
-    }
     _removeReportSheet();
     poll?.dispose();
     viewerSession.removeListener(_discussionAvailability);
@@ -550,12 +561,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
   );
 
   void _removeReportSheet() {
-    final route = reportSheet;
-    if (route == null) return;
+    _removeRouteNextFrame(reportSheet);
     reportSheet = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (route.isActive) route.navigator?.removeRoute(route);
-    });
   }
 
   void _reportDisplay() {
@@ -568,14 +575,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final ratio = (View.of(context).devicePixelRatio * 100).round() / 100;
     final ratioText = ratio == ratio.round() ? '${ratio.round()}' : '$ratio';
     final file = shown.files.length > 1 ? _shownFile(shown)?.path : null;
-    final os = switch (_os) {
-      'android' => 'Android',
-      'ios' => 'iOS',
-      'linux' => 'Linux',
-      'macos' => 'macOS',
-      'windows' => 'Windows',
-      _ => null,
-    };
+    final os = _osDisplayNames[_os];
     final text = [
       "Display report from Raft's viewer:",
       'Version: v${shown.card.version}',
@@ -587,22 +587,14 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     ].join('\n');
     final insert = ArtifactCommentInsert(text);
     discussion!.showAll();
-    if (widget.page) {
-      setState(() {
-        report = null;
-        _commentsIntent = null;
-        discussionLanding = false;
-        panel = _Panel.none;
-      });
-      unawaited(_openReportSheet(shown, insert));
-      return;
-    }
-    setState(() {
-      report = insert;
-      _commentsIntent = null;
-      discussionLanding = false;
-      panel = _Panel.comments;
-    });
+    final openSheet = widget.page;
+    setState(
+      () => _setCommentsPanel(
+        nextPanel: openSheet ? _Panel.none : _Panel.comments,
+        nextReport: openSheet ? null : insert,
+      ),
+    );
+    if (openSheet) unawaited(_openReportSheet(shown, insert));
   }
 
   Future<void> _openReportSheet(
@@ -615,11 +607,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final height = MediaQuery.sizeOf(context).height;
     final route = raftPresentedRoute<void>(
       context,
-      policy: const RaftPresentationPolicy(
-        compact: RaftSurfaceForm.sheet,
-        medium: RaftSurfaceForm.sheet,
-        wide: RaftSurfaceForm.sheet,
-      ),
+      policy: _sheetOnlyPolicy,
       label: raftText(context, 'Comments'),
       sheetInitialSize: (.7 + handle / height).clamp(
         .7,
@@ -1053,48 +1041,49 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     final canPublish = caps.changeHome && home.kind != 'public';
     if (!canMoveToConversation && !canMoveToServer && !canPublish) return [];
     final originalChannel = original == null ? null : w.channelById(original);
+    RaftMenuEntry option(
+      String label,
+      String kind,
+      bool enabled,
+      ArtifactHomeTarget Function() target,
+    ) => RaftMenuEntry(
+      label: label,
+      checked: home.kind == kind,
+      onPressed: () {
+        if (enabled) unawaited(_changeVisibility(target()));
+      },
+    );
     return [
       if (home.kind == 'conversation' || canMoveToConversation)
-        RaftMenuEntry(
-          label: home.kind == 'conversation'
+        option(
+          home.kind == 'conversation'
               ? artifactAudience(context, home, server)
               : originalChannel == null
               ? raftText(context, 'A conversation')
               : raftFormat(context, 'Members of {name}', {
                   'name': '#${originalChannel.name}',
                 }),
-          checked: home.kind == 'conversation',
-          onPressed: () {
-            if (home.kind != 'conversation' && original != null) {
-              unawaited(
-                _changeVisibility(ArtifactHomeTarget.conversation(original)),
-              );
-            }
-          },
+          'conversation',
+          home.kind != 'conversation' && original != null,
+          () => ArtifactHomeTarget.conversation(original!),
         ),
       if (home.kind == 'server' || canMoveToServer)
-        RaftMenuEntry(
-          label: artifactScopeLabel(
+        option(
+          artifactScopeLabel(
             context,
             const ArtifactHome.server(),
             serverName: server,
           ),
-          checked: home.kind == 'server',
-          onPressed: () {
-            if (canMoveToServer) {
-              unawaited(_changeVisibility(const ArtifactHomeTarget.server()));
-            }
-          },
+          'server',
+          canMoveToServer,
+          () => const ArtifactHomeTarget.server(),
         ),
       if (home.kind == 'public' || canPublish)
-        RaftMenuEntry(
-          label: raftText(context, 'Anyone with the link'),
-          checked: home.kind == 'public',
-          onPressed: () {
-            if (canPublish) {
-              unawaited(_changeVisibility(const ArtifactHomeTarget.public()));
-            }
-          },
+        option(
+          raftText(context, 'Anyone with the link'),
+          'public',
+          canPublish,
+          () => const ArtifactHomeTarget.public(),
         ),
     ];
   }
@@ -1439,13 +1428,12 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         ),
       ],
     ];
+    final close = panel == _Panel.comments ? _closeComments : widget.onClose;
+    const closeKey = ValueKey('artifact-viewer-close');
     if (widget.inCollection) {
-      final t = RaftTokens.of(context);
       final details = card == null
           ? null
           : _collectionMeta(context, card, data);
-      final close = panel == _Panel.comments ? _closeComments : widget.onClose;
-      const closeKey = ValueKey('artifact-viewer-close');
       return RaftPanelHeaderBar(
         title: title,
         titleSuffix: version,
@@ -1502,8 +1490,8 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         ? RaftPanelHeaderBar(
             title: title,
             subtitle: meta,
-            onBack: panel == _Panel.comments ? _closeComments : widget.onClose,
-            backKey: const ValueKey('artifact-viewer-close'),
+            onBack: close,
+            backKey: closeKey,
             backTooltip: 'Close',
             actions: actions,
           )
@@ -1511,7 +1499,7 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
             title: title,
             subtitle: meta,
             borderWidth: 1,
-            onClose: panel == _Panel.comments ? _closeComments : widget.onClose,
+            onClose: close,
             closeLabel: 'Close',
             actions: actions,
           );

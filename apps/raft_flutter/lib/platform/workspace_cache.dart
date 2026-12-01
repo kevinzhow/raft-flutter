@@ -144,6 +144,9 @@ class DriftWorkspaceCache extends GeneratedDatabase
     List<Map<String, dynamic>> entries,
   ) => _ordered(() => _writeTranslations(origin, principal, server, entries));
 
+  bool _usesHistory(String kind) =>
+      messageHistoryEnabled && _windowKinds.contains(kind);
+
   @override
   Future<dynamic> read(
     String origin,
@@ -151,7 +154,7 @@ class DriftWorkspaceCache extends GeneratedDatabase
     String server,
     String kind,
     String id,
-  ) => messageHistoryEnabled && _windowKinds.contains(kind)
+  ) => _usesHistory(kind)
       ? messageHistory.readWindow(origin, principal, server, kind, id)
       : _ordered(() => _read(origin, principal, server, kind, id));
 
@@ -163,7 +166,7 @@ class DriftWorkspaceCache extends GeneratedDatabase
     String kind,
     String id,
   ) {
-    if (!messageHistoryEnabled || !_windowKinds.contains(kind)) {
+    if (!_usesHistory(kind)) {
       return read(origin, principal, server, kind, id);
     }
     final reading = _readCommittedWindow(origin, principal, server, kind, id);
@@ -234,7 +237,7 @@ class DriftWorkspaceCache extends GeneratedDatabase
     String kind,
     String id,
     dynamic value,
-  ) => messageHistoryEnabled && _windowKinds.contains(kind)
+  ) => _usesHistory(kind)
       ? messageHistory.writeWindow(origin, principal, server, kind, id, value)
       : _ordered(() => _write(origin, principal, server, kind, id, value));
 
@@ -298,20 +301,32 @@ class DriftWorkspaceCache extends GeneratedDatabase
       message_id TEXT NOT NULL, channel_id TEXT NOT NULL, payload TEXT NOT NULL,
       PRIMARY KEY (origin, principal, server, message_id))''');
 
+  Future<void> _trimRetention(
+    String table,
+    String where,
+    List<Object?> args,
+    int limit,
+  ) => sqlExec(
+    'DELETE FROM $table WHERE $where AND rowid NOT IN '
+    '(SELECT rowid FROM $table WHERE $where ORDER BY rowid DESC LIMIT ?)',
+    [...args, ...args, limit],
+  );
+
+  Future<void> _deleteScopeTables(String where, List<Object?> args) async {
+    await sqlExec('DELETE FROM workspace_cache WHERE $where', args);
+    await sqlExec('DELETE FROM message_translations WHERE $where', args);
+  }
+
   Future<List<Map<String, dynamic>>> _readTranslations(
     String origin,
     String principal,
     String server,
   ) async {
-    final rows = await customSelect(
-      'SELECT payload FROM message_translations WHERE origin=? AND principal=? AND server=? ORDER BY rowid DESC LIMIT ?',
-      variables: [
-        Variable(origin),
-        Variable(principal),
-        Variable(server),
-        Variable(translationRetention),
-      ],
-    ).get();
+    final rows = await sqlQuery(
+      'SELECT payload FROM message_translations WHERE $historyServerWhere '
+      'ORDER BY rowid DESC LIMIT ?',
+      [origin, principal, server, translationRetention],
+    );
     return decodeWorkspaceTranslations([
       for (final row in rows) row.read<String>('payload'),
     ]);
@@ -328,8 +343,10 @@ class DriftWorkspaceCache extends GeneratedDatabase
     await transaction(() async {
       for (var index = 0; index < entries.length; index++) {
         final entry = entries[index];
-        await customStatement(
-          'INSERT OR REPLACE INTO message_translations (origin,principal,server,message_id,channel_id,payload) VALUES (?,?,?,?,?,?)',
+        await sqlExec(
+          'INSERT OR REPLACE INTO message_translations '
+          '(origin,principal,server,message_id,channel_id,payload) '
+          'VALUES (?,?,?,?,?,?)',
           [
             origin,
             principal,
@@ -340,34 +357,14 @@ class DriftWorkspaceCache extends GeneratedDatabase
           ],
         );
       }
-      await customStatement(
-        'DELETE FROM message_translations WHERE origin=? AND principal=? AND server=? AND rowid NOT IN (SELECT rowid FROM message_translations WHERE origin=? AND principal=? AND server=? ORDER BY rowid DESC LIMIT ?)',
-        [
-          origin,
-          principal,
-          server,
-          origin,
-          principal,
-          server,
-          translationRetention,
-        ],
-      );
+      await _trimRetention('message_translations', historyServerWhere, [
+        origin,
+        principal,
+        server,
+      ], translationRetention);
     });
   }
 
-  List<Variable> _key(
-    String origin,
-    String principal,
-    String server,
-    String kind,
-    String id,
-  ) => [
-    Variable(origin),
-    Variable(principal),
-    Variable(server),
-    Variable(kind),
-    Variable(id),
-  ];
   Future<dynamic> _read(
     String origin,
     String principal,
@@ -375,10 +372,10 @@ class DriftWorkspaceCache extends GeneratedDatabase
     String kind,
     String id,
   ) async {
-    final row = await customSelect(
-      'SELECT payload FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND id=?',
-      variables: _key(origin, principal, server, kind, id),
-    ).getSingleOrNull();
+    final row = await sqlFirst(
+      'SELECT payload FROM workspace_cache WHERE $historyCacheWhere',
+      [origin, principal, server, kind, id],
+    );
     return row == null
         ? null
         : decodeWorkspaceCache(row.read<String>('payload'));
@@ -393,47 +390,45 @@ class DriftWorkspaceCache extends GeneratedDatabase
     dynamic value,
   ) async {
     if (value == null) {
-      await customStatement(
-        '''DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=?
+      await sqlExec(
+        '''DELETE FROM workspace_cache WHERE $historyServerWhere
            AND (kind=? OR (kind='draft-updated' AND ?='draft')) AND id=?''',
         [origin, principal, server, kind, kind, id],
       );
-    } else {
-      final payload = await encodeWorkspaceCache(value);
-      await transaction(() async {
-        if (kind == 'draft') {
-          await _updateWorkspaceDraftTime(
-            this,
-            origin,
-            principal,
-            server,
-            id,
-            value,
-          );
-        }
-        await customStatement(
-          'DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind=? AND id=?',
-          [origin, principal, server, kind, id],
-        );
-        await customStatement(
-          'INSERT INTO workspace_cache (origin,principal,server,kind,id,payload) VALUES (?,?,?,?,?,?)',
-          [origin, principal, server, kind, id, payload],
-        );
-      });
-      if (_windowKinds.contains(kind)) {
-        await customStatement(
-          'DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind IN (\'window\',\'thread-window\') AND rowid NOT IN (SELECT rowid FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND kind IN (\'window\',\'thread-window\') ORDER BY rowid DESC LIMIT ?)',
-          [
-            origin,
-            principal,
-            server,
-            origin,
-            principal,
-            server,
-            windowRetention,
-          ],
+      return;
+    }
+    final payload = await encodeWorkspaceCache(value);
+    await transaction(() async {
+      if (kind == 'draft') {
+        await _updateWorkspaceDraftTime(
+          this,
+          origin,
+          principal,
+          server,
+          id,
+          value,
         );
       }
+      await sqlExec('DELETE FROM workspace_cache WHERE $historyCacheWhere', [
+        origin,
+        principal,
+        server,
+        kind,
+        id,
+      ]);
+      await sqlExec(
+        'INSERT INTO workspace_cache (origin,principal,server,kind,id,payload) '
+        'VALUES (?,?,?,?,?,?)',
+        [origin, principal, server, kind, id, payload],
+      );
+    });
+    if (_windowKinds.contains(kind)) {
+      await _trimRetention(
+        'workspace_cache',
+        "$historyServerWhere AND kind IN ('window','thread-window')",
+        [origin, principal, server],
+        windowRetention,
+      );
     }
   }
 
@@ -456,8 +451,11 @@ class DriftWorkspaceCache extends GeneratedDatabase
     String server,
     String channel,
   ) async {
-    await customStatement(
-      'DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=? AND (id=? OR id=? OR json_extract(payload,\'\$.channelId\')=? OR json_extract(payload,\'\$.parentChannelId\')=? OR json_extract(payload,\'\$.threadChannelId\')=?)',
+    await sqlExec(
+      'DELETE FROM workspace_cache WHERE $historyServerWhere '
+      "AND (id=? OR id=? OR json_extract(payload,'\$.channelId')=? "
+      "OR json_extract(payload,'\$.parentChannelId')=? "
+      "OR json_extract(payload,'\$.threadChannelId')=?)",
       [
         origin,
         principal,
@@ -469,22 +467,15 @@ class DriftWorkspaceCache extends GeneratedDatabase
         channel,
       ],
     );
-    await customStatement(
-      'DELETE FROM message_translations WHERE origin=? AND principal=? AND server=? AND channel_id=?',
+    await sqlExec(
+      'DELETE FROM message_translations WHERE $historyServerWhere AND channel_id=?',
       [origin, principal, server, channel],
     );
   }
 
   Future<void> _clearAccount(String origin, String principal) async {
     messageHistory.cancelAccount(origin, principal);
-    await customStatement(
-      'DELETE FROM workspace_cache WHERE origin=? AND principal=?',
-      [origin, principal],
-    );
-    await customStatement(
-      'DELETE FROM message_translations WHERE origin=? AND principal=?',
-      [origin, principal],
-    );
+    await _deleteScopeTables('origin=? AND principal=?', [origin, principal]);
   }
 
   Future<void> _revokeServer(
@@ -493,13 +484,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
     String server,
   ) async {
     messageHistory.receiver.clearServer(origin, principal, server);
-    await customStatement(
-      'DELETE FROM workspace_cache WHERE origin=? AND principal=? AND server=?',
-      [origin, principal, server],
-    );
-    await customStatement(
-      'DELETE FROM message_translations WHERE origin=? AND principal=? AND server=?',
-      [origin, principal, server],
-    );
+    await _deleteScopeTables(historyServerWhere, [origin, principal, server]);
   }
 }

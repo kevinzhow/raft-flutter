@@ -191,6 +191,9 @@ bool raftBodyEndsInCode(String content) {
 
 final _bodyChunkCache = RaftLruCache<String, List<_BodyChunk>>(1024);
 
+List<_BodyChunk> _cachedBodyChunks(String content) =>
+    _bodyChunkCache.putIfAbsent(content, () => _splitBody(content));
+
 @visibleForTesting
 final raftMarkdownAstCache = RaftLruCache<Object, List<md.Node>?>(1024);
 
@@ -227,13 +230,16 @@ bool _hasEmptyListItem(List<md.Node>? nodes) =>
               _hasEmptyListItem(n.children)),
     );
 
+List<md.Node>? _cacheableTree(List<md.Node> nodes) =>
+    _hasEmptyListItem(nodes) ? null : nodes;
+
 _TreeInputs _treeInputs(
   String content, {
-  required bool documentMode,
+  bool documentMode = false,
   required bool messagePipeline,
-  required List<RaftTextReference> references,
-  required String Function(int)? taskHref,
-  required bool Function(int)? knownTaskNumber,
+  List<RaftTextReference> references = const [],
+  String Function(int)? taskHref,
+  bool Function(int)? knownTaskNumber,
 }) {
   final context = RaftTokenContext(
     references: references,
@@ -263,10 +269,7 @@ List<md.Node> _buildTree(String text, _TreeInputs inputs) =>
 List<md.Node> _parseMarkdown(String text, _TreeInputs inputs) =>
     raftMarkdownAstCache.putIfAbsent(
       _TreeKey(text, inputs.mode, inputs.key),
-      () {
-        final nodes = _buildTree(text, inputs);
-        return _hasEmptyListItem(nodes) ? null : nodes;
-      },
+      () => _cacheableTree(_buildTree(text, inputs)),
     ) ??
     _buildTree(text, inputs);
 
@@ -282,13 +285,7 @@ RaftPreparedBody raftPrepareBody(String content) {
   return RaftPreparedBody._(chunks, [
     for (final chunk in chunks)
       if (chunk.markdown)
-        () {
-          final nodes = raftParseMarkdown(
-            chunk.text,
-            RaftMarkdownMode.document,
-          );
-          return _hasEmptyListItem(nodes) ? null : nodes;
-        }()
+        _cacheableTree(raftParseMarkdown(chunk.text, RaftMarkdownMode.document))
       else
         null,
   ]);
@@ -384,14 +381,7 @@ class RaftMessageBody extends StatelessWidget {
   final Widget? Function(BuildContext, String)? afterLinkBlockBuilder;
 
   static Iterable<String> bareLinks(String content) sync* {
-    final inputs = _treeInputs(
-      content,
-      documentMode: false,
-      messagePipeline: true,
-      references: const [],
-      taskHref: null,
-      knownTaskNumber: null,
-    );
+    final inputs = _treeInputs(content, messagePipeline: true);
     for (final chunk in _splitBody(content)) {
       if (!chunk.markdown) continue;
       for (final node in _parseMarkdown(chunk.text, inputs)) {
@@ -415,16 +405,12 @@ class RaftMessageBody extends StatelessWidget {
   }) {
     final inputs = _treeInputs(
       content,
-      documentMode: false,
       messagePipeline: messagePipeline,
       references: references,
       taskHref: taskHref,
       knownTaskNumber: knownTaskNumber,
     );
-    final chunks = _bodyChunkCache.putIfAbsent(
-      content,
-      () => _splitBody(content),
-    );
+    final chunks = _cachedBodyChunks(content);
     final style = raftCodeSpanStyle(tokens, fontSize);
     for (final chunk in chunks) {
       if (chunk.markdown) {
@@ -476,10 +462,7 @@ class RaftMessageBody extends StatelessWidget {
       taskHref: taskHref,
       knownTaskNumber: knownTaskNumber,
     );
-    final chunks = _bodyChunkCache.putIfAbsent(
-      content,
-      () => _splitBody(content),
-    );
+    final chunks = _cachedBodyChunks(content);
     final highlight = raftNormalizeSearchHighlight(searchHighlight);
     final recipe = MessageContentRecipe(
       t,
@@ -523,7 +506,7 @@ class RaftMessageBody extends StatelessWidget {
       ),
       'code': _MessageInlineCodeBuilder(highlight: highlight),
       raftMathDisplayTag: _DisplayMathBuilder(recipe.body),
-      if (highlight.isNotEmpty) 'mark': _SearchMarkBuilder(t),
+      if (highlight.isNotEmpty) 'mark': _SearchMarkBuilder(),
     };
     final bulletStyle = recipe.body;
     final indent = documentMode
@@ -641,9 +624,35 @@ class RaftMessageBody extends StatelessWidget {
 
 const _listItemGap = 2.0;
 
+Column _cloneColumn(Column widget, List<Widget> children) => Column(
+  key: widget.key,
+  mainAxisAlignment: widget.mainAxisAlignment,
+  mainAxisSize: widget.mainAxisSize,
+  crossAxisAlignment: widget.crossAxisAlignment,
+  textDirection: widget.textDirection,
+  verticalDirection: widget.verticalDirection,
+  textBaseline: widget.textBaseline,
+  children: children,
+);
+
+Row _cloneRow(Row widget, List<Widget> children) => Row(
+  key: widget.key,
+  mainAxisAlignment: widget.mainAxisAlignment,
+  mainAxisSize: widget.mainAxisSize,
+  crossAxisAlignment: widget.crossAxisAlignment,
+  textDirection: widget.textDirection,
+  verticalDirection: widget.verticalDirection,
+  textBaseline: widget.textBaseline,
+  children: children,
+);
+
+Flexible _cloneFlexible(Flexible widget, Widget child) =>
+    Flexible(key: widget.key, flex: widget.flex, fit: widget.fit, child: child);
+
 Widget _tightenListItemGaps(Widget widget, double blockSpacing) {
-  if (widget is RaftMarkdownAnchorBlock)
+  if (widget is RaftMarkdownAnchorBlock) {
     return widget.withChild(_tightenListItemGaps(widget.child, blockSpacing));
+  }
   bool isSpacer(Widget w) => w is SizedBox && w.height == blockSpacing;
   bool isItem(Widget w) =>
       w is Row && w.children.length == 2 && w.children.first is SizedBox;
@@ -656,45 +665,25 @@ Widget _tightenListItemGaps(Widget widget, double blockSpacing) {
           for (var i = 0; i < kids.length; i++)
             i.isEven ? isItem(kids[i]) : isSpacer(kids[i]),
         ].every((ok) => ok);
-    return Column(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [
-        for (var i = 0; i < kids.length; i++)
-          if (list && i.isOdd)
-            const SizedBox(height: _listItemGap)
-          else
-            _tightenListItemGaps(kids[i], blockSpacing),
-      ],
-    );
+    return _cloneColumn(widget, [
+      for (var i = 0; i < kids.length; i++)
+        if (list && i.isOdd)
+          const SizedBox(height: _listItemGap)
+        else
+          _tightenListItemGaps(kids[i], blockSpacing),
+    ]);
   }
   if (widget is Row && isItem(widget)) {
     final content = widget.children.last;
-    return Row(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [
-        widget.children.first,
-        content is Flexible
-            ? Flexible(
-                key: content.key,
-                flex: content.flex,
-                fit: content.fit,
-                child: _tightenListItemGaps(content.child, blockSpacing),
-              )
-            : content,
-      ],
-    );
+    return _cloneRow(widget, [
+      widget.children.first,
+      content is Flexible
+          ? _cloneFlexible(
+              content,
+              _tightenListItemGaps(content.child, blockSpacing),
+            )
+          : content,
+    ]);
   }
   return widget;
 }
@@ -768,70 +757,32 @@ class _JoinedDelegate extends StaticSelectionContainerDelegate {
 
 Widget _joinBlock(Widget w) {
   if (w is RaftMarkdownAnchorBlock) return w.withChild(_joinBlock(w.child));
-  if (_isSpacer(w)) return w;
-  if (w is Column || w is Row || w is Padding || w is DecoratedBox) {
-    return _joinBlocks(w);
-  }
-  if (w is Text || w is RichText || w is Wrap || w is SizedBox) {
-    return _JoinedSelection(separator: '', child: w);
-  }
-  return _JoinedSelection(separator: '\n', child: w);
-}
-
-bool _isSpacer(Widget w) => w is SizedBox && w.child == null;
-
-Widget _joinBlocks(Widget widget) {
-  if (widget is Column) {
-    return Column(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [for (final child in widget.children) _joinBlock(child)],
-    );
-  }
-  if (widget is Row) {
-    return Row(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [
-        for (final child in widget.children)
-          if (child is Flexible)
-            Flexible(
-              key: child.key,
-              flex: child.flex,
-              fit: child.fit,
-              child: _joinBlock(child.child),
-            )
-          else
-            child,
-      ],
-    );
-  }
-  if (widget is Padding) {
-    return Padding(
-      key: widget.key,
-      padding: widget.padding,
-      child: widget.child == null ? null : _joinBlock(widget.child!),
-    );
-  }
-  if (widget is DecoratedBox) {
-    return DecoratedBox(
-      key: widget.key,
-      decoration: widget.decoration,
-      position: widget.position,
-      child: widget.child == null ? null : _joinBlock(widget.child!),
-    );
-  }
-  return widget;
+  if (w is SizedBox && w.child == null) return w;
+  return switch (w) {
+    Column() => _cloneColumn(w, [for (final c in w.children) _joinBlock(c)]),
+    Row() => _cloneRow(w, [
+      for (final c in w.children)
+        c is Flexible ? _cloneFlexible(c, _joinBlock(c.child)) : c,
+    ]),
+    Padding(:final child?) => Padding(
+      key: w.key,
+      padding: w.padding,
+      child: _joinBlock(child),
+    ),
+    Padding() => w,
+    DecoratedBox(:final child?) => DecoratedBox(
+      key: w.key,
+      decoration: w.decoration,
+      position: w.position,
+      child: _joinBlock(child),
+    ),
+    DecoratedBox() => w,
+    Text() ||
+    RichText() ||
+    Wrap() ||
+    SizedBox() => _JoinedSelection(separator: '', child: w),
+    _ => _JoinedSelection(separator: '\n', child: w),
+  };
 }
 
 class _RaftMarkdown extends MarkdownBody {
@@ -868,9 +819,6 @@ class _RaftMarkdown extends MarkdownBody {
   @override
   State<MarkdownWidget> createState() => _RaftMarkdownState();
 }
-
-Widget _markdownImage(Uri uri, String? title, String? alt) =>
-    _MarkdownImage(uri: uri, alt: alt);
 
 class _MarkdownImage extends StatefulWidget {
   const _MarkdownImage({required this.uri, required this.alt});
@@ -998,7 +946,7 @@ class _RaftMarkdownState extends State<MarkdownWidget>
           styleSheet: markdown.resolvedStyleSheet,
           scrollbarBuilder: buildMarkdownScrollbar,
           imageDirectory: null,
-          imageBuilder: _markdownImage,
+          imageBuilder: (uri, _, alt) => _MarkdownImage(uri: uri, alt: alt),
           checkboxBuilder: null,
           bulletBuilder: widget.bulletBuilder,
           builders: {
@@ -1100,31 +1048,29 @@ class _RaftMarkdownState extends State<MarkdownWidget>
         recognizers.any((r) => r is MessageLinkRecognizer) ||
         markdown.data.contains('`') ||
         markdown.searchHighlight.isNotEmpty;
-    return paintsInline
-        ? NotificationListener<ScrollNotification>(
-            onNotification: (_) {
-              context.findRenderObject()?.markNeedsPaint();
-              return false;
-            },
-            child:
-                recognizers.any(
-                  (r) => r is MessageLinkRecognizer && r.faintUnderline,
-                )
-                ? MouseRegion(
-                    opaque: false,
-                    onHover: (e) => raftUpdateLinkHover(
-                      underlines.currentContext?.findRenderObject(),
-                      e.position,
-                    ),
-                    onExit: (_) => raftUpdateLinkHover(
-                      underlines.currentContext?.findRenderObject(),
-                      null,
-                    ),
-                    child: RaftUnderlines(key: underlines, child: body),
-                  )
-                : RaftUnderlines(key: underlines, child: body),
-          )
-        : body;
+    if (!paintsInline) return body;
+    final underlined = RaftUnderlines(key: underlines, child: body);
+    final tracksHover = recognizers.any(
+      (r) => r is MessageLinkRecognizer && r.faintUnderline,
+    );
+    void updateHover(Offset? position) => raftUpdateLinkHover(
+      underlines.currentContext?.findRenderObject(),
+      position,
+    );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (_) {
+        context.findRenderObject()?.markNeedsPaint();
+        return false;
+      },
+      child: tracksHover
+          ? MouseRegion(
+              opaque: false,
+              onHover: (e) => updateHover(e.position),
+              onExit: (_) => updateHover(null),
+              child: underlined,
+            )
+          : underlined,
+    );
   }
 }
 
@@ -1160,6 +1106,53 @@ Iterable<String> _markdownBareLinks(
   }
 }
 
+mixin _CopyableBlockState<T extends StatefulWidget> on State<T> {
+  bool copied = false;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Block copy/export feedback: cleared by a successful copy, at the start of every export, and when the content changes.
+  String? copyError;
+  int revision = 0;
+  Timer? _copiedTimer;
+
+  void resetCopyState() {
+    revision++;
+    _copiedTimer?.cancel();
+    copied = false;
+    copyError = null;
+  }
+
+  void cancelCopyState() {
+    revision++;
+    _copiedTimer?.cancel();
+  }
+
+  Future<void> copyText(
+    String Function() currentSource, {
+    required Future<void> Function(String)? onCopy,
+  }) async {
+    final current = revision, source = currentSource();
+    try {
+      if (onCopy != null) {
+        await onCopy(source);
+      } else {
+        await Clipboard.setData(ClipboardData(text: source));
+      }
+      if (!mounted || current != revision || source != currentSource()) return;
+      setState(() {
+        copied = true;
+        copyError = null;
+      });
+      _copiedTimer?.cancel();
+      _copiedTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted && current == revision) setState(() => copied = false);
+      });
+    } catch (_) {
+      if (mounted && current == revision) {
+        setState(() => copyError = 'Could not copy code.');
+      }
+    }
+  }
+}
+
 class RaftMermaidBlock extends StatefulWidget {
   const RaftMermaidBlock({
     super.key,
@@ -1178,17 +1171,13 @@ class RaftMermaidBlock extends StatefulWidget {
 
 final _mermaidCodeView = <String>{};
 
-class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
+class _RaftMermaidBlockState extends State<RaftMermaidBlock>
+    with _CopyableBlockState<RaftMermaidBlock> {
   late bool showSource = _mermaidCodeView.contains(widget.source);
-  bool copied = false;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Mermaid toolbar message: cleared by a successful copy, at the start of every export and when the source changes.
-  String? copyError;
   double zoom = 1;
   Offset pan = Offset.zero;
   core.RenderScene? scene;
-  int revision = 0;
   bool? renderedDark;
-  Timer? copiedTimer;
   DialogRoute<void>? expandedRoute;
   NavigatorState? expandedNavigator;
   void closeExpanded() {
@@ -1220,11 +1209,8 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
     super.didUpdateWidget(old);
     if (old.source != widget.source) {
       closeExpanded();
-      copiedTimer?.cancel();
-      revision++;
+      resetCopyState();
       scene = null;
-      copied = false;
-      copyError = null;
       zoom = 1;
       pan = Offset.zero;
     }
@@ -1232,33 +1218,36 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
 
   @override
   void dispose() {
-    revision++;
-    copiedTimer?.cancel();
+    cancelCopyState();
     closeExpanded();
     super.dispose();
   }
 
-  Widget sourceText() => Semantics(
-    label: widget.source,
-    excludeSemantics: true,
-    child: SelectableText(
-      widget.source,
-      contextMenuBuilder: RaftTextSelectionToolbar.editableText,
-      style: TextStyle(
-        fontFamily: RaftTokens.of(context).monoFont,
-        fontSize: 14,
-        height: 20 / 14,
-        color: RaftCodeRecipe(RaftTokens.of(context)).foreground,
+  Widget sourceText() {
+    final t = RaftTokens.of(context);
+    return Semantics(
+      label: widget.source,
+      excludeSemantics: true,
+      child: SelectableText(
+        widget.source,
+        contextMenuBuilder: RaftTextSelectionToolbar.editableText,
+        style: TextStyle(
+          fontFamily: t.monoFont,
+          fontSize: 14,
+          height: 20 / 14,
+          color: RaftCodeRecipe(t).foreground,
+        ),
       ),
-    ),
-  );
+    );
+  }
+
   Widget diagram() {
     final current = revision;
     final content = widget.source;
     final dark = RaftTokens.of(context).dark;
     return MermaidDiagram(
       source: widget.source,
-      theme: raftMermaidTheme(dark: RaftTokens.of(context).dark),
+      theme: raftMermaidTheme(dark: dark),
       semanticNodes: true,
       keepLastGoodSceneOnError: false,
       onSceneChanged: (value) {
@@ -1269,47 +1258,24 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
           setState(() => scene = value);
         }
       },
-      errorBuilder: (context, error) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          RaftIcon(
-            RaftGlyph.image,
-            size: 32,
-            color: RaftTokens.of(context).muted,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            raftText(context, "Couldn't render this diagram"),
-            style: TextStyle(fontSize: 14, color: RaftTokens.of(context).muted),
-          ),
-        ],
-      ),
+      errorBuilder: (context, error) {
+        final muted = RaftTokens.of(context).muted;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            RaftIcon(RaftGlyph.image, size: 32, color: muted),
+            Text(
+              raftText(context, "Couldn't render this diagram"),
+              style: TextStyle(fontSize: 14, color: muted),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Future<void> copy() async {
-    final current = revision, source = widget.source;
-    try {
-      if (widget.onCopy != null) {
-        await widget.onCopy!(source);
-      } else {
-        await Clipboard.setData(ClipboardData(text: source));
-      }
-      if (!mounted || current != revision || source != widget.source) return;
-      setState(() {
-        copied = true;
-        copyError = null;
-      });
-      copiedTimer?.cancel();
-      copiedTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted && current == revision) setState(() => copied = false);
-      });
-    } catch (_) {
-      if (mounted && current == revision) {
-        setState(() => copyError = 'Could not copy code.');
-      }
-    }
-  }
+  Future<void> copy() => copyText(() => widget.source, onCopy: widget.onCopy);
 
   Future<void> export(String extension) async {
     if (widget.onExport == null) return;
@@ -1396,33 +1362,13 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!widget.exportMode)
-                _MermaidToolbar(
-                  showSource: showSource,
-                  copied: copied,
-                  valid: scene != null,
-                  onSource: (value) => setState(() {
-                    showSource = value;
-                    _mermaidCodeView.remove(widget.source);
-                    if (value) {
-                      _mermaidCodeView.add(widget.source);
-                      if (_mermaidCodeView.length > 500) {
-                        _mermaidCodeView.remove(_mermaidCodeView.first);
-                      }
-                    }
-                  }),
-                  onCopy: copy,
-                  onExpand: expand,
-                  onZoom: (factor) =>
-                      setState(() => zoom = (zoom * factor).clamp(.05, 8)),
-                  onExport: widget.onExport == null ? null : export,
-                ),
-              if (copyError != null)
+              if (!widget.exportMode) _buildToolbar(context),
+              if (copyError case final err?)
                 Padding(
                   padding: const EdgeInsets.all(12),
                   child: Semantics(
                     liveRegion: true,
-                    child: Text(raftText(context, copyError!)),
+                    child: Text(raftText(context, err)),
                   ),
                 ),
               if (showSource)
@@ -1463,27 +1409,25 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
       ),
     );
   }
-}
 
-class _MermaidToolbar extends StatelessWidget {
-  const _MermaidToolbar({
-    required this.showSource,
-    required this.copied,
-    required this.valid,
-    required this.onSource,
-    required this.onCopy,
-    required this.onExpand,
-    required this.onZoom,
-    this.onExport,
+  void _setShowSource(bool value) => setState(() {
+    showSource = value;
+    _mermaidCodeView.remove(widget.source);
+    if (value) {
+      _mermaidCodeView.add(widget.source);
+      if (_mermaidCodeView.length > 500) {
+        _mermaidCodeView.remove(_mermaidCodeView.first);
+      }
+    }
   });
-  final bool showSource, copied, valid;
-  final ValueChanged<bool> onSource;
-  final VoidCallback onCopy, onExpand;
-  final ValueChanged<double> onZoom;
-  final ValueChanged<String>? onExport;
-  @override
-  Widget build(BuildContext context) {
+
+  void _zoomBy(double factor) =>
+      setState(() => zoom = (zoom * factor).clamp(.05, 8));
+
+  Widget _buildToolbar(BuildContext context) {
     final t = RaftTokens.of(context);
+    final valid = scene != null;
+    final onExport = widget.onExport == null ? null : export;
     return LayoutBuilder(
       builder: (context, constraints) {
         final tabRecipe = RaftControlRecipe(
@@ -1520,115 +1464,110 @@ class _MermaidToolbar extends StatelessWidget {
         );
         final desktop = toolbarRecipe.desktop;
         final line = t.colors['line'] ?? t.line;
-        Widget control(
+        Widget iconControl(
           RaftGlyph icon,
           String tooltip,
           VoidCallback? action, {
-          String? label,
-          bool selected = false,
           bool ownTooltip = true,
-        }) {
-          if (label == null) {
-            return RaftIconButton(
-              glyph: icon,
-              tooltip: ownTooltip ? tooltip : null,
-              onPressed: action,
-              visualSize: RaftMermaidToolbarRecipe.iconButton,
-              minimumTargetSize: toolbarRecipe.targetSize(
-                RaftMermaidToolbarRecipe.iconButton,
-              ),
-              glyphSize: RaftMetrics.iconMd,
-              variant: RaftControlVariant.outline,
-            );
-          }
-          return RaftControl(
-            key: ValueKey((icon, desktop)),
-            kind: RaftControlKind.tab,
-            selected: selected,
-            shadow: true,
-            onPressed: action,
-            tooltip: raftText(context, tooltip),
-            visualHeight: toolbarRecipe.tabVisualHeight,
-            visualWidth: desktop ? null : RaftMetrics.buttonSm,
-            padding: desktop ? null : EdgeInsets.zero,
-            minimumTargetSize: toolbarRecipe.targetSize(
-              toolbarRecipe.tabVisualHeight,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                RaftIcon(icon, size: 13),
-                if (desktop) ...[
-                  const SizedBox(width: 4),
-                  Text(raftText(context, label)),
-                ],
-              ],
-            ),
-          );
-        }
+        }) => RaftIconButton(
+          glyph: icon,
+          tooltip: ownTooltip ? tooltip : null,
+          onPressed: action,
+          visualSize: RaftMermaidToolbarRecipe.iconButton,
+          minimumTargetSize: toolbarRecipe.targetSize(
+            RaftMermaidToolbarRecipe.iconButton,
+          ),
+          glyphSize: RaftMetrics.iconMd,
+          variant: RaftControlVariant.outline,
+        );
+        Widget tabControl(
+          RaftGlyph icon,
+          String tooltip,
+          String label,
+          bool selected,
+          VoidCallback action,
+        ) => RaftControl(
+          key: ValueKey((icon, desktop)),
+          kind: RaftControlKind.tab,
+          selected: selected,
+          shadow: true,
+          onPressed: action,
+          tooltip: raftText(context, tooltip),
+          visualHeight: toolbarRecipe.tabVisualHeight,
+          visualWidth: desktop ? null : RaftMetrics.buttonSm,
+          padding: desktop ? null : EdgeInsets.zero,
+          minimumTargetSize: toolbarRecipe.targetSize(
+            toolbarRecipe.tabVisualHeight,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              RaftIcon(icon, size: 13),
+              if (desktop) Text(raftText(context, label)),
+            ],
+          ),
+        );
 
         final wrap = toolbarRecipe.wrap;
+        final gap = SizedBox(width: toolbarRecipe.gap);
         final controls = <Widget>[
-          control(
+          tabControl(
             RaftGlyph.image,
             'Show Diagram',
-            () => onSource(false),
-            label: 'Diagram',
-            selected: !showSource,
+            'Diagram',
+            !showSource,
+            () => _setShowSource(false),
           ),
-          SizedBox(width: toolbarRecipe.gap),
-          control(
+          gap,
+          tabControl(
             RaftGlyph.code2,
             'Show Source',
-            () => onSource(true),
-            label: 'Code',
-            selected: showSource,
+            'Code',
+            showSource,
+            () => _setShowSource(true),
           ),
           if (!wrap) const Spacer(),
           if (!showSource && desktop) ...[
-            control(
+            iconControl(
               RaftGlyph.zoomOut,
               'Zoom Mermaid Diagram Out',
-              valid ? () => onZoom(1 / 1.2) : null,
+              valid ? () => _zoomBy(1 / 1.2) : null,
             ),
-            SizedBox(width: toolbarRecipe.gap),
-            control(
+            gap,
+            iconControl(
               RaftGlyph.zoomIn,
               'Zoom Mermaid Diagram In',
-              valid ? () => onZoom(1.2) : null,
+              valid ? () => _zoomBy(1.2) : null,
             ),
-            SizedBox(width: toolbarRecipe.gap),
+            gap,
           ],
-          control(
+          iconControl(
             copied ? RaftGlyph.check : RaftGlyph.copy,
             copied ? 'Copied' : 'Copy Code',
-            onCopy,
+            copy,
           ),
-          SizedBox(width: toolbarRecipe.gap),
+          gap,
           RaftTooltip(
             message: raftText(context, 'Download Mermaid Diagram'),
             child: PopupMenuButton<String>(
               enabled: onExport != null,
               onSelected: onExport,
               itemBuilder: (_) => [
-                const PopupMenuItem(
-                  value: 'mmd',
-                  child: Text('Download Source'),
-                ),
-                PopupMenuItem(
-                  value: 'png',
-                  enabled: valid,
-                  child: const Text('Download PNG'),
-                ),
-                PopupMenuItem(
-                  value: 'svg',
-                  enabled: valid,
-                  child: const Text('Download SVG'),
-                ),
+                for (final (value, label, enabled) in [
+                  ('mmd', 'Download Source', true),
+                  ('png', 'Download PNG', valid),
+                  ('svg', 'Download SVG', valid),
+                ])
+                  PopupMenuItem(
+                    value: value,
+                    enabled: enabled,
+                    child: Text(label),
+                  ),
               ],
               padding: EdgeInsets.zero,
               child: IgnorePointer(
-                child: control(
+                child: iconControl(
                   RaftGlyph.download,
                   'Download Mermaid Diagram',
                   onExport == null ? null : () {},
@@ -1638,11 +1577,11 @@ class _MermaidToolbar extends StatelessWidget {
             ),
           ),
           if (!showSource) ...[
-            SizedBox(width: toolbarRecipe.gap),
-            control(
+            gap,
+            iconControl(
               RaftGlyph.maximize2,
               'Expand Diagram',
-              valid ? onExpand : null,
+              valid ? expand : null,
             ),
           ],
         ];
@@ -1780,22 +1719,6 @@ class _MessageLinkBuilder extends MarkdownElementBuilder {
         inlineLinkBuilder: inlineLinkBuilder,
       );
 
-  InlineSpan _reference(
-    BuildContext context,
-    String href,
-    String label,
-    TextStyle base,
-    TextStyle? linkStyle,
-  ) => raftReferenceSpan(
-    context,
-    label: label,
-    href: href,
-    base: base,
-    linkStyle: linkStyle,
-    appearance: appearanceOf?.call(href),
-    onTap: onLink == null ? null : () => onLink!(href),
-  );
-
   @override
   Widget? visitElementAfterWithContext(
     BuildContext context,
@@ -1807,37 +1730,33 @@ class _MessageLinkBuilder extends MarkdownElementBuilder {
     if (href == null) return null;
     final label = element.textContent as String;
     final base = parentStyle ?? DefaultTextStyle.of(context).style;
-    if (href.startsWith('raft-ref:')) {
-      return Text.rich(
-        TextSpan(
-          children: [_reference(context, href, label, base, preferredStyle)],
-        ),
+    Widget reference(
+      RaftReferenceAppearance? appearance, {
+      bool tappable = true,
+    }) => Text.rich(
+      TextSpan(
+        children: [
+          raftReferenceSpan(
+            context,
+            label: label,
+            href: href,
+            base: base,
+            linkStyle: preferredStyle,
+            appearance: appearance,
+            onTap: tappable && onLink != null ? () => onLink!(href) : null,
+          ),
+        ],
+      ),
+    );
+    if (href.startsWith('raft-ref:'))
+      return reference(appearanceOf?.call(href));
+    if (permalinkAppearance?.call(href) case final permalink?) {
+      return reference(
+        permalink,
+        tappable: permalink.kind != RaftReferenceKind.permalinkUnavailable,
       );
     }
-    final permalink = permalinkAppearance?.call(href);
-    if (permalink != null) {
-      return Text.rich(
-        TextSpan(
-          children: [
-            raftReferenceSpan(
-              context,
-              label: label,
-              href: href,
-              base: base,
-              linkStyle: preferredStyle,
-              appearance: permalink,
-              onTap:
-                  onLink == null ||
-                      permalink.kind == RaftReferenceKind.permalinkUnavailable
-                  ? null
-                  : () => onLink!(href),
-            ),
-          ],
-        ),
-      );
-    }
-    final inlineLink = inlineLinkBuilder?.call(context, href);
-    if (inlineLink != null) {
+    if (inlineLinkBuilder?.call(context, href) case final inlineLink?) {
       return Text.rich(
         _MessageInlineLinkSpan(
           child: DefaultTextStyle.merge(
@@ -1850,20 +1769,20 @@ class _MessageLinkBuilder extends MarkdownElementBuilder {
     final linkStyle = base.merge(preferredStyle);
     final children = (element.children as List?) ?? const [];
     final only = children.length == 1 ? children[0] : null;
+    final mark = only is md.Element && only.tag == 'mark' ? only : null;
     final tokens = RaftTokens.of(context);
-    final faint = !(only is md.Element && only.tag == 'mark');
-    final recognizer = MessageLinkRecognizer(faintUnderline: faint)
+    final recognizer = MessageLinkRecognizer(faintUnderline: mark == null)
       ..onTap = onLink == null ? null : () => onLink!(href);
     recognizers?.add(recognizer);
     final style = linkStyle.copyWith(
       decoration: TextDecoration.none,
       color: tokens.colors['foreground-link'],
     );
-    if (only is md.Element && only.tag == 'mark') {
+    if (mark != null) {
       return Text.rich(
         _searchMarkSpan(
           context,
-          only.textContent,
+          mark.textContent,
           style,
           recognizer: recognizer,
         ),
@@ -2072,53 +1991,23 @@ class RaftCodeBlock extends StatefulWidget {
   State<RaftCodeBlock> createState() => _RaftCodeBlockState();
 }
 
-class _RaftCodeBlockState extends State<RaftCodeBlock> {
-  bool hovered = false, focused = false, copied = false;
+class _RaftCodeBlockState extends State<RaftCodeBlock>
+    with _CopyableBlockState<RaftCodeBlock> {
+  bool hovered = false, focused = false;
   bool buttonHovered = false;
   bool overflows = false;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Code block copy message: cleared by a successful copy and when the code changes.
-  String? error;
-  int revision = 0;
-  Timer? copiedTimer;
-  Future<void> copy() async {
-    final current = revision, source = widget.code;
-    try {
-      if (widget.onCopy != null) {
-        await widget.onCopy!(source);
-      } else {
-        await Clipboard.setData(ClipboardData(text: source));
-      }
-      if (!mounted || current != revision || source != widget.code) return;
-      setState(() {
-        copied = true;
-        error = null;
-      });
-      copiedTimer?.cancel();
-      copiedTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted && current == revision) setState(() => copied = false);
-      });
-    } catch (_) {
-      if (mounted && current == revision) {
-        setState(() => error = 'Could not copy code.');
-      }
-    }
-  }
+
+  Future<void> copy() => copyText(() => widget.code, onCopy: widget.onCopy);
 
   @override
   void didUpdateWidget(RaftCodeBlock old) {
     super.didUpdateWidget(old);
-    if (old.code != widget.code) {
-      revision++;
-      copiedTimer?.cancel();
-      copied = false;
-      error = null;
-    }
+    if (old.code != widget.code) resetCopyState();
   }
 
   @override
   void dispose() {
-    revision++;
-    copiedTimer?.cancel();
+    cancelCopyState();
     super.dispose();
   }
 
@@ -2154,15 +2043,14 @@ class _RaftCodeBlockState extends State<RaftCodeBlock> {
             style: textStyle,
             textAlign: TextAlign.left,
           );
-    Widget scroll = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: text,
-    );
-    scroll = RaftCodeScrollRegion(
+    final scroll = RaftCodeScrollRegion(
       onOverflowChanged: (value) {
         if (mounted) setState(() => overflows = value);
       },
-      child: scroll,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: text,
+      ),
     );
     return codeBox = Container(
       key: const ValueKey('code-container'),
@@ -2223,10 +2111,10 @@ class _RaftCodeBlockState extends State<RaftCodeBlock> {
                     ),
                 ],
               ),
-              if (error != null)
+              if (copyError case final err?)
                 Semantics(
                   liveRegion: true,
-                  child: Text(raftText(context, error!)),
+                  child: Text(raftText(context, err)),
                 ),
             ],
           ),
@@ -2237,12 +2125,12 @@ class _RaftCodeBlockState extends State<RaftCodeBlock> {
     return Semantics(
       container: true,
       label: raftCodeBlockSemanticsLabel(context, widget.code, widget.language),
-      value: error != null
-          ? raftText(context, error!)
+      value: copyError != null
+          ? raftText(context, copyError!)
           : copied
           ? raftText(context, 'Copied')
           : null,
-      liveRegion: error != null || copied,
+      liveRegion: copyError != null || copied,
       onTap: canCopy ? copy : null,
       onTapHint: canCopy ? raftText(context, 'Copy Code') : null,
       excludeSemantics: !overflows,
@@ -2253,16 +2141,18 @@ class _RaftCodeBlockState extends State<RaftCodeBlock> {
 
 final _lightCodeTokenTheme = raftCodeTokenTheme(dark: false);
 final _darkCodeTokenTheme = raftCodeTokenTheme(dark: true);
+final _trailingUnderscore = RegExp(r'_+$');
+
+String _normalizeTokenScope(String key) => key
+    .split('.')
+    .map((scope) => scope.replaceFirst(_trailingUnderscore, ''))
+    .join('.');
 
 Map<String, TextStyle> raftCodeTokenTheme({required bool dark}) {
   if (!dark) {
     return {
       for (final entry in githubTheme.entries)
-        entry.key
-                .split('.')
-                .map((scope) => scope.replaceFirst(RegExp(r'_+$'), ''))
-                .join('.'):
-            entry.value,
+        _normalizeTokenScope(entry.key): entry.value,
       'root': const TextStyle(color: Color(0xff24292e)),
     };
   }
@@ -2278,10 +2168,7 @@ Map<String, TextStyle> raftCodeTokenTheme({required bool dark}) {
   };
   return {
     for (final entry in githubDarkTheme.entries)
-      entry.key
-          .split('.')
-          .map((scope) => scope.replaceFirst(RegExp(r'_+$'), ''))
-          .join('.'): entry.key == 'root'
+      _normalizeTokenScope(entry.key): entry.key == 'root'
           ? const TextStyle(color: Color(0xfff0f3f6))
           : entry.value.copyWith(
               color: Color(
@@ -2423,8 +2310,6 @@ List<md.Node> _markText(String text, String query) {
 }
 
 class _SearchMarkBuilder extends MarkdownElementBuilder {
-  _SearchMarkBuilder(this.tokens);
-  final RaftTokens tokens;
   @override
   Widget? visitElementAfterWithContext(
     BuildContext context,

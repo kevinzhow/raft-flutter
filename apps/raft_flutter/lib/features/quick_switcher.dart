@@ -192,10 +192,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     query = state.query.trim();
     committed = query;
     if (widget.seed.selectQuery && state.query.isNotEmpty) {
-      controller.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: state.query.length,
-      );
+      _selectAllQuery();
     }
     controller.addListener(textChanged);
     if (widget.appSearchWorkspace case final workspace?) {
@@ -297,6 +294,21 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     fetch();
   }
 
+  void _selectAllQuery() {
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+  }
+
+  void _resetMessages({required bool nextLoading}) {
+    messages = const [];
+    messagesKey = null;
+    continuation = SearchContinuation.none;
+    failure = null;
+    loading = nextLoading;
+  }
+
   void fetch({bool retry = false}) {
     debounceTimer?.cancel();
     final mine = ++ticket;
@@ -304,13 +316,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     final params = requestParams();
     if (search == null || params == null) {
       if (messagesKey != null || loading || failure != null) {
-        setState(() {
-          messages = const [];
-          messagesKey = null;
-          continuation = SearchContinuation.none;
-          loading = false;
-          failure = null;
-        });
+        setState(() => _resetMessages(nextLoading: false));
       }
       return;
     }
@@ -324,13 +330,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       }
       return;
     }
-    setState(() {
-      messages = const [];
-      messagesKey = null;
-      continuation = SearchContinuation.none;
-      failure = null;
-      loading = true;
-    });
+    setState(() => _resetMessages(nextLoading: true));
     Future<void> request() async {
       if (!mounted || mine != ticket) return;
       try {
@@ -451,16 +451,11 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
   }
 
   KeyEventResult keyEvent(List<_Row> rows, int selected, KeyEvent event) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    if (event is KeyUpEvent || composing) return KeyEventResult.ignored;
     final key = event.logicalKey;
-    final modifier = primaryShortcutModifierDown();
-    if (composing) return KeyEventResult.ignored;
-    if (modifier && key == LogicalKeyboardKey.keyK) {
+    if (primaryShortcutModifierDown() && key == LogicalKeyboardKey.keyK) {
       focus.requestFocus();
-      controller.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: controller.text.length,
-      );
+      _selectAllQuery();
       return KeyEventResult.handled;
     }
     if (key == LogicalKeyboardKey.escape) {
@@ -468,12 +463,9 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       return KeyEventResult.handled;
     }
     if (rows.isEmpty) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.arrowDown) {
-      select(rows, selected + 1);
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.arrowUp) {
-      select(rows, selected - 1);
+    if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowUp) {
+      select(rows, selected + (key == LogicalKeyboardKey.arrowDown ? 1 : -1));
       return KeyEventResult.handled;
     }
     if ((key == LogicalKeyboardKey.enter ||
@@ -504,9 +496,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       ],
     );
   }
-
-  List<SearchEntity> entityResults(List<SearchEntity> list) =>
-      list.take(QuickSwitcher.entityLimit).toList();
 
   String get entitySearchKey => '${widget.authority}\u0000$query';
   bool get entitiesExpanded =>
@@ -550,7 +539,8 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     if (restoringSender != null) resolveSender(data);
     final list = query.isEmpty ? const <SearchEntity>[] : rank(data);
     final exact = query.isEmpty ? null : findExactDestination(query, list);
-    final entities = entityResults(list)
+    final entities = list
+        .take(QuickSwitcher.entityLimit)
         .where((entity) => entity.key != exact?.key)
         .toList(growable: false);
     final shown = entitiesExpanded
@@ -592,6 +582,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
 
   Widget _filters(BuildContext context, QuickSwitcherData data) {
     final channels = searchChannelChoices(data.channels);
+    final channelById = {for (final channel in channels) channel.id: channel};
     return RaftQuickSwitcherFilterRow(
       child: SearchFilterBar(
         filters: filters,
@@ -610,11 +601,8 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         valid: () => mounted,
         onChanged: filtersChanged,
         channelLabel: (id) =>
-            channels.where((channel) => channel.id == id).firstOrNull?.label ??
-            raftText(context, 'Channel'),
-        channelGlyph: (id) =>
-            channels.where((channel) => channel.id == id).firstOrNull?.glyph ??
-            RaftGlyph.hash,
+            channelById[id]?.label ?? raftText(context, 'Channel'),
+        channelGlyph: (id) => channelById[id]?.glyph ?? RaftGlyph.hash,
       ),
     );
   }
@@ -819,23 +807,25 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         'The last search request failed. Existing results are preserved when possible, but this query needs a retry.',
       ),
     };
-    final broad = kind == QuickSwitcherFailure.queryTooBroad;
+    final (
+      String? actionLabel,
+      VoidCallback? onAction,
+    ) = kind != QuickSwitcherFailure.queryTooBroad
+        ? (raftText(context, 'Retry'), retry)
+        : filters.searchSort != 'recent'
+        ? (
+            raftText(context, 'Sort by Newest'),
+            () {
+              filters.searchSort = 'recent';
+              filtersChanged();
+            },
+          )
+        : (null, null);
     return RaftQuickSwitcherErrorCard(
       title: raftText(context, title),
       body: raftText(context, body),
-      actionLabel: !broad
-          ? raftText(context, 'Retry')
-          : filters.searchSort != 'recent'
-          ? raftText(context, 'Sort by Newest')
-          : null,
-      onAction: !broad
-          ? retry
-          : filters.searchSort != 'recent'
-          ? () {
-              filters.searchSort = 'recent';
-              filtersChanged();
-            }
-          : null,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 
@@ -845,13 +835,11 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     _Row? selectedRow,
   ) {
     final groups = <String, List<Map<String, dynamic>>>{};
-    final order = <String>[];
     for (final row in visibleMessages) {
       final thread = row['threadId'], parent = row['parentMessageId'];
       final key = thread is String && thread.isNotEmpty && parent is String
           ? 'thread:$thread'
           : 'message:${row['id']}';
-      if (!groups.containsKey(key)) order.add(key);
       (groups[key] ??= []).add(row);
     }
     Widget hit(
@@ -875,13 +863,11 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     }
 
     return [
-      for (final key in order)
-        if (!key.startsWith('thread:'))
-          // ignore: raft_lints/avoid_render_index_assertion -- `order` and `groups` are built together from the same keys; each group holds at least one row.
-          hit(groups[key]!.first)
+      for (final entry in groups.entries)
+        if (!entry.key.startsWith('thread:'))
+          hit(entry.value.first)
         else
-          // ignore: raft_lints/avoid_render_index_assertion -- `order` and `groups` are built together from the same keys.
-          _threadGroup(context, data, groups[key]!, selectedRow, hit),
+          _threadGroup(context, data, entry.value, selectedRow, hit),
     ];
   }
 
@@ -895,7 +881,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     final first = hits.first;
     return RaftQuickSwitcherThreadGroup(
       badge: raftText(context, 'Thread'),
-      where: _sourceLabel(first, data),
+      where: searchSourceLabel(first, data.dms),
       hits: raftFormat(
         context,
         hits.length == 1 ? '{count} hit' : '{count} hits',
@@ -910,9 +896,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       ],
     );
   }
-
-  String _sourceLabel(Map<String, dynamic> row, QuickSwitcherData data) =>
-      searchSourceLabel(row, data.dms);
 
   Widget _leading(SearchEntity entity, QuickSwitcherData data) {
     if (entity.kind == 'channel') {
@@ -1022,7 +1005,7 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         null;
     return RaftQuickSwitcherHit(
       key: ValueKey('quick-switcher-message:${row['id']}'),
-      where: _sourceLabel(row, data),
+      where: searchSourceLabel(row, data.dms),
       threadLabel: thread ? raftText(context, 'Thread').toLowerCase() : null,
       warnings: [
         if (archived) raftText(context, 'Archived'),

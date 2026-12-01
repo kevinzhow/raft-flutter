@@ -264,17 +264,22 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         }
       });
 
-  @override
-  Future<void> write(AttachmentImageStoreKey key, Uint8List bytes) async {
-    if (bytes.isEmpty || bytes.length > maxEntryBytes) return;
+  Future<void> _writeEntry(
+    String Function(_DiskIndex) resolvePath,
+    Uint8List bytes, {
+    bool public = false,
+  }) async {
+    final limit = public ? publicMaxEntryBytes : maxEntryBytes;
+    if (bytes.isEmpty || bytes.length > limit) return;
     final index = await _open();
     if (index == null) return;
-    final path = _path(index, key);
+    final path = resolvePath(index);
     await _serial(
       () => _access.write(path, () async {
         final part = '$path.${_sequence++}$_partSuffix';
         try {
-          await Directory(p.dirname(path)).create(recursive: true);
+          await (public ? index.publicDirectory : Directory(p.dirname(path)))
+              .create(recursive: true);
           await File(part).writeAsBytes(bytes, flush: true);
           await File(part).rename(path);
         } on FileSystemException {
@@ -282,10 +287,15 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
           return;
         }
         _register(index, path, bytes.length);
+        if (public) await _trim(index, keep: path, public: true);
         await _trim(index, keep: path);
       }),
     );
   }
+
+  @override
+  Future<void> write(AttachmentImageStoreKey key, Uint8List bytes) =>
+      _writeEntry((index) => _path(index, key), bytes);
 
   Future<bool> contains(AttachmentImageStoreKey key) async {
     final index = await _open();
@@ -358,28 +368,8 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return _readBytes(index, _publicPath(index, key));
   }
 
-  Future<void> writePublic(String key, Uint8List bytes) async {
-    if (bytes.isEmpty || bytes.length > publicMaxEntryBytes) return;
-    final index = await _open();
-    if (index == null) return;
-    final path = _publicPath(index, key);
-    await _serial(
-      () => _access.write(path, () async {
-        final part = '$path.${_sequence++}$_partSuffix';
-        try {
-          await index.publicDirectory.create(recursive: true);
-          await File(part).writeAsBytes(bytes, flush: true);
-          await File(part).rename(path);
-        } on FileSystemException {
-          await _quietly(() => File(part).delete());
-          return;
-        }
-        _register(index, path, bytes.length);
-        await _trimPublic(index, keep: path);
-        await _trim(index, keep: path);
-      }),
-    );
-  }
+  Future<void> writePublic(String key, Uint8List bytes) =>
+      _writeEntry((index) => _publicPath(index, key), bytes, public: true);
 
   Future<void> removePublic(String key) async {
     final index = await _open();
@@ -558,26 +548,22 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     index.files[path] = (length, _clock(), Object());
   }
 
-  Future<void> _trim(_DiskIndex index, {required String keep}) async {
-    if (index.total <= maxBytes) return;
+  Future<void> _trim(
+    _DiskIndex index, {
+    required String keep,
+    bool public = false,
+  }) async {
+    final limit = public ? publicMaxBytes : maxBytes;
+    int total() => public ? index.publicTotal : index.total;
+    if (total() <= limit) return;
     final oldest =
-        index.files.entries.where((e) => !index.isPublic(e.key)).toList()
+        index.files.entries
+            .where((e) => index.isPublic(e.key) == public)
+            .toList()
           ..sort((a, b) => a.value.$2.compareTo(b.value.$2));
     for (final entry in oldest) {
-      if (index.total <= maxBytes * 9 ~/ 10) break;
-      if (entry.key == keep || _isPinned(entry.key)) continue;
-      await _delete(index, entry.key);
-    }
-  }
-
-  Future<void> _trimPublic(_DiskIndex index, {required String keep}) async {
-    if (index.publicTotal <= publicMaxBytes) return;
-    final oldest =
-        index.files.entries.where((e) => index.isPublic(e.key)).toList()
-          ..sort((a, b) => a.value.$2.compareTo(b.value.$2));
-    for (final entry in oldest) {
-      if (index.publicTotal <= publicMaxBytes * 9 ~/ 10) break;
-      if (entry.key == keep) continue;
+      if (total() <= limit * 9 ~/ 10) break;
+      if (entry.key == keep || (!public && _isPinned(entry.key))) continue;
       await _delete(index, entry.key);
     }
   }
@@ -697,6 +683,13 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     }
   }
 
+  void _untrack(_DiskIndex index, String path) {
+    final removed = index.files.remove(path);
+    if (removed == null) return;
+    index.total -= removed.$1;
+    if (index.isPublic(path)) index.publicTotal -= removed.$1;
+  }
+
   Future<void> _purge(String relative) async {
     final index = await _open();
     if (index == null) return;
@@ -705,11 +698,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     await _serial(() async {
       _purgeDownloads(directory);
       for (final path in index.files.keys.toList()) {
-        if (p.isWithin(directory, path)) {
-          final removed = index.files.remove(path)!.$1;
-          index.total -= removed;
-          if (index.isPublic(path)) index.publicTotal -= removed;
-        }
+        if (p.isWithin(directory, path)) _untrack(index, path);
       }
       await _access.invalidateWhere((path) => p.isWithin(directory, path));
       await _quietly(() => Directory(directory).delete(recursive: true));
@@ -717,11 +706,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   }
 
   Future<void> _delete(_DiskIndex index, String path) async {
-    final removed = index.files.remove(path);
-    if (removed != null) {
-      index.total -= removed.$1;
-      if (index.isPublic(path)) index.publicTotal -= removed.$1;
-    }
+    _untrack(index, path);
     await _access.invalidateWhere((candidate) => candidate == path);
     await _quietly(() => File(path).delete());
     if (path.contains('.f${p.separator}')) {

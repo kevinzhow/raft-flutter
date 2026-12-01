@@ -25,6 +25,11 @@ import 'computers_rack_runtime_usage.dart';
 import '../runtime_usage_chip.dart'
     show canViewRuntimeUsage, runtimeUsageClient;
 
+String _displayName(Map m) {
+  final display = '${m['displayName'] ?? ''}';
+  return display.isNotEmpty ? display : '${m['name'] ?? ''}';
+}
+
 class ComputersRackView extends StatefulWidget {
   const ComputersRackView({
     super.key,
@@ -54,7 +59,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
   WorkspaceEntityDirectory get directory => w.services.entityDirectory;
   final prefs = ComputersRackPreferences.instance;
 
-  Map<String, dynamic>? dragAgent;
   Map<String, Map<String, dynamic>> _machineById = const {};
   late final search = TextEditingController(text: prefs.query);
 
@@ -207,18 +211,19 @@ class _ComputersRackViewState extends State<ComputersRackView> {
             onBack: widget.onBack,
             backKey: const Key('computers-rack-back'),
           );
+    RaftButton retryButton({Key? key}) => RaftButton(
+      key: key,
+      label: tr('Retry'),
+      glyph: RaftGlyph.refreshCw,
+      secondary: true,
+      onPressed: retry,
+    );
     final body = failed
         ? RaftEmptyState(
             title: tr("Couldn't load computers"),
             detail: tr('Check your connection and try again.'),
             glyph: RaftGlyph.monitor,
-            action: RaftButton(
-              key: const ValueKey('computers-rack-retry'),
-              label: tr('Retry'),
-              glyph: RaftGlyph.refreshCw,
-              secondary: true,
-              onPressed: retry,
-            ),
+            action: retryButton(key: const ValueKey('computers-rack-retry')),
           )
         : loaded && machines.isEmpty
         ? RaftEmptyState(
@@ -251,12 +256,7 @@ class _ComputersRackViewState extends State<ComputersRackView> {
             description: tr(
               "Couldn't refresh computers. Showing saved results.",
             ),
-            action: RaftButton(
-              label: tr('Retry'),
-              glyph: RaftGlyph.refreshCw,
-              secondary: true,
-              onPressed: retry,
-            ),
+            action: retryButton(),
           ),
         Expanded(child: body),
       ],
@@ -307,7 +307,34 @@ class _ComputersRackViewState extends State<ComputersRackView> {
       return tr(desc ? 'Most used first' : 'Least used first');
     }
 
-    final check = const RaftIcon(RaftGlyph.check, size: 14);
+    const check = RaftIcon(RaftGlyph.check, size: 14);
+    RaftMenuEntry checkEntry(
+      String label,
+      bool checked,
+      VoidCallback onPressed,
+    ) => RaftMenuEntry(
+      label: label,
+      trailing: checked ? check : null,
+      onPressed: onPressed,
+    );
+    RaftDropdownMenu pickerMenu({
+      required String keyName,
+      required String label,
+      required String tooltip,
+      required RaftGlyph glyph,
+      required bool selected,
+      required List<RaftMenuEntry> entries,
+    }) => RaftDropdownMenu(
+      key: ValueKey(keyName),
+      label: label,
+      tooltip: tooltip,
+      glyph: glyph,
+      trailingGlyph: RaftGlyph.chevronDown,
+      triggerStyle: RaftDropdownTriggerStyle.picker,
+      minimumTargetSize: RaftMetrics.buttonSm,
+      selected: selected,
+      entries: entries,
+    );
     final status = prefs.status;
     final statusValue = statusLabel(status);
     final runtimeValue = runtimes.isEmpty
@@ -320,30 +347,23 @@ class _ComputersRackViewState extends State<ComputersRackView> {
         status != RackStatusFilter.all ||
         runtimes.isNotEmpty;
     final filters = <Widget>[
-      RaftDropdownMenu(
-        key: const ValueKey('computers-rack-status'),
+      pickerMenu(
+        keyName: 'computers-rack-status',
         label: statusValue,
         tooltip: fmt('{filter}: {value}', {
           'filter': tr('Status'),
           'value': statusValue,
         }),
         glyph: rackGlyphCircleDot,
-        trailingGlyph: RaftGlyph.chevronDown,
-        triggerStyle: RaftDropdownTriggerStyle.picker,
-        minimumTargetSize: RaftMetrics.buttonSm,
         selected: status != RackStatusFilter.all,
         entries: [
           for (final s in RackStatusFilter.values)
-            RaftMenuEntry(
-              label: statusLabel(s),
-              trailing: s == status ? check : null,
-              onPressed: () => prefs.setStatus(s),
-            ),
+            checkEntry(statusLabel(s), s == status, () => prefs.setStatus(s)),
         ],
       ),
       if (options.isNotEmpty)
-        RaftDropdownMenu(
-          key: const ValueKey('computers-rack-runtime'),
+        pickerMenu(
+          keyName: 'computers-rack-runtime',
           label: runtimeValue,
           tooltip: fmt('{filter}: {value}', {
             'filter': tr('Runtime'),
@@ -352,16 +372,13 @@ class _ComputersRackViewState extends State<ComputersRackView> {
                 : runtimes.map(runtimeLabel).join(', '),
           }),
           glyph: rackGlyphCpu,
-          trailingGlyph: RaftGlyph.chevronDown,
-          triggerStyle: RaftDropdownTriggerStyle.picker,
-          minimumTargetSize: RaftMetrics.buttonSm,
           selected: runtimes.isNotEmpty,
           entries: [
             for (final r in options)
-              RaftMenuEntry(
-                label: runtimeLabel(r),
-                trailing: runtimes.contains(r) ? check : null,
-                onPressed: () => prefs.toggleRuntime(r),
+              checkEntry(
+                runtimeLabel(r),
+                runtimes.contains(r),
+                () => prefs.toggleRuntime(r),
               ),
           ],
         ),
@@ -376,41 +393,35 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     ];
     final sortChoice = sort?.key ?? 'default';
     final display = <Widget>[
-      RaftDropdownMenu(
-        key: const ValueKey('computers-rack-group'),
+      pickerMenu(
+        keyName: 'computers-rack-group',
         label: groupLabel(prefs.groupBy),
         tooltip: fmt('Group: {group}', {'group': groupLabel(prefs.groupBy)}),
         glyph: rackGlyphRows3,
-        trailingGlyph: RaftGlyph.chevronDown,
-        triggerStyle: RaftDropdownTriggerStyle.picker,
-        minimumTargetSize: RaftMetrics.buttonSm,
         selected: prefs.groupBy != RackGroupBy.none,
         entries: [
           for (final g in RackGroupBy.values)
-            RaftMenuEntry(
-              label: groupLabel(g),
-              trailing: g == prefs.groupBy ? check : null,
-              onPressed: () => prefs.setGroupBy(g),
+            checkEntry(
+              groupLabel(g),
+              g == prefs.groupBy,
+              () => prefs.setGroupBy(g),
             ),
         ],
       ),
-      RaftDropdownMenu(
-        key: const ValueKey('computers-rack-sort'),
+      pickerMenu(
+        keyName: 'computers-rack-sort',
         label: sortLabel(sortChoice),
         tooltip: fmt('Sort: {sort}', {'sort': sortLabel(sortChoice)}),
         glyph: RaftGlyph.arrowDownUp,
-        trailingGlyph: RaftGlyph.chevronDown,
-        triggerStyle: RaftDropdownTriggerStyle.picker,
-        minimumTargetSize: RaftMetrics.buttonSm,
         selected: sort != null,
         entries: [
           for (final (i, section) in sortMenuSections(columns).indexed) ...[
             if (i > 0) const RaftMenuEntry.separator(),
             for (final key in section)
-              RaftMenuEntry(
-                label: sortLabel(key),
-                trailing: key == sortChoice ? check : null,
-                onPressed: () => prefs.setSort(chooseRackSortKey(key)),
+              checkEntry(
+                sortLabel(key),
+                key == sortChoice,
+                () => prefs.setSort(chooseRackSortKey(key)),
               ),
           ],
           if (sort != null) ...[
@@ -419,10 +430,10 @@ class _ComputersRackViewState extends State<ComputersRackView> {
                 in sort.key == 'name'
                     ? const [RackSortDirection.asc, RackSortDirection.desc]
                     : const [RackSortDirection.desc, RackSortDirection.asc])
-              RaftMenuEntry(
-                label: directionLabel(sort.key, d),
-                trailing: d == sort.direction ? check : null,
-                onPressed: () => prefs.setSort(RackSort(sort.key, d)),
+              checkEntry(
+                directionLabel(sort.key, d),
+                d == sort.direction,
+                () => prefs.setSort(RackSort(sort.key, d)),
               ),
           ],
         ],
@@ -862,11 +873,7 @@ class _ComputersRackViewState extends State<ComputersRackView> {
       facts = os == null ? versionText : '$os · $versionText';
     }
     final owner = m['ownerUserId'] != null ? m['owner'] : null;
-    final ownerName = owner is Map
-        ? ('${owner['displayName'] ?? ''}'.isNotEmpty
-              ? '${owner['displayName']}'
-              : '${owner['name'] ?? ''}')
-        : null;
+    final ownerName = owner is Map ? _displayName(owner) : null;
     final disk = computerDiskLow(m);
     final diskStatus = liveResourceStatus(m, 'diskStatus');
     final memoryStatus = liveResourceStatus(m, 'memoryStatus');
@@ -972,34 +979,25 @@ class _ComputersRackViewState extends State<ComputersRackView> {
               restarting: restart != null,
             ),
     );
-    final key = ValueKey(
-      widget.phone ? 'fleet-$id' : 'desktop-directory-computer-$id',
-    );
-    if (widget.phone) return KeyedSubtree(key: key, child: row);
     return KeyedSubtree(
-      key: key,
-      child: RaftRackDropTarget<Map<String, dynamic>>(
-        accepts: (agent) => isRackDropTarget(m, agent),
-        onDrop: (agent) {
-          setState(() => dragAgent = null);
-          unawaited(
-            showRackMoveDialog(
-              context,
-              w,
-              agent: agent,
-              targetId: '${m['id']}',
-            ),
-          );
-        },
-        child: row,
+      key: ValueKey(
+        widget.phone ? 'fleet-$id' : 'desktop-directory-computer-$id',
       ),
+      child: widget.phone
+          ? row
+          : RaftRackDropTarget<Map<String, dynamic>>(
+              accepts: (agent) => isRackDropTarget(m, agent),
+              onDrop: (agent) => unawaited(
+                showRackMoveDialog(context, w, agent: agent, targetId: id),
+              ),
+              child: row,
+            ),
     );
   }
 
   Widget _slot(Map<String, dynamic> a) {
     final id = '${a['id']}';
-    final display = '${a['displayName'] ?? ''}';
-    final name = display.isNotEmpty ? display : '${a['name'] ?? ''}';
+    final name = _displayName(a);
     final avatar = projectSenderAvatar(
       origin: w.client.origin,
       senderId: id,
@@ -1053,13 +1051,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     if (widget.phone || !canDragRackAgent(w, a, _machineById)) return slot;
     return Draggable<Map<String, dynamic>>(
       data: a,
-      onDragStarted: () => setState(() => dragAgent = a),
-      onDragEnd: (_) {
-        if (mounted) setState(() => dragAgent = null);
-      },
-      onDraggableCanceled: (_, _) {
-        if (mounted) setState(() => dragAgent = null);
-      },
       feedback: Opacity(opacity: .8, child: avatarWidget),
       child: slot,
     );

@@ -26,6 +26,34 @@ import 'status_bar.dart';
 import 'theme.dart';
 import 'token_geometry.dart';
 
+Color? _hintColor(RaftTokens t) =>
+    t.colors['foreground-hint'] ?? t.colors['foreground-muted'];
+
+TextStyle _forwardHeading(
+  RaftTokens t, {
+  double size = 12,
+  double? line,
+  Color? color,
+  bool even = false,
+}) => TextStyle(
+  fontFamily: t.headingFont,
+  fontSize: size,
+  height: line == null ? null : line / size,
+  fontWeight: FontWeight.w700,
+  color: color ?? t.strong,
+  leadingDistribution: even ? TextLeadingDistribution.even : null,
+);
+
+Widget _listenTransfer(
+  ValueListenable<RaftTransferProgress?>? listenable,
+  Widget Function(RaftTransferProgress? value) build,
+) => listenable == null
+    ? build(null)
+    : ValueListenableBuilder<RaftTransferProgress?>(
+        valueListenable: listenable,
+        builder: (_, value, _) => build(value),
+      );
+
 class RaftForwardPage extends StatelessWidget {
   const RaftForwardPage({super.key, required this.child});
   final Widget child;
@@ -69,54 +97,43 @@ class RaftForwardPageHeader extends StatelessWidget {
     final t = RaftTokens.of(context);
     return RaftStatusBarSource(
       color: t.colors['layer-canvas']!,
-      child: _page(t),
-    );
-  }
-
-  Widget _page(RaftTokens t) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.colors['line-hairline']!)),
-      ),
-      child: Row(
-        children: [
-          leading,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: t.headingFont,
-                    fontSize: 16,
-                    height: 24 / 16,
-                    fontWeight: FontWeight.w700,
-                    color: t.strong,
-                    leadingDistribution: TextLeadingDistribution.even,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: t.colors['line-hairline']!)),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            leading,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: _forwardHeading(t, size: 16, line: 24, even: true),
                   ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: t.monoFont,
-                    fontSize: 12,
-                    height: 16 / 12,
-                    color: t.colors['foreground-muted'],
-                    leadingDistribution: TextLeadingDistribution.even,
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: t.monoFont,
+                      fontSize: 12,
+                      height: 16 / 12,
+                      color: t.colors['foreground-muted'],
+                      leadingDistribution: TextLeadingDistribution.even,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     );
   }
@@ -155,7 +172,6 @@ class RaftForwardTextAction extends StatelessWidget {
   });
   final String label;
   final VoidCallback? onPressed;
-
   final bool selected;
   @override
   Widget build(BuildContext context) => RaftControl(
@@ -191,28 +207,17 @@ class RaftForwardTargetsBody extends StatelessWidget {
   final bool pickerLayout;
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final labelStyle = TextStyle(
-      fontFamily: t.headingFont,
-      fontSize: 12,
-      height: 16 / 12,
-      fontWeight: FontWeight.w700,
-      color: t.strong,
-    );
+    final labelStyle = _forwardHeading(RaftTokens.of(context), line: 16);
+    final side = pickerLayout ? 4.0 : 0.0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final item in leading)
+          for (final item in [...leading, search])
             Padding(padding: const EdgeInsets.only(bottom: 12), child: item),
-          Padding(padding: const EdgeInsets.only(bottom: 12), child: search),
           Padding(
-            padding: EdgeInsets.only(
-              bottom: pickerLayout ? 4 : 8,
-              left: pickerLayout ? 4 : 0,
-              right: pickerLayout ? 4 : 0,
-            ),
+            padding: EdgeInsets.fromLTRB(side, 0, side, pickerLayout ? 4 : 8),
             child: SizedBox(
               height: 24,
               child: DefaultTextStyle.merge(
@@ -271,23 +276,19 @@ class RaftForwardSearchStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final hint = TextStyle(
-      fontFamily: t.headingFont,
-      fontSize: 12,
-      fontWeight: FontWeight.w700,
-      color: onRetry != null
-          ? t.colors['foreground-muted']
-          : t.colors['foreground-hint'] ?? t.colors['foreground-muted'],
+    final hint = _forwardHeading(
+      t,
+      color: onRetry != null ? t.colors['foreground-muted'] : _hintColor(t),
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: loading
           ? const Center(child: RaftSpinner())
           : Column(
+              spacing: 8,
               children: [
                 Text(message ?? '', textAlign: TextAlign.center, style: hint),
-                if (onRetry != null) ...[
-                  const SizedBox(height: 8),
+                if (onRetry != null)
                   RaftControl(
                     variant: RaftControlVariant.outline,
                     visualHeight: 24,
@@ -296,7 +297,6 @@ class RaftForwardSearchStatus extends StatelessWidget {
                     onPressed: onRetry,
                     child: Text(retryLabel ?? ''),
                   ),
-                ],
               ],
             ),
     );
@@ -314,21 +314,13 @@ class RaftForwardTargetBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final color = t.colors['foreground-hint'] ?? t.colors['foreground-muted'];
+    final color = _hintColor(t);
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: 4,
       children: [
         RaftIcon(glyph, size: 10, color: color),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontFamily: t.headingFont,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            color: color,
-          ),
-        ),
+        Text(label, style: _forwardHeading(t, size: 10, color: color)),
       ],
     );
   }
@@ -368,14 +360,11 @@ Widget raftForwardTargetIcon({
       ),
     );
   }
-  return RaftIcon(
-    type == 'joint'
-        ? RaftGlyph.gitBranch
-        : type == 'private'
-        ? RaftGlyph.lock
-        : RaftGlyph.hash,
-    size: 14,
-  );
+  return RaftIcon(switch (type) {
+    'joint' => RaftGlyph.gitBranch,
+    'private' => RaftGlyph.lock,
+    _ => RaftGlyph.hash,
+  }, size: 14);
 }
 
 class RaftForwardPreviewStep extends StatelessWidget {
@@ -392,25 +381,14 @@ class RaftForwardPreviewStep extends StatelessWidget {
     this.error,
   }) : assert(action != null || (noteLabel != null && note != null));
   final String previewLabel;
-  final String? noteLabel, hint;
+  final String? noteLabel, hint, error;
   final Widget preview;
-  final Widget? note, send;
-
-  final Widget? action;
-
+  final Widget? note, send, action;
   final List<Widget> warnings;
-  final String? error;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final label = TextStyle(
-      fontFamily: t.headingFont,
-      fontSize: 12,
-      height: 16 / 12,
-      fontWeight: FontWeight.w700,
-      color: t.strong,
-      leadingDistribution: TextLeadingDistribution.even,
-    );
+    final label = _forwardHeading(t, line: 16, even: true);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -428,16 +406,12 @@ class RaftForwardPreviewStep extends StatelessWidget {
                 child: Text(previewLabel, style: label),
               ),
               preview,
-              if (hint != null)
+              if (hint case final hint?)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    hint!,
-                    style: label.copyWith(
-                      color:
-                          t.colors['foreground-hint'] ??
-                          t.colors['foreground-muted'],
-                    ),
+                    hint,
+                    style: label.copyWith(color: _hintColor(t)),
                   ),
                 ),
             ],
@@ -449,39 +423,32 @@ class RaftForwardPreviewStep extends StatelessWidget {
             color: t.colors['layer-panel'],
             border: Border(top: BorderSide(color: t.colors['line-hairline']!)),
           ),
-          child: action != null
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (action == null) ...[
+                Text(noteLabel!, style: label),
+                const SizedBox(height: 6),
+              ],
+              if (error case final error?) ...[
+                RaftErrorBanner(error, small: true, bold: true),
+                const SizedBox(height: 8),
+              ],
+              if (action case final action?)
+                action
+              else if (send case final send?)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 8,
                   children: [
-                    if (error != null) ...[
-                      RaftErrorBanner(error!, small: true, bold: true),
-                      const SizedBox(height: 8),
-                    ],
-                    action!,
+                    Expanded(child: note!),
+                    send,
                   ],
                 )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(noteLabel!, style: label),
-                    const SizedBox(height: 6),
-                    if (error != null) ...[
-                      RaftErrorBanner(error!, small: true, bold: true),
-                      const SizedBox(height: 8),
-                    ],
-                    if (send == null)
-                      note!
-                    else
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(child: note!),
-                          const SizedBox(width: 8),
-                          send!,
-                        ],
-                      ),
-                  ],
-                ),
+              else
+                note!,
+            ],
+          ),
         ),
       ],
     );
@@ -503,11 +470,7 @@ class RaftForwardTargetRow extends StatefulWidget {
   });
   final Widget icon;
   final String label;
-  final bool selected, checkbox, unavailable;
-
-  final bool pickerLayout;
-
-  final bool checkboxDisabled;
+  final bool selected, checkbox, unavailable, pickerLayout, checkboxDisabled;
   final Widget? trailing;
   final VoidCallback? onTap;
   @override
@@ -518,11 +481,12 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
   bool hovered = false;
   @override
   Widget build(BuildContext context) {
+    final picker = widget.pickerLayout;
     final activate = widget.unavailable || widget.checkboxDisabled
         ? null
         : widget.onTap;
     final t = RaftTokens.of(context);
-    final fill = widget.pickerLayout
+    final fill = picker
         ? (hovered && activate != null
               ? t.colors['fill-subtle']!
               : Colors.transparent)
@@ -530,11 +494,12 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
         ? t.colors['fill-muted']!.withValues(
             alpha: t.colors['fill-muted']!.a * .4,
           )
-        : widget.selected
-        ? (t.colors['primary-soft']!)
-        : hovered
-        ? (t.colors['fill-muted']!)
-        : (t.colors['layer-panel']!);
+        : t.colors[widget.selected
+              ? 'primary-soft'
+              : hovered
+              ? 'fill-muted'
+              : 'layer-panel']!;
+    final gap = picker ? 12.0 : 8.0;
     return FocusableActionDetector(
       enabled: activate != null,
       shortcuts: const {
@@ -569,18 +534,18 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
             child: Opacity(
               opacity: widget.unavailable ? .5 : 1,
               child: Container(
-                constraints: widget.pickerLayout
+                constraints: picker
                     ? const BoxConstraints(minHeight: 44)
                     : null,
-                padding: widget.pickerLayout
+                padding: picker
                     ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
                     : const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: fill,
-                  border: widget.pickerLayout
+                  border: picker
                       ? null
                       : Border.all(color: t.colors['line-muted']!),
-                  borderRadius: widget.pickerLayout
+                  borderRadius: picker
                       ? t.corner('radius.control', fallback: 8)
                       : BorderRadius.circular(6),
                 ),
@@ -595,16 +560,16 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
                           ),
                         ),
                       ),
-                      SizedBox(width: widget.pickerLayout ? 12 : 8),
+                      SizedBox(width: gap),
                     ],
                     widget.icon,
-                    SizedBox(width: widget.pickerLayout ? 12 : 8),
+                    SizedBox(width: gap),
                     Expanded(
                       child: Text(
                         widget.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: widget.pickerLayout
+                        style: picker
                             ? t.scale(
                                 t.typeSlot('subhead'),
                                 weight: widget.selected
@@ -612,20 +577,17 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
                                     : FontWeight.w500,
                                 color: t.ui.foreground,
                               )
-                            : TextStyle(
-                                fontFamily: t.headingFont,
-                                fontSize: 14,
-                                height: 20 / 14,
-                                fontWeight: FontWeight.w700,
-                                color: t.strong,
-                                leadingDistribution:
-                                    TextLeadingDistribution.even,
+                            : _forwardHeading(
+                                t,
+                                size: 14,
+                                line: 20,
+                                even: true,
                               ),
                       ),
                     ),
-                    if (widget.trailing != null) ...[
+                    if (widget.trailing case final trailing?) ...[
                       const SizedBox(width: 8),
-                      widget.trailing!,
+                      trailing,
                     ],
                   ],
                 ),
@@ -669,11 +631,8 @@ class RaftForwardServerChips extends StatelessWidget {
     required this.selected,
     required this.onSelected,
   });
-  final String semanticLabel;
-
+  final String semanticLabel, selected;
   final Map<String, String> names;
-  final String selected;
-
   final ValueChanged<String>? onSelected;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -686,13 +645,12 @@ class RaftForwardServerChips extends StatelessWidget {
         itemCount: names.length,
         separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (_, index) {
-          final id = names.keys.elementAt(index);
+          final entry = names.entries.elementAt(index);
           return RaftForwardTextAction(
-            key: ValueKey('forward-server-$id'),
-            // ignore: raft_lints/avoid_render_index_assertion -- `id` is taken from names.keys in the same builder.
-            label: names[id]!,
-            selected: id == selected,
-            onPressed: onSelected == null ? null : () => onSelected!(id),
+            key: ValueKey('forward-server-${entry.key}'),
+            label: entry.value,
+            selected: entry.key == selected,
+            onPressed: onSelected == null ? null : () => onSelected!(entry.key),
           );
         },
       ),
@@ -714,9 +672,7 @@ class RaftForwardShareFile {
   final String filename, mimeType;
   final int? sizeBytes;
   final RaftForwardShareFileState state;
-
   final ValueListenable<RaftTransferProgress?>? transfer;
-
   final String? error;
 }
 
@@ -728,76 +684,53 @@ class RaftForwardShareFileStatus extends StatelessWidget {
     final t = RaftTokens.of(context);
     final recipe = RaftTransferRecipe(t);
     final mono = RaftTypography.mono(t, size: 11, line: 14, color: t.muted);
-    Widget line(String text, {Color? color}) => Text(
-      text,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: color == null ? mono : mono.copyWith(color: color),
+    Widget status(Widget bar, String text, {Color? color}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        bar,
+        Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: color == null ? mono : mono.copyWith(color: color),
+        ),
+      ],
     );
-    switch (file.state) {
-      case RaftForwardShareFileState.ready:
-        return const SizedBox.shrink();
-      case RaftForwardShareFileState.waiting:
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const RaftTransferBar(value: 0, style: RaftTransferBarStyle.inline),
-            const SizedBox(height: 4),
-            line(raftText(context, 'Waiting')),
-          ],
+    return switch (file.state) {
+      RaftForwardShareFileState.ready => const SizedBox.shrink(),
+      RaftForwardShareFileState.waiting => status(
+        const RaftTransferBar(value: 0, style: RaftTransferBarStyle.inline),
+        raftText(context, 'Waiting'),
+      ),
+      RaftForwardShareFileState.copying => _listenTransfer(file.transfer, (
+        value,
+      ) {
+        final resolved = (value ?? RaftTransferProgress.connecting)
+            .withFallbackTotal(file.sizeBytes);
+        final fraction = resolved.fraction;
+        final label = resolved.waiting
+            ? raftText(context, 'Preparing…')
+            : fraction == null
+            ? resolved.sizeLabel
+            : '${resolved.sizeLabel} · ${(fraction * 100).floor()}%';
+        return status(
+          RaftTransferBar(value: fraction, style: RaftTransferBarStyle.inline),
+          label,
         );
-      case RaftForwardShareFileState.copying:
-        final transfer = file.transfer;
-        Widget bar(RaftTransferProgress? value) => RaftTransferBar(
-          value: (value ?? RaftTransferProgress.connecting)
-              .withFallbackTotal(file.sizeBytes)
-              .fraction,
-          style: RaftTransferBarStyle.inline,
-        );
-        String label(RaftTransferProgress? value) {
-          final resolved = (value ?? RaftTransferProgress.connecting)
-              .withFallbackTotal(file.sizeBytes);
-          final fraction = resolved.fraction;
-          return resolved.waiting
-              ? raftText(context, 'Preparing…')
-              : fraction == null
-              ? resolved.sizeLabel
-              : '${resolved.sizeLabel} · ${(fraction * 100).floor()}%';
-        }
-
-        if (transfer == null) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [bar(null), const SizedBox(height: 4), line(label(null))],
-          );
-        }
-        return ValueListenableBuilder<RaftTransferProgress?>(
-          valueListenable: transfer,
-          builder: (context, value, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              bar(value),
-              const SizedBox(height: 4),
-              line(label(value)),
-            ],
+      }),
+      RaftForwardShareFileState.failed => Semantics(
+        liveRegion: true,
+        child: status(
+          const RaftTransferBar(
+            failed: true,
+            style: RaftTransferBarStyle.inline,
           ),
-        );
-      case RaftForwardShareFileState.failed:
-        return Semantics(
-          liveRegion: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const RaftTransferBar(
-                failed: true,
-                style: RaftTransferBarStyle.inline,
-              ),
-              const SizedBox(height: 4),
-              line(file.error ?? '', color: recipe.dangerText),
-            ],
-          ),
-        );
-    }
+          file.error ?? '',
+          color: recipe.dangerText,
+        ),
+      ),
+    };
   }
 }
 
@@ -820,6 +753,8 @@ class RaftForwardSharePreview extends StatelessWidget {
       devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
     );
     final viewportWidth = MediaQuery.sizeOf(context).width;
+    final hasText = text != null && text!.isNotEmpty;
+    final attachmentWidth = RaftAttachmentRecipe(t).size.width;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: ConstrainedBox(
@@ -842,11 +777,11 @@ class RaftForwardSharePreview extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(header, style: recipe.header),
-                    if (count != null) ...[
+                    if (count case final count?) ...[
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          count!,
+                          count,
                           style: recipe.count.copyWith(height: 16.5 / 11),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -862,7 +797,7 @@ class RaftForwardSharePreview extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (text != null && text!.isNotEmpty)
+                      if (hasText)
                         ConstrainedBox(
                           constraints: BoxConstraints(
                             maxHeight: recipe.collapsedHeight,
@@ -879,20 +814,19 @@ class RaftForwardSharePreview extends StatelessWidget {
                         ),
                       if (files.isNotEmpty)
                         Padding(
-                          padding: EdgeInsets.only(
-                            top: text != null && text!.isNotEmpty ? 6 : 0,
-                          ),
+                          padding: EdgeInsets.only(top: hasText ? 6 : 0),
                           child: Wrap(
                             spacing: 6,
                             runSpacing: 6,
                             children: [
                               for (final file in files)
                                 SizedBox(
-                                  width: RaftAttachmentRecipe(t).size.width,
+                                  width: attachmentWidth,
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     mainAxisSize: MainAxisSize.min,
+                                    spacing: 4,
                                     children: [
                                       RaftAttachmentCard(
                                         onOpen: null,
@@ -905,10 +839,8 @@ class RaftForwardSharePreview extends StatelessWidget {
                                         exportMode: true,
                                       ),
                                       if (file.state !=
-                                          RaftForwardShareFileState.ready) ...[
-                                        const SizedBox(height: 4),
+                                          RaftForwardShareFileState.ready)
                                         RaftForwardShareFileStatus(file: file),
-                                      ],
                                     ],
                                   ),
                                 ),
@@ -934,9 +866,7 @@ class RaftForwardWait {
     this.onCancel,
     this.failed = false,
   });
-
   final String label;
-
   final ValueListenable<RaftTransferProgress?>? progress;
   final VoidCallback? onCancel;
   final bool failed;
@@ -968,9 +898,9 @@ class RaftForwardContinueAction extends StatelessWidget {
         child: busy
             ? Row(
                 mainAxisSize: MainAxisSize.min,
+                spacing: 8,
                 children: [
                   const RaftSpinner(),
-                  const SizedBox(width: 8),
                   Flexible(
                     child: Text(
                       busyLabel ?? label,
@@ -993,43 +923,36 @@ class RaftForwardContinueAction extends StatelessWidget {
       line: 16,
       color: wait.failed ? recipe.dangerText : t.muted,
     );
-    Widget bar(RaftTransferProgress? value) => RaftTransferBar(
-      failed: wait.failed,
-      value: value?.fraction,
-      style: RaftTransferBarStyle.inline,
-    );
-    Widget text(RaftTransferProgress? value) => Text(
-      value == null || value.waiting
-          ? wait.label
-          : '${wait.label} · ${value.sizeLabel}',
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: mono,
-    );
-    final progress = wait.progress;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
         Semantics(
           liveRegion: true,
-          child: progress == null
-              ? bar(null)
-              : ValueListenableBuilder<RaftTransferProgress?>(
-                  valueListenable: progress,
-                  builder: (context, value, _) => bar(value),
-                ),
+          child: _listenTransfer(
+            wait.progress,
+            (value) => RaftTransferBar(
+              failed: wait.failed,
+              value: value?.fraction,
+              style: RaftTransferBarStyle.inline,
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
-              child: progress == null
-                  ? text(null)
-                  : ValueListenableBuilder<RaftTransferProgress?>(
-                      valueListenable: progress,
-                      builder: (context, value, _) => text(value),
-                    ),
+              child: _listenTransfer(
+                wait.progress,
+                (value) => Text(
+                  value == null || value.waiting
+                      ? wait.label
+                      : '${wait.label} · ${value.sizeLabel}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: mono,
+                ),
+              ),
             ),
             if (wait.onCancel != null)
               RaftTextButton(
@@ -1040,7 +963,6 @@ class RaftForwardContinueAction extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 8),
         control,
       ],
     );

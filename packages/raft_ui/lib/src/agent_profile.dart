@@ -585,7 +585,7 @@ class RaftEditableEyebrow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: 8,
     children: [
-      RaftSectionEyebrow(label),
+      Flexible(child: RaftSectionEyebrow(label)),
       if (onEdit != null)
         RaftInlineIconButton(
           key: editKey,

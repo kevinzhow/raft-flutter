@@ -64,14 +64,16 @@ class _SourceChannelFilesState extends State<SourceChannelFilesView> {
   bool tabActive = true;
   bool dependenciesReady = false;
 
+  void _loadAll() {
+    unawaited(store.load());
+    unawaited(artifacts?.load());
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final active = TickerMode.valuesOf(context).enabled;
-    if (active && (!dependenciesReady || !tabActive)) {
-      unawaited(store.load());
-      unawaited(artifacts?.load());
-    }
+    if (active && (!dependenciesReady || !tabActive)) _loadAll();
     tabActive = active;
     dependenciesReady = true;
   }
@@ -95,10 +97,7 @@ class _SourceChannelFilesState extends State<SourceChannelFilesView> {
       artifactSession = ArtifactSession.of(widget.controller)
         ..addListener(artifactsFlagChanged);
     }
-    if (dependenciesReady && tabActive) {
-      unawaited(store.load());
-      unawaited(artifacts?.load());
-    }
+    if (dependenciesReady && tabActive) _loadAll();
   }
 
   void artifactsFlagChanged() {
@@ -282,63 +281,39 @@ class SourceChannelFilesRecipe {
         : tokens.colors[hovered ? 'line-strong' : 'line-muted']!,
     width: .5,
   );
+  static BoxShadow _shadow(
+    Color color,
+    double alpha, {
+    double dy = 0,
+    double blur = 0,
+    double spread = 0,
+  }) => BoxShadow(
+    color: color.withValues(alpha: alpha),
+    offset: dy == 0 ? Offset.zero : Offset(0, dy),
+    blurRadius: blur,
+    spreadRadius: spread,
+  );
+
   List<BoxShadow> shadows(bool hovered) {
     if (tokens.dark) {
       return hovered
           ? [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .45),
-                spreadRadius: 1,
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .15),
-                offset: const Offset(0, 6),
-                blurRadius: 6,
-                spreadRadius: -2,
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .25),
-                offset: const Offset(0, 2),
-                blurRadius: 4,
-              ),
+              _shadow(Colors.black, .45, spread: 1),
+              _shadow(Colors.black, .15, dy: 6, blur: 6, spread: -2),
+              _shadow(Colors.black, .25, dy: 2, blur: 4),
             ]
           : [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .4),
-                spreadRadius: 1,
-              ),
-              BoxShadow(
-                color: Colors.black.withValues(alpha: .22),
-                offset: const Offset(0, 1),
-                blurRadius: 3,
-              ),
+              _shadow(Colors.black, .4, spread: 1),
+              _shadow(Colors.black, .22, dy: 1, blur: 3),
             ];
     }
     final color = tokens.colors['fill-strong']!;
     return [
-      BoxShadow(
-        color: color.withValues(alpha: .071),
-        offset: const Offset(0, .5),
-      ),
+      _shadow(color, .071, dy: .5),
       if (hovered) ...[
-        BoxShadow(
-          color: color.withValues(alpha: .012),
-          offset: const Offset(0, 5),
-          blurRadius: 4,
-          spreadRadius: -2,
-        ),
-        BoxShadow(
-          color: color.withValues(alpha: .02),
-          offset: const Offset(0, 3),
-          blurRadius: 3,
-          spreadRadius: -1,
-        ),
-        BoxShadow(
-          color: color.withValues(alpha: .039),
-          offset: const Offset(0, 1),
-          blurRadius: 2,
-          spreadRadius: -1,
-        ),
+        _shadow(color, .012, dy: 5, blur: 4, spread: -2),
+        _shadow(color, .02, dy: 3, blur: 3, spread: -1),
+        _shadow(color, .039, dy: 1, blur: 2, spread: -1),
       ],
     ];
   }
@@ -417,8 +392,8 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context),
-        recipe = SourceChannelFilesRecipe(RaftTokens.of(context));
+    final t = RaftTokens.of(context);
+    final recipe = SourceChannelFilesRecipe(t);
     return ListenableBuilder(
       listenable: Listenable.merge([store, ?artifacts]),
       builder: (context, _) {
@@ -753,7 +728,6 @@ class _FileFocusOutline extends CustomPainter {
       color != oldDelegate.color;
 }
 
-/// The row's "⋯" menu: Jump to original message and Download file (Web
 class ChannelFileOverflowMenu extends StatelessWidget {
   const ChannelFileOverflowMenu({
     super.key,
@@ -835,16 +809,11 @@ class SourceChannelFileRow extends StatefulWidget {
 
 class _FileRowState extends State<SourceChannelFileRow> {
   var hovered = false;
-  Widget _overflowMenu(BuildContext context) => ChannelFileOverflowMenu(
-    file: widget.file,
-    onOpenSource: widget.onOpenSource,
-    onDownload: widget.onDownload,
-  );
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context),
-        recipe = SourceChannelFilesRecipe(RaftTokens.of(context));
+    final t = RaftTokens.of(context);
+    final recipe = SourceChannelFilesRecipe(t);
     final attachment = AttachmentComponentRecipe(t);
     final extension = widget.file.filename.split('.').last;
     final badge = attachment.semantics.badgeBackground(extension);
@@ -966,7 +935,11 @@ class _FileRowState extends State<SourceChannelFileRow> {
                 constraints.maxWidth,
                 hovered: hovered,
               ))
-                _overflowMenu(context)
+                ChannelFileOverflowMenu(
+                  file: widget.file,
+                  onOpenSource: widget.onOpenSource,
+                  onDownload: widget.onDownload,
+                )
               else
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1023,6 +996,19 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
   Uint8List? inlineSvg;
   var ticket = 0;
   bool get current => mounted && widget.authorized();
+  String get _mime =>
+      widget.file.mimeType.toLowerCase().split(';').first.trim();
+
+  void _releaseLease() {
+    ticket++;
+    final old = lease;
+    lease = null;
+    if (old != null) unawaited(old.release());
+  }
+
+  Widget _fallbackGlyph() =>
+      Center(child: ChannelFileGlyph(channelFileType(widget.file)));
+
   @override
   void initState() {
     super.initState();
@@ -1032,7 +1018,7 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
   bool adoptReady() {
     final peek = widget.peekImage;
     if (peek == null) return false;
-    final type = widget.file.mimeType.toLowerCase().split(';').first.trim();
+    final type = _mime;
     if (!type.startsWith('image/') || type == 'image/svg+xml') return false;
     final attempt = ++ticket;
     final ready = peek(
@@ -1050,17 +1036,14 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.file, widget.file) ||
         oldWidget.acquireImage != widget.acquireImage) {
-      ticket++;
-      final old = lease;
-      lease = null;
+      _releaseLease();
       inlineSvg = null;
-      if (old != null) unawaited(old.release());
       if (!adoptReady()) unawaited(load());
     }
   }
 
   Future<void> load() async {
-    final type = widget.file.mimeType.toLowerCase().split(';').first.trim();
+    final type = _mime;
     if (!type.startsWith('image/') ||
         (type == 'image/svg+xml' &&
             widget.file.metadata['thumbnailUrl'] == null)) {
@@ -1100,10 +1083,7 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
 
   @override
   void dispose() {
-    ticket++;
-    final old = lease;
-    lease = null;
-    if (old != null) unawaited(old.release());
+    _releaseLease();
     super.dispose();
   }
 
@@ -1111,7 +1091,7 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
   Widget build(BuildContext context) {
     final currentLease = lease;
     if (!current || (currentLease == null && inlineSvg == null)) {
-      return Center(child: ChannelFileGlyph(channelFileType(widget.file)));
+      return _fallbackGlyph();
     }
     final width = widget.file.metadata['width'],
         height = widget.file.metadata['height'];
@@ -1126,16 +1106,14 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
         inlineSvg!,
         fit: fit,
         excludeFromSemantics: true,
-        errorBuilder: (_, _, _) =>
-            Center(child: ChannelFileGlyph(channelFileType(widget.file))),
+        errorBuilder: (_, _, _) => _fallbackGlyph(),
       );
     }
     // ignore: raft_lints/avoid_raw_image_decode -- The provider comes from an AttachmentImageRepository lease: already decoded at the target size and shared with the message bubble.
     return Image(
       image: currentLease!.provider,
       fit: fit,
-      errorBuilder: (_, _, _) =>
-          Center(child: ChannelFileGlyph(channelFileType(widget.file))),
+      errorBuilder: (_, _, _) => _fallbackGlyph(),
     );
   }
 }

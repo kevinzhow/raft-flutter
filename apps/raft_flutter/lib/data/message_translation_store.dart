@@ -93,7 +93,6 @@ class MessageTranslationEntry {
   );
 }
 
-/// server's gate (`/servers/:id/translation-settings`).
 @immutable
 class MessageTranslationSettings {
   const MessageTranslationSettings({
@@ -195,7 +194,6 @@ abstract interface class MessageTranslationAuthority {
   void saveTranslationGate(String serverId, Map<String, dynamic>? gate);
 }
 
-/// batched `/message-translations:batch` requests. Like Web the cache
 class MessageTranslationStore extends ChangeNotifier {
   MessageTranslationStore(this.w) {
     _followers.add(this);
@@ -292,6 +290,17 @@ class MessageTranslationStore extends ChangeNotifier {
   int _revocationTick = 0;
   Timer? _persist;
 
+  void _cancelTimers() {
+    _flush?.cancel();
+    _flush = null;
+    _persist?.cancel();
+    _persist = null;
+    for (final timer in _timeouts.values) {
+      timer.cancel();
+    }
+    _timeouts.clear();
+  }
+
   void _adopt() {
     final next = (w.client.origin, w.client.user?.id);
     if (_identity == next) return;
@@ -304,52 +313,43 @@ class MessageTranslationStore extends ChangeNotifier {
     _failedLoads.clear();
     _inFlight.clear();
     _queued.clear();
-    _flush?.cancel();
     _verified.clear();
     _restored.clear();
     _homes.clear();
     _fromDevice.clear();
     _dirty.clear();
     _revokedChannelSeq.clear();
-    _persist?.cancel();
-    _persist = null;
-    for (final timer in _timeouts.values) {
-      timer.cancel();
-    }
-    _timeouts.clear();
+    _cancelTimers();
     _settingsErrors.clearAll();
+  }
+
+  bool _evictWhere(bool Function((String, String) home) test) {
+    final ids = [
+      for (final entry in _homes.entries)
+        if (test(entry.value)) entry.key,
+    ];
+    for (final id in ids) {
+      _entries.remove(id);
+      _homes.remove(id);
+      _dirty.remove(id);
+      _fromDevice.remove(id);
+    }
+    return ids.isNotEmpty;
   }
 
   void revokeChannel(String serverId, String channelId) {
     _revokedChannelSeq[(serverId, channelId)] = ++_revocationTick;
-    final ids = [
-      for (final entry in _homes.entries)
-        if (entry.value.$1 == serverId && entry.value.$2 == channelId)
-          entry.key,
-    ];
-    for (final id in ids) {
-      _entries.remove(id);
-      _homes.remove(id);
-      _dirty.remove(id);
-      _fromDevice.remove(id);
-    }
+    final evicted = _evictWhere(
+      (home) => home.$1 == serverId && home.$2 == channelId,
+    );
     if (_public == null && _serverId == serverId) {
       _queued.removeWhere((_, message) => message.channelId == channelId);
     }
-    if (ids.isNotEmpty) notifyListeners();
+    if (evicted) notifyListeners();
   }
 
   void revokeServer(String serverId) {
-    final ids = [
-      for (final entry in _homes.entries)
-        if (entry.value.$1 == serverId) entry.key,
-    ];
-    for (final id in ids) {
-      _entries.remove(id);
-      _homes.remove(id);
-      _dirty.remove(id);
-      _fromDevice.remove(id);
-    }
+    final evicted = _evictWhere((home) => home.$1 == serverId);
     _servers.remove(serverId);
     _verified.remove(serverId);
     _restored.remove(serverId);
@@ -359,7 +359,7 @@ class MessageTranslationStore extends ChangeNotifier {
     if (_public == null && _serverId == serverId) {
       _queued.clear();
     }
-    if (ids.isNotEmpty) notifyListeners();
+    if (evicted) notifyListeners();
   }
 
   PublicTranslationScope? _public;
@@ -467,20 +467,18 @@ class MessageTranslationStore extends ChangeNotifier {
         final data = await w.client.get('/servers/$id/translation-settings');
         if (epoch != _epoch) return;
         _acceptGate(id, _gate(data));
-      } on RaftApiException catch (e) {
-        if (epoch != _epoch) return;
-        if (e.status == 404 || e.status == 501) {
-          _acceptGate(
-            id,
-            _ServerGate(enabled: false, available: false, canManage: false),
-          );
-        } else if (generation == w.client.generation) {
-          _failedLoads.add(id);
-          _settingsErrors.raise(id, _settingsLoadFailed(e));
-        }
       } catch (e) {
         if (epoch != _epoch) return;
-        if (generation == w.client.generation) {
+        if (e is RaftApiException && (e.status == 404 || e.status == 501)) {
+          _acceptGate(
+            id,
+            const _ServerGate(
+              enabled: false,
+              available: false,
+              canManage: false,
+            ),
+          );
+        } else if (generation == w.client.generation) {
           _failedLoads.add(id);
           _settingsErrors.raise(id, _settingsLoadFailed(e));
         }
@@ -524,17 +522,20 @@ class MessageTranslationStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _isOwnMessage(RaftMessage message) {
+    final viewer = w.client.user?.id;
+    return viewer != null &&
+        message.string('senderType') == 'user' &&
+        message.senderId == viewer;
+  }
+
   MessageTranslationPresentation present(RaftMessage message) {
     final s = settings;
     final target = s.targetLanguage;
     if (target == null || !_translatable(message)) {
       return MessageTranslationPresentation.none;
     }
-    final own =
-        message.string('senderType') == 'user' &&
-        w.client.user?.id != null &&
-        message.senderId == w.client.user?.id;
-    if (s.mode != MessageTranslationMode.manual && own) {
+    if (s.mode != MessageTranslationMode.manual && _isOwnMessage(message)) {
       return MessageTranslationPresentation.none;
     }
     final raw = _entries[message.id];
@@ -620,17 +621,11 @@ class MessageTranslationStore extends ChangeNotifier {
   }) async {
     final target = settings.targetLanguage;
     if (target == null) return;
-    final viewer = w.client.user?.id;
     final candidates = <RaftMessage>[];
     final seen = <String>{};
     for (final message in messages) {
       if (!seen.add(message.id) || !_translatable(message)) continue;
-      if (!force &&
-          message.string('senderType') == 'user' &&
-          viewer != null &&
-          message.senderId == viewer) {
-        continue;
-      }
+      if (!force && _isOwnMessage(message)) continue;
       final existing = _entries[message.id];
       final request =
           existing == null ||
@@ -720,7 +715,7 @@ class MessageTranslationStore extends ChangeNotifier {
           originalContent: original[id],
         );
       }
-    } on RaftApiException catch (e) {
+    } catch (e) {
       if (epoch != _epoch) return;
       _fail(
         ids,
@@ -730,18 +725,7 @@ class MessageTranslationStore extends ChangeNotifier {
         generation,
         requestServerId,
         requestPublic,
-        unavailable: e.status,
-      );
-    } catch (_) {
-      if (epoch != _epoch) return;
-      _fail(
-        ids,
-        original,
-        target,
-        serial,
-        generation,
-        requestServerId,
-        requestPublic,
+        unavailable: e is RaftApiException ? e.status : null,
       );
     } finally {
       if (epoch == _epoch) {
@@ -769,43 +753,37 @@ class MessageTranslationStore extends ChangeNotifier {
         requestServerId == _serverId &&
         (requestPublic != null) == (_public != null) &&
         (requestPublic == null || requestPublic.slug == _public?.slug);
-    if (!sameScope) {
-      for (final id in ids) {
-        if (_entries[id]?.pendingBatch == serial) _entries.remove(id);
-      }
-      return;
-    }
-    if (unavailable == 404 || unavailable == 501) {
-      for (final id in ids) {
-        if (_entries[id]?.pendingBatch == serial) _entries.remove(id);
-      }
-      if (requestPublic != null) {
-        _public = _public!.withAvailable(false);
-        _publicGate = _ServerGate(
-          enabled: _public!.enabled,
-          available: false,
-          canManage: false,
-        );
-        _memo = null;
-      } else if (requestServerId != null) {
-        _servers[requestServerId] = _ServerGate(
-          enabled: _servers[requestServerId]?.enabled ?? false,
-          available: false,
-          canManage: _servers[requestServerId]?.canManage ?? false,
-        );
-        _memo = null;
-      }
-      return;
-    }
+    final dropOnly = !sameScope || unavailable == 404 || unavailable == 501;
     for (final id in ids) {
       if (_entries[id]?.pendingBatch != serial) continue;
-      _entries[id] = MessageTranslationEntry(
-        messageId: id,
-        status: MessageTranslationStatus.failed,
-        reason: 'provider',
-        targetLanguage: target,
-        originalContent: original[id],
+      if (dropOnly) {
+        _entries.remove(id);
+      } else {
+        _entries[id] = MessageTranslationEntry(
+          messageId: id,
+          status: MessageTranslationStatus.failed,
+          reason: 'provider',
+          targetLanguage: target,
+          originalContent: original[id],
+        );
+      }
+    }
+    if (!sameScope || (unavailable != 404 && unavailable != 501)) return;
+    if (requestPublic != null) {
+      _public = _public!.withAvailable(false);
+      _publicGate = _ServerGate(
+        enabled: _public!.enabled,
+        available: false,
+        canManage: false,
       );
+      _memo = null;
+    } else if (requestServerId != null) {
+      _servers[requestServerId] = _ServerGate(
+        enabled: _servers[requestServerId]?.enabled ?? false,
+        available: false,
+        canManage: _servers[requestServerId]?.canManage ?? false,
+      );
+      _memo = null;
     }
   }
 
@@ -972,11 +950,7 @@ class MessageTranslationStore extends ChangeNotifier {
     _followers.remove(this);
     _epoch++;
     _events?.cancel();
-    _flush?.cancel();
-    _persist?.cancel();
-    for (final timer in _timeouts.values) {
-      timer.cancel();
-    }
+    _cancelTimers();
     super.dispose();
   }
 }

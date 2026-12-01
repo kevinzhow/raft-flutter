@@ -97,11 +97,7 @@ class AttachmentImageKey {
           rendition: rendition,
         );
 
-  AttachmentImageStoreKey get storeKey => AttachmentImageStoreKey(
-    identity: storeIdentity(scope),
-    channelId: channelId,
-    entry: jsonEncode([attachmentId, revision, rendition]),
-  );
+  AttachmentImageStoreKey get storeKey => _withRendition(rendition);
 
   List<AttachmentImageStoreKey> storeLookup({required bool bestAvailable}) =>
       bestAvailable && _isImageRendition(rendition)
@@ -591,15 +587,35 @@ class AttachmentImageRepository {
   bool _live(_ImageEntry e) =>
       !e.retired && identical(_entries[e.key], e) && canRead(e.key);
 
+  static bool _isIdle(_ImageEntry e) => e.leases.isEmpty && e.value != null;
+
+  _ImageEntry? _firstIdle() => _entries.values.where(_isIdle).firstOrNull;
+
+  int _dropWhere(bool Function(_ImageEntry e) test) {
+    var dropped = 0;
+    for (final e in _entries.values.toList()) {
+      if (!test(e)) continue;
+      _drop(e);
+      dropped++;
+    }
+    return dropped;
+  }
+
+  AttachmentImageLease _issueLease(_ImageEntry e, bool Function() authorized) {
+    final lease = AttachmentImageLease._(this, e, authorized);
+    e.leases.add(lease);
+    e.idleSince = null;
+    _sweepIdle();
+    return lease;
+  }
+
   void synchronize(AttachmentImageScope next) {
     if (_disposed) return;
     if (next != _scope) {
       _scope = next;
       clear();
     } else {
-      for (final e in _entries.values.toList()) {
-        if (!canRead(e.key)) _drop(e);
-      }
+      _dropWhere((e) => !canRead(e.key));
     }
   }
 
@@ -611,16 +627,15 @@ class AttachmentImageRepository {
     bool bestAvailable = false,
   }) {
     if (!canRead(key) || !authorized()) throw const StaleAttachmentImage();
-    for (final e in _entries.values.toList()) {
-      if (e.key.scope == key.scope &&
+    _dropWhere(
+      (e) =>
+          e.key.scope == key.scope &&
           e.key.channelId == key.channelId &&
           e.key.attachmentId == key.attachmentId &&
           e.key.rendition == key.rendition &&
           e.key.target == key.target &&
-          e.key.revision != key.revision) {
-        _drop(e);
-      }
-    }
+          e.key.revision != key.revision,
+    );
     var e = _entries.remove(key);
     if (e != null && !_liveDetached(e)) {
       _drop(e);
@@ -643,10 +658,7 @@ class AttachmentImageRepository {
         if (_queue.remove(e)) _queue.addFirst(e);
       }
     }
-    final lease = AttachmentImageLease._(this, e, authorized);
-    e.leases.add(lease);
-    e.idleSince = null;
-    _sweepIdle();
+    final lease = _issueLease(e, authorized);
     // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot deferral out of a build or notification; the callback does not schedule another microtask itself.
     scheduleMicrotask(_pump);
     return lease;
@@ -664,23 +676,13 @@ class AttachmentImageRepository {
     _entries
       ..remove(key)
       ..[key] = e;
-    final lease = AttachmentImageLease._(this, e, authorized);
-    e.leases.add(lease);
-    e.idleSince = null;
-    _sweepIdle();
-    return lease;
+    return _issueLease(e, authorized);
   }
 
   int trimIdle({bool pressure = false, String? reason}) {
     final before = decodedByteCount;
     if (pressure) _pressureUntil = clock() + const Duration(seconds: 30);
-    var dropped = 0;
-    for (final e in _entries.values.toList()) {
-      if (e.leases.isEmpty && e.value != null) {
-        _drop(e);
-        dropped++;
-      }
-    }
+    final dropped = _dropWhere(_isIdle);
     if (!kReleaseMode && reason != null) {
       debugPrint(
         '[raft-memory] $reason: dropped $dropped decoded images '
@@ -696,25 +698,17 @@ class AttachmentImageRepository {
     final last = _lastSweep;
     if (last != null && now - last < const Duration(seconds: 5)) return;
     _lastSweep = now;
-    for (final e in _entries.values.toList()) {
-      final since = e.idleSince;
-      if (e.leases.isEmpty &&
-          e.value != null &&
-          since != null &&
-          now - since >= idleTtl) {
-        _drop(e);
-      }
-    }
+    _dropWhere(
+      (e) => _isIdle(e) && e.idleSince != null && now - e.idleSince! >= idleTtl,
+    );
   }
 
   void _makeRoom({int entries = 0, int encoded = 0, int decoded = 0}) {
     while (_entries.length + entries > maxEntries ||
         _encoded + encoded > maxEncodedBytes ||
         _decoded + decoded > maxDecodedBytes) {
-      final idle = _entries.values.where(
-        (e) => e.leases.isEmpty && e.value != null,
-      );
-      if (idle.isEmpty) {
+      final idle = _firstIdle();
+      if (idle == null) {
         if (_entries.length + entries <= maxEntries &&
             _encoded + encoded <= maxEncodedBytes &&
             _decoded + decoded <= maxActiveDecodedBytes) {
@@ -722,17 +716,15 @@ class AttachmentImageRepository {
         }
         throw const AttachmentImageBudgetExceeded();
       }
-      _drop(idle.first);
+      _drop(idle);
     }
   }
 
   void _trimRetained() {
     while (_decoded > maxDecodedBytes) {
-      final idle = _entries.values.where(
-        (e) => e.leases.isEmpty && e.value != null,
-      );
-      if (idle.isEmpty) break;
-      _drop(idle.first);
+      final idle = _firstIdle();
+      if (idle == null) break;
+      _drop(idle);
     }
   }
 
@@ -968,12 +960,7 @@ class AttachmentImageRepository {
   }
 
   void invalidateChannel(String channelId) {
-    for (final e
-        in _entries.values
-            .where((e) => e.key.channelId == channelId)
-            .toList()) {
-      _drop(e);
-    }
+    _dropWhere((e) => e.key.channelId == channelId);
     final store = this.store;
     if (store != null && !_disposed) {
       unawaited(
@@ -987,11 +974,7 @@ class AttachmentImageRepository {
     }
   }
 
-  void clear() {
-    for (final e in _entries.values.toList()) {
-      _drop(e);
-    }
-  }
+  void clear() => _dropWhere((_) => true);
 
   void dispose() {
     if (_disposed) return;

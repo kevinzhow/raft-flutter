@@ -198,28 +198,6 @@ String? _decode(String value) {
   }
 }
 
-List<(String, int)> _largestEntries(String? raw) {
-  final encoded = _wireString(raw, 'topEntries');
-  if (encoded == null || encoded.isEmpty) return const [];
-  final entries = <(String, int)>[];
-  for (final item in encoded.split(';').take(3)) {
-    final separator = item.lastIndexOf(',');
-    if (separator <= 0) continue;
-    final path = _decode(item.substring(0, separator));
-    final size = int.tryParse(item.substring(separator + 1));
-    if (path == null ||
-        path.isEmpty ||
-        path.length > 128 ||
-        _hasControlCharacters(path) ||
-        size == null ||
-        size < 0) {
-      continue;
-    }
-    entries.add((path, size));
-  }
-  return entries;
-}
-
 bool _isSafeAccountingPath(String value) {
   final base = value.endsWith('/')
       ? value.substring(0, value.length - 1)
@@ -239,10 +217,12 @@ bool _isSafeAccountingPath(String value) {
       ).hasMatch(base);
 }
 
-List<(String, int)>? _topPathCounts(
+List<(String, int)>? _parseTopPairs(
   String? raw, {
-  String key = 'topPaths',
+  required String key,
   bool strict = false,
+  bool requireSafePath = false,
+  int minValue = 0,
 }) {
   final encoded = _wireString(raw, key);
   if (encoded == null) return strict ? null : const [];
@@ -262,9 +242,9 @@ List<(String, int)>? _topPathCounts(
         path.isEmpty ||
         path.length > 128 ||
         _hasControlCharacters(path) ||
-        !_isSafeAccountingPath(path) ||
+        (requireSafePath && !_isSafeAccountingPath(path)) ||
         count == null ||
-        count <= 0) {
+        count < minValue) {
       if (strict) return null;
       continue;
     }
@@ -273,10 +253,40 @@ List<(String, int)>? _topPathCounts(
   return entries;
 }
 
-List<MigrationText> _pathCounts(List<(String, int)> entries) => [
-  for (final (path, count) in entries)
-    MigrationText('{path} ({count})', {'path': path, 'count': _grouped(count)}),
-];
+List<(String, int)> _largestEntries(String? raw) =>
+    _parseTopPairs(raw, key: 'topEntries') ?? const [];
+
+List<(String, int)>? _topPathCounts(
+  String? raw, {
+  String key = 'topPaths',
+  bool strict = false,
+}) => _parseTopPairs(
+  raw,
+  key: key,
+  strict: strict,
+  requireSafePath: true,
+  minValue: 1,
+);
+
+MigrationText _withFolderPaths(
+  String head,
+  List<(String, int)> top,
+  Map<String, Object?> values,
+) {
+  final paths = [
+    for (final (path, count) in top)
+      MigrationText('{path} ({count})', {
+        'path': path,
+        'count': _grouped(count),
+      }),
+  ];
+  return MigrationText(
+    paths.isEmpty
+        ? '$head $_foldersAdvice'
+        : '$head Most are in {paths}. $_foldersAdvice',
+    {...values, if (paths.isNotEmpty) 'paths': paths},
+  );
+}
 
 const _bundleAdvice =
     'Ask the agent to delete large files it no longer needs, or to list them in .raftmigrateignore, then try again.';
@@ -306,19 +316,12 @@ MigrationText _bundleTooLarge(String? raw) {
 
 MigrationText _manifestTooLarge(String? raw) {
   final count = _wireInteger(raw, 'entryCount');
-  final paths = _pathCounts(_topPathCounts(raw) ?? const []);
   final head = count != null
       ? 'The workspace has too many files and folders to move ({count}).'
       : 'The workspace has too many files and folders to move.';
-  return MigrationText(
-    paths.isEmpty
-        ? '$head $_foldersAdvice'
-        : '$head Most are in {paths}. $_foldersAdvice',
-    {
-      if (count != null) 'count': _grouped(count),
-      if (paths.isNotEmpty) 'paths': paths,
-    },
-  );
+  return _withFolderPaths(head, _topPathCounts(raw) ?? const [], {
+    if (count != null) 'count': _grouped(count),
+  });
 }
 
 MigrationText _entryCountLimit(String? raw) {
@@ -333,18 +336,10 @@ MigrationText _entryCountLimit(String? raw) {
       top.any((e) => e.$2 > count)) {
     return MigrationText(migrationCodeText(_entryCountCode, _failed));
   }
-  final paths = _pathCounts(top);
-  const head =
-      'The workspace has {count} files and folders; migration supports up to {limit}.';
-  return MigrationText(
-    paths.isEmpty
-        ? '$head $_foldersAdvice'
-        : '$head Most are in {paths}. $_foldersAdvice',
-    {
-      'count': _grouped(count),
-      'limit': _grouped(limit),
-      if (paths.isNotEmpty) 'paths': paths,
-    },
+  return _withFolderPaths(
+    'The workspace has {count} files and folders; migration supports up to {limit}.',
+    top,
+    {'count': _grouped(count), 'limit': _grouped(limit)},
   );
 }
 
@@ -872,17 +867,30 @@ MigrationNoticePresentation migrationNoticePresentation(
   final target = migrationNoticeTargetLabel(machines, migration);
   final hosted = hostedNoticePresentation(migration, source);
   if (hosted != null) return hosted;
-  MigrationNoticePresentation status(MigrationText message) =>
-      MigrationNoticePresentation(
-        intent: MigrationIntent.info,
-        title: const MigrationText('Migration status'),
-        message: message,
-      );
-  MigrationNoticePresentation fromFailure(MigrationText title) {
+  MigrationNoticePresentation status(
+    MigrationText message, {
+    MigrationIntent intent = MigrationIntent.info,
+  }) => MigrationNoticePresentation(
+    intent: intent,
+    title: const MigrationText('Migration status'),
+    message: message,
+  );
+  MigrationNoticePresentation notice(
+    String title,
+    String message, {
+    MigrationIntent intent = MigrationIntent.info,
+    String? technicalCode,
+  }) => MigrationNoticePresentation(
+    intent: intent,
+    title: MigrationText(title),
+    message: MigrationText(message),
+    technicalCode: technicalCode,
+  );
+  MigrationNoticePresentation fromFailure(String title) {
     final failure = _failurePresentation(migration, machines, formatTimestamp);
     return MigrationNoticePresentation(
       intent: MigrationIntent.warning,
-      title: title,
+      title: MigrationText(title),
       message: failure.message,
       placement: failure.placement,
       issues: failure.issues,
@@ -894,91 +902,63 @@ MigrationNoticePresentation migrationNoticePresentation(
   final cancelCode = migration['cancelErrorCode'] is String
       ? migration['cancelErrorCode'] as String
       : null;
-  switch (migration['state']) {
-    case 'failed':
-      return fromFailure(const MigrationText('Migration failed'));
-    case 'aborted':
-      return fromFailure(const MigrationText('Migration aborted'));
-    case 'cancel_requested_pre_flip':
-      return attention
-          ? MigrationNoticePresentation(
-              intent: MigrationIntent.warning,
-              title: const MigrationText("Cancellation couldn't finish"),
-              message: const MigrationText(
-                "Raft couldn't finish cleaning up the original computer. Keep both computers online. If you contact support, include the migration ID.",
-              ),
-              technicalCode: cancelCode,
+  MigrationNoticePresentation cancelAttention(String message) => notice(
+    "Cancellation couldn't finish",
+    message,
+    intent: MigrationIntent.warning,
+    technicalCode: cancelCode,
+  );
+  return switch (migration['state']) {
+    'failed' => fromFailure('Migration failed'),
+    'aborted' => fromFailure('Migration aborted'),
+    'cancel_requested_pre_flip' =>
+      attention
+          ? cancelAttention(
+              "Raft couldn't finish cleaning up the original computer. Keep both computers online. If you contact support, include the migration ID.",
             )
-          : const MigrationNoticePresentation(
-              intent: MigrationIntent.info,
-              title: MigrationText('Canceling migration'),
-              message: MigrationText(
-                "The agent hasn't switched computers yet, so it stays on the original computer. Raft is cleaning up.",
-              ),
-            );
-    case 'cancel_requested_post_flip':
-      return attention
-          ? MigrationNoticePresentation(
-              intent: MigrationIntent.warning,
-              title: const MigrationText("Cancellation couldn't finish"),
-              message: const MigrationText(
-                "Raft couldn't finish cleaning up after the agent switched computers. Keep both computers online. If you contact support, include the migration ID.",
-              ),
-              technicalCode: cancelCode,
+          : notice(
+              'Canceling migration',
+              "The agent hasn't switched computers yet, so it stays on the original computer. Raft is cleaning up.",
+            ),
+    'cancel_requested_post_flip' =>
+      attention
+          ? cancelAttention(
+              "Raft couldn't finish cleaning up after the agent switched computers. Keep both computers online. If you contact support, include the migration ID.",
             )
-          : const MigrationNoticePresentation(
-              intent: MigrationIntent.info,
-              title: MigrationText('Stopping the agent on the new computer'),
-              message: MigrationText(
-                'The agent had already switched to the new computer. Raft is stopping it there and cleaning up both computers.',
-              ),
-            );
-    case 'canceled_pre_flip':
-      return const MigrationNoticePresentation(
-        intent: MigrationIntent.info,
-        title: MigrationText('Migration canceled'),
-        message: MigrationText(
-          'The migration was canceled before the agent switched computers. The agent is still on the original computer.',
-        ),
-      );
-    case 'canceled_post_flip':
-      return const MigrationNoticePresentation(
-        intent: MigrationIntent.info,
-        title: MigrationText('Migration canceled'),
-        message: MigrationText(
-          'The migration was canceled after the agent switched computers. The agent is stopped on the new computer, and cleanup is done.',
-        ),
-      );
-    case 'provisioning':
-      return status(_sourceStage(migration, source, target, now));
-    case 'prep':
-      return status(
-        MigrationText(
-          'Packing the workspace on {source}. Large workspaces can take up to 30 minutes.',
-          {'source': source},
-        ),
-      );
-    case 'ready':
-      return status(
-        MigrationText(
-          'The workspace is uploaded. {target} is downloading it.',
-          {'target': target},
-        ),
-      );
-    case 'in_transit':
-      return status(
-        MigrationText('Transferring workspace to {target}.', {
-          'target': target,
-        }),
-      );
-    case 'arriving':
-      return status(
-        MigrationText('Setting up the workspace on {target}.', {
-          'target': target,
-        }),
-      );
-    case 'starting':
-      return migration['failureReason'] == 'auto_start_failed'
+          : notice(
+              'Stopping the agent on the new computer',
+              'The agent had already switched to the new computer. Raft is stopping it there and cleaning up both computers.',
+            ),
+    'canceled_pre_flip' => notice(
+      'Migration canceled',
+      'The migration was canceled before the agent switched computers. The agent is still on the original computer.',
+    ),
+    'canceled_post_flip' => notice(
+      'Migration canceled',
+      'The migration was canceled after the agent switched computers. The agent is stopped on the new computer, and cleanup is done.',
+    ),
+    'provisioning' => status(_sourceStage(migration, source, target, now)),
+    'prep' => status(
+      MigrationText(
+        'Packing the workspace on {source}. Large workspaces can take up to 30 minutes.',
+        {'source': source},
+      ),
+    ),
+    'ready' => status(
+      MigrationText('The workspace is uploaded. {target} is downloading it.', {
+        'target': target,
+      }),
+    ),
+    'in_transit' => status(
+      MigrationText('Transferring workspace to {target}.', {'target': target}),
+    ),
+    'arriving' => status(
+      MigrationText('Setting up the workspace on {target}.', {
+        'target': target,
+      }),
+    ),
+    'starting' =>
+      migration['failureReason'] == 'auto_start_failed'
           ? MigrationNoticePresentation(
               intent: MigrationIntent.warning,
               title: const MigrationText('Agent did not start'),
@@ -992,24 +972,21 @@ MigrationNoticePresentation migrationNoticePresentation(
               MigrationText('Starting the agent on {target}.', {
                 'target': target,
               }),
-            );
-    case 'completed':
-      return MigrationNoticePresentation(
-        intent: MigrationIntent.success,
-        title: const MigrationText('Migration status'),
-        message: MigrationText(
-          'The agent migrated to {target} and is now running there.',
-          {'target': target},
-        ),
-      );
-    default:
-      return status(
-        MigrationText('Migration state {state} for {target}.', {
-          'state': '${migration['state']}',
-          'target': target,
-        }),
-      );
-  }
+            ),
+    'completed' => status(
+      MigrationText(
+        'The agent migrated to {target} and is now running there.',
+        {'target': target},
+      ),
+      intent: MigrationIntent.success,
+    ),
+    _ => status(
+      MigrationText('Migration state {state} for {target}.', {
+        'state': '${migration['state']}',
+        'target': target,
+      }),
+    ),
+  };
 }
 
 String migrationPanelHeader(Map<String, dynamic> migration) {

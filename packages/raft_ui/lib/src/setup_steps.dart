@@ -28,44 +28,208 @@ bool _wide(BuildContext context, [double? available]) =>
 
 const double _rowMinWidth = 420;
 
-class _StepCard extends StatelessWidget {
-  const _StepCard({
-    required this.maxWidth,
-    required this.child,
-    this.rounded = true,
-  });
-  final double maxWidth;
-  final bool rounded;
-  final Widget child;
+BorderSide _hairlineSide(RaftTokens t, {Color? color}) =>
+    BorderSide(color: color ?? t.colors['line-hairline']!, width: 1);
 
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Material(
-      type: MaterialType.transparency,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Container(
-          decoration: RaftCssBoxDecoration(
-            color: t.panel,
-            border: Border.all(color: t.colors['line-muted']!, width: 1),
-            borderRadius: rounded ? BorderRadius.circular(8) : null,
-            boxShadow: t.themeShadows.md.outer,
-          ),
-          child: ClipRRect(
-            borderRadius: rounded
-                ? BorderRadius.circular(7)
-                : BorderRadius.zero,
-            child: child,
-          ),
+BoxDecoration _mutedBox(
+  RaftTokens t, {
+  Color? color,
+  double radius = 6,
+  List<BoxShadow>? boxShadow,
+}) => RaftCssBoxDecoration(
+  color: color,
+  border: Border.all(color: t.colors['line-muted']!, width: 1),
+  borderRadius: BorderRadius.circular(radius),
+  boxShadow: boxShadow,
+);
+
+TextStyle _mutedHeading(
+  RaftTokens t, {
+  double size = 12,
+  double line = 20,
+  Color? color,
+}) => RaftTypography.heading(
+  t,
+  size: size,
+  line: line,
+  weight: FontWeight.w400,
+  color: color ?? t.muted,
+);
+
+Widget _stepCard(
+  BuildContext context, {
+  required double maxWidth,
+  bool rounded = true,
+  required Widget child,
+}) {
+  final t = RaftTokens.of(context);
+  return Material(
+    type: MaterialType.transparency,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Container(
+        decoration: RaftCssBoxDecoration(
+          color: t.panel,
+          border: Border.all(color: t.colors['line-muted']!, width: 1),
+          borderRadius: rounded ? BorderRadius.circular(8) : null,
+          boxShadow: t.themeShadows.md.outer,
+        ),
+        child: ClipRRect(
+          borderRadius: rounded ? BorderRadius.circular(7) : BorderRadius.zero,
+          child: child,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-Color _hairline(RaftTokens t) => t.colors['line-hairline']!;
-double _hairlineWidth(RaftTokens t) => 1;
+Widget _stepHeader(
+  RaftTokens t, {
+  required Key key,
+  required EdgeInsets padding,
+  required String eyebrow,
+  required String title,
+  required String hint,
+}) => Container(
+  key: key,
+  padding: padding,
+  decoration: BoxDecoration(border: Border(bottom: _hairlineSide(t))),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        eyebrow,
+        style: TextStyle(
+          fontFamily: t.monoFont,
+          fontSize: 10,
+          height: 15 / 10,
+          fontWeight: FontWeight.w700,
+          color: t.muted,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(title, style: RaftTypography.heading(t, size: 20, line: 28)),
+      const SizedBox(height: 4),
+      Text(hint, style: _mutedHeading(t)),
+    ],
+  ),
+);
+
+Widget _responsiveActionFooter({
+  required bool wide,
+  required Widget action,
+  VoidCallback? onSwitchServer,
+  VoidCallback? onDeleteServer,
+  bool? showDeleteServer,
+}) {
+  final sessionFooter = Align(
+    alignment: AlignmentDirectional.centerStart,
+    heightFactor: 1,
+    child: RaftCindySessionFooter(
+      onSwitchServer: onSwitchServer,
+      onDeleteServer: onDeleteServer,
+      showDeleteServer: showDeleteServer,
+    ),
+  );
+  if (wide) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(child: sessionFooter),
+        action,
+      ],
+    );
+  }
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 12,
+    children: [action, sessionFooter],
+  );
+}
+
+Widget _chipGroup(
+  BuildContext context, {
+  required String question,
+  required String prefix,
+  required Map<String, String> options,
+  required String? value,
+  required ValueChanged<String>? onChanged,
+  Widget? trailing,
+}) {
+  final t = RaftTokens.of(context);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      Text(question, style: RaftTypography.heading(t, size: 14, line: 20)),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final MapEntry(:key, value: label) in options.entries)
+            _chip(
+              context,
+              t,
+              key: Key('signup-$prefix-$key'),
+              label: label,
+              selected: value == key,
+              onTap: onChanged == null ? null : () => onChanged(key),
+            ),
+        ],
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+Widget _chip(
+  BuildContext context,
+  RaftTokens t, {
+  required Key key,
+  required String label,
+  required bool selected,
+  required VoidCallback? onTap,
+}) {
+  final ui = t.ui;
+  return RaftInteractive(
+    key: key,
+    onPressed: onTap,
+    semanticLabel: label,
+    selected: selected,
+    builder: (context, state) {
+      final active = state.enabled && (state.hovered || state.pressed);
+      final base = selected ? ui.brand : ui.layerCard;
+      final fill = active
+          ? Color.alphaBlend(
+              selected ? ui.stickerPressed : ui.fillPressed,
+              base,
+            )
+          : base;
+      return RaftCssBox(
+        radius: t.size('radius.control', fallback: 8),
+        fill: fill,
+        borderWidth: raftControlBorderPx(context, 1.5),
+        borderColor: selected ? ui.stickerInk : ui.lineStrong,
+        rings: [
+          if (state.focusVisible)
+            for (final layer in ui.focusRing.layers)
+              RaftRing(layer.spread, layer.color),
+        ],
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: t.scale(
+            RaftTypeScale.footnote,
+            weight: FontWeight.w700,
+            color: selected ? ui.stickerInk : ui.foreground,
+          ),
+        ),
+      );
+    },
+  );
+}
 
 class RaftSetupSurveyCard extends StatelessWidget {
   const RaftSetupSurveyCard({
@@ -116,77 +280,42 @@ class RaftSetupSurveyCard extends StatelessWidget {
         onPressed: canContinue ? onContinue : null,
       ),
     );
-    final footer = wide
-        ? Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: _SessionFooter(
-                  onSwitchServer: onSwitchServer,
-                  onDeleteServer: onDeleteServer,
-                  showDeleteServer: showDeleteServer,
-                ),
-              ),
-              cont,
-            ],
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              cont,
-              const SizedBox(height: 12),
-              _SessionFooter(
-                onSwitchServer: onSwitchServer,
-                onDeleteServer: onDeleteServer,
-                showDeleteServer: showDeleteServer,
-              ),
-            ],
-          );
-    return _StepCard(
+    return _stepCard(
+      context,
       maxWidth: 620,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          _stepHeader(
+            t,
             key: const Key('setup-survey-header'),
             padding: const EdgeInsets.fromLTRB(32, 28, 32, 20),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: _hairline(t),
-                  width: _hairlineWidth(t),
-                ),
-              ),
-            ),
-            child: _StepHeading(
-              eyebrow: tr('Set up your server'),
-              title: raftFormat(context, 'Tell {agentName} about you', {
-                'agentName': agentName,
-              }),
-              hint: tr(
-                'She reads this before she says hello, and starts you somewhere that fits your work.',
-              ),
+            eyebrow: tr('Set up your server'),
+            title: raftFormat(context, 'Tell {agentName} about you', {
+              'agentName': agentName,
+            }),
+            hint: tr(
+              'She reads this before she says hello, and starts you somewhere that fits your work.',
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 20, // space-y-5
               children: [
-                if (error != null) ...[
-                  RaftAuthBanner(text: tr(error!)),
-                  const SizedBox(height: 20), // space-y-5
-                ],
-                _ChipGroup(
+                if (error case final error?) RaftAuthBanner(text: tr(error)),
+                _chipGroup(
+                  context,
                   question: tr('What best describes you?'),
                   prefix: 'role',
                   options: roles,
                   value: role,
                   onChanged: onRole,
                 ),
-                const SizedBox(height: 20),
-                _ChipGroup(
+                _chipGroup(
+                  context,
                   question: tr('How did you hear about Raft?'),
                   prefix: 'source',
                   options: sources,
@@ -204,8 +333,13 @@ class RaftSetupSurveyCard extends StatelessWidget {
                         )
                       : null,
                 ),
-                const SizedBox(height: 20),
-                footer,
+                _responsiveActionFooter(
+                  wide: wide,
+                  action: cont,
+                  onSwitchServer: onSwitchServer,
+                  onDeleteServer: onDeleteServer,
+                  showDeleteServer: showDeleteServer,
+                ),
               ],
             ),
           ),
@@ -213,172 +347,6 @@ class RaftSetupSurveyCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _StepHeading extends StatelessWidget {
-  const _StepHeading({
-    required this.eyebrow,
-    required this.title,
-    required this.hint,
-  });
-  final String eyebrow, title, hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          eyebrow,
-          style: TextStyle(
-            fontFamily: t.monoFont,
-            fontSize: 10,
-            height: 15 / 10,
-            fontWeight: FontWeight.w700,
-            color: t.muted,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(title, style: RaftTypography.heading(t, size: 20, line: 28)),
-        const SizedBox(height: 4),
-        Text(
-          hint,
-          style: RaftTypography.heading(
-            t,
-            size: 12,
-            line: 20,
-            weight: FontWeight.w400,
-          ).copyWith(color: t.muted),
-        ),
-      ],
-    );
-  }
-}
-
-class _ChipGroup extends StatelessWidget {
-  const _ChipGroup({
-    required this.question,
-    required this.prefix,
-    required this.options,
-    required this.value,
-    required this.onChanged,
-    this.trailing,
-  });
-  final String question, prefix;
-  final Map<String, String> options;
-  final String? value;
-  final ValueChanged<String>? onChanged;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            question,
-            style: RaftTypography.heading(t, size: 14, line: 20),
-          ),
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final MapEntry(:key, :value) in options.entries)
-              _Chip(
-                key: Key('signup-$prefix-$key'),
-                label: value,
-                selected: this.value == key,
-                onTap: onChanged == null ? null : () => onChanged!(key),
-              ),
-          ],
-        ),
-        if (trailing != null) ...[const SizedBox(height: 8), trailing!],
-      ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  Widget _raftChip(BuildContext context, RaftTokens t) {
-    final ui = t.ui;
-    return RaftInteractive(
-      onPressed: onTap,
-      semanticLabel: label,
-      selected: selected,
-      builder: (context, state) {
-        final active = state.enabled && (state.hovered || state.pressed);
-        final base = selected ? ui.brand : ui.layerCard;
-        final fill = active
-            ? Color.alphaBlend(
-                selected ? ui.stickerPressed : ui.fillPressed,
-                base,
-              )
-            : base;
-        return RaftCssBox(
-          radius: t.size('radius.control', fallback: 8),
-          fill: fill,
-          borderWidth: raftControlBorderPx(context, 1.5),
-          borderColor: selected ? ui.stickerInk : ui.lineStrong,
-          rings: [
-            if (state.focusVisible)
-              for (final layer in ui.focusRing.layers)
-                RaftRing(layer.spread, layer.color),
-          ],
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: t.scale(
-              RaftTypeScale.footnote,
-              weight: FontWeight.w700,
-              color: selected ? ui.stickerInk : ui.foreground,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      _raftChip(context, RaftTokens.of(context));
-}
-
-class _SessionFooter extends StatelessWidget {
-  const _SessionFooter({
-    this.onSwitchServer,
-    this.onDeleteServer,
-    this.showDeleteServer,
-  });
-  final VoidCallback? onSwitchServer, onDeleteServer;
-  final bool? showDeleteServer;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    heightFactor: 1,
-    child: RaftCindySessionFooter(
-      onSwitchServer: onSwitchServer,
-      onDeleteServer: onDeleteServer,
-      showDeleteServer: showDeleteServer,
-    ),
-  );
 }
 
 class RaftSetupHandoffCard extends StatelessWidget {
@@ -414,7 +382,8 @@ class RaftSetupHandoffCard extends StatelessWidget {
       expand: !wide,
       onPressed: starting ? null : onDone,
     );
-    return _StepCard(
+    return _stepCard(
+      context,
       maxWidth: 560,
       rounded: false,
       child: Column(
@@ -445,22 +414,18 @@ class RaftSetupHandoffCard extends StatelessWidget {
                     size: 24,
                     line: 32,
                     weight: RaftTypography.black(t),
-                  ).copyWith(color: t.strong),
+                    color: t.strong,
+                  ),
                 ),
                 const SizedBox(height: 12),
-                _BalancedText(
+                _balancedText(
                   raftFormat(
                     context,
                     "Your server is set up. {agentName} is waiting in your channel. She'll show you around Raft and get you working for real.",
                     {'agentName': agentName},
                   ),
                   maxChars: 42,
-                  style: RaftTypography.heading(
-                    t,
-                    size: 16,
-                    line: 26,
-                    weight: FontWeight.w400,
-                  ).copyWith(color: t.muted),
+                  style: _mutedHeading(t, size: 16, line: 26),
                 ),
               ],
             ),
@@ -469,38 +434,16 @@ class RaftSetupHandoffCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(
-                  color: t.colors['line-muted']!,
-                  width: _hairlineWidth(t),
-                ),
+                top: _hairlineSide(t, color: t.colors['line-muted']!),
               ),
             ),
-            child: wide
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: _SessionFooter(
-                          onSwitchServer: onSwitchServer,
-                          onDeleteServer: onDeleteServer,
-                          showDeleteServer: showDeleteServer,
-                        ),
-                      ),
-                      done,
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      done,
-                      const SizedBox(height: 12),
-                      _SessionFooter(
-                        onSwitchServer: onSwitchServer,
-                        onDeleteServer: onDeleteServer,
-                        showDeleteServer: showDeleteServer,
-                      ),
-                    ],
-                  ),
+            child: _responsiveActionFooter(
+              wide: wide,
+              action: done,
+              onSwitchServer: onSwitchServer,
+              onDeleteServer: onDeleteServer,
+              showDeleteServer: showDeleteServer,
+            ),
           ),
         ],
       ),
@@ -624,92 +567,53 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
     );
     final footer = Container(
       padding: EdgeInsets.symmetric(horizontal: sideBody, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: _hairline(t), width: _hairlineWidth(t)),
-        ),
+      decoration: BoxDecoration(border: Border(top: _hairlineSide(t))),
+      child: _responsiveActionFooter(
+        wide: wide,
+        action: next,
+        onSwitchServer: widget.onSwitchServer,
+        onDeleteServer: widget.onDeleteServer,
+        showDeleteServer: widget.showDeleteServer,
       ),
-      child: wide
-          ? Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: _SessionFooter(
-                    onSwitchServer: widget.onSwitchServer,
-                    onDeleteServer: widget.onDeleteServer,
-                    showDeleteServer: widget.showDeleteServer,
-                  ),
-                ),
-                next,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                next,
-                const SizedBox(height: 12),
-                _SessionFooter(
-                  onSwitchServer: widget.onSwitchServer,
-                  onDeleteServer: widget.onDeleteServer,
-                  showDeleteServer: widget.showDeleteServer,
-                ),
-              ],
-            ),
     );
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: sideBody, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
-          if (widget.error != null) ...[
-            RaftAuthBanner(text: widget.error!),
-            const SizedBox(height: 12),
-          ],
+          if (widget.error case final error?) RaftAuthBanner(text: error),
           if (widget.recovering)
-            _RecoveryCard(
-              computers: widget.offlineComputers,
-              serverSlug: widget.serverSlug,
-              legacyDaemon: widget.legacyDaemon,
-              many: many,
-              canReset: widget.canReset,
-              onStartOver: widget.onStartOver,
-              guide: _guide(),
-            )
+            _buildRecoveryCard(context, t, _guide())
           else ...[
             _guide(),
-            if (!widget.computerOnline) ...[
-              const SizedBox(height: 12),
-              _Instructions(windows: widget.guidePlatform == 'windows'),
-            ],
-            const SizedBox(height: 12),
-            _ProgressLog(
-              computerName: widget.computerName,
-              computerOnline: widget.computerOnline,
-              waiting: widget.waiting,
-              runtimeReady: widget.runtimeReady,
-              runtimeNames: widget.runtimeNames,
-              runtimesReported: widget.runtimeAnswered || widget.runtimeReady,
-            ),
+            if (!widget.computerOnline)
+              _buildInstructions(
+                context,
+                t,
+                windows: widget.guidePlatform == 'windows',
+              ),
+            _buildProgressLog(context, t),
           ],
           if (widget.computerOnline &&
               !widget.runtimeReady &&
-              widget.runtimeAnswered) ...[
-            const SizedBox(height: 12),
+              widget.runtimeAnswered)
             _runtimeBox(context, t),
-          ],
         ],
       ),
     );
     final cardHeight = (size.height - 48).clamp(520.0, 720.0).toDouble();
-    return _StepCard(
+    return _stepCard(
+      context,
       maxWidth: 960,
       child: SizedBox(
-        height: md ? cardHeight - 2 * _hairlineWidth(t) : null,
+        height: md ? cardHeight - 2 : null,
         child: Column(
           mainAxisSize: md ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
+            _stepHeader(
+              t,
               key: const Key('setup-computer-header'),
               padding: EdgeInsets.fromLTRB(
                 wide ? 36 : 24,
@@ -717,19 +621,9 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
                 wide ? 36 : 24,
                 16,
               ),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: _hairline(t),
-                    width: _hairlineWidth(t),
-                  ),
-                ),
-              ),
-              child: _StepHeading(
-                eyebrow: tr('Set up your server'),
-                title: tr(title),
-                hint: tr(body),
-              ),
+              eyebrow: tr('Set up your server'),
+              title: tr(title),
+              hint: tr(body),
             ),
             if (md)
               Expanded(child: SingleChildScrollView(child: content))
@@ -756,20 +650,17 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
         (widget.recommendedRuntimes.isNotEmpty
             ? widget.recommendedRuntimes.first.id
             : 'claude');
-    Widget row(RaftSetupRuntime r, {bool quiet = false}) => _RuntimeRow(
-      runtime: r,
-      computerName: widget.computerName,
+    Widget row(RaftSetupRuntime r, {bool quiet = false}) => _buildRuntimeRow(
+      context,
+      t,
+      r,
       expanded: active == r.id,
       quiet: quiet,
       onToggle: () =>
           setState(() => expandedRuntime = active == r.id ? '' : r.id),
-      onCopyInstallCommand: widget.onCopyInstallCommand,
     );
     return Container(
-      decoration: RaftCssBoxDecoration(
-        border: Border.all(color: t.colors['line-muted']!, width: 1),
-        borderRadius: BorderRadius.circular(6),
-      ),
+      decoration: _mutedBox(t),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -777,159 +668,50 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
               children: [
                 Text(
                   tr('No usable runtime yet'),
                   style: RaftTypography.heading(t, size: 14, line: 20),
                 ),
-                const SizedBox(height: 4),
                 Text(
                   tr(
                     'Install one of these on this computer, then hit refresh next to Runtime.',
                   ),
-                  style: RaftTypography.heading(
-                    t,
-                    size: 12,
-                    line: 16,
-                    weight: FontWeight.w400,
-                  ).copyWith(color: t.muted),
+                  style: _mutedHeading(t, line: 16),
                 ),
               ],
             ),
           ),
-          _GroupLabel(
-            label: tr('Recommended'),
+          _runtimeGroupLabel(
+            t,
+            tr('Recommended'),
             note: tr('Claude Code and Codex are the best-tested with Raft.'),
-            first: false,
           ),
           for (final r in widget.recommendedRuntimes) row(r),
-          _GroupLabel(label: tr('All supported')),
+          _runtimeGroupLabel(t, tr('All supported')),
           for (final r in widget.supportedRuntimes) row(r, quiet: !r.detected),
         ],
       ),
     );
   }
-}
 
-TextSpan _template(
-  BuildContext context,
-  String source,
-  Map<String, InlineSpan> slots, {
-  TextStyle? style,
-}) {
-  final text = raftText(context, source);
-  final children = <InlineSpan>[];
-  var from = 0;
-  for (final m in RegExp(r'\{(\w+)\}').allMatches(text)) {
-    if (m.start > from) {
-      children.add(TextSpan(text: text.substring(from, m.start)));
-    }
-    children.add(slots[m[1]] ?? TextSpan(text: m[0]));
-    from = m.end;
-  }
-  if (from < text.length) children.add(TextSpan(text: text.substring(from)));
-  return TextSpan(style: style, children: children);
-}
-
-TextStyle _mono(
-  RaftTokens t,
-  double size,
-  double line, {
-  FontWeight weight = FontWeight.w700,
-  Color? color,
-}) => TextStyle(
-  fontFamily: t.monoFont,
-  fontSize: size,
-  height: line / size,
-  fontWeight: weight,
-  color: color ?? t.strong,
-  leadingDistribution: TextLeadingDistribution.even,
-);
-
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel({required this.label, this.note, this.first = false});
-  final String label;
-  final String? note;
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final hint = t.colors['foreground-hint']!;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: t.colors['line-hairline']!,
-            width: first ? 0 : 1,
-          ),
-        ),
-      ),
-      child: Text.rich(
-        strutStyle: StrutStyle(
-          fontFamily: t.headingFont,
-          fontSize: 16,
-          height: 1.5,
-          forceStrutHeight: true,
-        ),
-        TextSpan(
-          children: [
-            TextSpan(
-              text: label,
-              style: _mono(t, 10, 15, color: hint),
-            ),
-            if (note != null) const WidgetSpan(child: SizedBox(width: 8)),
-            if (note != null)
-              TextSpan(
-                text: note,
-                style: RaftTypography.heading(
-                  t,
-                  size: 10,
-                  line: 15,
-                  weight: FontWeight.w400,
-                ).copyWith(color: hint),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RuntimeRow extends StatelessWidget {
-  const _RuntimeRow({
-    required this.runtime,
-    required this.computerName,
-    required this.expanded,
-    required this.quiet,
-    required this.onToggle,
-    required this.onCopyInstallCommand,
-  });
-  final RaftSetupRuntime runtime;
-  final String? computerName;
-  final bool expanded, quiet;
-  final VoidCallback onToggle;
-  final void Function(String, String)? onCopyInstallCommand;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
+  Widget _buildRuntimeRow(
+    BuildContext context,
+    RaftTokens t,
+    RaftSetupRuntime runtime, {
+    required bool expanded,
+    required bool quiet,
+    required VoidCallback onToggle,
+  }) {
     String tr(String s) => raftText(context, s);
     final hint = t.colors['foreground-hint']!;
     final command = _runtimeInstallCommands[runtime.id];
     final tile = runtime.recommended ? 28.0 : 24.0;
-    final badgeColors = runtime.detected
-        ? (
-            fill: t.colors['success-soft']!,
-            text: t.colors['success-strong']!,
-            border: t.colors['line-muted']!,
-          )
-        : (
-            fill: t.colors['layer-inset']!,
-            text: hint,
-            border: t.colors['line-muted']!,
-          );
+    final badgeFill = runtime.detected
+        ? t.colors['success-soft']!
+        : t.colors['layer-inset']!;
+    final badgeText = runtime.detected ? t.colors['success-strong']! : hint;
     final detail = TextStyle(
       fontFamily: t.headingFont,
       fontSize: 11,
@@ -941,13 +723,11 @@ class _RuntimeRow extends StatelessWidget {
       fontWeight: FontWeight.w700,
       color: t.strong,
     );
-    final computer = computerName ?? tr('your computer');
+    final computer = widget.computerName ?? tr('your computer');
     return Container(
       decoration: BoxDecoration(
         color: expanded ? t.colors['fill-muted']!.withValues(alpha: .4) : null,
-        border: Border(
-          top: BorderSide(color: t.colors['line-hairline']!, width: 1),
-        ),
+        border: Border(top: _hairlineSide(t)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -969,25 +749,18 @@ class _RuntimeRow extends StatelessWidget {
                   vertical: 8,
                 ),
                 child: Row(
+                  spacing: 10,
                   children: [
                     Container(
                       width: tile,
                       height: tile,
                       alignment: Alignment.center,
-                      decoration: RaftCssBoxDecoration(
-                        color: t.panel,
-                        border: Border.all(
-                          color: t.colors['line-muted']!,
-                          width: 1,
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
+                      decoration: _mutedBox(t, color: t.panel),
                       child: Text(
                         runtime.abbreviation,
                         style: _mono(t, 9, 13.5),
                       ),
                     ),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         runtime.displayName,
@@ -995,26 +768,21 @@ class _RuntimeRow extends StatelessWidget {
                           t,
                           size: runtime.recommended ? 13 : 12,
                           line: runtime.recommended ? 19.5 : 16,
-                        ).copyWith(color: quiet ? hint : t.ink),
+                          color: quiet ? hint : t.ink,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 2,
                       ),
-                      decoration: RaftCssBoxDecoration(
-                        color: badgeColors.fill,
-                        border: Border.all(color: badgeColors.border, width: 1),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      decoration: _mutedBox(t, color: badgeFill, radius: 2),
                       child: Text(
                         runtime.detected ? tr('Detected') : tr('Not detected'),
-                        style: _mono(t, 9, 13.5, color: badgeColors.text),
+                        style: _mono(t, 9, 13.5, color: badgeText),
                       ),
                     ),
-                    const SizedBox(width: 10),
                     RotatedBox(
                       quarterTurns: expanded ? 1 : 0,
                       child: RaftIcon(
@@ -1060,22 +828,25 @@ class _RuntimeRow extends StatelessWidget {
                             style: detail,
                           ),
                         ),
-                        if (command != null && onCopyInstallCommand != null)
+                        if (command != null &&
+                            widget.onCopyInstallCommand != null)
                           RaftInteractive(
-                            onPressed: () =>
-                                onCopyInstallCommand!(runtime.id, command),
+                            onPressed: () => widget.onCopyInstallCommand!(
+                              runtime.id,
+                              command,
+                            ),
                             semanticLabel: tr('Copy Install Command'),
                             builder: (context, state) => Opacity(
                               opacity: state.pressed ? .6 : 1,
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
+                                spacing: 4,
                                 children: [
                                   RaftIcon(
                                     RaftGlyph.copy,
                                     size: 12,
                                     color: t.strong,
                                   ),
-                                  const SizedBox(width: 4),
                                   RaftUnderlinedText(
                                     tr('Copy Install Command'),
                                     style: strong,
@@ -1091,144 +862,79 @@ class _RuntimeRow extends StatelessWidget {
       ),
     );
   }
-}
 
-class _Instructions extends StatelessWidget {
-  const _Instructions({required this.windows});
-  final bool windows;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
+  Widget _buildProgressLog(BuildContext context, RaftTokens t) {
     String tr(String s) => raftText(context, s);
-    final steps = [
-      tr(
-        windows
-            ? 'Open PowerShell and run the Install and Setup commands above.'
-            : 'Paste the command above into your terminal and press Enter.',
-      ),
-      tr('Approve the request when it opens in your browser.'),
-      tr('Your computer shows up here on its own. No need to refresh.'),
-    ];
-    final text = RaftTypography.heading(
-      t,
-      size: 12,
-      line: 20,
-      weight: FontWeight.w400,
-    ).copyWith(color: t.muted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, label) in steps.indexed) ...[
-          if (i > 0) const SizedBox(height: 6), // space-y-1.5
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                // ds-allow: Web ServerSetupComputerRuntimeStep.tsx step marker `mt-px`
-                padding: const EdgeInsets.only(top: 1),
-                // ignore: raft_lints/avoid_fixed_height_text -- a fixed 16px step marker: the digit is bounded by RaftChrome and always fits
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  alignment: Alignment.center,
-                  decoration: RaftCssBoxDecoration(
-                    border: Border.all(color: t.colors['line-muted']!),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: Text(
-                    '${i + 1}',
-                    textScaler: RaftChrome.boundedScalerOf(context),
-                    style: _mono(t, 9, 13.5, color: t.muted),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(child: Text(label, style: text)),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _ProgressLog extends StatelessWidget {
-  const _ProgressLog({
-    required this.computerName,
-    required this.computerOnline,
-    required this.waiting,
-    required this.runtimeReady,
-    required this.runtimeNames,
-    required this.runtimesReported,
-  });
-  final String? computerName;
-  final bool computerOnline, waiting, runtimeReady, runtimesReported;
-  final List<String> runtimeNames;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    String tr(String s) => raftText(context, s);
-    final computer = computerName ?? tr('your computer');
+    final computer = widget.computerName ?? tr('your computer');
+    final online = widget.computerOnline;
+    final approved = widget.waiting || online;
+    final runtimesReported = widget.runtimeAnswered || widget.runtimeReady;
     final lines = <({String text, bool done, bool pending, bool failed})>[
       (
-        text: waiting || computerOnline
+        text: approved
             ? tr('Request approved.')
             : tr(
                 'Waiting for you to run the command and approve it in your browser…',
               ),
-        done: waiting || computerOnline,
-        pending: !waiting && !computerOnline,
+        done: approved,
+        pending: !approved,
         failed: false,
       ),
+      if (approved)
+        (
+          text: online
+              ? raftFormat(context, '{computer} is connected.', {
+                  'computer': computer,
+                })
+              : raftFormat(context, 'Waiting for {computer} to come online…', {
+                  'computer': computer,
+                }),
+          done: online,
+          pending: !online,
+          failed: false,
+        ),
     ];
-    if (waiting || computerOnline) {
+    if (online) {
+      final failed = !widget.runtimeReady && runtimesReported;
+      final many = widget.runtimeNames.length != 1;
       lines.add((
-        text: computerOnline
-            ? raftFormat(context, '{computer} is connected.', {
-                'computer': computer,
-              })
-            : raftFormat(context, 'Waiting for {computer} to come online…', {
-                'computer': computer,
-              }),
-        done: computerOnline,
-        pending: !computerOnline,
-        failed: false,
-      ));
-    }
-    if (computerOnline) {
-      final failed = !runtimeReady && runtimesReported;
-      final many = runtimeNames.length != 1;
-      lines.add((
-        text: runtimeReady
-            ? (runtimeNames.isEmpty
+        text: widget.runtimeReady
+            ? (widget.runtimeNames.isEmpty
                   ? tr(many ? 'Runtimes detected.' : 'Runtime detected.')
                   : raftFormat(
                       context,
                       many
                           ? 'Runtimes detected: {names}.'
                           : 'Runtime detected: {names}.',
-                      {'names': runtimeNames.join(', ')},
+                      {'names': widget.runtimeNames.join(', ')},
                     ))
             : tr(
                 failed
                     ? 'No usable runtime found on this computer.'
                     : 'Detecting runtime…',
               ),
-        done: runtimeReady,
-        pending: !runtimeReady && !failed,
+        done: widget.runtimeReady,
+        pending: !widget.runtimeReady && !failed,
         failed: failed,
       ));
     }
+    Widget tick(Color fill, RaftGlyph glyph) => Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: fill,
+        border: Border.all(color: Colors.black, width: 2),
+      ),
+      child: RaftIcon(glyph, size: 10, strokeWidth: 4, color: t.ink),
+    );
     return Column(
       key: const Key('setup-computer-log'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
       children: [
-        for (final (i, line) in lines.indexed) ...[
-          if (i > 0) const SizedBox(height: 6),
+        for (final line in lines)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -1236,18 +942,14 @@ class _ProgressLog extends StatelessWidget {
                   width: 16,
                   height: 16,
                   child: line.done
-                      ? _Tick(
-                          fill: t.product.brutalLime,
-                          glyph: RaftGlyph.check,
-                        )
+                      ? tick(t.product.brutalLime, RaftGlyph.check)
                       : line.failed
-                      ? _Tick(fill: t.product.brutalOrange, glyph: RaftGlyph.x)
+                      ? tick(t.product.brutalOrange, RaftGlyph.x)
                       : line.pending
                       ? const RaftSpinner(size: 16)
                       : null,
                 ),
               ),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   line.text,
@@ -1264,81 +966,32 @@ class _ProgressLog extends StatelessWidget {
               ),
             ],
           ),
-        ],
       ],
     );
   }
-}
 
-class _Tick extends StatelessWidget {
-  const _Tick({required this.fill, required this.glyph});
-  final Color fill;
-  final RaftGlyph glyph;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: fill,
-      border: Border.all(color: Colors.black, width: 2),
-    ),
-    child: RaftIcon(
-      glyph,
-      size: 10,
-      strokeWidth: 4,
-      color: RaftTokens.of(context).ink,
-    ),
-  );
-}
-
-class _RecoveryCard extends StatelessWidget {
-  const _RecoveryCard({
-    required this.computers,
-    required this.serverSlug,
-    required this.legacyDaemon,
-    required this.many,
-    required this.canReset,
-    required this.onStartOver,
-    required this.guide,
-  });
-  final List<RaftSetupOfflineComputer> computers;
-  final String? serverSlug;
-  final bool legacyDaemon, many, canReset;
-  final VoidCallback? onStartOver;
-  final Widget guide;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
+  Widget _buildRecoveryCard(BuildContext context, RaftTokens t, Widget guide) {
     String tr(String s) => raftText(context, s);
-    final note = RaftTypography.heading(
-      t,
-      size: 12,
-      line: 20,
-      weight: FontWeight.w400,
-    ).copyWith(color: t.muted);
+    final note = _mutedHeading(t);
     Widget block(String text, List<Widget> rows) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: RaftCssPixelSnap(child: Text(text, style: note)),
-        ),
-        for (final (i, row) in rows.indexed) ...[
-          if (i > 0) const SizedBox(height: 8),
-          RaftCssPixelSnap(child: row),
-        ],
+        RaftCssPixelSnap(child: Text(text, style: note)),
+        for (final row in rows) RaftCssPixelSnap(child: row),
       ],
     );
+    final computers = widget.offlineComputers;
     final name = computers.isEmpty ? tr('your computer') : computers.first.name;
     return Column(
       key: const Key('setup-computer-recovery'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
       children: [
         Row(
+          spacing: 8,
           children: [
             RaftIcon(RaftGlyph.terminal, size: 16, color: t.strong),
-            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 many
@@ -1351,23 +1004,32 @@ class _RecoveryCard extends StatelessWidget {
             ),
           ],
         ),
-        if (computers.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          for (final (i, c) in computers.indexed) ...[
-            if (i > 0) const SizedBox(height: 8),
-            RaftCssPixelSnap(child: _OfflineRow(computer: c)),
-          ],
-        ],
-        const SizedBox(height: 16),
-        if (legacyDaemon) ...[
-          block(
-            tr(
-              'This computer was connected with the retired standalone app. Install Raft Computer on it to bring it back:',
-            ),
-            const [],
+        if (computers.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              for (final c in computers)
+                RaftCssPixelSnap(child: _offlineRow(context, t, c)),
+            ],
           ),
-          guide,
-        ] else ...[
+        if (widget.legacyDaemon)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              RaftCssPixelSnap(
+                child: Text(
+                  tr(
+                    'This computer was connected with the retired standalone app. Install Raft Computer on it to bring it back:',
+                  ),
+                  style: note,
+                ),
+              ),
+              guide,
+            ],
+          )
+        else ...[
           block(
             many
                 ? tr(
@@ -1376,19 +1038,17 @@ class _RecoveryCard extends StatelessWidget {
                 : raftFormat(
                     context,
                     "This computer is set up on /{server} but isn't connected right now. Run this on that computer to bring it back:",
-                    {'server': serverSlug ?? tr('your server')},
+                    {'server': widget.serverSlug ?? tr('your server')},
                   ),
             const [_RecoveryCommand('raft-computer start')],
           ),
-          const SizedBox(height: 16),
           block(tr("Not sure why it's offline? Check with:"), const [
             _RecoveryCommand('raft-computer status'),
             _RecoveryCommand('raft-computer doctor'),
             _RecoveryCommand('raft-computer restart'),
           ]),
         ],
-        if (canReset) ...[
-          const SizedBox(height: 16),
+        if (widget.canReset)
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -1398,81 +1058,179 @@ class _RecoveryCard extends StatelessWidget {
                       ? 'None of these work?'
                       : "Can't get this computer back?",
                 ),
-                style: RaftTypography.heading(
-                  t,
-                  size: 14,
-                  line: 20,
-                  weight: FontWeight.w400,
-                ).copyWith(color: t.ink),
+                style: _mutedHeading(t, size: 14, color: t.ink),
               ),
               const SizedBox(width: 4),
               RaftAuthTextLink(
                 key: const Key('setup-computer-start-over'),
                 label: tr('Start Over'),
-                onTap: onStartOver,
+                onTap: widget.onStartOver,
               ),
             ],
           ),
-        ],
       ],
     );
   }
 }
 
-class _OfflineRow extends StatelessWidget {
-  const _OfflineRow({required this.computer});
-  final RaftSetupOfflineComputer computer;
+TextSpan _template(
+  BuildContext context,
+  String source,
+  Map<String, InlineSpan> slots, {
+  TextStyle? style,
+}) {
+  final text = raftText(context, source);
+  final children = <InlineSpan>[];
+  var from = 0;
+  for (final m in RegExp(r'\{(\w+)\}').allMatches(text)) {
+    if (m.start > from) {
+      children.add(TextSpan(text: text.substring(from, m.start)));
+    }
+    children.add(slots[m[1]] ?? TextSpan(text: m[0]));
+    from = m.end;
+  }
+  if (from < text.length) children.add(TextSpan(text: text.substring(from)));
+  return TextSpan(style: style, children: children);
+}
 
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    String tr(String s) => raftText(context, s);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: RaftCssBoxDecoration(
-        color: t.panel,
-        border: Border.all(color: t.colors['line-muted']!, width: 1),
-        borderRadius: BorderRadius.circular(6),
+TextStyle _mono(
+  RaftTokens t,
+  double size,
+  double line, {
+  FontWeight weight = FontWeight.w700,
+  Color? color,
+}) => TextStyle(
+  fontFamily: t.monoFont,
+  fontSize: size,
+  height: line / size,
+  fontWeight: weight,
+  color: color ?? t.strong,
+  leadingDistribution: TextLeadingDistribution.even,
+);
+
+Widget _runtimeGroupLabel(RaftTokens t, String label, {String? note}) {
+  final hint = t.colors['foreground-hint']!;
+  return Container(
+    padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+    decoration: BoxDecoration(border: Border(top: _hairlineSide(t))),
+    child: Text.rich(
+      strutStyle: StrutStyle(
+        fontFamily: t.headingFont,
+        fontSize: 16,
+        height: 1.5,
+        forceStrutHeight: true,
       ),
-      child: Row(
+      TextSpan(
         children: [
-          RaftIcon(RaftGlyph.monitor, size: 16, color: t.muted),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  computer.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: RaftTypography.heading(t, size: 12, line: 16),
-                ),
-                RaftScaled.lineBox(
-                  context,
-                  height: 16.5,
-                  child: Text(
-                    computer.lastSeen == null
-                        ? tr('Offline')
-                        : raftFormat(context, 'Offline · last seen {when}', {
-                            'when': computer.lastSeen,
-                          }),
-                    style: RaftTypography.heading(
-                      t,
-                      size: 11,
-                      line: 16.5,
-                      weight: FontWeight.w400,
-                    ).copyWith(color: t.colors['foreground-hint']),
-                  ),
-                ),
-              ],
-            ),
+          TextSpan(
+            text: label,
+            style: _mono(t, 10, 15, color: hint),
           ),
+          if (note != null) ...[
+            const WidgetSpan(child: SizedBox(width: 8)),
+            TextSpan(
+              text: note,
+              style: _mutedHeading(t, size: 10, line: 15, color: hint),
+            ),
+          ],
         ],
       ),
-    );
-  }
+    ),
+  );
 }
+
+Widget _buildInstructions(
+  BuildContext context,
+  RaftTokens t, {
+  required bool windows,
+}) {
+  String tr(String s) => raftText(context, s);
+  final steps = [
+    tr(
+      windows
+          ? 'Open PowerShell and run the Install and Setup commands above.'
+          : 'Paste the command above into your terminal and press Enter.',
+    ),
+    tr('Approve the request when it opens in your browser.'),
+    tr('Your computer shows up here on its own. No need to refresh.'),
+  ];
+  final text = _mutedHeading(t);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 6, // space-y-1.5
+    children: [
+      for (final (i, label) in steps.indexed)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
+          children: [
+            Padding(
+              // ds-allow: Web ServerSetupComputerRuntimeStep.tsx step marker `mt-px`
+              padding: const EdgeInsets.only(top: 1),
+              // ignore: raft_lints/avoid_fixed_height_text -- a fixed 16px step marker: the digit is bounded by RaftChrome and always fits
+              child: Container(
+                width: 16,
+                height: 16,
+                alignment: Alignment.center,
+                decoration: _mutedBox(t, radius: 2),
+                child: Text(
+                  '${i + 1}',
+                  textScaler: RaftChrome.boundedScalerOf(context),
+                  style: _mono(t, 9, 13.5, color: t.muted),
+                ),
+              ),
+            ),
+            Expanded(child: Text(label, style: text)),
+          ],
+        ),
+    ],
+  );
+}
+
+Widget _offlineRow(
+  BuildContext context,
+  RaftTokens t,
+  RaftSetupOfflineComputer computer,
+) => Container(
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+  decoration: _mutedBox(t, color: t.panel),
+  child: Row(
+    spacing: 12,
+    children: [
+      RaftIcon(RaftGlyph.monitor, size: 16, color: t.muted),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              computer.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: RaftTypography.heading(t, size: 12, line: 16),
+            ),
+            RaftScaled.lineBox(
+              context,
+              height: 16.5,
+              child: Text(
+                computer.lastSeen == null
+                    ? raftText(context, 'Offline')
+                    : raftFormat(context, 'Offline · last seen {when}', {
+                        'when': computer.lastSeen,
+                      }),
+                style: _mutedHeading(
+                  t,
+                  size: 11,
+                  line: 16.5,
+                  color: t.colors['foreground-hint'],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  ),
+);
 
 class _RecoveryCommand extends StatefulWidget {
   const _RecoveryCommand(this.command);
@@ -1489,6 +1247,7 @@ class _RecoveryCommandState extends State<_RecoveryCommand> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     return Row(
+      spacing: 8,
       children: [
         Expanded(
           child: Container(
@@ -1511,7 +1270,6 @@ class _RecoveryCommandState extends State<_RecoveryCommand> {
             ),
           ),
         ),
-        const SizedBox(width: 8),
         RaftButton(
           label: '',
           glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
@@ -1530,45 +1288,42 @@ class _RecoveryCommandState extends State<_RecoveryCommand> {
   }
 }
 
-class _BalancedText extends StatelessWidget {
-  const _BalancedText(this.text, {required this.maxChars, required this.style});
-  final String text;
-  final double maxChars;
-  final TextStyle style;
+Widget _balancedText(
+  String text, {
+  required double maxChars,
+  required TextStyle style,
+}) => LayoutBuilder(
+  builder: (context, box) {
+    final direction = Directionality.of(context);
+    int lineCount(double width) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textAlign: TextAlign.center,
+        textDirection: direction,
+      )..layout(maxWidth: width);
+      final lines = painter.computeLineMetrics().length;
+      painter.dispose();
+      return lines;
+    }
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      int lineCount(double width) {
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          textAlign: TextAlign.center,
-          textDirection: Directionality.of(context),
-        )..layout(maxWidth: width);
-        final lines = painter.computeLineMetrics().length;
-        painter.dispose();
-        return lines;
+    final zeroWidth = raftTextWidth(
+      TextSpan(text: '0', style: style),
+      textDirection: direction,
+    );
+    final limit = (maxChars * zeroWidth).clamp(0.0, box.maxWidth);
+    final lines = lineCount(limit);
+    var low = 0.0, high = limit;
+    for (var i = 0; i < 24; i++) {
+      final mid = (low + high) / 2;
+      if (lineCount(mid) <= lines) {
+        high = mid;
+      } else {
+        low = mid;
       }
-
-      final zeroWidth = raftTextWidth(
-        TextSpan(text: '0', style: style),
-        textDirection: Directionality.of(context),
-      );
-      final limit = (maxChars * zeroWidth).clamp(0.0, box.maxWidth);
-      final lines = lineCount(limit);
-      var low = 0.0, high = limit;
-      for (var i = 0; i < 24; i++) {
-        final mid = (low + high) / 2;
-        if (lineCount(mid) <= lines) {
-          high = mid;
-        } else {
-          low = mid;
-        }
-      }
-      return SizedBox(
-        width: high.ceilToDouble().clamp(0.0, limit),
-        child: Text(text, textAlign: TextAlign.center, style: style),
-      );
-    },
-  );
-}
+    }
+    return SizedBox(
+      width: high.ceilToDouble().clamp(0.0, limit),
+      child: Text(text, textAlign: TextAlign.center, style: style),
+    );
+  },
+);

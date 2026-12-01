@@ -55,6 +55,14 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     await active.done;
   }
 
+  static const _cancelledError = VideoFrameException(
+    VideoFrameFailure.cancelled,
+  );
+  static const _timeoutError = VideoFrameException(
+    VideoFrameFailure.failed,
+    'timeout',
+  );
+
   Future<VideoFrameInfo> _run(
     _Probe active,
     Uri url,
@@ -63,9 +71,7 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     Duration timeout,
     int maxBytes,
   ) async {
-    if (active.cancelled) {
-      throw const VideoFrameException(VideoFrameFailure.cancelled);
-    }
+    if (active.cancelled) throw _cancelledError;
     if (url.scheme != 'http' && url.scheme != 'https') {
       throw const VideoFrameException(
         VideoFrameFailure.failed,
@@ -79,31 +85,18 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
       final left = timeout - clock.elapsed;
       if (left <= Duration.zero) {
         work.ignore();
-        throw const VideoFrameException(VideoFrameFailure.failed, 'timeout');
+        throw _timeoutError;
       }
       final gate = Completer<T>();
-      final timer = Timer(left, () {
-        if (!gate.isCompleted) {
-          gate.completeError(
-            const VideoFrameException(VideoFrameFailure.failed, 'timeout'),
-          );
-        }
-      });
-      final unlisten = active.onCancel(() {
-        if (!gate.isCompleted) {
-          gate.completeError(
-            const VideoFrameException(VideoFrameFailure.cancelled),
-          );
-        }
-      });
-      work.then(
-        (value) {
-          if (!gate.isCompleted) gate.complete(value);
-        },
-        onError: (Object error, StackTrace stack) {
-          if (!gate.isCompleted) gate.completeError(error, stack);
-        },
-      );
+      void fail(Object error, [StackTrace? stack]) {
+        if (!gate.isCompleted) gate.completeError(error, stack);
+      }
+
+      final timer = Timer(left, () => fail(_timeoutError));
+      final unlisten = active.onCancel(() => fail(_cancelledError));
+      work.then((value) {
+        if (!gate.isCompleted) gate.complete(value);
+      }, onError: (Object error, StackTrace stack) => fail(error, stack));
       return gate.future.whenComplete(() {
         timer.cancel();
         unlisten();
@@ -123,12 +116,8 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
         ),
       );
       while (true) {
-        if (active.cancelled) {
-          throw const VideoFrameException(VideoFrameFailure.cancelled);
-        }
-        if (clock.elapsed >= timeout) {
-          throw const VideoFrameException(VideoFrameFailure.failed, 'timeout');
-        }
+        if (active.cancelled) throw _cancelledError;
+        if (clock.elapsed >= timeout) throw _timeoutError;
         if (session.failed) {
           throw await _classify(active, session, url, headers);
         }
@@ -181,9 +170,7 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     Map<String, String> headers,
   ) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (active.cancelled) {
-      return const VideoFrameException(VideoFrameFailure.cancelled);
-    }
+    if (active.cancelled) return _cancelledError;
     if (session.noVideo) {
       return const VideoFrameException(
         VideoFrameFailure.failed,
@@ -201,10 +188,7 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     } on Object {
       return const VideoFrameException(VideoFrameFailure.failed, 'unknown');
     }
-    if (active.cancelled) {
-      return const VideoFrameException(VideoFrameFailure.cancelled);
-    }
-    return failureOf(found);
+    return active.cancelled ? _cancelledError : failureOf(found);
   }
 
   @visibleForTesting
@@ -481,11 +465,7 @@ class LibmpvFrameSession implements MpvFrameSession {
   String get evidence => _recent.join('\n');
 
   static bool _evidence(String prefix) =>
-      prefix == 'ffmpeg' ||
-      prefix == 'stream' ||
-      prefix == 'file' ||
-      prefix == 'demux' ||
-      prefix == 'cplayer' ||
+      const {'ffmpeg', 'stream', 'file', 'demux', 'cplayer'}.contains(prefix) ||
       prefix.startsWith('lavf');
 
   void _remember(String text) {
@@ -507,6 +487,33 @@ class LibmpvFrameSession implements MpvFrameSession {
     }
   }
 
+  static const _staticProperties = <(String, String)>[
+    ('cache-on-disk', 'no'),
+    ('access-references', 'no'),
+    ('load-scripts', 'no'),
+    ('ytdl', 'no'),
+    ('sub-auto', 'no'),
+    ('audio-file-auto', 'no'),
+    ('autoload-files', 'no'),
+    ('cache', 'no'),
+    ('demuxer-max-back-bytes', '0'),
+    ('demuxer-readahead-secs', '0'),
+    ('network-timeout', '8'),
+    ('aid', 'no'),
+    ('sid', 'no'),
+    ('ao', 'null'),
+    ('audio-display', 'no'),
+    ('hwdec', 'no'),
+    ('vd-lavc-threads', '1'),
+    ('framedrop', 'vo'),
+    ('hr-seek', 'yes'),
+    ('screenshot-format', 'jpg'),
+    ('screenshot-jpeg-quality', '80'),
+    ('start', 'none'),
+    ('pause', 'yes'),
+    ('vid', 'auto'),
+  ];
+
   @override
   Future<void> open(MpvFrameRequest request) => _opening = _open(request);
 
@@ -523,28 +530,8 @@ class LibmpvFrameSession implements MpvFrameSession {
         ? request.maxBytes
         : 2 * 1024 * 1024;
     final properties = <(String, String)>[
-      ('cache-on-disk', 'no'),
-      ('access-references', 'no'),
-      ('load-scripts', 'no'),
-      ('ytdl', 'no'),
-      ('sub-auto', 'no'),
-      ('audio-file-auto', 'no'),
-      ('autoload-files', 'no'),
-      ('cache', 'no'),
+      ..._staticProperties,
       ('demuxer-max-bytes', '$buffer'),
-      ('demuxer-max-back-bytes', '0'),
-      ('demuxer-readahead-secs', '0'),
-      ('network-timeout', '8'),
-      ('aid', 'no'),
-      ('sid', 'no'),
-      ('ao', 'null'),
-      ('audio-display', 'no'),
-      ('hwdec', 'no'),
-      ('vd-lavc-threads', '1'),
-      ('framedrop', 'vo'),
-      ('hr-seek', 'yes'),
-      ('screenshot-format', 'jpg'),
-      ('screenshot-jpeg-quality', '80'),
       (
         'vf',
         Platform.isWindows
@@ -559,9 +546,6 @@ class LibmpvFrameSession implements MpvFrameSession {
         'http-header-fields',
         request.headers.entries.map((e) => '${e.key}: ${e.value}').join(','),
       ),
-      ('start', 'none'),
-      ('pause', 'yes'),
-      ('vid', 'auto'),
     ];
     for (final (name, value) in properties) {
       if (_disposed) return;
@@ -583,24 +567,23 @@ class LibmpvFrameSession implements MpvFrameSession {
 
   @override
   Future<MpvFrameSnapshot> snapshot({bool settled = false}) async {
-    final width = int.tryParse(await _read('video-params/w')) ?? 0;
+    final width = await _readInt('video-params/w');
     if (width <= 0) {
-      return MpvFrameSnapshot(
-        streamPosition: int.tryParse(await _read('stream-pos')) ?? 0,
-      );
+      return MpvFrameSnapshot(streamPosition: await _readInt('stream-pos'));
     }
     final seconds = double.tryParse(await _read('duration')) ?? 0;
     return MpvFrameSnapshot(
       width: width,
-      height: int.tryParse(await _read('video-params/h')) ?? 0,
-      rotation: int.tryParse(await _read('video-params/rotate')) ?? 0,
+      height: await _readInt('video-params/h'),
+      rotation: await _readInt('video-params/rotate'),
       // ds-allow: the length of the video, not a motion duration
       duration: Duration(milliseconds: (seconds * 1000).round()),
-      streamPosition: settled
-          ? 0
-          : int.tryParse(await _read('stream-pos')) ?? 0,
+      streamPosition: settled ? 0 : await _readInt('stream-pos'),
     );
   }
+
+  Future<int> _readInt(String name) async =>
+      int.tryParse(await _read(name)) ?? 0;
 
   Future<String> _read(String name) async {
     final player = _player;
@@ -628,28 +611,30 @@ class LibmpvFrameSession implements MpvFrameSession {
       final bytes = await file.readAsBytes();
       if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return null;
       if (!Platform.isWindows) return bytes;
-      final rotation = int.tryParse(await _read('video-params/rotate')) ?? 0;
-      return _orientJpeg(bytes, rotation);
+      return _orientJpeg(bytes, await _readInt('video-params/rotate'));
     } on Object {
       return null;
     }
   }
 
   Future<bool> _sizeFrame(NativePlayer native) async {
-    var width = int.tryParse(await _read('video-params/w')) ?? 0;
-    var height = int.tryParse(await _read('video-params/h')) ?? 0;
+    var width = await _readInt('video-params/w');
+    var height = await _readInt('video-params/h');
     if (width <= 0 || height <= 0) return false;
-    final longest = width > height ? width : height;
-    if (longest > _maxEdge) {
+    if (width > _maxEdge || height > _maxEdge) {
       if (width >= height) {
-        height = (height * _maxEdge / width / 2).round() * 2;
+        height = ((height * _maxEdge / width / 2).round() * 2).clamp(
+          2,
+          _maxEdge,
+        );
         width = _maxEdge;
       } else {
-        width = (width * _maxEdge / height / 2).round() * 2;
+        width = ((width * _maxEdge / height / 2).round() * 2).clamp(
+          2,
+          _maxEdge,
+        );
         height = _maxEdge;
       }
-      if (width < 2) width = 2;
-      if (height < 2) height = 2;
     }
     if (_frameSize != (width, height)) {
       await native.setProperty(
@@ -658,8 +643,8 @@ class LibmpvFrameSession implements MpvFrameSession {
       );
       _frameSize = (width, height);
     }
-    return int.tryParse(await _read('video-out-params/w')) == width &&
-        int.tryParse(await _read('video-out-params/h')) == height;
+    return await _readInt('video-out-params/w') == width &&
+        await _readInt('video-out-params/h') == height;
   }
 
   static Uint8List _orientJpeg(Uint8List bytes, int rotation) {

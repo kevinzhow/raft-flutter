@@ -169,9 +169,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   final _upgradeSubmitting = <String, String>{};
   late final computerRestartProgress = ComputerRestartProgressStore(
     onChange: () {
-      if (_disposed) return;
-      _computerRevision++;
-      notifyListeners();
+      if (!_disposed) _bumpComputers();
     },
   );
   final _offlineObservedAt = <String, int>{};
@@ -187,6 +185,27 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   StreamSubscription<RaftEvent>? _subscription;
 
   static const reloadDelay = Duration(milliseconds: 150);
+
+  void _cancelTimers() {
+    _upgradeTimer?.cancel();
+    _upgradeTimer = null;
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    _refresh?.cancel();
+    _refresh = null;
+  }
+
+  void _bumpComputers({bool persist = false}) {
+    _computerRevision++;
+    if (persist) _persist(WorkspaceEntityKind.computers);
+    notifyListeners();
+  }
+
+  void _commitAuthors(WorkspaceEntityKind kind, [String? id]) {
+    _authorsChanged(kind, id);
+    _persist(kind);
+    notifyListeners();
+  }
 
   bool synchronize() {
     if (_disposed) return false;
@@ -214,20 +233,15 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     _offlineObservedAt.clear();
     _offlineFromRefusal.clear();
     _upgradeDeadlines.clear();
-    _upgradeTimer?.cancel();
-    _upgradeTimer = null;
     _fromDevice.clear();
     _denied.clear();
     _requested.clear();
-    _persistTimer?.cancel();
-    _persistTimer = null;
     _persistDirty.clear();
     _authorAgents = _authorMembers = null;
     _authorRevision++;
     _agentRevision++;
     _computerRevision++;
-    _refresh?.cancel();
-    _refresh = null;
+    _cancelTimers();
     _dirty.clear();
     _queued.clear();
     _restoring = next == null ? Future.value() : _restore(next, _epoch);
@@ -244,8 +258,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     if (_disposed || row == null || row['status'] != 'online') return;
     row['status'] = 'offline';
     _offlineFromRefusal.add(id);
-    _computerRevision++;
-    notifyListeners();
+    _bumpComputers();
     _scheduleReload(const {WorkspaceEntityKind.computers});
   }
 
@@ -287,8 +300,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       _upgradeTimer = null;
       final now = clock().millisecondsSinceEpoch;
       _upgradeDeadlines.removeWhere((_, at) => at <= now);
-      _computerRevision++;
-      notifyListeners();
+      _bumpComputers();
       _armUpgradeTimer();
     });
   }
@@ -299,8 +311,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       Map<String, dynamic>.from(request),
       clock().millisecondsSinceEpoch,
     );
-    _computerRevision++;
-    notifyListeners();
+    _bumpComputers();
   }
 
   String? upgradeSubmitting(String id) {
@@ -316,8 +327,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     } else {
       _upgradeSubmitting[id] = targetVersion;
     }
-    _computerRevision++;
-    notifyListeners();
+    _bumpComputers();
   }
 
   Future<void> get restored {
@@ -466,17 +476,20 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
+  List<Map<String, dynamic>> _unmodifiableRows(
+    Iterable<Map<String, dynamic>> rows,
+  ) => List.unmodifiable([
+    for (final row in rows) Map<String, dynamic>.unmodifiable(_copy(row)),
+  ]);
+
   List<Map<String, dynamic>> get authorAgents {
     synchronize();
     if (_disposed || _scope?.allows(WorkspaceEntityKind.agents) != true) {
       return const [];
     }
-    return _authorAgents ??= List.unmodifiable([
-      for (final row in [
-        ...?_rows[WorkspaceEntityKind.agents]?.values,
-        ..._tombstones.values,
-      ])
-        Map<String, dynamic>.unmodifiable(_copy(row)),
+    return _authorAgents ??= _unmodifiableRows([
+      ...?_rows[WorkspaceEntityKind.agents]?.values,
+      ..._tombstones.values,
     ]);
   }
 
@@ -485,12 +498,9 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     if (_disposed || _scope?.allows(WorkspaceEntityKind.members) != true) {
       return const [];
     }
-    return _authorMembers ??= List.unmodifiable([
-      for (final row
-          in _rows[WorkspaceEntityKind.members]?.values ??
-              const <Map<String, dynamic>>[])
-        Map<String, dynamic>.unmodifiable(_copy(row)),
-    ]);
+    return _authorMembers ??= _unmodifiableRows(
+      _rows[WorkspaceEntityKind.members]?.values ?? const [],
+    );
   }
 
   int get authorRevision {
@@ -547,29 +557,27 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         _tombstones.containsKey(id);
   }
 
-  void revalidateAuthors() {
-    for (final kind in [
-      WorkspaceEntityKind.agents,
-      WorkspaceEntityKind.members,
-    ]) {
-      unawaited(refresh(kind, force: true));
+  void _refreshKinds(
+    Iterable<WorkspaceEntityKind> kinds, {
+    bool force = false,
+  }) {
+    for (final kind in kinds) {
+      unawaited(refresh(kind, force: force));
     }
   }
 
-  void revalidateLive() {
-    for (final kind in WorkspaceEntityKind.values) {
-      unawaited(refresh(kind, force: true));
-    }
-  }
+  void revalidateAuthors() => _refreshKinds(const [
+    WorkspaceEntityKind.agents,
+    WorkspaceEntityKind.members,
+  ], force: true);
 
-  void revalidateStatus() {
-    for (final kind in [
-      WorkspaceEntityKind.agents,
-      WorkspaceEntityKind.computers,
-    ]) {
-      unawaited(refresh(kind));
-    }
-  }
+  void revalidateLive() =>
+      _refreshKinds(WorkspaceEntityKind.values, force: true);
+
+  void revalidateStatus() => _refreshKinds(const [
+    WorkspaceEntityKind.agents,
+    WorkspaceEntityKind.computers,
+  ]);
 
   void _authorsChanged(WorkspaceEntityKind kind, [String? id]) {
     if (kind == WorkspaceEntityKind.computers) {
@@ -800,13 +808,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     if (event.name == 'connected') {
       _activitySeq.clear();
       if (started) {
-        if (_connectedBefore) {
-          revalidateLive();
-        } else {
-          for (final kind in WorkspaceEntityKind.values) {
-            unawaited(refresh(kind));
-          }
-        }
+        _refreshKinds(WorkspaceEntityKind.values, force: _connectedBefore);
       }
       _connectedBefore = true;
     }
@@ -851,24 +853,22 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         };
         _activityVersions[id] = (_activityVersions[id] ?? 0) + 1;
         _activity[id] = patch;
+        final row = _rows[WorkspaceEntityKind.agents]?[id];
+        if (row == null) return;
         if (payload['isHeartbeat'] != true &&
             payload['isRefreshOnly'] != true) {
-          final held = _rows[WorkspaceEntityKind.agents]?[id];
           final detail = patch['activityDetail'] as String;
-          if (held != null &&
-              AgentErrorRecordRefresh.stale(
-                lastRuntimeError: held['lastRuntimeError'],
-                activity: kind as String,
-                detail: detail,
-              )) {
+          if (AgentErrorRecordRefresh.stale(
+            lastRuntimeError: row['lastRuntimeError'],
+            activity: kind as String,
+            detail: detail,
+          )) {
             _errorRefresh.schedule(id, detail);
           }
         }
-        final row = _rows[WorkspaceEntityKind.agents]?[id];
-        if (row == null ||
-            patch.entries.every(
-              (entry) => _sameActivityValue(row[entry.key], entry.value),
-            )) {
+        if (patch.entries.every(
+          (entry) => _sameActivityValue(row[entry.key], entry.value),
+        )) {
           return;
         }
         row.addAll(patch);
@@ -914,9 +914,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
               accepted != null &&
               !accepted.containsKey(id)) {
             accepted[id] = _copy(value);
-            _authorsChanged(WorkspaceEntityKind.agents, id);
-            _persist(WorkspaceEntityKind.agents);
-            notifyListeners();
+            _commitAuthors(WorkspaceEntityKind.agents, id);
           }
         }
         _scheduleReload(const {WorkspaceEntityKind.agents});
@@ -932,9 +930,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             ...row,
             'deletedAt': DateTime.now().toUtc().toIso8601String(),
           };
-          _authorsChanged(WorkspaceEntityKind.agents, id);
-          _persist(WorkspaceEntityKind.agents);
-          notifyListeners();
+          _commitAuthors(WorkspaceEntityKind.agents, id);
         }
         _scheduleReload(const {WorkspaceEntityKind.agents});
       case 'agent:updated' when agents:
@@ -975,9 +971,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         } else if (status == 'online') {
           _offlineObservedAt.remove(id);
         }
-        _computerRevision++;
-        _persist(WorkspaceEntityKind.computers);
-        notifyListeners();
+        _bumpComputers(persist: true);
         if (!daemonAlias) {
           _scheduleReload(const {
             WorkspaceEntityKind.computers,
@@ -1016,9 +1010,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           return;
         }
         row.addAll(patch);
-        _computerRevision++;
-        _persist(WorkspaceEntityKind.computers);
-        notifyListeners();
+        _bumpComputers(persist: true);
       case 'machine:updated' ||
               'machine:upgrade-request' ||
               'machine:created' ||
@@ -1060,16 +1052,12 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           return;
         }
         members![update.userId] = {...row, ...update.profile};
-        _authorsChanged(WorkspaceEntityKind.members, update.userId);
-        _persist(WorkspaceEntityKind.members);
-        notifyListeners();
+        _commitAuthors(WorkspaceEntityKind.members, update.userId);
       case 'server:member-added' ||
               'server:member:left' ||
               'server:member-removed' ||
               'server:member-updated'
           when scope.allows(WorkspaceEntityKind.members):
-        final server = payload['serverId'];
-        if (server is String && server != scope.serverId) return;
         _scheduleReload(const {WorkspaceEntityKind.members});
     }
   }
@@ -1117,9 +1105,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       final next = {...old, ...patch};
       if (_sameValue(old, next)) return;
       rows![id as String] = next;
-      _authorsChanged(WorkspaceEntityKind.agents, id);
-      _persist(WorkspaceEntityKind.agents);
-      notifyListeners();
+      _commitAuthors(WorkspaceEntityKind.agents, id);
     };
   }
 
@@ -1134,17 +1120,17 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       final next = {...old, ..._copy(patch)};
       if (_sameValue(old, next)) return;
       rows![id] = next;
-      _computerRevision++;
-      _persist(WorkspaceEntityKind.computers);
-      notifyListeners();
+      _bumpComputers(persist: true);
     };
   }
 
   static bool _sameValue(dynamic a, dynamic b) {
     if (a is List && b is List) {
-      return a.length == b.length &&
-          [for (var i = 0; i < a.length; i++) i]
-              .every((i) => _sameValue(a[i], b[i]));
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_sameValue(a[i], b[i])) return false;
+      }
+      return true;
     }
     if (a is Map && b is Map) {
       return a.length == b.length &&
@@ -1197,13 +1183,11 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     _authorAgents = _authorMembers = null;
     _pending.clear();
     _agentReadUpdates.clear();
-    _refresh?.cancel();
     _errorRefresh.clear();
-    _upgradeTimer?.cancel();
+    _cancelTimers();
     computerRestartProgress.dispose();
     _dirty.clear();
     _queued.clear();
-    _persistTimer?.cancel();
     _persistDirty.clear();
     _subscription?.cancel();
     super.dispose();

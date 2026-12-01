@@ -98,15 +98,31 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   Uri? _pendingPrivateAppInvite;
   Future<void> Function(Uri)? _onPrivateAppInvite;
 
+  static void _swallow(Future<Object?> future) =>
+      unawaited(future.then<void>((_) {}, onError: (Object _) {}));
+
+  static RaftNavigationKind _navKind(bool replace) =>
+      replace ? RaftNavigationKind.replace : RaftNavigationKind.push;
+
+  bool _isDeliverySuppressed(WorkspaceController w) =>
+      w.foreground || notifications.deliveryAllowed?.call() == false;
+
+  void _dispatchPrivateAppInvite(Uri uri) {
+    final handler = _onPrivateAppInvite;
+    if (handler == null) {
+      _pendingPrivateAppInvite = uri;
+    } else {
+      _swallow(Future<void>.sync(() => handler(uri)));
+    }
+  }
+
   set onPrivateAppInvite(Future<void> Function(Uri)? handler) {
     if (_closed) return;
     _onPrivateAppInvite = handler;
     final pending = _pendingPrivateAppInvite;
     if (handler != null && pending != null) {
       _pendingPrivateAppInvite = null;
-      unawaited(
-        Future<void>.sync(() => handler(pending)).catchError((Object _) {}),
-      );
+      _dispatchPrivateAppInvite(pending);
     }
   }
 
@@ -236,8 +252,8 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     _liveRecovery?.bind(workspace);
     if (!appForeground) workspace?.setForeground(false);
     _bindDesktop(workspace);
-    if (ownsSystemIntegration) presence.bind(workspace?.client);
     if (ownsSystemIntegration) {
+      presence.bind(workspace?.client);
       dockUnread.bind(workspace);
       reconciler.bind(workspace);
     }
@@ -332,8 +348,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (w == null ||
         scope == null ||
         !notifications.enabled ||
-        w.foreground ||
-        notifications.deliveryAllowed?.call() == false) {
+        _isDeliverySuppressed(w)) {
       return true;
     }
     bool valid() =>
@@ -377,45 +392,33 @@ class NativeContentCoordinator with WidgetsBindingObserver {
           ? null
           : ContentLinks.originFor(owner.client.origin).origin,
     );
+    final withinLimit = uri.toString().length <= 2048;
     final native =
         uri.scheme == 'raft' &&
         uri.host == 'v1' &&
         !uri.hasPort &&
         uri.userInfo.isEmpty &&
-        uri.toString().length <= 2048;
+        withinLimit;
     if (!native && !appLink) return;
     if (const {
       'integration-invites',
       'external-invite',
       'server-connect-requests',
     }.contains(uri.pathSegments.firstOrNull)) {
-      if (!RaftAppLinks.isPrivateInvite(uri) &&
-          !RaftAppLinks.isExternalInvite(uri)) {
-        return;
-      }
-      final handler = _onPrivateAppInvite;
-      if (handler == null) {
-        _pendingPrivateAppInvite = uri;
-      } else {
-        unawaited(
-          Future<void>.sync(() => handler(uri)).catchError((Object _) {}),
-        );
+      if (RaftAppLinks.isPrivateInvite(uri) ||
+          RaftAppLinks.isExternalInvite(uri)) {
+        _dispatchPrivateAppInvite(uri);
       }
       return;
     }
-    if (native || appLink) {
-      final invite = InviteLink.fromLocation(uri);
-      if (invite != null && uri.toString().length <= 2048) {
-        InviteRequests.instance.open(invite);
-        return;
-      }
+    final invite = InviteLink.fromLocation(uri);
+    if (invite != null && withinLimit) {
+      InviteRequests.instance.open(invite);
+      return;
     }
     final w = _workspace;
     if (w == null || w.client.user == null) {
-      if ((uri.scheme == 'raft' && uri.host == 'v1' || appLink) &&
-          uri.toString().length <= 2048) {
-        _pendingLink = uri;
-      }
+      if (withinLimit) _pendingLink = uri;
       return;
     }
     final target = ContentTarget.parse(
@@ -493,77 +496,57 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         p['body'] is! String) {
       return;
     }
-    if (w.foreground || notifications.deliveryAllowed?.call() == false) return;
+    if (_isDeliverySuppressed(w)) return;
     final key = '${target.serverId}:${target.messageId}';
     if (_delivered.contains(key) || !_inFlight.add(key)) return;
+    bool valid() =>
+        !_closed && _workspace == w && _scope == scope && epoch == _epoch;
     try {
       if (backgroundRefreshSupported &&
           await background.store.seen(scope, target.messageId!)) {
         return;
       }
-      if (_closed || _workspace != w || _scope != scope || epoch != _epoch) {
-        return;
-      }
+      if (!valid()) return;
       final fresh = w.services.activityUnreadIfBound?.reach(
         channelId: target.conversationId,
         messageId: target.messageId!,
         timeout: freshCap,
       );
-      await authorize(
-        w,
-        target,
-        () => !_closed && _workspace == w && _scope == scope && epoch == _epoch,
-      );
-      if (_closed || _workspace != w || _scope != scope || epoch != _epoch) {
-        return;
-      }
+      await authorize(w, target, valid);
+      if (!valid()) return;
       if (fresh != null) {
         await fresh;
-        if (_closed || _workspace != w || _scope != scope || epoch != _epoch) {
-          return;
-        }
+        if (!valid()) return;
       }
-      if (w.foreground || notifications.deliveryAllowed?.call() == false) {
-        return;
-      }
+      if (_isDeliverySuppressed(w)) return;
       _delivered.add(key);
       if (_delivered.length > 1000) _delivered.remove(_delivered.first);
+      final rawTitle = p['title'] as String;
       final subtitle = p['subtitle'] is String ? p['subtitle'] as String : null;
       final localized = localizeNotificationText(
         (
-          title: subtitle == null
-              ? p['title'] as String
-              : (p['title'] as String).endsWith(' · $subtitle')
-              ? (p['title'] as String).substring(
-                  0,
-                  (p['title'] as String).length - subtitle.length - 3,
-                )
-              : p['title'] as String,
+          title: subtitle != null && rawTitle.endsWith(' · $subtitle')
+              ? rawTitle.substring(0, rawTitle.length - subtitle.length - 3)
+              : rawTitle,
           subtitle: subtitle,
           body: p['body'] as String,
         ),
         p['localization'],
         notifications.localize,
       );
-      final text = (
-        title: joinNotificationTitle(localized.title, localized.subtitle),
-        body: localized.body,
-      );
+      final title = joinNotificationTitle(localized.title, localized.subtitle);
       final unread = activityRowUnread(
         w.services.activityUnreadIfBound?.acceptedRows ?? const [],
         target.conversationId,
       );
       await notifications.show(
-        title: text.title.substring(0, text.title.length.clamp(0, 160)),
-        body: text.body.substring(0, text.body.length.clamp(0, 512)),
+        title: title.substring(0, title.length.clamp(0, 160)),
+        body: localized.body.substring(0, localized.body.length.clamp(0, 512)),
         payload: notificationPayload(w.client, target),
         unread: unread,
       );
       if (backgroundRefreshSupported &&
-          !_closed &&
-          _workspace == w &&
-          _scope == scope &&
-          epoch == _epoch &&
+          valid() &&
           notifications.enabled &&
           notifications.error == null) {
         await background.store.mark(scope, target.messageId!);
@@ -617,7 +600,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
           ? (channel) => backChannel = channel
           : null,
     );
-    unawaited(authorization.then<void>((_) {}, onError: (Object _) {}));
+    _swallow(authorization);
     unawaited(
       w.readReceipts.hydrate(
         target.channelId,
@@ -632,14 +615,12 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if (target.task == null && known != null && known.type != 'task') {
         published = true;
         opening = _open(w, target, known, replaceEntry: replaceEntry);
-        unawaited(opening.then<void>((_) {}, onError: (Object _) {}));
+        _swallow(opening);
       } else if (target.task == null && known == null && ownWorkspace) {
         published = true;
         w.navigation.navigate(
           _destination(w, target, target.kind == 'dm'),
-          kind: replaceEntry
-              ? RaftNavigationKind.replace
-              : RaftNavigationKind.push,
+          kind: _navKind(replaceEntry),
         );
         replacedEntry = true;
         w.notifyListeners();
@@ -655,9 +636,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         }
         w.navigation.navigateTask(
           _destination(w, resolved, channel.type == 'dm'),
-          kind: replacedEntry
-              ? RaftNavigationKind.replace
-              : RaftNavigationKind.push,
+          kind: _navKind(replacedEntry),
         );
         w.notifyListeners();
         return;
@@ -752,9 +731,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
       w.navigation.navigate(
         _destination(w, target, channel.type == 'dm'),
-        kind: replaceEntry
-            ? RaftNavigationKind.replace
-            : RaftNavigationKind.push,
+        kind: _navKind(replaceEntry),
       );
       w.channel = channel;
       final opening = w.openThreadIdentity(
@@ -887,7 +864,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if (!valid() || context is! Map || context['messages'] is! List) {
         throw const _UnavailableContentLink('Unavailable message.');
       }
-      final canonicalMessage = context['canonicalTarget'];
+      final canonical = context['canonicalTarget'];
       final rows = context['messages'] as List;
       final matched = rows.whereType<Map>().any(
         (row) =>
@@ -896,12 +873,11 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       );
       if (!matched &&
           (task != null ||
-              canonicalMessage is! Map ||
-              canonicalMessage['kind'] != 'thread' ||
-              canonicalMessage['messageId'] != target.messageId)) {
+              canonical is! Map ||
+              canonical['kind'] != 'thread' ||
+              canonical['messageId'] != target.messageId)) {
         throw const _UnavailableContentLink('Unavailable message.');
       }
-      final canonical = context['canonicalTarget'];
       if (target.parentMessageId != null &&
           (canonical is! Map ||
               canonical['kind'] != 'thread' ||

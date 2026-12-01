@@ -15,6 +15,14 @@ import 'attachment_http.dart';
 import 'cache_staging.dart';
 import 'incoming_share_inbox.dart';
 
+Uri? _parseContentUri(Object? raw) {
+  if (raw is! String) return null;
+  final uri = Uri.tryParse(raw);
+  return uri != null && uri.scheme == 'content' && uri.host.isNotEmpty
+      ? uri
+      : null;
+}
+
 class IncomingSharedFile {
   const IncomingSharedFile(
     this.uri,
@@ -37,12 +45,8 @@ class IncomingShare {
     for (final entry
         in (value['files'] is List ? value['files'] as List : const [])) {
       if (entry is! Map ||
-          entry['uri'] is! String ||
-          entry['filename'] is! String) {
-        return null;
-      }
-      final uri = Uri.tryParse(entry['uri']);
-      if (uri == null || uri.scheme != 'content' || uri.host.isEmpty) {
+          entry['filename'] is! String ||
+          _parseContentUri(entry['uri']) == null) {
         return null;
       }
       files.add(
@@ -117,10 +121,12 @@ class NativeSharing {
        _stagingDirectory = stagingDirectory ?? cacheStagingDirectory,
        _ios = ios ?? Platform.isIOS,
        supported = supported ?? (Platform.isAndroid || Platform.isIOS) {
+    final androidNativeCopy =
+        readContent == null && Platform.isAndroid && this.supported;
     inbox = IncomingShareInbox(
       incomingDirectory ?? _incomingDirectory,
       _readContent,
-      copyContent: readContent == null && Platform.isAndroid && this.supported
+      copyContent: androidNativeCopy
           ? (uri, file, limit, onBytes) async {
               final id = ++_copyIds;
               _copyProgress[id] = onBytes;
@@ -138,7 +144,7 @@ class NativeSharing {
             }
           : null,
     );
-    if (readContent == null && Platform.isAndroid && this.supported) {
+    if (androidNativeCopy) {
       this.channel.setMethodCallHandler((call) async {
         if (call.method != 'copyProgress') {
           throw MissingPluginException(call.method);
@@ -220,6 +226,16 @@ class NativeSharing {
       !uri.hasFragment &&
       RegExp(r'^/[a-f0-9]{32}$').hasMatch(uri.path);
 
+  Future<T?> _tryPlugin<T>(Future<T?> Function() action) async {
+    try {
+      return await action();
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   Future<void> _init() async {
     if (!supported || _closed) return;
     if (_ios) {
@@ -230,24 +246,12 @@ class NativeSharing {
       (intent) => unawaited(_queueIntent(intent)),
       onError: (Object _) {},
     );
-    final launching = _queueInitialIntent();
+    final launching = _tryPlugin(
+      () async => _queueIntent(await intents.ReceiveIntent.getInitialIntent()),
+    );
     await Future.wait([launching, _recoverInbox(after: launching)]);
-    try {
-      if (!_closed) await channel.invokeMethod<void>('sharingReady');
-    } on PlatformException {
-      // A platform without a receiving Activity still supports outgoing shares.
-    } on MissingPluginException {
-      // Optional in tests and other platform hosts.
-    }
-  }
-
-  Future<void> _queueInitialIntent() async {
-    try {
-      await _queueIntent(await intents.ReceiveIntent.getInitialIntent());
-    } on PlatformException {
-      // A missing launching intent must not prevent recovery of saved shares.
-    } on MissingPluginException {
-      // Optional in tests and other platform hosts.
+    if (!_closed) {
+      await _tryPlugin(() => channel.invokeMethod<void>('sharingReady'));
     }
   }
 
@@ -293,10 +297,7 @@ class NativeSharing {
       final uris = (raw is List ? raw : [?raw]);
       final text = extras['android.intent.extra.TEXT'];
       if (uris.length > 10 ||
-          uris.any((raw) {
-            final uri = raw is String ? Uri.tryParse(raw) : null;
-            return uri == null || uri.scheme != 'content' || uri.host.isEmpty;
-          }) ||
+          uris.any((raw) => _parseContentUri(raw) == null) ||
           (text != null && (text is! String || text.length > 65536))) {
         return;
       }
@@ -304,17 +305,13 @@ class NativeSharing {
         for (final uri in uris) {'uri': uri, 'filename': 'attachment'},
       ];
       if (uris.isNotEmpty) {
-        try {
-          files =
-              await channel.invokeListMethod<dynamic>('sharedFileInfo', {
+        files =
+            await _tryPlugin(
+              () => channel.invokeListMethod<dynamic>('sharedFileInfo', {
                 'uris': uris,
-              }) ??
-              files;
-        } on PlatformException {
-          // Missing metadata must not discard an otherwise readable grant.
-        } on MissingPluginException {
-          // Optional in tests and other platform hosts.
-        }
+              }),
+            ) ??
+            files;
       }
       final share = IncomingShare.parse({'text': text, 'files': files});
       if (share != null) receive(share);
@@ -352,47 +349,46 @@ class NativeSharing {
     IncomingSharedFile file, {
     required bool Function() authorized,
   }) async {
-    if (!supported || _closed || !authorized()) {
-      throw PlatformException(
-        code: 'stale',
-        message: 'The conversation changed.',
-      );
-    }
-    final uri = Uri.tryParse(file.uri);
-    if (uri == null || uri.scheme != 'content' || uri.host.isEmpty) {
-      throw PlatformException(code: 'invalid', message: 'Invalid shared file.');
-    }
-    if ((file.sizeBytes ?? 0) > maxIncomingBytes) {
-      throw PlatformException(
-        code: 'too_large',
-        message: 'The shared file exceeds 50 MB.',
-      );
-    }
-    final reader = StreamIterator(_readContent(uri));
-    _readers.add(reader);
-    final bytes = BytesBuilder(copy: false);
-    try {
-      while (await reader.moveNext()) {
-        if (_closed || !authorized()) {
-          throw PlatformException(
-            code: 'stale',
-            message: 'The conversation changed.',
-          );
-        }
-        if (bytes.length + reader.current.length > maxIncomingBytes) {
-          throw PlatformException(
-            code: 'too_large',
-            message: 'The shared file exceeds 50 MB.',
-          );
-        }
-        bytes.add(reader.current);
-      }
+    void checkAuthorized() {
       if (_closed || !authorized()) {
         throw PlatformException(
           code: 'stale',
           message: 'The conversation changed.',
         );
       }
+    }
+
+    void checkSize(int bytes) {
+      if (bytes > maxIncomingBytes) {
+        throw PlatformException(
+          code: 'too_large',
+          message: 'The shared file exceeds 50 MB.',
+        );
+      }
+    }
+
+    if (!supported) {
+      throw PlatformException(
+        code: 'stale',
+        message: 'The conversation changed.',
+      );
+    }
+    checkAuthorized();
+    final uri = _parseContentUri(file.uri);
+    if (uri == null) {
+      throw PlatformException(code: 'invalid', message: 'Invalid shared file.');
+    }
+    checkSize(file.sizeBytes ?? 0);
+    final reader = StreamIterator(_readContent(uri));
+    _readers.add(reader);
+    final bytes = BytesBuilder(copy: false);
+    try {
+      while (await reader.moveNext()) {
+        checkAuthorized();
+        checkSize(bytes.length + reader.current.length);
+        bytes.add(reader.current);
+      }
+      checkAuthorized();
       return bytes.takeBytes();
     } finally {
       _readers.remove(reader);
@@ -400,12 +396,14 @@ class NativeSharing {
     }
   }
 
-  Future<SharedFileLease?> prepareBytes(
-    Uint8List bytes, {
+  Future<SharedFileLease?> _stageShare({
     required String filename,
     required bool Function() authorized,
+    required Future<void> Function(File file) write,
+    CancelToken? cancel,
   }) async {
-    if (!supported || !authorized()) return null;
+    bool active() => authorized() && cancel?.isCancelled != true;
+    if (!supported || !active()) return null;
     final root = await _stagingDirectory();
     final folder = await Directory(
       p.join(
@@ -418,8 +416,8 @@ class NativeSharing {
       p.join(folder.path, AttachmentFiles.safeFilename(filename)),
     );
     try {
-      await file.writeAsBytes(bytes, flush: true);
-      if (!authorized()) {
+      await write(file);
+      if (!active()) {
         await folder.delete(recursive: true);
         return null;
       }
@@ -430,35 +428,25 @@ class NativeSharing {
     }
   }
 
+  Future<SharedFileLease?> prepareBytes(
+    Uint8List bytes, {
+    required String filename,
+    required bool Function() authorized,
+  }) => _stageShare(
+    filename: filename,
+    authorized: authorized,
+    write: (file) => file.writeAsBytes(bytes, flush: true),
+  );
+
   Future<SharedFileLease?> prepareFile(
     File source, {
     required String filename,
     required bool Function() authorized,
-  }) async {
-    if (!supported || !authorized()) return null;
-    final root = await _stagingDirectory();
-    final folder = await Directory(
-      p.join(
-        root.path,
-        'raft-share',
-        'share-${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    ).create(recursive: true);
-    final file = File(
-      p.join(folder.path, AttachmentFiles.safeFilename(filename)),
-    );
-    try {
-      await source.copy(file.path);
-      if (!authorized()) {
-        await folder.delete(recursive: true);
-        return null;
-      }
-      return SharedFileLease(file);
-    } catch (_) {
-      if (await folder.exists()) await folder.delete(recursive: true);
-      rethrow;
-    }
-  }
+  }) => _stageShare(
+    filename: filename,
+    authorized: authorized,
+    write: (file) => source.copy(file.path),
+  );
 
   Future<SharedFileLease?> prepareAttachment({
     required String url,
@@ -466,36 +454,17 @@ class NativeSharing {
     required CancelToken cancel,
     required bool Function() authorized,
     required void Function(int, int) onProgress,
-  }) async {
-    if (!supported || !authorized() || cancel.isCancelled) return null;
-    final root = await _stagingDirectory();
-    final folder = await Directory(
-      p.join(
-        root.path,
-        'raft-share',
-        'share-${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    ).create(recursive: true);
-    final file = File(
-      p.join(folder.path, AttachmentFiles.safeFilename(filename)),
-    );
-    try {
-      await _dio.download(
-        AttachmentFiles.attachmentUri(url).toString(),
-        file.path,
-        cancelToken: cancel,
-        onReceiveProgress: onProgress,
-      );
-      if (!authorized() || cancel.isCancelled) {
-        await folder.delete(recursive: true);
-        return null;
-      }
-      return SharedFileLease(file);
-    } catch (_) {
-      if (await folder.exists()) await folder.delete(recursive: true);
-      rethrow;
-    }
-  }
+  }) => _stageShare(
+    filename: filename,
+    authorized: authorized,
+    cancel: cancel,
+    write: (file) => _dio.download(
+      AttachmentFiles.attachmentUri(url).toString(),
+      file.path,
+      cancelToken: cancel,
+      onReceiveProgress: onProgress,
+    ),
+  );
 
   Future<void> dispose() async {
     _closed = true;

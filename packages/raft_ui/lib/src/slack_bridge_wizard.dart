@@ -112,24 +112,57 @@ class RaftSlackWizardView extends StatelessWidget {
 
   final VoidCallback? onReauthorize;
 
+  static const _preflightFailedBanner = RaftBanner(
+    description: 'Preflight has not passed. The bridge cannot be enabled.',
+    status: RaftBannerRecipeStatus.warning,
+    size: RaftBannerRecipeSize.sm,
+    glyph: RaftGlyph.triangleAlert,
+  );
+
   static TextStyle _text(
     RaftTokens t, {
     double size = 12,
-    double? line,
+    double line = 16,
     FontWeight weight = FontWeight.w400,
     Color? color,
   }) => RaftTypography.heading(
     t,
     size: size,
-    line: line ?? size * 1.5,
+    line: line,
     weight: weight,
   ).copyWith(color: color ?? t.strong);
+
+  static BoxDecoration _surfaceDecoration(RaftTokens t, Color? color) =>
+      BoxDecoration(
+        color: color,
+        border: Border.all(color: t.colors['line-muted']!, width: 1),
+        borderRadius: BorderRadius.circular(6),
+      );
+
+  static Widget _stageBox(
+    RaftTokens t, {
+    double spacing = 0,
+    required List<Widget> children,
+  }) => RaftSnappedDecoratedBox(
+    padding: const EdgeInsets.all(16),
+    decoration: _surfaceDecoration(t, t.panel),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: spacing,
+      children: children,
+    ),
+  );
+
+  static Widget _insetBox(RaftTokens t, {required Widget child}) =>
+      RaftSnappedDecoratedBox(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: _surfaceDecoration(t, t.colors['layer-inset']),
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final s = RaftSettingsText(t);
-    final strong = s.strong, muted = t.muted;
     return RaftCard(
       key: const ValueKey('slack-bridge-wizard'),
       padding: const EdgeInsets.all(RaftSpace.x4),
@@ -139,18 +172,18 @@ class RaftSlackWizardView extends StatelessWidget {
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [_header(context, t), _stepRail(context, t)],
+            children: [_header(context, t), _stepRail()],
           ),
-          if (errorMessage != null)
+          if (errorMessage case final error?)
             RaftBanner(
-              description: errorMessage!,
+              description: error,
               size: RaftBannerRecipeSize.sm,
               glyph: RaftGlyph.circleAlert,
             ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _stageCard(context, t, s, strong, muted),
+              _stageCard(context, t),
               if (stage != RaftSlackStage.health) ?deliveryRecovery,
             ],
           ),
@@ -166,7 +199,7 @@ class RaftSlackWizardView extends StatelessWidget {
                 color: t.ui.foregroundMuted,
               ),
             ),
-          if (canDisconnect && !disconnectConfirming) ...[
+          if (canDisconnect && !disconnectConfirming)
             Wrap(
               alignment: WrapAlignment.end,
               spacing: 8,
@@ -187,38 +220,19 @@ class RaftSlackWizardView extends StatelessWidget {
                 ),
               ],
             ),
-          ],
           if (canDisconnect && disconnectConfirming)
-            _disconnectConfirmation(context, t, s),
+            _disconnectConfirmation(context, t),
         ],
       ),
     );
   }
 
-  Widget _pairText(RaftTokens t, RaftSettingsText s, String label) =>
-      RaftCssText(
-        label,
-        strutStyle: const StrutStyle(
-          fontSize: 12,
-          height: 16 / 12,
-          forceStrutHeight: true,
-          leadingDistribution: TextLeadingDistribution.even,
-        ),
-        style: _text(
-          t,
-          size: 12,
-          line: 16,
-          weight: FontWeight.w700,
-          color: s.strong,
-        ),
-      );
-
   Widget _header(BuildContext context, RaftTokens t) {
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
       children: [
         RaftSectionEyebrow(raftText(context, 'Hosted bridge')),
-        const SizedBox(height: 4),
         Semantics(
           header: true,
           child: RaftCssText(
@@ -246,218 +260,149 @@ class RaftSlackWizardView extends StatelessWidget {
     );
   }
 
-  Widget _stepRail(BuildContext context, RaftTokens t) {
-    final active = switch (stage) {
+  Widget _stepRail() => RaftSteps(
+    semanticLabel: 'Slack bridge setup progress',
+    current: switch (stage) {
       RaftSlackStage.connect || RaftSlackStage.oauth => 0,
       RaftSlackStage.health => 2,
       _ => 1,
-    };
-    const labels = ['Connect', 'Channels', 'Health'];
-    return RaftSteps(
-      semanticLabel: 'Slack bridge setup progress',
-      current: active,
-      steps: [for (final label in labels) RaftStep(title: label)],
-    );
-  }
-
-  BoxDecoration _cardDecoration(RaftTokens t) => BoxDecoration(
-    color: t.panel,
-    border: Border.all(color: t.colors['line-muted']!, width: 1),
-    borderRadius: BorderRadius.circular(6),
+    },
+    steps: const [
+      RaftStep(title: 'Connect'),
+      RaftStep(title: 'Channels'),
+      RaftStep(title: 'Health'),
+    ],
   );
 
   Widget _titleDesc(
     BuildContext context,
     RaftTokens t,
-    RaftSettingsText s,
-    Color muted,
     String title,
     String description,
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
     children: [
       RaftCssText(
         raftText(context, title),
-        style: _text(
-          t,
-          size: 14,
-          line: 20,
-          weight: FontWeight.w700,
-          color: s.strong,
-        ),
+        style: _text(t, size: 14, line: 20, weight: FontWeight.w700),
       ),
-      const SizedBox(height: 4),
       RaftCssText(
         raftText(context, description),
-        style: _text(t, size: 12, line: 16, color: muted),
+        style: _text(t, color: t.muted),
       ),
     ],
   );
 
-  Widget _stageCard(
-    BuildContext context,
-    RaftTokens t,
-    RaftSettingsText s,
-    Color strong,
-    Color muted,
-  ) {
-    switch (stage) {
-      case RaftSlackStage.connect:
-        return _simpleCard(
-          context,
-          t,
-          s,
-          muted,
-          title: 'Connect a Slack workspace',
-          description: 'Continue to Slack once; Raft creates the connection and starts authorization automatically.',
-          action: canManage
-              ? _accent(
-                  'Connect with Slack',
-                  onConnect,
-                  key: 'slack-bridge-connect',
-                )
-              : null,
-        );
-      case RaftSlackStage.oauth:
-        return _simpleCard(
-          context,
-          t,
-          s,
-          muted,
-          title: 'Authorize with Slack',
-          description:
-              'Slack will show the requested scopes before you approve access.',
-          action: canManage
-              ? _accent(
-                  'Authorize in Slack',
-                  onAuthorize,
-                  key: 'slack-bridge-authorize',
-                )
-              : null,
-        );
-      case RaftSlackStage.channels:
-        return _channelsCard(context, t, s, muted);
-      case RaftSlackStage.preflight:
-        return RaftSnappedDecoratedBox(
-          padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration(t),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _titleDesc(
-                context,
-                t,
-                s,
-                muted,
-                'Verify the bridge before enabling it',
-                'Check OAuth, the hosted endpoint, granted scopes, and channel audience.',
-              ),
-              if (checks.isNotEmpty) _preflightResults(context, t, s),
-              if (canManage) ...[
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _accent(
-                    'Verify and finish setup',
-                    busy ? null : onVerify,
-                    key: 'slack-bridge-verify',
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      case RaftSlackStage.enable:
-        return RaftSnappedDecoratedBox(
-          padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration(t),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              if (checks.isNotEmpty)
-                _preflightResults(context, t, s)
-              else
-                RaftBanner(
-                  description:
-                      'Preflight has not passed. The bridge cannot be enabled.',
-                  status: RaftBannerRecipeStatus.warning,
-                  size: RaftBannerRecipeSize.sm,
-                  glyph: RaftGlyph.triangleAlert,
-                ),
-              if (canManage)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: _accent(
-                    'Verify and finish setup',
-                    busy ? null : onEnable,
-                    key: 'slack-bridge-enable',
-                  ),
-                ),
-            ],
-          ),
-        );
-      case RaftSlackStage.health:
-        return _health(context, t, muted);
-    }
-  }
-
-  Widget _accent(
-    String label,
-    VoidCallback? onPressed, {
-    String? key,
-    RaftButtonRecipeSize size = RaftButtonRecipeSize.md,
-  }) => RaftSettingsRecipeButton(
-    key: key == null ? null : ValueKey(key),
-    label: label,
-    variant: RaftButtonRecipeVariant.accent,
-    size: size,
-    onPressed: onPressed,
-  );
-
-  Widget _simpleCard(
-    BuildContext context,
-    RaftTokens t,
-    RaftSettingsText s,
-    Color muted, {
-    required String title,
-    required String description,
-    Widget? action,
-  }) => RaftSnappedDecoratedBox(
-    padding: const EdgeInsets.all(16),
-    decoration: _cardDecoration(t),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _stageCard(BuildContext context, RaftTokens t) => switch (stage) {
+    RaftSlackStage.connect => _simpleCard(
+      context,
+      t,
+      title: 'Connect a Slack workspace',
+      description: 'Continue to Slack once; Raft creates the connection and starts authorization automatically.',
+      action: canManage
+          ? _accent(
+              'Connect with Slack',
+              onConnect,
+              key: 'slack-bridge-connect',
+            )
+          : null,
+    ),
+    RaftSlackStage.oauth => _simpleCard(
+      context,
+      t,
+      title: 'Authorize with Slack',
+      description:
+          'Slack will show the requested scopes before you approve access.',
+      action: canManage
+          ? _accent(
+              'Authorize in Slack',
+              onAuthorize,
+              key: 'slack-bridge-authorize',
+            )
+          : null,
+    ),
+    RaftSlackStage.channels => _channelsCard(context, t),
+    RaftSlackStage.preflight => _stageBox(
+      t,
       children: [
-        _titleDesc(context, t, s, muted, title, description),
-        if (action != null) ...[
+        _titleDesc(
+          context,
+          t,
+          'Verify the bridge before enabling it',
+          'Check OAuth, the hosted endpoint, granted scopes, and channel audience.',
+        ),
+        if (checks.isNotEmpty) _preflightResults(context, t),
+        if (canManage) ...[
           const SizedBox(height: 12),
-          Align(alignment: Alignment.centerLeft, child: action),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _accent(
+              'Verify and finish setup',
+              busy ? null : onVerify,
+              key: 'slack-bridge-verify',
+            ),
+          ),
         ],
       ],
     ),
+    RaftSlackStage.enable => _stageBox(
+      t,
+      spacing: 12,
+      children: [
+        if (checks.isNotEmpty)
+          _preflightResults(context, t)
+        else
+          _preflightFailedBanner,
+        if (canManage)
+          Align(
+            alignment: Alignment.centerRight,
+            child: _accent(
+              'Verify and finish setup',
+              busy ? null : onEnable,
+              key: 'slack-bridge-enable',
+            ),
+          ),
+      ],
+    ),
+    RaftSlackStage.health => _health(context, t),
+  };
+
+  Widget _accent(String label, VoidCallback? onPressed, {String? key}) =>
+      RaftSettingsRecipeButton(
+        key: key == null ? null : ValueKey(key),
+        label: label,
+        variant: RaftButtonRecipeVariant.accent,
+        onPressed: onPressed,
+      );
+
+  Widget _simpleCard(
+    BuildContext context,
+    RaftTokens t, {
+    required String title,
+    required String description,
+    Widget? action,
+  }) => _stageBox(
+    t,
+    spacing: 12,
+    children: [
+      _titleDesc(context, t, title, description),
+      if (action != null) Align(alignment: Alignment.centerLeft, child: action),
+    ],
   );
 
   String _summary(BuildContext context) {
-    final zh = Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
-    if (zh) {
+    if (Localizations.maybeLocaleOf(context)?.languageCode == 'zh') {
       return '$availableCount 个频道可映射 · $inviteRequiredCount 个频道需要先邀请 Raft 应用';
     }
-    final ready = availableCount == 1
-        ? '$availableCount channel ready to pair'
-        : '$availableCount channels ready to pair';
-    final invite = inviteRequiredCount == 1
-        ? '$inviteRequiredCount needs the Raft app invited'
-        : '$inviteRequiredCount need the Raft app invited';
+    final ready =
+        '$availableCount channel${availableCount == 1 ? '' : 's'} ready to pair';
+    final invite =
+        '$inviteRequiredCount need${inviteRequiredCount == 1 ? 's' : ''} the Raft app invited';
     return '$ready · $invite';
   }
 
-  Widget _channelsCard(
-    BuildContext context,
-    RaftTokens t,
-    RaftSettingsText s,
-    Color muted,
-  ) {
+  Widget _channelsCard(BuildContext context, RaftTokens t) {
     Widget select(
       String label,
       List<RaftSlackOption> options,
@@ -491,7 +436,7 @@ class RaftSlackWizardView extends StatelessWidget {
         context,
         "Can't find a Slack channel? In Slack, open the channel, click its name, and add the Raft app under Agents & apps or Integrations. Then return here and click Refresh. Private channels appear only if both the Raft app and the Slack account that connected Raft have joined.",
       ),
-      style: _text(t, size: 12, line: 16, color: t.colors['foreground-hint']),
+      style: _text(t, color: t.colors['foreground-hint']),
     );
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
@@ -529,117 +474,110 @@ class RaftSlackWizardView extends StatelessWidget {
       onSlack,
       'slack-bridge-slack-channel',
     );
-    Widget pairGrid() => LayoutBuilder(
-      builder: (context, box) {
-        if (box.maxWidth >= 600) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return _stageBox(
+      t,
+      spacing: 12,
+      children: [
+        _titleDesc(
+          context,
+          t,
+          'Choose channel pairs',
+          'Each Raft channel and Slack channel can appear in exactly one pair. The Raft app must already be a member of the Slack channel.',
+        ),
+        RaftCssText(
+          _summary(context),
+          style: _text(t, weight: FontWeight.w700, color: t.muted),
+        ),
+        if (canManage)
+          LayoutBuilder(
+            builder: (context, box) {
+              if (box.maxWidth >= 600) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Expanded(child: raftSelect),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 4,
+                        children: [slackSelect, hint],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 26),
+                      child: actions,
+                    ),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 4,
+                children: [
+                  raftSelect,
+                  slackSelect,
+                  hint,
+                  Align(alignment: Alignment.centerLeft, child: actions),
+                ],
+              );
+            },
+          ),
+        if (pairLabels.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              Expanded(child: raftSelect),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 4,
-                  children: [slackSelect, hint],
+              for (final (i, label) in pairLabels.indexed)
+                _pairRow(
+                  t,
+                  label,
+                  index: i,
+                  removable: canManage ? () => onRemovePair?.call(i) : null,
                 ),
-              ),
-              Padding(padding: const EdgeInsets.only(top: 26), child: actions),
             ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
-          children: [
-            raftSelect,
-            slackSelect,
-            hint,
-            Align(alignment: Alignment.centerLeft, child: actions),
-          ],
-        );
-      },
-    );
-    return RaftSnappedDecoratedBox(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(t),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          _titleDesc(
-            context,
-            t,
-            s,
-            muted,
-            'Choose channel pairs',
-            'Each Raft channel and Slack channel can appear in exactly one pair. The Raft app must already be a member of the Slack channel.',
           ),
-          RaftCssText(
-            _summary(context),
-            style: _text(
-              t,
-              size: 12,
-              line: 16,
-              weight: FontWeight.w700,
-              color: muted,
+        if (pairInvalid && pairLabels.isNotEmpty)
+          const RaftBanner(
+            description: 'Channel pairs must be complete and one-to-one.',
+            status: RaftBannerRecipeStatus.warning,
+            size: RaftBannerRecipeSize.sm,
+          ),
+        if (canManage)
+          Align(
+            alignment: Alignment.centerRight,
+            child: _accent(
+              finishLabel,
+              finishEnabled && !busy ? onFinish : null,
+              key: 'slack-bridge-finish',
             ),
           ),
-          if (canManage) pairGrid(),
-          if (pairLabels.isNotEmpty)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                for (var i = 0; i < pairLabels.length; i++)
-                  _pairRow(
-                    context,
-                    t,
-                    s,
-                    pairLabels[i],
-                    index: i,
-                    removable: canManage ? () => onRemovePair?.call(i) : null,
-                  ),
-              ],
-            ),
-          if (pairInvalid && pairLabels.isNotEmpty)
-            RaftBanner(
-              description: 'Channel pairs must be complete and one-to-one.',
-              status: RaftBannerRecipeStatus.warning,
-              size: RaftBannerRecipeSize.sm,
-            ),
-          if (canManage)
-            Align(
-              alignment: Alignment.centerRight,
-              child: _accent(
-                finishLabel,
-                finishEnabled && !busy ? onFinish : null,
-                key: 'slack-bridge-finish',
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
   Widget _pairRow(
-    BuildContext context,
     RaftTokens t,
-    RaftSettingsText s,
     String label, {
     VoidCallback? removable,
     int index = 0,
-  }) => RaftSnappedDecoratedBox(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: BoxDecoration(
-      color: t.colors['layer-inset'],
-      border: Border.all(color: t.colors['line-muted']!),
-      borderRadius: BorderRadius.circular(6),
-    ),
+  }) => _insetBox(
+    t,
     child: Row(
       spacing: 12,
       children: [
-        Expanded(child: _pairText(t, s, label)),
+        Expanded(
+          child: RaftCssText(
+            label,
+            strutStyle: const StrutStyle(
+              fontSize: 12,
+              height: 16 / 12,
+              forceStrutHeight: true,
+              leadingDistribution: TextLeadingDistribution.even,
+            ),
+            style: _text(t, weight: FontWeight.w700),
+          ),
+        ),
         if (removable != null)
           RaftSettingsRecipeButton(
             key: ValueKey('slack-bridge-remove-pair-$index'),
@@ -654,33 +592,17 @@ class RaftSlackWizardView extends StatelessWidget {
     ),
   );
 
-  Widget _preflightResults(
-    BuildContext context,
-    RaftTokens t,
-    RaftSettingsText s, {
-    bool topGap = true,
-  }) {
+  Widget _preflightResults(BuildContext context, RaftTokens t) {
     final items = [
       for (final c in checks)
-        RaftSnappedDecoratedBox(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: t.colors['layer-inset'],
-            border: Border.all(color: t.colors['line-muted']!),
-            borderRadius: BorderRadius.circular(6),
-          ),
+        _insetBox(
+          t,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               RaftCssText(
                 raftText(context, c.label),
-                style: _text(
-                  t,
-                  size: 12,
-                  line: 16,
-                  weight: FontWeight.w700,
-                  color: s.strong,
-                ),
+                style: _text(t, weight: FontWeight.w700),
               ),
               RaftCssText(
                 raftText(context, switch (c.state) {
@@ -688,14 +610,14 @@ class RaftSlackWizardView extends StatelessWidget {
                   'failed' => 'Failed',
                   _ => 'Unverified',
                 }),
-                style: _text(t, size: 12, line: 16, color: s.strong),
+                style: _text(t),
               ),
             ],
           ),
         ),
     ];
     return Padding(
-      padding: EdgeInsets.only(top: topGap ? 12 : 0),
+      padding: const EdgeInsets.only(top: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
@@ -707,13 +629,7 @@ class RaftSlackWizardView extends StatelessWidget {
                   size: RaftBannerRecipeSize.sm,
                   glyph: RaftGlyph.check,
                 )
-              : const RaftBanner(
-                  description:
-                      'Preflight has not passed. The bridge cannot be enabled.',
-                  status: RaftBannerRecipeStatus.warning,
-                  size: RaftBannerRecipeSize.sm,
-                  glyph: RaftGlyph.triangleAlert,
-                ),
+              : _preflightFailedBanner,
           LayoutBuilder(
             builder: (context, box) {
               if (box.maxWidth < 600) {
@@ -747,7 +663,7 @@ class RaftSlackWizardView extends StatelessWidget {
     );
   }
 
-  Widget _health(BuildContext context, RaftTokens t, Color muted) {
+  Widget _health(BuildContext context, RaftTokens t) {
     final (healthLabel, healthVariant) = switch (healthState) {
       'connected' => ('Connected', RaftBadgeRecipeVariant.success),
       'degraded' => ('Degraded', RaftBadgeRecipeVariant.warning),
@@ -756,6 +672,7 @@ class RaftSlackWizardView extends StatelessWidget {
     };
     Widget cell(String label, String value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
       children: [
         RaftCssText(
           raftText(context, label),
@@ -765,7 +682,6 @@ class RaftSlackWizardView extends StatelessWidget {
             color: t.ui.foregroundHint,
           ),
         ),
-        const SizedBox(height: 2),
         RaftCssText(value, style: t.scale(RaftTypeScale.callout, color: t.ink)),
       ],
     );
@@ -794,10 +710,11 @@ class RaftSlackWizardView extends StatelessWidget {
         const SizedBox(height: 4),
         RaftCssText(
           raftText(context, healthReason),
-          style: t.scale(RaftTypeScale.footnote, color: muted),
+          style: t.scale(RaftTypeScale.footnote, color: t.muted),
         ),
       ],
     );
+    final wide = raftBreakpointWidth(context) >= 640;
     return Column(
       key: const ValueKey('slack-bridge-health'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -811,18 +728,18 @@ class RaftSlackWizardView extends StatelessWidget {
           runSpacing: 12,
           children: [
             heading,
-            if (workspaceName != null)
+            if (workspaceName case final workspace?)
               RaftBadge(
-                label: workspaceName!,
+                label: workspace,
                 appearance: RaftBadgeRecipeAppearance.soft,
               ),
           ],
         ),
-        if (mentionSyncTitle != null) ...[
+        if (mentionSyncTitle case final title?) ...[
           const SizedBox(height: 16),
           RaftBanner(
             key: const ValueKey('slack-mention-sync-hint'),
-            title: mentionSyncTitle,
+            title: title,
             titleGap: 4,
             description: mentionSyncDescription ?? '',
             status: RaftBannerRecipeStatus.info,
@@ -830,10 +747,10 @@ class RaftSlackWizardView extends StatelessWidget {
             glyph: RaftGlyph.info,
           ),
         ],
-        if (recoveryTitle != null) ...[
+        if (recoveryTitle case final title?) ...[
           const SizedBox(height: 16),
           RaftBanner(
-            title: recoveryTitle,
+            title: title,
             titleGap: 4,
             description: recoveryDescription ?? '',
             status: RaftBannerRecipeStatus.warning,
@@ -883,7 +800,6 @@ class RaftSlackWizardView extends StatelessWidget {
                               style: _text(
                                 t,
                                 size: 13,
-                                line: 16,
                                 weight: FontWeight.w600,
                                 color: t.colors['warning-strong'],
                               ),
@@ -898,18 +814,16 @@ class RaftSlackWizardView extends StatelessWidget {
         ],
         ?deliveryRecovery,
         const SizedBox(height: RaftSpace.x4),
-        if (raftBreakpointWidth(context) >= 640)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: RaftSpace.x3,
-            children: [for (final cell in cells) Expanded(child: cell)],
-          )
-        else
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: RaftSpace.x3,
-            children: cells,
-          ),
+        Flex(
+          direction: wide ? Axis.horizontal : Axis.vertical,
+          crossAxisAlignment: wide
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.stretch,
+          spacing: RaftSpace.x3,
+          children: wide
+              ? [for (final cell in cells) Expanded(child: cell)]
+              : cells,
+        ),
         const SizedBox(height: 16),
         const RaftSeparator(),
         const SizedBox(height: RaftSpace.x3),
@@ -961,55 +875,42 @@ class RaftSlackWizardView extends StatelessWidget {
     );
   }
 
-  Widget _disconnectConfirmation(
-    BuildContext context,
-    RaftTokens t,
-    RaftSettingsText s,
-  ) => RaftSnappedDecoratedBox(
-    key: const ValueKey('slack-bridge-disconnect-confirmation'),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: t.colors['danger-soft'],
-      border: Border.all(color: t.colors['line-muted']!, width: 1),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        RaftCssText(
-          raftText(
-            context,
-            "Disconnecting revokes this Raft Server's Slack credential, all channel mappings, outbound authorizations, and identity links. It does not uninstall the app in Slack; reconnecting requires a new authorization.",
-          ),
-          style: _text(
-            t,
-            size: 12,
-            line: 16,
-            weight: FontWeight.w600,
-            color: s.strong,
-          ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          spacing: 8,
+  Widget _disconnectConfirmation(BuildContext context, RaftTokens t) =>
+      RaftSnappedDecoratedBox(
+        key: const ValueKey('slack-bridge-disconnect-confirmation'),
+        padding: const EdgeInsets.all(12),
+        decoration: _surfaceDecoration(t, t.colors['danger-soft']),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
-            RaftSettingsRecipeButton(
-              label: 'Stay Connected',
-              variant: RaftButtonRecipeVariant.default_,
-              size: RaftButtonRecipeSize.sm,
-              onPressed: busy ? null : onDisconnectCancel,
+            RaftCssText(
+              raftText(
+                context,
+                "Disconnecting revokes this Raft Server's Slack credential, all channel mappings, outbound authorizations, and identity links. It does not uninstall the app in Slack; reconnecting requires a new authorization.",
+              ),
+              style: _text(t, weight: FontWeight.w600),
             ),
-            RaftSettingsRecipeButton(
-              key: const ValueKey('slack-bridge-disconnect-confirm'),
-              label: 'Disconnect Slack workspace',
-              variant: RaftButtonRecipeVariant.danger,
-              size: RaftButtonRecipeSize.sm,
-              onPressed: busy ? null : onDisconnectConfirm,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: 8,
+              children: [
+                RaftSettingsRecipeButton(
+                  label: 'Stay Connected',
+                  variant: RaftButtonRecipeVariant.default_,
+                  size: RaftButtonRecipeSize.sm,
+                  onPressed: busy ? null : onDisconnectCancel,
+                ),
+                RaftSettingsRecipeButton(
+                  key: const ValueKey('slack-bridge-disconnect-confirm'),
+                  label: 'Disconnect Slack workspace',
+                  variant: RaftButtonRecipeVariant.danger,
+                  size: RaftButtonRecipeSize.sm,
+                  onPressed: busy ? null : onDisconnectConfirm,
+                ),
+              ],
             ),
           ],
         ),
-      ],
-    ),
-  );
+      );
 }

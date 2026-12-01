@@ -114,16 +114,14 @@ class RaftField extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: _tw * 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: _tw * 2,
               children: [
                 Expanded(
                   child:
                       messageText ??
                       ExcludeSemantics(child: Text('\u00a0', style: descStyle)),
                 ),
-                if (counterText != null) ...[
-                  const SizedBox(width: _tw * 2),
-                  counterText,
-                ],
+                ?counterText,
               ],
             ),
           )
@@ -245,10 +243,12 @@ class _RenderEmptyHidden extends RenderShiftedBox {
     }
   }
 
+  double _padded(double h) => h == 0 ? 0 : h + _top + _bottom;
+
   Size _sizeFor(BoxConstraints c, Size childSize) => c.constrain(
     Size(
       c.hasBoundedWidth ? c.maxWidth : childSize.width,
-      childSize.height == 0 ? 0 : childSize.height + _top + _bottom,
+      _padded(childSize.height),
     ),
   );
 
@@ -268,16 +268,12 @@ class _RenderEmptyHidden extends RenderShiftedBox {
   }
 
   @override
-  double computeMinIntrinsicHeight(double width) {
-    final h = child?.getMinIntrinsicHeight(width) ?? 0;
-    return h == 0 ? 0 : h + _top + _bottom;
-  }
+  double computeMinIntrinsicHeight(double width) =>
+      _padded(child?.getMinIntrinsicHeight(width) ?? 0);
 
   @override
-  double computeMaxIntrinsicHeight(double width) {
-    final h = child?.getMaxIntrinsicHeight(width) ?? 0;
-    return h == 0 ? 0 : h + _top + _bottom;
-  }
+  double computeMaxIntrinsicHeight(double width) =>
+      _padded(child?.getMaxIntrinsicHeight(width) ?? 0);
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => child == null
@@ -378,11 +374,14 @@ mixin _FieldInteraction<T extends StatefulWidget> on State<T> {
     super.dispose();
   }
 
-  Widget hoverRegion(Widget child) => RaftHoverRegion(
-    cursor: SystemMouseCursors.text,
-    onEnter: (_) => setState(() => hovered = true),
-    onExit: (_) => setState(() => hovered = false),
-    child: child,
+  Widget fieldSurface(String? label, Widget child) => Semantics(
+    label: label,
+    child: RaftHoverRegion(
+      cursor: SystemMouseCursors.text,
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: child,
+    ),
   );
 }
 
@@ -571,20 +570,18 @@ class _RaftTextInputState extends State<RaftTextInput>
             BoxShadow(color: red.withValues(alpha: .6), spreadRadius: 2),
         ],
       );
-      return Semantics(
-        label: widget.semanticLabel,
-        child: hoverRegion(
-          RaftRecipeBox(
-            style: s,
-            tokens: rt,
-            padding:
-                widget.padding ??
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            applyText: false,
-            decorationOverride: (_) => legacyDecoration,
-            child: RaftCssOverflowY(
-              child: _editable(style, t.semantic.foregroundPlaceholder),
-            ),
+      return fieldSurface(
+        widget.semanticLabel,
+        RaftRecipeBox(
+          style: s,
+          tokens: rt,
+          padding:
+              widget.padding ??
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          applyText: false,
+          decorationOverride: (_) => legacyDecoration,
+          child: RaftCssOverflowY(
+            child: _editable(style, t.semantic.foregroundPlaceholder),
           ),
         ),
       );
@@ -641,42 +638,40 @@ class _RaftTextInputState extends State<RaftTextInput>
     }
     if (widget.trailing case final trailing?) {
       field = Row(
+        spacing: _tw * 2,
         children: [
           Expanded(child: field),
-          const SizedBox(width: _tw * 2),
           trailing,
         ],
       );
     }
-    return Semantics(
-      label: widget.semanticLabel,
-      child: hoverRegion(
-        RaftTapSlopGuard(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: widget.enabled
-                ? () {
-                    focus.requestFocus();
-                    widget.onTap?.call();
-                  }
-                : null,
-            child: RaftRecipeBox(
-              style: widget.padding == null
-                  ? s
-                  : s.copyWith(properties: {...s.properties}..remove('height')),
-              tokens: rt,
-              applyText: false,
-              growWithText: true,
-              applyOpacity: false,
-              height: widget.height,
-              padding: widget.padding,
-              decorationOverride: (d) => raftSnapBorder(context, d),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                heightFactor: 1,
-                child: SizedBox(width: double.infinity, child: field),
-              ),
+    return fieldSurface(
+      widget.semanticLabel,
+      RaftTapSlopGuard(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: widget.enabled
+              ? () {
+                  focus.requestFocus();
+                  widget.onTap?.call();
+                }
+              : null,
+          child: RaftRecipeBox(
+            style: widget.padding == null
+                ? s
+                : s.copyWith(properties: {...s.properties}..remove('height')),
+            tokens: rt,
+            applyText: false,
+            growWithText: true,
+            applyOpacity: false,
+            height: widget.height,
+            padding: widget.padding,
+            decorationOverride: (d) => raftSnapBorder(context, d),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              heightFactor: 1,
+              child: SizedBox(width: double.infinity, child: field),
             ),
           ),
         ),
@@ -751,12 +746,9 @@ class _RaftTextareaState extends State<RaftTextarea>
     ).root;
     final scaled = widget.growsWithScale && RaftScaled.grows(context);
     final grows = widget.minHeight != null || scaled;
-    if (widget.minHeight != null) {
+    if (widget.minHeight case final minHeight?) {
       s = s.copyWith(
-        properties: {
-          ...s.properties,
-          'min-height': CssNum(widget.minHeight!, 'px'),
-        },
+        properties: {...s.properties, 'min-height': CssNum(minHeight, 'px')},
       );
     }
     final style = _fieldTextStyle(
@@ -773,43 +765,41 @@ class _RaftTextareaState extends State<RaftTextarea>
         MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14);
     final chrome = s.padding.vertical + s.borderWidth.vertical;
     final minH = s.minHeight ?? 0, rowH = widget.rows * line + chrome;
-    return Semantics(
-      label: widget.semanticLabel,
-      child: hoverRegion(
-        RaftRecipeBox(
-          style: s,
-          tokens: rt,
-          height: grows ? null : (minH > rowH ? minH : rowH),
-          applyText: false,
-          decorationOverride: (d) => raftSnapBorder(context, d),
-          child: TextField(
-            contextMenuBuilder: RaftTextSelectionToolbar.editableText,
-            key: widget.fieldKey,
-            autofillHints: null,
-            controller: controller,
-            focusNode: focus,
-            readOnly: widget.readOnly,
-            enabled: widget.enabled,
-            autofocus: widget.autofocus,
-            onChanged: widget.onChanged,
-            minLines: widget.minHeight != null
-                ? 1
-                : (scaled ? widget.rows : null),
-            maxLines: null,
-            expands: !grows,
-            textAlignVertical: TextAlignVertical.top,
-            keyboardType: TextInputType.multiline,
-            inputFormatters: [
-              if (widget.maxLength != null && !widget.readOnly)
-                LengthLimitingTextInputFormatter(widget.maxLength),
-            ],
-            style: style,
-            strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
-            cursorColor: style.color,
-            decoration: _bare(
-              hintText: widget.hintText,
-              hintStyle: style.copyWith(color: _placeholderColor(t, s)),
-            ),
+    return fieldSurface(
+      widget.semanticLabel,
+      RaftRecipeBox(
+        style: s,
+        tokens: rt,
+        height: grows ? null : (minH > rowH ? minH : rowH),
+        applyText: false,
+        decorationOverride: (d) => raftSnapBorder(context, d),
+        child: TextField(
+          contextMenuBuilder: RaftTextSelectionToolbar.editableText,
+          key: widget.fieldKey,
+          autofillHints: null,
+          controller: controller,
+          focusNode: focus,
+          readOnly: widget.readOnly,
+          enabled: widget.enabled,
+          autofocus: widget.autofocus,
+          onChanged: widget.onChanged,
+          minLines: widget.minHeight != null
+              ? 1
+              : (scaled ? widget.rows : null),
+          maxLines: null,
+          expands: !grows,
+          textAlignVertical: TextAlignVertical.top,
+          keyboardType: TextInputType.multiline,
+          inputFormatters: [
+            if (widget.maxLength != null && !widget.readOnly)
+              LengthLimitingTextInputFormatter(widget.maxLength),
+          ],
+          style: style,
+          strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
+          cursorColor: style.color,
+          decoration: _bare(
+            hintText: widget.hintText,
+            hintStyle: style.copyWith(color: _placeholderColor(t, s)),
           ),
         ),
       ),
@@ -1024,29 +1014,20 @@ class _RaftInputGroupState extends State<RaftInputGroup>
 
     final hasClear = widget.onClear != null && controller.text.isNotEmpty;
     final embeddedClear = hasClear && _usesEmbeddedControls;
-    final embeddedButton = embeddedClear
-        ? end.addon.target(':is(& > *)[data-slot="button"]')
-        : null;
-    final clearGlyph = embeddedClear
-        ? end.addon.target("& > [data-slot=button] svg:not([class*='size-'])")
-        : null;
-    final clearMargin = embeddedClear
-        ? end.addon.target('& > [data-slot=button]:last-child')?.margin.right ??
-              0
-        : 0.0;
     final actions = <Widget>[
       if (hasClear && !embeddedClear) _clearButton(null, null),
-      if (widget.kbd != null) RaftKbd(widget.kbd!),
-      if (embeddedClear) _clearButton(embeddedButton, clearGlyph),
+      if (widget.kbd case final kbd?) RaftKbd(kbd),
+      if (embeddedClear)
+        _clearButton(
+          end.addon.target(':is(& > *)[data-slot="button"]'),
+          end.addon.target("& > [data-slot=button] svg:not([class*='size-'])"),
+        ),
     ];
     final trailing = widget.trailing, control = start.control;
-    var padding = control.padding;
-    if (widget.leading != null && !container) {
-      padding = padding.copyWith(left: 0);
-    }
-    if ((trailing != null || actions.isNotEmpty) && !container) {
-      padding = padding.copyWith(right: 0);
-    }
+    final padding = control.padding.copyWith(
+      left: widget.leading != null && !container ? 0 : null,
+      right: (trailing != null || actions.isNotEmpty) && !container ? 0 : null,
+    );
     final style = _fieldTextStyle(
       context,
       t,
@@ -1119,7 +1100,7 @@ class _RaftInputGroupState extends State<RaftInputGroup>
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.stretch,
       children: [
-        if (widget.leading != null) addon(widget.leading!, start),
+        if (widget.leading case final leading?) addon(leading, start),
         Expanded(
           child: Padding(padding: padding, child: fieldColumn),
         ),
@@ -1133,40 +1114,41 @@ class _RaftInputGroupState extends State<RaftInputGroup>
             ),
             padding: embeddedClear && !container
                 ? end.addon.padding.copyWith(
-                    right: end.addon.padding.right + clearMargin,
+                    right:
+                        end.addon.padding.right +
+                        (end.addon
+                                .target('& > [data-slot=button]:last-child')
+                                ?.margin
+                                .right ??
+                            0),
                   )
                 : null,
           ),
       ],
     );
-    return Semantics(
-      label: widget.semanticLabel,
-      child: hoverRegion(
-        RaftRecipeBox(
-          style: start.root,
-          tokens: rt,
-          width: double.infinity,
-          clip: true,
-          decorationOverride: (d) {
-            d = raftSnapBorder(
-              context,
-              d,
-              snapToDevicePixels: widget.snapBorderToDevicePixels,
-            );
-            final border = d.border;
-            return d.copyWith(
-              color: widget.backgroundColor ?? d.color,
-              border: widget.borderColor == null || border is! Border
-                  ? border
-                  : Border.all(
-                      color: t.ui.lineHairline,
-                      width: border.top.width,
-                    ),
-              boxShadow: widget.flat ? const [] : d.boxShadow,
-            );
-          },
-          child: fitHintActive ? row : IntrinsicHeight(child: row),
-        ),
+    return fieldSurface(
+      widget.semanticLabel,
+      RaftRecipeBox(
+        style: start.root,
+        tokens: rt,
+        width: double.infinity,
+        clip: true,
+        decorationOverride: (d) {
+          d = raftSnapBorder(
+            context,
+            d,
+            snapToDevicePixels: widget.snapBorderToDevicePixels,
+          );
+          final border = d.border;
+          return d.copyWith(
+            color: widget.backgroundColor ?? d.color,
+            border: widget.borderColor == null || border is! Border
+                ? border
+                : Border.all(color: t.ui.lineHairline, width: border.top.width),
+            boxShadow: widget.flat ? const [] : d.boxShadow,
+          );
+        },
+        child: fitHintActive ? row : IntrinsicHeight(child: row),
       ),
     );
   }

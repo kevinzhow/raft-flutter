@@ -43,6 +43,39 @@ const _inlineActions = {
   'integration:update_app_registration',
   'integration:recover_app_owner',
 };
+const _knownActionVerbs = {
+  'channel:create': 'Create Channel',
+  'agent:create': 'Create Agent',
+  'channel:add_member': 'Add Members',
+  'integration:approve_agent_login': 'Approve Login',
+  'integration:install_marketplace_app': 'Install App',
+  'integration:register_app': 'Register App',
+  'integration:update_app_registration': 'Update App',
+  'integration:recover_app_owner': 'Recover Owner',
+};
+String? _fallbackActionLabel(String type) => switch (type) {
+  'integration:approve_agent_login' => 'Approve Agent Login',
+  'integration:recover_app_owner' => 'Recover App Owner',
+  _ => _knownActionVerbs[type],
+};
+const _fallbackDetailLabels = {
+  'name': 'Name',
+  'description': 'Description',
+  'clientName': 'App',
+  'agentName': 'Agent',
+  'clientKey': 'App identifier',
+};
+const _supportedSpecIntents = {
+  'create_channel',
+  'add_members',
+  'create_agent',
+  'add_seats',
+  'upgrade_dialog',
+  'feedback_form',
+  'feedback_ticket',
+  'migrate_agent',
+  'send_create_agent_card',
+};
 final _feedbackTicketId = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
 );
@@ -52,6 +85,14 @@ final _formDrafts =
     >();
 Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : {};
+
+Map<String, dynamic>? _storedMessageRow(
+  WorkspaceController workspace,
+  RaftMessage message,
+) => workspace.messageDomain.ledger
+    .messages(message.channelId)
+    .where((row) => row['id'] == message.id)
+    .firstOrNull;
 
 bool actionCardReadOnlyInServer(
   Map<String, dynamic> metadata,
@@ -226,26 +267,18 @@ class _MessageActionCardState extends State<MessageActionCard> {
       return 'You do not have permission to create channels.';
     }
     if (type == 'channel:add_member') {
-      final target = w.channels
-          .where((c) => c.id == action['channel'])
-          .firstOrNull;
+      final target = _actionChannel;
       if (target == null ||
           target.archived ||
           !w.can('addChannelMembers', resource: target)) {
         return 'You do not have permission to add members to this channel.';
       }
     }
-    if (spec == null &&
-        !_inlineActions.contains(type) &&
-        !{
-          'agent:create',
-          'channel:create',
-          'channel:add_member',
-        }.contains(type)) {
+    if (spec == null && !_knownActionVerbs.containsKey(type)) {
       return 'This action needs a newer client.';
     }
     if (spec == null &&
-        !{
+        !const {
           'prepared',
           'executed',
           'frozen',
@@ -254,6 +287,68 @@ class _MessageActionCardState extends State<MessageActionCard> {
       return 'This action needs a newer client.';
     }
     return null;
+  }
+
+  RaftChannel? get _actionChannel =>
+      w.channels.where((c) => c.id == action['channel']).firstOrNull;
+
+  bool get _isInlineBusy =>
+      busy &&
+      (_inlineActions.contains(type) ||
+          metadata['state'] == 'reconfirm_required');
+
+  VoidCallback? get _confirmCallback => busy
+      ? null
+      : widget.exportMode
+      ? () {}
+      : confirm;
+
+  void _showUnavailableToast() =>
+      showRaftToast(context, 'This action is no longer available.');
+
+  void _dismissOwnedDialog() {
+    final stale = ownedDialog;
+    if (stale != null && stale.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (stale.isActive) stale.navigator?.removeRoute(stale);
+      });
+    }
+  }
+
+  void _recordActionFailure(
+    Object error,
+    String authority, {
+    String fallback = 'Failed to execute action',
+  }) {
+    if (current(authority) && !isSecondFactorStepUpCancelled(error)) {
+      setState(
+        () => raiseError(
+          userErrorText(error, fallback: fallback, where: 'action card'),
+          authority,
+        ),
+      );
+    }
+  }
+
+  Future<void> _runBusyOpening(
+    String authority,
+    dynamic version,
+    Future<void> Function() body,
+  ) async {
+    openingAuthority = authority;
+    openingVersion = version;
+    setState(() {
+      busy = true;
+      errorNotice.clear();
+    });
+    try {
+      await body();
+    } finally {
+      ownedDialog = null;
+      openingAuthority = null;
+      openingVersion = null;
+      if (mounted) setState(() => busy = false);
+    }
   }
 
   @override
@@ -279,12 +374,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
             blocked != null ||
             metadata['state'] != 'prepared' ||
             metadata['confirmationVersion'] != openingVersion)) {
-      final stale = ownedDialog;
-      if (stale != null && stale.isActive) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (stale.isActive) stale.navigator?.removeRoute(stale);
-        });
-      }
+      _dismissOwnedDialog();
     }
     setState(() {});
   }
@@ -293,12 +383,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
   void dispose() {
     w.removeListener(changed);
     w.services.entityDirectory.removeListener(changed);
-    final stale = ownedDialog;
-    if (stale != null && stale.isActive) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (stale.isActive) stale.navigator?.removeRoute(stale);
-      });
-    }
+    _dismissOwnedDialog();
     super.dispose();
   }
 
@@ -357,10 +442,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
       if (mounted && widget.message.id == message.id) {
         setState(() => responseMetadata = next);
       }
-      final stored = workspace.messageDomain.ledger
-          .messages(message.channelId)
-          .where((row) => row['id'] == message.id)
-          .firstOrNull;
+      final stored = _storedMessageRow(workspace, message);
       if (stored != null) {
         MessageHistoryEvents.store(workspace, {
           ...stored,
@@ -427,20 +509,17 @@ class _MessageActionCardState extends State<MessageActionCard> {
     ];
   }
 
-  Future<bool?> modal(
-    String authority,
-    Widget Function(BuildContext) builder,
-  ) => showRaftDialog<bool>(
-    context: context,
-    modal: true,
-    builder: (ctx) {
-      ownedDialog = ModalRoute.of(ctx);
-      return builder(ctx);
-    },
-  );
+  Future<bool?> modal(Widget Function(BuildContext) builder) =>
+      showRaftDialog<bool>(
+        context: context,
+        modal: true,
+        builder: (ctx) {
+          ownedDialog = ModalRoute.of(ctx);
+          return builder(ctx);
+        },
+      );
 
   Future<bool?> form(
-    String authority,
     Widget Function(BuildContext) builder, {
     bool guardUnsaved = true,
     bool dismissible = true,
@@ -454,263 +533,228 @@ class _MessageActionCardState extends State<MessageActionCard> {
       return builder(ctx);
     },
   );
+
   Future<void> confirm() async {
     if (busy ||
         blocked != null ||
-        !{'prepared', 'reconfirm_required'}.contains(metadata['state'])) {
+        !const {'prepared', 'reconfirm_required'}.contains(metadata['state'])) {
       return;
     }
-    final authority = workspaceAuthority(w),
-        snapshot = Map<String, dynamic>.from(action),
-        version = metadata['confirmationVersion'];
+    final authority = workspaceAuthority(w);
+    final snapshot = Map<String, dynamic>.from(action);
+    final version = metadata['confirmationVersion'];
     final reconfirming = metadata['state'] == 'reconfirm_required';
-    openingAuthority = authority;
-    openingVersion = version;
-    setState(() {
-      busy = true;
-      errorNotice.clear();
-    });
-    try {
-      if (metadata['state'] == 'reconfirm_required') {
-        await apply('reconfirm', null, authority);
-        return;
-      }
-      if (_inlineActions.contains(type)) {
-        await withSecondFactorStepUp(
-          context,
-          w.client,
-          () => apply('execute', {
-            'expectedState': 'prepared',
-            'expectedConfirmationVersion': version,
-          }, authority),
-          reason: StepUpReason.actionCard,
-        );
-        return;
-      }
-      unawaited(event('action_card.open'));
-      if (!mounted || !current(authority)) return;
-      if (type == 'agent:create') {
-        final created = await showManagedAgentForm(
-          context,
-          w,
-          initialName: snapshot['name'],
-          initialDescription: snapshot['description'],
-          suggestedComputer: snapshot['suggestedComputer'],
-          requiredComputer: snapshot['requiredComputer'],
-          initialHosting: snapshot['hosting'],
-          initialHostedModel: snapshot['model'],
-          actionCardMessageId: widget.message.id,
-          actionCardConfirmationVersion: version,
-        );
-        if (created != null && current(authority)) {
-          await mark(
-            {'kind': 'agent', 'id': created['id'], 'name': created['name']},
-            authority,
-            version,
-          );
-        } else {
-          await event('action_card.dismiss');
+    await _runBusyOpening(authority, version, () async {
+      try {
+        if (reconfirming) {
+          await apply('reconfirm', null, authority);
+          return;
         }
-        return;
-      }
-      if (type == 'channel:add_member') {
-        var submitted = false;
-        final accepted = await modal(
-          authority,
-          (ctx) => AddMembersDialog(
-            controller: w,
-            channelId: '${snapshot['channel']}',
-            prefilledHumanIds: [
-              ...(snapshot['humans'] as List? ?? const []).whereType<String>(),
-            ],
-            prefilledAgentIds: [
-              ...(snapshot['agents'] as List? ?? const []).whereType<String>(),
-            ],
+        if (_inlineActions.contains(type)) {
+          await withSecondFactorStepUp(
+            context,
+            w.client,
+            () => apply('execute', {
+              'expectedState': 'prepared',
+              'expectedConfirmationVersion': version,
+            }, authority),
+            reason: StepUpReason.actionCard,
+          );
+          return;
+        }
+        unawaited(event('action_card.open'));
+        if (!mounted || !current(authority)) return;
+        if (type == 'agent:create') {
+          final created = await showManagedAgentForm(
+            context,
+            w,
+            initialName: snapshot['name'],
+            initialDescription: snapshot['description'],
+            suggestedComputer: snapshot['suggestedComputer'],
+            requiredComputer: snapshot['requiredComputer'],
+            initialHosting: snapshot['hosting'],
+            initialHostedModel: snapshot['model'],
             actionCardMessageId: widget.message.id,
             actionCardConfirmationVersion: version,
-            onSubmitStart: () async {
-              requireCurrent(authority);
-              await event('action_card.execute_attempt');
-              requireCurrent(authority);
-            },
-            onSubmitError: (_) => unawaited(event('action_card.execute_fail')),
-            onSubmitted: (result) async {
-              submitted = true;
-              if (!current(authority)) return;
-              await mark(
-                {
-                  'kind': 'channel-members',
-                  'channelId': result.channelId,
-                  'channelName': result.channelName,
-                  'addedHumanIds': result.addedHumanIds,
-                  'addedAgentIds': result.addedAgentIds,
-                },
-                authority,
-                version,
-              );
-              await w.refreshChannels();
-            },
-          ),
-        );
-        if (accepted != true && !submitted) await event('action_card.dismiss');
-        return;
-      }
-      final candidates = await people();
-      if (!mounted || !current(authority)) return;
-      final users = <String>{
-        ...(snapshot['initialHumans'] as List? ?? []).whereType<String>(),
-      };
-      final agents = <String>{
-        ...(snapshot['initialAgents'] as List? ?? []).whereType<String>(),
-      };
-      users.removeWhere(
-        (id) =>
-            !candidates.any((p) => p['actorType'] == 'user' && p['id'] == id),
-      );
-      agents.removeWhere(
-        (id) =>
-            !candidates.any((p) => p['actorType'] == 'agent' && p['id'] == id),
-      );
-      var submitted = false;
-      final accepted = await form(
-        authority,
-        (ctx) => RaftFormDialog(
-          title: 'Create Channel',
-          submitLabel: 'Create Channel',
-          fields: [
-            RaftFormField(
-              'name',
-              'Channel name',
-              initial: snapshot['name'],
-              required: true,
-            ),
-            RaftFormField(
-              'description',
-              'Description',
-              initial: snapshot['description'] ?? '',
-              multiline: true,
-            ),
-            RaftFormField(
-              'visibility',
-              'Visibility',
-              initial: snapshot['visibility'] ?? 'public',
-              choices: const {
-                'public': 'Public channel',
-                'private': 'Private channel',
+          );
+          if (created != null && current(authority)) {
+            await mark(
+              {'kind': 'agent', 'id': created['id'], 'name': created['name']},
+              authority,
+              version,
+            );
+          } else {
+            await event('action_card.dismiss');
+          }
+          return;
+        }
+        if (type == 'channel:add_member') {
+          var submitted = false;
+          final accepted = await modal(
+            (_) => AddMembersDialog(
+              controller: w,
+              channelId: '${snapshot['channel']}',
+              prefilledHumanIds: _list(snapshot['humans']),
+              prefilledAgentIds: _list(snapshot['agents']),
+              actionCardMessageId: widget.message.id,
+              actionCardConfirmationVersion: version,
+              onSubmitStart: () async {
+                requireCurrent(authority);
+                await event('action_card.execute_attempt');
+                requireCurrent(authority);
               },
-            ),
-          ],
-          extra: StatefulBuilder(
-            builder: (context, setLocal) => Column(
-              children: [
-                for (final p in candidates)
-                  RaftCheckboxRow(
-                    key: ValueKey('action-member-${p['actorType']}-${p['id']}'),
-                    dense: true,
-                    title: '${p['displayName'] ?? p['name'] ?? p['id']}',
-                    description: raftText(
-                      context,
-                      p['actorType'] == 'agent' ? 'Agent' : 'Member',
-                    ),
-                    value: (p['actorType'] == 'agent' ? agents : users)
-                        .contains(p['id']),
-                    onChanged: (v) => setLocal(() {
-                      final selected = p['actorType'] == 'agent'
-                          ? agents
-                          : users;
-                      v == true
-                          ? selected.add(p['id'])
-                          : selected.remove(p['id']);
-                    }),
-                  ),
-              ],
-            ),
-          ),
-          onSubmit: (values) async {
-            requireCurrent(authority);
-            await event('action_card.execute_attempt');
-            requireCurrent(authority);
-            try {
-              final result = await w.client.request(
-                'POST',
-                '/channels',
-                data: {
-                  ...values,
-                  'type': 'channel',
-                  'userIds': users.toList(),
-                  'agentIds': agents.toList(),
-                  'actionCardMessageId': widget.message.id,
-                  'actionCardConfirmationVersion': version,
-                },
-              );
-              submitted = true;
-              if (current(authority)) {
+              onSubmitError: (_) =>
+                  unawaited(event('action_card.execute_fail')),
+              onSubmitted: (result) async {
+                submitted = true;
+                if (!current(authority)) return;
                 await mark(
                   {
-                    'kind': 'channel',
-                    'id': result['id'],
-                    'name': result['name'],
+                    'kind': 'channel-members',
+                    'channelId': result.channelId,
+                    'channelName': result.channelName,
+                    'addedHumanIds': result.addedHumanIds,
+                    'addedAgentIds': result.addedAgentIds,
                   },
                   authority,
                   version,
                 );
                 await w.refreshChannels();
-              }
-            } catch (_) {
-              await event('action_card.execute_fail');
-              rethrow;
-            }
-          },
-        ),
-      );
-      if (accepted != true && !submitted) await event('action_card.dismiss');
-    } catch (e) {
-      if (current(authority) && !isSecondFactorStepUpCancelled(e)) {
-        setState(
-          () => raiseError(
-            userErrorText(
-              e,
-              fallback: reconfirming
-                  ? 'Reconfirmation failed'
-                  : 'Failed to execute action',
-              where: 'action card',
+              },
             ),
-            authority,
+          );
+          if (accepted != true && !submitted) {
+            await event('action_card.dismiss');
+          }
+          return;
+        }
+        final candidates = await people();
+        if (!mounted || !current(authority)) return;
+        Set<String> validInitialIds(String key, String actorType) => {
+          for (final id in _list(snapshot[key]))
+            if (candidates.any(
+              (p) => p['actorType'] == actorType && p['id'] == id,
+            ))
+              id,
+        };
+        final users = validInitialIds('initialHumans', 'user');
+        final agents = validInitialIds('initialAgents', 'agent');
+        var submitted = false;
+        final accepted = await form(
+          (_) => RaftFormDialog(
+            title: 'Create Channel',
+            submitLabel: 'Create Channel',
+            fields: [
+              RaftFormField(
+                'name',
+                'Channel name',
+                initial: snapshot['name'],
+                required: true,
+              ),
+              RaftFormField(
+                'description',
+                'Description',
+                initial: snapshot['description'] ?? '',
+                multiline: true,
+              ),
+              RaftFormField(
+                'visibility',
+                'Visibility',
+                initial: snapshot['visibility'] ?? 'public',
+                choices: const {
+                  'public': 'Public channel',
+                  'private': 'Private channel',
+                },
+              ),
+            ],
+            extra: StatefulBuilder(
+              builder: (context, setLocal) => Column(
+                children: [
+                  for (final p in candidates)
+                    RaftCheckboxRow(
+                      key: ValueKey(
+                        'action-member-${p['actorType']}-${p['id']}',
+                      ),
+                      dense: true,
+                      title: '${p['displayName'] ?? p['name'] ?? p['id']}',
+                      description: raftText(
+                        context,
+                        p['actorType'] == 'agent' ? 'Agent' : 'Member',
+                      ),
+                      value: (p['actorType'] == 'agent' ? agents : users)
+                          .contains(p['id']),
+                      onChanged: (v) => setLocal(() {
+                        final selected = p['actorType'] == 'agent'
+                            ? agents
+                            : users;
+                        v == true
+                            ? selected.add(p['id'])
+                            : selected.remove(p['id']);
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            onSubmit: (values) async {
+              requireCurrent(authority);
+              await event('action_card.execute_attempt');
+              requireCurrent(authority);
+              try {
+                final result = await w.client.request(
+                  'POST',
+                  '/channels',
+                  data: {
+                    ...values,
+                    'type': 'channel',
+                    'userIds': users.toList(),
+                    'agentIds': agents.toList(),
+                    'actionCardMessageId': widget.message.id,
+                    'actionCardConfirmationVersion': version,
+                  },
+                );
+                submitted = true;
+                if (current(authority)) {
+                  await mark(
+                    {
+                      'kind': 'channel',
+                      'id': result['id'],
+                      'name': result['name'],
+                    },
+                    authority,
+                    version,
+                  );
+                  await w.refreshChannels();
+                }
+              } catch (_) {
+                await event('action_card.execute_fail');
+                rethrow;
+              }
+            },
           ),
         );
+        if (accepted != true && !submitted) await event('action_card.dismiss');
+      } catch (e) {
+        _recordActionFailure(
+          e,
+          authority,
+          fallback: reconfirming
+              ? 'Reconfirmation failed'
+              : 'Failed to execute action',
+        );
       }
-    } finally {
-      ownedDialog = null;
-      openingAuthority = null;
-      openingVersion = null;
-      if (mounted) setState(() => busy = false);
-    }
+    });
   }
-
-  static const _known = {
-    'channel:create',
-    'agent:create',
-    'channel:add_member',
-    'integration:approve_agent_login',
-    'integration:install_marketplace_app',
-    'integration:register_app',
-    'integration:update_app_registration',
-    'integration:recover_app_owner',
-  };
 
   String _short(String id) => id.length > 8 ? id.substring(0, 8) : id;
 
-  String _memberName(String id) {
-    final m = w.services.entityDirectory.member(id);
-    final name = m?['displayName'] ?? m?['name'];
-    return name is String && name.isNotEmpty ? name : _short(id);
-  }
+  String _actorName(Map<String, dynamic>? row, String id) =>
+      cardString(row?['displayName']) ?? cardString(row?['name']) ?? _short(id);
 
-  String _agentName(String id) {
-    final a = w.services.entityDirectory.agent(id);
-    final name = a?['displayName'] ?? a?['name'];
-    return name is String && name.isNotEmpty ? name : _short(id);
-  }
+  String _memberName(String id) =>
+      _actorName(w.services.entityDirectory.member(id), id);
+
+  String _agentName(String id) =>
+      _actorName(w.services.entityDirectory.agent(id), id);
 
   List<String> _list(Object? value) =>
       value is List ? value.whereType<String>().toList() : const [];
@@ -718,9 +762,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
   List<String> _titleParts(BuildContext context) {
     String f(String template, Map<String, Object?> values) =>
         raftFormat(context, template, values);
-    final channel = w.channels
-        .where((c) => c.id == action['channel'])
-        .firstOrNull;
+    final channel = _actionChannel;
     final raw = switch (type) {
       'channel:create' => f(
         action['visibility'] == 'private'
@@ -822,13 +864,33 @@ class _MessageActionCardState extends State<MessageActionCard> {
         value is String && value.isNotEmpty ? field(label, value) : null;
     final humans = _list(action['humans'] ?? action['initialHumans']);
     final agents = _list(action['agents'] ?? action['initialAgents']);
+    List<Widget> memberFields() => [
+      if (humans.isNotEmpty)
+        field('Humans:', humans.map(_memberName).join(', ')),
+      if (agents.isNotEmpty)
+        field('Agents:', agents.map(_agentName).join(', ')),
+    ];
+    List<Widget> agentLoginFields() => [
+      field('Service:', '${action['clientName']}'),
+      field('Agent:', '@${action['agentName']}'),
+      _scopes(context, agentName: '${action['agentName']}'),
+    ];
+    List<Widget> appUrlFields() => [
+      ?maybe('App URL:', action['homepageUrl']),
+      ?maybe('Agent manifest:', action['agentManifestUrl']),
+      ?maybe('Setup page URL:', action['setupUrl']),
+      ?maybe('Configuration instructions:', action['setupDescription']),
+    ];
+    Widget? unsafeOverrideNote() => action['unsafeDemoUrlOverride'] == true
+        ? const RaftActionNote(
+            'Unsafe demo URL override requested.',
+            tone: RaftActionTone.amber,
+          )
+        : null;
     return switch (type) {
       'channel:create' => [
         ?maybe('Description:', action['description']),
-        if (humans.isNotEmpty)
-          field('Humans:', humans.map(_memberName).join(', ')),
-        if (agents.isNotEmpty)
-          field('Agents:', agents.map(_agentName).join(', ')),
+        ...memberFields(),
       ],
       'agent:create' => () {
         final computer =
@@ -860,27 +922,14 @@ class _MessageActionCardState extends State<MessageActionCard> {
             ),
         ];
       }(),
-      'channel:add_member' => () {
-        final channel = w.channels
-            .where((c) => c.id == action['channel'])
-            .firstOrNull;
-        return [
-          if (channel != null) field('Channel:', '#${channel.name}'),
-          if (humans.isNotEmpty)
-            field('Humans:', humans.map(_memberName).join(', ')),
-          if (agents.isNotEmpty)
-            field('Agents:', agents.map(_agentName).join(', ')),
-        ];
-      }(),
-      'integration:approve_agent_login' => [
-        field('Service:', '${action['clientName']}'),
-        field('Agent:', '@${action['agentName']}'),
-        _scopes(context, agentName: '${action['agentName']}'),
+      'channel:add_member' => [
+        if (_actionChannel case final channel?)
+          field('Channel:', '#${channel.name}'),
+        ...memberFields(),
       ],
+      'integration:approve_agent_login' => agentLoginFields(),
       'integration:install_marketplace_app' => [
-        field('Service:', '${action['clientName']}'),
-        field('Agent:', '@${action['agentName']}'),
-        _scopes(context, agentName: '${action['agentName']}'),
+        ...agentLoginFields(),
         const RaftActionNote(
           'Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.',
           tone: RaftActionTone.orange,
@@ -898,34 +947,20 @@ class _MessageActionCardState extends State<MessageActionCard> {
               : raftText(context, 'Auto-generated on commit'),
         ),
         field('Redirect URL:', '${action['returnUrl']}'),
-        ?maybe('App URL:', action['homepageUrl']),
-        ?maybe('Agent manifest:', action['agentManifestUrl']),
-        ?maybe('Setup page URL:', action['setupUrl']),
-        ?maybe('Configuration instructions:', action['setupDescription']),
+        ...appUrlFields(),
         _scopes(context),
         const RaftActionNote(
           "The requesting agent becomes this app's owner and can rotate, update, or transfer it after commit.",
         ),
-        if (action['unsafeDemoUrlOverride'] == true)
-          const RaftActionNote(
-            'Unsafe demo URL override requested.',
-            tone: RaftActionTone.amber,
-          ),
+        ?unsafeOverrideNote(),
       ],
       'integration:update_app_registration' => [
         field('Client key:', '${action['clientKey']}'),
         ?maybe('Name:', action['name']),
         ?maybe('Redirect URL:', action['returnUrl']),
-        ?maybe('App URL:', action['homepageUrl']),
-        ?maybe('Agent manifest:', action['agentManifestUrl']),
-        ?maybe('Setup page URL:', action['setupUrl']),
-        ?maybe('Configuration instructions:', action['setupDescription']),
+        ...appUrlFields(),
         if (action['scopes'] is List) _scopes(context),
-        if (action['unsafeDemoUrlOverride'] == true)
-          const RaftActionNote(
-            'Unsafe demo URL override requested.',
-            tone: RaftActionTone.amber,
-          ),
+        ?unsafeOverrideNote(),
       ],
       _ => [
         field('Client key:', '${action['clientKey']}'),
@@ -982,18 +1017,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
           when argument == null ||
               ActionCardForm.read(argument, card.forms[argument]) == null =>
         actionCardBrowser,
-      ActionCardCommand.intent
-          when !const {
-            'create_channel',
-            'add_members',
-            'create_agent',
-            'add_seats',
-            'upgrade_dialog',
-            'feedback_form',
-            'feedback_ticket',
-            'migrate_agent',
-            'send_create_agent_card',
-          }.contains(argument) =>
+      ActionCardCommand.intent when !_supportedSpecIntents.contains(argument) =>
         actionCardBrowser,
       ActionCardCommand.url when publicCardUrl(argument ?? '') == null =>
         actionCardBrowser,
@@ -1123,10 +1147,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
               }
             },
       onSubmit: (values) async {
-        final stored = workspace.messageDomain.ledger
-            .messages(message.channelId)
-            .where((row) => row['id'] == message.id)
-            .firstOrNull;
+        final stored = _storedMessageRow(workspace, message);
         final latest = mounted
             ? metadata
             : stored == null
@@ -1192,20 +1213,13 @@ class _MessageActionCardState extends State<MessageActionCard> {
         blocked != null ||
         actionCardExpired(metadata) ||
         metadata['state'] != 'prepared') {
-      showRaftToast(context, 'This action is no longer available.');
+      _showUnavailableToast();
       return;
     }
     final authority = workspaceAuthority(w);
-    openingAuthority = authority;
-    openingVersion = metadata['confirmationVersion'];
-    setState(() {
-      busy = true;
-      errorNotice.clear();
-    });
-    unawaited(event('action_card.open'));
-    try {
+    await _runBusyOpening(authority, metadata['confirmationVersion'], () async {
+      unawaited(event('action_card.open'));
       final submitted = await form(
-        authority,
         builder,
         guardUnsaved: guardUnsaved,
         dismissible: dismissible,
@@ -1213,12 +1227,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
       if (submitted != true && mounted && current(authority)) {
         unawaited(event('action_card.dismiss'));
       }
-    } finally {
-      ownedDialog = null;
-      openingAuthority = null;
-      openingVersion = null;
-      if (mounted) setState(() => busy = false);
-    }
+    });
   }
 
   Future<void> _openFeedback() async {
@@ -1329,7 +1338,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
     final agent = _migrationAgent;
     final agentId = cardString(agent?['id']);
     if (agent == null || agentId == null || blocked != null) {
-      showRaftToast(context, 'This action is no longer available.');
+      _showUnavailableToast();
       return;
     }
     final machineId = cardString(agent['machineId']);
@@ -1513,7 +1522,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
         if (press.argument == 'feedback_ticket' && type == 'feedback:submit') {
           final location = _feedbackTicketLocation;
           if (location == null) {
-            showRaftToast(context, 'This action is no longer available.');
+            _showUnavailableToast();
             return;
           }
           w.navigation.navigate(location);
@@ -1550,7 +1559,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
             blocked != null ||
             busy ||
             metadata['state'] != 'prepared') {
-          showRaftToast(context, 'This action is no longer available.');
+          _showUnavailableToast();
           return;
         }
         final id = press.argument;
@@ -1558,12 +1567,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
         if (id != null && confirmation == null) return _openCardInBrowser();
         final authority = workspaceAuthority(w);
         final version = metadata['confirmationVersion'];
-        openingAuthority = authority;
-        openingVersion = version;
-        setState(() {
-          busy = true;
-          errorNotice.clear();
-        });
         Future<void> execute() async {
           requireCurrent(authority);
           final data = {
@@ -1582,56 +1585,41 @@ class _MessageActionCardState extends State<MessageActionCard> {
           }
         }
 
-        try {
-          if (confirmation == null) {
-            await execute();
-          } else {
-            unawaited(event('action_card.open'));
-            await modal(
-              authority,
-              (context) => RaftConfirmDialog(
-                title: actionCardCopy(
-                  context,
-                  confirmation.data['title'],
-                  _entityName,
+        await _runBusyOpening(authority, version, () async {
+          try {
+            if (confirmation == null) {
+              await execute();
+            } else {
+              unawaited(event('action_card.open'));
+              await modal(
+                (context) => RaftConfirmDialog(
+                  title: actionCardCopy(
+                    context,
+                    confirmation.data['title'],
+                    _entityName,
+                  ),
+                  confirmLabel: actionCardCopy(
+                    context,
+                    confirmation.data['confirmLabel'],
+                    _entityName,
+                  ),
+                  confirmVariant: element.props['emphasis'] == 'destructive'
+                      ? RaftButtonRecipeVariant.danger
+                      : RaftButtonRecipeVariant.primary,
+                  plainMessage: true,
+                  content: ActionCardSpecTree(
+                    root: confirmation.body,
+                    entityName: _entityName,
+                    hasEntity: _hasCardEntity,
+                  ),
+                  onConfirm: execute,
                 ),
-                confirmLabel: actionCardCopy(
-                  context,
-                  confirmation.data['confirmLabel'],
-                  _entityName,
-                ),
-                confirmVariant: element.props['emphasis'] == 'destructive'
-                    ? RaftButtonRecipeVariant.danger
-                    : RaftButtonRecipeVariant.primary,
-                plainMessage: true,
-                content: ActionCardSpecTree(
-                  root: confirmation.body,
-                  entityName: _entityName,
-                  hasEntity: _hasCardEntity,
-                ),
-                onConfirm: execute,
-              ),
-            );
+              );
+            }
+          } catch (failure) {
+            _recordActionFailure(failure, authority);
           }
-        } catch (failure) {
-          if (current(authority) && !isSecondFactorStepUpCancelled(failure)) {
-            setState(
-              () => raiseError(
-                userErrorText(
-                  failure,
-                  fallback: 'Failed to execute action',
-                  where: 'action card',
-                ),
-                authority,
-              ),
-            );
-          }
-        } finally {
-          ownedDialog = null;
-          openingAuthority = null;
-          openingVersion = null;
-          if (mounted) setState(() => busy = false);
-        }
+        });
     }
   }
 
@@ -1644,7 +1632,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
         metadata['state'] != 'executed' ||
         actionCardReadOnlyInServer(metadata, w.server?.id) ||
         w.server?.string('role') != 'owner') {
-      showRaftToast(context, 'This action is no longer available.');
+      _showUnavailableToast();
       return;
     }
     final authority = workspaceAuthority(w);
@@ -1767,16 +1755,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
   }
 
   Widget _knownCard(BuildContext context) {
-    const verbs = {
-      'channel:create': 'Create Channel',
-      'agent:create': 'Create Agent',
-      'channel:add_member': 'Add Members',
-      'integration:approve_agent_login': 'Approve Login',
-      'integration:install_marketplace_app': 'Install App',
-      'integration:register_app': 'Register App',
-      'integration:update_app_registration': 'Update App',
-      'integration:recover_app_owner': 'Recover Owner',
-    };
     final server = metadata['targetServerName'];
     return RaftActionCard(
       title: '',
@@ -1790,19 +1768,12 @@ class _MessageActionCardState extends State<MessageActionCard> {
       completedBy: metadata['executedByUserName'],
       completedResult: _resultText(context),
       completedAction: _resultAction(context),
-      // ignore: raft_lints/avoid_render_index_assertion -- Only reached for known action types; `verbs` lists every type _knownCard renders.
-      confirmLabel: verbs[type]!,
+      // ignore: raft_lints/avoid_render_index_assertion -- Only reached for known action types; `_knownActionVerbs` lists every type _knownCard renders.
+      confirmLabel: _knownActionVerbs[type]!,
       blockedReason: blocked,
       error: error,
-      busy:
-          busy &&
-          (_inlineActions.contains(type) ||
-              metadata['state'] == 'reconfirm_required'),
-      onConfirm: busy
-          ? null
-          : widget.exportMode
-          ? () {}
-          : confirm,
+      busy: _isInlineBusy,
+      onConfirm: _confirmCallback,
     );
   }
 
@@ -1872,55 +1843,28 @@ class _MessageActionCardState extends State<MessageActionCard> {
             : null,
       );
     }
-    if (_known.contains(type) &&
+    if (_knownActionVerbs.containsKey(type) &&
         rawSpec == null &&
         !actionCardExpired(metadata)) {
       return _knownCard(context);
     }
     final presentation = _map(metadata['presentation']);
-    final labels = {
-      'channel:create': 'Create Channel',
-      'agent:create': 'Create Agent',
-      'channel:add_member': 'Add Members',
-      'integration:approve_agent_login': 'Approve Agent Login',
-      'integration:install_marketplace_app': 'Install App',
-      'integration:register_app': 'Register App',
-      'integration:update_app_registration': 'Update App',
-      'integration:recover_app_owner': 'Recover App Owner',
-    };
-    final details = <({String label, String value})>[];
-    if (presentation['displayItems'] is List) {
-      for (final item
-          in (presentation['displayItems'] as List).whereType<Map>()) {
-        details.add((label: '${item['key']}', value: '${item['value']}'));
-      }
-    } else {
-      for (final key in [
-        'name',
-        'description',
-        'clientName',
-        'agentName',
-        'clientKey',
-      ]) {
-        if (key == 'name' &&
-            {'channel:create', 'agent:create'}.contains(type)) {
-          continue;
-        }
-        if (action[key] is String) {
-          details.add((
-            // ignore: raft_lints/avoid_render_index_assertion -- `key` iterates the same fixed list of five keys the literal map covers.
-            label: const {
-              'name': 'Name',
-              'description': 'Description',
-              'clientName': 'App',
-              'agentName': 'Agent',
-              'clientKey': 'App identifier',
-            }[key]!,
-            value: action[key],
-          ));
-        }
-      }
-    }
+    final details = presentation['displayItems'] is List
+        ? [
+            for (final item
+                in (presentation['displayItems'] as List).whereType<Map>())
+              (label: '${item['key']}', value: '${item['value']}'),
+          ]
+        : [
+            for (final entry in _fallbackDetailLabels.entries)
+              if (!(entry.key == 'name' &&
+                      const {
+                        'channel:create',
+                        'agent:create',
+                      }.contains(type)) &&
+                  action[entry.key] is String)
+                (label: entry.value, value: action[entry.key] as String),
+          ];
     final fallbackTitle = switch (type) {
       'channel:create' => raftFormat(
         context,
@@ -1932,7 +1876,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
       'agent:create' => raftFormat(context, 'Create agent {name}', {
         'name': action['name'] ?? '',
       }),
-      _ => raftText(context, labels[type] ?? 'Action'),
+      _ => raftText(context, _fallbackActionLabel(type) ?? 'Action'),
     };
     return RaftActionCard(
       title: presentation['title'] is String
@@ -1943,20 +1887,13 @@ class _MessageActionCardState extends State<MessageActionCard> {
       hint: action['draftHint'],
       targetServer: metadata['targetServerName'],
       completedBy: metadata['executedByUserName'],
-      confirmLabel: labels[type] ?? 'Confirm Action',
+      confirmLabel: _fallbackActionLabel(type) ?? 'Confirm Action',
       blockedReason: rawSpec != null || actionCardExpired(metadata)
           ? raftText(context, 'View only')
           : blocked,
       error: error,
-      busy:
-          busy &&
-          (_inlineActions.contains(type) ||
-              metadata['state'] == 'reconfirm_required'),
-      onConfirm: busy
-          ? null
-          : widget.exportMode
-          ? () {}
-          : confirm,
+      busy: _isInlineBusy,
+      onConfirm: _confirmCallback,
     );
   }
 }

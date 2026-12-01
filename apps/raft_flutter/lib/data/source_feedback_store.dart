@@ -249,7 +249,7 @@ class SourceFeedbackTicket {
     this.closureReason,
   });
   factory SourceFeedbackTicket.parse(dynamic raw) {
-    final v = _map(raw), id = _string(_map(raw), 'id');
+    final v = _map(raw), id = _string(v, 'id');
     final status = _string(v, 'status'), kind = _string(v, 'kind');
     if (!_uuid.hasMatch(id) ||
         !['open', 'in_progress', 'resolved', 'closed'].contains(status) ||
@@ -306,7 +306,7 @@ class SourceFeedbackComment {
     this.createdAt,
   );
   factory SourceFeedbackComment.parse(dynamic raw) {
-    final v = _map(raw), author = _string(_map(raw), 'author_type');
+    final v = _map(raw), author = _string(v, 'author_type');
     if (!['reporter', 'staff', 'system'].contains(author)) {
       throw const FormatException('Invalid feedback author');
     }
@@ -499,19 +499,25 @@ class SourceFeedbackStore extends ChangeNotifier {
     if (closeRequest == null) closing = false;
   }
 
+  void _clearDetail({SourceFeedbackTicket? preview}) {
+    _detail = preview;
+    _comments = [];
+    _attachments = [];
+    _nextCommentCursor = _retryCommentCursor = null;
+    detailLoading = false;
+    detailError = null;
+  }
+
   void _clear() {
     _listRequest++;
     _detailRequest++;
     _readRevision++;
     _tickets = [];
-    _detail = null;
-    _comments = [];
-    _attachments = [];
-    _selectedId = _nextCursor = _nextCommentCursor = null;
-    _retryListCursor = _retryCommentCursor = null;
+    _selectedId = _nextCursor = _retryListCursor = null;
+    _clearDetail();
     unreadTotal = null;
-    listLoading = detailLoading = listDegraded = false;
-    listError = detailError = null;
+    listLoading = listDegraded = false;
+    listError = null;
     filter = SourceFeedbackFilter.all;
     _creating = false;
     _resetNew();
@@ -646,18 +652,16 @@ class SourceFeedbackStore extends ChangeNotifier {
     await loadDetail();
   }
 
+  static String _ticketPath(String id, [String suffix = '']) =>
+      '/product-feedback/tickets/${Uri.encodeComponent(id)}$suffix';
+
   void _show(String id, {SourceFeedbackTicket? preview}) {
     _detailRequest++;
     _creating = false;
     _resetNew();
     _resetConversation();
     _selectedId = id;
-    _detail = preview;
-    _comments = [];
-    _attachments = [];
-    _nextCommentCursor = _retryCommentCursor = null;
-    detailLoading = false;
-    detailError = null;
+    _clearDetail(preview: preview);
   }
 
   void _applyDetail(_Detail result, {String? cursor}) {
@@ -693,7 +697,7 @@ class SourceFeedbackStore extends ChangeNotifier {
     try {
       final result = _Detail.parse(
         await get(
-          '/product-feedback/tickets/${Uri.encodeComponent(id)}',
+          _ticketPath(id),
           query: {'comment_limit': 100, 'comment_cursor': ?cursor},
         ),
         id,
@@ -711,10 +715,7 @@ class SourceFeedbackStore extends ChangeNotifier {
         final error = _error(e);
         if (error == SourceFeedbackError.unauthorized ||
             error == SourceFeedbackError.notFound) {
-          _detail = null;
-          _comments = [];
-          _attachments = [];
-          _nextCommentCursor = null;
+          _clearDetail();
         }
         if (error == SourceFeedbackError.unauthorized) {
           _clear();
@@ -753,35 +754,36 @@ class SourceFeedbackStore extends ChangeNotifier {
     _creating = false;
     _resetNew();
     _resetConversation();
-    _detail = null;
-    _comments = [];
-    _attachments = [];
-    _nextCommentCursor = _retryCommentCursor = null;
-    detailLoading = false;
-    detailError = null;
+    _clearDetail();
     notifyListeners();
   }
 
   Future<_Detail> _readAfterWrite(String id) async => _Detail.parse(
-    await get(
-      '/product-feedback/tickets/${Uri.encodeComponent(id)}',
-      query: {'comment_limit': 100},
-    ),
+    await get(_ticketPath(id), query: {'comment_limit': 100}),
     id,
     null,
   );
 
   ({String fingerprint, String id}) _stableSubmission(
     ({String fingerprint, String id})? previous,
-    String fingerprint,
-  ) => previous?.fingerprint == fingerprint
-      ? previous!
-      : (fingerprint: fingerprint, id: _nextId());
+    List<Object> parts,
+    List<SourceFeedbackFile> files,
+  ) {
+    final fingerprint = jsonEncode([
+      ...parts,
+      for (final file in files) [file.name, file.contentType, file.size],
+    ]);
+    return previous?.fingerprint == fingerprint
+        ? previous!
+        : (fingerprint: fingerprint, id: _nextId());
+  }
 
-  static List<Object> _fileFingerprint(SourceFeedbackFile file) => [
-    file.name,
-    file.contentType,
-    file.size,
+  static List<SourceFeedbackPending> _withoutAttachment(
+    List<SourceFeedbackPending> items,
+    String id,
+  ) => [
+    for (final item in items)
+      if (item.id != id) item,
   ];
 
   List<SourceFeedbackPending> _uploading(List<SourceFeedbackPending> items) => [
@@ -824,9 +826,7 @@ class SourceFeedbackStore extends ChangeNotifier {
     if (!authorized || !canWrite) return;
     _detailRequest++;
     _selectedId = null;
-    _detail = null;
-    _comments = [];
-    _attachments = [];
+    _clearDetail();
     _resetConversation();
     _resetNew();
     _creating = true;
@@ -857,10 +857,7 @@ class SourceFeedbackStore extends ChangeNotifier {
 
   void removeNewAttachment(String id) {
     if (newSending) return;
-    newAttachments = [
-      for (final item in newAttachments)
-        if (item.id != id) item,
-    ];
+    newAttachments = _withoutAttachment(newAttachments, id);
     notifyListeners();
   }
 
@@ -902,11 +899,8 @@ class SourceFeedbackStore extends ChangeNotifier {
     final abort = _createAbort = SourceFeedbackAbort();
     final submission = _createSubmission = _stableSubmission(
       _createSubmission,
-      jsonEncode([
-        newKind,
-        message,
-        for (final f in files) _fileFingerprint(f),
-      ]),
+      [newKind, message],
+      files,
     );
     notifyListeners();
     bool live() => !abort.aborted && _accepts(scope) && _createAbort == abort;
@@ -967,10 +961,7 @@ class SourceFeedbackStore extends ChangeNotifier {
 
   void removeReplyAttachment(String id) {
     if (replySending) return;
-    replyAttachments = [
-      for (final item in replyAttachments)
-        if (item.id != id) item,
-    ];
+    replyAttachments = _withoutAttachment(replyAttachments, id);
     notifyListeners();
   }
 
@@ -979,7 +970,6 @@ class SourceFeedbackStore extends ChangeNotifier {
       !replySending &&
       (_detail?.status ?? 'closed') != 'closed';
 
-  /// FeedbackTicket.send: POST .../comments (multipart), then the detail
   Future<bool> sendReply() async {
     syncAuthority();
     final id = _selectedId, body = reply.trim();
@@ -1001,7 +991,8 @@ class SourceFeedbackStore extends ChangeNotifier {
     final abort = _actionAbort = SourceFeedbackAbort();
     final submission = _commentSubmission = _stableSubmission(
       _commentSubmission,
-      jsonEncode([body, for (final f in files) _fileFingerprint(f)]),
+      [body],
+      files,
     );
     notifyListeners();
     bool live() =>
@@ -1011,7 +1002,7 @@ class SourceFeedbackStore extends ChangeNotifier {
         _selectedId == id;
     try {
       await post!(
-        '/product-feedback/tickets/${Uri.encodeComponent(id)}/comments',
+        _ticketPath(id, '/comments'),
         form: SourceFeedbackForm({
           'body': body,
           'submission_id': submission.id,
@@ -1068,24 +1059,20 @@ class SourceFeedbackStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// POST .../close {reason}, then the detail GET. From the conversation the
   Future<void> confirmClose() async {
     syncAuthority();
     final request = closeRequest;
     if (!authorized || post == null || request == null || closing) return;
     final scope = _authority, id = request.ticketId;
     closing = true;
+    final abort = SourceFeedbackAbort();
     if (request.detail) {
       actionError = null;
       _actionAbort?.abort();
+      _actionAbort = abort;
     } else {
       _inboxCloseError = null;
       _inboxCloseAbort?.abort();
-    }
-    final abort = SourceFeedbackAbort();
-    if (request.detail) {
-      _actionAbort = abort;
-    } else {
       _inboxCloseAbort = abort;
     }
     notifyListeners();
@@ -1096,7 +1083,7 @@ class SourceFeedbackStore extends ChangeNotifier {
         (!request.detail || _selectedId == id);
     try {
       await post!(
-        '/product-feedback/tickets/${Uri.encodeComponent(id)}/close',
+        _ticketPath(id, '/close'),
         json: {'reason': request.reason.wire},
         abort: abort,
       );

@@ -13,6 +13,10 @@ import 'second_factor_step_up.dart';
 
 const _loginDialogWidth = 600.0 + RaftSpace.x4 * 2;
 const _unavailableDialogWidth = _loginDialogWidth + RaftSpace.x4 * 2;
+const _appCardPadding = EdgeInsets.symmetric(
+  horizontal: RaftSpace.x3,
+  vertical: RaftSpace.x2 + RaftSpace.half,
+);
 
 Future<Uri?> showHumanLoginSheet(
   BuildContext context, {
@@ -430,7 +434,7 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
               collapseIdentity: true,
             ),
           ),
-          ..._notices(context, choiceNow?.client, scopes),
+          ..._notices(context, choiceNow?.client),
         ],
       ],
     );
@@ -649,10 +653,7 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
             else if (lookupError != null)
               RaftCard(
                 key: const ValueKey('human-login-error'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: RaftSpace.x3,
-                  vertical: RaftSpace.x2 + RaftSpace.half,
-                ),
+                padding: _appCardPadding,
                 child: RaftCssText(
                   tr(lookupError),
                   style: t.scale(RaftTypeScale.callout, color: t.muted),
@@ -668,33 +669,32 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
     ];
   }
 
-  List<Widget> _notices(
-    BuildContext context,
-    HumanLoginClient? client,
-    List<String> scopes,
-  ) {
-    if (client == null) return const [];
-    String tr(String s) => raftText(context, s);
-    String fill(String s, Map<String, Object?> values) =>
-        raftFormat(context, s, values);
-    final name = client.name.isNotEmpty ? client.name : tr('this app');
-    final disallowed = client.disallowedScopes;
-    final reason = client.scopeReason;
+  List<Widget> _notices(BuildContext context, HumanLoginClient? client) {
+    final disallowed = client?.disallowedScopes ?? const <String>[];
+    if (client == null || disallowed.isEmpty) return const [];
+    final name = client.name.isNotEmpty
+        ? client.name
+        : raftText(context, 'this app');
+    final (heading, detail) = switch (client.scopeReason) {
+      'unsupported' => (
+        'Unsupported OAuth scope',
+        "{appName} requested OAuth scopes Raft does not support: {scopes}. Update the app's requested scopes before trying again.",
+      ),
+      'mixed' => (
+        'Invalid OAuth scope request',
+        '{appName} requested scopes that are unsupported or not granted to this OAuth client: {scopes}. Update the app request or client permissions before trying again.',
+      ),
+      _ => (
+        'OAuth client permissions need attention',
+        '{appName} is requesting access it has not been granted: {scopes}. Ask the app owner to add these scopes to the OAuth client before trying again.',
+      ),
+    };
     return [
-      if (disallowed.isNotEmpty)
-        RaftErrorBanner(
-          key: const ValueKey('human-login-scope-error'),
-          '${tr(reason == 'unsupported'
-              ? 'Unsupported OAuth scope'
-              : reason == 'mixed'
-              ? 'Invalid OAuth scope request'
-              : 'OAuth client permissions need attention')}\n'
-          '${fill(reason == 'unsupported'
-              ? "{appName} requested OAuth scopes Raft does not support: {scopes}. Update the app's requested scopes before trying again."
-              : reason == 'mixed'
-              ? '{appName} requested scopes that are unsupported or not granted to this OAuth client: {scopes}. Update the app request or client permissions before trying again.'
-              : '{appName} is requesting access it has not been granted: {scopes}. Ask the app owner to add these scopes to the OAuth client before trying again.', {'appName': name, 'scopes': disallowed.join(', ')})}',
-        ),
+      RaftErrorBanner(
+        key: const ValueKey('human-login-scope-error'),
+        '${raftText(context, heading)}\n'
+        '${raftFormat(context, detail, {'appName': name, 'scopes': disallowed.join(', ')})}',
+      ),
     ];
   }
 }
@@ -819,10 +819,7 @@ class _AppCard extends StatelessWidget {
       onTap: homepage == null ? null : () => unawaited(openExternal(homepage)),
       linkUrl: homepage,
       semanticLabel: homepage == null ? null : '${tr('Open')} ${client.name}',
-      padding: const EdgeInsets.symmetric(
-        horizontal: RaftSpace.x3,
-        vertical: RaftSpace.x2 + RaftSpace.half,
-      ),
+      padding: _appCardPadding,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: RaftSpace.x3,
@@ -968,15 +965,16 @@ class RequestedAppScopes extends StatelessWidget {
                   style: muted,
                 ),
               for (final tier in OAuthScopeTier.values)
-                if (visible.any((s) => oauthScopeTier(s) == tier))
+                if ([
+                      for (final s in visible)
+                        if (oauthScopeTier(s) == tier) s,
+                    ]
+                    case final tierScopes when tierScopes.isNotEmpty)
                   _TierGroup(
                     tier: tier,
                     collapsible:
                         collapseIdentity && tier == OAuthScopeTier.identity,
-                    scopes: [
-                      for (final s in visible)
-                        if (oauthScopeTier(s) == tier) s,
-                    ],
+                    scopes: tierScopes,
                   ),
               if (inbound)
                 Text(
@@ -1029,10 +1027,14 @@ class _TierGroupState extends State<_TierGroup> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     String tr(String s) => raftText(context, s);
+    final tierLabel = tr(oauthTierLabel(tier));
+    final identityNote = tr(
+      ' — Who you are and your basic profile · no content access.',
+    );
     final summary = TextSpan(
       children: [
         TextSpan(
-          text: tr(oauthTierLabel(tier)),
+          text: tierLabel,
           style: RaftTypography.inherited(
             t,
             size: 14,
@@ -1043,9 +1045,7 @@ class _TierGroupState extends State<_TierGroup> {
         ),
         if (tier == OAuthScopeTier.identity)
           TextSpan(
-            text: tr(
-              ' — Who you are and your basic profile · no content access.',
-            ),
+            text: identityNote,
             style: RaftTypography.inherited(
               t,
               size: 14,
@@ -1098,9 +1098,7 @@ class _TierGroupState extends State<_TierGroup> {
     }
     return RaftDisclosureCard(
       child: RaftCollapsibleSectionHeader(
-        label:
-            tr(oauthTierLabel(tier)) +
-            tr(' — Who you are and your basic profile · no content access.'),
+        label: tierLabel + identityNote,
         labelSpan: summary,
         expanded: expanded,
         leadingDisclosure: true,

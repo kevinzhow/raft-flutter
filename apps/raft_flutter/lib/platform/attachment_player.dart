@@ -118,26 +118,28 @@ class NativeAttachmentPlayer implements AttachmentPlayer {
                 : const VideoControllerConfiguration(),
           )
         : null;
-    for (final stream in <Stream<dynamic>>[
-      player.stream.playing,
-      player.stream.position,
-      player.stream.duration,
-      player.stream.volume,
-      player.stream.width,
-      player.stream.height,
-      player.stream.buffering,
-    ]) {
-      subscriptions.add(stream.listen((_) => publish()));
-    }
+    subscriptions.addAll([
+      for (final stream in <Stream<dynamic>>[
+        player.stream.playing,
+        player.stream.position,
+        player.stream.duration,
+        player.stream.volume,
+        player.stream.width,
+        player.stream.height,
+        player.stream.buffering,
+      ])
+        stream.listen((_) => publish()),
+      if (controller != null) ...[
+        if (Platform.isLinux) ...[
+          player.stream.width.listen((_) => fitSurface()),
+          player.stream.height.listen((_) => fitSurface()),
+        ],
+        player.stream.duration.listen(_loopShortClip),
+      ],
+      player.stream.error.listen(_remember),
+      player.stream.log.listen(_handleLog),
+    ]);
     if (controller != null) {
-      if (Platform.isLinux) {
-        for (final stream in <Stream<int?>>[
-          player.stream.width,
-          player.stream.height,
-        ]) {
-          subscriptions.add(stream.listen((_) => fitSurface()));
-        }
-      }
       unawaited(
         controller!.waitUntilFirstFrameRendered.then((_) {
           hasFrame = true;
@@ -146,27 +148,22 @@ class NativeAttachmentPlayer implements AttachmentPlayer {
         }, onError: (_) {}),
       );
     }
-    if (controller != null) {
-      subscriptions.add(player.stream.duration.listen(_loopShortClip));
-    }
-    subscriptions.add(player.stream.error.listen((text) => _remember(text)));
-    subscriptions.add(
-      player.stream.log.listen((event) {
-        final line = limiter.admit(
-          formatMediaLog(event.level, event.prefix, event.text),
-        );
-        if (line != null) _writeLog(line);
-        if (_evidence(event.prefix)) _remember(event.text);
-        if (isPlaybackFailure(
-          event.level,
-          event.prefix,
-          event.text,
-          video: controller != null,
-        )) {
-          unawaited(onFailure());
-        }
-      }),
+  }
+
+  void _handleLog(PlayerLog event) {
+    final line = limiter.admit(
+      formatMediaLog(event.level, event.prefix, event.text),
     );
+    if (line != null) _writeLog(line);
+    if (_evidence(event.prefix)) _remember(event.text);
+    if (isPlaybackFailure(
+      event.level,
+      event.prefix,
+      event.text,
+      video: controller != null,
+    )) {
+      unawaited(onFailure());
+    }
   }
 
   @visibleForTesting
@@ -187,11 +184,7 @@ class NativeAttachmentPlayer implements AttachmentPlayer {
   final recent = <String>[];
 
   static bool _evidence(String prefix) =>
-      prefix == 'ffmpeg' ||
-      prefix == 'stream' ||
-      prefix == 'file' ||
-      prefix == 'demux' ||
-      prefix == 'cplayer' ||
+      const {'ffmpeg', 'stream', 'file', 'demux', 'cplayer'}.contains(prefix) ||
       prefix.startsWith('lavf');
 
   void _remember(String text) {
@@ -337,19 +330,7 @@ class NativeAttachmentPlayer implements AttachmentPlayer {
   void publish({bool error = false}) {
     if (closed) return;
     failed = failed || error;
-    output.add(
-      AttachmentPlayback(
-        playing: player.state.playing,
-        position: player.state.position,
-        duration: player.state.duration,
-        volume: player.state.volume,
-        error: failed,
-        hasFrame: hasFrame,
-        buffering: player.state.buffering,
-        videoSize: _videoSize(),
-        failure: failed ? failure : null,
-      ),
-    );
+    output.add(playback);
   }
 
   Size? _videoSize() {

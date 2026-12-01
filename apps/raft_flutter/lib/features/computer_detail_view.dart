@@ -152,25 +152,21 @@ String? computerAvailableVersion(Map m, String? latest) {
   );
 }
 
-String computerFileSize(num bytes) {
-  if (bytes <= 0) return '0 B';
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  if (bytes < 1024 * 1024 * 1024) {
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+String _formatSize(num bytes, int unit, {bool truncateBytes = false}) {
+  if (!bytes.isFinite || bytes <= 0) return '0 B';
+  if (bytes < unit) return '${truncateBytes ? bytes.toInt() : bytes} B';
+  var value = bytes / unit;
+  for (final suffix in const ['KB', 'MB']) {
+    if (value < unit) return '${value.toStringAsFixed(1)} $suffix';
+    value /= unit;
   }
-  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  return '${value.toStringAsFixed(1)} GB';
 }
 
-String computerDiskSize(num bytes) {
-  if (!bytes.isFinite || bytes <= 0) return '0 B';
-  if (bytes < 1000) return '${bytes.toInt()} B';
-  if (bytes < 1000 * 1000) return '${(bytes / 1000).toStringAsFixed(1)} KB';
-  if (bytes < 1000 * 1000 * 1000) {
-    return '${(bytes / (1000 * 1000)).toStringAsFixed(1)} MB';
-  }
-  return '${(bytes / (1000 * 1000 * 1000)).toStringAsFixed(1)} GB';
-}
+String computerFileSize(num bytes) => _formatSize(bytes, 1024);
+
+String computerDiskSize(num bytes) =>
+    _formatSize(bytes, 1000, truncateBytes: true);
 
 (String, String)? computerDiskLow(Map m) {
   final disk = m['diskStatus'];
@@ -242,7 +238,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   bool get online => m['status'] == 'online';
   bool get isComputer => m['isComputer'] == true;
 
-  /// A refused one-click upgrade (Web upgradeRefusalFromCode), held until
   String? upgradeRefusal;
 
   late String bulkScope;
@@ -253,31 +248,44 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   String get receiptKey => 'bulk-model-receipt:$id';
   BulkModelReceipt? get receipt =>
       readPageSnapshot(w, receiptKey)?['receipt'] as BulkModelReceipt?;
+  late ModelLabelCatalogStore modelLabels;
 
-  @override
-  void initState() {
-    super.initState();
+  void _attachController() {
     w.services.entityDirectory.addListener(_changed);
     w.addListener(_authorityChanged);
     w.services.entityDirectory.ensure([WorkspaceEntityKind.agents]);
     modelLabels = ModelLabelCatalogStore.of(w)..addListener(_changed);
+  }
+
+  void _detachController(WorkspaceController controller) {
+    controller.services.entityDirectory.removeListener(_changed);
+    controller.removeListener(_authorityChanged);
+    modelLabels.removeListener(_changed);
+  }
+
+  bool Function() _scopeGuard() {
+    final controller = w, authority = pageIdentity(w), machineId = id;
+    return () =>
+        mounted &&
+        identical(w, controller) &&
+        pageIdentity(controller) == authority &&
+        id == machineId;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _attachController();
     bulkScope = pageIdentity(w);
     _scheduleReceipt();
   }
-
-  late ModelLabelCatalogStore modelLabels;
 
   @override
   void didUpdateWidget(ComputerDetailPanel old) {
     super.didUpdateWidget(old);
     if (!identical(old.controller, w)) {
-      old.controller.services.entityDirectory.removeListener(_changed);
-      old.controller.removeListener(_authorityChanged);
-      modelLabels.removeListener(_changed);
-      w.services.entityDirectory.addListener(_changed);
-      w.addListener(_authorityChanged);
-      w.services.entityDirectory.ensure([WorkspaceEntityKind.agents]);
-      modelLabels = ModelLabelCatalogStore.of(w)..addListener(_changed);
+      _detachController(old.controller);
+      _attachController();
     }
     if (pageIdentity(w) != bulkScope || !identical(old.controller, w)) {
       bulkScope = pageIdentity(w);
@@ -291,9 +299,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
 
   @override
   void dispose() {
-    w.services.entityDirectory.removeListener(_changed);
-    w.removeListener(_authorityChanged);
-    modelLabels.removeListener(_changed);
+    _detachController(w);
     receiptTimer.cancel();
     graceTimer.cancel();
     super.dispose();
@@ -333,13 +339,9 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     List<String> selected, {
     BulkModelReceipt? retry,
   }) async {
-    final controller = w, machineId = id, identity = pageIdentity(w);
-    bool authorized() =>
-        mounted &&
-        identical(w, controller) &&
-        id == machineId &&
-        identity == pageIdentity(w) &&
-        canManage;
+    final identity = pageIdentity(w);
+    final sameScope = _scopeGuard();
+    bool authorized() => sameScope() && canManage;
     if (!authorized()) return false;
     final selectedIds = selected.toSet();
     final targets = [
@@ -877,33 +879,26 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     }
   }
 
+  Future<void> _finishDelete(bool Function() current) async {
+    await _refreshComputers();
+    if (current()) widget.onClose?.call();
+  }
+
   Future<void> Function() _deleteAction() {
-    final controller = w, authority = pageIdentity(w);
-    final machineId = id, server = serverId;
-    bool current() =>
-        mounted &&
-        identical(w, controller) &&
-        pageIdentity(controller) == authority &&
-        id == machineId;
+    final controller = w, machineId = id, server = serverId;
+    final current = _scopeGuard();
     return () async {
       if (!current()) throw const RaftApiException('Fleet access changed.');
       await controller.command(
         'DELETE',
         '/servers/$server/machines/$machineId',
       );
-      if (!current()) return;
-      await _refreshComputers();
-      if (current()) widget.onClose?.call();
+      if (current()) await _finishDelete(current);
     };
   }
 
   Future<void> _confirmDelete() async {
-    final controller = w, authority = pageIdentity(w), machineId = id;
-    bool current() =>
-        mounted &&
-        identical(w, controller) &&
-        pageIdentity(controller) == authority &&
-        id == machineId;
+    final current = _scopeGuard();
     final deleted = await showDeleteComputerDialog(
       context,
       w,
@@ -912,9 +907,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       authorized: current,
       changes: w.services.entityDirectory,
     );
-    if (!deleted || !current()) return;
-    await _refreshComputers();
-    if (current()) widget.onClose?.call();
+    if (deleted && current()) await _finishDelete(current);
   }
 
   Future<int> _bulk(RaftComputerBulk mode, List<String> ids) async {
@@ -941,66 +934,64 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   }
 
   @override
-  Widget build(BuildContext context) => RaftComputerDetailView(
-    agentNotice: _modelNotice(),
-    headerKey:
-        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint
-        ? const Key('computer-mobile-header')
-        : null,
-    backKey: const Key('computer-mobile-back'),
-    onBack:
-        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint
-        ? widget.onClose ?? () => Navigator.of(context).maybePop()
-        : null,
-    onClose:
-        MediaQuery.sizeOf(context).width >= RaftLayoutMetrics.desktopBreakpoint
-        ? widget.onClose
-        : null,
-    data: data(),
-    actions: RaftComputerDetailActions(
-      rename: (name) => _patch({'name': name}),
-      describe: (description) => _patch({'description': description}),
-      scanWorkspaces: _scan,
-      deleteWorkspace: (dir) => w.command(
-        'DELETE',
-        '/servers/$serverId/machines/$id/workspaces/$dir',
-      ),
-      restart: _restart,
-      upgrade: _upgrade,
-      deleteComputer: _deleteAction(),
-      confirmDelete: _confirmDelete,
-      confirmRestart: () =>
-          askComputerRestart(context, m, agentCount: agents.length),
-      confirmUpgrade: (version) => askComputerUpgrade(
-        context,
-        m,
-        version: version,
-        agentCount: agents.length,
-      ),
-      openInstallGuide: () => unawaited(
-        launchUrl(
-          Uri.parse(computerInstallDocsUrl),
-          mode: LaunchMode.externalApplication,
+  Widget build(BuildContext context) {
+    final compact =
+        MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
+    final ownerActions = computerOwnerActions(context, w, m);
+    return RaftComputerDetailView(
+      agentNotice: _modelNotice(),
+      headerKey: compact ? const Key('computer-mobile-header') : null,
+      backKey: const Key('computer-mobile-back'),
+      onBack: compact
+          ? widget.onClose ?? () => Navigator.of(context).maybePop()
+          : null,
+      onClose: compact ? null : widget.onClose,
+      data: data(),
+      actions: RaftComputerDetailActions(
+        rename: (name) => _patch({'name': name}),
+        describe: (description) => _patch({'description': description}),
+        scanWorkspaces: _scan,
+        deleteWorkspace: (dir) => w.command(
+          'DELETE',
+          '/servers/$serverId/machines/$id/workspaces/$dir',
         ),
-      ),
-      bulk: _bulk,
-      openAgent: widget.onOpenAgent,
-      createAgent: widget.onCreateAgent,
-      runtimeChips: _runtimeChips,
-      changeModel: canManage ? _changeModels : null,
-      rescanRuntimes: _rescanRuntimes,
-      openOwner: computerOwnerActions(context, w, m).openOwner,
-      transferOwner: computerOwnerActions(context, w, m).transferOwner,
-      makeMine: computerOwnerActions(context, w, m).makeMine,
-      openCreator: switch (m['creator']) {
-        {'id': final String creator} => () => w.openProfile(
-          RaftProfileKind.human,
-          creator,
+        restart: _restart,
+        upgrade: _upgrade,
+        deleteComputer: _deleteAction(),
+        confirmDelete: _confirmDelete,
+        confirmRestart: () =>
+            askComputerRestart(context, m, agentCount: agents.length),
+        confirmUpgrade: (version) => askComputerUpgrade(
+          context,
+          m,
+          version: version,
+          agentCount: agents.length,
         ),
-        _ => null,
-      },
-    ),
-  );
+        openInstallGuide: () => unawaited(
+          launchUrl(
+            Uri.parse(computerInstallDocsUrl),
+            mode: LaunchMode.externalApplication,
+          ),
+        ),
+        bulk: _bulk,
+        openAgent: widget.onOpenAgent,
+        createAgent: widget.onCreateAgent,
+        runtimeChips: _runtimeChips,
+        changeModel: canManage ? _changeModels : null,
+        rescanRuntimes: _rescanRuntimes,
+        openOwner: ownerActions.openOwner,
+        transferOwner: ownerActions.transferOwner,
+        makeMine: ownerActions.makeMine,
+        openCreator: switch (m['creator']) {
+          {'id': final String creator} => () => w.openProfile(
+            RaftProfileKind.human,
+            creator,
+          ),
+          _ => null,
+        },
+      ),
+    );
+  }
 
   Widget _runtimeChips() {
     final groups = computerRuntimeChipGroups([
@@ -1008,6 +999,25 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     ]);
     final suffix = raftText(context, ' (update required)');
     final notInstalled = raftText(context, ' (not installed)');
+    final upgradeVersion = groups.updateComputer.isEmpty
+        ? null
+        : _oneClickUpgradeVersion();
+    final upgradeLabel = upgradeVersion == null
+        ? null
+        : raftFormat(context, 'Upgrade to v{version}', {
+            'version': upgradeVersion,
+          });
+    final VoidCallback? onUpgrade = upgradeVersion == null
+        ? null
+        : () async {
+            final ok = await askComputerUpgrade(
+              context,
+              m,
+              version: upgradeVersion,
+              agentCount: agents.length,
+            );
+            if (ok && mounted) await _upgrade(upgradeVersion);
+          };
     return RaftRuntimeChipsRow(
       key: ValueKey('machine-runtime-chips-$id'),
       detected: [for (final r in groups.detected) _detectedChip(r)],
@@ -1023,8 +1033,8 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
               {'runtime': r.name},
             ),
             upgradeKey: ValueKey('machine-runtime-upgrade-${r.id}'),
-            upgradeLabel: _runtimeUpgradeLabel(),
-            onUpgrade: _runtimeUpgrade(),
+            upgradeLabel: upgradeLabel,
+            onUpgrade: onUpgrade,
           ),
       ],
       notInstalled: [
@@ -1037,27 +1047,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
           ),
       ],
     );
-  }
-
-  String? _runtimeUpgradeLabel() {
-    final version = _oneClickUpgradeVersion();
-    return version == null
-        ? null
-        : raftFormat(context, 'Upgrade to v{version}', {'version': version});
-  }
-
-  VoidCallback? _runtimeUpgrade() {
-    final version = _oneClickUpgradeVersion();
-    if (version == null) return null;
-    return () async {
-      final ok = await askComputerUpgrade(
-        context,
-        m,
-        version: version,
-        agentCount: agents.length,
-      );
-      if (ok && mounted) await _upgrade(version);
-    };
   }
 
   String? _oneClickUpgradeVersion() {

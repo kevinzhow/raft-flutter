@@ -22,6 +22,10 @@ import 'public_server_panels.dart';
 import 'public_server_settings.dart';
 import 'sender_avatar_projection.dart';
 
+List<T> _parsePublicList<T>(Object? raw, T? Function(Object?) parse) => [
+  for (final item in raw as List? ?? const []) ?parse(item),
+];
+
 @immutable
 class PublicServerMessage {
   const PublicServerMessage({
@@ -55,23 +59,17 @@ class PublicServerMessage {
       createdAt: DateTime.tryParse('${json['createdAt']}'),
       threadId: json['threadId'] as String?,
       replyCount: int.tryParse('${json['replyCount']}') ?? 0,
-      attachments: [
-        for (final a in json['attachments'] as List? ?? const [])
-          ?PublicAttachment.tryParse(a),
-      ],
-      mentions: [
-        for (final m in json['mentions'] as List? ?? const [])
-          ?PublicMention.tryParse(m),
-      ],
-      reactions: [
-        for (final r in json['reactions'] as List? ?? const [])
-          ?PublicReaction.tryParse(r),
-      ],
+      attachments: _parsePublicList(
+        json['attachments'],
+        PublicAttachment.tryParse,
+      ),
+      mentions: _parsePublicList(json['mentions'], PublicMention.tryParse),
+      reactions: _parsePublicList(json['reactions'], PublicReaction.tryParse),
       lastReplyAt: DateTime.tryParse('${json['lastReplyAt']}'),
-      latestReplies: [
-        for (final r in json['latestReplies'] as List? ?? const [])
-          ?PublicThreadReply.tryParse(r),
-      ],
+      latestReplies: _parsePublicList(
+        json['latestReplies'],
+        PublicThreadReply.tryParse,
+      ),
     );
   }
   final String id, senderType, author, content, messageType;
@@ -126,14 +124,17 @@ class PublicServerMemory {
   static String key(RaftClient client, String slug) =>
       '${client.origin}|${client.user?.id}|$slug';
 
-  static Map<String, dynamic>? server(String key) => _server[key];
-  static void rememberServer(String key, Map<String, dynamic> data) {
-    _server.remove(key);
-    _server[key] = data;
-    while (_server.length > _servers) {
-      _server.remove(_server.keys.first);
+  static void _putLru<T>(Map<String, T> cache, String key, T value, int limit) {
+    cache.remove(key);
+    cache[key] = value;
+    while (cache.length > limit) {
+      cache.remove(cache.keys.first);
     }
   }
+
+  static Map<String, dynamic>? server(String key) => _server[key];
+  static void rememberServer(String key, Map<String, dynamic> data) =>
+      _putLru(_server, key, data, _servers);
 
   static List<PublicServerMessage>? messages(String key, String page) =>
       _messages['$key|$page'];
@@ -141,14 +142,12 @@ class PublicServerMemory {
     String key,
     String page,
     List<PublicServerMessage> rows,
-  ) {
-    final id = '$key|$page';
-    _messages.remove(id);
-    _messages[id] = List.unmodifiable(rows);
-    while (_messages.length > _pages) {
-      _messages.remove(_messages.keys.first);
-    }
-  }
+  ) => _putLru(
+    _messages,
+    '$key|$page',
+    List<PublicServerMessage>.unmodifiable(rows),
+    _pages,
+  );
 
   static void forget(String key) {
     _server.remove(key);
@@ -270,9 +269,10 @@ class _PublicServerViewState extends State<PublicServerView> {
     translations!.addListener(panelsChanged);
   }
 
-  Map<String, dynamic> localPreferenceJson() => localPrefs!.json;
-
   bool get translationEnabled => server?['translationEnabled'] == true;
+
+  Map<String, dynamic>? get _selectedChannel =>
+      channels.where((c) => c['id'] == selectedId).firstOrNull;
 
   void bindTranslation(Map<String, dynamic> data) {
     final id = server?['id'];
@@ -283,7 +283,7 @@ class _PublicServerViewState extends State<PublicServerView> {
         slug: widget.slug,
         enabled: translationEnabled,
         available: data['translationAvailable'] == true,
-        preferences: localPrefs == null ? null : localPreferenceJson,
+        preferences: localPrefs == null ? null : () => localPrefs!.json,
       ),
     );
   }
@@ -405,39 +405,58 @@ class _PublicServerViewState extends State<PublicServerView> {
     }
   }
 
-  String messageFailure(Object e) => tr(
+  Future<List<PublicServerMessage>> _fetchPublicMessages(
+    String path, {
+    Map<String, dynamic>? query,
+  }) async {
+    final data = managementMap(await widget.client.get(path, query: query));
+    return managementRows(data['messages'])
+        .map(PublicServerMessage.fromJson)
+        .toList();
+  }
+
+  String _publicFailure(Object e, String fallback, String where) => tr(
     userErrorText(
       e,
-      fallback: 'Failed to load public messages',
+      fallback: fallback,
       statusText: const {404: 'This server or channel is no longer public.'},
-      where: 'public messages',
+      where: where,
     ),
   );
 
-  Future<void> loadMessages() async {
+  String messageFailure(Object e) =>
+      _publicFailure(e, 'Failed to load public messages', 'public messages');
+
+  String threadFailure(Object e) =>
+      _publicFailure(e, "Couldn't load this thread", 'public thread');
+
+  Future<void> _fetchChannelPage({String? beforeMessageId}) async {
     final id = selectedId;
     if (id == null) return;
-    final request = ++messageRequest;
+    final older = beforeMessageId != null;
+    final request = older ? messageRequest : ++messageRequest;
     setState(() {
       loadingMessages = true;
       error = '';
     });
     try {
-      final data = managementMap(
-        await widget.client.get('$base/channels/$id/messages'),
+      final rows = await _fetchPublicMessages(
+        '$base/channels/$id/messages',
+        query: older ? {'beforeMessageId': beforeMessageId} : null,
       );
-      if (!mounted || request != messageRequest) return;
-      final rows = managementRows(data['messages'])
-          .map(PublicServerMessage.fromJson)
-          .toList();
-      PublicServerMemory.rememberMessages(memoryKey, 'channel:$id', rows);
+      if (!mounted || (older ? selectedId != id : request != messageRequest)) {
+        return;
+      }
+      if (!older) {
+        PublicServerMemory.rememberMessages(memoryKey, 'channel:$id', rows);
+      }
       setState(() {
         loadingMessages = false;
-        messages = rows;
+        messages = older ? [...rows, ...messages] : rows;
         hasOlder = rows.length == 50;
       });
     } catch (e) {
-      if (mounted && request == messageRequest) {
+      if (mounted && (older || request == messageRequest)) {
         setState(() {
           loadingMessages = false;
           error = messageFailure(e);
@@ -446,37 +465,16 @@ class _PublicServerViewState extends State<PublicServerView> {
     }
   }
 
-  Future<void> loadOlder() async {
-    final id = selectedId;
-    if (id == null || messages.isEmpty || loadingMessages || !hasOlder) return;
-    setState(() {
-      loadingMessages = true;
-      error = '';
-    });
-    try {
-      final data = managementMap(
-        await widget.client.get(
-          '$base/channels/$id/messages',
-          query: {'beforeMessageId': messages.first.id},
-        ),
-      );
-      if (!mounted || selectedId != id) return;
-      final rows = managementRows(data['messages'])
-          .map(PublicServerMessage.fromJson)
-          .toList();
-      setState(() {
-        loadingMessages = false;
-        messages = [...rows, ...messages];
-        hasOlder = rows.length == 50;
-      });
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          loadingMessages = false;
-          error = messageFailure(e);
-        });
-      }
+  Future<void> loadMessages() => _fetchChannelPage();
+
+  Future<void> loadOlder() {
+    if (selectedId == null ||
+        messages.isEmpty ||
+        loadingMessages ||
+        !hasOlder) {
+      return Future.value();
     }
+    return _fetchChannelPage(beforeMessageId: messages.first.id);
   }
 
   void selectChannel(String id) {
@@ -496,33 +494,23 @@ class _PublicServerViewState extends State<PublicServerView> {
     unawaited(loadMessages());
   }
 
-  Future<void> openThread(PublicServerMessage parent) async {
-    final id = parent.threadId;
-    if (id == null) return;
-    final request = ++threadRequest;
-    final seen = PublicServerMemory.messages(memoryKey, 'thread:$id');
-    setState(() {
-      threadChannelId = id;
-      threadParentId = parent.id;
-      threadMessages = [...?seen];
-      threadError = '';
-      threadHasOlder = seen != null && seen.length == 50;
-      threadLoading = true;
-    });
+  Future<void> _fetchThreadPage(
+    String id,
+    int request, {
+    String? beforeMessageId,
+  }) async {
+    final older = beforeMessageId != null;
     try {
-      final data = managementMap(
-        await widget.client.get(
-          '$base/threads/${Uri.encodeComponent(id)}/messages',
-          query: {'limit': 50},
-        ),
+      final rows = await _fetchPublicMessages(
+        '$base/threads/${Uri.encodeComponent(id)}/messages',
+        query: {'limit': 50, if (older) 'beforeMessageId': beforeMessageId},
       );
       if (!mounted || request != threadRequest) return;
-      final rows = managementRows(data['messages'])
-          .map(PublicServerMessage.fromJson)
-          .toList();
-      PublicServerMemory.rememberMessages(memoryKey, 'thread:$id', rows);
+      if (!older) {
+        PublicServerMemory.rememberMessages(memoryKey, 'thread:$id', rows);
+      }
       setState(() {
-        threadMessages = rows;
+        threadMessages = older ? [...rows, ...threadMessages] : rows;
         threadHasOlder = rows.length == 50;
       });
     } catch (e) {
@@ -536,44 +524,32 @@ class _PublicServerViewState extends State<PublicServerView> {
     }
   }
 
-  String threadFailure(Object e) => tr(
-    userErrorText(
-      e,
-      fallback: "Couldn't load this thread",
-      statusText: const {404: 'This server or channel is no longer public.'},
-      where: 'public thread',
-    ),
-  );
+  Future<void> openThread(PublicServerMessage parent) async {
+    final id = parent.threadId;
+    if (id == null) return;
+    final request = ++threadRequest;
+    final seen = PublicServerMemory.messages(memoryKey, 'thread:$id');
+    setState(() {
+      threadChannelId = id;
+      threadParentId = parent.id;
+      threadMessages = [...?seen];
+      threadError = '';
+      threadHasOlder = seen != null && seen.length == 50;
+      threadLoading = true;
+    });
+    await _fetchThreadPage(id, request);
+  }
 
   Future<void> loadOlderThread() async {
     final id = threadChannelId;
     if (id == null || threadLoading || threadMessages.isEmpty) return;
     final request = threadRequest;
     setState(() => threadLoading = true);
-    try {
-      final data = managementMap(
-        await widget.client.get(
-          '$base/threads/${Uri.encodeComponent(id)}/messages',
-          query: {'limit': 50, 'beforeMessageId': threadMessages.first.id},
-        ),
-      );
-      if (!mounted || request != threadRequest) return;
-      final rows = managementRows(data['messages'])
-          .map(PublicServerMessage.fromJson)
-          .toList();
-      setState(() {
-        threadMessages = [...rows, ...threadMessages];
-        threadHasOlder = rows.length == 50;
-      });
-    } catch (e) {
-      if (mounted && request == threadRequest) {
-        setState(() => threadError = threadFailure(e));
-      }
-    } finally {
-      if (mounted && request == threadRequest) {
-        setState(() => threadLoading = false);
-      }
-    }
+    await _fetchThreadPage(
+      id,
+      request,
+      beforeMessageId: threadMessages.first.id,
+    );
   }
 
   void closeThread() {
@@ -713,15 +689,22 @@ class _PublicServerViewState extends State<PublicServerView> {
       members: const [],
       carriedAvatarUrl: avatarUrl,
     );
-    final kind = switch (source.kind) {
-      'agent' => RaftAvatarKind.agent,
-      'app' => RaftAvatarKind.app,
-      _ => RaftAvatarKind.human,
-    };
-    final identity = switch (kind) {
-      RaftAvatarKind.agent => RaftMountedAvatarIdentity.agent,
-      RaftAvatarKind.app => RaftMountedAvatarIdentity.app,
-      _ => RaftMountedAvatarIdentity.human,
+    final (kind, identity, contentKind) = switch (source.kind) {
+      'agent' => (
+        RaftAvatarKind.agent,
+        RaftMountedAvatarIdentity.agent,
+        RaftAvatarContentKind.agent,
+      ),
+      'app' => (
+        RaftAvatarKind.app,
+        RaftMountedAvatarIdentity.app,
+        RaftAvatarContentKind.app,
+      ),
+      _ => (
+        RaftAvatarKind.human,
+        RaftMountedAvatarIdentity.human,
+        RaftAvatarContentKind.human,
+      ),
     };
     return RaftAvatar(
       name: author,
@@ -732,11 +715,7 @@ class _PublicServerViewState extends State<PublicServerView> {
           : null,
       content: RaftAvatarContent(
         name: author,
-        kind: switch (kind) {
-          RaftAvatarKind.agent => RaftAvatarContentKind.agent,
-          RaftAvatarKind.app => RaftAvatarContentKind.app,
-          _ => RaftAvatarContentKind.human,
-        },
+        kind: contentKind,
         uploadedUrl: source.uploadedUrl,
         pixelKey: source.pixelKey,
         fallback: RaftMountedAvatarFallback(
@@ -789,6 +768,7 @@ class _PublicServerViewState extends State<PublicServerView> {
       references: [...channelReferences, ...mentionReferences(m)],
       onLink: openReference,
     );
+    final preview = !parent && !thread ? inlineReplies(m, onThread) : null;
     return RaftMessageTile(
       key: ValueKey('public-message-${m.id}'),
       rowContext: thread
@@ -829,14 +809,14 @@ class _PublicServerViewState extends State<PublicServerView> {
           ? null
           : PublicAttachments(attachments: m.attachments, urls: attachmentUrls),
       reactions: [for (final r in m.reactions) r.toRow()],
-      threadPreview: !parent && !thread ? inlineReplies(m, onThread) : null,
+      threadPreview: preview,
       timestamp: m.createdAt == null ? '' : formatter.messageTime(m.createdAt),
       threadRepliesBadge:
           !parent &&
               !thread &&
               m.threadId != null &&
               m.replyCount > 0 &&
-              inlineReplies(m, onThread) == null
+              preview == null
           ? RaftThreadRepliesBadge(
               key: ValueKey('public-thread-open-${m.id}'),
               replyCount: m.replyCount,
@@ -851,7 +831,7 @@ class _PublicServerViewState extends State<PublicServerView> {
     if (id == null) return null;
     final parent = messages.where((m) => m.id == threadParentId).firstOrNull;
     if (parent == null) return null;
-    final channel = channels.where((c) => c['id'] == selectedId).firstOrNull;
+    final channel = _selectedChannel;
     final wide = MediaQuery.sizeOf(context).width >= 1024;
     return RaftBackDismiss(
       onDismiss: closeThread,
@@ -878,7 +858,7 @@ class _PublicServerViewState extends State<PublicServerView> {
   }
 
   Widget channelPanel({VoidCallback? onBack}) {
-    final channel = channels.where((c) => c['id'] == selectedId).firstOrNull;
+    final channel = _selectedChannel;
     if (channel == null) {
       return RaftPublicEmptyMessage(
         'No public channels yet',
@@ -1108,6 +1088,36 @@ class _PublicServerViewState extends State<PublicServerView> {
     );
   }
 
+  Widget _resizeHandle({
+    required ValueKey<String> handleKey,
+    required String label,
+    required double value,
+    required ValueChanged<double> onChanged,
+    required String persistKey,
+    required PublicPanelWidths widths,
+    bool reversed = false,
+    VoidCallback? onChangeStart,
+  }) {
+    final offset = value - RaftPanelResizeHandle.hitExtent / 2;
+    return Positioned(
+      left: reversed ? null : offset,
+      right: reversed ? offset : null,
+      top: 0,
+      bottom: 0,
+      width: RaftPanelResizeHandle.hitExtent,
+      child: RaftPanelResizeHandle(
+        key: handleKey,
+        label: tr(label),
+        value: value,
+        reversed: reversed,
+        hairline: true,
+        onChangeStart: onChangeStart,
+        onChanged: onChanged,
+        onChangeEnd: () => unawaited(widths.persist(persistKey)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (server == null && error.isEmpty) {
@@ -1201,29 +1211,19 @@ class _PublicServerViewState extends State<PublicServerView> {
                             ],
                           ),
                           if (widths != null && thread != null)
-                            Positioned(
-                              right:
-                                  widths.thread -
-                                  RaftPanelResizeHandle.hitExtent / 2,
-                              top: 0,
-                              bottom: 0,
-                              width: RaftPanelResizeHandle.hitExtent,
-                              child: RaftPanelResizeHandle(
-                                key: const ValueKey(
-                                  'public-server-thread-panel-resize-handle',
-                                ),
-                                label: tr('Resize thread'),
-                                value: widths.thread,
-                                reversed: true,
-                                hairline: true,
-                                onChangeStart: () => widths.beginThreadResize(
-                                  MediaQuery.sizeOf(context).width,
-                                ),
-                                onChanged: widths.setThread,
-                                onChangeEnd: () => unawaited(
-                                  widths.persist(PublicPanelWidths.threadKey),
-                                ),
+                            _resizeHandle(
+                              handleKey: const ValueKey(
+                                'public-server-thread-panel-resize-handle',
                               ),
+                              label: 'Resize thread',
+                              value: widths.thread,
+                              reversed: true,
+                              widths: widths,
+                              persistKey: PublicPanelWidths.threadKey,
+                              onChangeStart: () => widths.beginThreadResize(
+                                MediaQuery.sizeOf(context).width,
+                              ),
+                              onChanged: widths.setThread,
                             ),
                         ],
                       ),
@@ -1235,23 +1235,15 @@ class _PublicServerViewState extends State<PublicServerView> {
             ],
           ),
           if (widths != null)
-            Positioned(
-              left: widths.channelSidebar - RaftPanelResizeHandle.hitExtent / 2,
-              top: 0,
-              bottom: 0,
-              width: RaftPanelResizeHandle.hitExtent,
-              child: RaftPanelResizeHandle(
-                key: const ValueKey(
-                  'public-server-channel-sidebar-resize-handle',
-                ),
-                label: tr('Resize sidebar'),
-                value: widths.channelSidebar,
-                hairline: true,
-                onChanged: widths.setChannelSidebar,
-                onChangeEnd: () => unawaited(
-                  widths.persist(PublicPanelWidths.channelSidebarKey),
-                ),
+            _resizeHandle(
+              handleKey: const ValueKey(
+                'public-server-channel-sidebar-resize-handle',
               ),
+              label: 'Resize sidebar',
+              value: widths.channelSidebar,
+              widths: widths,
+              persistKey: PublicPanelWidths.channelSidebarKey,
+              onChanged: widths.setChannelSidebar,
             ),
         ],
       );

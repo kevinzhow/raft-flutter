@@ -64,6 +64,35 @@ class RaftFeedbackPortalTheme extends StatelessWidget {
 
 const raftFeedbackContentWidth = 860.0;
 
+Widget _centeredFeedbackContent(Widget child) => Align(
+  alignment: Alignment.topCenter,
+  child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: raftFeedbackContentWidth),
+    child: child,
+  ),
+);
+
+Widget _feedbackTap({
+  Key? key,
+  required String label,
+  required VoidCallback onTap,
+  required Widget child,
+}) => Semantics(
+  key: key,
+  button: true,
+  label: label,
+  excludeSemantics: true,
+  onTap: onTap,
+  child: MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: child,
+    ),
+  ),
+);
+
 class RaftFeedbackViewHeader extends StatelessWidget {
   const RaftFeedbackViewHeader({
     super.key,
@@ -86,6 +115,7 @@ class RaftFeedbackViewHeader extends StatelessWidget {
     );
     return RaftFeedbackHeaderBand(
       leading: Row(
+        spacing: 10,
         children: [
           RaftRecipeButton(
             key: const ValueKey('feedback-back'),
@@ -96,7 +126,6 @@ class RaftFeedbackViewHeader extends StatelessWidget {
             tooltip: raftText(context, 'Back'),
             onPressed: onBack,
           ),
-          const SizedBox(width: 10),
           Flexible(
             child: Semantics(
               header: true,
@@ -120,9 +149,7 @@ class RaftFeedbackFieldLabel extends StatelessWidget {
   const RaftFeedbackFieldLabel(this.text, {super.key});
   final String text;
   @override
-  Widget build(BuildContext context) {
-    return RaftLabel(text);
-  }
+  Widget build(BuildContext context) => RaftLabel(text);
 }
 
 class RaftFeedbackKindPicker extends StatelessWidget {
@@ -133,6 +160,55 @@ class RaftFeedbackKindPicker extends StatelessWidget {
   });
   final bool problem;
   final ValueChanged<bool>? onChanged;
+
+  Widget _buildItem(
+    BuildContext context,
+    RaftTokens t,
+    bool value,
+    String rawLabel,
+  ) {
+    final rt = t.recipeTokens;
+    final label = raftText(context, rawLabel);
+    final checked = value == problem;
+    return RaftInteractive(
+      key: ValueKey('feedback-kind-${value ? 'bug' : 'idea'}'),
+      onPressed: onChanged == null ? null : () => onChanged!(value),
+      selected: checked,
+      semanticLabel: label,
+      builder: (context, state) {
+        final item = RaftSegmentedControlRecipe.resolve(
+          states: t.recipeStates(
+            hovered: state.hovered,
+            focusVisible: state.focusVisible,
+            extra: [checked ? 'data-checked' : 'data-unchecked'],
+          ),
+          tokens: rt,
+        ).item;
+        final base = item.textStyle(rt);
+        return RaftRecipeBox(
+          style: item,
+          tokens: rt,
+          padding: EdgeInsets.symmetric(
+            horizontal: 10 + item.borderWidth.left,
+            vertical: 6 + item.borderWidth.top,
+          ),
+          applyText: false,
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            style: raftFeedbackText(
+              t,
+              size: 13,
+              line: 16,
+              weight: base.fontWeight ?? FontWeight.w500,
+              color: base.color,
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,65 +225,9 @@ class RaftFeedbackKindPicker extends StatelessWidget {
         spacing: root.columnGap ?? 4,
         children: [
           for (final (value, label) in const [(false, 'Idea'), (true, 'Bug')])
-            _KindItem(
-              key: ValueKey('feedback-kind-${value ? 'bug' : 'idea'}'),
-              label: raftText(context, label),
-              checked: value == problem,
-              onTap: onChanged == null ? null : () => onChanged!(value),
-            ),
+            _buildItem(context, t, value, label),
         ],
       ),
-    );
-  }
-}
-
-class _KindItem extends StatelessWidget {
-  const _KindItem({
-    super.key,
-    required this.label,
-    required this.checked,
-    required this.onTap,
-  });
-  final String label;
-  final bool checked;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
-    return RaftInteractive(
-      onPressed: onTap,
-      selected: checked,
-      semanticLabel: label,
-      builder: (context, state) {
-        final item = RaftSegmentedControlRecipe.resolve(
-          states: t.recipeStates(
-            hovered: state.hovered,
-            focusVisible: state.focusVisible,
-            extra: [checked ? 'data-checked' : 'data-unchecked'],
-          ),
-          tokens: rt,
-        ).item;
-        final base = item.textStyle(rt);
-        final text = raftFeedbackText(
-          t,
-          size: 13,
-          line: 16,
-          weight: base.fontWeight ?? FontWeight.w500,
-          color: base.color,
-        );
-        return RaftRecipeBox(
-          style: item,
-          tokens: rt,
-          padding: EdgeInsets.symmetric(
-            horizontal: 10 + item.borderWidth.left,
-            vertical: 6 + item.borderWidth.top,
-          ),
-          applyText: false,
-          child: Text(label, maxLines: 1, softWrap: false, style: text),
-        );
-      },
     );
   }
 }
@@ -322,6 +342,128 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
     return KeyEventResult.handled;
   }
 
+  Widget _buildCounter(BuildContext context, RaftTokens t) {
+    final length = widget.controller.text.length;
+    final rt = t.recipeTokens;
+    final style = RaftTextareaCounterRecipe.resolve(
+      overLimit: length > RaftFeedbackComposer.limit,
+      states: t.recipeStates(),
+      tokens: rt,
+    ).root.text(rt, base: DefaultTextStyle.of(context).style);
+    return Text(
+      '$length/${RaftFeedbackComposer.limit}',
+      style: style.copyWith(
+        color: t.colors['foreground-muted'],
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+
+  Widget _buildPendingAttachment(
+    BuildContext context,
+    RaftTokens t,
+    RaftFeedbackPendingFile file,
+  ) {
+    final image = file.bytes != null && file.contentType.startsWith('image/');
+    final tile = Container(
+      width: 64,
+      height: 64,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: t.colors['layer-panel'],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: t.colors['line-muted']!, width: 1),
+      ),
+      child: image
+          ? RaftSizedImage.memory(
+              file.bytes!,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              evictOnDispose: true,
+            )
+          : Center(
+              child: RaftIcon(
+                RaftGlyph.paperclip,
+                size: 16,
+                color: t.colors['foreground-muted'],
+              ),
+            ),
+    );
+    final overlay = switch (file.state) {
+      RaftFeedbackUploadState.uploading => Semantics(
+        label: raftFormat(context, 'Upload progress for {name}', {
+          'name': file.name,
+        }),
+        value: '${(file.progress * 100).round()}%',
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: FractionallySizedBox(
+            widthFactor: file.progress.clamp(0, 1),
+            alignment: Alignment.centerLeft,
+            child: Container(height: 3, color: t.colors['accent-500']),
+          ),
+        ),
+      ),
+      RaftFeedbackUploadState.failed => Semantics(
+        liveRegion: true,
+        child: Container(
+          color: t.colors['danger-muted']!.withValues(alpha: .85),
+          alignment: Alignment.center,
+          child: Text(
+            raftText(context, 'Upload failed'),
+            textAlign: TextAlign.center,
+            style: raftFeedbackText(
+              t,
+              size: 10,
+              line: 12,
+              weight: FontWeight.w700,
+              color: t.colors['danger'],
+            ),
+          ),
+        ),
+      ),
+      RaftFeedbackUploadState.ready => null,
+    };
+    final onOpen = widget.onOpenAttachment == null || file.bytes == null
+        ? null
+        : () => widget.onOpenAttachment!(file.id);
+    final onRemove = widget.onRemoveAttachment == null
+        ? null
+        : () => widget.onRemoveAttachment!(file.id);
+    return RaftTooltip(
+      key: ValueKey('feedback-pending-${file.id}'),
+      message: '${file.name} · ${file.contentType}',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          onOpen == null
+              ? tile
+              : _feedbackTap(
+                  key: ValueKey('feedback-pending-open-${file.id}'),
+                  label: '${raftText(context, 'Open')} ${file.name}',
+                  onTap: onOpen,
+                  child: tile,
+                ),
+          if (overlay != null) Positioned.fill(child: overlay),
+          Positioned(
+            top: -6,
+            right: -6,
+            child: RaftRecipeButton(
+              variant: RaftButtonRecipeVariant.outline,
+              size: RaftButtonRecipeSize.iconXs,
+              squareExtent: 24,
+              glyph: RaftGlyph.x,
+              glyphSize: 12,
+              tooltip: '${raftText(context, 'Remove')} ${file.name}',
+              disabled: widget.busy || onRemove == null,
+              onPressed: onRemove,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -332,7 +474,7 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
     final editor = ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: minimum,
-        maxHeight: minimum > 128 ? minimum : 128,
+        maxHeight: math.max(minimum, 128),
       ),
       child: Padding(
         padding: recipe.editorInset,
@@ -408,7 +550,7 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
                     Flexible(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: _Counter(length: widget.controller.text.length),
+                        child: _buildCounter(context, t),
                       ),
                     ),
                 ],
@@ -433,12 +575,6 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
         children: [editor, toolbar],
       ),
     );
-    final progress = widget.attachments.isEmpty
-        ? 0
-        : (widget.attachments.fold<double>(0, (s, a) => s + a.progress) /
-                  widget.attachments.length *
-                  100)
-              .round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
@@ -449,17 +585,7 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
             runSpacing: 8,
             children: [
               for (final file in widget.attachments)
-                _PendingAttachment(
-                  key: ValueKey('feedback-pending-${file.id}'),
-                  file: file,
-                  busy: widget.busy,
-                  onRemove: widget.onRemoveAttachment == null
-                      ? null
-                      : () => widget.onRemoveAttachment!(file.id),
-                  onOpen: widget.onOpenAttachment == null || file.bytes == null
-                      ? null
-                      : () => widget.onOpenAttachment!(file.id),
-                ),
+                _buildPendingAttachment(context, t, file),
             ],
           ),
         if (widget.busy && widget.attachments.isNotEmpty)
@@ -469,7 +595,14 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 raftFormat(context, 'Uploading {progress}%', {
-                  'progress': progress,
+                  'progress':
+                      (widget.attachments.fold<double>(
+                                0,
+                                (s, a) => s + a.progress,
+                              ) /
+                              widget.attachments.length *
+                              100)
+                          .round(),
                 }),
                 style: raftFeedbackText(
                   t,
@@ -481,142 +614,9 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
               ),
             ),
           ),
-        if (widget.error != null) RaftFeedbackErrorBanner(widget.error!),
+        if (widget.error case final error?) RaftFeedbackErrorBanner(error),
         shell,
       ],
-    );
-  }
-}
-
-class _Counter extends StatelessWidget {
-  const _Counter({required this.length});
-  final int length;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
-    final s = RaftTextareaCounterRecipe.resolve(
-      overLimit: length > RaftFeedbackComposer.limit,
-      states: t.recipeStates(),
-      tokens: rt,
-    ).root;
-    final style = s.text(rt, base: DefaultTextStyle.of(context).style);
-    return Text(
-      '$length/${RaftFeedbackComposer.limit}',
-      style: style.copyWith(
-        color: t.colors['foreground-muted'],
-        fontFeatures: const [FontFeature.tabularFigures()],
-      ),
-    );
-  }
-}
-
-class _PendingAttachment extends StatelessWidget {
-  const _PendingAttachment({
-    super.key,
-    required this.file,
-    required this.busy,
-    required this.onRemove,
-    this.onOpen,
-  });
-  final RaftFeedbackPendingFile file;
-  final bool busy;
-  final VoidCallback? onRemove, onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final radius = BorderRadius.circular(8);
-    final image = file.bytes != null && file.contentType.startsWith('image/');
-    Widget tile = Container(
-      width: 64,
-      height: 64,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: t.colors['layer-panel'],
-        borderRadius: radius,
-        border: Border.all(color: t.colors['line-muted']!, width: 1),
-      ),
-      child: image
-          ? RaftSizedImage.memory(
-              file.bytes!,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-              evictOnDispose: true,
-            )
-          : Center(
-              child: RaftIcon(
-                RaftGlyph.paperclip,
-                size: 16,
-                color: t.colors['foreground-muted'],
-              ),
-            ),
-    );
-    final overlay = switch (file.state) {
-      RaftFeedbackUploadState.uploading => Semantics(
-        label: raftFormat(context, 'Upload progress for {name}', {
-          'name': file.name,
-        }),
-        value: '${(file.progress * 100).round()}%',
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: FractionallySizedBox(
-            widthFactor: file.progress.clamp(0, 1),
-            alignment: Alignment.centerLeft,
-            child: Container(height: 3, color: t.colors['accent-500']),
-          ),
-        ),
-      ),
-      RaftFeedbackUploadState.failed => Semantics(
-        liveRegion: true,
-        child: Container(
-          color: t.colors['danger-muted']!.withValues(alpha: .85),
-          alignment: Alignment.center,
-          child: Text(
-            raftText(context, 'Upload failed'),
-            textAlign: TextAlign.center,
-            style: raftFeedbackText(
-              t,
-              size: 10,
-              line: 12,
-              weight: FontWeight.w700,
-              color: t.colors['danger'],
-            ),
-          ),
-        ),
-      ),
-      RaftFeedbackUploadState.ready => null,
-    };
-    return RaftTooltip(
-      message: '${file.name} · ${file.contentType}',
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          onOpen == null
-              ? tile
-              : _FeedbackTap(
-                  key: ValueKey('feedback-pending-open-${file.id}'),
-                  label: '${raftText(context, 'Open')} ${file.name}',
-                  onTap: onOpen!,
-                  child: tile,
-                ),
-          if (overlay != null) Positioned.fill(child: overlay),
-          Positioned(
-            top: -6,
-            right: -6,
-            child: RaftRecipeButton(
-              variant: RaftButtonRecipeVariant.outline,
-              size: RaftButtonRecipeSize.iconXs,
-              squareExtent: 24,
-              glyph: RaftGlyph.x,
-              glyphSize: 12,
-              tooltip: '${raftText(context, 'Remove')} ${file.name}',
-              disabled: busy || onRemove == null,
-              onPressed: onRemove,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -668,52 +668,43 @@ class RaftFeedbackNewForm extends StatelessWidget {
             child: SingleChildScrollView(
               padding: raftScrollPadding(
                 context,
-                EdgeInsets.symmetric(
-                  vertical: narrow ? 16 : 18,
-                  horizontal: narrow ? 16 : 18,
-                ),
+                EdgeInsets.all(narrow ? 16 : 18),
               ),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: raftFeedbackContentWidth,
+              child: _centeredFeedbackContent(
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    2,
+                    2,
+                    2 + raftFeedbackScrollGutter(context),
+                    2,
                   ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      2,
-                      2,
-                      2 + raftFeedbackScrollGutter(context),
-                      2,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 12,
-                      children: [
-                        const RaftFeedbackFieldLabel('Type'),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: RaftFeedbackKindPicker(
-                            problem: problem,
-                            onChanged: onKind,
-                          ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      const RaftFeedbackFieldLabel('Type'),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: RaftFeedbackKindPicker(
+                          problem: problem,
+                          onChanged: onKind,
                         ),
-                        const RaftFeedbackFieldLabel(
-                          'What would you like us to know?',
+                      ),
+                      const RaftFeedbackFieldLabel(
+                        'What would you like us to know?',
+                      ),
+                      composer,
+                      Text(
+                        raftFormat(context, 'Up to {count} images.', {
+                          'count': 3,
+                        }),
+                        style: raftFeedbackText(
+                          t,
+                          size: 12,
+                          color: t.colors['foreground-muted'],
                         ),
-                        composer,
-                        Text(
-                          raftFormat(context, 'Up to {count} images.', {
-                            'count': 3,
-                          }),
-                          style: raftFeedbackText(
-                            t,
-                            size: 12,
-                            color: t.colors['foreground-muted'],
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -782,12 +773,63 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
     final open = m.onOpenAttachment;
     return open == null
         ? row
-        : _FeedbackTap(
+        : _feedbackTap(
             key: ValueKey('feedback-attachment-${m.id}-$index'),
             label: '${raftText(context, 'Open')} $name',
             onTap: () => open(index),
             child: row,
           );
+  }
+
+  Widget _buildAvatar(
+    BuildContext context,
+    RaftTokens t,
+    RaftFeedbackMessageData m,
+    bool compact,
+  ) {
+    final rt = t.recipeTokens;
+    final s = RaftAvatarRecipe.resolve(
+      type_: m.author == RaftFeedbackAuthor.reporter
+          ? RaftAvatarRecipeType.human
+          : RaftAvatarRecipeType.agent,
+      size: RaftAvatarRecipeSize.md,
+      states: t.recipeStates(),
+      tokens: rt,
+    );
+    final label = raftText(context, m.sender);
+    final initial = label.isEmpty ? '?' : label.characters.first.toUpperCase();
+    final fallback = s.fallback;
+    final size = compact ? 24.0 : 36.0;
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: compact ? 32 : 36,
+        height: size,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: RaftRecipeBox(
+            style: s.root,
+            tokens: rt,
+            width: size,
+            height: size,
+            clip: true,
+            applyText: false,
+            child: RaftRecipeBox(
+              style: fallback,
+              tokens: rt,
+              width: double.infinity,
+              height: double.infinity,
+              alignment: Alignment.center,
+              applyText: false,
+              child: Text(
+                initial,
+                style: fallback.text(rt, base: raftFeedbackText(t, size: 14)),
+                textScaler: RaftChrome.boundedScalerOf(context),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -805,25 +847,20 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
     final inherited = raftFeedbackText(t, size: 16);
     TextStyle text(RaftSlotStyle slot) => slot.text(rt, base: inherited);
     final content = text(s.content);
-    final sender = text(s.sender);
-    final time = text(s.time);
-    final body = s.body.text(rt, base: content);
-    final bodyText = m.body.trim().replaceAll(RegExp(r'\s+'), ' ');
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       spacing: s.header.columnGap ?? 6,
       children: [
-        Text(raftText(context, m.sender), maxLines: 1, style: sender),
+        Text(raftText(context, m.sender), maxLines: 1, style: text(s.sender)),
         Flexible(
           child: Text(
             m.time,
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.clip,
-            style: time.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            style: text(s.time)
+                .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
           ),
         ),
       ],
@@ -840,19 +877,16 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
           applyText: false,
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: ((root.minHeight ?? 48) - root.padding.vertical)
-                  .clamp(0, double.infinity)
-                  .toDouble(),
+              minHeight: math.max(
+                0.0,
+                (root.minHeight ?? 48) - root.padding.vertical,
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: root.columnGap ?? 12,
               children: [
-                _FeedbackAvatar(
-                  author: m.author,
-                  sender: m.sender,
-                  compact: compact,
-                ),
+                _buildAvatar(context, t, m, compact),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -860,9 +894,9 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
                       Padding(padding: s.header.padding, child: header),
                       SizedBox(height: s.body.margin.top),
                       SelectableText(
-                        bodyText,
+                        m.body.trim().replaceAll(RegExp(r'\s+'), ' '),
                         key: ValueKey('feedback-comment-${m.id}'),
-                        style: body,
+                        style: s.body.text(rt, base: content),
                       ),
                       if (m.attachments.isNotEmpty) ...[
                         SizedBox(
@@ -902,68 +936,6 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
                   ),
                 ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FeedbackAvatar extends StatelessWidget {
-  const _FeedbackAvatar({
-    required this.author,
-    required this.sender,
-    this.compact = false,
-  });
-  final RaftFeedbackAuthor author;
-  final String sender;
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
-    final s = RaftAvatarRecipe.resolve(
-      type_: author == RaftFeedbackAuthor.reporter
-          ? RaftAvatarRecipeType.human
-          : RaftAvatarRecipeType.agent,
-      size: RaftAvatarRecipeSize.md,
-      states: t.recipeStates(),
-      tokens: rt,
-    );
-    final label = raftText(context, sender);
-    final initial = label.isEmpty ? '?' : label.characters.first.toUpperCase();
-    final fallback = s.fallback;
-    final style = fallback.text(rt, base: raftFeedbackText(t, size: 14));
-    final size = compact ? 24.0 : 36.0;
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: compact ? 32 : 36,
-        height: size,
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: RaftRecipeBox(
-            style: s.root,
-            tokens: rt,
-            width: size,
-            height: size,
-            clip: true,
-            applyText: false,
-            decorationOverride: (d) => d.copyWith(),
-            child: RaftRecipeBox(
-              style: fallback,
-              tokens: rt,
-              width: double.infinity,
-              height: double.infinity,
-              alignment: Alignment.center,
-              applyText: false,
-              child: Text(
-                initial,
-                style: style,
-                textScaler: RaftChrome.boundedScalerOf(context),
-              ),
             ),
           ),
         ),
@@ -1045,31 +1017,20 @@ class RaftFeedbackConversation extends StatelessWidget {
           ),
       ],
     );
-    final centred = Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: raftFeedbackContentWidth),
-        child: list,
-      ),
-    );
-    Widget? footer;
-    if (composer != null) {
-      footer = Container(
+    final centred = _centeredFeedbackContent(list);
+    final footer = switch (composer) {
+      final composer? => Padding(
         key: const ValueKey('feedback-reply-footer'),
-        padding:
-            (narrow
-                    ? const EdgeInsets.fromLTRB(14, 12, 14, 14)
-                    : const EdgeInsets.fromLTRB(18, 14, 18, 18))
-                .copyWith(
-                  bottom: (narrow ? 14 : 18) + raftBottomInset(context),
-                ),
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: raftFeedbackContentWidth),
-          child: composer,
+        padding: EdgeInsets.fromLTRB(
+          narrow ? 14 : 18,
+          narrow ? 12 : 14,
+          narrow ? 14 : 18,
+          (narrow ? 14 : 18) + raftBottomInset(context),
         ),
-      );
-    }
+        child: _centeredFeedbackContent(composer),
+      ),
+      null => null,
+    };
     return ColoredBox(
       color: background,
       child: Column(
@@ -1223,12 +1184,15 @@ class _RaftFeedbackCloseSplitState extends State<RaftFeedbackCloseSplit> {
       color: fg,
       leadingDistribution: TextLeadingDistribution.even,
     );
-    final border = decoration.border is Border
-        ? decoration.border! as Border
-        : null;
-    final radius = decoration.borderRadius is BorderRadius
-        ? decoration.borderRadius! as BorderRadius
-        : BorderRadius.zero;
+    final border = switch (decoration.border) {
+      final Border b => b,
+      _ => null,
+    };
+    final radius = switch (decoration.borderRadius) {
+      final BorderRadius r => r,
+      _ => BorderRadius.zero,
+    };
+    final closeLabel = raftText(context, 'Close Ticket');
     Widget part({
       required Key key,
       required String label,
@@ -1276,15 +1240,10 @@ class _RaftFeedbackCloseSplitState extends State<RaftFeedbackCloseSplit> {
       children: [
         part(
           key: ValueKey('feedback-close-main${widget.keySuffix}'),
-          label: raftText(context, 'Close Ticket'),
+          label: closeLabel,
           main: true,
           onTap: () => widget.onChoose(widget.defaultReason),
-          child: Text(
-            raftText(context, 'Close Ticket'),
-            maxLines: 1,
-            softWrap: false,
-            style: text,
-          ),
+          child: Text(closeLabel, maxLines: 1, softWrap: false, style: text),
         ),
         part(
           key: ValueKey('feedback-close-caret${widget.keySuffix}'),
@@ -1340,13 +1299,109 @@ class RaftFeedbackCloseMenu extends StatelessWidget {
     ),
   ];
 
+  Widget _buildOption(
+    BuildContext context,
+    RaftTokens t,
+    RaftFeedbackCloseReason reason,
+    String rawLabel,
+    String rawDescription,
+  ) {
+    final rt = t.recipeTokens;
+    final label = raftText(context, rawLabel);
+    final description = raftText(context, rawDescription);
+    final checked = reason == defaultReason;
+    return RaftInteractive(
+      key: ValueKey('feedback-close-reason-${reason.name}'),
+      onPressed: () => onChoose(reason),
+      button: false,
+      semanticRole: SemanticsRole.menuItem,
+      semanticLabel: '$label. $description',
+      builder: (context, state) {
+        final highlighted = state.hovered || state.focusVisible;
+        final item = RaftDropdownMenuRecipe.resolve(
+          states: t.recipeStates(extra: [if (highlighted) 'data-highlighted']),
+          tokens: rt,
+        ).item;
+        final caption = item
+            .text(
+              rt,
+              base: raftCssText.merge(DefaultTextStyle.of(context).style),
+            )
+            .copyWith(
+              fontSize: 12,
+              height: 1.4,
+              fontWeight: FontWeight.w400,
+              color: t.colors['foreground-muted'],
+            );
+        return RaftMenuItemSurface(
+          style: item,
+          tokens: rt,
+          applyText: false,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: item.columnGap ?? 8,
+            children: [
+              Transform.translate(
+                offset: const Offset(-1, 1),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: SizedBox.square(
+                    dimension: 16,
+                    child: checked
+                        ? RaftIcon(
+                            RaftGlyph.check,
+                            size: 16,
+                            strokeWidth: 1.5,
+                            color: highlighted
+                                ? t.colors['foreground']
+                                : t.colors['foreground-muted'],
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Transform.translate(
+                    offset: const Offset(0, -1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        RaftScaled.lineBox(
+                          context,
+                          height: 16.8,
+                          child: Text(
+                            label,
+                            style: caption.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        RaftScaled.lineBox(
+                          context,
+                          height: 16.8,
+                          child: Text(description, style: caption),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
     final content = RaftDropdownMenuRecipe.resolve(
       states: t.recipeStates(),
-      tokens: rt,
+      tokens: t.recipeTokens,
     ).content;
     return CallbackShortcuts(
       bindings: {
@@ -1368,13 +1423,7 @@ class RaftFeedbackCloseMenu extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (final (reason, label, description) in options)
-                      _CloseMenuItem(
-                        key: ValueKey('feedback-close-reason-${reason.name}'),
-                        label: raftText(context, label),
-                        description: raftText(context, description),
-                        checked: reason == defaultReason,
-                        onPressed: () => onChoose(reason),
-                      ),
+                      _buildOption(context, t, reason, label, description),
                   ],
                 ),
               ),
@@ -1408,111 +1457,6 @@ class _RenderPixelSnappedIntrinsicWidth extends RenderProxyBox {
   }
 }
 
-class _CloseMenuItem extends StatelessWidget {
-  const _CloseMenuItem({
-    super.key,
-    required this.label,
-    required this.description,
-    required this.checked,
-    required this.onPressed,
-  });
-  final String label, description;
-  final bool checked;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final rt = t.recipeTokens;
-    return RaftInteractive(
-      onPressed: onPressed,
-      button: false,
-      semanticRole: SemanticsRole.menuItem,
-      semanticLabel: '$label. $description',
-      builder: (context, state) {
-        final item = RaftDropdownMenuRecipe.resolve(
-          states: t.recipeStates(
-            extra: [
-              if (state.hovered || state.focusVisible) 'data-highlighted',
-            ],
-          ),
-          tokens: rt,
-        ).item;
-        final base = item.text(
-          rt,
-          base: raftCssText.merge(DefaultTextStyle.of(context).style),
-        );
-        final glyph = 16.0;
-        final caption = base.copyWith(
-          fontSize: 12,
-          height: 1.4,
-          fontWeight: FontWeight.w400,
-          color: t.colors['foreground-muted'],
-        );
-        return RaftMenuItemSurface(
-          style: item,
-          tokens: rt,
-          applyText: false,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: item.columnGap ?? 8,
-            children: [
-              Transform.translate(
-                offset: const Offset(-1, 1),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: SizedBox.square(
-                    dimension: glyph,
-                    child: checked
-                        ? RaftIcon(
-                            RaftGlyph.check,
-                            size: glyph,
-                            strokeWidth: 1.5,
-                            color: (state.hovered || state.focusVisible
-                                ? t.colors['foreground']
-                                : t.colors['foreground-muted']),
-                          )
-                        : null,
-                  ),
-                ),
-              ),
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Transform.translate(
-                    offset: const Offset(0, -1),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        RaftScaled.lineBox(
-                          context,
-                          height: 16.8,
-                          child: Text(
-                            label,
-                            style: caption.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        RaftScaled.lineBox(
-                          context,
-                          height: 16.8,
-                          child: Text(description, style: caption),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
 class RaftFeedbackCloseDialog extends StatelessWidget {
   const RaftFeedbackCloseDialog({
     super.key,
@@ -1530,6 +1474,9 @@ class RaftFeedbackCloseDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final completed = reason == RaftFeedbackCloseReason.completed;
+    final title = completed
+        ? 'Issue resolved — close this ticket?'
+        : 'No longer need help — close this ticket?';
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -1539,22 +1486,12 @@ class RaftFeedbackCloseDialog extends StatelessWidget {
         child: RaftDialog(
           kind: RaftDialogKind.alert,
           contentKey: const ValueKey('feedback-close-dialog'),
-          semanticLabel: raftText(
-            context,
-            completed
-                ? 'Issue resolved — close this ticket?'
-                : 'No longer need help — close this ticket?',
-          ),
+          semanticLabel: raftText(context, title),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              RaftDialogHeader(
-                showClose: false,
-                title: completed
-                    ? 'Issue resolved — close this ticket?'
-                    : 'No longer need help — close this ticket?',
-              ),
+              RaftDialogHeader(showClose: false, title: title),
               Flexible(
                 child: RaftDialogBody(
                   child: Column(
@@ -1565,7 +1502,8 @@ class RaftFeedbackCloseDialog extends StatelessWidget {
                             ? 'You won’t be able to reply after closing. If the issue comes back, submit new feedback.'
                             : 'This will close the ticket even if the issue isn’t resolved. If you still need help, submit new feedback.',
                       ),
-                      if (error != null) RaftFeedbackErrorBanner(error!),
+                      if (error case final error?)
+                        RaftFeedbackErrorBanner(error),
                     ],
                   ),
                 ),
@@ -1600,32 +1538,4 @@ class RaftFeedbackCloseDialog extends StatelessWidget {
       ),
     );
   }
-}
-
-class _FeedbackTap extends StatelessWidget {
-  const _FeedbackTap({
-    super.key,
-    required this.label,
-    required this.onTap,
-    required this.child,
-  });
-  final String label;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    excludeSemantics: true,
-    onTap: onTap,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: child,
-      ),
-    ),
-  );
 }

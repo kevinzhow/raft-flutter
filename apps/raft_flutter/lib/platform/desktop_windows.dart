@@ -177,12 +177,16 @@ class DesktopSessionBroker implements DesktopWindows {
     return cache.descriptor;
   }
 
-  Future<void> _cleanup(String id, DesktopOwnedCache cache) async {
-    if (!await cache.remove()) _failedCaches[id] = cache;
-    cleanupOutcomes[id] = cache.outcome;
+  void _finishCacheCleanup(String id) {
     _closingIds.remove(id);
     _confirmedRemoved.remove(id);
     _cacheRemovals.remove(id)?.complete();
+  }
+
+  Future<void> _cleanup(String id, DesktopOwnedCache cache) async {
+    if (!await cache.remove()) _failedCaches[id] = cache;
+    cleanupOutcomes[id] = cache.outcome;
+    _finishCacheCleanup(id);
   }
 
   SharedSessionSnapshot snapshot(String binding) {
@@ -204,18 +208,20 @@ class DesktopSessionBroker implements DesktopWindows {
     );
   }
 
-  void _draftAuthority(
+  bool Function() _draftLive(
     String binding,
     String origin,
     String principal,
     String server,
   ) {
+    final epoch = _epoch;
     final current = snapshot(binding);
     if (current.origin != origin ||
         current.principal != principal ||
         _windows[binding]?.server != server) {
       throw const RaftApiException.staleScope();
     }
+    return () => epoch == _epoch && _windows.containsKey(binding);
   }
 
   Future<dynamic> readDraft(
@@ -225,18 +231,14 @@ class DesktopSessionBroker implements DesktopWindows {
     String server,
     String kind,
     String id,
-  ) async {
-    final owner = _drafts, epoch = _epoch;
-    _draftAuthority(binding, origin, principal, server);
-    return owner.read(
-      origin,
-      principal,
-      server,
-      kind,
-      id,
-      () => epoch == _epoch && _windows.containsKey(binding),
-    );
-  }
+  ) async => _drafts.read(
+    origin,
+    principal,
+    server,
+    kind,
+    id,
+    _draftLive(binding, origin, principal, server),
+  );
 
   Future<void> writeDraft(
     String binding,
@@ -246,19 +248,15 @@ class DesktopSessionBroker implements DesktopWindows {
     String kind,
     String id,
     dynamic value,
-  ) async {
-    final owner = _drafts, epoch = _epoch;
-    _draftAuthority(binding, origin, principal, server);
-    await owner.write(
-      origin,
-      principal,
-      server,
-      kind,
-      id,
-      value,
-      () => epoch == _epoch && _windows.containsKey(binding),
-    );
-  }
+  ) async => _drafts.write(
+    origin,
+    principal,
+    server,
+    kind,
+    id,
+    value,
+    _draftLive(binding, origin, principal, server),
+  );
 
   @override
   Future<void> selectServer(String serverId) async {}
@@ -417,20 +415,20 @@ class DesktopSessionBroker implements DesktopWindows {
 
   Future<void> _open(String serverId, bool Function() requested) async {
     final client = _client, epoch = _epoch;
-    if (client == null || (!_current(client, epoch) || !requested())) {
-      throw const RaftApiException.staleScope();
-    }
+    bool scopeLive() =>
+        client != null && _current(client, epoch) && requested();
+    if (!scopeLive()) throw const RaftApiException.staleScope();
     if (!_drafts.available) {
       throw const RaftApiException(
         'Desktop windows need the local draft database. Restart Raft and try again.',
       );
     }
-    final servers = await client.accountServers();
-    if (_exit != null || (!_current(client, epoch) || !requested())) {
+    final servers = await client!.accountServers();
+    if (_exit != null || !scopeLive()) {
       throw const RaftApiException.staleScope();
     }
-    final candidates = servers.where((server) => server.id == serverId);
-    if (candidates.isEmpty) throw const RaftApiException.staleScope();
+    final target = servers.where((server) => server.id == serverId).firstOrNull;
+    if (target == null) throw const RaftApiException.staleScope();
     if (_server == serverId) {
       await focusPrimary();
       return;
@@ -452,10 +450,9 @@ class DesktopSessionBroker implements DesktopWindows {
     final entry = _WindowBinding(epoch, serverId);
     _windows[binding] = entry;
     try {
-      final peer = await createWindow(binding, candidates.first, this);
+      final peer = await createWindow(binding, target, this);
       entry.peer = peer;
-      if ((!_current(client, epoch) || !requested()) ||
-          !identical(_windows[binding], entry)) {
+      if (!scopeLive() || !identical(_windows[binding], entry)) {
         if (identical(_windows[binding], entry)) {
           remove(binding);
         } else {
@@ -465,9 +462,8 @@ class DesktopSessionBroker implements DesktopWindows {
         }
         throw const RaftApiException.staleScope();
       }
-      entry.peer = peer;
       final latest = await client.accountServers();
-      if ((!_current(client, epoch) || !requested()) ||
+      if (!scopeLive() ||
           !identical(_windows[binding], entry) ||
           !latest.any((s) => s.id == serverId)) {
         remove(binding);
@@ -498,9 +494,7 @@ class DesktopSessionBroker implements DesktopWindows {
 
   void _cacheCreationFailed(String id) {
     cleanupOutcomes[id] = 'creation_failed_retained';
-    _closingIds.remove(id);
-    _confirmedRemoved.remove(id);
-    _cacheRemovals.remove(id)?.complete();
+    _finishCacheCleanup(id);
   }
 
   void _trackClosingCache(String id, Future<DesktopOwnedCache> pending) {

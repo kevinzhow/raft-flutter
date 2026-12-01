@@ -118,6 +118,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   static int _serials = 0;
 
   static const _firstPageLimit = 30;
+  static final _readWritePath = RegExp(r'^/channels/([^/]+)/read(?:-all)?$');
 
   static final defaultInboxView = jsonEncode([
     '/channels/inbox',
@@ -206,26 +207,32 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
   }
 
+  bool get _active => !_disposed && _started && _scope != null && !_denied;
+
+  void _clearWindow({required bool denied}) {
+    _revision++;
+    _request++;
+    _authorityEpoch++;
+    _denied = denied;
+    _total = null;
+    _rows = [];
+    _served = [];
+    _window = null;
+    _acceptedAt = null;
+    _convergence.reset();
+    _boot?.cancel();
+    _resetBackground();
+    _inFlight = null;
+    _finishTrailing();
+  }
+
   void _bind({bool activate = false}) {
     if (_disposed) return;
     final next = scope;
     if (next == _scope && !activate) return;
     if (next != _scope) {
-      _revision++;
-      _request++;
-      _authorityEpoch++;
       _scope = next;
-      _total = null;
-      _rows = [];
-      _served = [];
-      _window = null;
-      _denied = false;
-      _acceptedAt = null;
-      _convergence.reset();
-      _boot?.cancel();
-      _resetBackground();
-      _inFlight = null;
-      _finishTrailing();
+      _clearWindow(denied: false);
     }
     if (!_started || next == null) return;
     if (_everBound) {
@@ -249,7 +256,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   bool _isReadWrite(RequestOptions request) =>
       request.method == 'POST' &&
-      (RegExp(r'^/channels/[^/]+/read(?:-all)?$').hasMatch(request.path) ||
+      (_readWritePath.hasMatch(request.path) ||
           request.path == '/channels/inbox/read-all');
 
   void _event(RaftEvent event) {
@@ -266,7 +273,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 
   bool _refreshes(RaftEvent event) {
-    if (_disposed || !_started || _scope == null || _denied) return false;
+    if (!_active) return false;
     final payload = event.payload;
     return switch (event.name) {
       'message:new' => payload is Map && _messageRelevant(payload),
@@ -322,14 +329,26 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _background.request();
   }
 
-  void _resetBackground() {
-    _background.cancel();
-    _inPlace.reset();
-    _live.clear();
+  void _cancelSettling() {
     for (final timer in _settling.values) {
       timer.cancel();
     }
     _settling.clear();
+  }
+
+  void _resetBackground() {
+    _background.cancel();
+    _inPlace.reset();
+    _live.clear();
+    _cancelSettling();
+  }
+
+  List<Map<String, dynamic>>? _windowItems() {
+    final items = _window?['items'];
+    if (items is! List) return null;
+    return [
+      for (final row in items.whereType<Map>()) Map<String, dynamic>.from(row),
+    ];
   }
 
   void _expect(String name, Object? payload) {
@@ -396,22 +415,18 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     InPlaceApplied? patch(List<Map<String, dynamic>> rows) =>
         _inPlace.apply(rows, message, live, now: now, readSeq: cursor);
     final shown = patch(_rows);
-    final window = _window, first = window?['items'];
-    final seeded = window == null || first is! List
-        ? null
-        : patch([
-            for (final row in first.whereType<Map>())
-              Map<String, dynamic>.from(row),
-          ]);
+    final windowItems = _windowItems();
+    final seeded = windowItems == null ? null : patch(windowItems);
     if (shown == null && seeded == null) return;
     final delta = (shown ?? seeded)!.delta;
     if (shown != null) _rows = shown.rows;
-    if (seeded != null && window != null) {
-      _window = {...window, 'items': seeded.rows};
-    }
     _total = _total == null ? null : (_total! + delta).clamp(0, 1 << 53);
     if (_window case final Map<String, dynamic> kept?) {
-      _window = {...kept, 'totalUnreadCount': _total};
+      _window = {
+        ...kept,
+        if (seeded != null) 'items': seeded.rows,
+        'totalUnreadCount': _total,
+      };
       _windowSerial = ++_serials;
     }
     if (!_inPlace.noteApplied(message)) _background.request();
@@ -419,9 +434,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 
   void _persistedRead(RequestOptions request) {
-    final scope = RegExp(r'^/channels/([^/]+)/read(?:-all)?$')
-        .firstMatch(request.path)
-        ?.group(1);
+    final scope = _readWritePath.firstMatch(request.path)?.group(1);
     if (scope == null || scope == 'inbox' || !hasListeners) {
       _background.request();
       return;
@@ -517,13 +530,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     final shownDelta = delta;
     delta = 0;
     final window = _window;
-    final items = window?['items'];
-    final seeded = items is List
-        ? clear([
-            for (final row in items.whereType<Map>())
-              Map<String, dynamic>.from(row),
-          ])
-        : null;
+    final windowItems = _windowItems();
+    final seeded = windowItems == null ? null : clear(windowItems);
     if (rows == null && seeded == null) return;
     if (rows != null) _rows = rows;
     final total = _total;
@@ -555,21 +563,14 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (_watched == hasListeners) return;
     _watched = hasListeners;
     if (_watched) {
-      if (_started &&
-          _scope != null &&
-          !_denied &&
-          !_background.hidden() &&
-          _background.takeOwed()) {
+      if (_active && !_background.hidden() && _background.takeOwed()) {
         unawaited(refresh());
       }
       return;
     }
     _background.suspend();
     _convergence.reset();
-    for (final timer in _settling.values) {
-      timer.cancel();
-    }
-    _settling.clear();
+    _cancelSettling();
   }
 
   Future<bool> reach({
@@ -578,9 +579,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     Object? seq,
     required Duration timeout,
   }) {
-    if (_disposed || !_started || _scope == null || _denied) {
-      return Future.value(false);
-    }
+    if (!_active) return Future.value(false);
     final want = _convergence.expect(channelId, messageId: messageId, seq: seq);
     if (want == null) return Future.value(false);
     if (hasAcceptedWindow && want.satisfiedBy(_served)) {
@@ -600,9 +599,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   }
 
   Future<void> refreshOnResume() {
-    if (_disposed || !_started || _scope == null || _denied) {
-      return Future.value();
-    }
+    if (!_active) return Future.value();
     final owed = _background.takeOwed();
     if (_inFlight != null) return _inFlight!;
     if (!owed && hasAcceptedWindow && isFresh) return Future.value();
@@ -698,9 +695,9 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   bool _projectReadStateRows({List<Map<String, dynamic>>? retainedRows}) {
     if (!hasAcceptedWindow) return false;
+    final windowItems = _windowItems();
     final retained = activityRowsByReadVersion([
-      if (_window?['items'] case final List items)
-        ...items.whereType<Map>().map(Map<String, dynamic>.from),
+      ...?windowItems,
       ...retainedRows ?? _rows,
     ]);
     var delta = 0, changed = false;
@@ -719,15 +716,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _rows = next;
     _total = (_total! + delta).clamp(0, 1 << 53);
     final window = _window;
-    if (window != null) {
+    if (window != null && windowItems != null) {
       _window = {
         ...window,
         'items': [
-          for (final row in (window['items'] as List).whereType<Map>())
-            _projectWindowRow(
-              Map<String, dynamic>.from(row),
-              retained: retained[activityScopeId(row)],
-            ),
+          for (final row in windowItems)
+            _projectWindowRow(row, retained: retained[activityScopeId(row)]),
         ],
         'totalUnreadCount': _total,
       };
@@ -783,20 +777,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         authorityEpoch != null && authorityEpoch != _authorityEpoch) {
       return;
     }
-    _revision++;
-    _request++;
-    _authorityEpoch++;
-    _denied = true;
-    _total = null;
-    _rows = [];
-    _served = [];
-    _window = null;
-    _acceptedAt = null;
-    _convergence.reset();
-    _boot?.cancel();
-    _resetBackground();
-    _inFlight = null;
-    _finishTrailing();
+    _clearWindow(denied: true);
     notifyListeners();
   }
 

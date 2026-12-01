@@ -253,26 +253,21 @@ class DesktopTitleBarController {
     }
   }
 
+  static double _nonNegative(Object? raw) =>
+      raw is num && raw.isFinite && raw >= 0 ? raw.toDouble() : 0.0;
+
   void _receive(Object? value) {
     if (value is! Map) return;
-    final height = value['height'];
-    final fullscreen = value['fullscreen'];
-    final inset = value['leadingInset'];
+    final fullscreen = value['fullscreen'] == true;
     final integrated = value['integrated'] == true;
     final keepControls =
-        mode == DesktopTitleBarMode.strip && integrated && fullscreen != true;
-    final measuredInset = inset is num && inset.isFinite && inset >= 0
-        ? inset.toDouble()
-        : 0.0;
+        mode == DesktopTitleBarMode.strip && integrated && !fullscreen;
+    final measuredInset = _nonNegative(value['leadingInset']);
     state.value = DesktopTitleBarState(
-      height:
-          mode == DesktopTitleBarMode.strip &&
-              height is num &&
-              height.isFinite &&
-              height >= 0
-          ? height.toDouble()
+      height: mode == DesktopTitleBarMode.strip
+          ? _nonNegative(value['height'])
           : 0,
-      fullscreen: fullscreen == true,
+      fullscreen: fullscreen,
       integrated: integrated,
       leadingInset: keepControls && measuredInset == 0
           ? (state.value.leadingInset > 0
@@ -297,26 +292,18 @@ class DesktopTitleBarController {
       return;
     }
     _integrated = (enabled, height);
-    try {
-      _receive(
-        await _channel.invokeMethod<Object?>('setIntegrated', {
-          'enabled': enabled,
-          'height': height,
-        }),
-      );
-    } on MissingPluginException {
-      // Older runners keep their original native window controls.
-    }
+    _receive(
+      await _invoke<Object?>('setIntegrated', {
+        'enabled': enabled,
+        'height': height,
+      }),
+    );
   }
 
   Future<void> setStyle(DesktopTitleBarStyle style) async {
     if (mode == DesktopTitleBarMode.none || style == _sent) return;
     _sent = style;
-    try {
-      await _channel.invokeMethod<void>('setStyle', style.toArguments());
-    } on MissingPluginException {
-      // An older bundle: the window keeps its own title bar.
-    }
+    await _fire('setStyle', style.toArguments());
   }
 
   String? _title;
@@ -324,11 +311,7 @@ class DesktopTitleBarController {
   Future<void> setTitle(String title) async {
     if (mode == DesktopTitleBarMode.none || title == _title) return;
     _title = title;
-    try {
-      await _channel.invokeMethod<void>('setTitle', {'title': title});
-    } on MissingPluginException {
-      // An older bundle: the window keeps the title it was created with.
-    }
+    await _fire('setTitle', {'title': title});
   }
 
   Future<void> startDragging() {
@@ -353,20 +336,19 @@ class DesktopTitleBarController {
       return;
     }
     _captionRects = rects;
+    await _fire('setCaptionButtonRects', rects);
+  }
+
+  Future<T?> _invoke<T>(String method, [Object? arguments]) async {
     try {
-      await _channel.invokeMethod<void>('setCaptionButtonRects', rects);
+      return await _channel.invokeMethod<T>(method, arguments);
     } on MissingPluginException {
-      // Older runners keep native hit testing.
+      return null;
     }
   }
 
-  Future<void> _fire(String method, [Object? arguments]) async {
-    try {
-      await _channel.invokeMethod<void>(method, arguments);
-    } on MissingPluginException {
-      // An older bundle: the traffic lights still move the window.
-    }
-  }
+  Future<void> _fire(String method, [Object? arguments]) =>
+      _invoke<void>(method, arguments);
 }
 
 class DesktopTitleBar extends StatefulWidget {
@@ -458,11 +440,22 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
     );
   }
 
+  Widget _brandTitle(double leftInset) => Padding(
+    // ds-allow: native window-control inset measured from Desktop/macOS chrome, not theme spacing.
+    padding: EdgeInsets.only(left: leftInset),
+    child: const Align(
+      alignment: Alignment.centerLeft,
+      child: RaftBrandMark(RaftBrandMarkKind.logo, height: 20),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller.mode == DesktopTitleBarMode.none) return widget.child;
     final nativeCaption = controller.mode == DesktopTitleBarMode.nativeWithRule;
+    void dragStart() => unawaited(controller.startDragging());
+    void doubleTap() => unawaited(controller.doubleClick());
     final titleBar = ValueListenableBuilder<DesktopTitleBarState>(
       valueListenable: controller.state,
       child: KeyedSubtree(key: _contentKey, child: widget.child),
@@ -483,8 +476,8 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
         final draggable =
             widget.integrated &&
             (custom ||
-                (controller.mode == DesktopTitleBarMode.strip ||
-                    controller.mode == DesktopTitleBarMode.native));
+                controller.mode == DesktopTitleBarMode.strip ||
+                controller.mode == DesktopTitleBarMode.native);
         final content = DesktopTitleBarScope(
           leadingInset: custom
               ? leading
@@ -492,12 +485,8 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
               ? state.leadingInset
               : 0,
           trailingInset: trailing,
-          onDragStart: draggable
-              ? () => unawaited(controller.startDragging())
-              : null,
-          onDoubleTap: draggable
-              ? () => unawaited(controller.doubleClick())
-              : null,
+          onDragStart: draggable ? dragStart : null,
+          onDoubleTap: draggable ? doubleTap : null,
           child: RaftWindowChromeScope(
             // ds-allow: native window-control bounds, independent of theme spacing.
             overlayInsets: EdgeInsets.only(
@@ -520,16 +509,9 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
               ? content
               : RaftDesktopTitleBar(
                   height: widget.integratedHeight,
-                  title: Padding(
-                    // ds-allow: native caption content inset measured from Desktop 1.21.33.
-                    padding: EdgeInsets.only(left: leading + 32),
-                    child: const Align(
-                      alignment: Alignment.centerLeft,
-                      child: RaftBrandMark(RaftBrandMarkKind.logo, height: 20),
-                    ),
-                  ),
-                  onDragStart: () => unawaited(controller.startDragging()),
-                  onDoubleTap: () => unawaited(controller.doubleClick()),
+                  title: _brandTitle(leading + 32),
+                  onDragStart: dragStart,
+                  onDoubleTap: doubleTap,
                   child: content,
                 );
           return Stack(
@@ -572,25 +554,9 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
           fullscreen: nativeCaption && state.fullscreen,
           title: nativeCaption
               ? null
-              : Padding(
-                  // ds-allow: measured native traffic-light geometry, not theme spacing.
-                  padding: const EdgeInsets.only(
-                    left: DesktopTitleBarController.macosControlsInset + 2,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: const RaftBrandMark(
-                      RaftBrandMarkKind.logo,
-                      height: 20,
-                    ),
-                  ),
-                ),
-          onDragStart: nativeCaption
-              ? null
-              : () => unawaited(controller.startDragging()),
-          onDoubleTap: nativeCaption
-              ? null
-              : () => unawaited(controller.doubleClick()),
+              : _brandTitle(DesktopTitleBarController.macosControlsInset + 2),
+          onDragStart: nativeCaption ? null : dragStart,
+          onDoubleTap: nativeCaption ? null : doubleTap,
           child: content,
         );
       },

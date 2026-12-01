@@ -272,7 +272,16 @@ class RaftConnectedAppsSection extends StatelessWidget {
                 uiSize: RaftButtonSize.md,
               ),
       ),
-      (final String title, null) => _EmptyBox(title),
+      (final String title, null) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
+        child: Center(
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: t.scale(RaftTypeScale.callout, color: t.ui.foregroundHint),
+          ),
+        ),
+      ),
       _ => null,
     };
     final review = switch (reviewNote) {
@@ -285,69 +294,23 @@ class RaftConnectedAppsSection extends StatelessWidget {
       ),
       null => null,
     };
-    final body = switch (tab) {
-      RaftConnectedAppsTab.marketplace => Column(
-        key: const ValueKey('connected-apps-marketplace-tab'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Collection(
-            layout: layout,
-            children: [
-              for (final app in marketplace)
-                _MarketplaceCard(app: app, layout: layout),
-            ],
-          ),
-          if (empty != null) const SizedBox(height: 12),
-          ?empty,
-          if (marketplace.isNotEmpty && marketplaceFooter != null)
-            const SizedBox(height: RaftSpace.x3),
-          ?marketplaceFooter,
-          if (review != null) ...[const SizedBox(height: 12), review],
-        ],
+    final intro = switch (myAppsIntro) {
+      final copy? => Text(
+        copy,
+        style: t.scale(RaftTypeScale.footnote, color: text.muted),
       ),
-      RaftConnectedAppsTab.installed => Column(
-        key: const ValueKey('connected-apps-installed-tab'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Collection(
-            layout: layout,
-            children: [
-              for (final row in rows) _AppRowCard(row: row, layout: layout),
-            ],
-          ),
-          if (empty != null) const SizedBox(height: 8),
-          ?empty,
-          if (installedWarning != null) ...[
-            const SizedBox(height: RaftSpace.x2),
-            installedWarning!,
-          ],
-          ?installedFooter,
-        ],
-      ),
-      RaftConnectedAppsTab.myApps => Column(
-        key: const ValueKey('connected-apps-my-apps-tab'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (myAppsIntro != null)
-            Text(
-              myAppsIntro!,
-              style: t.scale(RaftTypeScale.footnote, color: text.muted),
-            ),
-          const SizedBox(height: 12),
-          if (rows.isEmpty && empty != null)
-            empty
-          else
-            _Collection(
-              layout: layout,
-              children: [
-                for (final row in rows) _AppRowCard(row: row, layout: layout),
-              ],
-            ),
-        ],
-      ),
+      null => null,
     };
-    final children = <Widget>[
-      if (!standalone)
+    final cards = <Widget>[
+      if (tab == RaftConnectedAppsTab.marketplace)
+        for (final app in marketplace)
+          _MarketplaceCard(app: app, layout: layout)
+      else
+        for (final row in rows) _AppRowCard(row: row, layout: layout),
+    ];
+    final addLabel = raftTextZh(context, 'Add app', '添加应用');
+    final headerItems = <Widget>[
+      if (!standalone) ...[
         RaftSettingsSectionHeader(
           label: 'Apps',
           glyph: RaftGlyph.appWindow,
@@ -357,11 +320,11 @@ class RaftConnectedAppsSection extends StatelessWidget {
               : RaftDropdownMenu(
                   key: const ValueKey('connected-apps-register'),
                   surfaceKey: const ValueKey('settings-apps-add-menu'),
-                  label: raftTextZh(context, 'Add app', '添加应用'),
+                  label: addLabel,
                   align: RaftDropdownAlign.end,
                   entries: _registerOptions(context),
                   triggerBuilder: (context, focus, press) => RaftButton(
-                    label: raftTextZh(context, 'Add app', '添加应用'),
+                    label: addLabel,
                     glyph: RaftGlyph.plus,
                     trailingGlyph: RaftGlyph.chevronDown,
                     glyphSize: 14,
@@ -373,12 +336,10 @@ class RaftConnectedAppsSection extends StatelessWidget {
                   ),
                 ),
         ),
-      if (!standalone) toolbar,
-      if (adminNote != null)
-        Text(
-          adminNote!,
-          style: t.scale(RaftTypeScale.footnote, color: t.muted),
-        ),
+        toolbar,
+      ],
+      if (adminNote case final note?)
+        Text(note, style: t.scale(RaftTypeScale.footnote, color: t.muted)),
       ?notice,
       if (error case final message? when message.isNotEmpty)
         onRetry == null
@@ -398,22 +359,14 @@ class RaftConnectedAppsSection extends StatelessWidget {
                 ),
               ),
       ?secretReveal,
-      pending ? placeholders : body,
     ];
     if (scrollable) {
       final refresh = onRefresh;
       final pullable = refresh != null && RaftInteraction.of(context).touch;
-      final cards = <Widget>[
-        if (tab == RaftConnectedAppsTab.marketplace)
-          for (final app in marketplace)
-            _MarketplaceCard(app: app, layout: layout)
-        else
-          for (final row in rows) _AppRowCard(row: row, layout: layout),
-      ];
-      Widget gap(double height) =>
-          SliverToBoxAdapter(child: SizedBox(height: height));
-      Widget heading(String title) => SliverToBoxAdapter(
-        child: Semantics(
+      Widget box(Widget child) => SliverToBoxAdapter(child: child);
+      Widget gap(double height) => box(SizedBox(height: height));
+      Widget heading(String title) => box(
+        Semantics(
           header: true,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: RaftSpace.x6),
@@ -447,15 +400,14 @@ class RaftConnectedAppsSection extends StatelessWidget {
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  for (final (i, child)
-                      in children.take(children.length - 1).indexed)
-                    SliverToBoxAdapter(
-                      child: Padding(
+                  for (final (i, child) in headerItems.indexed)
+                    box(
+                      Padding(
                         padding: EdgeInsets.only(top: i == 0 ? 0 : 16),
                         child: child,
                       ),
                     ),
-                  if (children.length > 1 &&
+                  if (headerItems.isNotEmpty &&
                       (!standalone ||
                           tab != RaftConnectedAppsTab.installed ||
                           pending ||
@@ -466,56 +418,46 @@ class RaftConnectedAppsSection extends StatelessWidget {
                   if (recommendation case final app?) ...[
                     heading(raftTextZh(context, 'Recommended for you', '为你推荐')),
                     gap(8),
-                    _SliverCollection(
-                      layout: layout,
-                      children: [_MarketplaceCard(app: app, layout: layout)],
-                    ),
+                    _sliverCollection(context, layout, [
+                      _MarketplaceCard(app: app, layout: layout),
+                    ]),
                     gap(16),
                     heading(raftText(context, 'Installed')),
                     gap(8),
                   ],
                   if (tab == RaftConnectedAppsTab.myApps) ...[
-                    if (myAppsIntro != null)
-                      SliverToBoxAdapter(
-                        child: Text(
-                          myAppsIntro!,
-                          style: t.scale(
-                            RaftTypeScale.footnote,
-                            color: text.muted,
-                          ),
-                        ),
-                      ),
+                    if (intro != null) box(intro),
                     gap(12),
                   ],
                   if (pending)
-                    SliverToBoxAdapter(child: placeholders)
+                    box(placeholders)
                   else
-                    _SliverCollection(layout: layout, children: cards),
+                    _sliverCollection(context, layout, cards),
                   if (empty != null) ...[
                     if (emptyDetail == null &&
                         tab != RaftConnectedAppsTab.myApps)
                       gap(tab == RaftConnectedAppsTab.marketplace ? 12 : 8),
-                    SliverToBoxAdapter(child: empty),
+                    box(empty),
                   ],
                   if (tab == RaftConnectedAppsTab.marketplace &&
                       marketplaceFooter != null) ...[
                     if (marketplace.isNotEmpty) gap(RaftSpace.x3),
-                    SliverToBoxAdapter(child: marketplaceFooter),
+                    box(marketplaceFooter!),
                   ],
                   if (tab == RaftConnectedAppsTab.installed) ...[
                     if (installedWarning != null) ...[
                       gap(RaftSpace.x2),
-                      SliverToBoxAdapter(child: installedWarning),
+                      box(installedWarning!),
                     ],
                     if (installedFooter != null) ...[
                       gap(standalone ? RaftSpace.x6 : RaftSpace.x4),
-                      SliverToBoxAdapter(child: installedFooter),
+                      box(installedFooter!),
                     ],
                   ],
                   if (tab == RaftConnectedAppsTab.marketplace &&
                       review != null) ...[
                     gap(12),
-                    SliverToBoxAdapter(child: review),
+                    box(review),
                   ],
                 ],
               ),
@@ -546,18 +488,55 @@ class RaftConnectedAppsSection extends StatelessWidget {
         ),
       );
     }
+    final tabBody = switch (tab) {
+      RaftConnectedAppsTab.marketplace => Column(
+        key: const ValueKey('connected-apps-marketplace-tab'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _collection(context, layout: layout, children: cards),
+          if (empty != null) const SizedBox(height: 12),
+          ?empty,
+          if (marketplace.isNotEmpty && marketplaceFooter != null)
+            const SizedBox(height: RaftSpace.x3),
+          ?marketplaceFooter,
+          if (review != null) ...[const SizedBox(height: 12), review],
+        ],
+      ),
+      RaftConnectedAppsTab.installed => Column(
+        key: const ValueKey('connected-apps-installed-tab'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _collection(context, layout: layout, children: cards),
+          if (empty != null) const SizedBox(height: 8),
+          ?empty,
+          if (installedWarning != null) ...[
+            const SizedBox(height: RaftSpace.x2),
+            installedWarning!,
+          ],
+          ?installedFooter,
+        ],
+      ),
+      RaftConnectedAppsTab.myApps => Column(
+        key: const ValueKey('connected-apps-my-apps-tab'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?intro,
+          const SizedBox(height: 12),
+          if (rows.isEmpty && empty != null)
+            empty
+          else
+            _collection(context, layout: layout, children: cards),
+        ],
+      ),
+    };
     return RaftInheritedFont(
       child: Padding(
         padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           key: const ValueKey('connected-apps-section'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, child) in children.indexed) ...[
-              if (i > 0) const SizedBox(height: 16),
-              child,
-            ],
-          ],
+          spacing: 16,
+          children: [...headerItems, pending ? placeholders : tabBody],
         ),
       ),
     );
@@ -713,14 +692,11 @@ class _AppsScope extends RaftFitItem {
       (developer, 'Developer', counts.myApps, 'my-apps'),
     ];
     String tr(String value) => raftText(context, value);
-    final line = RaftTokens.of(context).desktop
-        ? RaftDesktopMetrics.controlHeight
-        : 32.0;
+    final line = _toolbarControlHeight(RaftTokens.of(context));
     if (form == RaftFitForm.full) {
-      return Align(
-        widthFactor: 1,
-        heightFactor: line / (line + 6),
-        child: RaftSegmentedControl<RaftConnectedAppsTab>(
+      return _toolbarSegmentedWrap(
+        line,
+        RaftSegmentedControl<RaftConnectedAppsTab>(
           label: tr('Apps'),
           value: tab,
           onChanged: onTab,
@@ -774,33 +750,66 @@ class _AppsScope extends RaftFitItem {
   }
 }
 
-TextStyle _relaxed(RaftTokens t, Color color) =>
-    RaftTypography.inherited(t, size: 12, line: 12 * 1.625, color: color);
+double _toolbarControlHeight(RaftTokens t) =>
+    t.desktop ? RaftDesktopMetrics.controlHeight : 32.0;
+
+Widget _toolbarSegmentedWrap(double line, Widget child) =>
+    Align(widthFactor: 1, heightFactor: line / (line + 6), child: child);
+
+TextStyle _mutedFootnote(RaftTokens t) =>
+    t.scale(RaftTypeScale.footnote, color: t.ui.foregroundMuted);
+
+Widget _scopeChip(RaftTokens t, String label, {bool highlighted = false}) =>
+    Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: highlighted
+            ? Color.alphaBlend(
+                t.colors['accent-soft']!.withValues(alpha: .3),
+                t.panel,
+              )
+            : t.panel,
+        border: Border.all(color: t.colors['line-strong']!),
+      ),
+      child: Text(
+        label,
+        style: RaftTypography.body(
+          t,
+          size: 11,
+          line: 11 * 1.5,
+          weight: FontWeight.w700,
+          color: t.muted,
+        ),
+      ),
+    );
+
+Widget _truncatedCopy(
+  String text, {
+  required TextStyle style,
+  bool trim = true,
+}) {
+  final value = trim ? text.trim() : text;
+  if (trim && value.isEmpty) return const SizedBox.shrink();
+  return Padding(
+    padding: const EdgeInsets.only(top: 4),
+    child: RaftTooltip(
+      message: value,
+      onlyWhenTruncated: true,
+      child: Text(
+        value,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      ),
+    ),
+  );
+}
 
 class RaftConnectedAppsError extends StatelessWidget {
   const RaftConnectedAppsError(this.message, {super.key});
   final String message;
   @override
   Widget build(BuildContext context) => RaftErrorBanner(message, small: true);
-}
-
-class _EmptyBox extends StatelessWidget {
-  const _EmptyBox(this.message);
-  final String message;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
-      child: Center(
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: t.scale(RaftTypeScale.callout, color: t.ui.foregroundHint),
-        ),
-      ),
-    );
-  }
 }
 
 class _AppsLoading extends StatefulWidget {
@@ -843,40 +852,29 @@ class _AppsLoadingState extends State<_AppsLoading> {
     final grid = widget.layout == RaftConnectedAppsLayout.grid;
     final collection = installed || (marketplace && grid);
     final count = marketplace ? 6 : 4;
-    Widget placeholder(int index) => collection
-        ? _AppCardSkeleton(
-            installed: installed,
-            grid: grid,
-            canManage: widget.canManage,
-          )
-        : RaftListRowSkeleton(index: index, description: true);
-    return _Collection(
-      key: ValueKey(
-        installed
-            ? 'apps-installed-loading-collection'
-            : marketplace
-            ? 'apps-marketplace-loading-collection'
-            : 'apps-developer-loading-collection',
-      ),
+    final keyName = switch (widget.tab) {
+      RaftConnectedAppsTab.installed => 'apps-installed-loading-collection',
+      RaftConnectedAppsTab.marketplace => 'apps-marketplace-loading-collection',
+      RaftConnectedAppsTab.myApps => 'apps-developer-loading-collection',
+    };
+    return _collection(
+      context,
+      key: ValueKey(keyName),
       layout: collection ? widget.layout : RaftConnectedAppsLayout.list,
       children: [
-        for (var index = 0; index < count; index++) placeholder(index),
+        for (var index = 0; index < count; index++)
+          collection
+              ? _buildCardSkeleton(context, installed: installed, grid: grid)
+              : RaftListRowSkeleton(index: index, description: true),
       ],
     );
   }
-}
 
-class _AppCardSkeleton extends StatelessWidget {
-  const _AppCardSkeleton({
-    required this.installed,
-    required this.grid,
-    required this.canManage,
-  });
-
-  final bool installed, grid, canManage;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildCardSkeleton(
+    BuildContext context, {
+    required bool installed,
+    required bool grid,
+  }) {
     final t = RaftTokens.of(context);
     Widget block(double width, double height) =>
         RaftSkeleton(fromRecipe: true, width: width, height: height);
@@ -921,11 +919,8 @@ class _AppCardSkeleton extends StatelessWidget {
         ),
       ],
     );
-    final action = canManage
-        ? block(
-            installed ? 96 : 64,
-            t.desktop ? RaftDesktopMetrics.controlHeight : 32,
-          )
+    final action = widget.canManage
+        ? block(installed ? 96 : 64, _toolbarControlHeight(t))
         : installed
         ? null
         : block(80, 22);
@@ -963,86 +958,69 @@ class _AppCardSkeleton extends StatelessWidget {
   }
 }
 
-class _Collection extends StatelessWidget {
-  const _Collection({super.key, required this.layout, required this.children});
-  final RaftConnectedAppsLayout layout;
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) {
-    if (children.isEmpty) return const SizedBox.shrink();
-    final columns =
-        layout == RaftConnectedAppsLayout.grid &&
-            raftBreakpointWidth(context) >= 768
-        ? 2
-        : 1;
-    final gap = layout == RaftConnectedAppsLayout.grid ? 12.0 : 8.0;
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i += columns) {
-      if (i > 0) rows.add(SizedBox(height: gap));
-      rows.add(
-        columns == 1
-            ? children[i]
-            : IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: children[i]),
-                    SizedBox(width: gap),
-                    Expanded(
-                      child: i + 1 < children.length
-                          ? children[i + 1]
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: rows,
-    );
-  }
+(int, double) _collectionMetrics(
+  BuildContext context,
+  RaftConnectedAppsLayout layout,
+) {
+  final isGrid = layout == RaftConnectedAppsLayout.grid;
+  final columns = isGrid && raftBreakpointWidth(context) >= 768 ? 2 : 1;
+  return (columns, isGrid ? 12.0 : 8.0);
 }
 
-class _SliverCollection extends StatelessWidget {
-  const _SliverCollection({required this.layout, required this.children});
-  final RaftConnectedAppsLayout layout;
-  final List<Widget> children;
-  @override
-  Widget build(BuildContext context) {
-    final columns =
-        layout == RaftConnectedAppsLayout.grid &&
-            raftBreakpointWidth(context) >= 768
-        ? 2
-        : 1;
-    final gap = layout == RaftConnectedAppsLayout.grid ? 12.0 : 8.0;
-    return SliverList.builder(
-      itemCount: (children.length / columns).ceil(),
-      itemBuilder: (context, index) {
-        final first = index * columns;
-        return Padding(
-          padding: EdgeInsets.only(top: index == 0 ? 0 : gap),
-          child: columns == 1
-              ? children[first]
-              : IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: children[first]),
-                      SizedBox(width: gap),
-                      Expanded(
-                        child: first + 1 < children.length
-                            ? children[first + 1]
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ),
-                ),
-        );
-      },
-    );
-  }
+Widget _collectionRow(
+  List<Widget> children,
+  int first,
+  int columns,
+  double gap,
+) => columns == 1
+    ? children[first]
+    : IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: gap,
+          children: [
+            Expanded(child: children[first]),
+            Expanded(
+              child: first + 1 < children.length
+                  ? children[first + 1]
+                  : const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      );
+
+Widget _collection(
+  BuildContext context, {
+  Key? key,
+  required RaftConnectedAppsLayout layout,
+  required List<Widget> children,
+}) {
+  if (children.isEmpty) return SizedBox.shrink(key: key);
+  final (columns, gap) = _collectionMetrics(context, layout);
+  return Column(
+    key: key,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: gap,
+    children: [
+      for (var i = 0; i < children.length; i += columns)
+        _collectionRow(children, i, columns, gap),
+    ],
+  );
+}
+
+Widget _sliverCollection(
+  BuildContext context,
+  RaftConnectedAppsLayout layout,
+  List<Widget> children,
+) {
+  final (columns, gap) = _collectionMetrics(context, layout);
+  return SliverList.builder(
+    itemCount: (children.length / columns).ceil(),
+    itemBuilder: (context, index) => Padding(
+      padding: EdgeInsets.only(top: index == 0 ? 0 : gap),
+      child: _collectionRow(children, index * columns, columns, gap),
+    ),
+  );
 }
 
 class _LayoutToggle extends RaftFitItem {
@@ -1061,14 +1039,11 @@ class _LayoutToggle extends RaftFitItem {
     required bool probe,
     List<RaftMenuEntry> moreEntries = const [],
   }) {
-    final line = RaftTokens.of(context).desktop
-        ? RaftDesktopMetrics.controlHeight
-        : 32.0;
+    final line = _toolbarControlHeight(RaftTokens.of(context));
     final iconsOnly = form != RaftFitForm.full;
-    return Align(
-      widthFactor: 1,
-      heightFactor: line / (line + 6),
-      child: RaftSegmentedControl<RaftConnectedAppsLayout>(
+    return _toolbarSegmentedWrap(
+      line,
+      RaftSegmentedControl<RaftConnectedAppsLayout>(
         label: raftText(context, 'App layout'),
         value: value,
         visualHeight: line,
@@ -1149,7 +1124,7 @@ class _Badge extends StatelessWidget {
         tokens: t.recipeTokens,
       );
       final wash = recipe.root.backgroundColor?.resolve(t.recipeTokens);
-      if (wash != null) fill = raftChromeBlend(wash, surface);
+      if (wash case final wash?) fill = raftChromeBlend(wash, surface);
     }
     return RaftBadge(
       label: raftText(context, badge.label),
@@ -1165,6 +1140,16 @@ class _Badge extends StatelessWidget {
   }
 }
 
+Widget _summaryText(RaftTokens t, String description) => _truncatedCopy(
+  description,
+  style: RaftTypography.inherited(
+    t,
+    size: 14,
+    line: 14 * 1.375,
+    color: t.muted,
+  ),
+);
+
 class _MarketplaceCard extends StatelessWidget {
   const _MarketplaceCard({required this.app, required this.layout});
   final RaftMarketplaceAppTile app;
@@ -1178,9 +1163,9 @@ class _MarketplaceCard extends StatelessWidget {
         botAction == null ? child : IgnorePointer(child: child);
     final info = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
       children: [
         label(RaftAppLogo(initials: app.initials, logoUrl: app.logoUrl)),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1198,7 +1183,7 @@ class _MarketplaceCard extends StatelessWidget {
                         weight: FontWeight.w600,
                       ),
                     ),
-                    if (app.badge != null) _Badge(app.badge!),
+                    if (app.badge case final badge?) _Badge(badge),
                   ],
                 ),
               ),
@@ -1210,7 +1195,7 @@ class _MarketplaceCard extends StatelessWidget {
                 ),
               ),
               if (!grid && app.description != null)
-                label(_Summary(app.description!)),
+                label(_summaryText(t, app.description!)),
               if (!grid && botAction != null)
                 Padding(
                   padding: const EdgeInsets.only(top: RaftSpace.x2),
@@ -1262,9 +1247,9 @@ class _MarketplaceCard extends StatelessWidget {
             ],
           )
         : Row(
+            spacing: 12,
             children: [
               Expanded(child: info),
-              const SizedBox(width: 12),
               trailing,
             ],
           );
@@ -1297,35 +1282,6 @@ class _MarketplaceCard extends StatelessWidget {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary(this.description);
-  final String description;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final value = description.trim();
-    if (value.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: RaftTooltip(
-        message: value,
-        onlyWhenTruncated: true,
-        child: Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: RaftTypography.inherited(
-            t,
-            size: 14,
-            line: 14 * 1.375,
-            color: t.muted,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class RaftConnectedAppUrlLink extends StatelessWidget {
   const RaftConnectedAppUrlLink({
     super.key,
@@ -1347,9 +1303,10 @@ class RaftConnectedAppUrlLink extends StatelessWidget {
         onPressed: onOpen,
         semanticLabel: visible,
         builder: (context, st) {
-          final color = st.hovered ? (t.strong) : (t.muted);
+          final color = st.hovered ? t.strong : t.muted;
           return Row(
             mainAxisSize: MainAxisSize.min,
+            spacing: 2,
             children: [
               Flexible(
                 child: RaftUnderlinedText(
@@ -1366,7 +1323,6 @@ class RaftConnectedAppUrlLink extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 2),
               RaftIcon(
                 RaftGlyph.arrowUpRight,
                 size: MediaQuery.textScalerOf(context).scale(12) * 0.857,
@@ -1404,6 +1360,7 @@ class _AppRowCard extends StatelessWidget {
           );
     final info = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
       children: [
         Stack(
           clipBehavior: Clip.none,
@@ -1425,20 +1382,13 @@ class _AppRowCard extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               name,
               const SizedBox(height: 2),
-              RaftCssText(
-                row.meta,
-                style: t.scale(
-                  RaftTypeScale.footnote,
-                  color: t.ui.foregroundMuted,
-                ),
-              ),
+              RaftCssText(row.meta, style: _mutedFootnote(t)),
               if (row.badges.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Wrap(
@@ -1447,19 +1397,17 @@ class _AppRowCard extends StatelessWidget {
                   children: [for (final b in row.badges) _Badge(b)],
                 ),
               ],
-              if (!grid && row.description != null) _Summary(row.description!),
+              if (!grid && row.description != null)
+                _summaryText(t, row.description!),
               if (grid && row.statusHint != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: RaftTooltip(
-                    message: row.statusHint!,
-                    onlyWhenTruncated: true,
-                    child: Text(
-                      row.statusHint!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _relaxed(t, t.muted),
-                    ),
+                _truncatedCopy(
+                  row.statusHint!,
+                  trim: false,
+                  style: RaftTypography.inherited(
+                    t,
+                    size: 12,
+                    line: 12 * 1.625,
+                    color: t.muted,
                   ),
                 ),
               if (grid && row.homepageUrl != null)
@@ -1502,39 +1450,26 @@ class _AppRowCard extends StatelessWidget {
               ?action,
             ],
           );
-    final Widget body;
-    if (grid) {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          info,
-          if (actions != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Align(alignment: Alignment.centerRight, child: actions),
-            ),
-        ],
-      );
-    } else if (wide) {
-      body = Row(
-        children: [
-          Expanded(child: info),
-          if (actions != null) ...[const SizedBox(width: 12), actions],
-        ],
-      );
-    } else {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          info,
-          if (actions != null) ...[
-            const SizedBox(height: 12),
-            Align(alignment: Alignment.centerRight, child: actions),
-          ],
-        ],
-      );
-    }
+    final body = !grid && wide
+        ? Row(
+            spacing: 12,
+            children: [
+              Expanded(child: info),
+              ?actions,
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: grid
+                ? MainAxisAlignment.spaceBetween
+                : MainAxisAlignment.start,
+            spacing: 12,
+            children: [
+              info,
+              if (actions != null)
+                Align(alignment: Alignment.centerRight, child: actions),
+            ],
+          );
     final card = RaftCard.item(interactive: false, child: body);
     return grid
         ? ConstrainedBox(
@@ -1577,15 +1512,9 @@ class RaftConnectedAppDetailSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RaftSectionEyebrow(raftText(context, title)),
-            if (description != null) ...[
+            if (description case final copy?) ...[
               const SizedBox(height: 4),
-              Text(
-                description!,
-                style: t.scale(
-                  RaftTypeScale.footnote,
-                  color: t.ui.foregroundMuted,
-                ),
-              ),
+              Text(copy, style: _mutedFootnote(t)),
             ],
             const SizedBox(height: 12),
             child,
@@ -1611,10 +1540,7 @@ class RaftConnectedAppDetailRow extends StatelessWidget {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
     final wide = raftBreakpointWidth(context) >= 640;
-    final labelStyle = t.scale(
-      RaftTypeScale.footnote,
-      color: t.ui.foregroundMuted,
-    );
+    final labelText = Text(raftText(context, label), style: _mutedFootnote(t));
     final callout = t.typeSlot('callout');
     final value = DefaultTextStyle.merge(
       style: t.scale(
@@ -1646,9 +1572,9 @@ class RaftConnectedAppDetailRow extends StatelessWidget {
       child: wide
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
               children: [
-                Text(raftText(context, label), style: labelStyle),
-                const SizedBox(width: 12),
+                labelText,
                 Expanded(
                   child: Align(alignment: Alignment.topRight, child: value),
                 ),
@@ -1656,11 +1582,8 @@ class RaftConnectedAppDetailRow extends StatelessWidget {
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(raftText(context, label), style: labelStyle),
-                const SizedBox(height: 4),
-                value,
-              ],
+              spacing: 4,
+              children: [labelText, value],
             ),
     );
   }
@@ -1720,43 +1643,13 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
       weight: FontWeight.w600,
       color: text.strong,
     );
-    Widget chip(String scope) => RaftTooltip(
-      message: widget.tooltips[scope] ?? scope,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: widget.resourceScopes.contains(scope)
-              ? (Color.alphaBlend(
-                  t.colors['accent-soft']!.withValues(alpha: .3),
-                  t.panel,
-                ))
-              : (t.panel),
-          border: Border.all(color: t.colors['line-strong']!),
-        ),
-        child: Text(
-          scope,
-          style: RaftTypography.body(
-            t,
-            size: 11,
-            line: 11 * 1.5,
-            weight: FontWeight.w700,
-            color: t.muted,
-          ),
-        ),
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
       children: [
         RaftSectionEyebrow(widget.title),
-        if (widget.description != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            widget.description!,
-            style: t.scale(RaftTypeScale.footnote, color: t.ui.foregroundMuted),
-          ),
-        ],
-        const SizedBox(height: 8),
+        if (widget.description case final copy?)
+          Text(copy, style: _mutedFootnote(t)),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
@@ -1766,6 +1659,7 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
             children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -1792,8 +1686,7 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
                   ),
                 ),
               ),
-              if (open) ...[
-                const SizedBox(height: 8),
+              if (open)
                 if (widget.scopes.isEmpty)
                   Container(
                     padding: const EdgeInsets.all(8),
@@ -1810,9 +1703,18 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: [for (final s in widget.scopes) chip(s)],
+                    children: [
+                      for (final scope in widget.scopes)
+                        RaftTooltip(
+                          message: widget.tooltips[scope] ?? scope,
+                          child: _scopeChip(
+                            t,
+                            scope,
+                            highlighted: widget.resourceScopes.contains(scope),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
             ],
           ),
         ),
@@ -1865,24 +1767,21 @@ class RaftAppPermissionsSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    if (loading != null) {
+    final footnote = t.scale(
+      RaftTypeScale.footnote,
+      color: t.ui.foregroundHint,
+    );
+    if (loading case final message?) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: RaftSpace.x3,
         children: [
           const RaftSeparator(),
-          Text(
-            loading!,
-            style: t.scale(RaftTypeScale.footnote, color: t.ui.foregroundHint),
-          ),
+          Text(message, style: footnote),
         ],
       );
     }
     final wide = raftBreakpointWidth(context) >= 640;
-    final footnote = t.scale(
-      RaftTypeScale.footnote,
-      color: t.ui.foregroundHint,
-    );
     Widget scopeRow((String, List<String>, String) scope) {
       final label = RaftCssText(
         scope.$1,
@@ -1977,7 +1876,7 @@ class RaftAppPermissionsSummary extends StatelessWidget {
                 ),
               ],
             ),
-            if (badge != null) _Badge(badge!),
+            if (badge case final badge?) _Badge(badge),
           ],
         ),
         if (reviewBadge case final pending?) ...[
@@ -2033,13 +1932,13 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
     final footerInset = t.desktop ? RaftSpace.x4 : RaftSpace.x5;
     final identity = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
       children: [
         RaftAppLogo(
           initials: initials,
           logoUrl: logoUrl,
           size: RaftAppLogoSize.lg,
         ),
-        const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2061,21 +1960,14 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (badge != null) _Badge(badge!),
+                  if (badge case final badge?) _Badge(badge),
                 ],
               ),
               const SizedBox(height: 2),
-              Text(
-                byline,
-                style: t.scale(
-                  RaftTypeScale.footnote,
-                  color: t.ui.foregroundMuted,
-                ),
-              ),
+              Text(byline, style: _mutedFootnote(t)),
             ],
           ),
         ),
-        const SizedBox(width: 12),
         RaftDialogClose(onPressed: onClose, semanticLabel: closeLabel),
       ],
     );
@@ -2095,8 +1987,8 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: RaftSpace.x4,
                 children: [
-                  if (error != null && error!.isNotEmpty)
-                    RaftConnectedAppsError(error!),
+                  if (error case final message? when message.isNotEmpty)
+                    RaftConnectedAppsError(message),
                   ...sections,
                 ],
               ),
@@ -2156,21 +2048,19 @@ class RaftConnectedAppDangerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final copy = Text(
-      description,
-      style: t.scale(RaftTypeScale.footnote, color: t.ui.foregroundMuted),
-    );
+    final copy = Text(description, style: _mutedFootnote(t));
     return raftBreakpointWidth(context) >= 640
         ? Row(
+            spacing: 12,
             children: [
               Expanded(child: copy),
-              const SizedBox(width: 12),
               action,
             ],
           )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [copy, const SizedBox(height: 12), action],
+            spacing: 12,
+            children: [copy, action],
           );
   }
 }
@@ -2248,6 +2138,7 @@ class RaftAppPermissionsApproval extends StatelessWidget {
     final t = RaftTokens.of(context);
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
       children: [
         Text(
           notice,
@@ -2259,36 +2150,12 @@ class RaftAppPermissionsApproval extends StatelessWidget {
             color: t.muted,
           ),
         ),
-        if (groups.isNotEmpty) ...[
-          const SizedBox(height: 8),
+        if (groups.isNotEmpty)
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              for (final g in groups)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: t.panel,
-                    border: Border.all(color: t.colors['line-strong']!),
-                  ),
-                  child: Text(
-                    g,
-                    style: RaftTypography.body(
-                      t,
-                      size: 11,
-                      line: 11 * 1.5,
-                      weight: FontWeight.w700,
-                      color: t.muted,
-                    ),
-                  ),
-                ),
-            ],
+            children: [for (final g in groups) _scopeChip(t, g)],
           ),
-        ],
       ],
     );
     return Container(
@@ -2299,18 +2166,16 @@ class RaftAppPermissionsApproval extends StatelessWidget {
       ),
       child: raftBreakpointWidth(context) >= 640 && action != null
           ? Row(
+              spacing: 12,
               children: [
                 Expanded(child: copy),
-                const SizedBox(width: 12),
                 action!,
               ],
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                copy,
-                if (action != null) ...[const SizedBox(height: 12), action!],
-              ],
+              spacing: 12,
+              children: [copy, ?action],
             ),
     );
   }

@@ -21,6 +21,10 @@ Map<String, dynamic> threadParentQuery(String parentChannelId) => {
 };
 
 class MessageHistoryPages {
+  static Map<String, Map<String, dynamic>> _byId(
+    Iterable<Map<String, dynamic>> rows,
+  ) => {for (final row in rows) row['id'] as String: row};
+
   static MessageHistoryPage savedContext(
     WorkspaceMessageHost host,
     MessageHistoryScope scope,
@@ -28,11 +32,12 @@ class MessageHistoryPages {
     Map<String, Map<String, dynamic>> initial,
   ) {
     final w = host.messageDomain;
+    final held = w.ledger.messages(scope.channel);
     return MessageHistoryPage(
       _live(
         local,
         initial,
-        w.ledger.messages(scope.channel),
+        held,
         focused: true,
         pending: (id) => storage(w.device.cache)!.receiver.hasRow(scope, id),
       ),
@@ -44,10 +49,7 @@ class MessageHistoryPages {
       focused: true,
       target: local['targetMessageId'] as String?,
       verifiedAt: local is MessageHistoryPage ? local.verifiedAt : null,
-      heldBeforeAdmission: {
-        for (final row in w.ledger.messages(scope.channel))
-          row['id'] as String: row,
-      },
+      heldBeforeAdmission: _byId(held),
     );
   }
 
@@ -142,13 +144,14 @@ class MessageHistoryPages {
 
   static void detach(WorkspaceMessageHost host) {
     final w = host.messageDomain;
+    final key = w.context.receiverKey;
     MessageHistoryVerification.cancel(w);
-    HistorySnapshotWrites.cancel(w.context.receiverKey);
+    HistorySnapshotWrites.cancel(key);
     final device = storage(w.device.cache);
-    device?.receiver.cancelUpdates(w.context.receiverKey);
-    device?.reads.forget(w.context.receiverKey);
-    device?.capacity.release(w.context.receiverKey);
-    device?.memory.unregister(w.context.receiverKey);
+    device?.receiver.cancelUpdates(key);
+    device?.reads.forget(key);
+    device?.capacity.release(key);
+    device?.memory.unregister(key);
   }
 
   static void recheckContext(
@@ -279,7 +282,7 @@ class MessageHistoryPages {
     final device = storage(w.device.cache);
     if (device == null) return true;
     final id = page.scope.channel;
-    final initial = {for (final row in w.ledger.messages(id)) row['id']: row};
+    final initial = _byId(w.ledger.messages(id));
     try {
       if (!page.local) await device.acceptPage(page);
       if (!request.current || !w.device.writable) return false;
@@ -288,10 +291,7 @@ class MessageHistoryPages {
           initial.isNotEmpty &&
           remoteRows is List &&
           remoteRows.isEmpty) {
-        final stored = await device.projections(
-          page.scope,
-          initial.keys.cast<String>(),
-        );
+        final stored = await device.projections(page.scope, initial.keys);
         if (!request.current || !w.device.writable) return false;
         for (final key in initial.keys) {
           if (stored.containsKey(key) &&
@@ -312,7 +312,7 @@ class MessageHistoryPages {
         focused: page.focused,
       );
       if (!request.current || !w.device.writable) return false;
-      final current = {for (final row in w.ledger.messages(id)) row['id']: row};
+      final current = _byId(w.ledger.messages(id));
       final accepted = <Map<String, dynamic>>[];
       final ids = <String>{};
       for (final row in merged['messages'] as List) {
@@ -394,11 +394,13 @@ class MessageHistoryPages {
     }
   }
 
-  static MessageHistoryStorage? storage(WorkspaceCache? cache) =>
-      cache is MessageHistoryProvider &&
-          (cache as MessageHistoryProvider).messageHistoryEnabled
-      ? (cache as MessageHistoryProvider).messageHistory
-      : null;
+  static MessageHistoryStorage? storage(WorkspaceCache? cache) {
+    if (cache case final MessageHistoryProvider provider
+        when provider.messageHistoryEnabled) {
+      return provider.messageHistory;
+    }
+    return null;
+  }
 
   static List<Map<String, dynamic>> snapshotRows(
     WorkspaceCache? cache,
@@ -453,7 +455,7 @@ class MessageHistoryPages {
       }
     }
 
-    final initial = {for (final row in held()) row['id']: row};
+    final initial = _byId(held());
     bool pending(String id) => device.receiver.hasRow(scope, id);
     var revision = 0;
     try {
@@ -474,9 +476,7 @@ class MessageHistoryPages {
             verifiedAt: await verified(
               local is MessageHistoryPage ? local.verifiedAt : null,
             ),
-            heldBeforeAdmission: {
-              for (final row in held()) row['id'] as String: row,
-            },
+            heldBeforeAdmission: _byId(held()),
           );
         }
       }
@@ -506,9 +506,7 @@ class MessageHistoryPages {
             local: true,
             limit: limit,
             verifiedAt: await verified(local.verifiedAt),
-            heldBeforeAdmission: {
-              for (final row in held()) row['id'] as String: row,
-            },
+            heldBeforeAdmission: _byId(held()),
           );
         }
       }
@@ -583,7 +581,7 @@ class MessageHistoryPages {
       limit: limit,
       focused: focused,
       target: target,
-      heldBeforeAdmission: {for (final row in held()) row['id'] as String: row},
+      heldBeforeAdmission: _byId(held()),
     );
   }
 
@@ -596,7 +594,7 @@ class MessageHistoryPages {
     bool focused = false,
     bool Function(String id)? pending,
   }) {
-    final current = {for (final row in held) row['id']: row};
+    final current = _byId(held);
     final fresh = <String, Map<String, dynamic>>{
       for (final row in page['messages'] as List)
         row['id'] as String: Map<String, dynamic>.from(row as Map),

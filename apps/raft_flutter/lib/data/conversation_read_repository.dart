@@ -70,25 +70,46 @@ class ConversationReadRepository {
   Future<void> markAllRead(String id, {SourceReadAllIdentity? identity}) =>
       _toggle(_markAllRead(id, identity: identity));
 
+  bool _scopeLive(String id, SourceReadAllIdentity identity) =>
+      !_isDisposed() &&
+      !_revokedChannels().contains(id) &&
+      identity.current(client);
+
+  String _consumeReadUpdate(
+    String scopeId, {
+    required String serverId,
+    required String principalId,
+    required dynamic maxReadSeq,
+    required dynamic readStateVersion,
+  }) => _readState().consumeUpdate(
+    {
+      'serverId': serverId,
+      'scopeId': scopeId,
+      'maxReadSeq': maxReadSeq,
+      'readStateVersion': readStateVersion,
+    },
+    serverId: serverId,
+    principalId: principalId,
+  );
+
+  Map<String, dynamic>? _frontierState(String id) {
+    final serverId = client.serverId, principal = client.user?.id;
+    return serverId == null || principal == null
+        ? null
+        : _readState().state(serverId, principal, id);
+  }
+
   Future<void> _markAllRead(
     String id, {
     SourceReadAllIdentity? identity,
   }) async {
     final captured = identity ?? SourceReadAllIdentity.capture(client);
-    if (_isDisposed() ||
-        _revokedChannels().contains(id) ||
-        !captured.current(client)) {
-      return;
-    }
+    if (!_scopeLive(id, captured)) return;
     if (holdsOpenThreadUnread(id)) releaseOpenThreadUnread();
     if (marks.clearForRead(id)) _changed();
     final receipt = await SourceReadAllTransport.of(client)
         .readAll(id, identity: captured);
-    if (_isDisposed() ||
-        _revokedChannels().contains(id) ||
-        !captured.current(client)) {
-      return;
-    }
+    if (!_scopeLive(id, captured)) return;
     acceptReadAllAck(
       id,
       receipt,
@@ -147,15 +168,7 @@ class ConversationReadRepository {
     void Function()? onNothingUnread,
   }) async {
     final identity = SourceReadAllIdentity.capture(client);
-    if (_isDisposed() ||
-        _revokedChannels().contains(id) ||
-        !identity.current(client)) {
-      return false;
-    }
-    bool current() =>
-        !_isDisposed() &&
-        !_revokedChannels().contains(id) &&
-        identity.current(client);
+    if (!_scopeLive(id, identity)) return false;
     final inFlight = queue.inFlight(id);
     queue
       ..forgetPending(id)
@@ -167,15 +180,15 @@ class ConversationReadRepository {
     }
     try {
       if (inFlight != null) await inFlight.catchError((_) {});
-      if (!current()) return false;
+      if (!_scopeLive(id, identity)) return false;
       final answer = await client.post('/channels/$id/unread');
-      if (!current()) return false;
+      if (!_scopeLive(id, identity)) return false;
       if (resolveMarkUnreadOutcome(answer) == MarkUnreadOutcome.nothing) {
         onNothingUnread?.call();
       }
       return _holdUnreadAnswer(id, answer, identity);
     } finally {
-      if (current()) await reconcileUnread();
+      if (_scopeLive(id, identity)) await reconcileUnread();
     }
   }
 
@@ -205,15 +218,12 @@ class ConversationReadRepository {
         return false;
       }
       queue.dropReceipt(id);
-      _readState().consumeUpdate(
-        {
-          'serverId': identity.serverId,
-          'scopeId': id,
-          'maxReadSeq': maxRead.toInt(),
-          'readStateVersion': version,
-        },
+      _consumeReadUpdate(
+        id,
         serverId: identity.serverId!,
         principalId: identity.principalId!,
+        maxReadSeq: maxRead.toInt(),
+        readStateVersion: version,
       );
       queue.holdReceipt(
         id,
@@ -368,6 +378,15 @@ class ConversationReadRepository {
     _save('unread', '', Map.of(unread));
   }
 
+  bool _readsLiveArrival(String id) =>
+      (id == _channelId() || id == _threadChannelId()) &&
+      _mayMarkRead(id) &&
+      !holdsOpenThreadUnread(id) &&
+      scrolledAway.readsLiveArrival(id, _mobileNavigation());
+
+  bool _isOwnSender(Map row, String? principal) =>
+      row['senderType'] == 'user' && row['senderId'] == principal;
+
   void receiveUnread(Map<String, dynamic> row) {
     final id = row['channelId'];
     if (id is! String || _revokedChannels().contains(id)) return;
@@ -376,25 +395,17 @@ class ConversationReadRepository {
       latestActivity[id] = seq;
     }
     queue.forgetSuppressionIfNewer(id, seq);
-    if ((id == _channelId() || id == _threadChannelId()) &&
-        _mayMarkRead(id) &&
-        !holdsOpenThreadUnread(id) &&
-        scrolledAway.readsLiveArrival(id, _mobileNavigation())) {
+    if (_readsLiveArrival(id)) {
       unawaited(_markRead(id));
       return;
     }
-    if (row['senderType'] == 'user' && row['senderId'] == client.user?.id) {
-      return;
-    }
+    if (_isOwnSender(row, client.user?.id)) return;
     final known = _channelRows().where((c) => c.id == id).firstOrNull;
     final counted = known == null
         ? unread.containsKey(id)
         : known.type != 'channel' || known.joined;
     if (!counted) return;
-    final serverId = client.serverId, principal = client.user?.id;
-    final frontier = serverId == null || principal == null
-        ? null
-        : _readState().state(serverId, principal, id);
+    final frontier = _frontierState(id);
     if (seq != null &&
         frontier != null &&
         BigInt.from(frontier['maxReadSeq']) >= seq) {
@@ -413,29 +424,23 @@ class ConversationReadRepository {
   LiveUnread liveActivityUnread(Map message) {
     final id = message['channelId'], me = client.user?.id;
     final seq = canonicalWireSeq(message['seq']);
-    final serverId = client.serverId;
-    final cursor = id is! String || serverId == null || me == null
-        ? null
-        : _readState().state(serverId, me, id);
+    final cursor = id is String ? _frontierState(id) : null;
     final counts =
         me != null &&
         id is String &&
-        !(message['senderType'] == 'user' && message['senderId'] == me) &&
-        !((id == _channelId() || id == _threadChannelId()) &&
-            _mayMarkRead(id) &&
-            !holdsOpenThreadUnread(id) &&
-            scrolledAway.readsLiveArrival(id, _mobileNavigation())) &&
+        !_isOwnSender(message, me) &&
+        !_readsLiveArrival(id) &&
         !(seq != null &&
             cursor != null &&
             BigInt.from(cursor['maxReadSeq']) >= seq);
     return LiveUnread(
       counts: counts,
-      mention: counts && _mentionsMember(Map<String, dynamic>.from(message)),
+      mention: counts && _mentionsMember(message),
       viewer: me,
     );
   }
 
-  bool _mentionsMember(Map<String, dynamic> row) {
+  bool _mentionsMember(Map row) {
     final me = client.user?.id, list = row['mentions'];
     return me != null &&
         list is List &&
@@ -472,8 +477,7 @@ class ConversationReadRepository {
       count = rows
           .where(
             (row) =>
-                RaftMessage(row).seq > maxRead &&
-                !(row['senderType'] == 'user' && row['senderId'] == principal),
+                RaftMessage(row).seq > maxRead && !_isOwnSender(row, principal),
           )
           .length;
     }
@@ -660,23 +664,18 @@ class ConversationReadRepository {
       return true;
     }
     if (receipt is Map && client.serverId != null && client.user != null) {
-      _readState().consumeUpdate(
-        {
-          'serverId': client.serverId,
-          'scopeId': id,
-          'maxReadSeq': receipt['maxReadSeq'],
-          'readStateVersion': receipt['readStateVersion'],
-        },
+      _consumeReadUpdate(
+        id,
         serverId: client.serverId!,
         principalId: client.user!.id,
+        maxReadSeq: receipt['maxReadSeq'],
+        readStateVersion: receipt['readStateVersion'],
       );
     }
     final ackSeq =
         (receipt is Map ? canonicalUint64(receipt['maxReadSeq']) : null) ??
         read.seq;
-    final state = client.serverId != null && client.user != null
-        ? _readState().state(client.serverId!, client.user!.id, id)
-        : null;
+    final state = _frontierState(id);
     final stateSeq = state?['maxReadSeq'];
     final effectiveMaxRead = stateSeq is int && BigInt.from(stateSeq) > ackSeq
         ? BigInt.from(stateSeq)
@@ -696,15 +695,12 @@ class ConversationReadRepository {
     if (_isDisposed() || serverId == null || principal == null) return;
     final readGeneration = _readState().generation;
     if (receipt is Map) {
-      _readState().consumeUpdate(
-        {
-          'serverId': serverId,
-          'scopeId': id,
-          'maxReadSeq': receipt['maxReadSeq'],
-          'readStateVersion': receipt['readStateVersion'],
-        },
+      _consumeReadUpdate(
+        id,
         serverId: serverId,
         principalId: principal,
+        maxReadSeq: receipt['maxReadSeq'],
+        readStateVersion: receipt['readStateVersion'],
       );
     }
     final before = unread[id] ?? 0;
@@ -727,15 +723,12 @@ class ConversationReadRepository {
       return false;
     }
     if (receipt is! Map) return false;
-    final outcome = _readState().consumeUpdate(
-      {
-        'serverId': serverId,
-        'scopeId': scopeId,
-        'maxReadSeq': receipt['maxReadSeq'] ?? receipt['seq'],
-        'readStateVersion': receipt['readStateVersion'],
-      },
+    final outcome = _consumeReadUpdate(
+      scopeId,
       serverId: serverId,
       principalId: principalId,
+      maxReadSeq: receipt['maxReadSeq'] ?? receipt['seq'],
+      readStateVersion: receipt['readStateVersion'],
     );
     if (outcome == 'corrupt') return false;
     final accepted = _readState().state(serverId, principalId, scopeId);

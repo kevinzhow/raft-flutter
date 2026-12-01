@@ -59,6 +59,7 @@ class RaftbenchHostedController extends ChangeNotifier
   final bool poll;
 
   static const maxSources = 50;
+  static final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
   RaftbenchDashboard? _data;
   @override
@@ -163,9 +164,8 @@ class RaftbenchHostedController extends ChangeNotifier
     final value = _historyDate;
     if (value == null) return false;
     final parsed = DateTime.tryParse('${value}T00:00:00Z');
-    return value.isEmpty ||
-        parsed == null ||
-        !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ||
+    return parsed == null ||
+        !_isoDate.hasMatch(value) ||
         !parsed.isBefore(now().toUtc());
   }
 
@@ -222,14 +222,12 @@ class RaftbenchHostedController extends ChangeNotifier
       invalidHistory ||
       ((data?.revision ?? 0) > 0 && changed);
 
-  static String errorCode(Object error) {
-    if (error is RaftApiException && error.status != null) {
-      return 'HTTP ${error.status}';
-    }
-    if (error is TimeoutException) return 'TIMEOUT';
-    if (error is SocketException) return 'NETWORK';
-    return 'UNKNOWN';
-  }
+  static String errorCode(Object error) => switch (error) {
+    RaftApiException(:final status?) => 'HTTP $status',
+    TimeoutException() => 'TIMEOUT',
+    SocketException() => 'NETWORK',
+    _ => 'UNKNOWN',
+  };
 
   Map<String, dynamic> _query(int pageNumber, {String? kindFilter}) => {
     'page': pageNumber,
@@ -298,17 +296,15 @@ class RaftbenchHostedController extends ChangeNotifier
       _changed();
       onEnabled(parsed.enabled);
       _syncModelPoll();
+      var agents = const <RaftbenchServiceAgent>[];
       try {
-        final listed = await request('GET', '/raftbench/agents');
-        if (seq == _loadSeq && _current()) {
-          serviceAgents = RaftbenchServiceAgent.parseList(listed);
-          _changed();
-        }
-      } catch (_) {
-        if (seq == _loadSeq && _current()) {
-          serviceAgents = const [];
-          _changed();
-        }
+        agents = RaftbenchServiceAgent.parseList(
+          await request('GET', '/raftbench/agents'),
+        );
+      } catch (_) {}
+      if (seq == _loadSeq && _current()) {
+        serviceAgents = agents;
+        _changed();
       }
     } catch (error) {
       if (seq == _loadSeq && _current()) {
@@ -468,19 +464,13 @@ class RaftbenchHostedController extends ChangeNotifier
     if (day != null) await save(true, startDate: day);
   }
 
-  @override
-  Future<void> createServiceAgent() async {
-    if (!_current() || saving) return;
+  Future<void> _runSave(Future<void> Function() action) async {
     saving = true;
     _writing = true;
     saveError = null;
     _changed();
     try {
-      await request(
-        'POST',
-        '/raftbench/agents',
-        data: const <String, Object?>{},
-      );
+      await action();
     } catch (error) {
       if (_current()) {
         saveError = errorCode(error);
@@ -497,14 +487,19 @@ class RaftbenchHostedController extends ChangeNotifier
   }
 
   @override
+  Future<void> createServiceAgent() async {
+    if (!_current() || saving) return;
+    await _runSave(
+      () =>
+          request('POST', '/raftbench/agents', data: const <String, Object?>{}),
+    );
+  }
+
+  @override
   Future<void> assignAgent(String agentId) async {
     final snapshot = data;
     if (!_current() || snapshot == null || assignmentBlocked) return;
-    saving = true;
-    _writing = true;
-    saveError = null;
-    _changed();
-    try {
+    await _runSave(() async {
       await request(
         'PUT',
         '/raftbench/assignment',
@@ -519,37 +514,21 @@ class RaftbenchHostedController extends ChangeNotifier
       );
       page = 1;
       onEnabled(true);
-    } catch (error) {
-      if (_current()) {
-        saveError = errorCode(error);
-        _changed();
-      }
-    } finally {
-      _writing = false;
-      saving = false;
-      if (_current()) {
-        _changed();
-        unawaited(load());
-      }
-    }
+    });
   }
 
   @override
   void choosePeriod(String value) {
     if (value == period) return;
-    _resetView();
     period = value;
-    _changed();
-    _reload();
+    _resetAndReload();
   }
 
   @override
   void filterKind(String? value) {
     if (value == kind) return;
-    _resetView();
     kind = value;
-    _changed();
-    _reload();
+    _resetAndReload();
   }
 
   void _reload() {
@@ -558,14 +537,14 @@ class RaftbenchHostedController extends ChangeNotifier
     unawaited(load());
   }
 
-  void _resetView() {
-    _loadSeq++;
-    _reading = false;
+  void _resetAndReload() {
     page = 1;
     _groupPages = {};
     groups = null;
     _data = null;
     loading = true;
+    _changed();
+    _reload();
   }
 
   @override

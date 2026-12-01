@@ -18,7 +18,7 @@ import 'recipes/badge.g.dart';
 import 'recipes/button_variants.g.dart' show RaftButtonRecipeSize;
 import 'recipes/form_section.g.dart';
 import 'recipes/recipe_router.dart' show resolveRecipeClasses;
-import 'recipes/recipe_runtime.dart' show CssNum;
+import 'recipes/recipe_runtime.dart' show CssNum, RaftSlotStyle;
 import 'recipes/table.g.dart';
 import 'raft/badge.dart' show RaftBadge;
 import 'select_field.dart';
@@ -30,6 +30,55 @@ import 'raft/button.dart' show RaftButton, RaftButtonSize, RaftButtonVariant;
 import 'tooltip.dart';
 import 'tokens/tokens.dart';
 import 'viewport_breakpoints.dart' show raftBreakpointWidth;
+
+const _calloutPadding = EdgeInsets.symmetric(
+  horizontal: RaftSpace.x3,
+  vertical: RaftSpace.x2,
+);
+
+bool _isWideEditor(BuildContext context) => raftBreakpointWidth(context) >= 640;
+
+TextStyle _editorBody(
+  RaftTokens t, {
+  double? line,
+  FontWeight weight = FontWeight.w400,
+  Color? color,
+}) => RaftTypography.body(
+  t,
+  size: 12,
+  line: line ?? 16,
+  weight: weight,
+  color: color ?? t.muted,
+);
+
+TextStyle _editorHeading(RaftTokens t, RaftSettingsText text) =>
+    _editorBody(t, weight: RaftTypography.black(t), color: text.strong);
+
+TextStyle _editorSubhead(RaftTokens t, RaftSettingsText text) =>
+    t.scale(RaftTypeScale.subhead, weight: FontWeight.w600, color: text.strong);
+
+Color _limeTint(RaftTokens t, double alpha) =>
+    Color.alphaBlend(t.product.brutalLime.withValues(alpha: alpha), t.panel);
+
+BoxDecoration _calloutDecoration(Color edge, Color fill) => BoxDecoration(
+  color: fill,
+  border: Border(left: BorderSide(color: edge, width: 4)),
+);
+
+Widget _secretBox(
+  RaftTokens t,
+  String secret,
+  Color border,
+  TextStyle style, {
+  Key? key,
+}) => Container(
+  padding: const EdgeInsets.all(RaftSpace.x2),
+  decoration: BoxDecoration(
+    color: t.panel,
+    border: Border.all(color: border),
+  ),
+  child: SelectableText(secret, key: key, style: style),
+);
 
 @immutable
 class RaftAppEditorSection {
@@ -123,7 +172,7 @@ class _RaftConnectedAppEditorCardState
       next = ids.last;
     } else {
       final viewport =
-          (position.context.storageContext.findRenderObject() as RenderBox?);
+          position.context.storageContext.findRenderObject() as RenderBox?;
       if (viewport == null || !viewport.attached) return;
       final top = viewport.localToGlobal(Offset.zero).dy + 16;
       for (final id in ids) {
@@ -157,7 +206,6 @@ class _RaftConnectedAppEditorCardState
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final widget = this.widget;
     final sheet = RaftFormFrame.sheetOf(context);
     final commit = RaftButton(
       key: const ValueKey('connected-app-editor-submit'),
@@ -435,7 +483,7 @@ class RaftAppEditorFieldPair extends StatelessWidget {
   });
   final Widget first, second;
   @override
-  Widget build(BuildContext context) => raftBreakpointWidth(context) >= 640
+  Widget build(BuildContext context) => _isWideEditor(context)
       ? Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: RaftSpace.x3,
@@ -509,27 +557,18 @@ class RaftAppEditorCallout extends StatelessWidget {
       ),
       RaftAppEditorCalloutTone.success => (
         t.product.brutalLime,
-        Color.alphaBlend(t.product.brutalLime.withValues(alpha: .15), t.panel),
+        _limeTint(t, .15),
       ),
     };
-    final color = tone == RaftAppEditorCalloutTone.muted ? t.muted : t.muted;
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RaftSpace.x3,
-        vertical: RaftSpace.x2,
-      ),
-      decoration: BoxDecoration(
-        color: fill,
-        border: Border(left: BorderSide(color: edge, width: 4)),
-      ),
+      padding: _calloutPadding,
+      decoration: _calloutDecoration(edge, fill),
       child: Text(
         raftText(context, message),
-        style: RaftTypography.body(
+        style: _editorBody(
           t,
-          size: 12,
           line: bold ? 16 : 12 * 1.625,
           weight: bold ? FontWeight.w700 : FontWeight.w400,
-          color: color,
         ),
       ),
     );
@@ -545,30 +584,26 @@ class RaftAppEditorBox extends StatelessWidget {
     this.softBorder = false,
   });
   final Widget child;
+  final bool cream, shadow, softBorder;
 
-  final bool cream;
-
-  final bool shadow;
-
-  final bool softBorder;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final text = RaftSettingsText(t);
-    final fill = cream ? (t.colors['layer-canvas-muted']!) : t.panel;
+    final fill = cream ? t.colors['layer-canvas-muted']! : t.panel;
+    const padding = EdgeInsets.all(RaftSpace.x3);
     if (shadow && !softBorder) {
       return RaftSettingsCard.box(
         t,
         color: fill,
-        padding: const EdgeInsets.all(RaftSpace.x3),
+        padding: padding,
         child: child,
       );
     }
     return Container(
-      padding: const EdgeInsets.all(RaftSpace.x3),
+      padding: padding,
       decoration: BoxDecoration(
         color: fill,
-        border: Border.all(color: text.edge, width: 1),
+        border: Border.all(color: RaftSettingsText(t).edge),
       ),
       child: child,
     );
@@ -584,10 +619,9 @@ class RaftAppEditorActionRow extends StatelessWidget {
     this.extra,
   });
   final String title, description;
-
   final Widget? action;
-
   final String? extra;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -595,36 +629,26 @@ class RaftAppEditorActionRow extends StatelessWidget {
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          raftText(context, title),
-          style: t.scale(
-            RaftTypeScale.subhead,
-            weight: FontWeight.w600,
-            color: text.strong,
-          ),
-        ),
+        Text(raftText(context, title), style: _editorSubhead(t, text)),
         const SizedBox(height: RaftSpace.half),
         Text(
           raftText(context, description),
           style: t.scale(RaftTypeScale.footnote, color: text.muted),
         ),
-        if (extra != null) ...[
+        if (extra case final extra?) ...[
           const SizedBox(height: RaftSpace.x2),
-          Text(
-            extra!,
-            style: RaftTypography.body(t, size: 12, line: 16, color: t.muted),
-          ),
+          Text(extra, style: _editorBody(t)),
         ],
       ],
     );
     final action = this.action;
     if (action == null) return copy;
-    return raftBreakpointWidth(context) >= 640
+    return _isWideEditor(context)
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: RaftSpace.x3,
             children: [
               Expanded(child: copy),
-              const SizedBox(width: RaftSpace.x3),
               action,
             ],
           )
@@ -657,11 +681,8 @@ class RaftAppEditorSecretReveal extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(RaftSpace.x3),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          t.product.brutalLime.withValues(alpha: .2),
-          t.panel,
-        ),
-        border: Border.all(color: text.edge, width: 1),
+        color: _limeTint(t, .2),
+        border: Border.all(color: text.edge),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -681,20 +702,15 @@ class RaftAppEditorSecretReveal extends StatelessWidget {
             spacing: RaftSpace.x2,
             children: [
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(RaftSpace.x2),
-                  decoration: BoxDecoration(
-                    color: t.panel,
-                    border: Border.all(color: text.edge, width: 1),
-                  ),
-                  child: SelectableText(
-                    secret,
-                    style: RaftTypography.mono(
-                      t,
-                      size: 12,
-                      line: 16,
-                      color: text.strong,
-                    ),
+                child: _secretBox(
+                  t,
+                  secret,
+                  text.edge,
+                  RaftTypography.mono(
+                    t,
+                    size: 12,
+                    line: 16,
+                    color: text.strong,
                   ),
                 ),
               ),
@@ -784,36 +800,19 @@ class RaftDeclaredScopesPicker extends StatelessWidget {
       padding: const EdgeInsets.all(RaftSpace.x2),
       decoration: BoxDecoration(
         color: t.colors['layer-canvas-muted'],
-        border: Border.all(color: t.colors['line-muted']!, width: 1),
+        border: Border.all(color: t.colors['line-muted']!),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x2,
         children: [
-          Text(
-            raftText(context, title),
-            style: RaftTypography.body(
-              t,
-              size: 12,
-              line: 16,
-              weight: RaftTypography.black(t),
-              color: text.strong,
-            ),
-          ),
-          const SizedBox(height: RaftSpace.x2),
+          Text(raftText(context, title), style: _editorHeading(t, text)),
           chips,
-          if (note != null) ...[
-            const SizedBox(height: RaftSpace.x2),
+          if (note case final note?)
             Text(
               raftText(context, note),
-              style: RaftTypography.body(
-                t,
-                size: 12,
-                line: 16,
-                weight: FontWeight.w700,
-                color: t.muted,
-              ),
+              style: _editorBody(t, weight: FontWeight.w700),
             ),
-          ],
         ],
       ),
     );
@@ -823,12 +822,12 @@ class RaftDeclaredScopesPicker extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (legacyAgentScopeNote != null) ...[
+          if (legacyAgentScopeNote case final note?) ...[
             const SizedBox(height: RaftSpace.x2),
             Text(
-              raftText(context, legacyAgentScopeNote!),
+              raftText(context, note),
               key: const ValueKey('legacy-agent-login-scope'),
-              style: RaftTypography.body(t, size: 12, line: 16, color: t.muted),
+              style: _editorBody(t),
             ),
           ],
           const SizedBox(height: RaftSpace.x3),
@@ -923,79 +922,62 @@ class RaftAppPermissionsTable extends StatelessWidget {
             ? RaftSpace.half
             : RaftSpace.x1_5);
     String tr(String s) => raftText(context, s);
-    Widget head(String label) => RaftRecipeBox(
-      style: recipe.head,
-      tokens: tokens,
-      child: Text(tr(label)),
+    Widget cell(RaftSlotStyle style, Widget child) =>
+        RaftRecipeBox(style: style, tokens: tokens, child: child);
+    Widget rowBox(RaftSlotStyle style, Widget left, Widget right) => cell(
+      style,
+      Row(
+        children: [
+          Expanded(child: left),
+          SizedBox(width: accessColumnWidth, child: right),
+        ],
+      ),
     );
     return RaftCard(
       clip: true,
-      child: RaftRecipeBox(
-        style: recipe.root,
-        tokens: tokens,
-        child: Column(
+      child: cell(
+        recipe.root,
+        Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RaftRecipeBox(
-              style: recipe.row,
-              tokens: tokens,
-              child: Row(
-                children: [
-                  Expanded(child: head('Resource')),
-                  SizedBox(width: accessColumnWidth, child: head('Access')),
-                ],
-              ),
+            rowBox(
+              recipe.row,
+              cell(recipe.head, Text(tr('Resource'))),
+              cell(recipe.head, Text(tr('Access'))),
             ),
             for (final (index, row) in rows.indexed)
-              RaftRecipeBox(
-                style: index == rows.length - 1 ? recipe.row : dividedRow,
-                tokens: tokens,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: RaftRecipeBox(
-                        style: bodyCell,
-                        tokens: tokens,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            RaftCssText(tr(row.label), style: labelStyle),
-                            const SizedBox(height: RaftSpace.half),
-                            RaftCssText(tr(row.summary), style: summaryStyle),
-                          ],
-                        ),
+              rowBox(
+                index == rows.length - 1 ? recipe.row : dividedRow,
+                cell(
+                  bodyCell,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: RaftSpace.half,
+                    children: [
+                      RaftCssText(tr(row.label), style: labelStyle),
+                      RaftCssText(tr(row.summary), style: summaryStyle),
+                    ],
+                  ),
+                ),
+                cell(
+                  bodyCell,
+                  RaftSelectField<bool>(
+                    key: ValueKey('app-permission-${row.id}'),
+                    value: row.selected,
+                    label: row.accessLabel,
+                    onChanged: enabled
+                        ? (value) {
+                            if (value != null) onChanged(row.id, value);
+                          }
+                        : null,
+                    items: [
+                      RaftSelectItem(value: false, label: tr('No access')),
+                      RaftSelectItem(
+                        value: true,
+                        label: tr(row.writeAccess ? 'Write' : 'Read-only'),
                       ),
-                    ),
-                    SizedBox(
-                      width: accessColumnWidth,
-                      child: RaftRecipeBox(
-                        style: bodyCell,
-                        tokens: tokens,
-                        child: RaftSelectField<bool>(
-                          key: ValueKey('app-permission-${row.id}'),
-                          value: row.selected,
-                          label: row.accessLabel,
-                          onChanged: enabled
-                              ? (value) {
-                                  if (value != null) onChanged(row.id, value);
-                                }
-                              : null,
-                          items: [
-                            RaftSelectItem(
-                              value: false,
-                              label: tr('No access'),
-                            ),
-                            RaftSelectItem(
-                              value: true,
-                              label: tr(
-                                row.writeAccess ? 'Write' : 'Read-only',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -1044,19 +1026,10 @@ class RaftAppEditorCheckTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  label,
-                  style: RaftTypography.body(
-                    t,
-                    size: 12,
-                    line: 16,
-                    weight: FontWeight.w700,
-                    color: t.muted,
-                  ),
-                ),
-                if (caption != null)
+                Text(label, style: _editorBody(t, weight: FontWeight.w700)),
+                if (caption case final caption?)
                   Text(
-                    caption!,
+                    caption,
                     style: RaftTypography.body(
                       t,
                       size: 10,
@@ -1078,36 +1051,29 @@ class RaftAppEditorTwoColumn extends StatelessWidget {
   const RaftAppEditorTwoColumn({super.key, required this.children});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) {
-    if (raftBreakpointWidth(context) < 640) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: RaftSpace.x2,
-        children: children,
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: RaftSpace.x2,
-      children: [
-        for (var i = 0; i < children.length; i += 2)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: RaftSpace.x2,
-              children: [
-                Expanded(child: children[i]),
-                Expanded(
-                  child: i + 1 < children.length
-                      ? children[i + 1]
-                      : const SizedBox.shrink(),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: RaftSpace.x2,
+    children: _isWideEditor(context)
+        ? [
+            for (var i = 0; i < children.length; i += 2)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: RaftSpace.x2,
+                  children: [
+                    Expanded(child: children[i]),
+                    Expanded(
+                      child: i + 1 < children.length
+                          ? children[i + 1]
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+              ),
+          ]
+        : children,
+  );
 }
 
 class RaftAppEditorPanel extends StatelessWidget {
@@ -1142,11 +1108,7 @@ class RaftAppEditorPanel extends StatelessWidget {
                 children: [
                   Text(
                     raftText(context, title),
-                    style: t.scale(
-                      RaftTypeScale.subhead,
-                      weight: FontWeight.w600,
-                      color: text.strong,
-                    ),
+                    style: _editorSubhead(t, text),
                   ),
                   if (description case final description?)
                     Text(
@@ -1177,12 +1139,7 @@ class RaftAppEditorFootnote extends StatelessWidget {
     final t = RaftTokens.of(context);
     return Text(
       raftText(context, message),
-      style: RaftTypography.body(
-        t,
-        size: 12,
-        line: 16,
-        color: warning ? t.colors['warning-strong'] ?? t.muted : t.muted,
-      ),
+      style: _editorBody(t, color: warning ? t.colors['warning-strong'] : null),
     );
   }
 }
@@ -1204,10 +1161,7 @@ class RaftAppEditorActionLine extends StatelessWidget {
       spacing: RaftSpace.x2,
       runSpacing: RaftSpace.x2,
       children: [
-        Text(
-          message,
-          style: RaftTypography.body(t, size: 12, line: 16, color: t.muted),
-        ),
+        Text(message, style: _editorBody(t)),
         Wrap(
           spacing: RaftSpace.x2,
           runSpacing: RaftSpace.x2,
@@ -1232,17 +1186,12 @@ class RaftAppEditorSigningSecret extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
-    final code = Container(
-      padding: const EdgeInsets.all(RaftSpace.x2),
-      decoration: BoxDecoration(
-        color: t.panel,
-        border: Border.all(color: t.colors['line-strong']!),
-      ),
-      child: SelectableText(
-        secret,
-        key: const ValueKey('app-notifications-secret'),
-        style: RaftTypography.mono(t, size: 11, line: 16.5, color: text.strong),
-      ),
+    final code = _secretBox(
+      t,
+      secret,
+      t.colors['line-strong']!,
+      RaftTypography.mono(t, size: 11, line: 16.5, color: text.strong),
+      key: const ValueKey('app-notifications-secret'),
     );
     final button = RaftSettingsRecipeButton(
       label: copied ? 'Copied' : 'Copy',
@@ -1251,20 +1200,10 @@ class RaftAppEditorSigningSecret extends StatelessWidget {
       size: RaftButtonRecipeSize.sm,
       onPressed: onCopy,
     );
-    final wide = raftBreakpointWidth(context) >= 640;
     return Container(
       key: const ValueKey('app-notifications-secret-reveal'),
-      padding: const EdgeInsets.symmetric(
-        horizontal: RaftSpace.x3,
-        vertical: RaftSpace.x2,
-      ),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          t.product.brutalLime.withValues(alpha: .15),
-          t.panel,
-        ),
-        border: Border(left: BorderSide(color: t.product.brutalLime, width: 4)),
-      ),
+      padding: _calloutPadding,
+      decoration: _calloutDecoration(t.product.brutalLime, _limeTint(t, .15)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: RaftSpace.x2,
@@ -1276,18 +1215,12 @@ class RaftAppEditorSigningSecret extends StatelessWidget {
               Expanded(
                 child: Text(
                   raftText(context, 'Signing secret · shown once'),
-                  style: RaftTypography.body(
-                    t,
-                    size: 12,
-                    line: 16,
-                    weight: RaftTypography.black(t),
-                    color: text.strong,
-                  ),
+                  style: _editorHeading(t, text),
                 ),
               ),
             ],
           ),
-          if (wide)
+          if (_isWideEditor(context))
             Row(
               spacing: RaftSpace.x2,
               children: [
@@ -1317,23 +1250,21 @@ class RaftAppEditorCopyRow extends StatelessWidget {
   final bool copied;
   final VoidCallback onCopy;
   @override
-  Widget build(BuildContext context) {
-    final field = RaftAppEditorReadonlyInput(value: value, label: label);
-    final button = RaftSettingsRecipeButton(
-      label: copied ? 'Copied' : 'Copy',
-      glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
-      glyphSize: 18,
-      size: RaftButtonRecipeSize.lg,
-      onPressed: onCopy,
-    );
-    return Row(
-      spacing: RaftSpace.x2,
-      children: [
-        Expanded(child: field),
-        button,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    spacing: RaftSpace.x2,
+    children: [
+      Expanded(
+        child: RaftAppEditorReadonlyInput(value: value, label: label),
+      ),
+      RaftSettingsRecipeButton(
+        label: copied ? 'Copied' : 'Copy',
+        glyph: copied ? RaftGlyph.check : RaftGlyph.copy,
+        glyphSize: 18,
+        size: RaftButtonRecipeSize.lg,
+        onPressed: onCopy,
+      ),
+    ],
+  );
 }
 
 class RaftAppEditorEventGroup extends StatelessWidget {
@@ -1347,7 +1278,6 @@ class RaftAppEditorEventGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final text = RaftSettingsText(t);
     return Container(
       padding: const EdgeInsets.only(top: RaftSpace.x2),
       decoration: BoxDecoration(
@@ -1357,18 +1287,9 @@ class RaftAppEditorEventGroup extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RaftSpace.x2,
         children: [
-          Text(
-            title,
-            style: RaftTypography.body(
-              t,
-              size: 12,
-              line: 16,
-              weight: RaftTypography.black(t),
-              color: text.strong,
-            ),
-          ),
-          const SizedBox(height: RaftSpace.x2),
+          Text(title, style: _editorHeading(t, RaftSettingsText(t))),
           RaftAppEditorTwoColumn(children: children),
         ],
       ),

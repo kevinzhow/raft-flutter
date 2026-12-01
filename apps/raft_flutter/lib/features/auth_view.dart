@@ -98,6 +98,8 @@ class AuthView extends StatefulWidget {
   State<AuthView> createState() => _AuthState();
 }
 
+const _signInExpiredError = 'This sign-in has expired. Sign in again.';
+
 class _AuthState extends State<AuthView> {
   LocalNetworkAccess get networkAccess =>
       AppServicesScope.maybeReadOf(context)?.localNetwork ??
@@ -108,14 +110,13 @@ class _AuthState extends State<AuthView> {
       password = TextEditingController(),
       confirm = TextEditingController(),
       token = TextEditingController();
-  bool busy = false, visible = false, accepted = false;
+  bool busy = false, accepted = false;
   bool forgotSent = false, resetDone = false;
   String sentEmail = '';
   // ignore: raft_lints/avoid_imperative_notice_state -- Each clears when its field is edited, on submit revalidation and on mode switch.
   String? emailError, passwordError, confirmError, tokenError;
   List<Map<String, dynamic>> providers = [];
 
-  /// `/auth/providers` is on its way: the page keeps the buttons' space.
   bool providersLoading = false;
   NativeOAuthBroker? broker;
 
@@ -127,7 +128,6 @@ class _AuthState extends State<AuthView> {
   LegalVersions? registerLegal;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears on submit, social sign-in start, cancel, restart and when a new link starts.
   String? linkFailure;
-  Timer? providerDebounce;
   int providerRequest = 0;
 
   SecondFactorRequired? secondFactor;
@@ -138,6 +138,14 @@ class _AuthState extends State<AuthView> {
   String? secondFactorFieldError, secondFactorBanner, secondFactorEnded;
 
   SecondFactorRecoveryView? recoveryView;
+
+  String get _origin => base.text.trim();
+
+  RaftClient _newAnonymousClient() {
+    final origin = _origin;
+    return widget.anonymousClientFactory?.call(origin) ??
+        RaftClient(origin: origin, sessionStore: MemorySessionStore());
+  }
 
   @override
   void initState() {
@@ -159,12 +167,7 @@ class _AuthState extends State<AuthView> {
       return;
     }
     providersLoading = true;
-    final client =
-        widget.anonymousClientFactory?.call(base.text.trim()) ??
-        RaftClient(
-          origin: base.text.trim(),
-          sessionStore: MemorySessionStore(),
-        );
+    final client = _newAnonymousClient();
     try {
       await networkAccess.ensure(client.origin, request: requestPermission);
       if (!mounted || request != providerRequest) return;
@@ -180,7 +183,7 @@ class _AuthState extends State<AuthView> {
               .where((p) => p['enabled'] == true)
               .toList();
           providersLoading = false;
-          rememberAuthProviders(base.text.trim(), providers.length);
+          rememberAuthProviders(_origin, providers.length);
         });
       }
     } catch (e) {
@@ -209,17 +212,11 @@ class _AuthState extends State<AuthView> {
     setState(() {
       busy = true;
       error = null;
-      notice = null;
       linkFailure = null;
       legal = null;
       legalChecked = false;
     });
-    final client =
-        widget.anonymousClientFactory?.call(base.text.trim()) ??
-        RaftClient(
-          origin: base.text.trim(),
-          sessionStore: MemorySessionStore(),
-        );
+    final client = _newAnonymousClient();
     final active =
         widget.oauthBrokerFactory?.call() ??
         NativeOAuthBroker(locale: Localizations.maybeLocaleOf(context));
@@ -231,7 +228,7 @@ class _AuthState extends State<AuthView> {
     active.helpUrl.addListener(helpChanged);
     OAuthHandoff? handoff;
     try {
-      await networkAccess.ensure(base.text.trim(), request: true);
+      await networkAccess.ensure(_origin, request: true);
       if (!mounted) return;
       handoff = await active.begin(client, provider);
       if (mounted) await exchange(handoff, provider);
@@ -256,7 +253,7 @@ class _AuthState extends State<AuthView> {
     final pending = link?.continuation, run = widget.authenticate;
     return run != null
         ? run(
-            base.text.trim(),
+            _origin,
             (c) => c.completeMobileOAuth(
               handoff.code,
               handoff.verifier,
@@ -266,7 +263,7 @@ class _AuthState extends State<AuthView> {
             ),
           )
         : widget.onOAuth!(
-            base.text.trim(),
+            _origin,
             handoff.code,
             handoff.verifier,
             accepting != null,
@@ -336,10 +333,7 @@ class _AuthState extends State<AuthView> {
       remaining.isNegative ? Duration.zero : remaining,
       () {
         if (!mounted || !identical(secondFactor, pending)) return;
-        setState(
-          () =>
-              secondFactorEnded ??= 'This sign-in has expired. Sign in again.',
-        );
+        setState(() => secondFactorEnded ??= _signInExpiredError);
       },
     );
   }
@@ -388,7 +382,7 @@ class _AuthState extends State<AuthView> {
     try {
       if (run == null) throw const RaftApiException('Sign-in failed');
       final totp = method == RaftSecondFactorCodeMethod.totp;
-      await run(base.text.trim(), (c) async {
+      await run(_origin, (c) async {
         await c.verifySecondFactor(
           pending,
           code: totp ? entered : null,
@@ -426,7 +420,7 @@ class _AuthState extends State<AuthView> {
       case 'backup_code_used':
         secondFactorFieldError = 'That backup code was already used. Each code works once, so try another one.';
       case 'challenge_expired':
-        secondFactorEnded = 'This sign-in has expired. Sign in again.';
+        secondFactorEnded = _signInExpiredError;
       case 'challenge_attempts_exhausted':
         secondFactorEnded =
             'Too many wrong codes for this sign-in. Sign in again.';
@@ -497,11 +491,10 @@ class _AuthState extends State<AuthView> {
   }
 
   late String mode = widget.initialMode;
-  // ignore: raft_lints/avoid_imperative_notice_state -- error clears on submit, social sign-in start, mode switch and server edit; notice is never raised (always null).
-  String? error, notice;
+  // ignore: raft_lints/avoid_imperative_notice_state -- error clears on submit, social sign-in start, mode switch and server edit.
+  String? error;
   @override
   void dispose() {
-    providerDebounce?.cancel();
     secondFactorExpiry?.cancel();
     secondFactorCode.dispose();
     unawaited(broker?.cancel() ?? Future<void>.value());
@@ -514,14 +507,9 @@ class _AuthState extends State<AuthView> {
   }
 
   Future<dynamic> anonymous(String path, Map<String, dynamic> data) async {
-    final client =
-        widget.anonymousClientFactory?.call(base.text.trim()) ??
-        RaftClient(
-          origin: base.text.trim(),
-          sessionStore: MemorySessionStore(),
-        );
+    final client = _newAnonymousClient();
     try {
-      await networkAccess.ensure(base.text.trim(), request: true);
+      await networkAccess.ensure(_origin, request: true);
       if (!mounted) return null;
       return await client.request('POST', path, data: data, authorized: false);
     } finally {
@@ -558,7 +546,6 @@ class _AuthState extends State<AuthView> {
     if (busy) return;
     setState(() {
       error = null;
-      notice = null;
       linkFailure = null;
     });
     if (!validate()) return;
@@ -576,21 +563,17 @@ class _AuthState extends State<AuthView> {
           final run = widget.authenticate;
           if (pending != null && run != null) {
             await run(
-              base.text.trim(),
+              _origin,
               (c) => c.login(email.text.trim(), password.text, link: pending),
             );
           } else {
-            await widget.onLogin(
-              base.text.trim(),
-              email.text.trim(),
-              password.text,
-            );
+            await widget.onLogin(_origin, email.text.trim(), password.text);
           }
         case 'register':
           final versions = registerLegal, run = widget.authenticate;
           if (versions != null && run != null) {
             await run(
-              base.text.trim(),
+              _origin,
               (c) => c.register(
                 email.text.trim(),
                 password.text,
@@ -600,7 +583,7 @@ class _AuthState extends State<AuthView> {
             );
           } else {
             await widget.onRegister(
-              base.text.trim(),
+              _origin,
               email.text.trim(),
               password.text,
               accepted,
@@ -663,7 +646,6 @@ class _AuthState extends State<AuthView> {
     setState(() {
       mode = next;
       error = null;
-      notice = null;
       emailError = passwordError = confirmError = tokenError = null;
       forgotSent = false;
       resetDone = false;
@@ -693,7 +675,7 @@ class _AuthState extends State<AuthView> {
           RaftFormField(
             'origin',
             'Server URL',
-            initial: base.text.trim(),
+            initial: _origin,
             required: true,
             validator: authOriginError,
           ),
@@ -708,11 +690,9 @@ class _AuthState extends State<AuthView> {
       error = null;
     });
     providerRequest++;
-    providerDebounce?.cancel();
     await loadProviders(requestPermission: true);
   }
 
-  /// button is disabled (RegisterPage before the terms are accepted).
   void submitFromField(String _) {
     if (busy || (mode == 'register' && !accepted)) return;
     unawaited(submitChecked());
@@ -726,6 +706,21 @@ class _AuthState extends State<AuthView> {
     }
     await submit();
   }
+
+  String? _trOrNull(BuildContext context, String? value) =>
+      value == null ? null : raftText(context, value);
+
+  Widget _withSystemBars(BuildContext context, Widget page) {
+    final canvas = RaftTokens.of(context).canvas;
+    return LayoutBuilder(
+      builder: (context, box) => box.hasBoundedHeight
+          ? RaftSystemBarSurface(statusBarFallback: canvas, child: page)
+          : page,
+    );
+  }
+
+  void _openTerms() => managementLaunch('https://raft.build/terms');
+  void _openPrivacy() => managementLaunch('https://raft.build/privacy');
 
   Widget secondFactorPage(BuildContext context, SecondFactorRequired pending) {
     String tr(String s) => raftText(context, s);
@@ -746,7 +741,7 @@ class _AuthState extends State<AuthView> {
           final run = widget.authenticate;
           if (run == null) throw const RaftApiException('Sign-in failed');
           await run(
-            base.text.trim(),
+            _origin,
             (c) => c.verifySecondFactor(pending, recovery: true),
           );
           if (mounted && identical(secondFactor, pending)) {
@@ -756,7 +751,7 @@ class _AuthState extends State<AuthView> {
         onBack: () => setState(() => recoveryView = null),
         onBackToSignIn: () => setState(endSecondFactor),
         onExpired: () => setState(() {
-          secondFactorEnded = 'This sign-in has expired. Sign in again.';
+          secondFactorEnded = _signInExpiredError;
           recoveryView = null;
         }),
         onUseBackupCode: backup
@@ -775,12 +770,10 @@ class _AuthState extends State<AuthView> {
       maskedEmail: pending.challenge.maskedEmail,
       expiresAt: _clock(pending.challenge.expiresAt),
       method: method,
-      ended: secondFactorEnded == null ? null : tr(secondFactorEnded!),
+      ended: _trOrNull(context, secondFactorEnded),
       passkeyUnsupported: usable.passkeyUnsupported,
-      banner: secondFactorBanner == null ? null : tr(secondFactorBanner!),
-      fieldError: secondFactorFieldError == null
-          ? null
-          : tr(secondFactorFieldError!),
+      banner: _trOrNull(context, secondFactorBanner),
+      fieldError: _trOrNull(context, secondFactorFieldError),
       busy: busy,
       canVerify: normalizeSecondFactorCode(secondFactorCode.text).isNotEmpty,
       onVerify: verifySecondFactor,
@@ -825,12 +818,9 @@ class _AuthState extends State<AuthView> {
     String tr(String s) => raftText(context, s);
     final pendingSecondFactor = secondFactor;
     if (pendingSecondFactor != null) {
-      final t = RaftTokens.of(context);
-      final page = secondFactorPage(context, pendingSecondFactor);
-      return LayoutBuilder(
-        builder: (context, box) => box.hasBoundedHeight
-            ? RaftSystemBarSurface(statusBarFallback: t.canvas, child: page)
-            : page,
+      return _withSystemBars(
+        context,
+        secondFactorPage(context, pendingSecondFactor),
       );
     }
     final step = legal;
@@ -840,15 +830,15 @@ class _AuthState extends State<AuthView> {
         accepted: legalChecked,
         busy: busy,
         changed: step.changed,
-        error: error == null ? null : tr(error!),
+        error: _trOrNull(context, error),
         onAccepted: (v) => setState(() => legalChecked = v),
         onContinue: continueLegal,
         onBack: () => setState(() {
           legal = null;
           legalChecked = false;
         }),
-        onTerms: () => managementLaunch('https://raft.build/terms'),
-        onPrivacy: () => managementLaunch('https://raft.build/privacy'),
+        onTerms: _openTerms,
+        onPrivacy: _openPrivacy,
       );
     }
     if (mode == 'forgot' && forgotSent) {
@@ -875,13 +865,36 @@ class _AuthState extends State<AuthView> {
         onButton: () => switchMode('login'),
       );
     }
-    final t = RaftTokens.of(context);
     final pending = link;
     final failure = pending == null || linkFailure == null
         ? null
         : accountLinkFailureText(context, linkFailure, pending);
-    Widget bars(Widget page) =>
-        RaftSystemBarSurface(statusBarFallback: t.canvas, child: page);
+    RaftTextInput authField({
+      required Key key,
+      required TextEditingController controller,
+      required String semanticLabel,
+      required String? fieldError,
+      required VoidCallback clearError,
+      bool autofocus = false,
+      bool obscureText = false,
+      TextInputType? keyboardType,
+      Iterable<String>? autofillHints,
+      String? hintText,
+    }) => RaftTextInput(
+      key: key,
+      controller: controller,
+      autofocus: autofocus,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      autofillHints: autofillHints,
+      invalid: fieldError != null,
+      semanticLabel: tr(semanticLabel),
+      hintText: hintText,
+      onChanged: (_) {
+        if (fieldError != null) setState(clearError);
+      },
+      onSubmitted: submitFromField,
+    );
     final page = AutofillGroup(
       key: ValueKey(mode),
       onDisposeAction: mode == 'login'
@@ -890,9 +903,9 @@ class _AuthState extends State<AuthView> {
       child: RaftAuthPage(
         mode: authMode,
         busy: busy,
-        server: Uri.tryParse(base.text.trim())?.authority ?? base.text.trim(),
+        server: Uri.tryParse(_origin)?.authority ?? _origin,
         onServer: busy ? null : editServer,
-        banner: failure ?? (error == null ? widget.bootError : tr(error!)),
+        banner: failure ?? _trOrNull(context, error) ?? widget.bootError,
         accountLink: pending == null || mode != 'login'
             ? null
             : RaftAuthAccountLink(
@@ -903,43 +916,37 @@ class _AuthState extends State<AuthView> {
                 onCancel: busy ? null : cancelLink,
                 onRestart: busy ? null : restartLink,
               ),
-        notice: notice ?? (widget.purpose == null ? null : tr(widget.purpose!)),
-        emailError: emailError == null ? null : tr(emailError!),
-        tokenError: tokenError == null ? null : tr(tokenError!),
-        passwordError: passwordError == null ? null : tr(passwordError!),
-        confirmError: confirmError == null ? null : tr(confirmError!),
+        notice: _trOrNull(context, widget.purpose),
+        emailError: _trOrNull(context, emailError),
+        tokenError: _trOrNull(context, tokenError),
+        passwordError: _trOrNull(context, passwordError),
+        confirmError: _trOrNull(context, confirmError),
         emailField: mode == 'reset'
             ? null
-            : RaftTextInput(
+            : authField(
                 key: const Key('login-email'),
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: mode == 'login'
                     ? const [AutofillHints.username]
                     : null,
-                invalid: emailError != null,
-                semanticLabel: tr('Email'),
-                onChanged: (_) {
-                  if (emailError != null) setState(() => emailError = null);
-                },
-                onSubmitted: submitFromField,
+                fieldError: emailError,
+                clearError: () => emailError = null,
+                semanticLabel: 'Email',
               ),
         tokenField: mode != 'reset' || widget.resetToken != null
             ? null
-            : RaftTextInput(
+            : authField(
                 key: const Key('reset-token'),
                 controller: token,
                 obscureText: true,
-                invalid: tokenError != null,
-                semanticLabel: tr('Password reset link or code'),
-                onChanged: (_) {
-                  if (tokenError != null) setState(() => tokenError = null);
-                },
-                onSubmitted: submitFromField,
+                fieldError: tokenError,
+                clearError: () => tokenError = null,
+                semanticLabel: 'Password reset link or code',
               ),
         passwordField: mode == 'forgot'
             ? null
-            : RaftTextInput(
+            : authField(
                 key: Key(mode == 'reset' ? 'reset-password' : 'login-password'),
                 controller: password,
                 autofocus: pending != null,
@@ -947,32 +954,20 @@ class _AuthState extends State<AuthView> {
                 autofillHints: mode == 'login'
                     ? const [AutofillHints.password]
                     : null,
-                invalid: passwordError != null,
-                semanticLabel: tr(
-                  mode == 'reset' ? 'New password' : 'Password',
-                ),
+                fieldError: passwordError,
+                clearError: () => passwordError = null,
+                semanticLabel: mode == 'reset' ? 'New password' : 'Password',
                 hintText: mode == 'login' ? null : tr('Min 8 characters'),
-                onChanged: (_) {
-                  if (passwordError != null) {
-                    setState(() => passwordError = null);
-                  }
-                },
-                onSubmitted: submitFromField,
               ),
         confirmField: mode != 'reset'
             ? null
-            : RaftTextInput(
+            : authField(
                 key: const Key('reset-confirm'),
                 controller: confirm,
                 obscureText: true,
-                invalid: confirmError != null,
-                semanticLabel: tr('Confirm password'),
-                onChanged: (_) {
-                  if (confirmError != null) {
-                    setState(() => confirmError = null);
-                  }
-                },
-                onSubmitted: submitFromField,
+                fieldError: confirmError,
+                clearError: () => confirmError = null,
+                semanticLabel: 'Confirm password',
               ),
         accepted: accepted,
         onAccepted: (v) => setState(() => accepted = v),
@@ -987,7 +982,7 @@ class _AuthState extends State<AuthView> {
               RaftAuthProviderEntry('${p['id']}', '${p['label']}'),
         ],
         reservedProviders: providersLoading
-            ? expectedAuthProviders(base.text.trim())
+            ? expectedAuthProviders(_origin)
             : 0,
         onProvider: (id) => social(id),
         onCancelBrowser: broker == null ? null : () => broker!.cancel(),
@@ -1002,13 +997,11 @@ class _AuthState extends State<AuthView> {
             ? null
             : () => unawaited(broker!.openAgain()),
         onMode: (next) => switchMode(next.name),
-        onTerms: () => managementLaunch('https://raft.build/terms'),
-        onPrivacy: () => managementLaunch('https://raft.build/privacy'),
+        onTerms: _openTerms,
+        onPrivacy: _openPrivacy,
       ),
     );
-    return LayoutBuilder(
-      builder: (context, box) => box.hasBoundedHeight ? bars(page) : page,
-    );
+    return _withSystemBars(context, page);
   }
 
   InlineSpan _sentSpan(BuildContext context) {

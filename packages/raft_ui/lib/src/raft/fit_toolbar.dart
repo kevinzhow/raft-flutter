@@ -46,6 +46,17 @@ abstract class RaftFitItem {
   });
 }
 
+final _digitsRe = RegExp(r'^\d+$');
+
+RaftSlotStyle _withPx(RaftSlotStyle style, Map<String, double> overrides) =>
+    style.copyWith(
+      properties: {
+        ...style.properties,
+        for (final entry in overrides.entries)
+          entry.key: CssNum(entry.value, 'px'),
+      },
+    );
+
 RaftFitToolbarRecipeStyle _fitStyle(
   BuildContext context, {
   bool count = false,
@@ -62,6 +73,44 @@ RaftFitToolbarRecipeStyle _fitStyle(
     tokens: t.recipeTokens,
   );
 }
+
+Widget _fitSearchButton(
+  BuildContext context,
+  RaftFitSearch node, {
+  required bool probe,
+  FocusNode? focusNode,
+  VoidCallback? onPressed,
+}) => RaftButton(
+  uiVariant: RaftButtonVariant.ghost,
+  uiSize: RaftButtonSize.iconMd,
+  glyph: RaftGlyph.search,
+  semanticLabel: raftText(context, node.semanticLabel),
+  tooltip: probe ? null : node.semanticLabel,
+  focusNode: focusNode,
+  onPressed: onPressed ?? () {},
+);
+
+Widget _horizontalScrollListener({
+  required Widget child,
+  void Function(ScrollMetrics metrics)? onMetrics,
+  void Function(ScrollNotification notice)? onScroll,
+}) => NotificationListener<ScrollMetricsNotification>(
+  onNotification: (notice) {
+    if (notice.depth == 0 && notice.metrics.axis == Axis.horizontal) {
+      onMetrics?.call(notice.metrics);
+    }
+    return false;
+  },
+  child: NotificationListener<ScrollNotification>(
+    onNotification: (notice) {
+      if (notice.depth == 0 && notice.metrics.axis == Axis.horizontal) {
+        onScroll?.call(notice);
+      }
+      return false;
+    },
+    child: child,
+  ),
+);
 
 class RaftFitButton extends RaftFitItem {
   const RaftFitButton({
@@ -125,13 +174,8 @@ class RaftFitButton extends RaftFitItem {
       onPressed: press,
       styleBuilder: full
           ? null
-          : (context, state, style) => style.copyWith(
-              properties: {
-                ...style.properties,
-                'padding-left': CssNum(px, 'px'),
-                'padding-right': CssNum(px, 'px'),
-              },
-            ),
+          : (context, state, style) =>
+                _withPx(style, {'padding-left': px, 'padding-right': px}),
     );
     if (probe || menuEntries == null) {
       return trigger(null, onPressed ?? (menuEntries == null ? null : () {}));
@@ -168,7 +212,7 @@ class RaftFitPicker extends RaftFitItem {
   final VoidCallback? onPressed;
   final List<RaftMenuEntry>? menuEntries;
 
-  bool get _hasValue => value != null && value!.isNotEmpty;
+  bool get _hasValue => value?.isNotEmpty ?? false;
   bool get _fitIndicator => false;
 
   @override
@@ -182,7 +226,7 @@ class RaftFitPicker extends RaftFitItem {
     List<RaftMenuEntry> moreEntries = const [],
   }) {
     final gone = form != RaftFitForm.full;
-    final isCount = _hasValue && RegExp(r'^\d+$').hasMatch(value!.trim());
+    final isCount = _hasValue && _digitsRe.hasMatch(value!.trim());
     final fit = _fitStyle(
       context,
       count: isCount,
@@ -201,20 +245,11 @@ class RaftFitPicker extends RaftFitItem {
         focusNode: focusNode,
         onPressed: press,
         restyle: gone
-            ? (style) => style.copyWith(
-                properties: {
-                  ...style.properties,
-                  'column-gap': CssNum(fit.picker.columnGap ?? 4, 'px'),
-                  'padding-left': CssNum(
-                    fit.picker.length('padding-left') ?? 8,
-                    'px',
-                  ),
-                  'padding-right': CssNum(
-                    fit.picker.length('padding-right') ?? 8,
-                    'px',
-                  ),
-                },
-              )
+            ? (style) => _withPx(style, {
+                'column-gap': fit.picker.columnGap ?? 4,
+                'padding-left': fit.picker.length('padding-left') ?? 8,
+                'padding-right': fit.picker.length('padding-right') ?? 8,
+              })
             : null,
       );
       return gone && !probe
@@ -396,9 +431,7 @@ class RaftFitToolbar extends StatefulWidget {
     this.shrinkWrap = false,
   });
   final List<RaftFitNode> children;
-  final bool wrap;
-
-  final bool shrinkWrap;
+  final bool wrap, shrinkWrap;
   final String? semanticLabel;
   final double gap;
 
@@ -532,15 +565,15 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
     if (focused == null || ctx == null) return KeyEventResult.ignored;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final forward = (key == LogicalKeyboardKey.arrowRight) != rtl;
-    final field = ctx.findAncestorStateOfType<EditableTextState>();
-    if (field != null) {
+    if (ctx.findAncestorStateOfType<EditableTextState>() case final field?) {
       final selection = field.widget.controller.selection;
       final text = field.widget.controller.text;
-      if (selection.isValid) {
-        if (!selection.isCollapsed) return KeyEventResult.ignored;
-        if (forward ? selection.start < text.length : selection.start > 0) {
-          return KeyEventResult.ignored;
-        }
+      if (selection.isValid &&
+          (!selection.isCollapsed ||
+              (forward
+                  ? selection.start < text.length
+                  : selection.start > 0))) {
+        return KeyEventResult.ignored;
       }
     }
     final stops = _stops();
@@ -550,10 +583,10 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
         stops[(index + (forward ? 1 : -1) + stops.length) % stops.length];
     if (next != focused) {
       next.requestFocus();
-      final c = next.context;
-      if (c != null)
+      if (next.context case final c?) {
         Scrollable.maybeOf(c)?.position
             .ensureVisible(c.findRenderObject()!, alignment: .5);
+      }
     }
     return KeyEventResult.handled;
   }
@@ -582,39 +615,10 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
       );
     }
 
-    final t = RaftTokens.of(context);
-    for (var i = 0; i < nodes.length; i++) {
-      final node = nodes[i];
+    for (final (i, node) in nodes.indexed) {
+      final id = 'n$i';
       if (node is RaftFitSearch) {
-        probe('n$i|button', _searchButton(context, node, probe: true));
-      } else if (node is RaftFitGroup) {
-        for (var j = 0; j < node.items.length; j++) {
-          final item = node.items[j];
-          final id = 'n$i.$j';
-          probe(
-            '$id|full',
-            item.buildForm(context, RaftFitForm.full, probe: true),
-          );
-          if (item.hasLabelForm && item.labelOrder != null) {
-            probe(
-              '$id|label',
-              item.buildForm(context, RaftFitForm.label, probe: true),
-            );
-          }
-          if (item.hasPlusForm && item.plusOrder != null) {
-            probe(
-              '$id|plus',
-              item.buildForm(context, RaftFitForm.plus, probe: true),
-            );
-          }
-        }
-        if (node.end != null) probe('n$i|end', node.end!);
-      }
-    }
-    for (var i = 0; i < nodes.length; i++) {
-      final node = nodes[i];
-      if (node is RaftFitSearch) {
-        final id = 'n$i';
+        probe('$id|button', _fitSearchButton(context, node, probe: true));
         final controller = _controllerOf(id, node);
         if (!_searchEmpty.containsKey(id)) {
           _searchEmpty[id] = controller.text.isEmpty;
@@ -629,6 +633,27 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
           controller.addListener(listener);
           _searchListeners.add((controller, listener));
         }
+      } else if (node is RaftFitGroup) {
+        for (final (j, item) in node.items.indexed) {
+          final lid = '$id.$j';
+          probe(
+            '$lid|full',
+            item.buildForm(context, RaftFitForm.full, probe: true),
+          );
+          if (item.hasLabelForm && item.labelOrder != null) {
+            probe(
+              '$lid|label',
+              item.buildForm(context, RaftFitForm.label, probe: true),
+            );
+          }
+          if (item.hasPlusForm && item.plusOrder != null) {
+            probe(
+              '$lid|plus',
+              item.buildForm(context, RaftFitForm.plus, probe: true),
+            );
+          }
+        }
+        if (node.end case final end?) probe('$id|end', end);
       }
     }
 
@@ -644,7 +669,7 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
             children: [
               ...probes,
               LayoutBuilder(
-                builder: (context, box) => _live(context, box.maxWidth, t),
+                builder: (context, box) => _live(context, box.maxWidth),
               ),
             ],
           ),
@@ -666,60 +691,39 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
 
   Size _size(String key) => _sizes[key] ?? Size.zero;
 
-  Widget _searchButton(
-    BuildContext context,
-    RaftFitSearch node, {
-    required bool probe,
-    FocusNode? focusNode,
-    VoidCallback? onPressed,
-  }) {
-    return RaftButton(
-      uiVariant: RaftButtonVariant.ghost,
-      uiSize: RaftButtonSize.iconMd,
-      glyph: RaftGlyph.search,
-      semanticLabel: raftText(context, node.semanticLabel),
-      tooltip: probe ? null : node.semanticLabel,
-      focusNode: focusNode,
-      onPressed: onPressed ?? () {},
-    );
-  }
-
-  Widget _live(BuildContext context, double width, RaftTokens t) {
+  Widget _live(BuildContext context, double width) {
     final nodes = widget.children;
     final gap = widget.gap;
     final specs = <RaftFitNodeSpec>[];
     var hasMore = false;
-    for (var i = 0; i < nodes.length; i++) {
-      final node = nodes[i];
+    for (final (i, node) in nodes.indexed) {
       final id = 'n$i';
       if (node is RaftFitSearch) {
-        final empty = _searchEmpty[id] ?? true;
         specs.add(
           RaftFitSearchSpec(
             id,
             minWidth: node.minWidth ?? raftFitSearchMaxLeast,
             buttonWidth: _size('$id|button').width,
-            collapseOrder: empty ? node.collapseOrder : null,
+            collapseOrder: (_searchEmpty[id] ?? true)
+                ? node.collapseOrder
+                : null,
           ),
         );
       } else if (node is RaftFitGroup) {
         final leaves = <RaftFitLeafSpec>[];
-        for (var j = 0; j < node.items.length; j++) {
-          final item = node.items[j];
+        for (final (j, item) in node.items.indexed) {
           final lid = '$id.$j';
           if (item.isMore) hasMore = true;
-          final label = item.hasLabelForm && item.labelOrder != null
-              ? _size('$lid|label').width
-              : null;
-          final plus = item.hasPlusForm && item.plusOrder != null
-              ? _size('$lid|plus').width
-              : null;
           leaves.add(
             RaftFitLeafSpec(
               lid,
               full: _size('$lid|full').width,
-              label: label,
-              plus: plus,
+              label: item.hasLabelForm && item.labelOrder != null
+                  ? _size('$lid|label').width
+                  : null,
+              plus: item.hasPlusForm && item.plusOrder != null
+                  ? _size('$lid|plus').width
+                  : null,
               labelOrder: item.labelOrder,
               plusOrder: item.plusOrder,
               moreOrder: item.moreOrder,
@@ -752,43 +756,38 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
     final moreEntries = <RaftMenuEntry>[];
     void addMore(List<RaftMenuEntry>? entries) {
       if (entries == null || entries.isEmpty) return;
-      if (moreEntries.isNotEmpty)
+      if (moreEntries.isNotEmpty) {
         moreEntries.add(const RaftMenuEntry.separator());
+      }
       moreEntries.addAll(entries);
     }
 
-    for (var i = 0; i < nodes.length; i++) {
-      final node = nodes[i];
+    for (final (i, node) in nodes.indexed) {
       if (node is! RaftFitGroup) continue;
       if (plan.has('n$i', RaftFitStep.more)) addMore(node.moreItem);
-      for (var j = 0; j < node.items.length; j++) {
-        if (plan.has('n$i.$j', RaftFitStep.more))
-          addMore(node.items[j].moreItem);
+      for (final (j, item) in node.items.indexed) {
+        if (plan.has('n$i.$j', RaftFitStep.more)) addMore(item.moreItem);
       }
     }
 
     Widget leafWidget(RaftFitItem item, String lid) {
-      final steps = plan.taken[lid];
-      final form =
-          steps != null && steps.contains(RaftFitStep.plus) && item.hasPlusForm
-          ? RaftFitForm.plus
-          : steps != null &&
-                steps.contains(RaftFitStep.label) &&
-                item.hasLabelForm
-          ? RaftFitForm.label
-          : RaftFitForm.full;
-      final built = item.buildForm(
-        context,
-        form,
-        probe: false,
-        moreEntries: moreEntries,
+      final form = switch (plan.taken[lid]) {
+        final s? when s.contains(RaftFitStep.plus) && item.hasPlusForm =>
+          RaftFitForm.plus,
+        final s? when s.contains(RaftFitStep.label) && item.hasLabelForm =>
+          RaftFitForm.label,
+        _ => RaftFitForm.full,
+      };
+      final keyed = KeyedSubtree(
+        key: ValueKey(lid),
+        child: item.buildForm(
+          context,
+          form,
+          probe: false,
+          moreEntries: moreEntries,
+        ),
       );
-      if (item.isMore) {
-        return _MoreMarker(
-          child: KeyedSubtree(key: ValueKey(lid), child: built),
-        );
-      }
-      return KeyedSubtree(key: ValueKey(lid), child: built);
+      return item.isMore ? _MoreMarker(child: keyed) : keyed;
     }
 
     Widget slotWidget(RaftFitSlot slot, [double? extra]) {
@@ -796,32 +795,22 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
       final i = int.parse(id.substring(1).split('.').first);
       final node = nodes[i];
       if (node is RaftFitSearch) {
-        final controller = _controllerOf(id, node);
-        final collapsed = plan.has(id, RaftFitStep.collapse);
         return _FitSearchSlot(
           key: _searches.putIfAbsent(id, GlobalKey.new),
           search: node,
-          controller: controller,
-          collapsed: collapsed,
+          controller: _controllerOf(id, node),
+          collapsed: plan.has(id, RaftFitStep.collapse),
           width: slot.width + (extra ?? 0),
-          button: (focusNode, press) => _searchButton(
-            context,
-            node,
-            probe: false,
-            focusNode: focusNode,
-            onPressed: press,
-          ),
-          inputSize: RaftInputGroupRecipeSize.md,
         );
       }
       final group = node as RaftFitGroup;
       final visibleItems = [
-        for (var index = 0; index < group.items.length; index++)
+        for (final (index, item) in group.items.indexed)
           if (!plan.has('$id.$index', RaftFitStep.more) &&
-              (!group.items[index].isMore || plan.more.isNotEmpty))
+              (!item.isMore || plan.more.isNotEmpty))
             index,
       ];
-      final leaves = <Widget>[
+      final leaves = [
         for (final index in visibleItems)
           leafWidget(group.items[index], '$id.$index'),
       ];
@@ -837,8 +826,8 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
       }
       var height = 0.0;
       for (var j = 0; j < group.items.length; j++) {
-        final s = _size('$id.$j|full');
-        if (s.height > height) height = s.height;
+        final h = _size('$id.$j|full').height;
+        if (h > height) height = h;
       }
       return _FitScrollGroup(
         key: ValueKey(id),
@@ -855,44 +844,48 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
       );
     }
 
-    final lines = <Widget>[];
-    for (final line in result.layout.lines) {
-      final children = <Widget>[];
-      for (var s = 0; s < line.length; s++) {
-        final slot = line[s];
-        if (slot.kind == RaftFitSlotKind.spacer) continue;
-        if (slot.kind == RaftFitSlotKind.searchButton) {
-          final spacer = line.firstWhere(
-            (e) => e.id == slot.id && e.kind == RaftFitSlotKind.spacer,
-            orElse: () => const RaftFitSlot('', RaftFitSlotKind.spacer, 0),
-          );
-          children.add(slotWidget(slot, gap + spacer.width));
-          continue;
-        }
-        children.add(slotWidget(slot));
-      }
-      lines.add(
-        SizedBox(
-          width: width.isFinite && !widget.shrinkWrap ? width : null,
-          child: OverflowBox(
-            alignment: AlignmentDirectional.centerStart,
-            minWidth: 0,
-            maxWidth: double.infinity,
-            fit: OverflowBoxFit.deferToChild,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: gap,
-              children: children,
-            ),
-          ),
-        ),
-      );
-    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: gap,
-      children: lines,
+      children: [
+        for (final line in result.layout.lines)
+          SizedBox(
+            width: width.isFinite && !widget.shrinkWrap ? width : null,
+            child: OverflowBox(
+              alignment: AlignmentDirectional.centerStart,
+              minWidth: 0,
+              maxWidth: double.infinity,
+              fit: OverflowBoxFit.deferToChild,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: gap,
+                children: [
+                  for (final slot in line)
+                    if (slot.kind == RaftFitSlotKind.searchButton)
+                      slotWidget(
+                        slot,
+                        gap +
+                            line
+                                .firstWhere(
+                                  (e) =>
+                                      e.id == slot.id &&
+                                      e.kind == RaftFitSlotKind.spacer,
+                                  orElse: () => const RaftFitSlot(
+                                    '',
+                                    RaftFitSlotKind.spacer,
+                                    0,
+                                  ),
+                                )
+                                .width,
+                      )
+                    else if (slot.kind != RaftFitSlotKind.spacer)
+                      slotWidget(slot),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -924,15 +917,11 @@ class _FitSearchSlot extends StatefulWidget {
     required this.controller,
     required this.collapsed,
     required this.width,
-    required this.button,
-    required this.inputSize,
   });
   final RaftFitSearch search;
   final TextEditingController controller;
   final bool collapsed;
   final double width;
-  final Widget Function(FocusNode, VoidCallback) button;
-  final RaftInputGroupRecipeSize inputSize;
 
   @override
   State<_FitSearchSlot> createState() => _FitSearchSlotState();
@@ -1008,12 +997,16 @@ class _FitSearchSlotState extends State<_FitSearchSlot> {
         width: widget.width,
         child: Align(
           alignment: AlignmentDirectional.centerStart,
-          child: widget.button(_buttonFocus, () {
-            setState(() {
+          child: _fitSearchButton(
+            context,
+            search,
+            probe: false,
+            focusNode: _buttonFocus,
+            onPressed: () => setState(() {
               _opened = true;
               _focusOnOpen = true;
-            });
-          }),
+            }),
+          ),
         ),
       );
     }
@@ -1028,7 +1021,7 @@ class _FitSearchSlotState extends State<_FitSearchSlot> {
         onKeyEvent: _escape,
         child: RaftInputGroup(
           key: search.fieldKey,
-          size: widget.inputSize,
+          size: RaftInputGroupRecipeSize.md,
           leading: const RaftInputGroupAddon.icon(RaftGlyph.search),
           controller: widget.controller,
           focusNode: _fieldFocus,
@@ -1149,38 +1142,28 @@ class _FitScrollGroupState extends State<_FitScrollGroup> {
   @override
   Widget build(BuildContext context) {
     final fade = _fade;
-    final scroller = NotificationListener<ScrollMetricsNotification>(
-      onNotification: (notification) {
-        if (notification.depth == 0 &&
-            notification.metrics.axis == Axis.horizontal &&
-            _active >= 0 &&
-            !_scrolledByPerson &&
-            !_revealScheduled) {
+    final scroller = _horizontalScrollListener(
+      onMetrics: (_) {
+        if (_active >= 0 && !_scrolledByPerson && !_revealScheduled) {
           setState(_revealAfterLayout);
         }
-        return false;
       },
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          if (notification.depth == 0 &&
-              notification.metrics.axis == Axis.horizontal &&
-              _active >= 0 &&
-              notification is ScrollUpdateNotification &&
-              (notification.metrics.pixels - (_placed ?? 0)).abs() > 1) {
-            _scrolledByPerson = true;
-          }
-          return false;
-        },
-        child: SingleChildScrollView(
-          controller: widget.controller,
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            key: _content,
-            mainAxisSize: MainAxisSize.min,
-            spacing: widget.gap,
-            children: widget.children,
-          ),
+      onScroll: (notification) {
+        if (_active >= 0 &&
+            notification is ScrollUpdateNotification &&
+            (notification.metrics.pixels - (_placed ?? 0)).abs() > 1) {
+          _scrolledByPerson = true;
+        }
+      },
+      child: SingleChildScrollView(
+        controller: widget.controller,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          key: _content,
+          mainAxisSize: MainAxisSize.min,
+          spacing: widget.gap,
+          children: widget.children,
         ),
       ),
     );
@@ -1249,8 +1232,7 @@ class RaftHorizontalScrollFade extends StatefulWidget {
 class _RaftHorizontalScrollFadeState extends State<RaftHorizontalScrollFade> {
   bool _atStart = true, _atEnd = true;
 
-  bool _update(ScrollMetrics metrics) {
-    if (metrics.axis != Axis.horizontal) return false;
+  void _update(ScrollMetrics metrics) {
     final start = metrics.extentBefore <= 1;
     final end = metrics.extentAfter <= 1;
     if (start != _atStart || end != _atEnd) {
@@ -1259,7 +1241,6 @@ class _RaftHorizontalScrollFadeState extends State<RaftHorizontalScrollFade> {
         _atEnd = end;
       });
     }
-    return false;
   }
 
   @override
@@ -1267,30 +1248,27 @@ class _RaftHorizontalScrollFadeState extends State<RaftHorizontalScrollFade> {
     final direction = Directionality.of(context);
     final shown = RaftTokens.of(context).ink.withValues(alpha: 1);
     final hidden = shown.withValues(alpha: 0);
-    return NotificationListener<ScrollMetricsNotification>(
-      onNotification: (notice) => notice.depth == 0 && _update(notice.metrics),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (notice) =>
-            notice.depth == 0 && _update(notice.metrics),
-        child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (rect) {
-            final fade = (widget.extent / (rect.width == 0 ? 1 : rect.width))
-                .clamp(0.0, .5);
-            return LinearGradient(
-              begin: AlignmentDirectional.centerStart,
-              end: AlignmentDirectional.centerEnd,
-              stops: [0, fade, 1 - fade, 1],
-              colors: [
-                _atStart ? shown : hidden,
-                shown,
-                shown,
-                _atEnd ? shown : hidden,
-              ],
-            ).createShader(rect, textDirection: direction);
-          },
-          child: widget.child,
-        ),
+    return _horizontalScrollListener(
+      onMetrics: _update,
+      onScroll: (notice) => _update(notice.metrics),
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) {
+          final fade = (widget.extent / (rect.width == 0 ? 1 : rect.width))
+              .clamp(0.0, .5);
+          return LinearGradient(
+            begin: AlignmentDirectional.centerStart,
+            end: AlignmentDirectional.centerEnd,
+            stops: [0, fade, 1 - fade, 1],
+            colors: [
+              _atStart ? shown : hidden,
+              shown,
+              shown,
+              _atEnd ? shown : hidden,
+            ],
+          ).createShader(rect, textDirection: direction);
+        },
+        child: widget.child,
       ),
     );
   }

@@ -174,12 +174,13 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
         : null;
   }
 
+  double _edgeThreshold(ScrollPosition position) => math.max(
+    RaftMessageTimeline.edgeLoadMinimum,
+    position.viewportDimension * RaftMessageTimeline.prefetchViewports,
+  );
+
   bool nearTop(ScrollPosition position) =>
-      position.extentBefore <=
-      math.max(
-        RaftMessageTimeline.edgeLoadMinimum,
-        position.viewportDimension * RaftMessageTimeline.prefetchViewports,
-      );
+      position.extentBefore <= _edgeThreshold(position);
 
   void userMovedOlder() {
     final load = widget.onLoadOlder, position = singlePosition;
@@ -208,13 +209,7 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
   void userMovedNewer() {
     final position = singlePosition, load = widget.onLoadNewer;
     if (position == null) return;
-    final near =
-        position.extentAfter <=
-        math.max(
-          RaftMessageTimeline.edgeLoadMinimum,
-          position.viewportDimension * RaftMessageTimeline.prefetchViewports,
-        );
-    if (!near) {
+    if (position.extentAfter > _edgeThreshold(position)) {
       newerSpent = false;
       return;
     }
@@ -380,6 +375,7 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     widget.controller.olderPending = widget.hasOlder;
     final messages = widget.messages;
     final center = widget.centerIndex.clamp(0, messages.length);
+    final forwardKey = ValueKey('timeline-forward-${widget.epoch}');
     if (!identical(listsOwner, widget) &&
         (listsOwner == null || TickerMode.valuesOf(context).enabled)) {
       final owner = listsOwner = widget;
@@ -418,39 +414,41 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
         );
       }
 
-      historyList = SliverList(
-        key: ValueKey('timeline-history-${widget.epoch}'),
+      SliverList segment({
+        required Key key,
+        required int count,
+        required int Function(int i) toMessageIndex,
+        required int? Function(int index) toChildIndex,
+        required double Function(int first) remaining,
+      }) => SliverList(
+        key: key,
         delegate: _EstimatingChildDelegate(
-          (context, i) => row(context, center - 1 - i),
-          childCount: center,
-          remainingExtent: extents == null
-              ? null
-              : (first) => extents.sum(0, center - first),
+          (context, i) => row(context, toMessageIndex(i)),
+          childCount: count,
+          remainingExtent: extents == null ? null : remaining,
           findChildIndexCallback: (key) {
             if (key is! ValueKey<String>) return null;
             final index = owner.indexOfId(key.value);
-            return index == null || index >= center ? null : center - 1 - index;
+            return index == null ? null : toChildIndex(index);
           },
         ),
       );
-      final forwardKey = ValueKey('timeline-forward-${widget.epoch}');
-      forwardList = SliverList(
+
+      historyList = segment(
+        key: ValueKey('timeline-history-${widget.epoch}'),
+        count: center,
+        toMessageIndex: (i) => center - 1 - i,
+        toChildIndex: (index) => index >= center ? null : center - 1 - index,
+        remaining: (first) => extents!.sum(0, center - first),
+      );
+      forwardList = segment(
         key: forwardKey,
-        delegate: _EstimatingChildDelegate(
-          (context, i) => row(context, center + i),
-          childCount: messages.length - center,
-          remainingExtent: extents == null
-              ? null
-              : (first) => extents.sum(center + first, messages.length),
-          findChildIndexCallback: (key) {
-            if (key is! ValueKey<String>) return null;
-            final index = owner.indexOfId(key.value);
-            return index == null || index < center ? null : index - center;
-          },
-        ),
+        count: messages.length - center,
+        toMessageIndex: (i) => center + i,
+        toChildIndex: (index) => index < center ? null : index - center,
+        remaining: (first) => extents!.sum(center + first, messages.length),
       );
     }
-    final forwardKey = ValueKey('timeline-forward-${widget.epoch}');
     final gutter = RaftThreadOutlineGutter.maybeOf(context);
     final slivers = widget.slivers(historyList!, forwardList!);
     final behavior = ScrollConfiguration.of(context);
@@ -632,10 +630,14 @@ class RaftTimelineScrollController extends ScrollController {
   void messageExpansionChanged(bool open, BuildContext row) =>
       open ? holdViewport(row) : keepVisible(row);
 
-  void holdViewport(BuildContext row) {
+  void _setFollowEnd(bool value) {
     for (final p in positions) {
-      (p as RaftTimelinePosition).followEnd = false;
+      (p as RaftTimelinePosition).followEnd = value;
     }
+  }
+
+  void holdViewport(BuildContext row) {
+    _setFollowEnd(false);
     final box = row.findRenderObject();
     final view = box is RenderBox && box.attached
         ? RenderAbstractViewport.maybeOf(box)
@@ -670,18 +672,12 @@ class RaftTimelineScrollController extends ScrollController {
         target = viewport.getOffsetToReveal(box, 1).offset;
       }
       if (target == null || (target - p.pixels).abs() <= .5) return;
-      for (final position in positions) {
-        (position as RaftTimelinePosition).followEnd = false;
-      }
+      _setFollowEnd(false);
       p.jumpTo(target);
     });
   }
 
-  void followEnd() {
-    for (final p in positions) {
-      (p as RaftTimelinePosition).followEnd = true;
-    }
-  }
+  void followEnd() => _setFollowEnd(true);
 
   @override
   ScrollPosition createScrollPosition(
@@ -823,12 +819,12 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
         _StartAlignment() => lo,
         final _RowAlignment row => _rowTarget(row, view),
       };
-    } else if (followEnd && !dragging) {
-      target = hi;
-    } else if (followStart && !dragging) {
-      target = lo;
-    } else if (short && !dragging) {
-      target = lo;
+    } else if (!dragging) {
+      if (followEnd) {
+        target = hi;
+      } else if (followStart || short) {
+        target = lo;
+      }
     }
     if (target != null) {
       final clamped = target.clamp(lo, hi);
@@ -923,9 +919,6 @@ class _BlankTapRecognizer extends OneSequenceGestureRecognizer {
         _moved = true;
         resolve(GestureDisposition.rejected);
       }
-      return;
-    }
-    if (event is PointerUpEvent) {
       return;
     }
     if (event is PointerCancelEvent) {

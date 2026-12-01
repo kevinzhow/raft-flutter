@@ -47,6 +47,9 @@ Map<String, String> runtimeFormIssueErrors(Object error, {String? fallback}) {
   };
 }
 
+String? _nonEmptyString(Object? value) =>
+    value is String && value.isNotEmpty ? value : null;
+
 class _UnavailableForm implements Exception {
   const _UnavailableForm();
 }
@@ -93,14 +96,21 @@ class RuntimeFormController extends ChangeNotifier {
 
   bool unavailable = false;
 
-  void markUnavailable() {
-    _generation++;
+  void _resetFailed({
+    bool bumpGeneration = false,
+    bool isUnavailable = false,
+    String? loadError,
+  }) {
+    if (bumpGeneration) _generation++;
     definition = null;
     loading = false;
-    error = null;
-    unavailable = true;
+    error = loadError;
+    unavailable = isUnavailable;
     _notify();
   }
+
+  void markUnavailable() =>
+      _resetFailed(bumpGeneration: true, isUnavailable: true);
 
   int _generation = 0;
 
@@ -131,15 +141,19 @@ class RuntimeFormController extends ChangeNotifier {
           }, () => w.query(path, query: query));
   }
 
+  Future<void> _reloadWithDraft() {
+    final draft = _draft();
+    _generation++;
+    definition = null;
+    return load(seed: draft);
+  }
+
   Future<void> useLanguage(String tag) async {
     final before = language;
     language = tag;
     if (before == null || before == tag || disposed) return;
     if (definition == null && !loading) return;
-    final draft = _draft();
-    _generation++;
-    definition = null;
-    await load(seed: draft);
+    await _reloadWithDraft();
   }
 
   Future<Map<String, dynamic>> source(
@@ -238,16 +252,10 @@ class RuntimeFormController extends ChangeNotifier {
       _notify();
     } on _UnavailableForm {
       if (disposed || generation != _generation) return;
-      definition = null;
-      loading = false;
-      unavailable = true;
-      _notify();
+      _resetFailed(isUnavailable: true);
     } catch (e) {
       if (disposed || generation != _generation) return;
-      definition = null;
-      loading = false;
-      error = runtimeFormLoadErrorText(e);
-      _notify();
+      _resetFailed(loadError: runtimeFormLoadErrorText(e));
     }
   }
 
@@ -260,16 +268,12 @@ class RuntimeFormController extends ChangeNotifier {
     if (!isFormRevisionStale(e)) return false;
     if (_staleReloads < 1) {
       _staleReloads++;
-      final draft = _draft();
-      _generation++;
-      definition = null;
-      await load(seed: draft);
+      await _reloadWithDraft();
     } else {
-      _generation++;
-      definition = null;
-      loading = false;
-      error = runtimeFormLoadErrorText(e);
-      _notify();
+      _resetFailed(
+        bumpGeneration: true,
+        loadError: runtimeFormLoadErrorText(e),
+      );
     }
     return true;
   }
@@ -619,15 +623,10 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
           if (unlisted)
             RaftComboboxItem(
               text,
-              unavailableSelected?['label'] is String &&
-                      (unavailableSelected!['label'] as String).isNotEmpty
-                  ? unavailableSelected['label'] as String
-                  : text,
+              _nonEmptyString(unavailableSelected?['label']) ?? text,
               description:
-                  unavailableSelected?['reason'] is String &&
-                      (unavailableSelected!['reason'] as String).isNotEmpty
-                  ? unavailableSelected['reason'] as String
-                  : raftText(context, 'Not in the current list'),
+                  _nonEmptyString(unavailableSelected?['reason']) ??
+                  raftText(context, 'Not in the current list'),
               wrapDescription: unavailableSelected != null,
             ),
           for (final o in choices)
@@ -645,13 +644,8 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
                 !choices.any((listed) => listed['value'] == o['value']))
               RaftComboboxItem(
                 '${o['value']}',
-                o['label'] is String && (o['label'] as String).isNotEmpty
-                    ? o['label'] as String
-                    : '${o['value']}',
-                description:
-                    o['reason'] is String && (o['reason'] as String).isNotEmpty
-                    ? o['reason'] as String
-                    : null,
+                _nonEmptyString(o['label']) ?? '${o['value']}',
+                description: _nonEmptyString(o['reason']),
                 keywords: '${o['value']}',
                 group:
                     runtimeOptionGroup(context, o) ??
@@ -893,8 +887,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
     if (widget.onboarding) {
       name.text = 'Cindy';
       description.text = 'Onboarding agent';
-    }
-    if (widget.onboarding) {
       if (w.services.entityDirectory
           .state(WorkspaceEntityKind.computers)
           .loaded) {
@@ -923,10 +915,7 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
       final rows = result is Map ? result['machines'] : result;
       setState(() {
         onboardingLoadError = null;
-        onboardingMachines = [
-          for (final row in (rows is List ? rows : const []).whereType<Map>())
-            Map<String, dynamic>.from(row),
-        ];
+        onboardingMachines = managementRows(rows);
       });
     } catch (e) {
       if (currentAuthority) {
@@ -1079,12 +1068,8 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
                         error: nameMissing
                             ? raftText(context, 'This field is required.')
                             : null,
-                        hint: widget.onboarding
-                            ? 'Fixed for the onboarding agent.'
-                            : null,
                         child: RaftAgentTextInput(
                           controller: name,
-                          readOnly: widget.onboarding,
                           invalid: nameMissing,
                           semanticLabel: raftText(context, 'Agent name'),
                         ),
@@ -1093,7 +1078,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
                         label: 'Description',
                         child: RaftAgentTextInput(
                           controller: description,
-                          readOnly: widget.onboarding,
                           multiline: true,
                           semanticLabel: raftText(context, 'Description'),
                         ),

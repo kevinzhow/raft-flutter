@@ -40,9 +40,9 @@ class RaftMembersTrigger extends StatelessWidget {
       onPressed: onPressed,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: 4,
         children: [
           const RaftIcon(RaftGlyph.users, size: 14),
-          const SizedBox(width: 4),
           n == null
               ? const RaftSpinner(size: 12)
               : Text(
@@ -168,23 +168,34 @@ class RaftChannelMembersModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (page) return _MembersPage(modal: this);
     final t = RaftTokens.of(context);
     final total = humans.length + agents.length;
-    if (page) {
-      return _MembersPage(modal: this);
-    }
+    RaftRecipeButton headerAction({
+      required String key,
+      required RaftGlyph glyph,
+      required String tooltip,
+      bool disabled = false,
+      VoidCallback? onPressed,
+    }) => RaftRecipeButton(
+      key: ValueKey(key),
+      glyph: glyph,
+      variant: RaftButtonRecipeVariant.outline,
+      size: RaftButtonRecipeSize.sm,
+      padding: const EdgeInsets.all(4),
+      tooltip: raftText(context, tooltip),
+      disabled: disabled,
+      onPressed: onPressed,
+    );
     final header = Padding(
-      padding: const EdgeInsets.only(bottom: 16), // mb-4
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         children: [
           if (addView) ...[
-            RaftRecipeButton(
-              key: const ValueKey('add-member-back'),
+            headerAction(
+              key: 'add-member-back',
               glyph: RaftGlyph.arrowLeft,
-              variant: RaftButtonRecipeVariant.outline,
-              size: RaftButtonRecipeSize.sm,
-              padding: const EdgeInsets.all(4),
-              tooltip: raftText(context, 'Back to Members'),
+              tooltip: 'Back to Members',
               onPressed: onBack,
             ),
             const SizedBox(width: 8),
@@ -207,13 +218,10 @@ class RaftChannelMembersModal extends StatelessWidget {
             ),
           ),
           if (!addView && !loading && onAdd != null) ...[
-            RaftRecipeButton(
-              key: const ValueKey('add-member-open'),
+            headerAction(
+              key: 'add-member-open',
               glyph: RaftGlyph.plus,
-              variant: RaftButtonRecipeVariant.outline,
-              size: RaftButtonRecipeSize.sm,
-              padding: const EdgeInsets.all(4),
-              tooltip: raftText(context, 'Add member'),
+              tooltip: 'Add member',
               disabled: !hasCandidates,
               onPressed: onAdd,
             ),
@@ -229,15 +237,15 @@ class RaftChannelMembersModal extends StatelessWidget {
     return RaftModalBackdrop(
       child: RaftCard(
         dialog: true,
-        maxWidth: 384, // max-w-sm
+        maxWidth: 384,
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
-            if (error != null) ...[
-              RaftErrorBanner(error!),
+            if (error case final err?) ...[
+              RaftErrorBanner(err),
               const SizedBox(height: 12),
             ],
             if (addView) ..._addView(context, t) else _roster(context, t),
@@ -255,10 +263,18 @@ class RaftChannelMembersModal extends StatelessWidget {
         child: Center(child: RaftSpinner()),
       );
     }
-    Widget row(RaftMemberRowData member, int index) =>
-        _MemberPageRow(row: member, topRule: index > 0);
-
     final eyebrowFill = t.colors['fill-muted'];
+    List<Widget> section(String title, List<RaftMemberRowData> list) => [
+      if (list.isNotEmpty) ...[
+        RaftDialogSectionEyebrow(
+          title,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          background: eyebrowFill,
+        ),
+        for (final (i, member) in list.indexed)
+          _MemberPageRow(row: member, topRule: i > 0),
+      ],
+    ];
     return RaftCard(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 288),
@@ -266,45 +282,11 @@ class RaftChannelMembersModal extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (humans.isNotEmpty) ...[
-                RaftDialogSectionEyebrow(
-                  'Humans',
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  background: eyebrowFill,
-                ),
-                for (var i = 0; i < humans.length; i++) row(humans[i], i),
-              ],
-              if (agents.isNotEmpty) ...[
-                RaftDialogSectionEyebrow(
-                  'Agents',
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  background: eyebrowFill,
-                ),
-                for (var i = 0; i < agents.length; i++) row(agents[i], i),
-              ],
+              ...section('Humans', humans),
+              ...section('Agents', agents),
               ?afterRoster,
               if (humans.isEmpty && agents.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 16,
-                  ),
-                  child: Text(
-                    raftText(context, 'No members'),
-                    textAlign: TextAlign.center,
-                    style: raftCssTextStyle(
-                      family: t.monoFont,
-                      step: RaftTextSteps.sm,
-                      color: t.colors['foreground-muted'],
-                    ),
-                  ),
-                ),
+                _rosterNote(t, raftText(context, 'No members')),
             ],
           ),
         ),
@@ -330,23 +312,17 @@ class RaftChannelMembersModal extends StatelessWidget {
       rowKeyPrefix: 'add-candidate-',
       searchPlaceholder: 'Name',
       emptyLabel: 'All members added',
-      footer: _CreateAgentEntry(
-        channelName: channelName,
-        canCreate: canCreateAgent,
-        enabled: !adding,
-        promotedName: createAgentName,
-        onTap: onCreateAgent,
-      ),
+      footer: _createAgentEntry(context, t),
     );
     return [
-      if (joinFailedAgent != null) ...[
+      if (joinFailedAgent case final failedAgent?) ...[
         RaftBanner(
           key: const ValueKey('add-member-create-agent-join-failed'),
           status: RaftBannerRecipeStatus.warning,
           title: raftFormat(
             context,
             'Agent “{name}” was created but could not join {channel}',
-            {'name': joinFailedAgent, 'channel': '#$channelName'},
+            {'name': failedAgent, 'channel': '#$channelName'},
           ),
           description: raftText(
             context,
@@ -380,7 +356,8 @@ class RaftChannelMembersModal extends StatelessWidget {
           runSpacing: 6,
           children: [
             for (final (key, label) in chips)
-              _SelectedChip(
+              _selectedChip(
+                context,
                 label: label,
                 failed: failedChoices.contains(key),
                 onRemove: adding ? null : () => onToggle(key),
@@ -390,7 +367,7 @@ class RaftChannelMembersModal extends StatelessWidget {
         const SizedBox(height: 12),
       ],
       if (fill) Expanded(child: list) else list,
-      const SizedBox(height: 16), // mt-4
+      const SizedBox(height: 16),
       RaftRecipeButton(
         key: const ValueKey('add-member-confirm'),
         label: adding
@@ -406,32 +383,30 @@ class RaftChannelMembersModal extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         textStep: RaftTextSteps.sm,
         disabled: adding || chips.isEmpty,
-        foreground: null,
         onPressed: onConfirm,
       ),
     ];
   }
-}
 
-class _CreateAgentEntry extends StatelessWidget {
-  const _CreateAgentEntry({
-    required this.channelName,
-    required this.canCreate,
-    required this.enabled,
-    this.promotedName,
-    this.onTap,
-  });
-  final String channelName;
-
-  final bool canCreate, enabled;
-  final String? promotedName;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
+  Widget _createAgentEntry(BuildContext context, RaftTokens t) {
     final ink = t.strong;
     final hint = t.colors['foreground-muted'];
-    final promoted = promotedName != null && promotedName!.isNotEmpty;
+    final promoted = createAgentName != null && createAgentName!.isNotEmpty;
+    final titleText = promoted
+        ? raftFormat(context, 'Create agent “{name}”', {
+            'name': createAgentName,
+          })
+        : raftText(context, 'Create Agent');
+    TextStyle heading(
+      (double, double) step,
+      Color? color, [
+      FontWeight weight = FontWeight.w400,
+    ]) => raftCssTextStyle(
+      family: t.headingFont,
+      step: step,
+      weight: weight,
+      color: color,
+    );
     Widget plus(Color color) => SizedBox.square(
       dimension: 24,
       child: CustomPaint(
@@ -439,84 +414,63 @@ class _CreateAgentEntry extends StatelessWidget {
         child: Center(child: RaftIcon(RaftGlyph.plus, size: 14, color: color)),
       ),
     );
-    if (!canCreate) {
+    if (!canCreateAgent) {
+      final disabledFg = t.colors['foreground-disabled']!;
       return Container(
         key: const ValueKey('add-member-create-agent-entry-disabled'),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: t.panel),
+        color: t.panel,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
           children: [
             Row(
+              spacing: 10,
               children: [
-                plus(t.colors['foreground-disabled']!),
-                const SizedBox(width: 10),
+                plus(disabledFg),
                 Text(
                   raftText(context, 'Create Agent'),
-                  style: raftCssTextStyle(
-                    family: t.headingFont,
-                    step: RaftTextSteps.sm,
-                    weight: FontWeight.w700,
-                    color: t.colors['foreground-disabled'],
-                  ),
+                  style: heading(RaftTextSteps.sm, disabledFg, FontWeight.w700),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
             Text(
               raftText(
                 context,
                 'You can add members here, but creating Agents on this server needs an owner or admin. Ask one to grant the permission, or have them create the Agent so you can add it.',
               ),
-              style: raftCssTextStyle(
-                family: t.headingFont,
-                step: RaftTextSteps.xs,
-                color: hint,
-              ),
+              style: heading(RaftTextSteps.xs, hint),
             ),
           ],
         ),
       );
     }
     return RaftInteractive(
-      onPressed: enabled ? onTap : null,
-      semanticLabel: promoted
-          ? raftFormat(context, 'Create agent “{name}”', {'name': promotedName})
-          : raftText(context, 'Create Agent'),
+      onPressed: !adding ? onCreateAgent : null,
+      semanticLabel: titleText,
       builder: (context, st) => Opacity(
-        opacity: enabled ? 1 : .5,
+        opacity: !adding ? 1 : .5,
         child: Container(
           key: const ValueKey('add-member-create-agent-entry'),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: promoted
-                ? (t.colors['primary-soft'])
-                : st.hovered
-                ? t.colors['fill-pressed']
-                : (t.panel),
-          ),
+          color: promoted
+              ? t.colors['primary-soft']
+              : st.hovered
+              ? t.colors['fill-pressed']
+              : t.panel,
           child: Row(
+            spacing: 10,
             children: [
               plus(promoted ? ink : (hint ?? ink)),
-              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      promoted
-                          ? raftFormat(context, 'Create agent “{name}”', {
-                              'name': promotedName,
-                            })
-                          : raftText(context, 'Create Agent'),
+                      titleText,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: raftCssTextStyle(
-                        family: t.headingFont,
-                        step: RaftTextSteps.sm,
-                        weight: FontWeight.w700,
-                        color: ink,
-                      ),
+                      style: heading(RaftTextSteps.sm, ink, FontWeight.w700),
                     ),
                     Text(
                       raftFormat(
@@ -526,11 +480,7 @@ class _CreateAgentEntry extends StatelessWidget {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: raftCssTextStyle(
-                        family: t.headingFont,
-                        step: RaftTextSteps.xs,
-                        color: hint,
-                      ),
+                      style: heading(RaftTextSteps.xs, hint),
                     ),
                   ],
                 ),
@@ -542,6 +492,51 @@ class _CreateAgentEntry extends StatelessWidget {
     );
   }
 }
+
+TextStyle _rosterNoteStyle(RaftTokens t) => raftCssTextStyle(
+  family: t.monoFont,
+  step: RaftTextSteps.sm,
+  color: t.colors['foreground-muted'],
+);
+
+Widget _rosterNote(RaftTokens t, String text) => Padding(
+  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+  child: Text(text, textAlign: TextAlign.center, style: _rosterNoteStyle(t)),
+);
+
+Widget _selectedChip(
+  BuildContext context, {
+  required String label,
+  required bool failed,
+  required VoidCallback? onRemove,
+}) => RaftBadge(
+  label: label,
+  appearance: RaftBadgeRecipeAppearance.soft,
+  variant: failed
+      ? RaftBadgeRecipeVariant.warning
+      : RaftBadgeRecipeVariant.default_,
+  trailing: Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (failed) ...[
+        const RaftIcon(RaftGlyph.triangleAlert, size: 12),
+        const SizedBox(width: 4),
+        Text(
+          raftText(context, 'Failed to add'),
+          style: Theme.of(context).textTheme.labelSmall,
+        ),
+      ],
+      RaftRecipeButton(
+        tooltip: raftFormat(context, 'Deselect {name}', {'name': label}),
+        glyph: RaftGlyph.x,
+        glyphSize: 14,
+        variant: RaftButtonRecipeVariant.ghost,
+        size: RaftButtonRecipeSize.iconXs,
+        onPressed: onRemove,
+      ),
+    ],
+  ),
+);
 
 class _DashedBoxPainter extends CustomPainter {
   _DashedBoxPainter({required this.color, required this.width});
@@ -582,48 +577,6 @@ class _DashedBoxPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DashedBoxPainter old) =>
       old.color != color || old.width != width;
-}
-
-class _SelectedChip extends StatelessWidget {
-  const _SelectedChip({
-    required this.label,
-    required this.failed,
-    required this.onRemove,
-  });
-  final String label;
-  final bool failed;
-  final VoidCallback? onRemove;
-  @override
-  Widget build(BuildContext context) {
-    return RaftBadge(
-      label: label,
-      appearance: RaftBadgeRecipeAppearance.soft,
-      variant: failed
-          ? RaftBadgeRecipeVariant.warning
-          : RaftBadgeRecipeVariant.default_,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (failed) ...[
-            const RaftIcon(RaftGlyph.triangleAlert, size: 12),
-            const SizedBox(width: 4),
-            Text(
-              raftText(context, 'Failed to add'),
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-          ],
-          RaftRecipeButton(
-            tooltip: raftFormat(context, 'Deselect {name}', {'name': label}),
-            glyph: RaftGlyph.x,
-            glyphSize: 14,
-            variant: RaftButtonRecipeVariant.ghost,
-            size: RaftButtonRecipeSize.iconXs,
-            onPressed: onRemove,
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _MembersPage extends StatefulWidget {
@@ -678,9 +631,9 @@ class _MembersPageState extends State<_MembersPage> {
           ),
         ),
         child: Row(
+          spacing: 8,
           children: [
             back,
-            const SizedBox(width: 8),
             Flexible(
               child: Semantics(
                 header: true,
@@ -699,20 +652,16 @@ class _MembersPageState extends State<_MembersPage> {
                 ),
               ),
             ),
-            if (!m.addView && !m.loading) ...[
-              const SizedBox(width: 8),
-              RaftBadge(
-                key: const ValueKey('member-page-count'),
-                label: '$total',
-                appearance: RaftBadgeRecipeAppearance.soft,
-                variant: RaftBadgeRecipeVariant.muted,
-                fontFamily: t.monoFont,
-              ),
-            ],
-            if (!m.addView && m.loading) ...[
-              const SizedBox(width: 8),
-              const RaftSpinner(size: 14),
-            ],
+            if (!m.addView)
+              m.loading
+                  ? const RaftSpinner(size: 14)
+                  : RaftBadge(
+                      key: const ValueKey('member-page-count'),
+                      label: '$total',
+                      appearance: RaftBadgeRecipeAppearance.soft,
+                      variant: RaftBadgeRecipeVariant.muted,
+                      fontFamily: t.monoFont,
+                    ),
           ],
         ),
       ),
@@ -761,32 +710,24 @@ class _MembersPageState extends State<_MembersPage> {
 
   Widget _roster(BuildContext context, RaftTokens t, double bottomInset) {
     final query = rosterSearch.text.trim().toLowerCase();
-    bool matches(RaftMemberRowData r) =>
-        query.isEmpty ||
-        (r.searchText ?? r.label).toLowerCase().contains(query);
-    final humans = [
-      for (final h in m.humans)
-        if (matches(h)) h,
-    ];
-    final agents = [
-      for (final a in m.agents)
-        if (matches(a)) a,
-    ];
+    List<RaftMemberRowData> filter(List<RaftMemberRowData> list) =>
+        query.isEmpty
+        ? list
+        : [
+            for (final r in list)
+              if ((r.searchText ?? r.label).toLowerCase().contains(query)) r,
+          ];
+    final humans = filter(m.humans);
+    final agents = filter(m.agents);
     final total = m.humans.length + m.agents.length;
-    final muted = t.colors['foreground-muted'];
-    TextStyle note() => raftCssTextStyle(
-      family: t.monoFont,
-      step: RaftTextSteps.sm,
-      color: muted,
-    );
     final rule = BorderSide(color: t.colors['line-muted']!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (m.error != null)
+        if (m.error case final err?)
           Padding(
             padding: const EdgeInsets.all(12),
-            child: RaftErrorBanner(m.error!),
+            child: RaftErrorBanner(err),
           ),
         Container(
           key: const ValueKey('member-page-search'),
@@ -817,57 +758,42 @@ class _MembersPageState extends State<_MembersPage> {
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 8,
                         children: [
                           const RaftSpinner(size: 14),
-                          const SizedBox(width: 8),
                           Text(
                             raftText(context, 'Loading members…'),
-                            style: note(),
+                            style: _rosterNoteStyle(t),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                if (!m.loading && humans.isNotEmpty)
-                  _MemberSection(
-                    key: const ValueKey('member-page-section-humans'),
-                    label: raftText(context, 'Humans'),
-                    count: humans.length,
-                    rows: humans,
-                  ),
-                if (!m.loading && agents.isNotEmpty)
-                  _MemberSection(
-                    key: const ValueKey('member-page-section-agents'),
-                    label: raftText(context, 'Agents'),
-                    count: agents.length,
-                    rows: agents,
-                  ),
+                  )
+                else ...[
+                  if (humans.isNotEmpty)
+                    _MemberSection(
+                      key: const ValueKey('member-page-section-humans'),
+                      label: raftText(context, 'Humans'),
+                      count: humans.length,
+                      rows: humans,
+                    ),
+                  if (agents.isNotEmpty)
+                    _MemberSection(
+                      key: const ValueKey('member-page-section-agents'),
+                      label: raftText(context, 'Agents'),
+                      count: agents.length,
+                      rows: agents,
+                    ),
+                ],
                 ?m.afterRoster,
                 if (!m.loading && total == 0)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
-                    ),
-                    child: Text(
-                      raftText(context, 'No members'),
-                      textAlign: TextAlign.center,
-                      style: note(),
-                    ),
-                  ),
-                if (!m.loading && total > 0 && humans.isEmpty && agents.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
-                    ),
-                    child: Text(
-                      raftFormat(context, 'No members match "{query}"', {
-                        'query': rosterSearch.text.trim(),
-                      }),
-                      textAlign: TextAlign.center,
-                      style: note(),
-                    ),
+                  _rosterNote(t, raftText(context, 'No members'))
+                else if (!m.loading && humans.isEmpty && agents.isEmpty)
+                  _rosterNote(
+                    t,
+                    raftFormat(context, 'No members match "{query}"', {
+                      'query': rosterSearch.text.trim(),
+                    }),
                   ),
               ],
             ),
@@ -921,73 +847,69 @@ class _MemberSectionState extends State<_MemberSection> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final fg = t.colors['foreground-icon']!;
-    final title = raftCssTextStyle(
-      family: t.headingFont,
-      step: RaftTextSteps.xs,
-      weight: FontWeight.w500,
-      color: fg,
-    ).copyWith(letterSpacing: 0);
-    final count = raftCssTextStyle(
-      family: t.bodyFont,
+    TextStyle labelStyle(String family) => raftCssTextStyle(
+      family: family,
       step: RaftTextSteps.xs,
       weight: FontWeight.w500,
       color: fg,
     );
     final reduce = MediaQuery.disableAnimationsOf(context);
+    final grows = RaftScaled.grows(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.only(top: 16, bottom: 0),
+          padding: const EdgeInsets.only(top: 16),
           child: RaftMinHeightBox(
             height: 32,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 0),
-              child: RaftHoverRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => open = !open),
-                  child: Semantics(
-                    button: true,
-                    expanded: open,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: t.border),
-                      child: Row(
-                        children: [
-                          SizedBox.square(
-                            dimension: 18,
-                            child: Center(
-                              child: Opacity(
-                                opacity: .55,
-                                child: AnimatedRotation(
-                                  turns: open ? .25 : 0,
-                                  duration: reduce
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 150),
-                                  child: RaftIcon(
-                                    RaftGlyph.chevronRight,
-                                    size: 12,
-                                    color: fg,
-                                  ),
+            child: RaftHoverRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => open = !open),
+                child: Semantics(
+                  button: true,
+                  expanded: open,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: t.border),
+                    child: Row(
+                      children: [
+                        SizedBox.square(
+                          dimension: 18,
+                          child: Center(
+                            child: Opacity(
+                              opacity: .55,
+                              child: AnimatedRotation(
+                                turns: open ? .25 : 0,
+                                duration: reduce
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 150),
+                                child: RaftIcon(
+                                  RaftGlyph.chevronRight,
+                                  size: 12,
+                                  color: fg,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              widget.label,
-                              maxLines: RaftScaled.grows(context) ? null : 1,
-                              overflow: RaftScaled.grows(context)
-                                  ? TextOverflow.clip
-                                  : TextOverflow.ellipsis,
-                              style: title,
-                            ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            widget.label,
+                            maxLines: grows ? null : 1,
+                            overflow: grows
+                                ? TextOverflow.clip
+                                : TextOverflow.ellipsis,
+                            style: labelStyle(t.headingFont)
+                                .copyWith(letterSpacing: 0),
                           ),
-                          Text('· ${widget.count}', style: count),
-                        ],
-                      ),
+                        ),
+                        Text(
+                          '· ${widget.count}',
+                          style: labelStyle(t.bodyFont),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -996,8 +918,8 @@ class _MemberSectionState extends State<_MemberSection> {
           ),
         ),
         if (open)
-          for (var i = 0; i < widget.rows.length; i++)
-            _MemberPageRow(row: widget.rows[i], topRule: i > 0),
+          for (final (i, row) in widget.rows.indexed)
+            _MemberPageRow(row: row, topRule: i > 0),
       ],
     );
   }
@@ -1018,8 +940,12 @@ class _MemberPageRowState extends State<_MemberPageRow> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final r = widget.row;
-    final wide =
-        MediaQuery.sizeOf(context).width >= RaftLayoutMetrics.desktopBreakpoint;
+    final touch = RaftInteraction.of(context).touch;
+    final size = MediaQuery.sizeOf(context);
+    final wide = size.width >= RaftLayoutMetrics.desktopBreakpoint;
+    final short = size.height <= 600;
+    ValueKey<String>? testKey([String suffix = '']) =>
+        r.testId == null ? null : ValueKey('${r.testId}$suffix');
     final tag = r.roleLabel == null
         ? null
         : RaftBadge(
@@ -1029,19 +955,50 @@ class _MemberPageRowState extends State<_MemberPageRow> {
           );
     final roleAction = r.onRoleAction == null || r.roleActionLabel == null
         ? null
-        : _RoleActionButton(
-            key: r.testId == null ? null : ValueKey('${r.testId}-role'),
-            label: r.roleActionLabel!,
-            semantics: r.roleActionSemantics,
-            disabled: r.roleActionDisabled,
-            onPressed: r.onRoleAction!,
+        : SizedBox(
+            key: testKey('-role'),
+            height: 28,
+            child: Semantics(
+              label: r.roleActionSemantics,
+              child: RaftRecipeButton(
+                label: r.roleActionLabel!,
+                variant: RaftButtonRecipeVariant.outline,
+                size: RaftButtonRecipeSize.sm,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStep: RaftTextSteps.xs,
+                disabled: r.roleActionDisabled,
+                onPressed: r.onRoleAction!,
+              ),
+            ),
           );
     final remove = r.onRemove == null
         ? null
-        : _RemoveMemberButton(
-            key: r.testId == null ? null : ValueKey('${r.testId}-remove'),
-            label: r.label,
-            onPressed: r.onRemove!,
+        : RaftTooltip(
+            key: testKey('-remove'),
+            message: 'Remove ${r.label}',
+            child: Semantics(
+              button: true,
+              label: 'Remove ${r.label}',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: r.onRemove!,
+                child: Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: t.colors['danger-soft'],
+                    border: Border.all(color: t.colors['line-muted']!),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: RaftIcon(
+                    RaftGlyph.userMinus,
+                    size: 14,
+                    color: t.colors['danger-strong']!,
+                  ),
+                ),
+              ),
+            ),
           );
     final actions = roleAction == null && remove == null
         ? null
@@ -1050,45 +1007,32 @@ class _MemberPageRowState extends State<_MemberPageRow> {
             spacing: 8,
             children: [?roleAction, ?remove],
           );
+    Widget keepSize(bool visible, Widget child) => Visibility(
+      visible: visible,
+      maintainSize: true,
+      maintainState: true,
+      maintainAnimation: true,
+      child: child,
+    );
     Widget? trailing;
-    if (wide &&
-        !RaftInteraction.of(context).touch &&
-        (tag != null || actions != null)) {
-      trailing = Stack(
-        alignment: Alignment.centerRight,
-        children: [
-          if (tag != null)
-            Visibility(
-              visible: !(hovered && actions != null),
-              maintainSize: true,
-              maintainState: true,
-              maintainAnimation: true,
-              child: tag,
-            ),
-          if (actions != null)
-            Visibility(
-              visible: hovered,
-              maintainSize: true,
-              maintainState: true,
-              maintainAnimation: true,
-              child: actions,
-            ),
-        ],
-      );
-    } else if (tag != null || actions != null) {
-      trailing = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (tag != null) tag,
-          if (tag != null && actions != null) const SizedBox(width: 8),
-          if (actions != null) actions,
-        ],
-      );
+    if (tag != null || actions != null) {
+      trailing = wide && !touch
+          ? Stack(
+              alignment: Alignment.centerRight,
+              children: [
+                if (tag != null) keepSize(!(hovered && actions != null), tag),
+                if (actions != null) keepSize(hovered, actions),
+              ],
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [?tag, ?actions],
+            );
     }
     final grows = RaftScaled.grows(context);
     final stacked = grows ? trailing : null;
     if (grows) trailing = null;
-    final short = MediaQuery.sizeOf(context).height <= 600;
     final rowStyle = resolveRecipeClasses(
       [
         'font-sans',
@@ -1100,31 +1044,74 @@ class _MemberPageRowState extends State<_MemberPageRow> {
         if (!short && wide) 'pointer-coarse:min-h-14',
         'hover:bg-fill-subtle',
       ],
-      t.recipeStates(
-        hovered: hovered,
-        responsive: true,
-        pointerCoarse: RaftInteraction.of(context).touch,
-      ),
+      t.recipeStates(hovered: hovered, responsive: true, pointerCoarse: touch),
       t.recipeTokens,
     );
-    final titleStyle = resolveRecipeClasses(
-      const ['text-subhead', 'font-semibold', 'text-foreground'],
-      t.recipeStates(),
-      t.recipeTokens,
-    ).text(t.recipeTokens, base: TextStyle(fontFamily: t.headingFont));
-    final subStyle =
+    final baseStates = t.recipeStates();
+    TextStyle recipeText(List<String> classes, String family) =>
         resolveRecipeClasses(
-          const ['text-caption', 'text-foreground-hint'],
-          t.recipeStates(),
+          classes,
+          baseStates,
           t.recipeTokens,
-        ).text(
-          t.recipeTokens,
-          base: TextStyle(
-            fontFamily: r.secondaryMono ? t.monoFont : t.headingFont,
+        ).text(t.recipeTokens, base: TextStyle(fontFamily: family));
+    Text line(String text, TextStyle style) => Text(
+      text,
+      maxLines: grows ? null : 1,
+      overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
+      style: style,
+    );
+    final gap = rowStyle.columnGap ?? 0;
+    final rowBody = Row(
+      spacing: gap,
+      children: [
+        r.avatar,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                spacing: 6,
+                children: [
+                  Expanded(
+                    child: RaftMemberNameLine(
+                      labels: r.serverBadges,
+                      name: line(
+                        r.label,
+                        recipeText(const [
+                          'text-subhead',
+                          'font-semibold',
+                          'text-foreground',
+                        ], t.headingFont),
+                      ),
+                    ),
+                  ),
+                  ?r.badge,
+                ],
+              ),
+              if (r.secondary case final secondary? when secondary.isNotEmpty)
+                line(
+                  secondary,
+                  recipeText(const [
+                    'text-caption',
+                    'text-foreground-hint',
+                  ], r.secondaryMono ? t.monoFont : t.headingFont),
+                ),
+              if (stacked != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: stacked,
+                  ),
+                ),
+            ],
           ),
-        );
+        ),
+      ],
+    );
     return RaftHoverRegion(
-      key: r.testId == null ? null : ValueKey<String>(r.testId!),
+      key: testKey(),
       onEnter: (_) => setState(() => hovered = true),
       onExit: (_) => setState(() => hovered = false),
       child: Stack(
@@ -1134,70 +1121,18 @@ class _MemberPageRowState extends State<_MemberPageRow> {
             tokens: t.recipeTokens,
             applyText: false,
             child: Row(
+              spacing: gap,
               children: [
                 Expanded(
-                  child: _RowTap(
-                    key: r.testId == null ? null : ValueKey('${r.testId}-open'),
-                    onTap: r.onTap,
-                    child: Row(
-                      children: [
-                        r.avatar,
-                        SizedBox(width: rowStyle.columnGap ?? 0),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: RaftMemberNameLine(
-                                      labels: r.serverBadges,
-                                      name: Text(
-                                        r.label,
-                                        maxLines: grows ? null : 1,
-                                        overflow: grows
-                                            ? TextOverflow.clip
-                                            : TextOverflow.ellipsis,
-                                        style: titleStyle,
-                                      ),
-                                    ),
-                                  ),
-                                  if (r.badge case final badge?) ...[
-                                    const SizedBox(width: 6),
-                                    badge,
-                                  ],
-                                ],
-                              ),
-                              if (r.secondary case final secondary?
-                                  when secondary.isNotEmpty)
-                                Text(
-                                  secondary,
-                                  maxLines: grows ? null : 1,
-                                  overflow: grows
-                                      ? TextOverflow.clip
-                                      : TextOverflow.ellipsis,
-                                  style: subStyle,
-                                ),
-                              if (stacked != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: stacked,
-                                  ),
-                                ),
-                            ],
-                          ),
+                  child: r.onTap == null
+                      ? KeyedSubtree(key: testKey('-open'), child: rowBody)
+                      : RaftInteractive(
+                          key: testKey('-open'),
+                          onPressed: r.onTap,
+                          builder: (_, _) => rowBody,
                         ),
-                      ],
-                    ),
-                  ),
                 ),
-                if (trailing != null) ...[
-                  SizedBox(width: rowStyle.columnGap ?? 0),
-                  trailing,
-                ],
+                ?trailing,
               ],
             ),
           ),
@@ -1209,7 +1144,7 @@ class _MemberPageRowState extends State<_MemberPageRow> {
               height: 1,
               child: IgnorePointer(
                 child: ColoredBox(
-                  key: r.testId == null ? null : ValueKey('${r.testId}-rule'),
+                  key: testKey('-rule'),
                   color: t.colors['line-hairline']!,
                 ),
               ),
@@ -1218,81 +1153,4 @@ class _MemberPageRowState extends State<_MemberPageRow> {
       ),
     );
   }
-}
-
-class _RemoveMemberButton extends StatelessWidget {
-  const _RemoveMemberButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-  });
-  final String label;
-  final VoidCallback onPressed;
-  @override
-  Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final fg = t.colors['danger-strong']!;
-    return RaftTooltip(
-      message: 'Remove $label',
-      child: Semantics(
-        button: true,
-        label: 'Remove $label',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onPressed,
-          child: Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: t.colors['danger-soft'],
-              border: Border.all(color: t.colors['line-muted']!),
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: RaftIcon(RaftGlyph.userMinus, size: 14, color: fg),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RowTap extends StatelessWidget {
-  const _RowTap({super.key, required this.child, this.onTap});
-  final Widget child;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) => onTap == null
-      ? child
-      : RaftInteractive(onPressed: onTap, builder: (context, state) => child);
-}
-
-class _RoleActionButton extends StatelessWidget {
-  const _RoleActionButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.semantics,
-    this.disabled = false,
-  });
-  final String label;
-  final String? semantics;
-  final bool disabled;
-  final VoidCallback onPressed;
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 28,
-    child: Semantics(
-      label: semantics,
-      child: RaftRecipeButton(
-        label: label,
-        variant: RaftButtonRecipeVariant.outline,
-        size: RaftButtonRecipeSize.sm,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        textStep: RaftTextSteps.xs,
-        disabled: disabled,
-        onPressed: onPressed,
-      ),
-    ),
-  );
 }
