@@ -4,20 +4,17 @@ import 'package:raft_sync/raft_sync.dart'
 
 import 'activity_object_rows.dart';
 
-/// Source inboxStore getInboxItemKey: one row per conversation scope.
 String? activityItemKey(Map row) {
   final kind = row['kind'];
   if (kind == 'mention_action') {
     final id = row['id'];
     return id is String && id.isNotEmpty ? 'mention_action:$id' : null;
   }
-  // An object row is keyed by its object, not a conversation.
   if (kind == 'object') return activityObjectKey(row);
   final id = kind == 'thread' ? row['threadChannelId'] : row['channelId'];
   return kind is String && id is String && id.isNotEmpty ? '$kind:$id' : null;
 }
 
-/// The read/unread scope of an Activity row (thread rows read their thread).
 String? activityScopeId(Map row) {
   final kind = row['kind'];
   if (kind == 'mention_action' || kind == 'object') return null;
@@ -25,8 +22,6 @@ String? activityScopeId(Map row) {
   return id is String && id.isNotEmpty ? id : null;
 }
 
-/// Read projections already retained by an Activity window. An older cached
-/// window cannot replace a newer accepted cursor version for the same scope.
 Map<String, Map<String, dynamic>> activityRowsByReadVersion(
   Iterable<Map<String, dynamic>> rows,
 ) {
@@ -45,7 +40,6 @@ Map<String, Map<String, dynamic>> activityRowsByReadVersion(
   return result;
 }
 
-/// Every channel identity a row discloses (thread, parent and own channel).
 Iterable<String> rowChannelIds(Map row) sync* {
   for (final field in ['channelId', 'parentChannelId', 'threadChannelId']) {
     final value = row[field];
@@ -75,9 +69,6 @@ bool rowDeepEquals(Object? a, Object? b) {
   return a == b;
 }
 
-/// Reuse the current row object wherever the accepted content is unchanged so
-/// identity-fenced row actions, keyed elements and their state survive a
-/// background reconcile.
 List<Map<String, dynamic>> stabilizeRows(
   List<Map<String, dynamic>> next,
   List<Map<String, dynamic>> current,
@@ -98,7 +89,6 @@ List<Map<String, dynamic>> stabilizeRows(
   ];
 }
 
-/// The newest activity frontier a row is known to contain.
 BigInt? activityFrontier(Map row) {
   final frontier = row['readState'];
   final latest = frontier is Map ? frontier['latestActivity'] : null;
@@ -111,19 +101,13 @@ BigInt? activityFrontier(Map row) {
 
 int _count(Object? value) => value is num ? value.toInt() : 0;
 
-/// Result of reconciling an accepted first window with the rows on screen.
 class ActivityReconcile {
   const ActivityReconcile(this.rows, this.unreadDelta);
   final List<Map<String, dynamic>> rows;
 
-  /// Unread retained from newer local rows that the response predates.
   final int unreadDelta;
 }
 
-/// Source loadInbox background reset: keep newer locally received activity
-/// (preserveNewerThreadActivity), keep the already loaded tail of the
-/// unfiltered window (preserveLoadedInboxTail), de-duplicate by item key and
-/// reuse unchanged row objects.
 ActivityReconcile reconcileActivityWindow({
   required List<Map<String, dynamic>> incoming,
   required List<Map<String, dynamic>> current,
@@ -155,13 +139,10 @@ ActivityReconcile reconcileActivityWindow({
       refreshed.add(row);
       continue;
     }
-    // The response predates activity this client already presented.
     unreadDelta += _count(existing['unreadCount']) - _count(row['unreadCount']);
     (newestFirst ? newer : refreshed).add(existing);
   }
   if (newer.isNotEmpty) {
-    // Keep the presented order of newer local rows ahead of the stale window
-    // instead of moving them back down to their served position.
     newer.sort((a, b) => current.indexOf(a).compareTo(current.indexOf(b)));
     refreshed.insertAll(0, newer);
   }
@@ -180,8 +161,6 @@ ActivityReconcile reconcileActivityWindow({
   return ActivityReconcile(stabilizeRows(merged, current, keyOf), unreadDelta);
 }
 
-/// Read-state socket facts can precede their ledger update. A version already
-/// adjudicated by the ledger cannot override a newer manual unread cursor.
 Map<String, int> activityReadFacts(
   Map payload, {
   Map<String, int> knownVersions = const {},
@@ -199,7 +178,6 @@ Map<String, int> activityReadFacts(
       update['scopeId'] as String: update['maxReadSeq'] as int,
 };
 
-/// The accepted read-state version of each listed row's scope.
 Map<String, int> activityKnownVersions(
   Iterable<Map<String, dynamic>> rows,
   ReadStateLedger ledger,
@@ -214,9 +192,6 @@ Map<String, int> activityKnownVersions(
           scope: version,
 };
 
-/// Source applyReadStateProjection for a fully read scope: a read frontier at
-/// or beyond the row's newest known activity clears its unread presentation.
-/// Partial reads are left to the canonical reconcile.
 Map<String, dynamic> projectFullyRead(
   Map<String, dynamic> row,
   BigInt? maxReadSeq, {
@@ -237,10 +212,6 @@ Map<String, dynamic> projectFullyRead(
   };
 }
 
-/// A positive count already accepted at this cursor/version cannot be cleared
-/// by comparing the same cursor with an older Activity preview. Its unread
-/// message may not have reached that preview yet. A newer read-state version
-/// or a strictly greater known read cursor can supersede the count.
 bool activityUnreadCountOwnsCursor(
   Map row,
   BigInt maxReadSeq,
@@ -263,9 +234,6 @@ String? _seqString(Object? value) => value is int && value >= 0
     ? value
     : null;
 
-/// Source receiveThreadReply, extended to channel/DM rows: a live message
-/// strictly newer than the row's frontier advances that row's preview. Returns
-/// null when the message does not advance any loaded row.
 Map<String, dynamic>? advanceActivityRow(
   Map<String, dynamic> row,
   Map message,
@@ -283,7 +251,6 @@ Map<String, dynamic>? advanceActivityRow(
   final incoming = _seqString(message['seq']);
   final current = activityFrontier(row);
   if (current != null) {
-    // Fail closed: only a safe, strictly newer seq advances an activated row.
     final next = incoming == null ? null : canonicalUint64(incoming);
     if (next == null || next <= current) return null;
   }
@@ -318,8 +285,6 @@ Map<String, dynamic>? advanceActivityRow(
   };
 }
 
-/// The channel groups of an accepted inbox window; a window without `groups`
-/// keeps [previous], and the selected channel survives with a zero count.
 List<Map<String, dynamic>> activityWindowGroups(
   Map value,
   List<Map<String, dynamic>> previous,

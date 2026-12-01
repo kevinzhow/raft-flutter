@@ -1,7 +1,3 @@
-// Presentational pieces of Web ForwardComposerDesktop
-// (packages/web/src/components/message/ForwardComposerDesktop.tsx): the
-// two-pane dialog card. The app owns targets, search and sending.
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,10 +12,8 @@ import 'theme.dart';
 
 Color _rule(RaftTokens t) => t.colors['line-muted']!;
 
-/// Web draws the dialog on raft-ui's `DialogSurface`: `bg-layer-popover`.
 Color _panel(RaftTokens t) => t.colors['layer-dialog']!;
 
-/// `text-xs font-bold` strong label (selected count, Clear, error).
 TextStyle _label(RaftTokens t) => TextStyle(
   fontFamily: t.headingFont,
   fontSize: 12,
@@ -29,9 +23,6 @@ TextStyle _label(RaftTokens t) => TextStyle(
   leadingDistribution: TextLeadingDistribution.even,
 );
 
-/// `Card h-[min(clamp(30rem,72dvh,46rem),100dvh-2rem)]
-/// w-[min(clamp(48rem,60vw,60rem),100vw-2rem)]` with the header, the
-/// `clamp(19rem,24vw,22rem)` destination column and the preview / note column.
 class RaftForwardDesktopDialog extends StatelessWidget {
   const RaftForwardDesktopDialog({
     super.key,
@@ -54,27 +45,19 @@ class RaftForwardDesktopDialog extends StatelessWidget {
   final String title, subtitle, selectedLabel, noteLabel;
   final String? clearLabel, error;
 
-  /// Banners above the preview (Web `{warnings}`: join, Joint Channel).
   final List<Widget> warnings;
 
-  /// The header close action.
   final Widget close;
 
-  /// The destination search field ([RaftForwardDesktopSearch]).
   final Widget search;
 
-  /// Whether the "Clear" link shows; [onClear] null renders it inert.
   final bool showClear;
   final VoidCallback? onClear;
 
-  /// Destination rows (6px apart).
   final List<Widget> rows;
 
-  /// The forwarded-bundle preview.
   final Widget preview;
 
-  /// The note editor: Web mounts `MessageInput variant="compact"`, which
-  /// carries its own send button.
   final Widget note;
 
   @override
@@ -241,8 +224,6 @@ class RaftForwardDesktopDialog extends StatelessWidget {
   }
 }
 
-/// `border-t-2 bg-layer-panel p-3` with a `Field`: the "Optional note" label
-/// above the compact composer.
 class _NoteBar extends StatelessWidget {
   const _NoteBar({required this.noteLabel, required this.note, this.error});
   final String noteLabel;
@@ -264,8 +245,6 @@ class _NoteBar extends StatelessWidget {
         spacing: 6,
         children: [
           Text(noteLabel, style: _label(t)),
-          // Web MessageInput's own error row: `Banner intent="warning"
-          // density="sm" font-bold` above the editor.
           if (error != null) RaftErrorBanner(error!, small: true, bold: true),
           note,
         ],
@@ -274,9 +253,6 @@ class _NoteBar extends StatelessWidget {
   }
 }
 
-/// raft-ui `InputGroup` (v1.21.12) around a 14px Search icon addon and a
-/// bold `text-sm` `InputGroupInput` with `autoFocus`, so the group shows its
-/// focus state as soon as the dialog opens.
 class RaftForwardDesktopSearch extends StatelessWidget {
   const RaftForwardDesktopSearch({
     super.key,

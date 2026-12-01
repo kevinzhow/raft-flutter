@@ -1,7 +1,3 @@
-// Settings > Account "Share usage data" card: Web UsageDataSettingsCard
-// (packages/web/src/components/settings/UsageDataSettings.tsx), shown to
-// everyone (Web 1.24 UsageDataSettings.tsx:57-67; the
-// `product_analytics_settings_v0` flag is retired); saves on toggle
 // (`PATCH /auth/me {shareUsageData}`), a failure shows the warning banner.
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
@@ -23,7 +19,6 @@ class _UsageDataSettingsCardState extends State<UsageDataSettingsCard> {
   WorkspaceController get w => widget.controller;
   bool saving = false, failed = false;
 
-  /// `SHARE_USAGE_DATA_DEFAULT` (@botiverse/raft-shared) is off.
   bool get shared => w.client.user?.json['shareUsageData'] == true;
 
   Future<void> change(bool checked) async {
@@ -54,8 +49,6 @@ class _UsageDataSettingsCardState extends State<UsageDataSettingsCard> {
 
   @override
   Widget build(BuildContext context) {
-    // A section of its own, with the same header as Administration's
-    // workspace switch (v1.24 UsageDataSettings.tsx).
     return RaftAdminSection(
       regionKey: const ValueKey('usage-data-card'),
       label: 'Product analytics',

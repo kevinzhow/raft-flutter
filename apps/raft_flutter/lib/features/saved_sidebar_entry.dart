@@ -7,15 +7,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'route_transition_gate.dart';
 
-/// Server-scoped Saved state shared by every mounted Saved entry, message
-/// menu and Saved page of one workspace: the numeric global total and the
-/// ids known to be saved (Source savedStore `total` + `savedIds`). It
-/// retains no saved rows. It is cleared only by a server-level identity
-/// change (principal, server, generation, role); save receipts and channel
-/// membership/capability changes revalidate the total in place.
-///
-/// Saving and unsaving are optimistic like Source savedStore: the id set
-/// and the total move before the request, and a failure puts both back.
 class SavedCountStore extends ChangeNotifier {
   SavedCountStore._(this.w);
   static final _stores = Expando<SavedCountStore>('saved count');
@@ -46,8 +37,6 @@ class SavedCountStore extends ChangeNotifier {
     for (final c in w.channels) [c.id, c.joined, c.json['channelCapabilities']],
   ]);
 
-  /// Drops everything learned under an earlier identity. Called per message
-  /// row, so it compares fields instead of encoding [authority].
   void _adopt() {
     final next = (
       w.client.origin,
@@ -68,17 +57,13 @@ class SavedCountStore extends ChangeNotifier {
     _tickets.clear();
   }
 
-  /// Whether [messageId] is known to be saved (Source `isSaved`).
   bool isSaved(String messageId) {
     _adopt();
     return _ids.contains(messageId);
   }
 
-  /// Ids known to be saved. A copy, so a caller cannot edit the store's set.
   Set<String> get savedIds => Set<String>.of(_ids);
 
-  /// Message ids a loaded Saved result discloses (Source `loadSaved` adds
-  /// every entry to `savedIds`).
   void know(Iterable<String> messageIds) {
     _adopt();
     final before = _ids.length;
@@ -86,11 +71,6 @@ class SavedCountStore extends ChangeNotifier {
     if (_ids.length != before) notifyListeners();
   }
 
-  /// Source `savedStore.checkSaved`: which of [messageIds] the member has
-  /// saved, in requests of at most 200 (the server's limit). Only ids that
-  /// were not known are added; a failure changes nothing. Activity asks for
-  /// the rows it lists, so a message older than the first Saved page still
-  /// offers "Remove from Saved" once it is open.
   Future<void> check(Iterable<String> messageIds) async {
     _adopt();
     final scope = _scope;
@@ -116,17 +96,11 @@ class SavedCountStore extends ChangeNotifier {
         ];
         if (fresh.isEmpty) continue;
         know(fresh);
-        // Message rows read the saved state through the workspace listener.
         w.notifyListeners();
-      } catch (_) {
-        // Best effort, like Source: the ids stay as they were.
-      }
+      } catch (_) {}
     }
   }
 
-  /// Activity's rows by the message each one stands for (ThreadsInbox
-  /// `activityItemMessageId`): a thread's latest activity, a mention action's
-  /// message, otherwise the conversation's last message.
   Future<void> checkActivityRows(Iterable<Map<String, dynamic>> rows) => check([
     for (final row in rows)
       switch (row['kind']) {
@@ -136,8 +110,6 @@ class SavedCountStore extends ChangeNotifier {
       },
   ]);
 
-  /// Source `saveMessage` / `unsaveMessage`: the saved state and the badge
-  /// change before the request; a failure restores both and rethrows.
   Future<void> setSaved(String messageId, bool saved) async {
     _adopt();
     final scope = _scope, was = _ids.contains(messageId);
@@ -146,7 +118,6 @@ class SavedCountStore extends ChangeNotifier {
     saved ? _ids.add(messageId) : _ids.remove(messageId);
     _move(delta);
     notifyListeners();
-    // Message rows read the saved state through the workspace listener.
     w.notifyListeners();
     try {
       await w.command(
@@ -162,7 +133,6 @@ class SavedCountStore extends ChangeNotifier {
         _move(-delta);
         notifyListeners();
         w.notifyListeners();
-        // A first read retired by this change has to be asked again.
         if (count == null) unawaited(_load());
       }
       rethrow;
@@ -173,15 +143,12 @@ class SavedCountStore extends ChangeNotifier {
     }
   }
 
-  /// Moves the badge by [delta] and retires any total read still in flight,
-  /// whose answer predates this change.
   void _move(int delta) {
     if (delta == 0) return;
     ++_request;
     if (count != null) count = (count! + delta).clamp(0, 9007199254740991);
   }
 
-  /// Adopts the current authority; callers rebuild themselves afterwards.
   void sync() {
     _adopt();
     var reload = false;
@@ -206,10 +173,6 @@ class SavedCountStore extends ChangeNotifier {
         query: {'limit': 20, 'offset': 0, 'sort': 'desc'},
       );
       if (ticket != _request || captured != authority) return;
-      // Source `loadSaved` on connect: the first page also tells which
-      // messages are already saved, so an earlier save shows "Remove from
-      // Saved" without visiting the Saved page. A save/unsave still in
-      // flight owns its id.
       final rows = value is Map ? value['saved'] : null;
       var known = false;
       if (rows is List) {
@@ -222,7 +185,6 @@ class SavedCountStore extends ChangeNotifier {
       }
       if (known) {
         notifyListeners();
-        // Message rows read the saved state through the workspace listener.
         w.notifyListeners();
       }
       final total = value is Map
@@ -232,9 +194,7 @@ class SavedCountStore extends ChangeNotifier {
         count = total;
         notifyListeners();
       }
-    } catch (_) {
-      /* A transient failure does not imply an empty Saved list. */
-    }
+    } catch (_) {}
   }
 }
 

@@ -1,9 +1,5 @@
 part of 'icons.dart';
 
-// Original public reaction-sprite.svg, source commit26f77ef97c40d3d91aa2c5e42b0fd66b8bf39fe6.
-// SVG SHA25610912fdacbbfc427fcd1cdd0bc8ad7a2fc0a40fa121ee663f0a8ad19c67499f8.
-// Source 24-unit cells use the existing shared SVG path parser. No network or
-// platform emoji substitution for the seven supplied source symbols.
 class RaftReactionGlyph extends StatelessWidget {
   const RaftReactionGlyph(this.reaction, {super.key, this.size = 15});
   final String reaction;
@@ -15,10 +11,6 @@ class RaftReactionGlyph extends StatelessWidget {
             size: size,
             child: CustomPaint(painter: _ReactionSpritePainter(reaction)),
           )
-        // Web: an inline-block glyph at the sprite size with the emoji's own
-        // advance (Noto Color Emoji ~1.25em), not a square. Chromium resolves
-        // it through the system fallback chain; name it so it never degrades
-        // to tofu.
         : SizedBox(
             height: size,
             child: Text(

@@ -1,10 +1,5 @@
 import 'overlays/dialog.dart' show RaftDialog;
-// Presentation of the Web CreateJointChannelDialog
-// (packages/web/src/components/channel/CreateJointChannelDialog.tsx): DialogCard
-// `max-w-lg` with a GitBranch title icon, the free-allowance info Banner,
 // Name / Description, the "Invite servers" Card of per-server invite cards
-// (SlugInput + invited people), the current-server member picker and
-// Cancel / Create Joint Channel. The app adapter owns state and the create command.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -21,7 +16,6 @@ import 'recipes/button_variants.g.dart';
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 
-/// One `JointInviteDraft`: a target server slug and the invited people text.
 class RaftJointInviteDraft {
   RaftJointInviteDraft(this.id)
     : slug = TextEditingController(),
@@ -62,7 +56,6 @@ class RaftCreateJointChannelDialogView extends StatelessWidget {
   final TextEditingController name, description, search;
   final List<RaftJointInviteDraft> drafts;
 
-  /// `MAX_JOINT_CHANNEL_SERVERS` (invites are limited to one fewer).
   final int maxServers;
   final VoidCallback onAddServer, onClose, onSubmit, onInviteChanged;
   final ValueChanged<String> onRemoveServer;
@@ -72,14 +65,10 @@ class RaftCreateJointChannelDialogView extends StatelessWidget {
   final ValueChanged<String> onToggle;
   final String? error;
 
-  /// The billing-gate error's inline "View billing" link.
   final VoidCallback? onViewBilling;
 
-  /// Extra banner under [error] (the archived-name collision).
   final Widget? notice;
 
-  /// Content under one invite card's fields (Web JointInviteDraftCard
-  /// `sameAdminTarget` notice); null for none.
   final Widget? Function(RaftJointInviteDraft draft)? inviteNotice;
 
   @override
@@ -93,8 +82,6 @@ class RaftCreateJointChannelDialogView extends StatelessWidget {
       weight: FontWeight.w700,
       color: t.colors['foreground-muted'],
     );
-    // Web `flex justify-end gap-3`; on a phone-width dialog the two buttons
-    // wrap instead of overflowing (same layout whenever they fit).
     Widget actionButtons() => Wrap(
       alignment: WrapAlignment.end,
       spacing: 12,
@@ -282,7 +269,6 @@ class RaftCreateJointChannelDialogView extends StatelessWidget {
   }
 }
 
-/// `Card space-y-3 bg-layer-inset p-3` (one card per server invite).
 class _InviteCard extends StatelessWidget {
   const _InviteCard({
     super.key,
@@ -308,8 +294,6 @@ class _InviteCard extends StatelessWidget {
     const gap = SizedBox(height: 12);
     return RaftCard(
       padding: const EdgeInsets.all(12),
-      // `theme-brutal:bg-brutal-gray/20` names no theme colour, so Brutal keeps
-      // the `bg-layer-inset` fill too.
       background: t.colors['layer-inset'],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

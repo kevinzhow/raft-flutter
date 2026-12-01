@@ -40,8 +40,6 @@ class ChannelConversionProgress extends StatelessWidget {
             ],
           ),
         ),
-        // The banner is its own alert; Flutter forbids alert + live region on
-        // one node, so it sits beside the live status, not inside it.
         if (error != null) RaftErrorBanner(error!, small: true),
       ],
     ),

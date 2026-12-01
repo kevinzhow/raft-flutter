@@ -1,10 +1,3 @@
-// Settings > Feedback ("My Feedback") inbox from the Web client:
-// @botiverse/hands-feedback-react 0.4.1 FeedbackInbox (components.tsx
-// :986-1360) + styles.css, mounted by settings/AboutFeedbackDialog.tsx with
-// `hideHeaderTitle`. The app owns the transport and the copy's data; every
-// class list (hands-feedback CSS and the raft-ui Tabs / TaskCard / Badge /
-// MessageReferenceChip / EmptyState / Skeleton / Banner recipes it composes)
-// is resolved here.
 import 'interaction.dart';
 import 'hover_region.dart';
 
@@ -29,9 +22,6 @@ import 'recipes/task_card.g.dart';
 import 'theme.dart';
 import 'section_pager.dart';
 
-/// `.hands-feedback-root { font-family: ui-sans-serif, system-ui, ... }`:
-/// the platform UI face (an unknown family name resolves to the platform
-/// default font on every Flutter platform).
 const raftSystemUiFont = 'system-ui';
 
 enum RaftFeedbackFilter { all, active, ended }
@@ -52,24 +42,17 @@ class RaftFeedbackTicketRow {
   });
   final String id, title, date;
 
-  /// The Close ticket split's default reason; null once closed (no split).
   final RaftFeedbackCloseReason? closeReason;
 
-  /// Accessible unread label (`{count} unread`).
   final String? unreadSemantics;
 
-  /// Kind chip: Bug (`bug`/`crash`) vs Idea (`feedback`).
   final bool problem;
 
-  /// Display status (`closed` + `completed` already folded into resolved).
   final RaftFeedbackStatus status;
 
-  /// Unread count badge (`99+` capped), null when read.
   final String? unreadLabel;
 }
 
-/// Text in the hands-feedback root face (`system-ui`); [line] defaults to
-/// the inherited CSS `line-height: 1.5`.
 TextStyle raftFeedbackText(
   RaftTokens t, {
   required double size,
@@ -94,24 +77,15 @@ TextStyle _system(
   leadingDistribution: TextLeadingDistribution.even,
 );
 
-/// `.hands-feedback-middle { scrollbar-gutter: stable }`: Chromium reserves
-/// its classic 15px scrollbar track on Linux and Windows (overlay
-/// scrollbars elsewhere reserve nothing).
 double raftFeedbackScrollGutter(BuildContext context) =>
     switch (Theme.of(context).platform) {
       TargetPlatform.linux || TargetPlatform.windows => 15,
       _ => 0,
     };
 
-/// The CSS line box, not Flutter's ceiled paragraph height.
 Widget _line(TextStyle style, Widget child) =>
     SizedBox(height: style.fontSize! * style.height!, child: child);
 
-/// FeedbackInbox: the `.hands-feedback-header` band (62px, bottom border)
-/// holding the trailing action, then the centred `max-width: 860px` content
-/// (`padding: 18px`, `gap: 12px`) with the status Tabs (once any ticket
-/// exists) over the list scroll: skeleton rows, the error banner, the empty
-/// state, or the ticket cards (`gap: 10px`).
 class RaftFeedbackInbox extends StatelessWidget {
   const RaftFeedbackInbox({
     super.key,
@@ -131,19 +105,14 @@ class RaftFeedbackInbox extends StatelessWidget {
     this.closeDisabled = false,
   });
 
-  /// A row's Close ticket split chose a reason (opens the confirmation).
   final void Function(String id, RaftFeedbackCloseReason reason)? onClose;
   final bool closeDisabled;
 
-  /// Tickets visible under [filter].
   final List<RaftFeedbackTicketRow> tickets;
 
-  /// Pure projection of the same accepted inbox for neighboring sections.
   final List<RaftFeedbackTicketRow> Function(RaftFeedbackFilter)?
   ticketsForFilter;
 
-  /// Whether the account has any ticket at all (the Tabs render and the
-  /// empty copy is per-filter only then); defaults to `tickets.isNotEmpty`.
   final bool? anyTickets;
   final RaftFeedbackFilter filter;
   final ValueChanged<RaftFeedbackFilter> onFilter;
@@ -153,12 +122,8 @@ class RaftFeedbackInbox extends StatelessWidget {
   final ValueChanged<String>? onOpen;
   final VoidCallback? onLoadMore;
 
-  /// The header's trailing control (Web: `New feedback`).
   final Widget? headerAction;
 
-  /// The inbox's one notice line (`inboxNotice`), at the top of the list
-  /// scroll, above the skeleton, the error banner, the empty state and the
-  /// rows. Null draws nothing and no inset.
   final Widget? notice;
 
   @override
@@ -175,11 +140,8 @@ class RaftFeedbackInbox extends StatelessWidget {
               builder: (context, constraints) => SingleChildScrollView(
                 primary: false,
                 child: ConstrainedBox(
-                  // Keep the original full-height, centred empty state when
-                  // it fits; let larger text extend below the viewport.
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Padding(
-                    // `[data-feedback-empty-scroll]`: 6px 2px 0.
                     padding: EdgeInsets.fromLTRB(
                       2,
                       6,
@@ -215,15 +177,8 @@ class RaftFeedbackInbox extends StatelessWidget {
                   ),
                 ),
                 children: [
-                  // The zero-height pull-to-refresh row is a
-                  // grid item: its `margin-bottom: -12px`
-                  // cannot shrink the track, so the 12px grid
-                  // gap after it stays.
                   const SizedBox(height: 12),
                   if (notice != null) ...[notice!, const SizedBox(height: 12)],
-                  // No match in the loaded pages does not exhaust the inbox.
-                  // Keep pagination reachable, including when the empty copy
-                  // needs to scroll at larger text sizes.
                   if (showEmpty) emptyState,
                   if (loading)
                     for (var i = 0; i < 3; i++) ...[
@@ -280,7 +235,6 @@ class RaftFeedbackInbox extends StatelessWidget {
     }
 
     return ColoredBox(
-      // `--hf-bg: var(--layer-canvas)`.
       color: t.colors['layer-canvas']!,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -331,10 +285,6 @@ class RaftFeedbackInbox extends StatelessWidget {
   }
 }
 
-/// `.hands-feedback-header`: `min-height: 62px` (58px under 640px),
-/// `padding: 0 18px` (14px), `border-bottom: 1px solid var(--line-muted)`,
-/// space-between; the title is hidden by the Settings host, so the actions
-/// sit at the end.
 class RaftFeedbackHeaderBand extends StatelessWidget {
   const RaftFeedbackHeaderBand({super.key, this.leading, this.trailing});
   final Widget? leading, trailing;
@@ -359,8 +309,6 @@ class RaftFeedbackHeaderBand extends StatelessWidget {
   }
 }
 
-/// raft-ui `Tabs` (default variant, top placement) as FeedbackInbox renders
-/// it: All / Active / Ended, the selected tab a yellow sticker ([RaftTabsList]).
 class RaftFeedbackFilterTabs extends StatefulWidget {
   const RaftFeedbackFilterTabs({
     super.key,
@@ -396,11 +344,6 @@ class _RaftFeedbackFilterTabsState extends State<RaftFeedbackFilterTabs> {
   );
 }
 
-/// One ticket: raft-ui `TaskCard` (`px-3 py-2.5`) + `TaskCardRow`
-/// (`items-start gap-2`): the single-line title, the 12px date
-/// (`margin-top: 4px`, `line-height: 1.4`), the meta row (`gap: 5px`,
-/// `margin-top: 5px`: kind chip + status badge), and the trailing unread
-/// count (`Badge solid accent`, `min-width: 20px`, `rounded 6px`).
 class RaftFeedbackTicketCard extends StatefulWidget {
   const RaftFeedbackTicketCard({
     super.key,
@@ -511,10 +454,6 @@ class _RaftFeedbackTicketCardState extends State<RaftFeedbackTicketCard> {
           : SystemMouseCursors.click,
       onEnter: (_) => setState(() => hovered = true),
       onExit: (_) => setState(() => hovered = false),
-      // `.hands-feedback-ticket-open`: a transparent button under the whole
-      // card (z-index 0), labelled by the first line only; the card content
-      // (z-index 1) opens the ticket too unless a control inside it (the
-      // Close ticket split) took the tap.
       child: Stack(
         children: [
           Positioned.fill(
@@ -541,9 +480,6 @@ class _RaftFeedbackTicketCardState extends State<RaftFeedbackTicketCard> {
   }
 }
 
-/// FeedbackKindChip: `MessageReferenceChip` (`info` Idea / `muted` Bug with
-/// `--danger-muted` fill and danger icon), `.hands-feedback-reference-chip`:
-/// 20px tall, `padding: 0 6px`, 10.5px bold, a 10px Lightbulb / Bug icon.
 class RaftFeedbackKindChip extends StatelessWidget {
   const RaftFeedbackKindChip({super.key, required this.problem});
   final bool problem;
@@ -567,7 +503,6 @@ class RaftFeedbackKindChip extends StatelessWidget {
     final text = RaftControlTypography.of(
       context,
       TextStyle(
-        // The chip inherits the hands-feedback root face.
         fontFamily: raftSystemUiFont,
         fontSize: 10.5,
         height: 1,
@@ -603,8 +538,6 @@ class RaftFeedbackKindChip extends StatelessWidget {
   }
 }
 
-/// FeedbackStatusChip: `Badge solid` (open warning / in progress
-/// information / resolved success / closed muted) with a 10px status icon.
 class RaftFeedbackStatusBadge extends StatelessWidget {
   const RaftFeedbackStatusBadge({super.key, required this.status});
   final RaftFeedbackStatus status;
@@ -652,8 +585,6 @@ class RaftFeedbackStatusBadge extends StatelessWidget {
   }
 }
 
-/// `.hands-feedback-unread-count`: Badge solid accent, 6px radius,
-/// `min-width: 20px`, inverse text, centred.
 class RaftFeedbackUnreadCount extends StatelessWidget {
   const RaftFeedbackUnreadCount({super.key, required this.label});
   final String label;
@@ -672,10 +603,6 @@ class RaftFeedbackUnreadCount extends StatelessWidget {
   );
 }
 
-/// The inbox EmptyState with the hands-feedback overrides: a 2px dashed
-/// `--color-brutal-stone` box (`padding: 40px 24px 48px`) centring the 44px
-/// cream icon tile (2px border, 2px hard shadow, `margin-bottom: 14px`), the
-/// 15.5px bold title and the 13px / 1.55 muted body.
 class RaftFeedbackEmptyState extends StatelessWidget {
   const RaftFeedbackEmptyState({super.key, required this.kind});
   final RaftFeedbackFilter kind;
@@ -717,7 +644,6 @@ class RaftFeedbackEmptyState extends StatelessWidget {
       key: const ValueKey('feedback-empty'),
       foregroundPainter: RaftDashedBorderPainter(t.product.brutalStone, 2),
       child: Padding(
-        // `padding: 40px 24px 48px` inside the 2px dashed border.
         padding: const EdgeInsets.fromLTRB(26, 42, 26, 50),
         child: Center(
           child: Column(
@@ -757,7 +683,6 @@ class RaftFeedbackEmptyState extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     ConstrainedBox(
-                      // `max-w-[32ch]` of the 13px face.
                       constraints: BoxConstraints(
                         maxWidth: 32 * _zeroWidth(bodyStyle),
                       ),
@@ -788,8 +713,6 @@ double _zeroWidth(TextStyle style) {
   return width;
 }
 
-/// CSS `border: 2px dashed` (Chromium: dashes of 3x the width, gaps evenly
-/// distributed per side).
 class RaftDashedBorderPainter extends CustomPainter {
   const RaftDashedBorderPainter(this.color, this.width);
   final Color color;
@@ -826,8 +749,6 @@ class RaftDashedBorderPainter extends CustomPainter {
       old.color != color || old.width != width;
 }
 
-/// The Settings host's own RaftButton for the header slot (`Button
-/// size="xs"`, default variant).
 class RaftFeedbackHeaderButton extends StatelessWidget {
   const RaftFeedbackHeaderButton({
     super.key,

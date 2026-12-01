@@ -8,8 +8,6 @@ import '../data/raft_navigation_history.dart';
 import '../data/workspace_navigation.dart';
 import 'route_transition_gate.dart';
 
-/// Focus/search edits stay on a page; task and channel-management identities
-/// own platform pages while retaining the workspace's existing data owners.
 String mobilePageIdentity(RaftLocation location) {
   return [
     location.uri.path,
@@ -23,10 +21,6 @@ String mobilePageIdentity(RaftLocation location) {
   ].join('|');
 }
 
-/// The pages a phone shows for the accepted location. Derived from the
-/// location (root tab -> list -> conversation -> thread -> profile / task /
-/// channel page), never from raw history: wide panel open/close and sidebar
-/// switches leave history entries that are not phone pages.
 List<RaftLocation> mobilePageStack(WorkspaceNavigation navigation) {
   final tabs = navigation.mobileTabs;
   final location = navigation.location;
@@ -45,9 +39,6 @@ List<RaftLocation> mobilePageStack(WorkspaceNavigation navigation) {
   );
 }
 
-/// Back pops one level of [mobilePageStack]. History only locates the entry to
-/// return to (so Forward and revisions stay coherent); a level that history
-/// never saw (cold link, translated layout) is reached by replacing.
 RaftLocation backMobilePage(WorkspaceNavigation navigation) {
   final stack = mobilePageStack(navigation);
   if (stack.length < 2) return _backThroughHistory(navigation);
@@ -74,8 +65,6 @@ RaftLocation backMobilePage(WorkspaceNavigation navigation) {
   return navigation.location;
 }
 
-/// Root pages have no phone parent: keep stepping the observed history until
-/// the visual page changes, then fall back to the semantic tab root.
 RaftLocation _backThroughHistory(WorkspaceNavigation navigation) {
   final identity = mobilePageIdentity(navigation.location);
   final limit = navigation.entries.length + 1;
@@ -91,15 +80,12 @@ RaftLocation _backThroughHistory(WorkspaceNavigation navigation) {
   return navigation.location;
 }
 
-/// Project the location into a single-column stack of page identities.
 List<String> mobilePageEntries(WorkspaceNavigation navigation) => [
   for (final location in mobilePageStack(navigation))
     '${navigation.mobileRootTabOf(location) != null ? 'root' : 'page'}::'
         '${mobilePageIdentity(location)}',
 ];
 
-/// Each platform route owns its live page widgets. History stores locations,
-/// never rasterized frames; the workspace remains the data/navigation owner.
 class MobileWorkspacePages extends StatefulWidget {
   const MobileWorkspacePages({
     super.key,
@@ -129,11 +115,6 @@ class _MobileWorkspacePagesState extends State<MobileWorkspacePages> {
   late List<_MobilePageEntry> entries = reconcile(const []);
   bool rootChanged = false, profileHandoff = false;
 
-  /// Set while the first frames of a workspace that mounted behind another
-  /// route settle (the window was narrowed behind the expanded composer
-  /// editor). A Navigator takes the focus when it mounts; excluding its
-  /// subtree makes that a no-op so the route in front keeps its focus, and
-  /// the exclusion lifts once the mount-time requests are over.
   bool mountedCovered = false, mountChecked = false;
 
   @override
@@ -187,10 +168,6 @@ class _MobileWorkspacePagesState extends State<MobileWorkspacePages> {
         !entries.any(
           (entry) => next.any((item) => item.identity == entry.identity),
         );
-    // The profile panel is one element for the whole workspace (a shared
-    // GlobalKey, so it survives the 768 dp cut). Two pages that both show it
-    // must not be on stage together, so no page-to-page animation is run
-    // between them: the outgoing page leaves in the frame the new one arrives.
     profileHandoff =
         entries.last.identity != next.last.identity &&
         entries.last.location.profile != null &&
@@ -220,8 +197,6 @@ class _MobileWorkspacePagesState extends State<MobileWorkspacePages> {
         child: Navigator(
           key: navigator,
           observers: [transitionObserver],
-          // Pages pushed while a route covers the whole workspace must not take
-          // the focus from that route.
           requestFocus: parentCurrent,
           transitionDelegate: _MobileTransitionDelegate(
             skip:
@@ -255,8 +230,6 @@ class _MobilePageEntry {
   final RaftLocation location;
 }
 
-/// Tab roots and reduced-motion navigation switch immediately. Hierarchical
-/// pushes/pops use Flutter's default platform transition delegate.
 class _MobileTransitionDelegate extends DefaultTransitionDelegate<void> {
   const _MobileTransitionDelegate({required this.skip});
   final bool skip;

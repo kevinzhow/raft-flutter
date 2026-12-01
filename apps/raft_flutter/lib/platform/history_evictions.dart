@@ -5,8 +5,6 @@ import '../data/message_history.dart';
 import '../data/workspace_cache_codec.dart';
 import 'message_history.dart' show HistoryOperationOrder;
 
-/// Retains exact recent eviction identities and a conservative fence for the
-/// older identities. The fence never expires while its conversation exists.
 class HistoryEvictions {
   HistoryEvictions(this.db);
   final GeneratedDatabase db;
@@ -21,7 +19,6 @@ class HistoryEvictions {
       )
       .get();
 
-  /// Call inside the caller's transaction. At most 200 identities are removed.
   Future<bool> trimNow(MessageHistoryScope scope) async {
     final rows = await _query(
       'SELECT message_id,seq_key,revision FROM raft_history_rows WHERE $_where AND tombstone=2 ORDER BY revision DESC,message_id DESC LIMIT 200 OFFSET $retainedIds',
@@ -98,9 +95,6 @@ class HistoryEvictions {
     }
   }
 
-  /// Handles receipts left by an older installation, even below its quota.
-  /// Progress commits with each bounded batch. New eviction writes already
-  /// trim their own receipts, so a completed upgrade sweep need not rescan.
   Future<void> cleanAccount(
     HistoryAccount a,
     HistoryOperationOrder order,

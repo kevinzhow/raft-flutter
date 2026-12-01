@@ -1,28 +1,18 @@
-// Source: packages/web/src/store/inboxInPlaceUnread.ts at v1.24.0-source.1
-// Source: packages/web/src/store/applyReadStateUpdate.ts at v1.24.0-source.1
-// Source: packages/web/src/store/inboxStore.ts at v1.24.0-source.1
-//   (receiveThreadReply, receiveChannelMessage, preserveNewer*Activity)
 import 'package:raft_sync/raft_sync.dart'
     show canonicalUint64, canonicalWireSeq;
 
 import 'inbox_counted_ids.dart';
 import 'resource_row_reconcile.dart';
 
-/// What a live message does to its row's unread, decided where it arrives
-/// (Web `InboxLiveUnread`): one more unread (not the person's own, not read on
-/// screen, not already read), and whether it @-mentions the person.
 class LiveUnread {
   const LiveUnread({required this.counts, required this.mention, this.viewer});
   final bool counts, mention;
 
-  /// The person reading (a system line they caused does not count on a thread).
   final String? viewer;
 }
 
-/// `POST /feature-flags/evaluate` key of Web step 3a (server-scoped, default off).
 const inboxReadInplaceFlagKey = 'inbox_read_inplace_v1';
 
-/// The unread fields a live message moves on a row.
 const inPlaceUnreadKeys = [
   'unreadCount',
   'hasMention',
@@ -32,23 +22,15 @@ const inPlaceUnreadKeys = [
 
 int _count(Object? value) => value is num ? value.toInt() : 0;
 
-/// The unread fields of a row, for a served row still behind one patched in
-/// place (Web `inPlaceUnreadOf`).
 Map<String, dynamic> inPlaceUnreadOf(Map row) => {
   for (final key in inPlaceUnreadKeys) key: row[key],
 };
 
-// The followed-thread unread rule: these system lines never count.
 const _uncountedThreadSystemSubtypes = {
   'channel.self_unfollow_thread',
   'task.deleted_summary',
 };
 
-/// Does a system message count on a thread row? As the server counts it: yes,
-/// unless the person caused it or it is one of the uncounted subtypes; never on
-/// a task conversation's row. A message without its provenance
-/// (`systemSubtype` absent, not null) cannot be judged and does not count (the
-/// re-read brings the server's count).
 bool threadSystemMessageCounts(Map row, Map message, String? viewer) {
   if (row['conversationKind'] == 'task') return false;
   if (!message.containsKey('systemSubtype')) return false;
@@ -61,9 +43,6 @@ bool threadSystemMessageCounts(Map row, Map message, String? viewer) {
       message['causalActorId'] == viewer);
 }
 
-/// The unread fields of a row a live message advanced (Web
-/// `liveUnreadFields`). An unfollowed thread row counts nothing, and a thread
-/// row or reply without a seq is left to the re-read.
 Map<String, dynamic> liveUnreadFields(Map row, Map message, LiveUnread? live) {
   if (live == null || !live.counts) return const {};
   if (row['kind'] == 'thread' &&
@@ -86,9 +65,6 @@ Map<String, dynamic> liveUnreadFields(Map row, Map message, LiveUnread? live) {
   };
 }
 
-/// A live message at or below its row's seq (it came after a newer one): the
-/// unread fields to apply when the row has not counted it since its last served
-/// answer, else null. Only the unread fields: preview, order and seq stay.
 Map<String, dynamic>? lateLiveUnreadFields(
   Map row,
   Map message,
@@ -105,16 +81,11 @@ Map<String, dynamic>? lateLiveUnreadFields(
       !counted.isLateUncounted(scope, id, seq)) {
     return null;
   }
-  // Read already (another device's read, accepted here).
   if (readSeq != null && seq <= readSeq) return null;
   final fields = liveUnreadFields(row, message, live);
   return fields.isEmpty ? null : fields;
 }
 
-/// Web `readPersistedSkipsReread` (step 3a, `inbox_read_inplace_v1`): a
-/// persisted read of a listed row that still shows the read sends no re-read.
-/// Needs the flag on, a settled list and the row listed with no unread. A row
-/// not listed, or one showing unread again, re-reads as before.
 bool readPersistedSkipsReread(
   Iterable<Map> items,
   String scopeId, {
@@ -126,13 +97,6 @@ bool readPersistedSkipsReread(
   return flagOn && listSettled && _count(row['unreadCount']) == 0;
 }
 
-/// Web `clearActivityRowReadThrough`: a read this client cannot project (the
-/// conversation's messages are not loaded here: read on another device) still
-/// clears its Activity row when it covers the row's latest message. Covered =
-/// the row's read-state frontier (the cursor's seq domain) and its display
-/// seq, which a live reply advances, are both at or below the read. A row with
-/// a newer message, or a read the server says leaves some unread, keeps its
-/// count for the re-read. Returns the cleared row, or null when unchanged.
 Map<String, dynamic>? clearedByReadThrough(
   Map<String, dynamic> row, {
   required BigInt maxReadSeq,
@@ -163,16 +127,9 @@ Map<String, dynamic>? clearedByReadThrough(
   };
 }
 
-/// Result of applying a live message to one list of rows.
 typedef InPlaceApplied = ({List<Map<String, dynamic>> rows, int delta});
 
-/// The in-place unread state of one Activity window owner: the counted-ids
-/// ledger and the local high-water that keeps a served row still behind a row
-/// patched in place from flickering its unread back (Web
-/// `inboxChannelActivityHighWater` / `inboxThreadActivityHighWater`).
 class InboxInPlaceUnread {
-  /// The stale-list bound (Web INBOX_LOCAL_MUTATION_HOLD_MS): an answer later
-  /// than this is not lag any more.
   static const hold = Duration(seconds: 90);
 
   final counted = InboxCountedIds();
@@ -183,9 +140,6 @@ class InboxInPlaceUnread {
     _highWater.clear();
   }
 
-  /// Patches [message]'s row of [rows] in place (Web `receiveChannelMessage` /
-  /// `receiveThreadReply`). Null when no loaded row is touched. The caller
-  /// patches every list it shows, then calls [noteApplied] once.
   InPlaceApplied? apply(
     List<Map<String, dynamic>> rows,
     Map message,
@@ -242,8 +196,6 @@ class InboxInPlaceUnread {
     );
   }
 
-  /// A live message was applied to its row(s). False when the row's counted
-  /// set is full: ask for a re-read.
   bool noteApplied(Map message) {
     final scope = message['channelId'], id = message['id'];
     final seq = canonicalWireSeq(message['seq']);
@@ -251,10 +203,6 @@ class InboxInPlaceUnread {
     return counted.noteCounted(scope, id, seq);
   }
 
-  /// A served window ([served]) over the rows shown ([current]): a served row
-  /// still behind a row patched in place stays as the live message left it,
-  /// with its unread, and where it put it (Web `preserveNewer*Activity` with
-  /// `inPlaceUnreadOf`). Returns the rows and the unread they add over [served].
   ({List<Map<String, dynamic>> rows, int delta}) keepAhead(
     List<Map<String, dynamic>> served,
     List<Map<String, dynamic>> current, {
@@ -283,9 +231,6 @@ class InboxInPlaceUnread {
             _highWater.remove(scope);
             return row;
           }
-          // The row as the live message left it (preview, seq, order), over
-          // the served frontier; the unread is the local one only if the
-          // message counted.
           final next = {
             ...here,
             if (row.containsKey('readState')) 'readState': row['readState'],

@@ -1,14 +1,8 @@
-// Shared pieces of the RaftBench page (Web packages/web/src/raftbench): the
-// text steps its Tailwind classes name, locale formats, the Card and the
-// native `<details>` disclosure the page uses.
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../raft_ui.dart';
 
-/// `text-display`, `text-title`, `text-headline`, `text-callout`,
-/// `text-footnote`, `text-caption`, `text-mono-meta` (raft-ui 0.7.0 scale),
-/// in the page's inherited font. Colors default to `text-foreground`.
 class RaftbenchType {
   RaftbenchType(this.t);
   final RaftTokens t;
@@ -50,7 +44,6 @@ class RaftbenchType {
       RaftTypography.mono(t, size: 12, line: 16, color: color ?? hint);
 }
 
-/// `react-intl` formats with the page's defaults: numeric date, `h:mm` time.
 class RaftbenchFormat {
   RaftbenchFormat(BuildContext context)
     : locale = Localizations.localeOf(context)
@@ -63,13 +56,10 @@ class RaftbenchFormat {
         locale,
       )..maximumFractionDigits = maximumFractionDigits).format(value);
 
-  /// `formatDate`: 10/24/2026 (en), 2026/10/24 (zh).
   String date(DateTime value) => DateFormat.yMd(locale).format(value.toLocal());
 
-  /// `formatTime(value, {hour: "numeric", minute: "2-digit"})`.
   String time(DateTime value) => DateFormat.jm(locale).format(value.toLocal());
 
-  /// `formatTime(value, {hour, minute, second: "2-digit"})`.
   String timeSeconds(DateTime value) => locale.startsWith('zh')
       ? DateFormat('HH:mm:ss', locale).format(value.toLocal())
       : DateFormat('hh:mm:ss a', locale).format(value.toLocal());
@@ -79,8 +69,6 @@ class RaftbenchFormat {
     return value == null ? iso : '${date(value)} ${time(value)}';
   }
 
-  /// `formatUsdAmount`: dollars with cents; a positive amount under a cent
-  /// reads "under $0.01", never "$0.00".
   String usd(double amount, String below) {
     final format = NumberFormat.simpleCurrency(
       locale: locale,
@@ -93,7 +81,6 @@ class RaftbenchFormat {
   }
 }
 
-/// A raft-ui `Card` with the page's padding (`p-4 md:p-5`).
 class RaftbenchCard extends StatelessWidget {
   const RaftbenchCard({
     super.key,
@@ -107,7 +94,6 @@ class RaftbenchCard extends StatelessWidget {
   final bool padded, clip, transparentBorder;
   final Color? color;
 
-  /// `p-4 md:p-5`.
   static double inset(BuildContext context) =>
       raftBreakpointWidth(context) >= 768 ? 20 : 16;
 
@@ -121,8 +107,6 @@ class RaftbenchCard extends StatelessWidget {
   );
 }
 
-/// The page's Button: raft-ui `Button` (default variant), size md (Web v1.24
-/// uses no `sm` button on this page).
 class RaftbenchButton extends StatelessWidget {
   const RaftbenchButton(
     this.label, {
@@ -136,7 +120,6 @@ class RaftbenchButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool expand;
 
-  /// `aria-pressed` of a toggle button (the finding votes).
   final bool? toggled;
   final RaftButtonRecipeVariant variant;
 
@@ -152,8 +135,6 @@ class RaftbenchButton extends StatelessWidget {
   );
 }
 
-/// A `<details>` / `<summary>` pair: the native disclosure triangle, then the
-/// summary, content below when open.
 class RaftbenchDetails extends StatefulWidget {
   const RaftbenchDetails({
     super.key,
@@ -169,14 +150,10 @@ class RaftbenchDetails extends StatefulWidget {
   final Widget child;
   final bool initiallyOpen;
 
-  /// A controlled value (Web `open={...}`), overriding the toggle state until
-  /// the user toggles it.
   final bool? open;
   final ValueChanged<bool>? onToggle;
   final TextStyle? summaryStyle;
 
-  /// A summary that is itself a box (`rounded-container border p-3`): the
-  /// marker sits inside it.
   final BoxDecoration? summaryBox;
 
   @override
@@ -189,7 +166,6 @@ class _RaftbenchDetailsState extends State<RaftbenchDetails> {
   @override
   void didUpdateWidget(covariant RaftbenchDetails old) {
     super.didUpdateWidget(old);
-    // React sets the `open` attribute only when the prop changes.
     if (widget.open != null && widget.open != old.open) open = widget.open!;
   }
 
@@ -221,7 +197,6 @@ class _RaftbenchDetailsState extends State<RaftbenchDetails> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      // The marker sits on the first line's baseline box.
                       padding: EdgeInsets.only(
                         top:
                             ((style.height ?? 1.4) * (style.fontSize ?? 14) -
@@ -284,7 +259,6 @@ class _TrianglePainter extends CustomPainter {
       old.open != open || old.color != color;
 }
 
-/// A bar `h-1.5` / `h-2` with a rounded track and a fill.
 class RaftbenchBar extends StatelessWidget {
   const RaftbenchBar({
     super.key,
@@ -297,7 +271,6 @@ class RaftbenchBar extends StatelessWidget {
   final double height, fraction;
   final Color track, fill;
 
-  /// An indeterminate third-width fill that pulses (`animate-pulse`).
   final bool pulse;
 
   @override
@@ -320,7 +293,6 @@ class RaftbenchBar extends StatelessWidget {
   );
 }
 
-/// Tailwind `animate-pulse` (2s, opacity 1 -> .5), stopped by reduced motion.
 class _Pulse extends StatefulWidget {
   const _Pulse({required this.child});
   final Widget child;

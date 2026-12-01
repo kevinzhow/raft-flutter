@@ -16,8 +16,6 @@ import 'recipes/context_menu.g.dart';
 import 'recipes/token_binding.dart';
 import 'theme.dart';
 
-/// One Web `MenuItem` row (packages/web/src/components/ui/MenuItem.tsx) in the
-/// MessageItem context menu.
 @immutable
 class RaftMessageContextMenuItem {
   const RaftMessageContextMenuItem({
@@ -34,9 +32,6 @@ class RaftMessageContextMenuItem {
   final FocusNode? focusNode;
 }
 
-/// Web MessageItem.tsx context menu (`ContextMenuPopup role=menu`), shared by
-/// desktop right-click and mobile long-press: an optional quick-reaction row,
-/// then [sections] separated by `ContextMenuDivider` (`ContextMenuSeparator`).
 class RaftMessageContextMenu extends StatelessWidget {
   const RaftMessageContextMenu({
     super.key,
@@ -47,15 +42,12 @@ class RaftMessageContextMenu extends StatelessWidget {
     this.width,
   });
 
-  /// Item groups; empty groups are skipped, a divider sits between groups.
   final List<List<RaftMessageContextMenuItem>> sections;
 
-  /// Quick reaction row (`!isSystem && canReact`); null hides the row.
   final ValueChanged<String>? onReact;
   final String Function(String emoji)? reactionLabel;
   final VoidCallback? onDismiss;
 
-  /// An authored CSS width, bounded below by the context-menu recipe.
   final double? width;
 
   @override
@@ -76,8 +68,6 @@ class RaftMessageContextMenu extends StatelessWidget {
                 .borderColorOf('top')
                 ?.resolve(resolver, currentColor: t.strong)
           : separator.backgroundColor?.resolve(resolver);
-      // Elegant `-mx-1 my-1 h-px bg-line-hairline` bleeds into the popup's
-      // p-1 padding; brutal is `border-t-2 border-black` with no margin.
       return Padding(
         padding: EdgeInsets.only(top: m.top, bottom: m.bottom),
         child: CustomPaint(
@@ -103,11 +93,7 @@ class RaftMessageContextMenu extends StatelessWidget {
             key: item.key,
             focusNode: item.focusNode,
             label: item.label,
-            icon: SizedBox.square(
-              // MenuItem.tsx v1.24: the first icon is 16.
-              dimension: 16,
-              child: item.icon,
-            ),
+            icon: SizedBox.square(dimension: 16, child: item.icon),
             onPressed: item.onPressed,
           ),
       ],
@@ -139,7 +125,6 @@ class RaftMessageContextMenu extends StatelessWidget {
               child: RaftPopoverSurface(
                 key: const ValueKey('raft-message-context-menu'),
                 surfaceStyle: content,
-                // `maxHeight: calc(100dvh - 16px); overflowY: auto`.
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -161,8 +146,6 @@ class RaftMessageContextMenu extends StatelessWidget {
   }
 }
 
-/// `flex h-9 items-center gap-1 bg-layer-panel px-2 theme-brutal:bg-white`
-/// with seven `size-7 rounded` buttons holding 18px ReactionGlyphs.
 class _QuickReactionRow extends StatelessWidget {
   const _QuickReactionRow({required this.onReact, this.label});
   final ValueChanged<String> onReact;
@@ -201,8 +184,6 @@ class _QuickReactionRow extends StatelessWidget {
   }
 }
 
-/// Web `placeFloatingOverlay` axis rule (ui/floatingOverlayPosition.ts):
-/// open toward the end when it fits, else flip before the anchor, else clamp.
 double raftPlaceOverlayAxis({
   required double anchor,
   required double size,
@@ -217,11 +198,6 @@ double raftPlaceOverlayAxis({
   return clamp(anchor);
 }
 
-/// Opens [menu] as the MessageItem context-menu portal at [anchor] (global):
-/// a transparent dismiss backdrop, then the popup placed by the measured
-/// `useFloatingOverlayPosition` rule with an 8px viewport margin.
-/// [placementSize] matches call sites that place a menu using an estimate
-/// before CSS applies the popup's minimum width and content height.
 Future<T?> showRaftMessageContextMenu<T>({
   required BuildContext context,
   required Offset anchor,
@@ -284,7 +260,6 @@ class _RaftContextMenuLayout extends SingleChildLayoutDelegate {
       old.anchor != anchor || old.placementSize != placementSize;
 }
 
-/// Convenience: a lucide icon for a menu row, 16px (MenuItem.tsx v1.24).
 Widget raftMessageMenuIcon(RaftGlyph glyph) => Builder(
   builder: (context) =>
       RaftIcon(glyph, size: 16, color: IconTheme.of(context).color),

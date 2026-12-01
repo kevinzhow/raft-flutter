@@ -1,5 +1,3 @@
-// The forwarded bundle (raft-ui 0.95.3 message-forwarded-bundle recipes on the
-// `messageEmbed` frame): every size, weight, colour and inset is read from the
 // generated slots.
 import 'package:flutter/widgets.dart';
 
@@ -70,7 +68,6 @@ class RaftForwardedBundleStyle {
       headerGap: bundle.header.columnGap ?? 8,
       metaGap: item.meta.columnGap ?? 6,
       metaBottom: item.meta.margin.bottom,
-      // `max-h-40` of the collapsed `items` slot.
       collapsedHeight: bundle.items.maxHeight ?? 160,
     );
   }

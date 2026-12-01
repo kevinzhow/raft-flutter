@@ -4,12 +4,6 @@ import 'package:raft_ui/raft_ui.dart';
 import 'app_notifications_catalog.dart';
 import 'management_support.dart';
 
-/// AppNotificationRequestSummary (AppNotificationsControls.tsx) in the
-/// marketplace listing detail. While a permission update waits for review the
-/// requested (pending) data groups and events replace the approved ones.
-/// There is no reviewer action: server v1.24.0 removed
-/// `POST /integrations/clients/:id/app-notifications/permissions/review` and
-/// Web 1.24 only shows the request.
 class AppPermissionRequestSummary extends StatelessWidget {
   const AppPermissionRequestSummary({
     super.key,
@@ -48,8 +42,6 @@ class AppPermissionRequestSummary extends StatelessWidget {
         (
           tr(pending ? 'Requested data groups' : 'Data groups'),
           [for (final g in groups) groupLabel(g)],
-          // appNotifications.noDataAccess: 无数据访问 (noDataAccessEmpty, the
-          // approved-data row, keeps the catalog's 无数据访问权限).
           raftTextZh(context, 'No data access', '无数据访问'),
         ),
         (

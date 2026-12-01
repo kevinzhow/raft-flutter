@@ -1,5 +1,3 @@
-/// Receiver-visible message projections. Channel seq is sparse (server-wide
-/// sequence); missing adjacent values do not imply a missing channel message.
 library;
 
 export 'src/core.dart';
@@ -14,9 +12,6 @@ export 'src/sync_changes.dart';
 
 import 'src/messages.dart';
 
-/// One mutation a reader can apply without walking the retained history.
-///
-/// A null [messageId] clears every row recorded for [channelId].
 class MessageLedgerChange {
   const MessageLedgerChange({
     required this.revision,
@@ -32,14 +27,11 @@ class MessageLedgerChange {
 }
 
 class MessageLedger {
-  /// Incremental mutations kept for readers. Past this, the record is dropped
-  /// and the next reader rebuilds from the current rows.
   static const int incrementalChangeLimit = 1000;
 
   String? _serverId;
   int generation = 0;
 
-  /// Bumped on every content change, so readers can cache derived views.
   int revision = 0;
   BigInt watermark = BigInt.zero;
   final Map<String, Map<String, Map<String, dynamic>>> _channels = {};
@@ -50,19 +42,12 @@ class MessageLedger {
   final _releasedLatest = <String, (String, DateTime)>{};
   final List<MessageLedgerChange> _changes = [];
 
-  /// Revisions at or below this floor are not described incrementally.
   int _changeFloor = 0;
 
-  /// Highest revision a discarding reader has finished applying.
-  ///
-  /// Null until the first [discardChangesThrough]. Readers registered with
-  /// [noteChangesRead] keep every later revision until they catch up.
   int? _finishedThrough;
 
-  /// Revision each holding reader has applied, keyed by that reader's identity.
   final Map<Object, int> _readThrough = {};
 
-  /// Retained incremental mutations. Stays at or below [incrementalChangeLimit].
   int get debugChangeCount => _changes.length;
   String? get serverId => _serverId;
   Iterable<String> get channelIds => List.unmodifiable(_channels.keys);
@@ -81,11 +66,6 @@ class MessageLedger {
     _changeFloor = revision;
   }
 
-  /// Mutations with a revision greater than [since], in apply order.
-  ///
-  /// Null means [since] is outside the retained window, including after a
-  /// server switch or when the unread record passed [incrementalChangeLimit].
-  /// The caller rebuilds from the current rows in that case.
   List<MessageLedgerChange>? changesAfter(int since) {
     if (since < _changeFloor || since > revision) return null;
     var start = 0;
@@ -97,12 +77,6 @@ class MessageLedger {
     return List<MessageLedgerChange>.unmodifiable(_changes.sublist(start));
   }
 
-  /// Drops revisions at or below [through] once every holding reader has
-  /// applied them.
-  ///
-  /// A reader registered with [noteChangesRead] keeps a revision it has not
-  /// applied. Past [incrementalChangeLimit] the whole record is still dropped
-  /// and every reader rebuilds.
   void discardChangesThrough(int through) {
     if (_finishedThrough == null || through > _finishedThrough!) {
       _finishedThrough = through;
@@ -110,11 +84,6 @@ class MessageLedger {
     _trimShared();
   }
 
-  /// Records that [reader] has applied every revision at or below [through].
-  ///
-  /// The key is the reader's identity. A higher revision replaces a lower one.
-  /// This does not discard by itself; it releases the hold so a previous or
-  /// later [discardChangesThrough] can move forward.
   void noteChangesRead(Object reader, int through) {
     final current = _readThrough[reader];
     if (current != null && through <= current) return;
@@ -132,7 +101,6 @@ class MessageLedger {
     _dropThrough(through);
   }
 
-  /// Drops the incremental record of revisions at or below [through].
   void _dropThrough(int through) {
     if (through <= _changeFloor) return;
     _changeFloor = through;
@@ -162,8 +130,6 @@ class MessageLedger {
       sorted.sort(_compareRows);
       _sorted[channelId] = sorted;
     } else if (dirty != null && dirty.isNotEmpty) {
-      // Sort only changed versions, then merge with the retained order. A
-      // fifty-row page must not reparse and sort the entire loaded history.
       final changed = <Map<String, dynamic>>[
         for (final id in dirty)
           if (_channels[channelId]?[id] case final row?) row,
@@ -180,16 +146,9 @@ class MessageLedger {
       next.addAll(changed.skip(at));
       _sorted[channelId] = sorted = next;
     }
-    // Callers own the returned list; the cached order stays private.
     return List.of(sorted);
   }
 
-  /// Latest valid creation timestamp among the held channel messages.
-  ///
-  /// This follows dates rather than sparse sequence order. Missing and invalid
-  /// dates do not contribute; server timestamps remain the authority. Results
-  /// (including null) are reused until this channel changes, so responsive
-  /// rebuilds do not repeatedly copy, sort and parse the held history.
   DateTime? latestCreatedAt(String channelId) {
     if (_latestCreatedAt.containsKey(channelId)) {
       return _latestCreatedAt[channelId];
@@ -207,11 +166,9 @@ class MessageLedger {
     return latest;
   }
 
-  /// Whether [messageId] is held for [channelId], without copying or sorting.
   bool contains(String channelId, String messageId) =>
       _channels[channelId]?.containsKey(messageId) ?? false;
 
-  /// The held row for [messageId], without copying or sorting the channel.
   Map<String, dynamic>? message(String channelId, String messageId) =>
       _channels[channelId]?[messageId];
 
@@ -270,7 +227,6 @@ class MessageLedger {
     return true;
   }
 
-  /// Socket task/status updates are merge-only; they cannot create a message.
   bool ingestUpdate(
     Map<String, dynamic> message, {
     required int expectedGeneration,
@@ -298,8 +254,6 @@ class MessageLedger {
     _changed(channelId, messageId: messageId, removed: true);
   }
 
-  /// Drops reconstructable bodies without moving the receiver's generation,
-  /// sequence watermark or last known channel timestamp.
   void releaseBodies(String channelId, Set<String> ids) {
     final rows = _channels[channelId];
     if (rows == null || !ids.any(rows.containsKey)) return;

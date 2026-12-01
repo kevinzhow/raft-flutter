@@ -3,9 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/reaction_favorite.dart';
 
-/// Web 1.24 MessageHoverToolbar's buttons, in order: the order follows the
-/// message menu (reaction row, Reply in Thread, Forward, Save), and More opens
-/// that menu.
 enum MessageHoverToolbarAction { reaction, thread, forward, bookmark, more }
 
 List<MessageHoverToolbarAction> messageHoverToolbarActions({
@@ -21,8 +18,6 @@ List<MessageHoverToolbarAction> messageHoverToolbarActions({
   if (canMore) MessageHoverToolbarAction.more,
 ];
 
-/// The reaction button's name: Like / Remove like for 👍, React with / Remove
-/// {emoji} otherwise.
 String quickReactionLabel(
   BuildContext context,
   String emoji, {
@@ -33,9 +28,6 @@ String quickReactionLabel(
         'emoji': emoji,
       });
 
-/// The hover toolbar of one message row. It is built only while it shows (the
-/// row's portal), so the favorite reaction is read when it appears and kept
-/// while it shows: the button never changes under the pointer.
 class MessageHoverToolbar extends StatefulWidget {
   const MessageHoverToolbar({
     super.key,
@@ -55,17 +47,13 @@ class MessageHoverToolbar extends StatefulWidget {
   final String messageId;
   final bool saved, reactionOpen, moreOpen;
 
-  /// Reads the person's most-used reaction now.
   final String Function() favorite;
 
-  /// Whether the person already reacted with [emoji] on this message.
   final bool Function(String emoji) reacted;
   final VoidCallback? onThread, onForward, onSave;
 
-  /// Toggles that emoji on the message (a click, Enter or Space).
   final ValueChanged<String>? onReact;
 
-  /// Opens every reaction at the button (a rest, or a tap by touch).
   final ValueChanged<BuildContext>? onReactionPicker;
   final ValueChanged<BuildContext>? onMore;
 
@@ -106,8 +94,6 @@ class _MessageHoverToolbarState extends State<MessageHoverToolbar> {
                     '{action} · hover for more reactions',
                     {'action': label},
                   ),
-                  // Sooner than the app's tooltips, so the hint shows before
-                  // the picker does (QUICK_REACTION_HINT_DELAY_MS).
                   tooltipDelay: const Duration(milliseconds: 250),
                   icon: RaftReactionGlyph(favorite, size: 16),
                   pressed: reacted,

@@ -17,9 +17,6 @@ import 'management_support.dart'
         rememberServerFlag,
         writePageSnapshot;
 
-/// InviteHumanDialog.tsx: By email (one row per invitee, per-row role when
-/// guest invites are on) and By link (the server's join link with its limits).
-/// Billing seat-limit gating is a separate port.
 Future<bool> showWorkspaceMenuInvite(
   BuildContext context,
   WorkspaceController workspace,
@@ -70,9 +67,6 @@ class _InviteDialogState extends State<_InviteDialog> {
   static const _linkKey = 'invite-dialog:link';
   static const _billingKey = 'invite-dialog:billing';
 
-  // The last accepted guest gate, seat summary and join link (this session,
-  // in memory; the flag also from the device) paint at the first frame and
-  // are revalidated in place, so the dialog neither waits nor reflows.
   late bool guest = cachedServerFlag(w, _guestFlag) ?? false;
   bool copied = false, busy = false;
   late Map<String, dynamic>? link = _cachedLink;
@@ -96,7 +90,6 @@ class _InviteDialogState extends State<_InviteDialog> {
   }
 
   /// Web `loadBilling` (GET /billing/subscription): a failed summary leaves the
-  /// seat banner off.
   late Map<String, dynamic>? billing = () {
     final value = readPageSnapshot(w, _billingKey)?['billing'];
     return value is Map ? Map<String, dynamic>.from(value) : null;
@@ -113,7 +106,6 @@ class _InviteDialogState extends State<_InviteDialog> {
     } catch (_) {}
   }
 
-  /// shared getBillingCapacityLimitState(capacity, usage, "human") +
   /// formatBillingCapacityLimitMessage(..., " Upgrade for more.").
   String? get seatLimitMessage {
     final capacity = billing?['capacity'], usage = billing?['usage'];
@@ -144,8 +136,6 @@ class _InviteDialogState extends State<_InviteDialog> {
     super.dispose();
   }
 
-  // useServerFeatureFlag(SERVER_GUEST_FEATURE_FLAG_KEY): a client read of a
-  // server-owned gate; it decides what to offer, never what is permitted.
   Future<void> loadGuestFlag() async {
     final identity = pageIdentity(w);
     try {
@@ -167,10 +157,6 @@ class _InviteDialogState extends State<_InviteDialog> {
     } catch (_) {}
   }
 
-  /// InviteHumanDialog `setError(err.response?.data?.error ||
-  /// "Failed to prepare join link")`. The dialog's own error row belongs to
-  /// the email form, so a join-link failure is reported as a toast rather
-  /// than dropped.
   void linkFailed(Object e) => showRaftToast(
     context,
     userErrorText(
@@ -180,7 +166,6 @@ class _InviteDialogState extends State<_InviteDialog> {
     ),
   );
 
-  // The first existing join link, else a fresh unlimited one.
   Future<void> loadLink() async {
     final identity = pageIdentity(w);
     try {
@@ -228,7 +213,6 @@ class _InviteDialogState extends State<_InviteDialog> {
     });
   }
 
-  // Revoke the current link and create one with the chosen limits.
   Future<void> apply(String maxUses, String expiry) async {
     if (busy) return;
     setState(() => busy = true);
@@ -290,8 +274,6 @@ class _InviteDialogState extends State<_InviteDialog> {
     if (!widget.current()) {
       throw const RaftUserError('Failed to send invites');
     }
-    // A failed invite rethrows as caught: the dialog shows the server's text
-    // or `member.invite.failedSend` through the error scope.
     await Future.wait([
       for (final (email, role) in invites)
         w.client.post(
@@ -331,7 +313,6 @@ class _InviteDialogState extends State<_InviteDialog> {
   );
 }
 
-/// Exact shared emailValidation.ts3–22 validation, before any invitation POST.
 String? sourceInviteEmailError(String value) {
   final email = value.trim(), at = value.trim().indexOf('@');
   if (email.isEmpty ||

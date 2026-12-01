@@ -2,10 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_updater/raft_updater.dart';
 
-/// What the Updates card says while a Linux AppImage updates itself in place.
-/// Every failure names its cause and the next step; the release page is always
-/// the fallback.
-
 String appImageStageText(BuildContext context, AppImageUpdateStatus status) {
   final percent = (status.progress * 100).round();
   return switch (status.stage) {

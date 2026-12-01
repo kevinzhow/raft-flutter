@@ -1,5 +1,3 @@
-// Markdown's structural comment location. The renderer annotates its actual
-// blocks; no text search can confuse a heading with a same-named paragraph.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,8 +18,6 @@ const _unsectioned = RaftMarkdownOutlineItem(
   title: '',
 );
 
-/// A live document owns its heading IDs, block geometry and jump animation.
-/// Layout and interaction remain those of the existing document renderer.
 class RaftMarkdownCommentAnchorHost extends StatefulWidget {
   const RaftMarkdownCommentAnchorHost({
     super.key,
@@ -163,7 +159,6 @@ class _MarkdownAnchors extends State<RaftMarkdownCommentAnchorHost>
     final quote = raftCommentQuote(content?.plainText ?? '');
     final ticket = ++selectionRevision;
     if (quote == null || comments?.commentMode != true) return;
-    // Selection callbacks can precede the delegates' final range update.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           ticket != selectionRevision ||
@@ -224,8 +219,6 @@ class _MarkdownAnchors extends State<RaftMarkdownCommentAnchorHost>
   );
 }
 
-/// A lazy render block carries IDs from the complete document, so duplicate
-/// headings never restart their suffixes at a lazy-list boundary.
 class RaftMarkdownAnchorFragment extends InheritedWidget {
   const RaftMarkdownAnchorFragment({
     super.key,
@@ -262,7 +255,6 @@ class RaftMarkdownAnchorFragment extends InheritedWidget {
       previous != old.previous;
 }
 
-/// Maps one renderer's Markdown chunks to the document's heading sequence.
 class RaftMarkdownAnchorBuilder {
   RaftMarkdownAnchorBuilder(this.fragment);
   final RaftMarkdownAnchorFragment fragment;
@@ -339,9 +331,6 @@ class _MarkdownEntry {
   }
 }
 
-/// Layout-neutral annotation around the renderer's existing block. Selection
-/// delegates are observed in place; adding nested containers would alter
-/// long-press selection dispatch and the copied paragraph separators.
 class RaftMarkdownAnchorBlock extends StatefulWidget {
   const RaftMarkdownAnchorBlock({
     super.key,

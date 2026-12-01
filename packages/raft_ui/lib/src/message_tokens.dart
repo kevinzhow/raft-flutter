@@ -5,8 +5,6 @@ import 'package:markdown/markdown.dart' as md;
 import 'message_markdown.dart';
 import 'message_ref_target.dart';
 
-/// A reference is interactive only when its identity is supplied by the
-/// current workspace projection. User text never supplies a target identity.
 class RaftTextReference {
   const RaftTextReference({
     required this.text,
@@ -17,14 +15,9 @@ class RaftTextReference {
   final String text, href;
   final bool identityBacked;
 
-  /// What the chip reads instead of [text]: Web shows a mention by the
-  /// person's display name (`@Claude Assistant`), whatever handle was typed.
   final String? label;
 }
 
-/// What the message passes need besides the tree: the accepted reference
-/// projection and the task resolvers. Web `MessageItem` builds the same set of
-/// matchers (`messageRefsPlugin`).
 class RaftTokenContext {
   const RaftTokenContext({
     this.references = const [],
@@ -36,8 +29,6 @@ class RaftTokenContext {
   final String Function(int number)? taskHref;
   final bool Function(int number)? knownTaskNumber;
 
-  /// Web `MessageItem`: also repairs generated Markdown and reads `<target>`
-  /// refs.
   final bool message;
 
   bool get active => message || references.isNotEmpty || taskHref != null;
@@ -45,9 +36,6 @@ class RaftTokenContext {
 
 typedef _Match = ({int start, int end, String label, String href});
 
-/// The identity-backed and free-text matches in [text] (Web's mention,
-/// channel, thread, DM and task matchers), longest first at one start, none
-/// overlapping.
 List<_Match> _referenceMatches(
   String text,
   RaftTokenContext ctx, {
@@ -56,7 +44,6 @@ List<_Match> _referenceMatches(
   final references = ctx.references;
   final taskHref = ctx.taskHref;
   final knownTaskNumber = ctx.knownTaskNumber;
-  // Free-text `@name` handles the message can resolve (Web `isKnownHandle`).
   final knownHandles = {
     for (final r in references)
       if (r.text.startsWith('@') && r.text.length > 1) r.text.substring(1),
@@ -71,7 +58,6 @@ List<_Match> _referenceMatches(
       final right = m.end == text.length
           ? ''
           : text.substring(m.end, m.end + 1);
-      // Conservative free-text grammar also protects emails and longer names.
       if (!ref.identityBacked &&
           left.isNotEmpty &&
           RegExp(r'[\p{L}\p{N}_@/]', unicode: true).hasMatch(left)) {
@@ -108,8 +94,6 @@ List<_Match> _referenceMatches(
           (right == '~' || text.substring(0, m.start).endsWith('dm:'))) {
         continue;
       }
-      // `#chan:shortId` / `dm:@peer:shortId` belong to the thread-ref
-      // pass (Web runs it first); a plain `#design:` is still a channel.
       if ((ref.text.startsWith('#') || ref.text.startsWith('dm:')) &&
           (right == '~' ||
               (right == ':' &&
@@ -128,8 +112,6 @@ List<_Match> _referenceMatches(
     }
   }
   if (taskHref != null) {
-    // Web createRaftBareTaskRefRegex: `task #N` always, bare `#N` only for
-    // a known task.
     for (final m in RegExp(
       r'(?:^|(?<=[^\w/]))(task\s+)?#([1-9][0-9]*)\b',
       caseSensitive: false,
@@ -169,14 +151,6 @@ final _cjkSuffixStart = RegExp(
 );
 final _nonCjkHandleEnd = RegExp(r'[\p{Script=Latin}\p{N}_-]$', unicode: true);
 
-/// Web `resolveRaftMentionHandle`: resolve a free-text mention [token] (the
-/// run of letters, digits, `_` and `-` after `@`) against known handles. An
-/// exact match wins. Otherwise the token is split only where the writing
-/// system changes, a Latin letter, digit, `_` or `-` followed by Han, kana or
-/// hangul (`@ops的`, `@opsさん`, `@ops와`); nothing is guessed inside one
-/// script. A split that is a guess (two valid splits, or a longer known name
-/// that is also a prefix of the token) stays unresolved. Returns the handle
-/// and the glued suffix, or null.
 ({String handle, String suffix})? raftResolveMentionHandle(
   String token,
   bool Function(String handle) isKnownHandle,
@@ -193,21 +167,14 @@ final _nonCjkHandleEnd = RegExp(r'[\p{Script=Latin}\p{N}_-]$', unicode: true);
       splits.add((length: length, handle: handle, suffix: suffix));
     }
   }
-  // `ops` and `ops君a` for `@ops君a的`: two members fit, so the split is a guess.
   if (splits.length != 1) return null;
   final split = splits.single;
-  // A longer member name also fits (`ops` and `ops君` for `@ops君的`).
   for (var longer = split.length + 1; longer < chars.length; longer += 1) {
     if (isKnownHandle(chars.sublist(0, longer).join())) return null;
   }
   return (handle: split.handle, suffix: split.suffix);
 }
 
-/// Whether a reference may end right before [next], a character that would
-/// otherwise continue the handle. A composer-resolved (identity-backed)
-/// mention may be followed by Han, kana or hangul (`@Mona的`), never by Latin
-/// letters, digits, `_` or `-`. Free text resolves through
-/// [raftResolveMentionHandle].
 bool _raftMentionBoundaryAllowed(
   RaftTextReference ref,
   String text,
@@ -226,8 +193,6 @@ bool _raftMentionBoundaryAllowed(
       ref.text.substring(1);
 }
 
-/// A stretch of text while the passes run: its value and which characters
-/// were written as backslash escapes.
 class _Piece {
   _Piece(this.value, [Set<int>? escaped]) : escaped = escaped ?? {};
   final String value;
@@ -239,8 +204,6 @@ class _Piece {
   });
 }
 
-/// Tags whose text no pass touches: code, links (a ref the passes made is a
-/// link too) and a search mark.
 const _skippedTags = {'a', 'code', 'pre', 'mark'};
 
 final _literalNewline = RegExp(r'\\n');
@@ -249,10 +212,6 @@ final _angleTarget = RegExp(r'<([^<>\n]+)>');
 
 final _dmBefore = RegExp(r'dm:@[\w.-]+$');
 
-/// Runs Web's message passes over [nodes], a freshly parsed tree, in place:
-/// `unwrapDmKindStrikethrough`, link refs, `repairGeneratedMarkdown` and the
-/// `remarkMessageTokens` matchers. Code, links and escapes are skipped because
-/// the tree already knows where they are.
 List<md.Node> raftApplyMessageTokens(
   List<md.Node> nodes,
   RaftTokenContext ctx,
@@ -273,7 +232,6 @@ class _TokenPass {
     for (final r in ctx.references) r.text.toLowerCase(): r,
   };
 
-  /// The link and label for [target], or null (Web renders a plain span).
   (String, String)? refFor(RaftRefTarget target) {
     if (target.kind == RaftRefKind.task) {
       final href = ctx.taskHref?.call(target.taskNumber!);
@@ -327,8 +285,6 @@ class _TokenPass {
       }
       mapped.add(node);
     }
-    // Text in one parent is joined first so a token is not missed because the
-    // parser split it in two.
     final out = <md.Node>[];
     var run = <md.Text>[];
     void flush() {
@@ -349,7 +305,6 @@ class _TokenPass {
     return out;
   }
 
-  /// The escape marks in a subtree no pass reads (code, link labels).
   List<md.Node> _stripMarks(List<md.Node> nodes) => [
     for (final node in nodes)
       if (node is md.Text)
@@ -360,9 +315,6 @@ class _TokenPass {
         node,
   ];
 
-  /// `[label](<target>)` and `<scheme:target>`: the parser made these links;
-  /// only the angle-bracket forms are refs. A target no projection resolves is
-  /// its label as plain text.
   md.Node? _angleLink(md.Element link) {
     final href = link.attributes['href'];
     final autolink =
@@ -373,7 +325,6 @@ class _TokenPass {
     if (href != null &&
         (raftIsRetiredResourceRef(href) ||
             (inQuote && target?.kind == RaftRefKind.user))) {
-      // Web 1.24 `isRetiredResourceRef`: the source reads as typed.
       return RaftClaimedText(
         autolink
             ? '<$href>'
@@ -454,7 +405,6 @@ class _TokenPass {
     return out;
   }
 
-  /// Splits [p] at each match [replace] accepts; null when none is.
   List<Object>? _split(
     _Piece p,
     RegExp pattern,
@@ -477,20 +427,15 @@ class _TokenPass {
     return out;
   }
 
-  /// A literal backslash-n (as some LLM output arrives) becomes a newline.
   List<Object>? _literalNewlines(_Piece p) =>
       _split(p, _literalNewline, (_, _) => [_Piece('\n')]);
 
-  /// `- **Registration: **203 users`: CommonMark does not let the space before
-  /// `**` close the strong span; make it the strong span the writer meant.
   List<Object>? _strongs(_Piece p) => _split(p, _strongWithSpace, (m, escaped) {
     if (escaped) return null;
     final strong = md.Element('strong', children([md.Text(m[1]!)]));
     return [strong, _Piece(m[2]!)];
   });
 
-  /// `<target>`: `\<target>` is the escape; it stays literal text and no later
-  /// matcher may claim part of it.
   List<Object>? _angleRefs(_Piece p) => _split(p, _angleTarget, (m, escaped) {
     if (raftIsRetiredResourceRef(m[1]!)) return [RaftClaimedText(m[0]!)];
     final target = raftParseRefTarget(m[1]!);

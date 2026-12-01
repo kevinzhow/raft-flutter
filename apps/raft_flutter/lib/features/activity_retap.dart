@@ -7,13 +7,6 @@ import 'package:flutter/widgets.dart';
 import '../data/workspace_controller.dart';
 import 'resource_list_updates.dart';
 
-/// Web `components/thread/activityRetap.ts`: tapping Activity again on a phone
-/// goes to the next unread row below the current position, puts it at the top
-/// of the list and flashes it; after the last one it goes back to the top.
-/// Nothing is marked read.
-
-/// A row of the list, in list order.
-/// The smooth scroll to the target row.
 const Duration _retapScroll = Duration(milliseconds: 300);
 
 class ActivityRetapRow {
@@ -24,13 +17,10 @@ class ActivityRetapRow {
   });
   final String key;
 
-  /// The scroll position that puts this row at the top of the list.
   final double top;
   final bool unread;
 }
 
-/// Where the previous tap sent the list: a row ([key]) or the top (null), the
-/// scroll position it was headed to, and when (milliseconds).
 class ActivityRetapAnchor {
   const ActivityRetapAnchor({
     required this.key,
@@ -70,16 +60,12 @@ class ActivityRetapTopTarget extends ActivityRetapTarget {
   String toString() => 'top';
 }
 
-/// How far a row must be below the current position to count as below it.
 const activityRetapEpsilon = 4.0;
 
-/// How long a tap's smooth scroll may still be on its way.
 const activityRetapInFlightMs = 700;
 
-/// Most pages a tap loads looking for unread rows not yet loaded.
 const activityRetapMaxPageLoads = 3;
 
-/// Web `nextActivityRetapTarget`.
 ActivityRetapTarget nextActivityRetapTarget({
   required List<ActivityRetapRow> rows,
   required double scrollTop,
@@ -114,15 +100,12 @@ ActivityRetapTarget nextActivityRetapTarget({
   return ActivityRetapRowTarget(next.key, top < 0 ? 0 : top);
 }
 
-/// Web `hasUnloadedUnread`: more unread rows may be in pages not loaded yet.
 bool hasUnloadedUnread({
   required int loadedUnreadCount,
   required int totalUnreadCount,
   required bool hasMore,
 }) => hasMore && totalUnreadCount > loadedUnreadCount;
 
-/// What the Activity list gives a re-tap to work with (the list registers it
-/// while mounted; Web `useActivityNextUnread`).
 class ActivityRetapHost {
   const ActivityRetapHost({
     required this.scroll,
@@ -138,16 +121,13 @@ class ActivityRetapHost {
 
   final ScrollController? Function() scroll;
 
-  /// The row keys in shown order.
   final List<String> Function() rowKeys;
   final bool Function(String key) isUnread;
   final int Function() totalUnreadCount;
   final bool Function() hasMore;
 
-  /// Loads the next page; completes when it is in the list.
   final Future<void> Function() loadMore;
 
-  /// Lights the row's "located" highlight (Web `setRetapTarget`).
   final void Function(String key) locate;
   final BuildContext context;
   final int Function() now;
@@ -155,10 +135,6 @@ class ActivityRetapHost {
   static int _wallClock() => DateTime.now().millisecondsSinceEpoch;
 }
 
-/// The row tops of [keys] under the list's top edge. Built rows are measured;
-/// the ones the lazy list has not built are estimated from the built rows'
-/// average height so their order stays right, and are made exact by the scroll
-/// that follows ([ActivityRetap.trigger] reveals them once built).
 List<ActivityRetapRow> activityRetapRows(
   BuildContext context,
   List<String> keys,
@@ -203,10 +179,6 @@ List<ActivityRetapRow> activityRetapRows(
   ];
 }
 
-/// Web `retapTabRoot("activity")` and the phone title bar's tap: goes to the
-/// next unread row below the current position, scrolls it to the top and
-/// lights it; after the last one back to the top. One per workspace, as
-/// [ActivityFirstUnread]; the Activity list registers its [ActivityRetapHost].
 class ActivityRetap {
   ActivityRetap._();
   static final _owners = Expando<ActivityRetap>();
@@ -217,7 +189,6 @@ class ActivityRetap {
   ActivityRetapAnchor? _anchor;
   bool _busy = false;
 
-  /// The list mounted; returns the call that unmounts it.
   VoidCallback register(ActivityRetapHost host) {
     _host = host;
     return () {
@@ -228,14 +199,11 @@ class ActivityRetap {
     };
   }
 
-  /// A filter or channel change, or the user scrolling, ends the previous
-  /// tap's anchor (Web `RETAP_ANCHOR_DROPPING_INPUT`).
   void dropAnchor() => _anchor = null;
 
   @visibleForTesting
   ActivityRetapAnchor? get anchor => _anchor;
 
-  /// Whether a list is registered (a tap on the tab with no list does nothing).
   bool get ready => _host != null;
 
   Future<void> trigger() async {
@@ -303,7 +271,6 @@ class ActivityRetap {
       curve: Curves.easeOutCubic,
     );
     if (key == null || !host.context.mounted) return;
-    // An estimated top is made exact once the row is built.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!host.context.mounted) return;
       final rows = _rows(host).where((r) => r.key == key);

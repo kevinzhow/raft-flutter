@@ -52,8 +52,6 @@ class WorkspaceActions {
     );
   }
 
-  /// Join workspace: paste an invite link or code; the invite page (the Web
-  /// InviteAcceptPage) then shows the invitation and joins.
   static Future<void> join(BuildContext context, WorkspaceController w) async {
     await showRaftForm<void>(
       context,
@@ -131,11 +129,6 @@ class WorkspaceActions {
   }
 }
 
-/// SettingsPanel.tsx ServerTabContent for the fixture capabilities:
-/// ProfileSection + PublicVisibilitySection + ArchivedChannelsSection +
-/// DangerZoneSection (the middle two render nothing without public
-/// visibility / archived channels). Invitations live under Administration and the
-/// workspace push mode under Notifications.
 class ServerSettingsView extends StatefulWidget {
   const ServerSettingsView({
     super.key,
@@ -144,8 +137,6 @@ class ServerSettingsView extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Image chooser for the server avatar (tests); defaults to the account
-  /// avatar picker (system photo picker on Android/iOS, file picker on desktop).
   final Future<PickedAvatar?> Function(RaftClient client)? pickAvatar;
   @override
   State<ServerSettingsView> createState() => _ServerSettingsViewState();
@@ -173,8 +164,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
     if (_avatarServerId != w.server?.id) avatarError = null;
   }
 
-  /// Web ProfileSection `handleUploadAvatar`. The error is local to this page:
-  /// it clears on the next attempt, on success and when the server changes.
   Future<void> uploadAvatar() async {
     final id = w.server?.id;
     if (id == null || avatarSaving) return;
@@ -259,9 +248,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
 
   Future<void> confirmDelete() => confirmDeleteServer(context, w);
 
-  /// DangerZoneSection `LeaveServerConfirmDialog` (without the Computers
-  /// impact note, which WP-MEMBERS owns): Leave runs in the dialog, which keeps
-  /// its error on a failure.
   Future<void> confirmLeave() async {
     final server = w.server;
     if (server == null) return;
@@ -332,7 +318,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (avatarError != null && canEdit) ...[
-                // `<p className="text-xs font-bold text-brutal-red" role="alert">`
                 Semantics(
                   liveRegion: true,
                   child: Text(
@@ -360,10 +345,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
               const SizedBox(height: RaftSpace.x3),
               RaftSettingsField(
                 label: 'Slug',
-                // SlugInput readOnly: `border-line-strong bg-layer-inset
-                // shadow-none theme-brutal:border-black/30
-                // theme-brutal:bg-gray-50`, input `text-sm
-                // text-foreground-muted theme-brutal:text-black/60`.
                 child: RaftSettingsPrefixedInput(
                   prefix: '/',
                   value: slug,
@@ -376,7 +357,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
               ),
               if (error != null) ...[
                 const SizedBox(height: RaftSpace.x3),
-                // `<Banner intent="warning" density="sm" className="font-bold">`
                 RaftErrorBanner(error!, small: true, bold: true),
               ],
               if (canEdit) ...[
@@ -393,7 +373,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
                     glyph: saved && !saving ? RaftGlyph.check : null,
                     glyphSize: 14,
                     variant: RaftButtonRecipeVariant.accent,
-                    // ProfileSection.tsx (v1.24): `size="md"`.
                     size: RaftButtonRecipeSize.md,
                     onPressed: dirty && !saving ? save : null,
                   ),
@@ -403,23 +382,17 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
           ),
         ),
         const SizedBox(height: RaftSpace.x6),
-        // PublicVisibilitySection (owner, public_server_v0); its own
-        // `mb-6` follows it.
         PublicVisibilitySection(
           controller: w,
           webOrigin: ContentLinks.originFor(w.client.origin).origin,
         ),
-        // ArchivedChannelsSection (may archive channels, any archived).
         ArchivedChannelsSection(controller: w),
-        // OrphanedJointChannelsSection (federateChannels, one nobody here is in).
         OrphanedJointChannelsSection(controller: w),
-        // ArchivedAgentsSection (archived agents of this server, if any).
         ArchivedAgentsSection(controller: w),
         const RaftSettingsSectionHeader(
           label: 'Danger zone',
           glyph: RaftGlyph.triangleAlert,
         ),
-        // An owner can't leave and only an owner deletes: one row or the other.
         if (canLeave)
           RaftDangerActionRow(
             key: const Key('server-danger-leave-card'),
@@ -446,7 +419,6 @@ class _ServerSettingsViewState extends State<ServerSettingsView> {
   }
 }
 
-/// Workspace push mode and invitations (Administration).
 class MembersView extends StatefulWidget {
   const MembersView({
     super.key,
@@ -463,8 +435,6 @@ class MembersView extends StatefulWidget {
 
 class _MembersViewState extends State<MembersView> {
   WorkspaceController get w => widget.controller;
-  // The workspace directory already holds this list (same endpoint); the page
-  // opens with it and the read below revalidates in place.
   late List<Map<String, dynamic>> members = [
     if (w.server != null && w.client.user != null)
       ...w.services.entityDirectory.rows(WorkspaceEntityKind.members),
@@ -497,7 +467,6 @@ class _MembersViewState extends State<MembersView> {
       if (mounted && generation == w.client.generation) {
         setState(() {
           members = [for (final p in result) Map<String, dynamic>.from(p)];
-          // A retry that succeeds ends the load error it was offered for.
           error = null;
         });
       }
@@ -518,8 +487,6 @@ class _MembersViewState extends State<MembersView> {
     }
     try {
       final userId = '${member['userId'] ?? member['id']}';
-      // The dialog opens at once from the directory's row (else the list row);
-      // the profile read fills the detail fields in place.
       final profile = ValueNotifier<Map<String, dynamic>>({
         ...member,
         ...?w.services.entityDirectory.member(userId),

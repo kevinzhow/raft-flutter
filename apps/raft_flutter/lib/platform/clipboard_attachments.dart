@@ -10,10 +10,6 @@ import 'package:raft_ui/raft_ui.dart' show RaftPasteAttachmentsIntent;
 
 typedef ComposerFile = ({String name, Uint8List bytes});
 
-/// Web `extractClipboardFiles` over the native clipboard: copied files first
-/// (desktop file managers through the pasteboard plugin; iOS and Android
-/// through `app.raft/clipboard-attachments`), then a copied image. Text-only
-/// clipboards yield nothing so the editor's own text paste runs.
 class ClipboardAttachments {
   const ClipboardAttachments({
     this._files,
@@ -33,12 +29,8 @@ class ClipboardAttachments {
   static const channel = MethodChannel('app.raft/clipboard-attachments');
   // ignore: raft_lints/avoid_unreleased_resource -- Process-wide clipboard state lives for the lifetime of the app.
   static final ValueNotifier<bool> available = _ClipboardAvailability();
-  // The running watcher; one per process, cleared only by [debugResetWatch].
   static Object? _watcher;
 
-  /// Observes attachment availability without reading clipboard contents,
-  /// and hands a system Paste of attachments to the focused composer (iOS).
-  /// Android only reports availability: its toolbar Paste is the composer's.
   static void watch() {
     if (kIsWeb ||
         _watcher != null ||
@@ -54,8 +46,6 @@ class ClipboardAttachments {
           changed = true;
           available.value = call.arguments as bool;
         case 'paste':
-          // The system Paste found attachments; the focused composer takes
-          // them through `read`. False lets the native text paste run.
           final context = FocusManager.instance.primaryFocus?.context;
           if (context == null || !context.mounted) return false;
           const intent = RaftPasteAttachmentsIntent();
@@ -63,8 +53,6 @@ class ClipboardAttachments {
           if (action == null || !action.isEnabled(intent)) {
             return false;
           }
-          // Reply once the composer is done, so a paste that takes nothing
-          // (unreadable file, inactive composer) still pastes its text.
           final taken = Actions.invoke(context, intent);
           return taken is Future<bool> && await taken;
       }
@@ -75,14 +63,10 @@ class ClipboardAttachments {
         () async => await channel.invokeMethod<bool>('available') ?? false,
         false,
       );
-      // A change pushed meanwhile is newer than this first answer; a reset
-      // watcher's late answer belongs to nobody.
       if (!changed && identical(_watcher, watcher)) available.value = value;
     }());
   }
 
-  /// Stops the process-wide watcher so the next [watch] starts afresh: tests
-  /// that each start one must not inherit an earlier test's watcher.
   @visibleForTesting
   static void debugResetWatch() {
     _watcher = null;
@@ -99,15 +83,12 @@ class ClipboardAttachments {
     ];
   }
 
-  /// Browsers name a pasted bitmap `image.png`; keep the same attachment name.
   static const imageName = 'image.png';
 
   bool get desktop =>
       _desktop ?? (Platform.isLinux || Platform.isMacOS || Platform.isWindows);
 
   Future<List<ComposerFile>> read() async {
-    // Android copied files are content URIs that Dart cannot open; the
-    // native side resolves them (NativeClipboardAttachmentsBridge.kt).
     if ((_ios ?? Platform.isIOS) || (_android ?? Platform.isAndroid)) {
       final files = await _safe(_native ?? _readNative, const <ComposerFile>[]);
       if (files.isNotEmpty) return files;
@@ -131,13 +112,10 @@ class ClipboardAttachments {
   }
 }
 
-/// Named so leak tracking can tell this process-wide notifier from others.
 class _ClipboardAvailability extends ValueNotifier<bool> {
   _ClipboardAvailability() : super(false);
 }
 
-/// Reads local regular files, skipping duplicates, directories and anything
-/// unreadable. [folders] counts skipped directories (Web drop notice).
 Future<({List<ComposerFile> files, int folders})> readLocalFileEntries(
   Iterable<String> paths,
 ) async {

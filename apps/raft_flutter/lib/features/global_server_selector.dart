@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Mounted Source ServerSelector.tsx. The app root owns authorized discovery,
-/// selection, creation and stale-result fences; this page owns only form input.
 class GlobalServerSelector extends StatefulWidget {
   const GlobalServerSelector({
     super.key,
@@ -46,8 +44,6 @@ class _GlobalServerSelectorState extends State<GlobalServerSelector> {
   Widget build(BuildContext context) {
     String tr(String value) => raftText(context, value);
     if (widget.loading && widget.servers.isEmpty) {
-      // App.tsx ServerRedirect/ServerSelectionPage owns this undecided state;
-      // ServerSelector's first-server form is not mounted while it is loading.
       return RaftServerResolutionBody(label: 'Loading servers…');
     }
     if (widget.error != null && widget.servers.isEmpty && !creating) {
@@ -146,8 +142,6 @@ class _GlobalServerSelectorState extends State<GlobalServerSelector> {
     }
 
     if (first) {
-      // OnboardingCreateShell (narrow): brand bar, then the form column
-      // `flex w-full max-w-md flex-col gap-4` with the session footer.
       return RaftOnboardingShell(
         preview: RaftServerCreatePreview(
           serverName: name.text,
@@ -225,7 +219,6 @@ class _GlobalServerSelectorState extends State<GlobalServerSelector> {
                       Expanded(
                         child: RaftAuthWideButton(
                           key: const ValueKey('global-server-create-cancel'),
-                          // Web v1.24 ServerSelector: `variant="default"`.
                           variant: RaftControlVariant.surface,
                           onPressed: widget.loading
                               ? null
@@ -294,8 +287,6 @@ class _GlobalServerSelectorState extends State<GlobalServerSelector> {
   }
 }
 
-// Current ServerOptionCard.tsx is a navigation ListRow, not an option card.
-// Direct children let its canonical group own the inset surface and rules.
 RaftListRow _serverListRow({
   required RaftRecord server,
   required VoidCallback? onPressed,

@@ -1,9 +1,3 @@
-// Web `components/message/HistoryPaywall.tsx`: what a Free plan's history
-// cutoff shows at the start of a conversation. A faded glimpse of the newest
-// hidden messages (not interactive, hidden from semantics), then a card that
-// says how many the window hides with the one paid action. Presentation only:
-// the host supplies every sentence, avatar and the upgrade handler.
-
 import 'package:flutter/material.dart';
 
 import 'card.dart';
@@ -17,7 +11,6 @@ import 'recipe_surface.dart';
 import 'recipes/message_list.g.dart' show RaftMessageListRecipe;
 import 'theme.dart';
 
-/// One hidden message as the glimpse draws it: sender, time and its cut text.
 @immutable
 class RaftHiddenMessagePreview {
   const RaftHiddenMessagePreview({
@@ -30,12 +23,10 @@ class RaftHiddenMessagePreview {
 
   final String id, author, timestamp;
 
-  /// The cut text (two lines at most) or the "sent an attachment" sentence.
   final String text;
   final Widget? avatar;
 }
 
-/// The target message's own thread when it continues inside the window.
 @immutable
 class RaftHiddenTargetReplies {
   const RaftHiddenTargetReplies({
@@ -50,8 +41,6 @@ class RaftHiddenTargetReplies {
   final VoidCallback onOpen;
 }
 
-/// `HistoryPaywall`: [glimpse] then the card (start mode), or [before], the
-/// muted [target], the card and [after] (target mode).
 class RaftHistoryPaywall extends StatelessWidget {
   const RaftHistoryPaywall({
     super.key,
@@ -74,21 +63,15 @@ class RaftHistoryPaywall extends StatelessWidget {
   final VoidCallback onUpgrade;
   final List<RaftHiddenMessagePreview> glimpse, before, after;
 
-  /// Target mode: the message a jump pointed at.
   final RaftHiddenMessagePreview? target;
   final RaftHiddenTargetReplies? targetReplies;
 
-  /// Nothing sits in the window: the notice under the card.
   final String? noRecentLabel;
 
-  /// Visible messages follow and no date divider says "last N days".
   final String? recentDividerLabel;
 
-  /// The conversation's empty body: the paywall sits on the composer and
-  /// scrolls when tall (Web `ScrollArea` with `mt-auto`).
   final bool fill;
 
-  /// The thread panel's host gutter (`px-3 pt-3`).
   final bool inset;
 
   static const double fadeExtent = 48;
@@ -163,8 +146,6 @@ class RaftHistoryPaywall extends StatelessWidget {
                 children: [
                   RaftCardSectionHeader(
                     aboveContent: true,
-                    // History, not a lock: in the Raft DS a lock is a private
-                    // channel.
                     leading: RaftCardLeading(
                       ExcludeSemantics(
                         child: RaftIcon(
@@ -218,7 +199,6 @@ class RaftHistoryPaywall extends StatelessWidget {
   }
 }
 
-/// `MessageListNotice tone=muted`.
 class _Notice extends StatelessWidget {
   const _Notice(this.label);
   final String label;
@@ -244,9 +224,6 @@ class _Notice extends StatelessWidget {
   }
 }
 
-/// Hidden messages as a glimpse, not a read: not interactive, absent from
-/// semantics, faded over [RaftHistoryPaywall.fadeExtent] toward the top (the
-/// newest hidden, above the card) or the bottom (after a jump's target).
 class _Glimpse extends StatelessWidget {
   const _Glimpse({
     super.key,
@@ -308,7 +285,6 @@ class _Rows extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       for (final row in rows)
-        // The preview rows are drawn like messages but never act like them.
         IgnorePointer(
           ignoring: !(interactiveReplies && replies != null),
           child: RaftMessageRow(
@@ -337,9 +313,6 @@ class _Rows extends StatelessWidget {
   );
 }
 
-/// Web `OlderMessageNotice`: one message, quoted or listed away from its
-/// conversation, that is older than the window. This line takes the place of
-/// its text, with Upgrade to Pro. For where the line is not itself a button.
 class RaftOlderMessageNotice extends StatelessWidget {
   const RaftOlderMessageNotice({
     super.key,
@@ -352,7 +325,6 @@ class RaftOlderMessageNotice extends StatelessWidget {
   final String label, upgradeLabel;
   final VoidCallback onUpgrade;
 
-  /// False where the row already leads with its own icon.
   final bool withIcon;
 
   @override

@@ -12,23 +12,6 @@ import 'background_inbox.dart';
 import 'background_notifications.dart' show notificationPayload;
 import 'native_notifications.dart';
 
-/// Keeps the system notifications equal to the server's Activity unread state.
-///
-/// The accepted Activity window (the one the in-app badge paints) is the single
-/// source of truth. Whatever reads a conversation (this app, the Web, another
-/// device, "mark all read") changes that window, and this class follows it:
-///
-/// * a conversation whose row is read (`unreadCount` 0, or Done) loses its
-///   notification at once; a server total of 0 removes every one;
-/// * a conversation whose count moved is refreshed in place, without an alert;
-/// * Android only: unread conversations that have no notification yet (backlog
-///   from before the app started, or from a missed push) get a quiet one when
-///   the app is in the background, so the launcher's icon badge (the sum of
-///   the notifications' numbers) equals the Activity total. iOS and macOS set
-///   the icon badge explicitly instead ([MacOSDockUnread]).
-///
-/// A conversation the window does not list is left alone: the window is
-/// bounded, so absence is not a read receipt.
 class NotificationReconciler {
   NotificationReconciler({
     required this.notifications,
@@ -52,10 +35,8 @@ class NotificationReconciler {
   int _epoch = 0;
   ({DateTime at, BackgroundNotificationPolicy? value, Object scope})? _settings;
 
-  /// Notification settings are read again after this long.
   static const settingsFreshness = Duration(seconds: 30);
 
-  /// Completes when the reconciliation in flight (and any it owes) is done.
   Future<void> get settled async {
     while (_running != null) {
       await _running;
@@ -78,7 +59,6 @@ class NotificationReconciler {
     _attach();
   }
 
-  /// Borrows the session's existing projection without creating or starting it.
   void _attach() {
     final w = _workspace;
     if (_closed || w == null) return;
@@ -95,7 +75,6 @@ class NotificationReconciler {
     final store = _store;
     _store = null;
     _workspace = null;
-    // The workspace may already be disposed when the app tears down.
     try {
       store?.removeListener(_changed);
       w?.removeListener(_attach);
@@ -103,7 +82,6 @@ class NotificationReconciler {
     } catch (_) {}
   }
 
-  /// The notification service changed (initialized, enabled, disabled).
   void notificationsChanged() => _changed();
 
   void _accountRefreshed() {
@@ -121,9 +99,7 @@ class NotificationReconciler {
       _dirty = false;
       try {
         await reconcile();
-      } catch (_) {
-        // A failed pass is retried by the next window change.
-      }
+      } catch (_) {}
     }
   }
 
@@ -146,7 +122,6 @@ class NotificationReconciler {
       return;
     }
     if (store == null) return;
-    // Until a window is accepted nothing is known: never cancel on a guess.
     if (!store.hasAcceptedWindow) return;
     final total = store.totalUnreadCount!;
     final rows = store.acceptedRows;
@@ -180,8 +155,6 @@ class NotificationReconciler {
     if (read.isNotEmpty) await notifications.cancelConversations(read);
     if (stale()) return;
 
-    // Posting restores shade state only where the launcher badge is built from
-    // it, and only if the member enabled alerts for this server.
     if (notifications.platform != TargetPlatform.android ||
         !notifications.enabled) {
       return;
@@ -235,9 +208,6 @@ class NotificationReconciler {
     if (stale()) return;
     final appTotal = accountUnread.total;
     if (appTotal == null) return;
-    // The window is bounded (first page), the total is not: what the
-    // conversation notifications do not account for is one more quiet
-    // notification, so the launcher's sum is the Activity total.
     var accounted = 0;
     final now = notifications.liveUnread;
     for (final entry in now.entries) {
@@ -265,15 +235,10 @@ class NotificationReconciler {
     }
   }
 
-  /// The pseudo-conversation of unread messages beyond the Activity window.
   static const moreKey = '*more*';
 
-  /// Opens the app, nothing else (it carries no target).
   static const moreNotificationPayload = 'raft-activity';
 
-  /// The server's levels (and its channels') for the shade restore, cached
-  /// for [settingsFreshness]; null when the server answers neither the
-  /// v1.24 levels nor the older server-wide mode.
   Future<BackgroundNotificationPolicy?> _policy(WorkspaceController w) async {
     Object currentScope() => (
       notificationScope(w.client),

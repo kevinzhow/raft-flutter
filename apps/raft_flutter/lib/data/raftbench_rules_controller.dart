@@ -27,10 +27,6 @@ class _Snapshot {
   final RaftbenchOverviewSnapshot value;
 }
 
-/// The legacy phrase and repetition scan (Web `RaftBenchPage` rule section):
-/// reads the latest 200 top-level messages of the chosen scope on request and
-/// evaluates them locally. Changing the scope, the identity or the consent
-/// drops the snapshot, the reviews and the selection.
 class RaftbenchRulesController extends ChangeNotifier
     implements RaftbenchRulesPanel {
   RaftbenchRulesController({
@@ -45,7 +41,6 @@ class RaftbenchRulesController extends ChangeNotifier
   final bool Function() roleAllowed;
   final DateTime Function() now;
 
-  /// What the last [configure] call fixed.
   @override
   String channelId = raftbenchWorkspaceScope;
   @override
@@ -73,8 +68,6 @@ class RaftbenchRulesController extends ChangeNotifier
   Object? _evaluated;
   int _evaluatedMinimum = 0;
 
-  /// Sync the inputs the page owns. A different scope drops everything
-  /// derived from the old one. Safe to call while building: it never notifies.
   void configure({
     required String channelId,
     required List<RaftbenchOption> options,
@@ -155,8 +148,6 @@ class RaftbenchRulesController extends ChangeNotifier
     for (final m in finding?.evidence ?? const []) m.id,
   };
 
-  /// The matched messages plus up to four nearby ones (same channel, within
-  /// two minutes of the matched span), oldest first.
   @override
   List<RaftbenchEvidenceMessage> get evidence {
     final f = finding;
@@ -283,7 +274,6 @@ class RaftbenchRulesController extends ChangeNotifier
   void reopen() =>
       _review((r) => r.copyWith(status: RaftbenchReview.needsReview));
 
-  /// A scope picker change clears the channel drill (Web `chooseChannel`).
   void resetDrill() {
     if (drillChannelId.isEmpty) return;
     drillChannelId = '';

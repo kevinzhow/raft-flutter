@@ -14,8 +14,6 @@ import 'message_row_recipe.dart' show RaftMessageBodyMargin;
 import 'tooltip.dart' show RaftTooltip;
 import 'text_scaling.dart' show RaftScaled;
 
-/// Only recipient-projected fields are retained. Source pointers, capability
-/// URLs and internal attachment projection IDs never become displayed text.
 class RaftForwardedItem {
   const RaftForwardedItem({
     required this.content,
@@ -32,9 +30,6 @@ class RaftForwardedItem {
     this.item = const {},
   });
 
-  /// Web `canOpenSourceLabel`: the source message is public and still has a
-  /// place to open. [item] holds the ids that open it; it only ever feeds the
-  /// open callback, never the display.
   final bool openable;
   final Map<String, dynamic> item;
   final String content, author;
@@ -43,13 +38,11 @@ class RaftForwardedItem {
   final num? sequence;
   final String? sourceLabel;
 
-  /// `from #android:#7 · <title>` for a task discussion.
   final String? taskTitle;
   final bool thread, parent;
   final List<Map<String, dynamic>> attachments;
 }
 
-/// Web `canOpenSourceLabel` (ForwardedBundleCard.tsx).
 bool _canOpenSource(Map item) {
   if (item['provenanceState'] != 'available') return false;
   final id = item['sourceMessageId'];
@@ -138,7 +131,6 @@ List<RaftForwardedItem> raftForwardedItems(Map<String, dynamic> metadata) {
             ? item['sourceMessageSeq'] as num
             : null,
         sourceLabel: label,
-        // Web 1.24: a task discussion's source names the task's title.
         taskTitle:
             target is Map &&
                 target['type'] == 'task' &&
@@ -151,7 +143,6 @@ List<RaftForwardedItem> raftForwardedItems(Map<String, dynamic> metadata) {
         attachments: attachments,
         openable: _canOpenSource(item),
         item: {
-          // Only what opening the source needs: no attachment pointers.
           for (final key in const [
             'sourceMessageId',
             'sourceTargetId',
@@ -201,8 +192,6 @@ List<RaftForwardedItem> raftForwardedItems(Map<String, dynamic> metadata) {
   return result;
 }
 
-/// A recipient-owned forwarded snapshot never resolves references against the
-/// destination workspace. Its attachments use destination projection IDs only.
 class RaftForwardedBundle extends StatefulWidget {
   const RaftForwardedBundle({
     super.key,
@@ -215,8 +204,6 @@ class RaftForwardedBundle extends StatefulWidget {
   });
   final Map<String, dynamic> metadata;
 
-  /// Web `onOpenSource`: the source label of the first item opens the message
-  /// it was forwarded from. Receives [RaftForwardedItem.item].
   final void Function(Map<String, dynamic> item)? onOpenSource;
   final bool Function(Map<String, dynamic> item)? canOpenSource;
 
@@ -240,15 +227,11 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
     }
   }
 
-  // The CSS line box is a minimum: a taller line (larger text, the Android
-  // Chinese control line) grows the row instead of clipping the text.
   static Widget metaLine(TextStyle style, String text) => ConstrainedBox(
     constraints: BoxConstraints(minHeight: style.fontSize! * style.height!),
     child: Text(text, style: style),
   );
 
-  /// The "from #channel" text; a button that opens the source message when it
-  /// can (Web `MessageForwardedBundleSource` inside an `AttachmentTooltip`).
   Widget _source(
     BuildContext context,
     RaftForwardedItem first,
@@ -267,8 +250,6 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
                 : 'from {target}',
             {'target': first.sourceLabel!},
           );
-    // At a larger text size the source label wraps instead of being cut by
-    // its own one-line box.
     final wraps = RaftScaled.grows(context);
     Text text(TextStyle style) => Text(
       label,
@@ -343,8 +324,6 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
                       spacing: metaGap,
                       runSpacing: 2,
                       children: [
-                        // A Text rounds a fractional line (15.71px) up; the
-                        // box keeps Web's exact height.
                         metaLine(
                           authorStyle,
                           item.author.isEmpty
@@ -421,7 +400,6 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
       ],
     );
     final body = DecoratedBox(
-      // There is no second box: the items sit on the frame.
       decoration: const BoxDecoration(),
       child: collapsed
           ? ClipRRect(
@@ -462,13 +440,10 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
             )
           : contents,
     );
-    // message.forward.bundleCount: `one {message}` (no number),
-    // `other {# messages}`.
     final countLabel = items.length == 1
         ? raftText(context, 'message')
         : raftFormat(context, '{count} messages', {'count': items.length});
     return Padding(
-      // `mt-1` collapses with the message body's own margin.
       padding: EdgeInsets.only(top: RaftMessageBodyMargin.collapse(context, 4)),
       child: _BundleFrame(
         child: Column(
@@ -477,45 +452,35 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
             Container(
               decoration: recipe.headerDecoration,
               padding: raft.headerPadding,
-              child:
-                  // raft-ui `flex-wrap justify-between gap-2`: the label
-                  // group and the source keep their own widths and wrap.
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          RaftIcon(
-                            RaftGlyph.forward,
-                            // `[&_svg]:size-3.5` of the header label.
-                            size: 14,
-                            color: raft.label.color,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            raftText(context, 'Forwarded'),
-                            style: raft.label,
-                          ),
-                          SizedBox(width: raft.headerGap),
-                          Text(countLabel, style: raft.count),
-                        ],
+                      RaftIcon(
+                        RaftGlyph.forward,
+                        size: 14,
+                        color: raft.label.color,
                       ),
-                      if (first.sourceLabel != null)
-                        _source(context, first, raft),
+                      const SizedBox(width: 4),
+                      Text(raftText(context, 'Forwarded'), style: raft.label),
+                      SizedBox(width: raft.headerGap),
+                      Text(countLabel, style: raft.count),
                     ],
                   ),
+                  if (first.sourceLabel != null) _source(context, first, raft),
+                ],
+              ),
             ),
             body,
             if (!widget.exportMode && foldable)
               Container(
                 decoration: recipe.footerDecoration,
                 padding: raft.footerPadding,
-                // The footer is a block whose 24px line box holds the
-                // inline-flex 11px button.
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 24),
                   child: Align(
@@ -552,7 +517,6 @@ class _RaftForwardedBundleState extends State<RaftForwardedBundle> {
   }
 }
 
-/// The bundle's frame: the raft-ui `MessageEmbed` (size `content`).
 class _BundleFrame extends StatelessWidget {
   const _BundleFrame({required this.child});
   final Widget child;

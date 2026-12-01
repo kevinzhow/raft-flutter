@@ -16,14 +16,7 @@ import 'management_support.dart'
         pageIdentity,
         rememberServerFlag;
 
-/// OrphanedJointChannelsSection.tsx (Settings > Server, after the archived
-/// channels): the joint channels this server holds that nobody here is in.
-/// Shown to members who may `federateChannels` and only while one exists.
 /// GET /channels/joint-connections once on open (a failed read lists nothing),
-/// then Disconnect per row: confirm, POST /channels/:id/disconnect, the row
-/// leaves the list and a success toast names the server and the channel. With
-/// `external_channels_v1` on, the host copy cannot be disconnected
-/// (`host_cannot_disconnect`), so host rows are not listed.
 class OrphanedJointChannelsSection extends StatefulWidget {
   const OrphanedJointChannelsSection({super.key, required this.controller});
   final WorkspaceController controller;
@@ -61,8 +54,6 @@ class _OrphanedJointChannelsSectionState
       final data = managementMap(await w.query('/channels/joint-connections'));
       rows = managementRows(data['connections']);
     } catch (_) {
-      // Best-effort discovery surface: without the list there is nothing to
-      // act on.
       rows = const [];
     }
     if (mounted && identity == pageIdentity(w)) {
@@ -93,13 +84,9 @@ class _OrphanedJointChannelsSectionState
           on != hostCannotDisconnect) {
         setState(() => hostCannotDisconnect = on);
       }
-    } catch (_) {
-      // An unresolved flag keeps the last known value.
-    }
+    } catch (_) {}
   }
 
-  /// `connection.memberCount === 0`, host copies out while external channels
-  /// are on, by name.
   List<Map<String, dynamic>> get orphaned =>
       [
         for (final c in connections ?? const <Map<String, dynamic>>[])
@@ -134,9 +121,6 @@ class _OrphanedJointChannelsSectionState
             if (mounted) setState(() => error = null);
             try {
               await w.command('POST', '/channels/$id/disconnect');
-              // Web drops the channel from its store at once; the sidebar
-              // catches up from a background read, so the row and toast
-              // don't wait for it.
               unawaited(w.refreshChannels());
               if (!mounted || identity != pageIdentity(w)) return;
               setState(
@@ -166,8 +150,6 @@ class _OrphanedJointChannelsSectionState
     }
   }
 
-  /// `jointDisconnectGuestRefusalMessage`, else the server's text, else the
-  /// section's own fallback.
   String _disconnectError(Object e, String name) {
     if (e is RaftApiException && e.details['code'] == 'guests_present') {
       return raftFormat(

@@ -13,8 +13,6 @@ import '../data/device_preferences.dart';
 import '../platform/display_folds.dart';
 import '../data/user_error.dart' show redactErrorText;
 
-/// What the root fallback shows (Web RootErrorFallback: `error.message`,
-/// `error.stack`, React `componentStack`).
 @immutable
 class RootErrorReport {
   const RootErrorReport({
@@ -26,8 +24,6 @@ class RootErrorReport {
   final String? stack;
   final String? componentStack;
 
-  /// What the closed "Stack trace" disclosure holds: the error text, then the
-  /// stack.
   String get details {
     final text = message.trim();
     final trace = stack?.trim() ?? '';
@@ -37,21 +33,6 @@ class RootErrorReport {
   }
 }
 
-/// Whether an error that escaped every other handler ends the app on the root
-/// fallback. The Web boundary catches render errors only; the native app also
-/// treats uncaught asynchronous errors as fatal, except the failures a
-/// healthy app survives: a rejected request, a lost connection, a plugin that
-/// is unavailable or an image that cannot be decoded. Those keep the screen
-/// and are only logged.
-///
-/// Also survived: Flutter's post-frame sort of newly registered selectable
-/// text throwing because one paragraph has not been laid out yet ("does not
-/// have any constraints before it has been laid out"). Only text selection on
-/// that subtree is affected, and it sorts again with its next registration.
-///
-/// Also survived: the null check inside Flutter's semantics flush
-/// ([semanticsFlushFailure]). Only the accessibility tree is affected, and
-/// [RootErrors] rebuilds it on the next frame.
 bool rootErrorIsFatal(
   Object error, {
   String? library,
@@ -88,21 +69,6 @@ bool _selectionSortFailure(StackTrace stack) {
           trace.contains('_compareScreenOrder'));
 }
 
-/// Flutter bug flutter/flutter#195316 (fix: flutter/flutter#192724, not in
-/// the pinned Flutter): with an accessibility client attached (VoiceOver,
-/// TalkBack, or any macOS app using the AX API), a page whose semantics
-/// change beneath a BlockSemantics barrier (a modal route's ModalBarrier)
-/// makes PipelineOwner.flushSemantics read a stale ancestor geometry cache and
-/// throw "Null check operator used on a null value" from a
-/// _RenderObjectSemantics method. The frame is already composited; only the
-/// rest of that semantics flush is lost.
-///
-/// Matches only that null check thrown by a _RenderObjectSemantics frame
-/// under PipelineOwner.flushSemantics, not other rendering errors.
-///
-/// Remove this, its call sites and test/semantics_flush_failure_test.dart
-/// once the pinned Flutter includes flutter/flutter#192724 (that test's first
-/// case turns red then).
 bool semanticsFlushFailure(Object error, StackTrace? stack) {
   if (error is! TypeError || stack == null) return false;
   if (!error.toString().contains('Null check operator used on a null value')) {
@@ -120,10 +86,6 @@ bool semanticsFlushFailure(Object error, StackTrace? stack) {
       frames.any((line) => line.contains('PipelineOwner.flushSemantics'));
 }
 
-/// Collects the first fatal error of this run and tells the boundary.
-///
-/// Release builds install the handlers ([install]); debug and profile keep
-/// Flutter's red/grey error screens and the console report.
 class RootErrors extends ChangeNotifier {
   RootErrors._();
   static final RootErrors instance = RootErrors._();
@@ -137,8 +99,6 @@ class RootErrors extends ChangeNotifier {
   bool _installed = false;
   bool get installed => _installed;
 
-  /// Routes release-mode errors to the fallback. [release] defaults to
-  /// `kReleaseMode`; tests pass true to exercise the release path.
   void install({bool release = kReleaseMode}) {
     if (!release || _installed) return;
     _installed = true;
@@ -171,8 +131,6 @@ class RootErrors extends ChangeNotifier {
       if (rootErrorIsFatal(error, stack: stack)) report(error, stack);
       return true;
     };
-    // A widget whose build throws: the framework would paint a grey box. The
-    // boundary replaces the whole app, as the React boundary does.
     ErrorWidget.builder = (details) {
       report(
         details.exception,
@@ -185,15 +143,6 @@ class RootErrors extends ChangeNotifier {
 
   bool _semanticsRefreshing = false;
 
-  /// A failed semantics flush ([semanticsFlushFailure]) dropped the dirty
-  /// nodes it had not reached yet, for example the modal's own content, and
-  /// the platform keeps their old state until they change again. After this
-  /// frame, mark every render object's semantics dirty so the next flush
-  /// rebuilds the whole tree and sends it. A failure during that refresh
-  /// frame does not schedule another, so a page that keeps tripping the bug
-  /// costs one full rebuild per failure at most, never a loop.
-  ///
-  /// Remove with [semanticsFlushFailure] (flutter/flutter#192724).
   void _refreshSemantics() {
     if (_semanticsRefreshing) return;
     _semanticsRefreshing = true;
@@ -205,13 +154,10 @@ class RootErrors extends ChangeNotifier {
       }
 
       binding.renderViews.forEach(mark);
-      // Clears after the refresh frame (a callback added now runs at the end
-      // of the next frame, which the dirty marks request).
       binding.addPostFrameCallback((_) => _semanticsRefreshing = false);
     }, debugLabel: 'RootErrors.refreshSemantics');
   }
 
-  /// Restores the handlers installed before [install] (tests).
   void uninstall() {
     if (!_installed) return;
     _installed = false;
@@ -224,9 +170,6 @@ class RootErrors extends ChangeNotifier {
     _semanticsRefreshing = false;
   }
 
-  /// Records [error] unless the fallback is already showing one. Notification
-  /// waits for the current frame so a build-time report cannot rebuild the
-  /// tree it is building.
   void report(Object error, StackTrace? stack, {String? componentStack}) {
     if (_current != null) return;
     _current = RootErrorReport(
@@ -244,7 +187,6 @@ class RootErrors extends ChangeNotifier {
     binding.scheduleFrame();
   }
 
-  /// Reload: forget the error so the boundary remounts the app.
   void clear() {
     if (_current == null) return;
     _current = null;
@@ -262,7 +204,6 @@ class RootErrors extends ChangeNotifier {
   }
 }
 
-/// App.tsx's root `ErrorBoundary` around the whole app: while a fatal error
 /// is recorded the fallback page replaces the app; "Reload app" remounts it.
 class RootErrorBoundary extends StatefulWidget {
   RootErrorBoundary({super.key, required this.child, RootErrors? errors})
@@ -318,8 +259,6 @@ class _RootErrorBoundaryState extends State<RootErrorBoundary> {
   }
 }
 
-/// The fallback owns a minimal app (theme, locale, text direction) because
-/// the app that failed is no longer mounted.
 class _RootErrorApp extends StatelessWidget {
   const _RootErrorApp({required this.report, required this.onReload});
   final RootErrorReport report;
@@ -341,10 +280,6 @@ class _RootErrorApp extends StatelessWidget {
       themeMode: appearance.mode,
       builder: (context, child) =>
           RaftNativeDisplayFeatures(child: RaftTextScaling(child: child!)),
-      // Web prints `error.message` on the page; a native exception message is
-      // a developer string, so the page shows only the title and the reload
-      // action. The text and stacks stay one tap away in the closed
-      // "Stack trace" disclosure.
       home: RaftRootErrorFallback(
         message: '',
         stack: report.details,

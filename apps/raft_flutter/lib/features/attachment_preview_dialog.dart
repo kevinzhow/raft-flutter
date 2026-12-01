@@ -78,9 +78,6 @@ String? attachmentPreviewKind(Map<String, dynamic> metadata) {
     return null;
   }
   if (ext(['.html', '.htm']) || mime == 'text/html') return null;
-  // Beyond the server's table sizes the viewer still opens: it reads the
-  // original itself (CSV), or offers the system app and Download (a
-  // spreadsheet too large or too wide for the server's table).
   if (!ext(['.xls', '.xlt', '.xla', '.xlm', '.xlc', '.xlw']) &&
       (ext(['.csv']) ||
           [
@@ -150,12 +147,8 @@ String? attachmentPreviewKind(Map<String, dynamic> metadata) {
   return null;
 }
 
-/// Whether a video is HDR (its own colour boxes, never the codec): decides if
-/// the viewer needs the native video view. Tests replace it.
 typedef HdrDetector = Future<bool> Function(Uri url);
 
-/// Measurements of the last card-to-native-view handoff of an HDR video
-/// (milliseconds from the decision to the first frame, and where it started).
 class HdrHandoff {
   const HdrHandoff(this.milliseconds, this.start);
   final int milliseconds;
@@ -165,10 +158,6 @@ class HdrHandoff {
 @visibleForTesting
 HdrHandoff? debugLastHdrHandoff;
 
-/// The route every document / HTML preview opens in. A compact window gets the
-/// native page (back button, swipe back); a wide one the full-bleed dialog.
-/// [page] is `RaftAdaptiveWorkspace.compactOf` of the opener, so every entry
-/// point (chat, Files panel, ...) picks the same form.
 ModalRoute<void> attachmentPreviewRoute(
   BuildContext context,
   bool page,
@@ -217,20 +206,15 @@ class AttachmentPreviewDialog extends StatefulWidget {
   final VoidCallback onClose;
   final Future<void> Function() onDownload;
 
-  /// The system share sheet; null where the platform has none.
   final Future<void> Function()? onShare;
 
-  /// Closes the viewer and opens Settings > Network (offered when a video or
-  /// audio failed because of the connection or a proxy).
   final VoidCallback? onNetworkSettings;
   final AttachmentPreviewFiles? files;
   final NativePdfRenderer? pdf;
   final AttachmentPlayer Function()? playerFactory;
 
-  /// Replaces the HDR probe (tests).
   final HdrDetector? hdrDetector;
 
-  /// Hands a local file to the system's default app (tests replace it).
   final Future<void> Function(String path, String mimeType)? opener;
   final bool page;
   @override
@@ -244,12 +228,8 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
   SharedFileLease? lease;
   LinuxDependencyMissing? dependency;
 
-  /// The shared stream (the card's player when one exists) and, for an HDR
-  /// video, the viewer's own native-view player ([hdrHold]); [player] is the
-  /// one on screen.
   PlayerHold? hold, hdrHold;
 
-  /// The audio viewer's own player (it plays the cached file).
   AttachmentPlayer? ownPlayer;
   AttachmentPlayer? player;
   StreamSubscription<AttachmentPlayback>? playbackEvents;
@@ -259,32 +239,22 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
   int page = 0, pageCount = 0, request = 0;
   bool loading = true, truncated = false, invalidated = false;
 
-  /// A document the server would not preview, read from the original: the
-  /// original is being fetched ([localFetch]), what is shown is only its
-  /// first part ([local]), or nothing can be shown ([unavailable]: the
-  /// specific reason, English source text).
   bool localFetch = false, opening = false;
   LocalDocument? local;
   String? unavailable;
   VoidCallback? unavailableRetry;
   String? localReason;
 
-  /// The file itself could not be fetched (as opposed to decoded or played):
-  /// the download panel offers a retry.
   bool fetchFailed = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Preview failure panel: reset by retry() and rebinding; terminal for playback/PDF errors (the panel replaces the player) and dies with the dialog or authority loss.
   String? error;
 
-  /// Why a video or audio could not be played (set with [error]).
   MediaFailure? mediaFailure;
 
-  /// Bytes of the preview download, throttled; the panel's bar listens.
   final transfer = AttachmentTransfer();
   late final transferView = AttachmentTransferView(transfer);
   Future<void>? cleanup;
 
-  /// The comment session of the shell (Web `PreviewCommentModeContext`) and a
-  /// video's timestamp anchors.
   final commentSession = RaftAttachmentCommentState();
   VideoCommentAnchors? videoComments;
   String get kind => attachmentPreviewKind(widget.metadata) ?? 'unsupported';
@@ -327,7 +297,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     }
   }
 
-  /// Fetch again after a failure; the same panel returns to progress.
   void retry() {
     if (!current) return;
     transfer.value = null;
@@ -343,8 +312,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     load(localAgain: localReason);
   }
 
-  /// Retry after a video or audio failed to play: a new player (the failed one
-  /// is never shared again), which signs the link again.
   Future<void> retryPlayback() async {
     if (!current) return;
     if (kind == 'audio' && lease != null) {
@@ -397,8 +364,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       if (kind == 'document' && localAgain != null) {
         await showLocally(ticket, localAgain);
       } else if (kind == 'document') {
-        // A document opened before on this device shows from the cache: no
-        // preview request (it counts against the attachment rate limit).
         final stored = await readStoredDocument();
         if (!current || ticket != request) return;
         if (stored != null) {
@@ -412,11 +377,8 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
           '/attachments/${widget.metadata['id']}/preview',
         );
         if (!current || ticket != request) return;
-        // Preview refusals are successful HTTP responses, not API errors.
-        // Preserve their reason before validating the document payload.
         if (value is Map && value['status'] == 'unsupported') {
           final reason = value['reason'];
-          // Log bounded reason codes, never arbitrary response text or URLs.
           final code =
               reason is String && RegExp(r'^[a-z_]{1,64}$').hasMatch(reason)
               ? reason
@@ -425,8 +387,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
             FormatException('Preview status=unsupported reason=$code'),
             where: 'attachment preview ${widget.metadata['id']}',
           );
-          // The server's limits are its own: read the original here when the
-          // app can show it; otherwise say why and offer another app.
           await showLocally(ticket, code);
           return;
         }
@@ -447,9 +407,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         });
         unawaited(storeDocument(document!, truncated));
       } else if (kind == 'video') {
-        // Streamed, never downloaded first: the viewer takes the card's player
-        // over when there is one (same stream, same position), otherwise it
-        // opens the attachment's URL itself.
         final owner =
             widget.channelId ?? widget.metadata['channelId'] as String?;
         final acquired = widget.controller.attachmentMedia.playerSessions
@@ -482,7 +439,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         if (kind == 'pdf') {
           await loadPage(0);
         } else {
-          // The audio viewer plays the cached file with a player of its own.
           final own =
               (widget.playerFactory ??
               () => createAttachmentPlayer(video: false))();
@@ -504,7 +460,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         return;
       }
       if (current && ticket == request && localFetch && lease == null) {
-        // The original could not be fetched: the specific reason, and a retry.
         logUserError(
           failure,
           where: 'attachment preview ${widget.metadata['id']}',
@@ -515,19 +470,14 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         });
       } else if (current && ticket == request) {
         setState(() {
-          // The server's own reason when it sent one (rate limited, not found,
-          // too large); otherwise the generic text, with the cause logged.
           error = userErrorText(
             failure,
             fallback: 'Preview unavailable. Download the original file.',
             where: 'attachment preview ${widget.metadata['id']}',
           );
-          // The media itself failed (not the fetch of its bytes): say why.
           if (kind == 'video' || (kind == 'audio' && lease != null)) {
             mediaFailure = failureOfError(failure);
           }
-          // Nothing was prepared: the bytes never arrived (or the preview
-          // service failed), so a retry can still help.
           fetchFailed =
               (kind == 'pdf' || kind == 'audio') &&
               lease == null &&
@@ -544,9 +494,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     }
   }
 
-  /// The original file, from the persistent cache when it holds it, otherwise
-  /// downloaded once into the cache (the bar follows [transfer]). Null when
-  /// the preview closed first; the caller owns the lease.
   Future<SharedFileLease?> fetchOriginal() async {
     final owner = widget.channelId ?? widget.metadata['channelId'] as String?;
     Future<String> resolveUrl() => widget.controller.attachmentMedia.url(
@@ -555,9 +502,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     );
     final files = widget.files ?? AttachmentPreviewFiles();
     final filename = '${widget.metadata['filename'] ?? 'attachment'}';
-    // PDF and audio come from the persistent cache when it holds them
-    // (no request, not even for the signed URL) and are kept after the
-    // first download. Video is streamed (above).
     return files.loadCached(
       cache: widget.controller.attachmentMedia.diskCache,
       key: widget.controller.attachmentMedia.cacheKey(
@@ -584,9 +528,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     );
   }
 
-  // ---- a document the server would not preview ----------------------------
-
-  /// What the user is told for each refusal reason of the preview service.
   static String refusalMessage(Object? reason) => switch (reason) {
     'too_large' => 'This file exceeds the server preview size limit. Download the original file to view it.',
     'unreadable' => 'The file could not be read and may be damaged. Download the original file to view it.',
@@ -594,7 +535,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     _ => 'Preview unavailable. Download the original file.',
   };
 
-  /// Why the original could not be fetched, in words the user can act on.
   static String fetchFailureText(Object error) {
     int? status;
     var offline = false;
@@ -616,8 +556,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     return 'The file could not be downloaded. Try again.';
   }
 
-  /// Another app can be handed the cached original (desktop). On phones the
-  /// system opens only files the user saved: Download offers Open afterwards.
   bool get canOpenWithSystem =>
       (widget.opener != null ||
           Platform.isLinux ||
@@ -630,10 +568,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     return size != null && size > AttachmentPreviewFiles.maxBytes;
   }
 
-  /// The server gave no preview ([reason] is its refusal code, or `unknown`):
-  /// read the original here when the app renders this kind, in the same
-  /// renderer as a server preview; otherwise say why and offer the system app
-  /// and Download.
   Future<void> showLocally(int ticket, String reason) async {
     localReason = reason;
     final localKind = localDocumentKind(widget.metadata);
@@ -661,8 +595,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         truncated = false;
         local = read.truncated ? read : null;
       });
-      // A whole file is stored like a server preview: the next open needs no
-      // request and no file. A first part is read again from the cached file.
       if (!read.truncated) unawaited(storeDocument(read.data, false));
     } on LocalDocumentUnreadable {
       if (!current || ticket != request) return;
@@ -670,8 +602,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     }
   }
 
-  /// Hands the original to the system's default app (fetching it first when
-  /// the cache does not hold it).
   Future<void> openWithSystem() async {
     if (opening || !current) return;
     final holding = lease != null;
@@ -719,7 +649,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     }
   }
 
-  /// The document preview stored by an earlier open of this attachment.
   Future<(Map<String, dynamic>, bool)?> readStoredDocument() async {
     final cache = widget.controller.attachmentMedia.diskCache;
     if (cache == null) return null;
@@ -736,9 +665,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         );
       }
       await cache.remove(documentKey); // Unreadable: fetched again.
-    } catch (_) {
-      // A damaged entry is a miss.
-    }
+    } catch (_) {}
     return null;
   }
 
@@ -752,9 +679,7 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
           utf8.encode(jsonEncode({'data': data, 'truncated': truncated})),
         ),
       );
-    } catch (_) {
-      // Caching is best effort.
-    }
+    } catch (_) {}
   }
 
   AttachmentImageStoreKey get documentKey =>
@@ -765,7 +690,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
             widget.channelId ?? widget.metadata['channelId'] as String? ?? '',
       );
 
-  /// Shows [next]: its events drive the controls from now on.
   void bindPlayer(AttachmentPlayer next) {
     final old = playbackEvents;
     playbackEvents = null;
@@ -787,8 +711,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     if (mounted) setState(() {});
     videoComments?.consumePendingSeek();
   }
-
-  // ---- HDR: the native view needs a player of its own ----------------------
 
   bool get platformViewsAvailable =>
       widget.hdrDetector != null ||
@@ -823,15 +745,8 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     return verdicts[key] = verdict;
   }
 
-  /// An HDR video needs the native view (`SurfaceView`, `AVPlayerLayer`): a
-  /// controller's view type is fixed when it is created, so the viewer opens a
-  /// player of its own at the card's position (streaming reads only the rest),
-  /// pauses the shared one, and hands the position back on close. SDR videos
-  /// never get here: they keep the shared texture player, seamlessly.
   Future<void> considerHdr(PlayerHold shared) async {
     if (!platformViewsAvailable || hdrHold != null) return;
-    // Set once the shared player has been paused for the handoff: every path
-    // that does not end with the native player bound must undo that pause.
     var pausedPlaying = false;
     Future<void> resumeShared() async {
       if (!pausedPlaying || shared.orphaned) return;
@@ -873,8 +788,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         await resumeShared();
         return;
       }
-      // The native player starts at full volume: it carries the shared
-      // player's level (a muted video stays muted).
       await native.player.volume(base.volume);
       if (base.playing) await native.player.toggle();
       debugLastHdrHandoff = HdrHandoff(
@@ -886,24 +799,16 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       );
       bindPlayer(native.player);
     } on Object {
-      // The shared texture player keeps playing; HDR is a refinement.
       if (hdrHold != null && !identical(player, hdrHold!.player)) {
         hdrHold?.release();
         hdrHold = null;
       }
-      // Not handed over (the native player failed before it was bound): the
-      // shared player carries on as it was.
       if (hdrHold == null) await resumeShared();
     }
   }
 
-  /// While the shared player catches up with the native view's position the
-  /// stage stays black: its texture still shows an old frame until the seek
-  /// lands, and that frame flashed during the exit.
   bool swappingBack = false;
 
-  /// Back from the native view to the shared player, at the position (and
-  /// play state) the native one reached: the card carries on from there.
   Future<void> endHdr({bool rebind = true}) async {
     final native = hdrHold, shared = hold;
     if (native == null) return;
@@ -914,7 +819,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     if (shared != null && !shared.orphaned) {
       try {
         await shared.player.seek(last.position);
-        // Volume changed in the viewer belongs to the card as well.
         await shared.player.volume(last.volume);
         if (last.playing) await shared.player.toggle();
       } on Object {
@@ -926,8 +830,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       setState(() => swappingBack = false);
     }
   }
-
-  // ---- the route's transition vs the native view ---------------------------
 
   ModalRoute<dynamic>? route;
   bool entered = false, exiting = false;
@@ -945,9 +847,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
       exiting = nowExiting;
       entered = nowEntered;
     });
-    // The first moment of any pop (close button, system back, back gesture,
-    // Escape): the native view must be gone before the slide, or it lags the
-    // Flutter content. The shared texture player takes the picture over.
     if (nowExiting && hdrHold != null) unawaited(endHdr());
   }
 
@@ -964,8 +863,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     entered = next?.animation == null || next!.animation!.isCompleted;
   }
 
-  /// The picture: a native view only while the route rests (it neither slides
-  /// in nor out with Flutter content), black stage otherwise.
   Widget videoSurface(AttachmentPlayer p) {
     if (!swappingBack && (!p.usesPlatformView || (entered && !exiting))) {
       return p.video();
@@ -1041,21 +938,15 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
         routeMoved,
       );
       await playbackEvents?.cancel();
-      // The native view's player is the viewer's own: it goes, and the shared
-      // player (the card's, when there is one) continues from its position.
       await endHdr(rebind: false);
-      // Gives the shared player back: the card keeps it (playing or paused as
-      // it was); with no card it is freed (a reopen streams again).
       hold?.release();
       await ownPlayer?.dispose();
     } catch (_) {
-      // A failing native player must not keep anything.
     } finally {
       await heldLease?.dispose();
     }
   }();
 
-  /// The text the pane shows when it is copyable (Web `copyText`).
   String? get copyText {
     final data = document;
     if (data == null) return null;
@@ -1066,16 +957,12 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     };
   }
 
-  /// Initial fetch of the file or its preview data (not a PDF page turn).
   bool get fetching =>
       (kind == 'pdf' || kind == 'audio' || localFetch) &&
       (loading || opening) &&
       lease == null &&
       document == null;
 
-  /// File head, bar and `1.7 / 2.8 MB · 62%` with Cancel (leaving the
-  /// preview cancels the download), or the failed state with Retry.
-  /// `PDF · 2.8 MB` under the file name.
   String get transferMeta {
     final name = '${widget.metadata['filename'] ?? ''}';
     final size = (widget.metadata['sizeBytes'] as num?)?.toInt();
@@ -1101,10 +988,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     );
   }
 
-  /// The failure pane. A video or audio that could not be played says why and
-  /// offers what helps (Retry signs the link again; Network settings for a
-  /// proxy or connection; Download original). Anything else keeps its fixed
-  /// message.
   Widget errorPane(BuildContext context) {
     final failure = mediaFailure;
     final media = kind == 'video' || kind == 'audio';
@@ -1167,13 +1050,9 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
     onDownload: current ? widget.onDownload : null,
     onShare: current ? widget.onShare : null,
     copyText: copyText,
-    // Web lays text, csv, xlsx and markdown out on the canvas surface.
     canvas: document != null || kind == 'audio',
-    // Web VideoPreviewBody: a solid black stage.
     dark: kind == 'video',
     commentSession: commentSession,
-    // Web suppresses attachment comments for PDF and image surfaces (the
-    // `attachment_comments_v0` gate is retired in Web 1.24).
     commentsBuilder: current && kind != 'pdf' && widget.metadata['id'] is String
         ? (_, sheet) => AttachmentCommentsView(
             controller: widget.controller,
@@ -1244,7 +1123,6 @@ class _AttachmentPreviewDialogState extends State<AttachmentPreviewDialog>
                   child: RaftSizedImage.memory(
                     pageBytes!,
                     fit: BoxFit.contain,
-                    // The page stays sharp at the viewer's maximum zoom.
                     zoom: raftZoomableImageScale,
                     evictOnDispose: true,
                   ),

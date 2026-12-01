@@ -1,10 +1,3 @@
-// Web MessageInput pending attachments use dnd-kit's `SortableContext` with a
-// `PointerSensor` (`activationConstraint: { distance: 5 }`) and
-// `horizontalListSortingStrategy`: the chip body is the drag handle, the other
-// chips shift while one is dragged, and the order commits on drop (`arrayMove`
-// of the dragged chip to the position of the chip under it). This is that
-// interaction over a [Wrap]: a mouse or pen drags at once past the slop, a
-// finger long-presses first so scrolling and the chip's own taps stay free.
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
@@ -24,15 +17,12 @@ class RaftReorderableWrap<T> extends StatefulWidget {
   final Widget Function(BuildContext context, T item) itemBuilder;
   final double spacing, runSpacing;
 
-  /// The new order of every id, called once when a drag ends with a change.
-  /// Null makes the chips plain (no drag).
   final ValueChanged<List<String>>? onReorder;
   @override
   State<RaftReorderableWrap<T>> createState() => _RaftReorderableWrapState<T>();
 }
 
 class _RaftReorderableWrapState<T> extends State<RaftReorderableWrap<T>> {
-  // The order while a drag is under way (and until the owner applies it).
   List<String>? live;
   String? dragging;
 
@@ -41,8 +31,6 @@ class _RaftReorderableWrapState<T> extends State<RaftReorderableWrap<T>> {
   @override
   void didUpdateWidget(covariant RaftReorderableWrap<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The owner applied the order (or the set of chips changed): stop
-    // overriding it.
     final shown = live;
     if (shown != null && dragging == null) {
       final current = ids;
@@ -69,7 +57,6 @@ class _RaftReorderableWrapState<T> extends State<RaftReorderableWrap<T>> {
     return [for (final id in order) byId[id] as T];
   }
 
-  /// dnd-kit `arrayMove(order, from, to)`.
   void moveOver(String moved, String over) {
     final order = [...(live ?? ids)];
     final from = order.indexOf(moved), to = order.indexOf(over);

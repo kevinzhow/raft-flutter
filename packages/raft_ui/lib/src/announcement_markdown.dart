@@ -1,7 +1,3 @@
-// The announcement page body: ReactMarkdown + remark-gfm exactly as the Web
-// AnnouncementModal renders it inside raft-ui's AnnouncementDialogText.
-//
-// Presentation only; the dialog around it is announcement_modal.dart.
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -23,8 +19,6 @@ import 'recipes/token_binding.dart';
 import 'theme.dart';
 import 'text_scaling.dart' show RaftScaled;
 
-/// A CSS block box for [RaftAnnouncementMarkdown]: its vertical margins
-/// collapse with adjacent siblings (and through padding-less parents).
 @immutable
 class RaftCssBlock {
   const RaftCssBlock({
@@ -36,21 +30,6 @@ class RaftCssBlock {
   final double marginTop, marginBottom;
 }
 
-/// The announcement page body: ReactMarkdown + remark-gfm with the
-/// AnnouncementModal `components` overrides (`a` underlined, `code` the
-/// plain raft-ui InlineCode) inside AnnouncementDialogText, under Tailwind
-/// preflight:
-///
-/// * `[&_p+p]:mt-3`; `ul`/`ol` `pl-5 list-disc|list-decimal`, no margins;
-/// * `h1` `text-xl`, `h2` `text-lg`, `h3` `text-base`, all `font-bold`
-///   (h4-h6 inherit); no heading margins, no uppercase;
-/// * `pre` scrolls horizontally.
-///
-/// Vertical margins collapse like CSS (siblings and through parents without
-/// padding); the scroll container's padding stops them at the edges.
-/// The raft-ui InlineCode (the same recipe the announcement and message
-/// markdown draw `code` with) as a span, for copy that names a command or a
-/// value inline (Web `<InlineCode>` in a formatted message).
 InlineSpan raftInlineCodeSpan(
   BuildContext context,
   String text, {
@@ -78,7 +57,6 @@ class RaftAnnouncementMarkdown extends StatefulWidget {
 }
 
 class _RaftAnnouncementMarkdownState extends State<RaftAnnouncementMarkdown> {
-  /// The link recognizers of the tree last built; this state owns them.
   var _recognizers = <TapGestureRecognizer>[];
 
   void _disposeRecognizers(List<TapGestureRecognizer> recognizers) {
@@ -95,7 +73,6 @@ class _RaftAnnouncementMarkdownState extends State<RaftAnnouncementMarkdown> {
 
   @override
   Widget build(BuildContext context) {
-    // The previous tree is replaced by this build.
     _disposeRecognizers(_recognizers);
     _recognizers = [];
     final data = widget.data, onLink = widget.onLink;
@@ -116,9 +93,6 @@ class _RaftAnnouncementMarkdownState extends State<RaftAnnouncementMarkdown> {
   }
 }
 
-/// Lays [blocks] out as a column with collapsed sibling margins. With
-/// [outer] the first top and last bottom margins are kept inside (a padded
-/// container); otherwise the caller collapses them outwards.
 Widget _layoutBlocks(List<RaftCssBlock> blocks, {required bool outer}) {
   final children = <Widget>[];
   for (var i = 0; i < blocks.length; i++) {
@@ -138,8 +112,6 @@ Widget _layoutBlocks(List<RaftCssBlock> blocks, {required bool outer}) {
   );
 }
 
-/// A padding-less container (ul, li, blockquote): its children's outer
-/// margins collapse with its own.
 RaftCssBlock _container(
   List<RaftCssBlock> children, {
   double marginTop = 0,
@@ -185,7 +157,6 @@ class _MarkdownBlocks {
   final bool documentStyle;
   final ValueChanged<String>? onLink;
 
-  /// Collects the recognizers created for links (owned by the caller).
   final List<TapGestureRecognizer> recognizers;
   final RaftTokens t;
   final TextStyle base;
@@ -193,8 +164,6 @@ class _MarkdownBlocks {
   List<RaftCssBlock> blocks(List<md.Node> nodes) {
     final out = <RaftCssBlock>[];
     final inline = <md.Node>[];
-    // `[&_p+p]:mt-3` follows the previous sibling ELEMENT, text between does
-    // not count.
     var previousTag = '';
     void flushInline() {
       if (inline.isEmpty) return;
@@ -288,8 +257,6 @@ class _MarkdownBlocks {
     );
     for (final li in (e.children ?? const <md.Node>[])) {
       if (li is! md.Element || li.tag != 'li') continue;
-      // Outside ::marker: "1. " ends where the item content starts (the
-      // list's `pl-5`); a disc is Blink's painted symbol.
       final marker = ordered ? '${number++}. ' : '\u2022 ';
       final painter = TextPainter(
         text: TextSpan(text: marker, style: markerStyle),
@@ -330,9 +297,6 @@ class _MarkdownBlocks {
     return _container(items);
   }
 
-  /// Blink `ListMarker` symbol geometry (integer font ascent A): a circle
-  /// `(A*2/3 + 1) / 2` wide, `3 * (A - A*2/3) / 2` below the marker's text
-  /// top, its box ending 11px before the item content (measured).
   Widget _disc(TextStyle style) {
     final scaled = style.copyWith(
       fontSize: MediaQuery.textScalerOf(context).scale(style.fontSize ?? 14),
@@ -365,7 +329,6 @@ class _MarkdownBlocks {
       style: style,
       underline: _hasUnderline(spans),
     );
-    // InlineCode is `inline-flex`: an atomic box that can grow its line.
     final atomic = (_hasWidgetSpan(spans));
     return atomic ? _CssAtomicLines(style: style, child: text) : text;
   }
@@ -382,7 +345,6 @@ class _MarkdownBlocks {
         (s is TextSpan && s.children != null && _hasWidgetSpan(s.children!)),
   );
 
-  /// Inline content with CSS white-space collapsing (soft breaks are spaces).
   List<InlineSpan> _inlineSpans(List<md.Node> nodes, TextStyle style) {
     final spans = <InlineSpan>[];
     for (final node in nodes) {
@@ -443,8 +405,6 @@ class _MarkdownBlocks {
     return spans;
   }
 
-  /// A span's recognizer only covers its own text, never its children's, so
-  /// a link's recognizer goes on every text leaf of its content.
   InlineSpan _linked(InlineSpan span, TapGestureRecognizer? recognizer) {
     if (recognizer == null || span is! TextSpan) return span;
     return TextSpan(
@@ -459,9 +419,6 @@ class _MarkdownBlocks {
     );
   }
 
-  /// The plain raft-ui InlineCode (the Web `code` component adds no classes).
-  ///
-  /// `inline-flex`: an atomic box whose line box is its own line height.
   InlineSpan _inlineCode(
     String text,
     TextStyle parent, {
@@ -484,7 +441,6 @@ class _MarkdownBlocks {
           leadingDistribution: TextLeadingDistribution.even,
           fontFamilyFallback: parent.fontFamilyFallback,
         );
-    // raft-ui 0.7.0's InlineCode sets no size or line height: it follows the text.
     final size = style.fontSize ?? parent.fontSize ?? 14;
     return WidgetSpan(
       alignment: PlaceholderAlignment.baseline,
@@ -493,14 +449,8 @@ class _MarkdownBlocks {
         style: root,
         tokens: tokens,
         applyText: false,
-        // Blink: the content area is the rounded ascent + descent; the
-        // `inline-flex` line box is the recipe line height with the floored
-        // half-leading above the rounded ascent.
         child: Builder(
           builder: (context) {
-            // The CSS baseline snap is for the reference size. Larger text
-            // needs its natural line box; rounded ascent/descent can otherwise
-            // push the label outside the fixed box under nonlinear scaling.
             if (RaftScaled.grows(context)) {
               return Text(text, style: style, softWrap: false);
             }
@@ -531,8 +481,6 @@ class _MarkdownBlocks {
     );
   }
 
-  /// A fenced block: ReactMarkdown hands `<pre><code>` to the same
-  /// InlineCode component, inside `pre max-w-full overflow-x-auto`.
   Widget _codeBlock(String code) {
     final tokens = RaftRecipeTokens(t);
     final root = RaftInlineCodeRecipe.resolve(
@@ -606,7 +554,6 @@ class _MarkdownBlocks {
   }
 }
 
-/// Blink content-area metrics of [style]: rounded ascent and descent.
 (double, double) raftCssContentMetrics(TextStyle style) =>
     _cssContent.putIfAbsent(style, () {
       final probe = TextPainter(
@@ -616,7 +563,6 @@ class _MarkdownBlocks {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      // Line metrics, not the painter height (rounded to whole pixels).
       final m = probe.computeLineMetrics().first;
       probe.dispose();
       return (m.ascent.roundToDouble(), m.descent.roundToDouble());
@@ -624,10 +570,6 @@ class _MarkdownBlocks {
 
 final _cssContent = raftTextMetricsCache<TextStyle, (double, double)>();
 
-/// Line boxes grown by atomic inline boxes. Flutter grows a line from its
-/// fractional strut descent, Blink from `line-height - css baseline`; each
-/// grown line is re-measured with Blink's descent and the box takes the sum
-/// (the [RaftCssText] inside sizes to whole strut lines only).
 class _CssAtomicLines extends SingleChildRenderObjectWidget {
   const _CssAtomicLines({required this.style, super.child});
   final TextStyle style;
@@ -657,7 +599,6 @@ class _CssAtomicLines extends SingleChildRenderObjectWidget {
 class _RenderCssAtomicLines extends RenderProxyBox {
   _RenderCssAtomicLines(this._metrics);
 
-  /// (line height, Blink descent - Flutter descent).
   (double, double) _metrics;
   set metrics((double, double) v) {
     if (v == _metrics) return;

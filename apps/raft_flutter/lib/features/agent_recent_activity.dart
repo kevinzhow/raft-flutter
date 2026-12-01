@@ -1,10 +1,3 @@
-// Web features/agent/AgentRecentActivity.tsx: the profile's "Recent activity"
-// (xxchan, 2026-11-05): the Now card with the profile's status chip as its
-// first line and the agent's last few turns one line each; its heading opens
-// the Activity tab. It shows from the start (the status needs no turns) and
-// follows the agent's activity as the Activity overview does: each status push
-// and each reconnect reload it. The turns are the agent's, held per server
-// scope, so a revisit shows them at once while a read refreshes them.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,10 +8,8 @@ import 'agent_activity_reload.dart';
 import 'agent_activity_summaries.dart';
 import 'agent_now_card.dart';
 
-/// Finished turns the profile lists under what the agent is doing now.
 const recentActivityTurns = 3;
 
-/// What the last read of the agent's newest turns found.
 class AgentRecentActivitySnapshot {
   List<TurnSummary> turns = const [];
   TurnSummary? running;
@@ -39,8 +30,6 @@ class AgentRecentActivity extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId, activity, activityText;
 
-  /// The profile's status chip (with Retry, Change model and the tool-stuck
-  /// notice): the card's first line.
   final Widget status;
   final VoidCallback onOpenActivity;
   final DateTime Function()? clock;
@@ -81,8 +70,6 @@ class _AgentRecentActivityState extends State<AgentRecentActivity> {
   @override
   void didUpdateWidget(covariant AgentRecentActivity old) {
     super.didUpdateWidget(old);
-    // The panel is reused for another agent: its turns are never shown while
-    // this one's load.
     if (old.agentId != widget.agentId) {
       _request++;
       _open();
@@ -99,16 +86,12 @@ class _AgentRecentActivityState extends State<AgentRecentActivity> {
   Future<void> _load() async {
     final request = ++_request, id = widget.agentId;
     try {
-      // One more than listed: without a running turn the newest is the
-      // card's own line.
       final result = await w.query(
         '/agents/$id/activity-summaries',
         query: {'limit': '${recentActivityTurns + 1}'},
       );
       if (!mounted || request != _request || id != widget.agentId) return;
       final page = TurnSummaryPage.parse(result);
-      // A running turn's own row (an empty wake it continued) is not a
-      // finished one.
       final runningId = page.current?.id;
       setState(() {
         snapshot
@@ -118,9 +101,7 @@ class _AgentRecentActivityState extends State<AgentRecentActivity> {
           ..running = page.current
           ..loaded = true;
       });
-    } catch (_) {
-      // The status still shows; the turns come with the next reload.
-    }
+    } catch (_) {}
   }
 
   @override

@@ -8,22 +8,6 @@ import '../data/announcement_store.dart';
 import '../data/workspace_controller.dart';
 import 'announcement_cta.dart';
 
-/// Mounts the Web `AnnouncementModal` (v1.21.12: raft-ui's AnnouncementDialog)
-/// over the workspace (MainLayout: `<AnnouncementModal suppressed={…onboarding
-/// gate…} />`).
-///
-/// * Entry: the queue is read when the workspace mounts (Web
-///   `bootstrapMainLayoutRealtimeBridge`) and on every return to the
-///   foreground (Web `recoverLiveSession` on visibility / focus). Publishing
-///   never pushes a read.
-/// * The oldest unread row is shown when the current server's onboarding
-///   gate is ready and onboarding was not seen this session.
-/// * The dialog is a layer above the workspace and any dialog open at that
-///   moment (Web `layer={1}`). It shows the first page only; every way out
-///   (✕, Escape, the scrim, "Got it", the CTA, Enter) dismisses the row.
-/// * The CTA dismisses, then opens its href: an internal path or query in the
-///   app ([openAnnouncementInternalLink]), an https URL in the browser.
-/// * A failed read-complete write raises an error notice once per row.
 class AnnouncementHost extends StatefulWidget {
   const AnnouncementHost({
     super.key,
@@ -39,12 +23,8 @@ class AnnouncementHost extends StatefulWidget {
   final WorkspaceController controller;
   final Widget child;
 
-  /// VITE_DEPLOYMENT_ENV: `slockdev` shows the popup for one frame, then
-  /// confirms it like OK (Web `shouldAutoDismissSlockdevAnnouncement`).
   final String deployment;
 
-  /// Opens a Markdown link (Web `target="_blank"`); defaults to the system
-  /// browser.
   final void Function(String href)? openLink;
 
   @override
@@ -111,8 +91,6 @@ class _AnnouncementHostState extends State<AnnouncementHost>
     super.dispose();
   }
 
-  /// Store and gate notifications can arrive mid-build (a gate detaching);
-  /// the route is reconciled after the frame.
   void _changed() {
     if (_scheduled) return;
     _scheduled = true;
@@ -128,12 +106,9 @@ class _AnnouncementHostState extends State<AnnouncementHost>
     final gate = w.services.announcementGate, store = w.services.announcements;
     final serverId = w.server?.id;
     if (serverId != _serverId) {
-      // Web: the previous server's gate unmounts (its live reading goes).
       final previous = _serverId;
       _serverId = serverId;
       if (previous != null) gate.clearForServer(previous);
-      // Web registerServerReset: a switch of server re-reads the queue, which
-      // is delivered per server since v1.21.23.
       if (serverId != null && store.needsReload) unawaited(store.load());
     }
     if (serverId != null &&
@@ -143,7 +118,6 @@ class _AnnouncementHostState extends State<AnnouncementHost>
     }
     for (final id in store.writeFailedIds) {
       if (_notified.add(id)) {
-        // AnnouncementModal: `toast.error(common.announcement.saveFailed)`.
         showRaftToast(
           context,
           "Couldn't save that you've read this announcement. It'll show again next time.",
@@ -151,7 +125,6 @@ class _AnnouncementHostState extends State<AnnouncementHost>
       }
     }
     final current = store.current;
-    // AnnouncementModal: a row delivered for another server is not presented.
     final visible =
         current != null &&
             current.pages.isNotEmpty &&
@@ -165,8 +138,6 @@ class _AnnouncementHostState extends State<AnnouncementHost>
     if (visible != null) _present(visible);
   }
 
-  /// No setup gate is mounted for this server (a page without conversation
-  /// content): read the projection the Web gate would have read.
   Future<void> _readSetup(String serverId) async {
     if (!_setupReads.add(serverId)) return;
     final controller = w, gate = w.services.announcementGate;
@@ -194,13 +165,10 @@ class _AnnouncementHostState extends State<AnnouncementHost>
     if (navigator == null) return;
     final store = w.services.announcements;
     final cta = a.cta, image = a.image;
-    // AnnouncementModal `activate`: once per presentation.
     var activated = false;
     void activate() {
       if (activated) return;
       activated = true;
-      // Open synchronously in the user gesture; a failed write still raises
-      // the store's save-failed notice.
       unawaited(store.dismiss(a.id));
       if (cta != null) _openCta(cta);
     }
@@ -231,8 +199,6 @@ class _AnnouncementHostState extends State<AnnouncementHost>
     _route = route;
     _routeId = a.id;
     navigator.push(route).then((_) {
-      // Popped from outside (Escape, the scrim, Android back): the dialog's
-      // `onOpenChange(false)`, a dismissal like ✕.
       if (!identical(_route, route)) return;
       _route = null;
       _routeId = null;
@@ -267,7 +233,6 @@ class _AnnouncementHostState extends State<AnnouncementHost>
       if (route.isActive) route.navigator?.removeRoute(route);
     }
 
-    // The navigator cannot change while the tree is being torn down.
     deferred
         ? WidgetsBinding.instance.addPostFrameCallback((_) => remove())
         : remove();

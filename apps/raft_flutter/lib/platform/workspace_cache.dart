@@ -16,7 +16,6 @@ import '../data/workspace_draft_index.dart';
 
 part 'workspace_draft_index_sql.dart';
 
-/// On-device workspace cache (see [WorkspaceCache] for the validity rule).
 class DriftWorkspaceCache extends GeneratedDatabase
     implements
         WorkspaceCache,
@@ -40,7 +39,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
 
   final DateTime Function()? historyClock;
 
-  /// An explicit budget also permits small, real-file capacity fixtures.
   final int? historyBudget;
   @visibleForTesting
   final bool historyHardLimitEnabled;
@@ -68,15 +66,9 @@ class DriftWorkspaceCache extends GeneratedDatabase
     historyAvailableSpace: historyAvailableSpace,
   );
 
-  /// Message/thread windows kept per account and server. Every write moves a
-  /// row to the newest rowid, so the oldest-written (least recently
-  /// visited) windows are evicted first.
   final int windowRetention;
   static const _windowKinds = {'window', 'thread-window'};
 
-  /// Message translations kept per account and server. A write (including
-  /// the touch of an entry shown again) moves it to the newest rowid, so the
-  /// least recently used entries are evicted first.
   final int translationRetention;
   static Future<DriftWorkspaceCache> open() async {
     final support = await getApplicationSupportDirectory();
@@ -99,8 +91,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
     );
   }
 
-  // Serialization may await an isolate. Keep writes and permission purges in
-  // call order so a pending encode cannot re-create data after revocation.
   Future<void> _operations = Future<void>.value();
   Future<void>? _closing;
   final _readVersions = CacheReadVersions();
@@ -206,7 +196,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
     );
     if (snapshot == null) {
       if (!current()) return null;
-      // Context snapshots and unmigrated windows retain the ordered import path.
       final saved = await read(origin, principal, server, kind, id);
       return _readVersions.current(ticket, origin, principal, server, [
             id,
@@ -285,9 +274,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
   @override
   Iterable<TableInfo> get allTables => const [];
 
-  /// v1: `workspace_cache`. v2: `message_translations`, one row per message
-  /// (Web translationStore entries are keyed by message id; the payload
-  /// carries the target language and the original content it is valid for).
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) async {
@@ -342,7 +328,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
     await transaction(() async {
       for (var index = 0; index < entries.length; index++) {
         final entry = entries[index];
-        // REPLACE gives the row a new rowid: rowid order is last-use order.
         await customStatement(
           'INSERT OR REPLACE INTO message_translations (origin,principal,server,message_id,channel_id,payload) VALUES (?,?,?,?,?,?)',
           [
@@ -415,8 +400,6 @@ class DriftWorkspaceCache extends GeneratedDatabase
       );
     } else {
       final payload = await encodeWorkspaceCache(value);
-      // Explicit deletion preserves the LRU rowid behavior and invokes the
-      // retention counters on SQLite connections with recursive triggers off.
       await transaction(() async {
         if (kind == 'draft') {
           await _updateWorkspaceDraftTime(

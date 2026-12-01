@@ -32,10 +32,6 @@ import 'media_items.dart';
 bool _isSvgMime(String mime) =>
     mime.toLowerCase().split(';').first.trim() == 'image/svg+xml';
 
-/// Web isPreviewableImageAttachment (urlImageFallback.ts): any `image/*`, but
-/// an SVG only when the server rasterized it (`thumbnailUrl`, a 320px WebP, or
-/// `rasterPreviewUrl`), and a HEIC/HEIF only with a raster too.
-/// Native never feeds authored SVG bytes to the raster decoder.
 bool attachmentIsInlineImage(Map<String, dynamic> metadata) {
   final mime = '${metadata['mimeType'] ?? 'application/octet-stream'}';
   final type = mime.toLowerCase().split(';').first.trim();
@@ -47,16 +43,12 @@ bool attachmentIsInlineImage(Map<String, dynamic> metadata) {
   }
 
   if (_isSvgMime(type)) return url('thumbnailUrl') || url('rasterPreviewUrl');
-  // Web 1.24: HEIC/HEIF only through a raster every platform decodes (the
-  // server thumbnail or raster preview); the raw file is never an inline
-  // source, so without one it is a file card.
   if (_heicMimes.contains(type)) {
     return url('thumbnailUrl') || url('rasterPreviewUrl');
   }
   return true;
 }
 
-/// Web `utils/imageMimeTypes.ts` HEIC_IMAGE_MIME_TYPES.
 const _heicMimes = {
   'image/heic',
   'image/heif',
@@ -64,8 +56,6 @@ const _heicMimes = {
   'image/heif-sequence',
 };
 
-/// The dialog of a picker download in progress (moved unchanged from the
-/// download flow); the file is complete only when the save finishes.
 DialogRoute<void> attachmentDownloadProgressRoute({
   required BuildContext context,
   required String name,
@@ -112,19 +102,12 @@ class AttachmentView extends StatefulWidget {
   final Size? imageExtent;
   final BoxFit imageFit;
 
-  /// The message's previewable images (Web `lightboxImages`): the viewer
-  /// pages through them. Null for an attachment shown on its own.
   final List<Map<String, dynamic>>? galleryItems;
 
-  /// The platform share / photo-library bridge (tests inject one).
   final NativeSharing? sharing;
 
-  /// Who sent the message, when and what it says, read when the viewer opens
-  /// (the browser's `sender · time` sub-line and phone caption).
   final MediaMessageInfo Function()? mediaMessage;
 
-  /// Reads the first frame of a video without a server thumbnail (the
-  /// platform's by default; tests inject one).
   final VideoFrameProbe? frameProbe;
   @override
   State<AttachmentView> createState() => _AttachmentViewState();
@@ -138,10 +121,8 @@ class _AttachmentViewState extends State<AttachmentView> {
   CancelToken imageCancel = CancelToken();
   late AttachmentTransfers transfers;
 
-  /// Document and diff cards: the summary line fetched for the message.
   AttachmentCardSummary? cardSummary;
 
-  /// The list preview: thumbnail or original decoded at the reserved box.
   ImageProvider? imageProvider;
   final imagePresentation = ValueNotifier<int>(0);
   WorkspaceAttachmentImageLease? imageLease;
@@ -151,20 +132,13 @@ class _AttachmentViewState extends State<AttachmentView> {
   bool loading = false, invalidated = false;
   bool get saving => transfers.saving;
 
-  /// The last explicit download failed; the file card offers a retry.
   bool get downloadFailed => transfers.downloadFailed;
 
-  /// A cold network load fades in once; cached images appear directly.
   bool fadeIn = false;
   bool begun = false;
 
-  /// The picture wears the card-to-stage Hero while the media browser it
-  /// opened is on screen (a Hero only for the tapped card: the same message
-  /// can appear twice in a route, e.g. in a thread's parent).
   bool heroActive = false;
 
-  /// The poster of this attachment's video poster card, for the viewer
-  /// that opens from it.
   final videoPoster = ValueNotifier<ImageProvider?>(null);
   double devicePixelRatio = 1;
   bool exportReadyReported = false, opening = false;
@@ -179,10 +153,6 @@ class _AttachmentViewState extends State<AttachmentView> {
   bool get isImage => attachmentIsInlineImage(widget.metadata);
   bool get isSvg => _isSvgMime(mime);
 
-  /// The account, server and role the card was bound under are still the
-  /// workspace's, and its channel is not revoked. Like Web, nothing asks
-  /// whether the workspace presents the row's conversation: a card in Saved,
-  /// Search or a covered page opens.
   bool get authorized =>
       mounted &&
       !invalidated &&
@@ -202,14 +172,9 @@ class _AttachmentViewState extends State<AttachmentView> {
     transfers = newTransfers();
     startCardSummary();
     w.addListener(scopeChanged);
-    // A comment's `re:` chip asked for this video to open (Web clicks the
-    // host message's preview button once the jump put it on screen).
     AttachmentPendingOpen.instance.addListener(pendingOpen);
     WidgetsBinding.instance.addPostFrameCallback((_) => pendingOpen());
     if (isImage && attachmentDeclaredShape(widget.metadata) == null) {
-      // No size in the message: the one learnt before (this session or on
-      // disk) gives the card its box in the first frames; else it is learnt
-      // from the preview's decode.
       w.attachmentMedia.playerSessions.shapeChanges.addListener(shapeLearnt);
       unawaited(
         readStoredShape(
@@ -236,19 +201,15 @@ class _AttachmentViewState extends State<AttachmentView> {
     if (AttachmentPendingOpen.instance.take(id)) unawaited(open());
   }
 
-  /// A shape was learnt somewhere: a card without a message size re-lays out.
   void shapeLearnt() {
     if (mounted) setState(() {});
   }
 
-  /// Learns the picture's shape from the preview just decoded (no extra
-  /// download), for a message that did not carry one.
   void learnImageShape(AttachmentImageLease lease) {
     if (attachmentDeclaredShape(widget.metadata) != null) return;
     final decoded = lease.decoded;
     if (decoded == null || decoded.width <= 0 || decoded.height <= 0) return;
     final shape = VideoShape(width: decoded.width, height: decoded.height);
-    // After this frame: the rows listening must not rebuild during a build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       learnShape(
@@ -261,8 +222,6 @@ class _AttachmentViewState extends State<AttachmentView> {
     });
   }
 
-  /// Save / share of this attachment; one operation's authority is the
-  /// binding revision it started under.
   AttachmentTransfers newTransfers() => AttachmentTransfers(
     controller: w,
     files: files,
@@ -297,19 +256,9 @@ class _AttachmentViewState extends State<AttachmentView> {
     beginImage();
   }
 
-  /// A row on a covered route, an offstage tab or a folded panel (TickerMode
-  /// is off there) keeps no decoded bitmap after [hiddenImageDelay]: it lets
-  /// go of its lease and its image stream. The repository keeps the decoded
-  /// image for a quick return (first-frame paint) until its idle sweep or a
-  /// memory trim, and a returning row adopts it synchronously.
-  ///
-  /// Rows that are on screen when the app goes to the background keep theirs:
-  /// no frames run while the app is hidden, so a released row could not drop
-  /// its bitmap, and would only blink on return.
   static const hiddenImageDelay = Duration(seconds: 5);
   bool tickerEnabled = true;
 
-  /// The preview was released for memory and must be adopted again.
   bool memoryReleased = false;
   Timer? hiddenTimer;
 
@@ -333,8 +282,6 @@ class _AttachmentViewState extends State<AttachmentView> {
 
   void releaseImageForMemory() {
     final lease = imageLease;
-    // An open lightbox shows this preview as its stand-in, and a load in
-    // flight owns the lease; both call back here when they finish.
     if (!mounted ||
         lease == null ||
         imageProvider == null ||
@@ -374,7 +321,6 @@ class _AttachmentViewState extends State<AttachmentView> {
     boundChannel = ownerChannel;
   }
 
-  /// Server-generated 320px WebP (Web's inline `thumbnailUrl` source).
   String? get thumbnailUrl {
     final value = widget.metadata['thumbnailUrl'];
     return value is String &&
@@ -383,8 +329,6 @@ class _AttachmentViewState extends State<AttachmentView> {
         : null;
   }
 
-  /// Logical box the list preview is displayed in: the gallery's extent, or
-  /// the single-image reservation (Web reserveSingleImage) at its largest.
   Size get previewBox {
     final extent = widget.imageExtent;
     if (extent != null && extent.width > 0 && extent.height > 0) return extent;
@@ -411,8 +355,6 @@ class _AttachmentViewState extends State<AttachmentView> {
       scope: w.attachmentImageScope,
       channelId: ownerChannel,
       metadata: widget.metadata,
-      // An SVG's bytes are never decoded: its raster thumbnail serves the
-      // list preview and the lightbox alike.
       rendition: (preview || isSvg) && thumbnailUrl != null
           ? 'thumbnail'
           : 'original',
@@ -427,11 +369,9 @@ class _AttachmentViewState extends State<AttachmentView> {
     );
   }
 
-  /// List rows never decode the full original; only the lightbox does.
   AttachmentImageKey get imageKey => keyFor(preview: true);
   AttachmentImageKey get fullImageKey => keyFor(preview: false);
 
-  /// Fetches the key's source bytes. Capability URLs live only in this call.
   AttachmentImageLoader loaderFor(AttachmentImageKey key) =>
       attachmentImageLoader(
         controller: w,
@@ -440,8 +380,6 @@ class _AttachmentViewState extends State<AttachmentView> {
         key: key,
       );
 
-  /// A decoded image the controller still retains (channel revisit, row
-  /// recycling) is adopted in the first frame; no loading state, no bytes GET.
   bool adoptReadyImage() {
     if (!authorized) return false;
     final WorkspaceAttachmentImageLease? lease;
@@ -490,8 +428,6 @@ class _AttachmentViewState extends State<AttachmentView> {
         nextFingerprint == metadataFingerprint) {
       return;
     }
-    // An optimistic row's attachment (no message yet) adopting the accepted
-    // message keeps the loaded preview; authority is still read per use.
     if (oldWidget.controller == w &&
         oldWidget.files == widget.files &&
         oldWidget.messageId == null &&
@@ -528,8 +464,6 @@ class _AttachmentViewState extends State<AttachmentView> {
     beginImage();
   }
 
-  /// Web MessageItem: a document or diff card asks for its preview summary
-  /// once its message exists (an optimistic row has nothing to ask about).
   void startCardSummary() {
     cardSummary?.dispose();
     final kind = attachmentPreviewKind(widget.metadata);
@@ -667,9 +601,6 @@ class _AttachmentViewState extends State<AttachmentView> {
   ModalRoute<void> createPreviewRoute(bool page, WidgetBuilder builder) =>
       _heldRoute(_previewRoute(page, builder));
 
-  /// The media browser's route: transparent, the picture flies in from the
-  /// card; the phone shell [staged] stages the scrim and chrome around the
-  /// flight itself; reduced motion cross-fades in 80 ms.
   ModalRoute<void> createMediaRoute(
     WidgetBuilder builder, {
     bool staged = false,
@@ -703,9 +634,6 @@ class _AttachmentViewState extends State<AttachmentView> {
             'text/html' ||
         RegExp(r'\.html?$', caseSensitive: false).hasMatch(name);
     if (!isImage && (attachmentPreviewKind(widget.metadata) != null || html)) {
-      // The gate is a server setting: a value this device has seen opens the
-      // preview at once (re-read behind it); only a gate never seen is read
-      // while the preview is already on screen.
       final known = knownAttachmentPreviewGate(w);
       final gate = readAttachmentPreviewGate(w);
       if (known == false) {
@@ -790,16 +718,10 @@ class _AttachmentViewState extends State<AttachmentView> {
     await openBrowser(page: page, current: current);
   }
 
-  /// Opens the media browser on this attachment: Web opens the lightbox with
-  /// the message's previewable images and the clicked one selected; a lone
-  /// image (files panel, forwarded) is its own gallery. With the video flag
-  /// the videos of the message are pages too.
   Future<void> openBrowser({
     required bool page,
     required bool Function() current,
   }) async {
-    // Source opens the image lightbox at intent, independently of thumbnail
-    // readiness. A pending thumbnail load must not consume the user's click.
     if (isImage && imageProvider == null && !loading) unawaited(loadImage());
     final siblings =
         widget.messageId != null && (widget.galleryItems?.length ?? 0) > 1
@@ -809,16 +731,10 @@ class _AttachmentViewState extends State<AttachmentView> {
     final info = widget.mediaMessage?.call();
     final messageId = widget.messageId;
     final channelId = ownerChannel;
-    // The immersive stage (swipe down to dismiss, tap toggles the chrome, long
-    // press saves / shares) is how a finger views media, at any window size: a
-    // phone held sideways, an unfolded foldable and a tablet all get it. The
-    // desktop lightbox (click outside closes, header buttons, strip) is for a
-    // pointer, also in a narrow window. [page] only says the window is narrow.
     final phone = RaftInteraction.of(context).touch;
     final hero = !MediaQuery.disableAnimationsOf(context);
     final opener = imageProvider ?? videoPoster.value;
     if (hero && opener != null) setState(() => heroActive = true);
-    // A video poster is a Play affordance on every platform.
     final autoplay =
         start >= 0 &&
         siblings[start]['id'] == widget.metadata['id'] &&
@@ -827,8 +743,6 @@ class _AttachmentViewState extends State<AttachmentView> {
     late final ModalRoute<void> operationRoute;
     void close() {
       if (identical(previewRoute, operationRoute) && operationRoute.isCurrent) {
-        // The browser fades out like the preview dialog does; the image
-        // stays interactive meanwhile.
         operationRoute.navigator?.pop();
       }
     }
@@ -877,14 +791,12 @@ class _AttachmentViewState extends State<AttachmentView> {
     );
     previewRoute = operationRoute;
     await Navigator.of(context, rootNavigator: true).push(operationRoute);
-    // The image remains interactive while its page animates out.
     await operationRoute.completed;
     if (mounted && heroActive) setState(() => heroActive = false);
     if (identical(previewRoute, operationRoute)) previewRoute = null;
     retentionChanged();
   }
 
-  /// The original's pixel size from the attachment metadata, when valid.
   Size? get imageSize {
     final width = (widget.metadata['width'] as num?)?.toDouble();
     final height = (widget.metadata['height'] as num?)?.toDouble();
@@ -898,9 +810,6 @@ class _AttachmentViewState extends State<AttachmentView> {
         : null;
   }
 
-  /// Web MessageItem AttachmentChip branches: document previews (summary
-  /// "Document preview", mime meta), HTML / video / audio previews, else a
-  /// download card with the mime type.
   ({String? summary, String meta, bool preview, AttachmentCardText? text})
   get webChip {
     final kind = attachmentPreviewKind(widget.metadata);
@@ -934,8 +843,6 @@ class _AttachmentViewState extends State<AttachmentView> {
           'text/x-patch',
           'application/x-patch',
         ].contains(type)) {
-      // DiffPatchStatsLine: "Diff preview" until the fetched preview gives
-      // the file / hunk counts and the +/- totals.
       final text = AttachmentCardText.diff(context, cardSummary?.value);
       return (
         summary: text.summary,
@@ -978,8 +885,6 @@ class _AttachmentViewState extends State<AttachmentView> {
           'text/html' ||
       RegExp(r'\.html?$', caseSensitive: false).hasMatch(name);
 
-  /// Settings > Network (the failed media card's action when the cause is a
-  /// proxy or the connection).
   void openNetworkSettings() {
     if (!authorized) return;
     w.closeThread(navigate: false);
@@ -1039,8 +944,6 @@ class _AttachmentViewState extends State<AttachmentView> {
             listenable: summary,
             builder: (context, _) => rawCard(context),
           );
-    // Web AttachmentChip's `menu` and the saved line: a document that is in a
-    // message (not an image, not an export) can be saved as an Artifact.
     if (widget.exportMode || isImage || widget.messageId == null) return card;
     return ArtifactAttachmentSlot(
       controller: w,
@@ -1068,8 +971,6 @@ class _AttachmentViewState extends State<AttachmentView> {
       imageWidth: (widget.metadata['width'] as num?)?.toDouble(),
       imageHeight: (widget.metadata['height'] as num?)?.toDouble(),
       sizeBytes: (widget.metadata['sizeBytes'] as num?)?.toInt(),
-      // Image previews load behind a neutral placeholder box (Web's tinted
-      // image box): no spinner and no transfer text in list tiles.
       busy: saving,
       previewPending: loading,
       error: error,
@@ -1093,8 +994,6 @@ class _AttachmentViewState extends State<AttachmentView> {
         expand: false,
       ),
     );
-    // The Hero is always mounted and switched on with `heroActive`: the card's
-    // picture is not rebuilt (and never re-decoded) for the flight.
     return RaftMediaHero(
       tag: MediaBrowser.heroTagFor('${widget.metadata['id']}'),
       image: provider,
@@ -1105,7 +1004,6 @@ class _AttachmentViewState extends State<AttachmentView> {
           ? TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
               duration: AttachmentPrimitive.previewFade,
-              // Image.opacity blends pixels directly and avoids an offscreen layer.
               builder: (_, opacity, _) =>
                   image(opacity: AlwaysStoppedAnimation(opacity)),
             )

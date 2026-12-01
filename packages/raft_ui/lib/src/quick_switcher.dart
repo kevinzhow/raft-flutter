@@ -16,18 +16,11 @@ import 'search_result_surface.dart';
 import 'kbd.dart';
 import 'theme.dart';
 
-/// Presentation of the Cmd/Ctrl+K quick switcher (Source SearchOverlay.tsx and
-/// the overlay mode of MessageSearchPage.tsx). raft_ui owns the card, field,
-/// rows, headings and key hints; the app owns data, ranking and navigation.
 abstract final class RaftQuickSwitcherMetrics {
   static const maxWidth = 720.0, maxHeight = 680.0;
   static const rowGap = 6.0, headGap = 8.0, sectionGap = 12.0;
   static const leadingExtent = 32.0;
 
-  /// Source searchOverlayCardStyle fallback: `width: min(720px, 92vw)`,
-  /// `height: min(680px, 80vh)`, top `max(8vh + 16px, (100vh - height) / 2)`
-  /// and never past the window bottom (24px margin). With a published search
-  /// field, the panel starts at its top edge and is at least as wide as it.
   static Rect cardRect(Size viewport, {Rect? anchor}) {
     final width = math.max(
       anchor?.width ?? 0,
@@ -42,7 +35,6 @@ abstract final class RaftQuickSwitcherMetrics {
   }
 }
 
-/// Transparent material layer for the switcher route (no dim, no blur).
 class RaftQuickSwitcherLayer extends StatelessWidget {
   const RaftQuickSwitcherLayer({super.key, required this.child});
   final Widget child;
@@ -52,8 +44,6 @@ class RaftQuickSwitcherLayer extends StatelessWidget {
       Material(type: MaterialType.transparency, child: child);
 }
 
-/// Fixed-size floating card: the field is the header, the body scrolls, the
-/// footer states the keyboard contract in one quiet line.
 class RaftQuickSwitcherFrame extends StatelessWidget {
   const RaftQuickSwitcherFrame({
     super.key,
@@ -66,7 +56,6 @@ class RaftQuickSwitcherFrame extends StatelessWidget {
   });
   final Widget field, body;
 
-  /// Filter chips under the field once there is something to filter.
   final Widget? filters;
   final String selectLabel, openLabel, semanticLabel;
 
@@ -94,7 +83,6 @@ class RaftQuickSwitcherFrame extends StatelessWidget {
             key: const Key('quick-switcher'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // `SearchShellRoot`: the frame fills header, chips and results.
               Expanded(
                 child: DecoratedBox(
                   decoration: shell.frame.decoration(rt),
@@ -151,7 +139,6 @@ class RaftQuickSwitcherFrame extends StatelessWidget {
   }
 }
 
-/// Search glyph plus the shared search field.
 class RaftQuickSwitcherField extends StatelessWidget {
   const RaftQuickSwitcherField({
     super.key,
@@ -167,7 +154,6 @@ class RaftQuickSwitcherField extends StatelessWidget {
   final VoidCallback onClear;
   @override
   Widget build(BuildContext context) {
-    // The Web's search field carries its own icon (an InputGroup addon).
     return RaftSearchInput(
       key: const Key('quick-switcher-input'),
       controller: controller,
@@ -180,8 +166,6 @@ class RaftQuickSwitcherField extends StatelessWidget {
   }
 }
 
-/// Scrolling body. [head] rows (exact destination, "Search for") sit above
-/// the [sections]; the recent list uses the tighter inset.
 class RaftQuickSwitcherList extends StatelessWidget {
   const RaftQuickSwitcherList({
     super.key,
@@ -199,8 +183,6 @@ class RaftQuickSwitcherList extends StatelessWidget {
       states: t.recipeStates(),
       tokens: t.recipeTokens,
     ).viewport;
-    // `SearchShellViewport` padding plus the results wrapper (`p-3` for the
-    // recent list, `p-4` for results).
     return ListView(
       controller: controller,
       primary: false,
@@ -210,7 +192,6 @@ class RaftQuickSwitcherList extends StatelessWidget {
   }
 }
 
-/// Exact destination then the "Search for" row.
 class RaftQuickSwitcherHead extends StatelessWidget {
   const RaftQuickSwitcherHead({super.key, required this.children});
   final List<Widget> children;
@@ -225,10 +206,6 @@ class RaftQuickSwitcherHead extends StatelessWidget {
   );
 }
 
-/// A headed group of rows. With a [glyph] the heading is the Source
-/// `SectionEyebrow` (recent conversations: `mb-2 flex items-center gap-1.5
-/// px-1`); otherwise the search recipe's `SearchResultsSection` and
-/// `SearchResultsSectionHeading` slots, like the Search page.
 class RaftQuickSwitcherSection extends StatelessWidget {
   const RaftQuickSwitcherSection({
     super.key,
@@ -238,7 +215,6 @@ class RaftQuickSwitcherSection extends StatelessWidget {
     this.count,
   });
 
-  /// Null leaves the heading out (the card still paints).
   final String? heading;
   final RaftGlyph? glyph;
   final int? count;
@@ -292,8 +268,6 @@ class RaftQuickSwitcherSection extends StatelessWidget {
         ],
       );
     }
-    // The recipe box paints Chromium's shadow rule (outer shadows never show
-    // through the translucent fill).
     return Padding(
       padding: slots.section.margin,
       child: RaftRecipeBox(
@@ -324,7 +298,6 @@ class RaftQuickSwitcherSection extends StatelessWidget {
   }
 }
 
-/// Rounded square carrying a glyph (channels, computers, "Search for").
 class RaftQuickSwitcherIconBox extends StatelessWidget {
   const RaftQuickSwitcherIconBox(
     this.glyph, {
@@ -356,8 +329,6 @@ class RaftQuickSwitcherIconBox extends StatelessWidget {
   }
 }
 
-/// Destination row: leading, title with badges, one-line subtitle and the
-/// Return hint on the cursor row.
 class RaftQuickSwitcherRow extends StatelessWidget {
   const RaftQuickSwitcherRow({
     super.key,
@@ -376,15 +347,11 @@ class RaftQuickSwitcherRow extends StatelessWidget {
   final List<String> badges;
   final bool selected, returnHint;
 
-  /// Shows the Return hint on every state (the "Search for" row).
   final bool alwaysHint;
 
-  /// Destination rows set their title `font-bold`; the action row keeps the
-  /// recipe's title weight.
   final bool boldTitle;
   final VoidCallback onPressed;
 
-  /// A badge label marked warning (archived) is passed as `!label`.
   static const warningPrefix = '!';
   @override
   Widget build(BuildContext context) {
@@ -436,7 +403,6 @@ class RaftQuickSwitcherRow extends StatelessWidget {
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  // `text-black/50` (Brutal), `text-foreground-muted/70`.
                   style: recipe.metadata.copyWith(
                     fontWeight: FontWeight.w400,
                     color: t.muted.withValues(alpha: .7),
@@ -452,7 +418,6 @@ class RaftQuickSwitcherRow extends StatelessWidget {
   }
 }
 
-/// "Search for" row: always carries the Return hint.
 class RaftQuickSwitcherActionRow extends StatelessWidget {
   const RaftQuickSwitcherActionRow({
     super.key,
@@ -478,7 +443,6 @@ class RaftQuickSwitcherActionRow extends StatelessWidget {
   );
 }
 
-/// Centered "no results" block that keeps the "Search for" row reachable.
 class RaftQuickSwitcherNoResults extends StatelessWidget {
   const RaftQuickSwitcherNoResults({
     super.key,

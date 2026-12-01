@@ -49,12 +49,9 @@ const integrationCategories = [
   'Other',
 ];
 
-/// OAUTH_CLIENT_CATEGORIES display labels (CONNECTED_APP_CATEGORY_LABEL_ID);
-/// a value outside the catalog renders as Other.
 String integrationCategoryLabel(String? category) =>
     integrationCategories.contains(category) ? category! : 'Other';
 
-/// Display copy for the server's category values.
 String integrationCategoryDisplay(String category) => switch (category) {
   'AI & Automation' => 'AI & automation',
   'Productivity & Collaboration' => 'Productivity & collaboration',
@@ -65,8 +62,6 @@ String integrationCategoryDisplay(String category) => switch (category) {
   _ => category,
 };
 
-/// lib/oauthScopePresentation.ts: the visible OAuth scopes (in catalog
-/// order), their consent copy and whether the user picks a target agent.
 const integrationVisibleScopes = [
   'openid',
   'profile',
@@ -95,7 +90,6 @@ const integrationResourceScopes = {
 List<String> declaredIntegrationScopes(Object? scopes) =>
     effectiveAllowedOAuthScopes(scopes).toSet().toList();
 
-/// `initialsForApp`.
 String integrationInitials(String name) {
   final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
   final letters = parts.length >= 2
@@ -108,7 +102,6 @@ String integrationInitials(String name) {
   return upper.isEmpty ? 'A' : upper;
 }
 
-/// `getDomainFromUrl`.
 String? integrationDomain(Object? raw) {
   final value = raw is String ? raw.trim() : '';
   if (value.isEmpty) return null;
@@ -124,14 +117,12 @@ bool _canEditSourceOwned(String? status) => const {
   'rejected',
 }.contains(status);
 
-/// `sourceOwnedConnectedAppStatusHint`.
 String? _statusHint(String? status) => switch (status) {
   'publish_requested' || 'in_review' => 'Marketplace review is pending. You can edit this app while it waits, or withdraw the request.',
   'unpublish_requested' => 'Marketplace offline review is pending. The app stays listed and installable until App Admin approves removal. Approval preserves the source Server’s installation and access, but removes them on other Servers.',
   _ => null,
 };
 
-/// ConnectedAppDistributionBadge.
 RaftConnectedAppBadge? _distributionBadge(
   BuildContext context,
   String? status,
@@ -150,11 +141,9 @@ RaftConnectedAppBadge? _distributionBadge(
   };
 }
 
-/// ConnectedAppMarketplaceInstallBadge.
 RaftConnectedAppBadge? _installBadge(BuildContext context, Object? raw) {
   final badge = managementMap(raw);
   return switch (badge['kind']) {
-    // settings.connectedApps.marketplaceNew: 新上架 (the plain `New` entry is 新增).
     'new' => RaftConnectedAppBadge(
       raftTextZh(context, 'New', '新上架'),
       variant: RaftBadgeRecipeVariant.information,
@@ -175,12 +164,6 @@ RaftConnectedAppBadge? _installBadge(BuildContext context, Object? raw) {
 
 const _layoutPreference = 'raft:connected-apps:view-mode';
 
-/// Settings > Applications (SettingsPanel.tsx IntegrationsSection): the
-/// marketplace, the apps installed on this server and the apps it registered
-/// (GET /integrations/clients, /integrations/marketplace,
-/// /integrations/overview), with the listing and installed-app details,
-/// install / uninstall, and Register / Edit for managers. A revisit renders
-/// the last accepted rows at once and revalidates in the background.
 class IntegrationsView extends StatefulWidget {
   const IntegrationsView({
     super.key,
@@ -197,7 +180,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   @override
   WorkspaceController get w => widget.controller;
 
-  /// Registered clients, marketplace listings and the access overview.
   List<Map<String, dynamic>> apps = [], marketplace = [], access = [];
   List<Map<String, dynamic>> mcpApps = [];
   Future<void>? mcpLoad;
@@ -217,7 +199,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       ? RaftConnectedAppsLayout.list
       : RaftConnectedAppsLayout.grid;
 
-  /// Web `savingClientId`.
   String? savingId;
   bool get canManage => w.can('manageIntegrations');
 
@@ -463,19 +444,14 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   void setLayout(RaftConnectedAppsLayout next) {
     setState(() => layout = next);
-    // The preference is optional; the switch works without storage.
     DevicePreferences.current?.setString(
       _layoutPreference,
       next == RaftConnectedAppsLayout.list ? 'list' : 'grid',
     );
   }
 
-  /// The one-time client secret under the filters while the editor is closed
-  /// (Web `createdSecret`).
   final ValueNotifier<ConnectedAppSecret?> createdSecret = ValueNotifier(null);
 
-  /// Register app / Edit: the app editor modal (profile, login, permissions,
-  /// webhook, distribution, danger zone). A new app opens My apps.
   bool editorOpen = false;
 
   Future<void> openEditor([Map<String, dynamic>? app]) async {
@@ -532,9 +508,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     ),
   );
 
-  /// Runs [body]; on failure returns the English text to show (the server's
-  /// `error`, else [fallback]), or null when the change was dropped (stale or
-  /// authority revoked).
   Future<String?> _mutate(
     String id,
     Future<void> Function() body, {
@@ -543,7 +516,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     bool refresh = true,
   }) async {
     final generation = w.client.generation, source = authority;
-    // Web: every connected-app action starts with `setError("")`.
     setState(() {
       savingId = id;
       error = null;
@@ -555,7 +527,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       return null;
     } catch (e) {
       if (!accepts(generation) || source != authority) return null;
-      // Closed "Verify it's you": nothing changed, no error.
       if (isSecondFactorStepUpCancelled(e)) return null;
       if (invalidateDeniedMutation(e)) return null;
       return explain?.call(e) ??
@@ -643,7 +614,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
               WidgetsBinding.instance.addPostFrameCallback((_) => close());
             }
             final id = '${opened['id']}';
-            // The listing reloads after a mutation; follow it by id.
             final listing =
                 reviewedOverride ??
                 marketplace.firstWhere(
@@ -751,15 +721,12 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   return appInstallRefusal(
                     e,
                     sentTextRevisionId: reviewed.textRevisionId,
-                    // settings.connectedApps.permissionsChanged.
                     permissionsChanged:
                         "This app's permissions just changed. Review the "
                         'current permissions, then confirm again.',
                   );
                 },
               );
-              // Web: the current set replaces the shown one (it reloads when
-              // the answer lacks it), so the next Install confirms it.
               if (changed && mounted && source == authority) {
                 await reload();
                 reviewedOverride = null;
@@ -1223,8 +1190,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
     saveSnapshot();
   }
 
-  /// The marketplace / installed / registered projection of
-  /// IntegrationsSection.
   ({
     List<Map<String, dynamic>> listings,
     List<_InstalledApp> entries,
@@ -1828,7 +1793,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       : raftText(context, title);
 }
 
-/// IntegrationsSection `InstalledConnectedApp`.
 class _InstalledApp {
   _InstalledApp({
     required this.id,
@@ -1848,9 +1812,7 @@ class _InstalledApp {
   String? get logoUrl => source['logoUrl'] as String?;
 }
 
-/// InstalledAppNotifications: GET
 /// /integrations/marketplace/:id/install/app-notifications, the approved /
-/// subscribed / active columns, and the approve action (PUT …/grant).
 class _InstalledAppPermissions extends StatefulWidget {
   const _InstalledAppPermissions({
     required this.controller,
@@ -1886,7 +1848,6 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
   @override
   void initState() {
     super.initState();
-    // A revisit paints the last accepted columns and revalidates in place.
     state =
         readPageSnapshot(widget.controller, _snapshotKey)?['state']
             as Map<String, dynamic>?;
@@ -1938,8 +1899,6 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
     setState(() => saving = true);
     widget.onError(null);
     try {
-      // Approving the app's update: "Verify it's you" first (Web
-      // AppNotificationsControls, reason appAccess).
       await withSecondFactorStepUp(
         context,
         widget.controller.client,

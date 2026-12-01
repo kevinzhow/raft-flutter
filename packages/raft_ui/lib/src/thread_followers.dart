@@ -1,7 +1,3 @@
-// Web ThreadAgentFollowers (components/thread/ThreadAgentFollowers.tsx), header
-// variant: the "N agents following" trigger and its popover with the follower
-// rows (remove / retry / loading / empty). The app adapter owns the roster,
-// removal, undo and profile opening.
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -18,9 +14,6 @@ import 'popover_surface.dart';
 import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 
-/// One follower row: `ChannelMemberRow type="agent"` (avatar with its activity
-/// badge, name with an optional peer-server badge, mono activity line) and the
-/// manager's remove button.
 @immutable
 class RaftFollowerRow {
   const RaftFollowerRow({
@@ -38,15 +31,11 @@ class RaftFollowerRow {
   final String id, label;
   final Widget avatar;
 
-  /// `AgentActivityInfo`: `truncate font-mono text-xs text-foreground-muted`.
   final String secondary;
 
-  /// `JointPeerBadge` label of a follower that lives on another server.
   final String? peerLabel;
   final VoidCallback? onOpen;
 
-  /// Tooltip / semantics of the remove button; null hides the button (the
-  /// viewer cannot manage followers).
   final String? removeLabel;
   final bool canRemove, removing;
   final VoidCallback? onRemove;
@@ -69,16 +58,11 @@ class RaftThreadFollowers extends StatefulWidget {
     this.openRequest = 0,
   });
 
-  /// False while Web renders nothing (count unknown / no followers): the
-  /// popover's open state survives, so a reload brings it back open.
   final bool visible, folded;
   final int openRequest;
 
-  /// Tooltip and accessible label ("2 Agents following" / "Followers couldn't
-  /// be loaded.").
   final String triggerLabel;
 
-  /// The first three followers' compact avatars.
   final List<Widget> avatars;
   final int count;
   final bool error;
@@ -171,7 +155,6 @@ class _RaftThreadFollowersState extends State<RaftThreadFollowers> {
           child: Stack(
             children: [
               Positioned.fill(
-                // Escape closes the popover, not the thread panel under it.
                 child: RaftDismissScope(
                   onDismiss: close,
                   takeFocus: true,
@@ -207,7 +190,6 @@ class _RaftThreadFollowersState extends State<RaftThreadFollowers> {
   }
 }
 
-/// `flex -space-x-1` of the compact avatars.
 class _AvatarStack extends StatelessWidget {
   const _AvatarStack({required this.avatars, required this.size});
   final List<Widget> avatars;

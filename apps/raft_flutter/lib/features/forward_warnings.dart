@@ -1,14 +1,7 @@
-// Web ForwardComposerWarnings.tsx (v1.21.23): the banners above the forwarded
 // preview. "Join {targets} before forwarding." with a Join button for public
-// channels found by search that the user has not joined, and the exposure
-// warning for Joint Channel destinations. The destinations of one forward are
-// joined before it is sent; Send stays off until then ("Join selected
-// channels first").
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Web `joinTargetSummary`: the one label, "{target} and {count} more" for
-/// several, "the selected channel" when a row has no label.
 String forwardJoinTargetSummary(BuildContext context, List<String> labels) {
   if (labels.length > 1) {
     return raftFormat(context, '{target} and {count} more', {
@@ -23,7 +16,6 @@ String forwardJoinTargetSummary(BuildContext context, List<String> labels) {
       : labels.first;
 }
 
-/// Web `joinActionStatus` outcome copy: one toast for the joins that failed.
 String forwardJoinFailureMessage(
   BuildContext context, {
   required List<String> labels,
@@ -49,7 +41,6 @@ String forwardJoinFailureMessage(
   );
 }
 
-/// The banners, in Web order: join, Joint Channel exposure.
 List<Widget> forwardWarningBanners(
   BuildContext context, {
   required List<String> joinLabels,
@@ -97,7 +88,6 @@ List<Widget> forwardWarningBanners(
     ),
 ];
 
-/// Web `submitDisabledReason`: why Send is off, or null.
 String? forwardSubmitDisabledReason(
   BuildContext context, {
   required bool hasSelection,

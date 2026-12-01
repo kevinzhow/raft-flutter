@@ -1,7 +1,3 @@
-// The dialog parts Web v1.24.0 TwoStepVerificationSection.tsx shares with
-// PasskeysSection.tsx: one dialog per step (title and X, a body, then Cancel
-// and the step's one commit), the code or password field with its error
-// under it, and the backup codes shown once.
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -12,11 +8,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../platform/attachment_files.dart';
 import 'account_security_answer.dart';
 
-/// Web `StepDialog`: a bottom sheet below 768 and a dialog from there
-/// ([showRaftForm]). Closing is refused while [busy]; Esc, Back and the X
-/// close it, a scrim press or a drag down does not (Web
-/// `disablePointerDismissal`: a stray tap must not lose the backup codes shown
-/// once or a typed code).
 class SecondFactorStepDialog extends StatelessWidget {
   const SecondFactorStepDialog({
     super.key,
@@ -49,7 +40,6 @@ class SecondFactorStepDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        // `DialogBody className="grid gap-4"`.
         spacing: RaftSpace.x4,
         children: children,
       ),
@@ -57,7 +47,6 @@ class SecondFactorStepDialog extends StatelessWidget {
   );
 }
 
-/// Opens a step dialog; [builder] draws a [SecondFactorStepDialog].
 Future<T?> showSecondFactorStep<T>(
   BuildContext context, {
   required String label,
@@ -65,16 +54,12 @@ Future<T?> showSecondFactorStep<T>(
 }) => showRaftForm<T>(
   context,
   label: raftText(context, label),
-  // Web StepDialog `<Dialog disablePointerDismissal>`: no scrim press, and
-  // no drag down on the phone sheet either.
   dismissible: false,
   dragDismissible: false,
-  // A typed code is not a draft: closing never asks first.
   guardUnsaved: false,
   builder: builder,
 );
 
-/// Web `CancelButton`: ghost, disabled while busy.
 Widget secondFactorCancel(BuildContext context, {bool busy = false}) =>
     RaftButton(
       key: const ValueKey('second-factor-step-cancel'),
@@ -84,7 +69,6 @@ Widget secondFactorCancel(BuildContext context, {bool busy = false}) =>
       onPressed: busy ? null : () => Navigator.of(context).pop(),
     );
 
-/// Web `CommitButton` (`DialogCommit`).
 Widget secondFactorCommit(
   BuildContext context, {
   required String label,
@@ -101,7 +85,6 @@ Widget secondFactorCommit(
   onPressed: busy ? null : onPressed,
 );
 
-/// Web `DoneButton`.
 Widget secondFactorDone(BuildContext context) => secondFactorCommit(
   context,
   label: 'Done',
@@ -109,7 +92,6 @@ Widget secondFactorDone(BuildContext context) => secondFactorCommit(
   onPressed: () => Navigator.of(context).pop(),
 );
 
-/// Web `AnswerField`: a code or password field; its error under it.
 class SecondFactorAnswerField extends StatelessWidget {
   const SecondFactorAnswerField({
     super.key,
@@ -160,7 +142,6 @@ class SecondFactorAnswerField extends StatelessWidget {
   }
 }
 
-/// A banner in a step (`Banner density="sm"`).
 Widget secondFactorBanner(
   String text, {
   RaftBannerRecipeStatus status = RaftBannerRecipeStatus.warning,
@@ -174,7 +155,6 @@ Widget secondFactorBanner(
   description: text,
 );
 
-/// Web `BackupCodesPanel`: the codes in two columns, Copy and Download.
 class BackupCodesPanel extends StatefulWidget {
   const BackupCodesPanel({
     super.key,
@@ -185,7 +165,6 @@ class BackupCodesPanel extends StatefulWidget {
   final List<String> codes;
   final RaftClient client;
 
-  /// Tests replace the platform save picker.
   final AttachmentFiles? files;
 
   @override
@@ -247,7 +226,6 @@ class _BackupCodesPanelState extends State<BackupCodesPanel> {
           ),
           style: RaftTypography.body(t, size: 15, line: 20, color: t.muted),
         ),
-        // `CodeBlock` > `pre.grid grid-cols-2 gap-x-6 gap-y-1`.
         Container(
           key: const ValueKey('two-step-backup-codes'),
           padding: const EdgeInsets.all(RaftSpace.x3),
@@ -307,7 +285,6 @@ class _BackupCodesPanelState extends State<BackupCodesPanel> {
   }
 }
 
-/// Shows [codes] once (the Turn On end step, or "New backup codes").
 Future<void> showBackupCodes(
   BuildContext context,
   RaftClient client,
@@ -332,7 +309,6 @@ Future<void> showBackupCodes(
   ),
 );
 
-/// A step that only says something and closes with Done (Web `noPassword`).
 Future<void> showSecondFactorNotice(
   BuildContext context, {
   required String title,
@@ -348,8 +324,6 @@ Future<void> showSecondFactorNotice(
   ),
 );
 
-/// One answer typed in a step: the text, the failure under the field and in
-/// the banner, and the busy flag (Web `useAnswer`).
 mixin SecondFactorAnswerState<T extends StatefulWidget> on State<T> {
   final answer = TextEditingController();
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the answer is edited, on every submit and on a method switch; the dialog state is dropped when it closes.
@@ -366,8 +340,6 @@ mixin SecondFactorAnswerState<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// Web `useFailureCopy` placement: a wrong or used code or a wrong
-  /// password under the field, anything else in the banner.
   void failed(RaftClient client, Object error, SecondFactorAnswerKind kind) {
     final text = secondFactorFailureText(context, client, error, kind);
     final underField = secondFactorFailureUnderField(error);
@@ -377,7 +349,6 @@ mixin SecondFactorAnswerState<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Runs [step] with the busy flag and the failures cleared first.
   Future<void> attempt(
     Future<void> Function() step, {
     required RaftClient client,
@@ -406,11 +377,6 @@ mixin SecondFactorAnswerState<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// One answer step (Web `TurnOnDialog` password / scan / enable steps,
-/// `RegenerateDialog`, `TurnOffDialog`, `ReauthDialog`): one way to answer at
-/// a time, the others as links under it (what was typed resets on a switch).
-/// [run] sends it; its result closes the step. [handled] takes a refusal the
-/// step deals with itself (closing with null, say) before the copy shows it.
 class SecondFactorAnswerStep<R> extends StatefulWidget {
   const SecondFactorAnswerStep({
     super.key,
@@ -429,8 +395,6 @@ class SecondFactorAnswerStep<R> extends StatefulWidget {
   final String title, commitLabel;
   final String? description;
 
-  /// The ways to answer, the first one shown; empty: none this client can use
-  /// (only a passkey), so the step says so and has no commit.
   final List<SecondFactorAnswerKind> kinds;
   final List<Widget> before, after;
   final RaftButtonRecipeVariant commitVariant;
@@ -511,7 +475,6 @@ class _SecondFactorAnswerStepState<R> extends State<SecondFactorAnswerStep<R>>
           ),
         if (others.isNotEmpty)
           Wrap(
-            // Web `flex flex-wrap gap-x-4 gap-y-1`.
             spacing: RaftSpace.x4,
             runSpacing: RaftSpace.x1,
             children: [

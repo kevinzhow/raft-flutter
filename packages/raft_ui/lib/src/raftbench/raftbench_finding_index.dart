@@ -1,6 +1,3 @@
-// The "What deserves attention" block of the panel (Web HostedAnalysis.tsx
-// `findingIndex` section): the evidence period, how far the analysis has read,
-// per-stream progress and retries, and the pattern kind filter with counts.
 import 'package:flutter/material.dart';
 
 import '../../raft_ui.dart';
@@ -8,8 +5,6 @@ import '../../raft_ui.dart';
 import 'raftbench_findings.dart';
 import 'raftbench_parts.dart';
 
-/// `TriageLine`: "off" and "no_key" both mean nothing is being labeled, so
-/// they read as not enabled rather than as progress.
 class RaftbenchTriageLine extends StatelessWidget {
   const RaftbenchTriageLine({super.key, required this.triage});
   final RaftbenchTriage triage;
@@ -114,8 +109,6 @@ class RaftbenchFindingIndex extends StatelessWidget {
                 style: hint,
               ),
             ),
-          // Kept per stream even while the other stream runs, so a reply
-          // failure stays visible after reading moves on to channels.
           for (final (stream, failures) in [
             for (final stream in const ['channel', 'thread'])
               (stream, c.run?.unreadFailures[stream] ?? 0),
@@ -161,7 +154,6 @@ class RaftbenchFindingIndex extends StatelessWidget {
     );
   }
 
-  /// The ICU plural of the retry lines, one catalog key per arm.
   static String _retry(BuildContext context, String stream, int count) {
     final key = switch ((stream == 'thread', count == 1)) {
       (true, true) => 'Thread replies failed to load 1 time; unread history is kept for retry.',

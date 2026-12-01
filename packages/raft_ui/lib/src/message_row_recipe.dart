@@ -35,17 +35,10 @@ import 'recipes/message_item.g.dart';
 import 'raft/ui_tokens.dart';
 import 'tokens/raft_tokens.g.dart' show RaftTypeStyle;
 
-/// Where the row sits: legacy thread panels use their original inline inset.
-/// The current Raft header keeps its timestamp at the trailing edge.
 enum RaftMessageRowContext { main, thread }
 
-/// Rhythm marker (Web `messageGrouping.followedByFor`, rendered as
-/// `data-followed-by`): the kind of row that follows this one. `null` is the
-/// last row of the list.
 enum RaftMessageFollowedBy { compact, group }
 
-/// The reader's message-size preference tier (`sm` 12px, `md` 14px, `lg`
-/// 16px). Name, meta and time scale with it; the avatar grows on `lg`.
 enum RaftMessageSizeTier {
   sm,
   md,
@@ -63,10 +56,6 @@ enum RaftMessageSizeTier {
     lg => 'lg',
   };
 
-  /// Reads the type scale (`--text-body`, `--text-subhead`,
-  /// `--text-mono-meta`, with their desktop step at >= 768 and a fine pointer)
-  /// and moves it by the tier like Web `appearanceStore`: body +-2 / +-4, name
-  /// +-2, meta +-1. A pack that sets its own sizes keeps its numbers.
   static RaftTypeStyle? _slot(RaftTokens tokens, String name) =>
       tokens.themeOverrides == null ? tokens.typeSlot(name) : null;
   int get _step => switch (this) {
@@ -75,7 +64,6 @@ enum RaftMessageSizeTier {
     lg => 1,
   };
 
-  /// Resolves an existing preference tier without changing its stored value.
   double bodySizeFor(RaftTokens tokens) {
     final slot = _slot(tokens, 'body');
     if (slot != null) return slot.fontSize + 2 * _step;
@@ -135,7 +123,6 @@ enum RaftMessageSizeTier {
       ? tokens.size('type.messagePreviewTime.md.size', fallback: previewTime)
       : previewTime;
 
-  /// Physical sizes are caller overrides; classify them in the active scale.
   static RaftMessageSizeTier forDisplay(RaftTokens tokens, double size) =>
       matchingDisplay(tokens, size) ?? of(size);
   static RaftMessageSizeTier? matchingDisplay(RaftTokens tokens, double size) {
@@ -145,28 +132,24 @@ enum RaftMessageSizeTier {
     return null;
   }
 
-  /// `getMessageNameSizeClass`.
   double get name => switch (this) {
     sm => 12,
     md => 14,
     lg => 16,
   };
 
-  /// `getMessageMetaSizeClass`.
   double get meta => switch (this) {
     sm => 11,
     md => 12,
     lg => 14,
   };
 
-  /// `getMessagePreviewSizeClass` (inline reply sender and text).
   double get preview => switch (this) {
     sm => 11,
     md => 12.5,
     lg => 14,
   };
 
-  /// `getMessagePreviewTimeSizeClass`.
   double get previewTime => switch (this) {
     sm => 11,
     md => 11.5,
@@ -174,8 +157,6 @@ enum RaftMessageSizeTier {
   };
 }
 
-/// The row's message size for the parts it hosts (the inline reply card reads
-/// its preview sizes from here, like Web's `useAppearanceStore`).
 class RaftMessageSizeScope extends InheritedWidget {
   const RaftMessageSizeScope({
     super.key,
@@ -193,10 +174,6 @@ class RaftMessageSizeScope extends InheritedWidget {
       tier != oldWidget.tier;
 }
 
-/// Current Web v1.21.23 MessageItem geometry and the original a57 Elegant /
-/// Brutal geometry, resolved through the theme contract. The adapter owns
-/// identity, grouping, pointer capability, and permissions. Source constants
-/// and the mounted header are covered by the message row contract tests.
 @immutable
 class RaftMessageRowRecipe {
   const RaftMessageRowRecipe(
@@ -219,21 +196,16 @@ class RaftMessageRowRecipe {
   final RaftTokens tokens;
   final double viewportWidth;
 
-  /// For Blink's whole-device-pixel border widths ([raftCssBorderWidth]).
   final double devicePixelRatio;
   final RaftMessageRowContext rowContext;
   final bool continuation, hovered, focused, popupOpen;
   final bool highlighted;
 
-  /// A search hit and a multi-select checked row: `info-soft`, hover-proof.
   final bool searchMatch, checked;
 
-  /// `data-followed-by` and `data-follows-system` on the row root.
   final RaftMessageFollowedBy? followedBy;
   final bool followsSystem;
 
-  /// The body's last block is a fenced code block (`:has(pre)`): it keeps
-  /// `mb-px` under a followed row.
   final bool bodyEndsInCode;
   final RaftMessageSizeTier sizeTier;
   bool get mobile => viewportWidth < 768;
@@ -290,10 +262,7 @@ class RaftMessageRowRecipe {
   double get avatarExtent => sizeTier == RaftMessageSizeTier.lg
       ? number('size.messageRowAvatarLarge', 34)
       : number('size.messageRowAvatar', 35);
-  // An original Elegant phone avatar can extend beyond its 32px slot. Its
-  // original OverflowBox starts at the slot's left edge; no negative Padding.
   double get avatarInset => math.max(0, (gutterWidth - avatarExtent) / 2);
-  // MessageSenderAvatar's mounted mt-0.5 and both original themes agree.
   double get avatarTop => 2;
   double get gap => mobile ? number('space.messageRowGapCompact', 12) : 12;
   double get headerReserve => number('space.messageHeaderReserve', 0);
@@ -315,7 +284,6 @@ class RaftMessageRowRecipe {
       : number('space.messageBodyBottom', 0);
   double get attachmentGap => number('space.messageAttachmentsTop', 8);
 
-  /// Whether the content ends with Web's `mb-px` (see the row build).
   bool trailingPixel({
     required bool attachments,
     required bool translation,
@@ -329,7 +297,6 @@ class RaftMessageRowRecipe {
   }
 
   double get translationLine => 21;
-  // Baseline alignment puts the status' centre just above the line's centre.
   double get translationLift => 1;
   double get footerGap =>
       6; // Mounted MessageItemFooter overrides generic Elegant desktop mt10.
@@ -356,7 +323,6 @@ class RaftMessageRowRecipe {
   Color get border => Colors.transparent;
   TextStyle get body => TextStyle(
     locale: tokens.textLocale,
-    // Mounted host uses font-display, not Elegant's generic font-sans (Geist).
     fontFamily: tokens.headingFont,
     fontSize: sizeTier.bodySizeFor(tokens),
     height: sizeTier.bodyLineFor(tokens) / sizeTier.bodySizeFor(tokens),
@@ -373,9 +339,6 @@ class RaftMessageRowRecipe {
     ),
   );
 
-  /// Meta, time and the description: the size class (`text-[12px]`) replaces
-  /// the recipe's `text-xs`, so brutal inherits the content's 20/14 leading
-  /// and elegant keeps `leading-none`.
   TextStyle get time => TextStyle(
     locale: tokens.textLocale,
     fontFamily: tokens.fontFamily('font.messageTime', or: 'mono'),
@@ -415,11 +378,8 @@ class RaftMessageRowRecipe {
     fontFamilyFallback: tokens.fontFamilyFallback('font.messageSubtitle'),
   );
 
-  /// The `mono-meta` line of the continuation clock (Raft look): 12/18 at
-  /// >= 768 with a fine pointer, 12/16 otherwise.
   RaftTypeStyle get continuationClockSlot => tokens.typeSlot('mono-meta');
 
-  /// Continuation clock `top`: centred on the body's first line.
   double get continuationClockTop =>
       (sizeTier.bodyLineFor(tokens) - continuationClockSlot.lineHeight) / 2;
   TextStyle get continuationTime => raftToolbar
@@ -441,9 +401,6 @@ class RaftMessageRowRecipe {
               ? (tokens.colors['foreground-placeholder']!)
               : Colors.transparent,
         );
-  // The focus fill is translucent and the idle fill transparent: the brutal
-  // shadow must paint outside the border box only (CSS `box-shadow`), never
-  // through the fill as Flutter's BoxDecoration shadow does.
   BoxDecoration get decoration => RaftCssBoxDecoration(
     color: background,
     border: Border.all(color: border, width: borderWidth),
@@ -458,9 +415,6 @@ class RaftMessageRowRecipe {
         )
       : null;
 
-  /// The hover toolbar's width for [actions] buttons (padding, gaps, buttons).
-  /// Web measures the strip; the same number is 194 on desktop and 164 below
-  /// 768 for the five-action toolbar.
   double toolbarWidthFor(int actions) {
     if (actions <= 0) return mobile ? 164 : 194;
     return actions * toolbarButtonExtent +
@@ -479,7 +433,6 @@ class RaftMessageRowRecipe {
         )
       : _legacyToolbarDecoration;
 
-  /// `ring-1 ring-line-seam ring-inset`: painted over the bar, inside its box.
   BoxDecoration? get toolbarRing => raftToolbar
       ? BoxDecoration(
           borderRadius: tokens.corner('radius.container', fallback: 10),
@@ -495,18 +448,10 @@ class RaftMessageRowRecipe {
     borderRadius: BorderRadius.circular(8),
     boxShadow: (tokens.dark)
         ? tokens.shadows
-        : const [
-            // foundation.css360: --theme-shadow-xs, original OKLCH atom resolved to sRGB.
-            BoxShadow(color: Color(0x120a0a09), offset: Offset(0, .5)),
-          ],
+        : const [BoxShadow(color: Color(0x120a0a09), offset: Offset(0, .5))],
   );
 }
 
-/// Controlled mounted row. No message model, cache, API, or authority lookup.
-/// Active toolbars remain hit-testable above their row, inside its viewport.
-/// The message body's own vertical margin (`mt-1.5 mb-1.5`). A block that is
-/// the body's first child with its own top margin (the action card's `mt-1`)
-/// collapses with it: the gap is the larger of the two, not their sum.
 class RaftMessageBodyMargin extends InheritedWidget {
   const RaftMessageBodyMargin({
     super.key,
@@ -515,7 +460,6 @@ class RaftMessageBodyMargin extends InheritedWidget {
   });
   final double gap;
 
-  /// Top margin left to add for a child that has [margin] of its own.
   static double collapse(BuildContext context, double margin) {
     final scope = context
         .getInheritedWidgetOfExactType<RaftMessageBodyMargin>();
@@ -526,10 +470,6 @@ class RaftMessageBodyMargin extends InheritedWidget {
   bool updateShouldNotify(RaftMessageBodyMargin old) => gap != old.gap;
 }
 
-/// A last block that is a *sibling* of the Web message body (the quoted
-/// message card): the body's own bottom margin collapses into the block's
-/// `mt-*`, so nothing follows the block. Flutter pads the whole content, so
-/// the block bleeds into that bottom padding by the body margin.
 class RaftBodyTrailingBleed extends SingleChildRenderObjectWidget {
   const RaftBodyTrailingBleed({super.key, super.child});
 
@@ -621,69 +561,41 @@ class RaftMessageRow extends StatefulWidget {
   });
   final String author, timestamp;
 
-  /// Clock-only label for the narrow continuation gutter. The complete
-  /// [timestamp] remains available to the header and accessibility label.
   final String? continuationTimestamp;
 
-  /// Complete date and time, shown when the continuation clock is hovered.
   final String? timestampTooltip;
   final RaftMessageRowContext rowContext;
 
-  /// Compact accessibility: when set (e.g. "Alice, 10:01 AM"), the row is one
-  /// semantics node labelled with it and [semanticsText]. Header and avatar
-  /// are excluded, [semanticsActions] become custom actions and long press
-  /// opens the message menu. See [RaftMessageSemanticsScope].
   final String? semanticsLabel;
   final String semanticsText;
   final List<RaftMessageSemanticsAction> semanticsActions;
   final Widget content;
   final Widget? avatar, metadata, attachments, footer, inlineReplies, toolbar;
 
-  /// Conversation status after every message-owned footer/reply surface.
   final Widget? readStatus;
   final Widget? bodyTrailing;
 
-  /// Web MessageItem translation status (`mt-0`): after the attachments,
-  /// before the footer.
   final Widget? translation;
 
-  /// Web MessageItem multi-select checkbox: first flex child of the row
-  /// (`self-start mt-1.5`, `gap` before the avatar gutter).
   final Widget? selectionLeading;
   final String? subtitle;
   final VoidCallback? onAuthor, onActions, onTap;
 
-  /// Web MessageItem `handleSenderContextMenu`: right-click on the sender's
-  /// name or avatar, and a long press on the name, open a small menu (Copy
-  /// Name, Copy Handle) at that point instead of the message menu.
   final ValueChanged<Offset>? onAuthorMenu;
 
-  /// Web MessageItem opens its context menu at the pointer: right-click
-  /// (`contextmenu` clientX/Y) and 500ms long-press (touch clientX/Y).
-  /// Receives the global press position; takes precedence over [onActions].
   final ValueChanged<Offset>? onActionsAt;
 
-  /// Web 1.24 touch taps (useMessageTouchTaps): a tap by touch on the message
-  /// (not on a control inside it) opens the thread; a double tap opens the
-  /// quick-reaction bar at the finger (global point). Null: no such gesture.
   final VoidCallback? onTouchTap;
   final ValueChanged<Offset>? onTouchDoubleTap;
   final bool continuation, coarsePointer, popupOpen, highlighted;
 
-  /// A search hit / a multi-select checked row: `info-soft`, not changed by
-  /// hover (Web `--mi-row-fill`).
   final bool searchMatch, checked;
 
-  /// Rhythm markers the list writes onto the row (`data-followed-by`,
-  /// `data-follows-system`): which kind of row follows, and whether a system
-  /// note directly precedes.
   final RaftMessageFollowedBy? followedBy;
   final bool followsSystem;
 
-  /// The body ends in a fenced code block ([RaftMessageRowRecipe.bodyEndsInCode]).
   final bool bodyEndsInCode;
 
-  /// The reader's message-size tier (name, meta and avatar scale with it).
   final RaftMessageSizeTier sizeTier;
   @override
   State<RaftMessageRow> createState() => _RaftMessageRowState();
@@ -697,12 +609,8 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
   bool hovered = false, toolbarHovered = false, focusWithin = false;
   bool scrollSuppressed = false;
 
-  /// A panel of this route covers the row's pane ([RaftCoveredPane]).
   bool covered = false;
 
-  /// Focus shows the strip only as keyboard focus (focus-visible): a click that
-  /// leaves focus on the avatar or a strip button does not hold the strip over
-  /// the profile it opened once the pointer has gone.
   bool get focused => focusWithin && RaftFocusVisible.shared.keyboard;
   bool secondaryDown = false;
   bool authorMenuHandled = false;
@@ -710,9 +618,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
   final toolbarKey = GlobalKey();
   final touchTaps = RaftMessageTouchTaps(onPressedChanged: (_) {});
 
-  /// Idle rows do not build their action strip. This node holds the strip's
-  /// place in keyboard traversal; focusing it reveals the strip and hands
-  /// focus to its first (Tab) or last (Shift+Tab) action.
   late final toolbarProxy = FocusNode(debugLabel: 'message toolbar')
     ..addListener(toolbarProxyChanged);
   final toolbarGroup = FocusNode(
@@ -745,14 +650,11 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Resolve the list's remaining font combinations while it is idle.
     RaftFontWarmUp.schedule(context);
     position = Scrollable.maybeOf(context)?.position;
     tickerEnabled = TickerMode.valuesOf(context).enabled;
     final nowCovered = RaftCoveredPane.of(context);
     if (nowCovered && !covered) {
-      // The panel took the pointer; uncovering re-enters the row if it is
-      // still under it.
       hovered = toolbarHovered = false;
     }
     covered = nowCovered;
@@ -777,8 +679,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
       listeningPosition?.addListener(scrollChanged);
     }
     if (active == portal.isShowing) return;
-    // Parent property/TickerMode changes can occur during build. Pointer and
-    // focus events update immediately; dependency updates retire after layout.
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
       if (portalSyncQueued) return;
@@ -801,7 +701,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     syncPortal();
   }
 
-  /// A key press inside the row makes its focus visible; a click hides it.
   void focusModeChanged() {
     if (!mounted) return;
     attentionChanged(() {
@@ -811,8 +710,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
 
   void retireForScroll() {
     if (!mounted || !toolbarActive) return;
-    // The old floating strip must retire before a retained row leaves the
-    // viewport. Its portal anchor is then culled from native semantics.
     attentionChanged(() {
       hovered = false;
       toolbarHovered = false;
@@ -826,8 +723,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     listeningOffset = pixels;
     RaftPointerIntent.scrolled();
     retireForScroll();
-    // Retire focused strips too: a kept-alive row has no paint transform once
-    // it leaves the viewport. Fresh keyboard focus can reopen its actions.
   }
 
   @override
@@ -856,9 +751,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
 
   void toolbarProxyChanged() {
     if (!toolbarProxy.hasPrimaryFocus) return;
-    // The offstage proxy has zero height. Default focus traversal can reveal
-    // only its top point at the bottom edge, leaving the whole row clipped.
-    // Reveal the actual row before opening its portal and moving action focus.
     Scrollable.ensureVisible(
       context,
       alignment: 1,
@@ -866,8 +758,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     );
     if (scrollSuppressed) attentionChanged(() => scrollSuppressed = false);
     final backward = HardwareKeyboard.instance.isShiftPressed;
-    // The row's focus listener has already revealed the strip; its actions
-    // exist after the next frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !toolbarProxy.hasPrimaryFocus) return;
       final actions = toolbarGroup.traversalDescendants.toList();
@@ -958,22 +848,12 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     RaftMessageRowRecipe recipe,
     Widget child,
   ) {
-    // The wrapper depends only on the pointer model, never on TickerMode: a
-    // covered route (a full-screen preview page on a narrow desktop window)
-    // disables tickers, and toggling the wrapper would remount every row's
-    // state, including the attachment owning that very preview route.
     if (widget.coarsePointer || widget.toolbar == null) {
       portalMounted = false;
       return child;
     }
-    // A retained route/density change remounts a detached portal. Its unattached
-    // controller can publish the current attention before the first layout.
     if (!portalMounted && toolbarActive && !portal.isShowing) portal.show();
     portalMounted = true;
-    // Keep the wrapper stable when attention changes: inserting/removing it
-    // would remount rich message state. Hidden portals mount no overlay child.
-    // A distinct semantics boundary preserves this portal's traversal anchor
-    // alongside tooltips when a lazy row is retained or recycled.
     return Semantics(
       container: true,
       child: OverlayPortal.overlayChildLayoutBuilder(
@@ -985,10 +865,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
           clipBehavior: Clip.none,
           children: [
             child,
-            // CSS opacity hides paint, not keyboard traversal. An idle row keeps
-            // only a focus stop where its actions sit in traversal order; the
-            // strip itself is built in the portal once hover or focus reveals
-            // it, so mounting a row never builds hidden controls.
             ExcludeSemantics(
               child: Offstage(
                 child: Focus(
@@ -1004,7 +880,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     );
   }
 
-  // CSS places line-height leading evenly above and below the glyphs.
   @override
   Widget build(BuildContext context) => DefaultTextHeightBehavior(
     textHeightBehavior: raftCssTextHeightBehavior,
@@ -1039,8 +914,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         widget.searchMatch && widget.rowContext == RaftMessageRowContext.thread
         ? RaftThreadOutlineGutter.maybeOf(context)?.end ?? 0.0
         : 0.0;
-    // One widget shape whether or not the author is linkable: a mention
-    // affordance that arrives after first paint never reflows the header.
     final author = _AuthorMenuGesture(
       onMenu: authorMenu,
       longPress: true,
@@ -1050,13 +923,11 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         inertWhenDisabled: true,
         kind: RaftControlKind.textLink,
         shadow: false,
-        // The name's line: brutal 20/14 of the size, elegant `leading-none`.
         visualHeight: recipe.sizeTier.nameLineFor(recipe.tokens),
         minimumTargetSize: 0,
         padding: EdgeInsets.zero,
         child: Text(
           widget.author,
-          // An ellipsis implies a single line; wrapped text must not set one.
           maxLines: RaftScaled.grows(context) ? null : 1,
           overflow: RaftScaled.grows(context)
               ? TextOverflow.clip
@@ -1065,13 +936,10 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         ),
       ),
     );
-    // Compact rows announce author, metadata and time in their own label.
     final compact = widget.semanticsLabel != null;
     final gutterClock = widget.continuationTimestamp ?? widget.timestamp;
     final fullTimestamp = widget.timestampTooltip ?? widget.timestamp;
     final wrapHeader = RaftScaled.grows(context);
-    // `--mi-header-mask`: the header fades out under the toolbar while it
-    // shows (the time stays put and is visible unless it lies below it).
     final toolbar = widget.toolbar;
     final maskedWidth =
         recipe.raftToolbar &&
@@ -1084,7 +952,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         : null;
     Widget header = ClipRect(
       clipper: const _HeaderInlineClip(),
-      // Wrapped lines are never cut off; the clip only trims the 1.0x line.
       clipBehavior: wrapHeader ? Clip.none : Clip.hardEdge,
       child: _MessageHeader(
         wrap: wrapHeader,
@@ -1108,8 +975,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
               ),
             ),
           if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
-            // The description repeats its own text: the tooltip opens only
-            // while the single line is cut off.
             RaftTooltip(
               message: widget.subtitle!,
               onlyWhenTruncated: true,
@@ -1141,10 +1006,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
           Scrollable.maybeOf(context)?.position.isScrollingNotifier.value ??
           false;
     final row = Listener(
-      // Right-click reaches the row even over selectable body text (whose
-      // SelectionArea wins the secondary-tap gesture arena), like Web's
-      // `contextmenu` handler on the MessageItem root. Touch taps are read
-      // here too, for the same reason.
       onPointerMove: touchTaps.pointerMove,
       onPointerDown: (event) {
         touchTaps.pointerDown(event);
@@ -1158,7 +1019,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         touchTaps.pointerUp(event);
         if (!secondaryDown) return;
         secondaryDown = false;
-        // The sender's name or avatar answered this click with its own menu.
         if (authorMenuHandled) {
           authorMenuHandled = false;
           return;
@@ -1235,9 +1095,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                 child: Container(
                   constraints: BoxConstraints(minHeight: recipe.minimumHeight),
                   decoration: recipe.decoration,
-                  // Container inserts/removes a wrapper for a nullable foreground
-                  // decoration. Keep that wrapper mounted when focus paint expires
-                  // so rich-content tabs, selection and copy state survive.
                   foregroundDecoration:
                       recipe.highlightRing ?? const BoxDecoration(),
                   child: RaftMessageRowFillScope(
@@ -1249,8 +1106,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                         clipBehavior: Clip.none,
                         children: [
                           if (railFill > 0)
-                            // The sliver reserves this span for the outline.
-                            // Only fill paint crosses into it.
                             PositionedDirectional(
                               end: -railFill - recipe.borderWidth,
                               top: -recipe.borderWidth,
@@ -1272,8 +1127,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                 ],
                                 SizedBox(
                                   width: recipe.gutterWidth,
-                                  // The hover time (10px, 4px down) grows with
-                                  // the text size and stays inside its box.
                                   height: widget.continuation
                                       ? recipe.raftToolbar
                                             ? math.max(
@@ -1318,13 +1171,7 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                                       fullTimestamp !=
                                                       gutterClock,
                                                   excludeFromSemantics: compact,
-                                                  // Keep the tooltip anchor as tall
-                                                  // as the gutter even when the
-                                                  // clock scales down to its width.
                                                   child: recipe.raftToolbar
-                                                      // Web `absolute right-0`: the 12px clock spills left
-                                                      // over the row padding; a larger text scale shrinks
-                                                      // it to that room rather than off the row.
                                                       ? ConstrainedBox(
                                                           constraints:
                                                               BoxConstraints(
@@ -1421,7 +1268,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                             gap: recipe.bodyGap,
                                             child: DefaultTextStyle.merge(
                                               style: recipe.body,
-                                              // Only the body reports its collapse.
                                               child: compact
                                                   ? RaftMessageSemanticsScope(
                                                       visibleFraction:
@@ -1436,8 +1282,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                       if (widget.attachments != null)
                                         Padding(
                                           padding: EdgeInsets.only(
-                                            // `mt-1` collapses with the body's
-                                            // bottom margin (max, not sum).
                                             top:
                                                 (recipe.attachmentGap -
                                                         recipe.bodyBottomGap)
@@ -1448,13 +1292,8 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                           ),
                                           child: widget.attachments!,
                                         ),
-                                      // `div.mt-0` keeps the content column's line
-                                      // box (20px, Elegant leading-5.25 = 21px); the
-                                      // 11px inline-flex status sits on its baseline.
                                       if (widget.translation != null)
                                         Container(
-                                          // The status line is a minimum height
-                                          // above the default text size.
                                           height: wrapHeader
                                               ? null
                                               : recipe.translationLine,
@@ -1477,8 +1316,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                       if (widget.footer != null)
                                         Padding(
                                           padding: EdgeInsets.only(
-                                            // Source block margins collapse: body
-                                            // bottom6 + footer top6 paint one6 gap.
                                             top:
                                                 widget.attachments == null &&
                                                     widget.translation == null
@@ -1498,11 +1335,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
                                           child: widget.inlineReplies!,
                                         ),
                                       ?widget.readStatus,
-                                      // `mb-px`: the last block's frame sits one
-                                      // pixel above the baseline the followed-by
-                                      // rhythm is measured from (the reply card
-                                      // always; footer, attachments and images
-                                      // when another row follows).
                                       if (widget.readStatus == null &&
                                           recipe.trailingPixel(
                                             attachments:
@@ -1532,8 +1364,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
         ),
       ),
     );
-    // Web 1.24 touch time reveal: the row slides with the conversation and
-    // its clock comes in past its right edge (TimelineRevealTime).
     final revealed = RaftTimeRevealRow(
       time: gutterClock,
       timeStyle: RaftTypography.mono(
@@ -1583,8 +1413,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
     }
   }
 
-  /// Assistive long press opens the message menu at the row, like the
-  /// pointer long press does at the touch point.
   void semanticsLongPress() {
     if (!mounted) return;
     if (widget.onActionsAt case final open?) {
@@ -1600,7 +1428,6 @@ class _RaftMessageRowState extends State<RaftMessageRow> {
   }
 }
 
-/// Source action-strip frame; its children are permission-controlled actions.
 class RaftMessageToolbar extends StatelessWidget {
   const RaftMessageToolbar({super.key, required this.children});
   final List<Widget> children;
@@ -1628,14 +1455,6 @@ class RaftMessageToolbar extends StatelessWidget {
   }
 }
 
-/// Fine-pointer toolbar action. Icon geometry remains a caller-supplied slot,
-/// so missing source ThreadIcon/SmilePlus paths cannot silently become Material glyphs.
-///
-/// Web 1.24 MessageHoverToolbar's reaction button also uses [pressed] (the
-/// person already reacted with its emoji: attention-soft, as the reaction
-/// chip), [onRest] (the pointer rested on it for [restDelay]: open every
-/// reaction), [onTouchPressed] (a tap by touch opens the picker instead of
-/// reacting) and a [tooltip] of its own shown after [tooltipDelay].
 class RaftMessageToolbarAction extends StatefulWidget {
   const RaftMessageToolbarAction({
     super.key,
@@ -1655,14 +1474,11 @@ class RaftMessageToolbarAction extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool active, popupOpen;
 
-  /// `aria-pressed`: the toggle is on.
   final bool pressed;
 
-  /// Replaces [label] as the hover hint (the accessible name stays [label]).
   final String? tooltip;
   final Duration? tooltipDelay;
 
-  /// Web `REACTION_HOVER_OPEN_DELAY_MS`.
   static const restDelay = Duration(milliseconds: 500);
   final VoidCallback? onRest;
   final VoidCallback? onTouchPressed;
@@ -1735,8 +1551,6 @@ class _RaftMessageToolbarActionState extends State<RaftMessageToolbarAction> {
     control = Semantics(
       toggled: widget.pressed,
       child: Listener(
-        // A press is a click, not a rest: only leaving and coming back
-        // starts the wait again.
         onPointerDown: (event) {
           cancelRest();
           pressKind = event.kind;
@@ -1762,8 +1576,6 @@ class _RaftMessageToolbarActionState extends State<RaftMessageToolbarAction> {
     );
     final tooltip = widget.tooltip;
     if (tooltip == null) return control;
-    // The picker that opens over the button takes the pointer, which closes
-    // the hint (Web disables it while the picker is open).
     return RaftTooltip(
       message: tooltip,
       delay: widget.tooltipDelay,
@@ -1828,24 +1640,15 @@ class _MessageToolbarClip extends CustomClipper<Rect> {
       oldClipper.viewport != viewport;
 }
 
-/// Clips the header at its left and right edges only. The header box is one
-/// CSS line tall (Elegant `leading-none` = 14px), shorter than the glyph box of
-/// the font, so a vertical clip at the box edge cuts descenders (`g`, `y`) and,
-/// for fallback faces such as PingFang SC / Noto CJK, the tops of ideographs.
-/// Only the horizontal reserve (`pr-24`) needs to hide overflowing items.
 class _HeaderInlineClip extends CustomClipper<Rect> {
   const _HeaderInlineClip();
 
-  /// More than any font's ascent/descent overflow of a 14px line.
   static const bleed = 64.0;
 
   @override
   Rect getClip(Size size) =>
       Rect.fromLTRB(0, -bleed, size.width, size.height + bleed);
 
-  // Flutter uses this rectangle for semantics and paint-clip inspection.
-  // CustomClipper defaults to the layout box, which is shorter than the
-  // glyphs; report the same vertical bleed that getClip actually paints.
   @override
   Rect getApproximateClipRect(Size size) => getClip(size);
 
@@ -1853,9 +1656,6 @@ class _HeaderInlineClip extends CustomClipper<Rect> {
   bool shouldReclip(covariant _HeaderInlineClip oldClipper) => false;
 }
 
-// Source flex header keeps sender/model/clock shrink-0. Only description can
-// shrink; fixed children may paint into pr-24, clipped at the header boundary.
-// A normal constrained Row reports an overflow instead of that CSS behavior.
 class _MessageHeader extends MultiChildRenderObjectWidget {
   const _MessageHeader({
     required super.children,
@@ -1871,14 +1671,8 @@ class _MessageHeader extends MultiChildRenderObjectWidget {
   final double lineHeight, reserve, gap;
   final bool baseline, trailing;
 
-  /// The Web header is `[cluster(name, tail(model, description)), clock]`.
-  /// The cluster and the tail are `min-w-0 overflow-hidden` flex items; the
-  /// name and the model are `shrink-0 max-w-full`: space is given up in the
-  /// order description, model, name, and the clock never shrinks.
   final bool hasMetadata, hasSubtitle;
 
-  /// Larger text: name, description and time flow onto further lines when they
-  /// do not fit one, instead of being clipped.
   final bool wrap;
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderMessageHeader(
@@ -1959,7 +1753,6 @@ class _RenderMessageHeader extends RenderBox
     markNeedsLayout();
   }
 
-  /// Start index of each wrapped line for children of [widths] in [maxWidth].
   List<int> _lineStarts(List<double> widths, double maxWidth) {
     final starts = <int>[0];
     var x = 0.0;
@@ -2078,8 +1871,6 @@ class _RenderMessageHeader extends RenderBox
       return;
     }
     final children = getChildrenAsList();
-    // CSS flex items can enlarge the line: the 10px departure badge inherits
-    // 20/14 leading and adds 6px border/padding, yielding 20.2857px in Brutal.
     const natural = BoxConstraints();
     final widths = <double>[];
     for (final child in children) {
@@ -2099,13 +1890,6 @@ class _RenderMessageHeader extends RenderBox
     final width = constraints.hasBoundedWidth
         ? constraints.maxWidth
         : clusterNatural + gap + clock + reserve;
-    // The header's content box ends where `pr-24` begins. The cluster (name
-    // and tail, `min-w-0 overflow-hidden`) takes what the clock leaves; the
-    // clock (`shrink-0`) may paint into the reserve and is clipped at the
-    // header boundary. Inside the cluster the tail shrinks first, then the
-    // name is cut at the cluster edge (`max-w-full`): the gap before the tail
-    // is clipped with it. Inside the tail the description goes before the
-    // model (which truncates at the tail edge).
     final clusterAvailable = (width - reserve - gap - clock).clamp(
       0.0,
       double.infinity,
@@ -2145,7 +1929,6 @@ class _RenderMessageHeader extends RenderBox
     double xOf(int i) {
       if (i == 0) return 0;
       if (i == last) return clockX;
-      // The tail lays out naturally after the name; the cluster's width clips it.
       if (i == modelIndex) return name + gap;
       return name + gap + model + tailGap;
     }
@@ -2169,9 +1952,6 @@ class _RenderMessageHeader extends RenderBox
       defaultHitTestChildren(result, position: position);
 }
 
-/// Opens the sender menu at the pointer: a secondary click anywhere on the
-/// name or avatar, and a long press where [longPress] is set (the avatar's
-/// long press belongs to inserting an @mention).
 class _AuthorMenuGesture extends StatefulWidget {
   const _AuthorMenuGesture({
     required this.onMenu,
@@ -2193,8 +1973,6 @@ class _AuthorMenuGestureState extends State<_AuthorMenuGesture> {
   Widget build(BuildContext context) {
     final open = widget.onMenu;
     if (open == null) return widget.child;
-    // A pointer listener, not a tap recognizer: the row's own right-click
-    // handler is a listener too and runs after this one in the same event.
     return Listener(
       onPointerDown: (event) => secondaryDown =
           event.kind == PointerDeviceKind.mouse &&

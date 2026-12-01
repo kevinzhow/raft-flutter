@@ -1,4 +1,3 @@
-// Every BuildContext use after an await is guarded by `_live()` (mounted).
 // ignore_for_file: use_build_context_synchronously
 import 'dart:async';
 
@@ -14,30 +13,18 @@ import '../platform/attachment_files.dart';
 import '../platform/native_sharing.dart';
 import 'attachment_image_loader.dart';
 
-/// The authority of one operation: [alive] while the owner still shows the
-/// same attachment binding, [current] when it is also still authorized.
 typedef AttachmentTransferScope = ({
   bool Function() alive,
   bool Function() current,
 });
 
-/// Builds the dialog route that shows a download's progress; Cancel calls
-/// `onCancel`.
-typedef AttachmentProgressRouteBuilder =
-    DialogRoute<void> Function({
-      required BuildContext context,
-      required String name,
-      required ValueListenable<double?> progress,
-      required VoidCallback onCancel,
-    });
+typedef AttachmentProgressRouteBuilder = DialogRoute<void> Function({
+  required BuildContext context,
+  required String name,
+  required ValueListenable<double?> progress,
+  required VoidCallback onCancel,
+});
 
-/// Save / share / save-to-gallery of one attachment, for the message tile
-/// and for every page of the image viewer.
-///
-/// An attachment this device already holds (the persistent attachment cache)
-/// is saved and shared from that copy without any request; a user's saved
-/// file is always a separate copy. Only an attachment that is not stored is
-/// signed (on demand) and downloaded.
 class AttachmentTransfers {
   AttachmentTransfers({
     required this.controller,
@@ -59,22 +46,16 @@ class AttachmentTransfers {
   final String ownerChannel;
   final bool isImage;
 
-  /// The context toasts and the progress dialog attach to; null once the
-  /// owner is gone.
   final BuildContext? Function() context;
 
-  /// Starts one operation's authority (the owner's binding revision).
   final AttachmentTransferScope Function() scope;
   final VoidCallback? onChanged;
 
-  /// Completes when a load of the original that is already under way (the
-  /// viewer page showing it) has finished, so it is not fetched twice.
   final Future<void> Function()? settleOriginal;
   final AttachmentProgressRouteBuilder? progressRoute;
 
   bool saving = false;
 
-  /// The last explicit download failed; the file card offers a retry.
   bool downloadFailed = false;
   CancelToken cancel = CancelToken();
   DialogRoute<void>? progressDialog;
@@ -88,7 +69,6 @@ class AttachmentTransfers {
 
   void _changed() => onChanged?.call();
 
-  /// The binding ended: stop what is running and drop private copies.
   void abort() {
     cancel.cancel();
     if (progressDialog?.isActive == true) {
@@ -100,7 +80,6 @@ class AttachmentTransfers {
     if (lease != null) unawaited(lease.dispose());
   }
 
-  /// A new binding starts clean.
   void reset() {
     abort();
     cancel = CancelToken();
@@ -114,8 +93,6 @@ class AttachmentTransfers {
     channelId: ownerChannel,
   );
 
-  /// The copy of this attachment the cache already holds: the original image
-  /// bytes, or the preview file (pinned: release it). Null when there is none.
   Future<({Uint8List? bytes, AttachmentCachedFile? file})?> storedCopy() async {
     final disk = controller.attachmentMedia.diskCache;
     if (disk == null) return null;
@@ -140,8 +117,6 @@ class AttachmentTransfers {
     }
   }
 
-  /// The original's bytes: the stored copy, else one on-demand fetch (the
-  /// cached signed URL when one is still valid), kept in the cache.
   Future<Uint8List> originalBytes(CancelToken token) async {
     await _settle();
     final copy = await storedCopy();
@@ -157,9 +132,7 @@ class AttachmentTransfers {
     if (disk != null) {
       try {
         await disk.write(key.source.storeKey, bytes);
-      } catch (_) {
-        // The copy for the user is complete; the cache just misses one entry.
-      }
+      } catch (_) {}
     }
     return bytes;
   }
@@ -169,12 +142,9 @@ class AttachmentTransfers {
     if (wait == null) return;
     try {
       await wait();
-    } catch (_) {
-      // A failed load is retried by the operation itself.
-    }
+    } catch (_) {}
   }
 
-  /// A way to save [storedCopy] through the picker, or null without one.
   Future<Future<String?> Function()?> _reusableCopy(
     bool Function() current,
   ) async {
@@ -204,13 +174,11 @@ class AttachmentTransfers {
     };
   }
 
-  /// The toast context while the owner is still on screen.
   BuildContext? _live() {
     final c = context();
     return c != null && c.mounted ? c : null;
   }
 
-  /// Save through the platform picker (desktop header Download, file cards).
   Future<void> download() async {
     final s = scope();
     final current = s.current;
@@ -224,9 +192,7 @@ class AttachmentTransfers {
     var dialogVisible = true;
     var progressOpened = false;
     DialogRoute<void>? operationRoute;
-    // Use the platform save picker first; show progress only after it closes.
     try {
-      // A copy this device already holds is saved without any request.
       final reuse = await _reusableCopy(current);
       final String? outcome;
       if (reuse != null) {
@@ -315,12 +281,10 @@ class AttachmentTransfers {
         operationRoute!.navigator?.removeRoute(operationRoute!);
       }
       if (identical(progressDialog, operationRoute)) progressDialog = null;
-      // The dialog builder may still be mounted for its closing animation.
       Future<void>.delayed(const Duration(seconds: 1), progress.dispose);
     }
   }
 
-  /// The system share sheet with a private copy of the original.
   Future<void> share() async {
     final s = scope();
     final current = s.current;
@@ -334,7 +298,6 @@ class AttachmentTransfers {
       final copy = await storedCopy();
       final SharedFileLease? prepared;
       if (copy != null) {
-        // This device already holds the file: share a private copy of it.
         if (sharedLease != null) await sharedLease!.dispose();
         try {
           prepared = copy.bytes != null
@@ -394,7 +357,6 @@ class AttachmentTransfers {
     }
   }
 
-  /// Saves the original image into the photo library (phone long-press).
   Future<void> saveToGallery() async {
     final s = scope();
     final current = s.current;

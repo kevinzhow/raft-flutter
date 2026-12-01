@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Windows caption paint is separate from Linux circles. The runner opts in
-/// only after it extends the client frame and implements native hit testing.
 class DesktopWindowsCaptionSurface extends StatelessWidget {
   const DesktopWindowsCaptionSurface({
     super.key,

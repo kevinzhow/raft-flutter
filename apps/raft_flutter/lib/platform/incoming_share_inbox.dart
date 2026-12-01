@@ -9,22 +9,15 @@ import 'package:path/path.dart' as p;
 import '../data/shared_draft_attachment.dart';
 import 'native_sharing.dart';
 
-/// Why a shared file could not be staged. The share page shows the reason
-/// next to the file instead of a generic failure.
 enum IncomingShareFailureReason {
-  /// One file is over [IncomingShareInbox.maxItemBytes].
   tooLarge,
 
-  /// More files than the inbox takes.
   tooMany,
 
-  /// All files together are over [IncomingShareInbox.maxTotalBytes].
   totalTooLarge,
 
-  /// The provider could not open or read the file.
   unreadable,
 
-  /// The read grant was revoked or never covered the file.
   permission,
   empty,
   cancelled,
@@ -33,13 +26,10 @@ enum IncomingShareFailureReason {
 class IncomingShareFailure extends FormatException {
   IncomingShareFailure(this.reason, {this.index}) : super(reason.name);
 
-  /// Index of the failing file in the share, when one file is to blame.
   final int? index;
   final IncomingShareFailureReason reason;
 }
 
-/// Files live outside Android backups. Only opaque references enter the draft
-/// cache; paths and ownership are checked here before opening a file.
 class IncomingShareInbox {
   IncomingShareInbox(this.directory, this.readContent, {this.copyContent});
   final Future<int> Function(
@@ -89,10 +79,6 @@ class IncomingShareInbox {
     await tmp.rename(p.join(folder.path, 'envelope.json'));
   }
 
-  /// The hand-off reads and stamps one already-copied envelope. Doing that
-  /// with a chain of async file calls costs one scheduler turn per call, so
-  /// a busy device misses the composer's on-device landing. One directory
-  /// lookup, then the stat and the write stay on this turn.
   Directory _folderSync(Directory root, String token) {
     if (!_tokenPattern.hasMatch(token)) {
       throw const FormatException('Share token');
@@ -125,10 +111,6 @@ class IncomingShareInbox {
     if (folder.existsSync()) folder.deleteSync(recursive: true);
   }
 
-  /// Copies [share] into the private inbox. [onProgress] reports the number of
-  /// files already safely copied (after each item) and [onBytes] the bytes of
-  /// the file being copied, so a caller can show progress while the picker is
-  /// already on screen. Failures are [IncomingShareFailure]s.
   Future<IncomingShare> stage(
     IncomingShare share, {
     bool Function()? current,
@@ -139,8 +121,6 @@ class IncomingShareInbox {
     if (share.files.length > 9) {
       throw IncomingShareFailure(IncomingShareFailureReason.tooMany);
     }
-    // The sizes the provider declares are checked before a single byte is
-    // copied: a share that can never fit fails at once, not after the copy.
     var declared = 0;
     for (final (index, source) in share.files.indexed) {
       final size = source.sizeBytes ?? 0;
@@ -216,7 +196,6 @@ class IncomingShareInbox {
                     index: index,
                   );
                 }
-                // Await each write: provider chunks cannot accumulate in memory.
                 await file.writeFrom(reader.current);
                 onBytes?.call(index, size);
               }
@@ -249,7 +228,6 @@ class IncomingShareInbox {
             index: index,
           );
         } catch (_) {
-          // A provider that fails mid-read (closed pipe, revoked grant).
           throw IncomingShareFailure(
             IncomingShareFailureReason.unreadable,
             index: index,
@@ -328,8 +306,6 @@ class IncomingShareInbox {
 
   Future<bool> claim(String token, String origin, String principal) =>
       _serial(() async {
-        // Continue awaits this stamp before it can open the composer. One
-        // directory lookup, then the stat and the write stay on this turn.
         final root = await directory();
         final record = _recordSync(root, token);
         if (record == null ||

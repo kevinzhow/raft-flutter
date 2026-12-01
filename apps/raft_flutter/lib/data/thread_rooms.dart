@@ -1,9 +1,5 @@
 import 'workspace_messages.dart';
 
-/// Source ThreadPanel socket rooms: an open thread joins its own room and its
-/// parent channel's room (live replies, and the parent's messages when the
-/// parent is not the open channel), joins them again after every reconnect,
-/// and leaves its own room when it closes.
 abstract final class ThreadRooms {
   static void join(WorkspaceMessages m) {
     final client = m.transport.client;

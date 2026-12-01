@@ -6,8 +6,6 @@ import 'package:raft_updater/raft_updater.dart';
 
 import 'cache_exit.dart';
 
-/// The runner owns the icon and persisted window preference. Dart only supplies
-/// labels/unread and routes window commands; message authority stays shared.
 class WindowsTray {
   WindowsTray({
     TargetPlatform? platform,
@@ -22,14 +20,11 @@ class WindowsTray {
 
   static const nativeChannel = MethodChannel('app.raft/windows-tray');
 
-  /// One future per request id. A repeat, including one that arrives after the
-  /// reply, joins that close and does not start another.
   static final _prepareExits = <int, Future<String>>{};
 
   @visibleForTesting
   static void debugResetPrepareExit() => _prepareExits.clear();
 
-  /// Reply for native `prepareExit`: `{requestId, outcome}`.
   static Future<Map<String, Object?>> answerPrepareExit(
     Object? arguments,
   ) async {
@@ -89,17 +84,12 @@ class WindowsTray {
     };
     final key = labels.toString();
     if (_labels == key) return;
-    // Remember the attempted copy before awaiting the optional shell service.
-    // Workspace changes must not retry failures or overlap pending calls; the
-    // runner independently restores the icon after TaskbarCreated.
     _labels = key;
     try {
       await _channel
           .invokeMapMethod<String, dynamic>('configure', labels)
           .timeout(const Duration(seconds: 2));
-    } catch (_) {
-      // Optional shell service: without a registered icon, Close still exits.
-    }
+    } catch (_) {}
   }
 
   Future<WindowsTrayState> readState() async =>
@@ -149,7 +139,6 @@ class WindowsTray {
       .invokeMethod<void>('setUnread', {'count': count})
       .timeout(const Duration(seconds: 2));
 
-  /// Explicit exit uses the same native request as the tray menu and updater.
   Future<void> quit() async {
     if (!supported || _closed) return;
     await _channel

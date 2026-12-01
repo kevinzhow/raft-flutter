@@ -1,11 +1,6 @@
-// Web components/layout/computerVersionNotifications.tsx +
-// utils/computersNeedingReinstall.ts (v1.24.0): the Notification Center's
-// `computer-reinstall` and `computer-upgrade-deadline` entries.
 import '../features/computer_version_tier.dart';
 import 'system_notification_projection.dart';
 
-/// canManageMachine: attached by me, created by me, or a role that manages
-/// machines at all.
 bool canManageMachine(Map machine, String? userId, bool managesMachines) {
   final creator = machine['creator'];
   return machine['computerAttachedByCurrentUser'] == true ||
@@ -27,7 +22,6 @@ bool _needsUpgradeByDeadline(Map m) {
       !tier.enforced;
 }
 
-/// The earliest deadline among [machines] that has not taken effect, or null.
 DateTime? earliestVersionDeadline(Iterable<Map> machines) {
   DateTime? earliest;
   for (final m in machines) {
@@ -44,9 +38,6 @@ DateTime? earliestVersionDeadline(Iterable<Map> machines) {
   return earliest;
 }
 
-/// Sorted ids of every machine that needs it, online or not, so a flap does
-/// not change it; an earlier dismissed key that already covers all of them is
-/// reused so fixing one machine does not bring the entry back for the rest.
 String reinstallDismissalKey(
   Iterable<Map> candidates,
   Set<String> dismissed,
@@ -61,7 +52,6 @@ String reinstallDismissalKey(
   return '$prefix${ids.join(',')}';
 }
 
-/// "reinstall" (Computers), "migrate" (legacy daemons) or "mixed".
 String reinstallNoticeKind(List<Map> machines) {
   final legacy = machines.where((m) => m['isComputer'] != true).length;
   if (legacy == 0) return 'reinstall';

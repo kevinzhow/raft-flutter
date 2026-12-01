@@ -4,10 +4,6 @@ import 'package:drift/drift.dart';
 
 import '../data/message_history.dart';
 
-/// Inline reply previews ("N replies" under a parent message), kept next to
-/// the parent row they describe. A summary exists only while its parent row
-/// is live: row deletion, eviction, retention, channel/server revocation and
-/// sign-out remove it through the triggers below, with no separate policy.
 class SqliteHistorySummaries {
   static const table = 'raft_history_summaries';
 
@@ -42,8 +38,6 @@ class SqliteHistorySummaries {
     );
   }
 
-  /// Summaries of [ids] in one conversation, decoded. Unreadable payloads are
-  /// skipped: a preview is never worth failing a message read for.
   static Future<Map<String, dynamic>> read(
     GeneratedDatabase db,
     String origin,
@@ -57,8 +51,6 @@ class SqliteHistorySummaries {
         if (id is String) id,
     ];
     final found = <String, dynamic>{};
-    // SQLite's bound-variable limit is far above a 500-row window, but keep
-    // each statement small.
     for (var i = 0; i < wanted.length; i += 200) {
       final chunk = wanted.skip(i).take(200).toList();
       final rows = await db
@@ -93,9 +85,6 @@ class SqliteHistorySummaries {
     return found;
   }
 
-  /// Upserts [summaries] for parents whose live row is on the device, and
-  /// removes the stored summary of every id in [absent] (a network page that
-  /// carried the parent without a summary).
   static Future<void> write(
     GeneratedDatabase db,
     MessageHistoryScope scope,

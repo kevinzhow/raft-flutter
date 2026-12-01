@@ -16,9 +16,6 @@ class SelectedMessageRow {
   bool get isThreadChild => parentId != null;
 }
 
-/// Only retained messages from the selected channel/thread are selectable.
-/// Channel mode selects only mounted timeline roots. Thread mode exposes the
-/// parent and replies, with explicit Select All; a row toggle selects one row.
 class MessageSelection extends ChangeNotifier {
   MessageSelection(this.w, {required this.thread}) {
     w.addListener(changed);
@@ -88,8 +85,6 @@ class MessageSelection extends ChangeNotifier {
     }
     _scope = next;
     _channelAuthority = authority;
-    // Most workspace notifications (including section changes) have no
-    // selection to reconcile. Do not project the entire message window then.
     if (ids.isNotEmpty) {
       final visible = available.map((r) => r.message.id).toSet();
       ids.removeWhere((id) => !visible.contains(id));
@@ -98,8 +93,6 @@ class MessageSelection extends ChangeNotifier {
     if (active && ids.isEmpty) active = false;
     final changed = previousActive != active || !setEquals(previousIds, ids);
     if (changed) revision++;
-    // Active exports also observe edits/deletions of selected messages. An
-    // inactive empty selection has no row state to publish on workspace events.
     if (active || changed || previousError != error) notifyListeners();
   }
 
@@ -129,7 +122,6 @@ class MessageSelection extends ChangeNotifier {
     if (ids.contains(id)) {
       ids.removeAll(group);
       if (anchorId == id) anchorId = null;
-      // Dropping a row answers the "too many selected" notice.
       error = null;
     } else if (ids.length + group.where((v) => !ids.contains(v)).length >
         limit) {
@@ -169,7 +161,6 @@ class MessageSelection extends ChangeNotifier {
     revision++;
     final all = available
         .where((r) {
-          // Mounted ThreadPanel.handleSelectAllInThread uses getForwardableMessages.
           final metadata = r.message.json['actionMetadata'];
           return !thread || metadata is! Map || metadata['kind'] == null;
         })
@@ -193,7 +184,6 @@ class MessageSelection extends ChangeNotifier {
     active = false;
     revision++;
     ids.clear();
-    // Retained export observers must revoke before their selection owner dies.
     notifyListeners();
     super.dispose();
   }
@@ -235,8 +225,6 @@ String selectedMessagesMarkdown(
   ].join('\n\n');
 }
 
-/// UI-only handoff lets the adaptive shell consume Back/Escape before closing
-/// the thread or application. It does not store message/domain state.
 class ChatSelectionHandle extends ChangeNotifier {
   bool active = false, closed = false;
   VoidCallback? _dismiss;

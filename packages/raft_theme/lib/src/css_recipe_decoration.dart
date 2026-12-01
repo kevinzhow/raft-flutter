@@ -4,9 +4,6 @@ import 'package:flutter/painting.dart';
 
 import 'outer_shadow_painter.dart';
 
-/// Reduces CSS corner radii against the actual border box in double precision.
-/// Tailwind `rounded-full` resolves to Chrome's max float; passing it to Skia
-/// before this CSS overlap reduction overflows float arithmetic.
 BorderRadius raftCssRadiusForBox(
   BorderRadiusGeometry radius,
   Rect box,
@@ -21,8 +18,6 @@ BorderRadius raftCssRadiusForBox(
   );
 }
 
-/// Recipe decoration whose paint, clip and hit geometry follows CSS radius
-/// overlap reduction at the actual size, including caller size overrides.
 class RaftRecipeDecoration extends BoxDecoration {
   const RaftRecipeDecoration({
     super.color,
@@ -36,9 +31,6 @@ class RaftRecipeDecoration extends BoxDecoration {
     this.cssGeometry = false,
   });
 
-  /// The Raft look's CSS geometry (raft-ui 0.7.0): `overflow: hidden` clips to the
-  /// padding box, and sharp ring layers are one anti-aliased path. Off for the
-  /// frozen Elegant and Brutal looks, whose pixels do not change.
   final bool cssGeometry;
 
   factory RaftRecipeDecoration.from(BoxDecoration d, {bool? cssGeometry}) =>
@@ -108,10 +100,6 @@ class RaftRecipeDecoration extends BoxDecoration {
     shape: shape,
   );
 
-  /// CSS `overflow: hidden` clips to the padding box: the border box inset by
-  /// the border, each corner radius reduced by the border on its sides. A clip
-  /// to the border box would let a child's fill paint over the border along the
-  /// rounded corners (the border looks cut off at the arc).
   @override
   Path getClipPath(Rect rect, TextDirection direction) {
     final box = forBox(rect, direction);
@@ -165,9 +153,6 @@ class _RaftRecipePainter extends BoxPainter {
       direction = configuration.textDirection;
       final box = decoration.forBox(Offset.zero & size!, direction);
       radius = box.borderRadius?.resolve(direction) ?? BorderRadius.zero;
-      // CSS outer box-shadows paint only outside the border box. Flutter
-      // paints a BoxShadow as a full shape beneath the box, so a translucent
-      // or transparent fill would show the shadow through it.
       painter = box.copyWith(boxShadow: const []).createBoxPainter(onChanged);
     }
     final shadows = decoration.boxShadow;

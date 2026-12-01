@@ -5,11 +5,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'user_error.dart';
 
-/// Channel row I/O and request ordering for one workspace receiver.
-///
-/// Borrowed presentations keep their own single-row reads. The controller's
-/// public entrypoints retain their existing source delegation and overrides;
-/// this owner does not subscribe to events or own the shared client.
 class ChannelRepository {
   ChannelRepository(
     this.client, {
@@ -51,26 +46,18 @@ class ChannelRepository {
   final void Function() _changed;
   final bool Function(Object) _quietFailure;
 
-  // Production receiver projections read these same owned lists through the
-  // existing read ports. The ports also preserve explicit external bindings.
   List<RaftChannel> channels = [], dms = [];
   final void Function(Map<String, dynamic>)? _saveDirectory;
   final void Function(Set<String>)? _acceptSelection;
   final void Function(RaftChannel Function(RaftChannel))? _patchSelected;
   final void Function(RaftChannel)? _acceptDetail;
 
-  /// Selection has always reset only row authority, leaving reads in flight.
   void resetRowAuthority() => _channelRowSeq.clear();
 
-  /// A local row takes its authority before its existing projection changes.
   void recordRowWrite(String id) => _channelRowSeq[id] = ++_channelReadSeq;
 
   void putRow(RaftChannel row) => _putChannelRow(row);
 
-  /// Read order of channel-row authority. Every list read, single-row read
-  /// and realtime row patch takes the next value when it starts; a row keeps
-  /// the value of whatever last wrote it. An older response therefore never
-  /// overwrites a newer row, and never revokes a row added after it started.
   int _channelReadSeq = 0, _channelListSeq = 0;
 
   final Map<String, int> _channelRowSeq = {};
@@ -79,9 +66,6 @@ class ChannelRepository {
 
   final Set<String> _channelRereads = {};
 
-  /// Full channel and DM list reload (Source `loadChannels` +
-  /// `loadDMChannels`): server selection, `rooms:joined`, a role change, or a
-  /// channel event without an id. Unchanged rows keep their objects.
   Future<void> refreshChannels({bool quietErrors = false}) async {
     final generation = _generation();
     final read = ++_channelReadSeq;
@@ -93,10 +77,8 @@ class ChannelRepository {
       ]);
       readCompleted = true;
       if (generation != _generation() || _isDisposed()) return;
-      // A list read that started later has already been applied.
       if (read < _channelListSeq) return;
       _channelListSeq = read;
-      // Rows written after this read started keep their current state.
       final newer = {
         for (final entry in _channelRowSeq.entries)
           if (entry.value > read) entry.key,
@@ -115,9 +97,6 @@ class ChannelRepository {
             else if (held[c.id] != null)
               held[c.id]!,
         ];
-        // A row added after this read started keeps its held position. So does
-        // an agent's Lounge: GET /channels is not meant to list Lounges (Web
-        // keeps them in their own slice), so the list never retires one.
         for (var i = 0; i < current.length; i++) {
           final c = current[i];
           if ((newer.contains(c.id) || c.loungeAgentId != null) &&
@@ -137,8 +116,6 @@ class ChannelRepository {
         },
       );
     } catch (e) {
-      // Automatic read failures retain the lists without a toast. Failures
-      // while applying an accepted result still use the existing notice.
       if (generation == _generation() &&
           !_isDisposed() &&
           !_quietFailure(e) &&
@@ -148,8 +125,6 @@ class ChannelRepository {
     }
   }
 
-  /// A refreshed row equal to the held one keeps the held object, so sidebar
-  /// rows and the open channel do not rebuild for an unchanged read.
   static RaftChannel _reuseChannelRow(RaftChannel? held, RaftChannel fresh) {
     if (held == null) return fresh;
     try {
@@ -159,13 +134,9 @@ class ChannelRepository {
     }
   }
 
-  /// Whether the server's channel lists carry [row] for this viewer: private
-  /// and joint channels only for members (`requiresExplicitMembership`).
   static bool _listsChannel(RaftChannel row) =>
       !const {'private', 'joint'}.contains(row.type) || row.joined;
 
-  /// Replaces [next]'s row in place, or adds it (a new DM goes first, as the
-  /// server's recency-ordered DM list would place it).
   void _putChannelRow(RaftChannel next) {
     final held = [..._channels(), ..._dms()].where((c) => c.id == next.id);
     if (held.length == 1 && identical(held.single, next)) return;
@@ -186,7 +157,6 @@ class ChannelRepository {
     return id is String && id.isNotEmpty ? id : null;
   }
 
-  /// Source `readApiChannel`: `{channel: row}` or a bare row with a name.
   static Map<String, dynamic>? _payloadChannelRow(dynamic payload) {
     if (payload is! Map) return null;
     final candidate = payload.containsKey('channel')
@@ -200,14 +170,10 @@ class ChannelRepository {
     return Map<String, dynamic>.from(candidate);
   }
 
-  /// Source channelRealtimeSync: a channel event changes one row. A carried
-  /// row is patched in place; an id re-reads that one channel; only an event
-  /// without an id reloads both lists.
   void consumeRealtime(String name, dynamic payload) {
     if (name == 'channel:updated') {
       final row = _payloadChannelRow(payload);
       if (row != null) {
-        // A user-room event can carry another server's joint-channel row.
         final serverId = row['serverId'];
         if (serverId is String &&
             client.serverId != null &&
@@ -225,7 +191,6 @@ class ChannelRepository {
     }
     if (name == 'dm:new') {
       client.joinChannel(id);
-      // Source addOrRefreshDM: a held DM moves first without a read.
       final index = _dms().indexWhere((c) => c.id == id);
       if (index >= 0 && !_revokedChannels().contains(id)) {
         if (index > 0) {
@@ -241,8 +206,6 @@ class ChannelRepository {
     unawaited(_reloadRow(id));
   }
 
-  /// Web `patchChannel` `hiddenAllChannel`: an admin hiding `#all` turns it
-  /// into a private channel named `all`, which leaves the list.
   static bool isHiddenAllChannelRow(Map<String, dynamic> row) =>
       row['name'] == 'all' && row['type'] == 'private';
 
@@ -263,8 +226,6 @@ class ChannelRepository {
       }
       return;
     }
-    // A projection lacks viewer fields (membership, capabilities): an unknown
-    // or revoked row is read once instead of trusted.
     if (held == null || _revokedChannels().contains(id)) {
       unawaited(_reloadRow(id));
       return;
@@ -278,13 +239,9 @@ class ChannelRepository {
     _putChannelRow(next);
   }
 
-  /// Source `ensureChannel(id, {refresh: true})`: reads one channel and
-  /// upserts its row. Lost access (403/404, or a private row the lists would
-  /// not carry) revokes that channel through the list revocation path.
   Future<void> refreshChannel(String id) {
     final pending = _channelReads[id];
     if (pending != null) {
-      // The read in flight may predate this change: read once more after it.
       _channelRereads.add(id);
       return pending;
     }
@@ -319,7 +276,6 @@ class ChannelRepository {
       if (!current() || (e.status != 403 && e.status != 404)) return;
       lostAccess = true;
     } catch (_) {
-      // Transient failure: the held row stays until a later read.
       return;
     }
     _channelRowSeq[id] = read;
@@ -337,9 +293,6 @@ class ChannelRepository {
         readmit: const {},
       );
     }
-    // The server never emits `channel:removed`: this 403/404 is the way a lost
-    // channel is noticed, so it runs that event's cleanup. A held row was
-    // already revoked by the list update above.
     if (lostAccess) {
       if (held == null) _revokeChannel(id);
       _closeDeniedThread(id);
@@ -347,7 +300,6 @@ class ChannelRepository {
     }
   }
 
-  /// Revoke missing rows before publishing; selection remains the UI's job.
   void acceptLists(
     List<RaftChannel> nextChannels,
     List<RaftChannel> nextDms, {
@@ -370,7 +322,6 @@ class ChannelRepository {
     _changed();
   }
 
-  /// The controller has already accepted this channel preference update.
   bool applyNotificationPrefs(Map<String, dynamic> accepted) {
     final state = accepted['state'] as Map;
     final id = accepted['channelId'];
@@ -388,7 +339,6 @@ class ChannelRepository {
     return true;
   }
 
-  /// Patch activity mute without changing its existing notification boundary.
   void setActivityMuteState(String id, Map<String, dynamic> state) {
     RaftChannel patch(RaftChannel value) =>
         value.id == id ? RaftChannel({...value.json, ...state}) : value;

@@ -5,8 +5,6 @@ import 'package:raft_ui/raft_ui.dart' show RaftForegroundPeriodic;
 
 import '../data/workspace_controller.dart';
 
-/// One visible-session watchdog per root coordinator. The directory owns the
-/// accepted state; this host only schedules its bounded recovery policy.
 class LiveSessionRecovery {
   LiveSessionRecovery({DateTime Function()? clock})
     : clock = clock ?? DateTime.now;

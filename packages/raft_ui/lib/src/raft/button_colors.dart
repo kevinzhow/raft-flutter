@@ -4,7 +4,6 @@ import '../theme.dart';
 import 'button.dart' show RaftButtonVariant;
 import 'ui_tokens.dart';
 
-/// Resolved colours of one variant in one state.
 class RaftButtonColors {
   const RaftButtonColors({
     required this.fill,
@@ -14,10 +13,8 @@ class RaftButtonColors {
   });
   final Color fill, border, foreground;
 
-  /// `ring-sticker-edge`: the die-cut ring outside a sticker.
   final Color? ringEdge;
 
-  /// Component colors and hover computation vary independently of motion/edge.
   static RaftButtonColors themed(
     RaftTokens t,
     RaftButtonVariant variant, {
@@ -99,7 +96,6 @@ class RaftButtonColors {
     required bool overlay,
     bool iconSize = false,
   }) {
-    // `disabled:border-transparent disabled:bg-transparent`: on-frame always, ghost only as an icon button.
     if (disabled &&
         (variant == RaftButtonVariant.onFrame ||
             (variant == RaftButtonVariant.ghost && iconSize))) {

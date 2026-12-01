@@ -1,9 +1,3 @@
-// Web components/agent/AgentHostedRuntimeModel.tsx: the "Model" card of a
-// hosted (provider-backed) external agent. GET/PUT /agents/:id/hosted-runtime/
-// model. The provider offers a fixed list and a default; a pick is stored by
-// the provider and used from the agent's next turn (no restart). While an
-// administrator decides the model (`locked`) it is shown read-only. Hidden when
-// the agent is not hosted or the caller may not see it (4xx on load, but 429).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,13 +6,11 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 
-/// Item id of "follow the provider's default"; stored as `model: null`.
 const hostedModelDefaultChoice = '__hosted_default__';
 
 String hostedRuntimeModelPath(String agentId) =>
     '/agents/${Uri.encodeComponent(agentId)}/hosted-runtime/model';
 
-/// `HostedAgentModelView`.
 class HostedModelView {
   const HostedModelView({
     required this.models,
@@ -30,12 +22,9 @@ class HostedModelView {
     required this.locked,
   });
 
-  /// The offered models: `(id, label)`.
   final List<(String, String)> models;
   final String? defaultModel, defaultLabel, model, label;
 
-  /// `default` (nothing picked), `chosen` (a pick) or `admin` (an
-  /// administrator's row decides).
   final String source;
   final bool locked;
 
@@ -63,10 +52,8 @@ class HostedModelView {
     );
   }
 
-  /// The id stored for this agent, `null` while it follows the default.
   String? get chosen => source == 'default' ? null : model;
 
-  /// The pick shown at once, before the provider answers.
   HostedModelView picked(String? id) {
     if (id == null) {
       return copyWith(
@@ -98,8 +85,6 @@ enum _Load { loading, hidden, error, ready }
 
 enum _Notice { saved, notOffered, locked, failed }
 
-/// Mounted by the agent detail where the viewer manages an external agent
-/// whose `hostedRuntime.state` is `active`. Keyed by agent at the call site.
 class AgentHostedRuntimeModel extends StatefulWidget {
   const AgentHostedRuntimeModel({
     super.key,
@@ -162,7 +147,6 @@ class _AgentHostedRuntimeModelState extends State<AgentHostedRuntimeModel> {
       });
     } on RaftApiException catch (e) {
       if (!mounted || run != _generation || e.staleScope) return;
-      // 409 = not provisioned yet: show nothing until it is.
       final s = e.status;
       setState(
         () => _load = s != null && s < 500 && s != 429
@@ -181,7 +165,6 @@ class _AgentHostedRuntimeModelState extends State<AgentHostedRuntimeModel> {
     final model = id == hostedModelDefaultChoice ? null : id;
     if (model == view.chosen) return;
     final run = _generation;
-    // Show the pick at once (a save takes a few seconds); roll back if refused.
     setState(() {
       _saving = true;
       _notice = null;
@@ -220,7 +203,6 @@ class _AgentHostedRuntimeModelState extends State<AgentHostedRuntimeModel> {
         _view = view;
         _notice = outcome;
       });
-      // The list or the lock changed under us: show what the provider has now.
       if (refreshed) await _read();
     }
     if (mounted && run == _generation) setState(() => _saving = false);
@@ -302,7 +284,6 @@ class _AgentHostedRuntimeModelState extends State<AgentHostedRuntimeModel> {
           semanticLabel: raftText(context, 'Model'),
           placeholder: raftText(context, 'Model'),
           value: stored.isEmpty ? hostedModelDefaultChoice : stored,
-          // Web `emptyOption`: "Default ({label})", else "Provider default".
           items: [
             RaftComboboxItem(
               hostedModelDefaultChoice,

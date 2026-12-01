@@ -1,6 +1,3 @@
-// Web v1.24 AgentActivityLog.tsx `SubagentsList` / `SubagentDetail`: the
-// Activity tab's Subagents view, folded from the activity the page already
-// holds (subagentGroups.ts). Maps the groups onto raft_ui's presentation.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -13,7 +10,6 @@ import 'agent_trajectory_log.dart' show isVisibleTrajectoryRow;
 import 'icu_message.dart';
 import 'tool_display.dart';
 
-/// `SUBAGENT_STATE_CHIP`: the English word of a state.
 String subagentStateWord(SubagentState state) => switch (state) {
   SubagentState.running => 'Working',
   SubagentState.done => 'Done',
@@ -23,7 +19,6 @@ String subagentStateWord(SubagentState state) => switch (state) {
   SubagentState.ended => 'Ended',
 };
 
-/// `SubagentStateChip`.
 Widget subagentStateChip(BuildContext context, SubagentState state) =>
     RaftSubagentStateChip(
       key: ValueKey('subagent-state-${state.name}'),
@@ -46,7 +41,6 @@ Widget subagentStateChip(BuildContext context, SubagentState state) =>
       },
     );
 
-/// `useSubagentText`: the title, duration and step count of a group.
 class _SubagentText {
   const _SubagentText(this.context);
   final BuildContext context;
@@ -77,8 +71,6 @@ class _SubagentText {
   );
 }
 
-/// The Subagents view: the list, or one subagent's detail when [openKey] names
-/// a group (a key no group has any more reads as the list, like Web).
 class AgentSubagentsView extends StatelessWidget {
   const AgentSubagentsView({
     super.key,
@@ -94,7 +86,6 @@ class AgentSubagentsView extends StatelessWidget {
   final ValueChanged<String> onOpen;
   final VoidCallback onBack;
 
-  /// Stop one running subagent by its task id; null when the viewer may not.
   final ValueChanged<String>? onStop;
   final ActivityOpenTask? onOpenTask;
 
@@ -174,7 +165,6 @@ class AgentSubagentsView extends StatelessWidget {
     final t = RaftTokens.of(context);
     final text = _SubagentText(context);
     final f = agentTimeFormatter(context, source.controller);
-    // Only a running subagent of a runtime that can stop one offers Stop.
     final stopTaskId = onStop != null && group.state == SubagentState.running
         ? group.taskId
         : null;

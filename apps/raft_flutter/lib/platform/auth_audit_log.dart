@@ -7,21 +7,12 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// A local ring buffer of sign-in diagnostics: every sign-out with its reason
-/// and every credential failure that kept the session. It holds no token,
-/// password, email address or response body (see [sanitizeAuditDetail]) and
-/// never leaves the device unless the user copies it into a report.
-///
-/// The foreground and background workers append to one file (small appends are
-/// atomic); the foreground trims it to [capacity] lines when it opens.
 class AuthAuditLog implements SessionAuditSink {
   AuthAuditLog({this.file, this.capacity = 200, DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
-  /// The process-wide log, backed by the app support directory.
   static final AuthAuditLog shared = AuthAuditLog();
 
-  /// A fresh in-memory log for tests.
   @visibleForTesting
   static AuthAuditLog memory({int capacity = 200}) =>
       AuthAuditLog(capacity: capacity);
@@ -47,7 +38,6 @@ class AuthAuditLog implements SessionAuditSink {
     }
   }();
 
-  /// Loads the persisted entries (once) and trims the file to [capacity].
   Future<void> open() => _io = _io.then((_) async {
     if (_opened) return;
     _opened = true;
@@ -62,9 +52,7 @@ class AuthAuditLog implements SessionAuditSink {
               Map<String, dynamic>.from(jsonDecode(line) as Map),
             ),
           );
-        } catch (_) {
-          // A torn or foreign line is skipped, never fatal.
-        }
+        } catch (_) {}
       }
       final merged = [...loaded, ..._ring]
         ..sort((a, b) => a.at.compareTo(b.at));
@@ -80,9 +68,7 @@ class AuthAuditLog implements SessionAuditSink {
           '${_ring.map((e) => jsonEncode(e.toJson())).join('\n')}\n',
         );
       }
-    } catch (_) {
-      // Diagnostics are best effort.
-    }
+    } catch (_) {}
   });
 
   @override
@@ -100,16 +86,11 @@ class AuthAuditLog implements SessionAuditSink {
           await target?.writeAsString(line, mode: FileMode.append);
         } catch (_) {}
       });
-    } catch (_) {
-      // Never let diagnostics affect authentication.
-    }
+    } catch (_) {}
   }
 
-  /// Only [shared] persists by default; test instances stay in memory unless a
-  /// [file] is given.
   bool get _persistent => identical(this, shared);
 
-  /// Records an app-level event (not raised by [RaftClient]).
   void note(String kind, String reason, {String? detail}) => record(
     SessionAuditEvent(
       kind,
@@ -119,7 +100,6 @@ class AuthAuditLog implements SessionAuditSink {
     ),
   );
 
-  /// The text a user pastes into a feedback report, newest last.
   Future<String> export({String? appVersion}) async {
     await open();
     await _io;

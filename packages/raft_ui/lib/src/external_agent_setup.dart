@@ -1,10 +1,3 @@
-// The "External setup" block of an external agent's page (Web v1.24
-// features/agent/ExternalAgentConnectionCard.tsx, mounted at
-// AgentProfileInfo.tsx): one status line in four states, the steps for how it
-// connects (open until it has signed in, folded behind "How it connects"
-// after), the link that switches the method, and the credentials for whoever
-// may make them. The parts are in external_agent_parts.dart; the app owns the
-// status read, the poll and every credential request.
 import 'package:flutter/material.dart';
 
 import 'card.dart';
@@ -22,7 +15,6 @@ import 'icons.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// The eyebrow every external setup block opens with.
 class RaftExternalEyebrow extends StatelessWidget {
   const RaftExternalEyebrow({super.key});
   @override
@@ -32,9 +24,6 @@ class RaftExternalEyebrow extends StatelessWidget {
   );
 }
 
-/// The section of a connectable external agent: eyebrow, [status], the
-/// method switch ([switchLabel] null while connected) and [steps] (null when
-/// folded), then [below] (credentials and their notices).
 class RaftExternalConnectionSection extends StatelessWidget {
   const RaftExternalConnectionSection({
     super.key,
@@ -49,8 +38,6 @@ class RaftExternalConnectionSection extends StatelessWidget {
   final Widget? steps;
   final RaftExternalMethod method;
 
-  /// English source of "Build it with the SDK instead" / "Use an existing
-  /// agent instead"; null hides the link.
   final String? switchLabel;
   final VoidCallback? onSwitch;
   final List<Widget> below;
@@ -91,8 +78,6 @@ class RaftExternalConnectionSection extends StatelessWidget {
   }
 }
 
-/// The credential block of the steps (Web `credentialStep`): the secret just
-/// made, shown once; else the Create credential button; or who to ask.
 class RaftExternalCredentialStep extends StatelessWidget {
   const RaftExternalCredentialStep({
     super.key,
@@ -109,23 +94,15 @@ class RaftExternalCredentialStep extends StatelessWidget {
     this.onCreate,
   });
 
-  /// The line under the secret (where the program reads it, or never to put
-  /// it in a command); the connected page shows the secret without it.
   final bool showHint;
 
-  /// The agent's name (not a catalog source).
   final String name;
 
-  /// The secret of a credential made a moment ago; held in state only.
   final String? secret;
   final Key? secretKey;
 
-  /// The SDK reads the credential from an environment variable; an existing
-  /// agent is asked for it.
   final bool sdk;
 
-  /// English source of the button ("Create credential" / "Create new
-  /// credential").
   final String createLabel;
   final bool showShownBefore, busy, loading, createError;
   final VoidCallback? onCreate;
@@ -206,8 +183,6 @@ class RaftExternalCredentialStep extends StatelessWidget {
   }
 }
 
-/// The section of a cloud-hosted external agent (Web: the Card with the
-/// connected / waiting badge and the hosted runtime's status in it).
 class RaftExternalHostedSection extends StatelessWidget {
   const RaftExternalHostedSection({
     super.key,

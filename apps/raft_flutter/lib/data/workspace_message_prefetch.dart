@@ -8,8 +8,6 @@ import 'workspace_message_windows.dart';
 import 'workspace_session_context.dart';
 import 'workspace_session_bindings.dart';
 
-/// One candidate's original message-window operation. D2 chooses candidates;
-/// this body owns admission, page read/write and the existing failure boundary.
 Future<void> prefetchWorkspaceMessageTail(
   RaftChannel candidate, {
   required bool Function() stillCurrent,
@@ -23,8 +21,6 @@ Future<void> prefetchWorkspaceMessageTail(
       messageWindowAuthority(context.server?.string('role'), row.json);
   final authority = authorityOf(candidate),
       reply = pages.replyToken(candidate.id);
-  // Construction failures stay outside the best-effort page catch. D2 still
-  // releases its in-flight flag in the original outer finally.
   final request = windows.request(
     allowed: () =>
         stillCurrent() &&
@@ -57,7 +53,5 @@ Future<void> prefetchWorkspaceMessageTail(
       candidate.id,
       page['threadSummariesByParentMessageId'],
     );
-  } catch (_) {
-    // Best effort: the channel opens normally on demand.
-  }
+  } catch (_) {}
 }

@@ -6,11 +6,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/workspace_controller.dart';
 import '../platform/content_links.dart';
 
-/// An external workspace route is meaningful only with a known Web client:
-/// a frontend explicitly bound to this API, or the official Web app of an
-/// official API origin ([ContentLinks.officialWebOrigin]). Any other API
-/// origin is never guessed to serve the Web client (the local test API and Web
-/// frontend use different ports).
 Uri? workspaceBrowserOrigin(
   String coordinator, {
   String frontend = const String.fromEnvironment('RAFT_FRONTEND_ORIGIN'),
@@ -54,8 +49,6 @@ Uri? _explicitBrowserOrigin(
   return origin;
 }
 
-/// The pinned Web's workspace-window fallback uses the public frontend URL.
-/// Browser authentication is owned by the browser; no native session is passed.
 Future<void> openWorkspaceInBrowser(
   BuildContext context,
   WorkspaceController w,
@@ -78,7 +71,6 @@ Future<void> openWorkspaceInBrowser(
   try {
     final origin = frontendOrigin ?? workspaceBrowserOrigin(w.client.origin);
     if (origin == null) throw const FormatException('Frontend unavailable');
-    // A stale switcher item cannot grant workspace access or choose a slug.
     final members = await w.client.servers();
     if (!current()) return;
     final matches = members.where((s) => s.id == target.id).toList();

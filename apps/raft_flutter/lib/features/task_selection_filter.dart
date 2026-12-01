@@ -8,8 +8,6 @@ import 'package:raft_ui/recipes.dart' show RaftSlotStyle;
 import 'resource_filters.dart';
 import 'sender_avatar_projection.dart';
 
-/// Product anchoring for source SelectionPopover. Shared recipes own its paint;
-/// the resource page owns the authority fence and immediate selection updates.
 class TaskSelectionFilter extends StatefulWidget {
   const TaskSelectionFilter({
     super.key,
@@ -35,17 +33,10 @@ class TaskSelectionFilter extends StatefulWidget {
     this.searchFilter = false,
   });
 
-  /// The Tasks page's toolbar form (raft-ui `FitToolbarPicker`): the label
-  /// then the chosen count after it (mono), the label gone once the toolbar
-  /// gave way, and a tooltip only then. Null: the picker of the resource
-  /// pages ("Creator (2)", always a tooltip).
   final TaskSelectionFilterFit? fit;
 
-  /// A leading widget per option key (the Status picker's pixels); null
-  /// keeps the avatars of the identity pickers.
   final Widget? Function(String key)? leadingOf;
 
-  /// MessageSearchPage's channel filter uses the public Combobox composition.
   final bool combobox;
   final List<RaftComboboxItem>? comboboxItems;
   final bool searchFilter;
@@ -55,11 +46,8 @@ class TaskSelectionFilter extends StatefulWidget {
   final bool closeOnSelect;
   final Map<String, String> options, aliases;
 
-  /// Authorized current-user identity, never inferred from a localized label.
-  /// Only its key marks the current SelectionPopover's "me" sentinel.
   final ResourceSender? selfIdentity;
 
-  /// Authorized product projection; the shared Avatar owns all image paint.
   final Map<String, SenderAvatarProjection> identityAvatars;
   final Set<String> selection;
   final bool Function() valid;
@@ -71,7 +59,6 @@ class TaskSelectionFilter extends StatefulWidget {
   State<TaskSelectionFilter> createState() => _TaskSelectionFilterState();
 }
 
-/// How the Tasks page toolbar shows a [TaskSelectionFilter]'s trigger.
 class TaskSelectionFilterFit {
   const TaskSelectionFilterFit({
     required this.labelHidden,
@@ -234,8 +221,6 @@ class _TaskSelectionFilterState extends State<TaskSelectionFilter> {
                   return KeyEventResult.handled;
                 }
               : null,
-          // raft-ui `PickerTriggerButton`: the filter trigger of the tasks
-          // toolbar and the search filters; the touch target stays 48px.
           child: RaftTouchTargetExpander(
             minSize: const Size.square(RaftMetrics.touchTarget),
             child: RaftPickerTriggerButton(

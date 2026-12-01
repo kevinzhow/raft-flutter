@@ -4,9 +4,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_messages.dart';
 import 'agent_read_badge.dart';
 
-/// Web ChatPanel + MessageItem: the live DM's last row, if its human sender
-/// is the viewer and the scope's accepted peer frontier proves it read.
-/// A context window's last loaded row is not the conversation's last row.
 String? dmReadStatusMessageId(
   WorkspaceController w,
   List<RaftMessage> rows, {

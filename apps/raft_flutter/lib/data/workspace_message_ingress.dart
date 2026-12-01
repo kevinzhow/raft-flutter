@@ -29,7 +29,6 @@ void recoverTaskDiscussion(
   if (event == null || event.name == 'rooms:joined') {
     if (event != null) m.transport.client.joinChannel(id);
     if (!m.state.threadLoading && !m.messageWindows.contextHasNewer(id)) {
-      // Global replay omits unfollowed task replies.
       unawaited(
         MessageGapSync.run(
           m,
@@ -65,8 +64,6 @@ void recoverTaskDiscussion(
     if (seen.add(key)) rows.add(Map<String, dynamic>.from(row));
   }
   if (rows.isEmpty) return;
-  // The session owns persistence and the replay cursor. This visit only
-  // projects missing rows into its local window.
   windows.acceptRows(
     request,
     id,
@@ -76,8 +73,6 @@ void recoverTaskDiscussion(
   m.context.changed();
 }
 
-/// Live presentation facts and existing side effects for message ingress.
-/// Every getter remains live; no snapshot replaces an original admission check.
 abstract interface class WorkspaceMessageIngressPort {
   RaftChannel? get channel;
   String? get threadChannelId;
@@ -94,8 +89,6 @@ abstract interface class WorkspaceMessageIngressPort {
   });
 }
 
-/// The original message:new/message:updated block. False means the surrounding
-/// event router must return before publishing its final notification.
 bool consumeWorkspaceMessageEvent(
   RaftEvent event, {
   required WorkspaceSessionContext context,
@@ -103,13 +96,9 @@ bool consumeWorkspaceMessageEvent(
   required WorkspaceMessages messages,
 }) {
   final ledger = messages.ledger, windows = messages.messageWindows;
-  // Web liveGapFill setGapFillReader: a scheduled fill reads its channel.
   LiveGapFill.of(ledger).reader ??= (id) =>
       unawaited(MessageGapSync.run(messages, id));
   if (event.name == 'thread:updated' && event.payload is Map) {
-    // Web v1.24 threadLiveReplies.ts: `message:new` of a thread under a DM or
-    // private parent reaches only its followers, so the open thread also
-    // takes its reply from `thread:updated`; the ledger keeps it once.
     final reply = (event.payload as Map)['latestReply'];
     final id = presentation.threadChannelId;
     if (reply is Map &&
@@ -129,7 +118,6 @@ bool consumeWorkspaceMessageEvent(
   }
   if (event.name == ThreadReplyUpdatedEvent.name) {
     final update = ThreadReplyUpdatedEvent.read(event.payload);
-    // Merge-only: the inline preview, never the conversation's rows.
     return update != null && applyThreadReplyUpdate(messages, update.message);
   }
   if ((event.name == 'message:new' || event.name == 'message:updated') &&
@@ -152,8 +140,6 @@ bool consumeWorkspaceMessageEvent(
       presentation.overlayMessageReactions(row);
       applyThreadReplyUpdate(messages, row);
     } else {
-      // Server-wide sequences are sparse within a channel, and a later frame
-      // may arrive before an earlier one. The ledger owns identity de-duplication.
       presentation.storeMessage(row);
       ledger.ingest([row], expectedGeneration: ledger.generation);
     }
@@ -164,8 +150,6 @@ bool consumeWorkspaceMessageEvent(
         if (windows.fillWindowGap(id, row['id'])) {
           unawaited(presentation.revalidateMessageTail(id));
         }
-        // Web liveGapFill: shown at once across a seq jump; the hole behind
-        // it is read in the background from the window tail.
         final tail = windows.newestVisibleSequence(id);
         final seq = BigInt.tryParse('${row['seq']}');
         if (tail > BigInt.zero && seq != null && seq > tail + BigInt.one) {
@@ -184,8 +168,6 @@ bool consumeWorkspaceMessageEvent(
         windows.retainsLiveTail(id)) {
       windows.reveal(liveWindowWrite, id, [row['id']]);
     }
-    // Source messageStore: counts move per event; only a first delivery
-    // counts, and an edit never does.
     if (event.name == 'message:new' && !duplicate) {
       presentation.receiveMessageUnread(row);
     }

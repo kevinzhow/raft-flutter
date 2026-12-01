@@ -1,11 +1,3 @@
-// The Public server page (Web pages/PublicServerPage.tsx): the read-only
-// preview of a public server reached from `/s/<slug>` by someone who is not a
-// member, signed out (sign in / create account) or signed in (view only: the
-// public Guest join was retired in server v1.24.0).
-// Data lifecycle follows the Web reducer: the server readback loads on mount
-// (404 means unavailable), the first public channel (or the linked one) is
-// selected, its latest 50 messages load on selection and older pages on
-// demand, and a thread opens its own read-only panel.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -30,7 +22,6 @@ import 'public_server_panels.dart';
 import 'public_server_settings.dart';
 import 'sender_avatar_projection.dart';
 
-/// A message of the public readback (`PublicMessage`).
 @immutable
 class PublicServerMessage {
   const PublicServerMessage({
@@ -64,7 +55,6 @@ class PublicServerMessage {
       createdAt: DateTime.tryParse('${json['createdAt']}'),
       threadId: json['threadId'] as String?,
       replyCount: int.tryParse('${json['replyCount']}') ?? 0,
-      // Absent from servers older than the public rich-message projection.
       attachments: [
         for (final a in json['attachments'] as List? ?? const [])
           ?PublicAttachment.tryParse(a),
@@ -89,20 +79,15 @@ class PublicServerMessage {
   final DateTime? createdAt;
   final int replyCount;
 
-  /// File metadata, `@token` mentions, emoji counts and the newest thread
-  /// replies (the inline preview); each empty from an older server.
   final List<PublicAttachment> attachments;
   final List<PublicMention> mentions;
   final List<PublicReaction> reactions;
   final DateTime? lastReplyAt;
   final List<PublicThreadReply> latestReplies;
 
-  /// `toReadOnlyMessage`: a display-local key; the public DTO exposes no
-  /// authority-bearing identifier.
   String get senderKey => 'public:$senderType:$author:${avatarUrl ?? ''}';
 }
 
-/// What the page needs from the account when the visitor is signed in.
 @immutable
 class PublicServerAccount {
   const PublicServerAccount({
@@ -111,8 +96,6 @@ class PublicServerAccount {
     this.settings,
   });
 
-  /// The signed-in visitor of [controller]: the workspace's servers for the
-  /// rail switcher and the Settings pages a non-member also gets.
   PublicServerAccount.of(
     WorkspaceController controller, {
     required this.onSelect,
@@ -127,22 +110,13 @@ class PublicServerAccount {
          onLogout: onLogout,
        );
 
-  /// The signed-in Settings pages (Account, Language & Region, Appearance,
-  /// Feedback, Release Notes) a non-member also gets; null shows only About
-  /// and Documentation.
   final PublicSettingsAccount? settings;
 
-  /// The visitor's servers for the rail switcher.
   final List<RaftRecord> servers;
 
-  /// Switch to one of [servers].
   final void Function(RaftRecord server) onSelect;
 }
 
-/// What a visitor has already read of a public server, kept for the session
-/// so a revisit (or switching back to a channel) paints at once and
-/// revalidates quietly. Public pages carry no credentials; the key binds the
-/// server address, slug and the visitor's account.
 class PublicServerMemory {
   PublicServerMemory._();
   static const _servers = 8, _pages = 64;
@@ -176,7 +150,6 @@ class PublicServerMemory {
     }
   }
 
-  /// The server is no longer public (or the visitor lost access).
   static void forget(String key) {
     _server.remove(key);
     _messages.removeWhere((id, _) => id.startsWith('$key|'));
@@ -210,14 +183,11 @@ class PublicServerView extends StatefulWidget {
   final RaftClient client;
   final String slug;
 
-  /// Channel from a `/s/<slug>/channel/<id>` link; ignored unless public.
   final String? initialChannelId;
   final VoidCallback onSignIn, onRegister, onUnavailable;
 
-  /// Set when signed in: the view-only note replaces Sign in / Create account.
   final PublicServerAccount? account;
 
-  /// App-root device choices, available before signing in.
   final RaftAppearance? appearance;
   final ValueChanged<RaftAppearance>? onAppearance;
   final DisplayLanguagePreferences? displayLanguage;
@@ -245,19 +215,12 @@ class _PublicServerViewState extends State<PublicServerView> {
 
   bool settings = false;
 
-  /// Phones show one column at a time (Web `phoneView`): the channel list
-  /// first, then the channel full width with a Back to channels. A link to a
-  /// channel opens it.
   late bool phoneChannel = widget.initialChannelId != null;
 
-  /// Message translation of this page (Web `useTranslationBatch`): the
-  /// signed-in visitor's own store, else one with the preferences kept on
-  /// this device.
   MessageTranslationStore? translations;
   PublicLocalPreferences? localPrefs;
   bool ownsTranslations = false;
 
-  /// The selected Settings tab (`useState(authenticated ? "account" : "about")`).
   late String settingsTab = widget.account?.settings != null
       ? 'account'
       : 'about';
@@ -266,10 +229,8 @@ class _PublicServerViewState extends State<PublicServerView> {
   bool selectionNotice = false;
   final menu = RaftMenuController();
 
-  // Scroll controllers: older pages load when their view reaches its start.
   final timelineScroll = ScrollController(), threadScroll = ScrollController();
 
-  // Thread panel.
   String? threadChannelId, threadParentId;
   List<PublicServerMessage> threadMessages = [];
   bool threadLoading = false, threadHasOlder = false;
@@ -311,8 +272,6 @@ class _PublicServerViewState extends State<PublicServerView> {
 
   Map<String, dynamic> localPreferenceJson() => localPrefs!.json;
 
-  /// The page's gate for translation: `server.translationEnabled` with the
-  /// deployment's provider (Web `loadSettings(serverId, publicServerProjection)`).
   bool get translationEnabled => server?['translationEnabled'] == true;
 
   void bindTranslation(Map<String, dynamic> data) {
@@ -340,7 +299,6 @@ class _PublicServerViewState extends State<PublicServerView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The thread column's max is 60% of the viewport (panelBounds.ts).
     panels ??= PublicPanelWidths(viewport: MediaQuery.sizeOf(context).width)
       ..addListener(panelsChanged)
       ..load();
@@ -368,8 +326,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     super.dispose();
   }
 
-  /// The anonymous rail logo answers with the sign-in notice instead of the
-  /// server menu (`onAnonymousServerSelection`).
   void menuChanged() {
     if (menu.isOpen && !authenticated) {
       menu.close();
@@ -377,8 +333,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     }
   }
 
-  /// Adopts the server answer [data]. [revalidating] keeps the channel the
-  /// visitor is already reading when it is still public.
   void applyServer(Map<String, dynamic> data, {bool revalidating = false}) {
     final list = managementRows(data['channels']);
     final linked = list
@@ -415,7 +369,6 @@ class _PublicServerViewState extends State<PublicServerView> {
       loadingMessages = false;
       hasOlder = false;
       error = '';
-      // A join failure belongs to the server (and visitor) it was raised for.
       joinError = '';
       threadChannelId = null;
       if (seen != null) applyServer(seen);
@@ -435,7 +388,6 @@ class _PublicServerViewState extends State<PublicServerView> {
         widget.onUnavailable();
         return;
       }
-      // A failed revalidation keeps what the visitor is reading.
       if (seen != null) return;
       setState(
         () => error = tr(
@@ -453,8 +405,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     }
   }
 
-  /// PublicServerPage: 404 says the page is no longer public, otherwise the
-  /// server's text, else the localized fallback.
   String messageFailure(Object e) => tr(
     userErrorText(
       e,
@@ -498,7 +448,6 @@ class _PublicServerViewState extends State<PublicServerView> {
 
   Future<void> loadOlder() async {
     final id = selectedId;
-    // The scroll view asks on every notification at its start: one at a time.
     if (id == null || messages.isEmpty || loadingMessages || !hasOlder) return;
     setState(() {
       loadingMessages = true;
@@ -632,7 +581,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     setState(() => threadChannelId = null);
   }
 
-  /// Phones: Back to channels (`showPhoneChannelList`).
   void showChannelList() {
     threadRequest++;
     setState(() {
@@ -641,10 +589,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     });
   }
 
-  // ---------------------------------------------------------------- build
-
-  /// Account time preferences apply to every appearance. A signed-out visitor
-  /// uses the browser/system defaults, as in Web useTimeFormatter.
   SourceTimeFormatter get timeFormatter {
     final user = authenticated ? widget.client.user : null;
     return SourceTimeFormatter(
@@ -662,8 +606,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     );
   }
 
-  /// `#channel` mentions of the public channels chip like Web's MessageItem
-  /// (`channels={displayChannels}`); users and agents are not linkable here.
   List<RaftTextReference> get channelReferences => [
     for (final c in channels)
       RaftTextReference(
@@ -677,9 +619,6 @@ class _PublicServerViewState extends State<PublicServerView> {
       ),
   ];
 
-  /// The `@token` mentions of [m]: Web's display-local mention map
-  /// (`public:<type>:<name>`), so the renderer marks the token; the public
-  /// projection carries no principal to link to.
   List<RaftTextReference> mentionReferences(PublicServerMessage m) => [
     for (final mention in m.mentions)
       RaftTextReference(
@@ -693,14 +632,11 @@ class _PublicServerViewState extends State<PublicServerView> {
       ),
   ];
 
-  /// Where the attachment bytes of this page live.
   PublicAttachmentUrls get attachmentUrls => PublicAttachmentUrls(
     api: '${widget.client.origin}/api',
     slug: widget.slug,
   );
 
-  /// The same inline reply preview a member sees (Web
-  /// `readOnlyReplyScope`); null when the server sent no latest replies.
   Widget? inlineReplies(PublicServerMessage m, VoidCallback? onOpen) {
     if (m.threadId == null || m.replyCount <= 0 || m.latestReplies.isEmpty) {
       return null;
@@ -725,7 +661,6 @@ class _PublicServerViewState extends State<PublicServerView> {
               author: r.senderName,
               senderType: r.senderType,
               avatarUrl: r.senderAvatarUrl,
-              // Public replies carry no sender id: a display-local key.
               senderKey:
                   'public:${r.senderType}:${r.senderName}:${r.senderAvatarUrl ?? ''}',
               avatarContext: RaftMountedAvatarContext.compactList,
@@ -739,7 +674,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     );
   }
 
-  /// `onReadOnlyNavigateChannel`: a channel chip selects that public channel.
   void openReference(String href) {
     final uri = Uri.tryParse(href);
     if (uri != null &&
@@ -752,7 +686,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
       unawaited(managementLaunch(href));
     } else if (uri != null && isAllowedCustomProtocol(uri)) {
-      // Web `MarkdownLink`: an `obsidian://` link asks before it leaves.
       unawaited(openMessageLink(context, href));
     }
   }
@@ -764,8 +697,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     senderKey: m.senderKey,
   );
 
-  /// A sender's avatar from what the public projection carries (a message, or
-  /// a reply of the inline thread preview).
   Widget avatarOf({
     required String author,
     required String senderType,
@@ -796,7 +727,6 @@ class _PublicServerViewState extends State<PublicServerView> {
       name: author,
       kind: kind,
       mountedContext: avatarContext,
-      // Public agents carry no live state: the offline dot Web draws.
       presence: kind == RaftAvatarKind.agent
           ? const RaftAvatarPresence(activity: RaftAvatarActivity.offline)
           : null,
@@ -823,8 +753,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     bool parent = false,
     VoidCallback? onThread,
   }) {
-    // A main-timeline row with replies draws the badge: its caller must open
-    // the thread, or the badge is a dead tap.
     assert(
       parent ||
           thread ||
@@ -843,7 +771,6 @@ class _PublicServerViewState extends State<PublicServerView> {
             : formatter.messageTime(m.createdAt),
       );
     }
-    // Web useTranslationBatch: auto mode asks for the rows built.
     final store = translations;
     final row = RaftMessage({
       'id': m.id,
@@ -926,8 +853,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     if (parent == null) return null;
     final channel = channels.where((c) => c['id'] == selectedId).firstOrNull;
     final wide = MediaQuery.sizeOf(context).width >= 1024;
-    // Web ThreadPanel: Escape closes it. Below the panel's own X breakpoint
-    // the system back gesture does too (the thread is not a route here).
     return RaftBackDismiss(
       onDismiss: closeThread,
       child: RaftDismissScope(
@@ -975,7 +900,6 @@ class _PublicServerViewState extends State<PublicServerView> {
           if (error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.all(RaftSpace.x3),
-              // `<Banner intent="warning" className="m-3 shrink-0">`
               child: RaftErrorBanner(error),
             ),
           Expanded(
@@ -986,9 +910,6 @@ class _PublicServerViewState extends State<PublicServerView> {
                           'No messages yet',
                           glyph: RaftGlyph.messageSquare,
                         )
-                // MessageTimeline sparseAnchor="bottom": a short history sits
-                // at the bottom of the panel and the view opens on the latest;
-                // older pages load when the top is reached (no button).
                 : RaftPublicAutoLoadOlder(
                     reverse: true,
                     controller: timelineScroll,
@@ -1020,8 +941,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     );
   }
 
-  /// About (`SettingsPanel` About with `showAboutWorkspace={false}`): the
-  /// version and the mobile app, never a workspace.
   Widget about(BuildContext context) {
     final api = widget.client.origin;
     final web = ContentLinks.originFor(api);
@@ -1043,10 +962,6 @@ class _PublicServerViewState extends State<PublicServerView> {
 
   bool joiningCommunity = false;
 
-  /// Help > Join Community (LeftRail `openCommunity`): joins the default
-  /// community server unless already a member (an agreement opens its dialog),
-  /// reloads the server list and switches to it. A failure shows in the join
-  /// error banner (Web alerts).
   Future<void> openCommunity() async {
     final account = widget.account;
     final settings = account?.settings;
@@ -1067,7 +982,6 @@ class _PublicServerViewState extends State<PublicServerView> {
           communityServerSlug,
         );
         if (!accepted || !mounted) return;
-        // The server list the account holds now includes the community.
         if (settings == null ||
             !await settings.controller.loadServerDirectory()) {
           throw const RaftApiException('The server list is unavailable.');
@@ -1097,13 +1011,11 @@ class _PublicServerViewState extends State<PublicServerView> {
     }
   }
 
-  /// Opens Settings on [tab] (the rail Help menu's Mobile App / Feedback).
   void openSettingsTab(String tab) => setState(() {
     settingsTab = tab;
     settings = true;
   });
 
-  /// Widths apply only where the columns sit side by side (sm and up).
   bool get sideBySide => raftBreakpointWidth(context) >= 640;
 
   Widget settingsSurface(Widget banner) {
@@ -1113,8 +1025,6 @@ class _PublicServerViewState extends State<PublicServerView> {
       onTab: (tab) => setState(() => settingsTab = tab),
       about: about,
       documentationUrl: widget.documentationUrl,
-      // Public Settings uses the root public-route fallback, as Web's
-      // useMobileBack('/') does without a current member workspace.
       onBack: widget.onUnavailable,
       account: widget.account?.settings,
       appearance: widget.appearance,
@@ -1209,7 +1119,6 @@ class _PublicServerViewState extends State<PublicServerView> {
     final message = authenticated
         ? "{server} is view only. You can read its public channels, but can't send messages here."
         : '{server} is view only. Create a Raft account to build a server of your own.';
-    // Web 1.24: a signed-in visitor who is not a member only reads.
     final actions = authenticated
         ? const <Widget>[]
         : [
@@ -1245,9 +1154,6 @@ class _PublicServerViewState extends State<PublicServerView> {
       width: widths?.channelSidebar,
       fill: phoneList,
     );
-    // The banner sits under the conversation (and the thread) only, so the
-    // channel column runs the full height beside it (Web v1.21.23 grid); on
-    // phones it spans the page and the thread panel stops above it.
     final main = RaftPublicSurface(
       child: channelPanel(onBack: sm ? null : showChannelList),
     );
@@ -1294,8 +1200,6 @@ class _PublicServerViewState extends State<PublicServerView> {
                                 ),
                             ],
                           ),
-                          // PanelResizeHandle: an 8px strip centred on the
-                          // thread's left edge (`-left-1`).
                           if (widths != null && thread != null)
                             Positioned(
                               right:
@@ -1330,8 +1234,6 @@ class _PublicServerViewState extends State<PublicServerView> {
               ),
             ],
           ),
-          // The channel column's handle: an 8px strip centred on its right
-          // edge (`-right-1`), over the full height.
           if (widths != null)
             Positioned(
               left: widths.channelSidebar - RaftPanelResizeHandle.hitExtent / 2,
@@ -1354,8 +1256,6 @@ class _PublicServerViewState extends State<PublicServerView> {
         ],
       );
     }
-    // Phones show one column at a time: system back leaves a channel for the
-    // channel list (an open thread closes first, through its own back entry).
     return PopScope(
       canPop: sm || settings || !phoneChannel || thread != null,
       onPopInvokedWithResult: (didPop, _) {
@@ -1365,7 +1265,6 @@ class _PublicServerViewState extends State<PublicServerView> {
         rail: band >= 768 && server != null ? rail() : null,
         columns: columns,
         overlays: [
-          // The sign-in prompt is only true for a visitor who is not signed in.
           if (selectionNotice && !authenticated)
             RaftPublicFloatingBanner(
               key: const ValueKey('public-server-selection-notice'),

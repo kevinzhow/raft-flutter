@@ -37,21 +37,14 @@ Future<void> managementLaunch(String value) async {
   }
 }
 
-/// Server-level identity of a management or settings page: account
-/// generation, principal, server and role. Server capabilities derive from the
-/// role, so equal identities see the same management data.
 String pageIdentity(WorkspaceController w) =>
     '${w.client.generation}|${w.client.user?.id}|${w.server?.id}|${w.server?.string("role")}';
 
-/// The fields a settings view last accepted for [key] under the current
-/// [pageIdentity] (in memory on the controller; see [ManagementState]).
 Map<String, Object?>? readPageSnapshot(WorkspaceController w, String key) => w
     .resourceSnapshots
     .read<FieldSnapshot>('page:$key', pageIdentity(w))
     ?.fields;
 
-/// Record [fields] for [key] as accepted under [identity]; a result that
-/// arrives after the identity changed is never cached.
 void writePageSnapshot(
   WorkspaceController w,
   String key,
@@ -72,16 +65,12 @@ List<Object?> _flagMemoryScope(WorkspaceController w) => [
   w.server?.string('role'),
 ];
 
-/// A server-level feature flag value last evaluated under the current
-/// identity (this session, else the device's [FeatureFlagMemory]), so a page
-/// gated on it renders final at its first frame.
 bool? cachedServerFlag(WorkspaceController w, String key) =>
     readPageSnapshot(w, 'flag:$key')?['enabled'] as bool? ??
     (w.server == null || w.client.user == null
         ? null
         : FeatureFlagMemory.read(_flagMemoryScope(w), key));
 
-/// Record [key] as evaluated under [identity] (dropped if it changed since).
 void rememberServerFlag(
   WorkspaceController w,
   String key,
@@ -93,13 +82,6 @@ void rememberServerFlag(
   FeatureFlagMemory.write(_flagMemoryScope(w), {key: enabled});
 }
 
-/// Management screens never persist API payloads or one-time credentials.
-/// An account or workspace generation change invalidates every pending result.
-///
-/// Pages that name a [snapshotKey] keep their last accepted projection in the
-/// controller's in-memory page cache, bound to [snapshotIdentity]: a revisit
-/// renders it in the first frame and revalidates in the background; only a
-/// true cold load shows the loading state.
 abstract class ManagementState<T extends StatefulWidget> extends State<T>
     with WidgetsBindingObserver {
   WorkspaceController get w;
@@ -117,22 +99,14 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
   bool deniesLoad(Object failure) =>
       failure is RaftApiException && [401, 403].contains(failure.status);
 
-  /// Page/route id plus the request inputs that select its data. Null keeps
-  /// the page uncached.
   String? get snapshotKey => null;
 
-  /// The identity a snapshot is accepted under. Pages whose [authority]
-  /// carries mount-local revisions override this with its stable part.
   String get snapshotIdentity => authority;
 
-  /// The page's data fields by name. Never include one-time credentials.
   Map<String, Object?> captureSnapshot() => const {};
 
-  /// Assign captured fields back; false rejects a snapshot that no longer
-  /// applies to the current workspace state.
   bool restoreSnapshot(Map<String, Object?> fields) => true;
 
-  /// The page shows data accepted under the current authority.
   bool _accepted = false;
   int? _loadingRequest;
   String? get _snapshotSection {
@@ -158,9 +132,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     return true;
   }
 
-  /// Record the current projection as the page snapshot. Called after every
-  /// accepted load and mutation; pages that patch their fields outside [run]
-  /// call it themselves.
   void saveSnapshot() {
     final section = _snapshotSection;
     if (section == null || !_accepted || _authority != authority) return;
@@ -176,9 +147,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     if (section != null) w.resourceSnapshots.remove(section);
   }
 
-  /// The snapshot section the page last bound to. A page whose key follows
-  /// its inputs (a member id) moves to another section when they change; the
-  /// section it left keeps its snapshot for a revisit.
   String? _sectionInUse;
 
   void startManagement() {
@@ -215,8 +183,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     }
   }
 
-  /// Rebind an explicitly reused page State to its new controller. Old HTTP
-  /// tickets and private projections are retired before any new request.
   void rebindManagementController() {
     if (identical(_listenedController, w)) return;
     _listenedController?.removeListener(_workspaceChanged);
@@ -233,11 +199,8 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     reload();
   }
 
-  /// Reevaluate authority after a source event invalidates a page-specific scope.
   void refreshAuthority() => _workspaceChanged();
 
-  /// A mount-local revision moved while the data identity did not: retire
-  /// in-flight work and revalidate without blanking the accepted projection.
   void revalidateAuthority() {
     if (_authority == authority) return;
     _authority = authority;
@@ -256,7 +219,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
           generation != w.client.generation) {
         return;
       }
-      // Unchanged rows keep their accepted objects.
       if (before != null) {
         restoreSnapshot(stableFields(before, captureSnapshot()));
       }
@@ -272,7 +234,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
           _dropSnapshot();
           clearData();
         }
-        // Any other failure keeps the accepted projection and its snapshot.
         setState(() {
           loading = false;
           error = userErrorText(e, where: 'management load');
@@ -283,7 +244,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     }
   }
 
-  /// A loader must check this before assigning results to its page projection.
   bool accepts(int generation, [int? request]) =>
       mounted &&
       generation == w.client.generation &&
@@ -293,8 +253,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     Future<void> Function() action, {
     bool refresh = true,
 
-    /// The surface's Web fallback message (`err.response?.data?.error ||
-    /// formatMessage(fallback)`).
     String? fallback,
   }) async {
     if (busy) return;
@@ -314,7 +272,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
         }
       }
     } catch (e) {
-      // Closing "Verify it's you" is not a failure: nothing was sent again.
       if (isSecondFactorStepUpCancelled(e)) return;
       if (accepts(generation) && authority == sourceAuthority) {
         invalidateDeniedMutation(e);
@@ -348,17 +305,11 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     return true;
   }
 
-  /// [form] opens a form with inputs as a bottom sheet on a phone and a
-  /// dialog from 768 (`RaftPresentationPolicy.form`); otherwise a dialog.
   Future<V?> scopedDialog<V>(
     Widget Function(BuildContext) builder, {
     bool form = false,
   }) => _scopedRoute<V>(builder, raft: false, form: form);
 
-  /// [scopedDialog] on the Web `Modal` layer ([showRaftModal]) for product
-  /// dialogs that paint their own backdrop.
-  ///
-  /// [form]: a form with inputs, shown as a bottom sheet on a phone.
   Future<V?> scopedRaftModal<V>(
     Widget Function(BuildContext) builder, {
     bool form = false,
@@ -407,8 +358,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
       }
 
       if (form) {
-        // Esc, Back, a scrim press, a drag and the X ask; a changed form asks
-        // before it discards.
         return await showRaftForm<V>(
           context,
           builder: scoped,
@@ -422,7 +371,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
           ? showRaftDialog<V>(context: context, modal: true, builder: scoped)
           : showRaftDialog<V>(
               context: context,
-              // Web `DialogCard` / `ConfirmDialog`: no scrim close.
               barrierDismissible: false,
               builder: scoped,
             ));
@@ -592,8 +540,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
     ),
   );
 
-  /// [glyph] (with the Web's icon size) wins over [icon]; see
-  /// docs/glyph-mapping.md for the Web element each call site mirrors.
   Widget action(
     String label,
     VoidCallback? callback, {
@@ -609,8 +555,6 @@ abstract class ManagementState<T extends StatefulWidget> extends State<T>
   );
   @override
   void dispose() {
-    // A load still in flight may have assigned part of its result; the
-    // snapshot keeps the last complete projection instead.
     if (_loadingRequest == null) saveSnapshot();
     WidgetsBinding.instance.removeObserver(this);
     _listenedController?.removeListener(_workspaceChanged);

@@ -1,9 +1,3 @@
-// Web v1.24 features/computer/useClaudeLimitResets.tsx,
-// ClaudeLimitResetsDialog.tsx and claudeLimitResetCopy.ts: Claude limit
-// resets on the runtime usage card (flag `claude_limit_reset`). What the card
-// offers (View available resets, Use 5-hour reset), the list of the kinds the
-// account holds (read on the Computer only when the person asks, behind a
-// consent at the 5-hour limit) and the confirm that uses one kind.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -17,8 +11,6 @@ import 'icu_message.dart';
 
 const claudeLimitResetFlag = 'claude_limit_reset';
 
-/// Web `useServerFeatureFlag(CLAUDE_LIMIT_RESET_FEATURE_FLAG_KEY)`: off until
-/// evaluated and on failure; evaluated once per account / server.
 class ClaudeLimitResetFlag {
   ClaudeLimitResetFlag._(this.w);
   static final _flags = Expando<ClaudeLimitResetFlag>('claude limit reset');
@@ -61,17 +53,13 @@ class ClaudeLimitResetFlag {
           (result['evaluations'] as List? ?? const []).whereType<Map>().any(
             (f) => f['key'] == claudeLimitResetFlag && f['enabled'] == true,
           );
-    } catch (_) {
-      // Unknown stays off.
-    }
+    } catch (_) {}
     if (_current != scope) return;
     _scope = scope;
     _enabled = on;
   }
 }
 
-/// claudeFiveHourLimitOf: Claude's one account reads at its 5-hour limit.
-/// `at_limit` | `not_at_limit` | `unknown`.
 String claudeFiveHourLimitOf(Map<String, dynamic>? snapshot) {
   final accounts = snapshot?['accounts'];
   if (snapshot?['provider'] != 'claude' ||
@@ -98,8 +86,6 @@ String claudeFiveHourLimitOf(Map<String, dynamic>? snapshot) {
   return 'unknown';
 }
 
-// --- claudeLimitResetCopy.ts ---
-
 String claudeKindName(BuildContext context, String kind) =>
     raftText(context, switch (kind) {
       'five_hour' => '5-hour reset',
@@ -108,8 +94,6 @@ String claudeKindName(BuildContext context, String kind) =>
       _ => 'full reset',
     });
 
-/// What the card says once a Claude redeem has an answer the dialog closes
-/// on; null: the dialog stays open and says why nothing was used.
 String? claudeLimitResetNote(
   BuildContext context,
   String kind,
@@ -138,8 +122,6 @@ String? claudeLimitResetNote(
   };
 }
 
-/// claudeLimitResetsNotSupportedHere: the Computer cannot run Claude limit
-/// resets at all (macOS, a Claude Code without the command).
 bool claudeLimitResetsNotSupportedHere(Map<String, dynamic> result) {
   if (result['kind'] != 'unsupported') return false;
   return switch (result['reason']) {
@@ -151,8 +133,6 @@ bool claudeLimitResetsNotSupportedHere(Map<String, dynamic> result) {
   };
 }
 
-/// claudeLimitResetRefusal: why nothing was used, for an answer the confirm
-/// stays open on.
 String claudeLimitResetRefusal(
   BuildContext context,
   String kind,
@@ -232,7 +212,6 @@ String claudeKindMeta(BuildContext context, Map status) {
   }
 }
 
-/// What a confirmed Claude redeem learned, for the card.
 class ClaudeLimitResetOutcome extends RuntimeLimitResetOutcome {
   const ClaudeLimitResetOutcome(
     this.kind,
@@ -244,9 +223,6 @@ class ClaudeLimitResetOutcome extends RuntimeLimitResetOutcome {
   final String? note;
 }
 
-/// useClaudeLimitResets: the card's Claude state and its dialogs, for one
-/// chip. [subject] is server, Computer and provider: keys and notes never
-/// cross them.
 class ClaudeLimitResets {
   ClaudeLimitResets({
     required this.context,
@@ -269,11 +245,7 @@ class ClaudeLimitResets {
   final void Function(RuntimeLimitResetOutcome outcome) showUsageAfterReset;
   final void Function() refresh, changed;
 
-  // The Claude account a read or a redeem showed on the older once-a-week
-  // 5-hour program: at the 5-hour limit its card offers only "Use 5-hour
-  // reset", since opening the list there would use it.
   String? _legacyAccount;
-  // The Computer answered that Claude limit resets cannot run there.
   String? _notSupportedSubject;
 
   Map? _account(Map<String, dynamic>? snapshot) {
@@ -292,7 +264,6 @@ class ClaudeLimitResets {
   String _legacySubject(Map<String, dynamic>? snapshot) =>
       '${subject()}\u0000${_account(snapshot)?['accountKey'] ?? ''}';
 
-  /// The card's Claude actions (Web `surfaceClaudeLimitReset`), or null.
   RaftRuntimeClaudeLimitReset? surface({
     required bool claude,
     required bool flagOn,
@@ -304,8 +275,6 @@ class ClaudeLimitResets {
     if (!claude || !flagOn || !canAct || loggedOut) return null;
     final state = view?.claudeLimitResets;
     if (state == null || _notSupportedSubject == subject()) return null;
-    // Web draws nothing for a Computer that needs an upgrade (the surface
-    // state carries no action and no sentence).
     if (state == 'computer_upgrade_required') {
       return const RaftRuntimeClaudeLimitReset();
     }
@@ -356,7 +325,6 @@ class ClaudeLimitResets {
     );
   }
 
-  /// Opens the confirm of [kind]; true once it closed on an answer.
   Future<bool> _openConfirm(
     String kind,
     Map<String, dynamic>? snapshot,
@@ -381,8 +349,6 @@ class ClaudeLimitResets {
       idempotencyKey: key,
       overModal: fromList,
       onOutcome: (outcome) {
-        // Any answer ends the attempt (the Computer remembers a key only until
-        // it restarts); a request that got no answer keeps the key for a retry.
         if (outcome.result != null) {
           RuntimeLimitResetAttemptKeys.instance.forget(attempt);
         }
@@ -407,8 +373,6 @@ class ClaudeLimitResets {
   }
 }
 
-/// Confirms using one kind of reset, naming the kind and the account, and
-/// that it cannot be undone (ClaudeLimitResetConfirmDialog).
 Future<void> showComputerClaudeLimitResetConfirmDialog(
   BuildContext context, {
   required RuntimeAuthClient client,
@@ -473,9 +437,6 @@ RaftConfirmDialog _confirmDialog(
     } catch (error) {
       onOutcome(ClaudeLimitResetOutcome(kind, null, null, null));
       if (!context.mounted) rethrow;
-      // The Computer may have used it and the answer was lost: never "try
-      // again" blindly here. A refusal (4xx) was answered before anything
-      // reached the Computer.
       final status = runtimeAuthRequestError(error).status;
       final unknown = status == null || status == 408 || status >= 500;
       throw RaftComputerActionError(
@@ -535,9 +496,6 @@ RaftConfirmDialog _confirmDialog(
   );
 }
 
-/// "View available resets": opens the list (after a consent at the 5-hour
-/// limit), hands the chosen kind to [onUse] (which opens the confirm over it
-/// and says whether it closed on an answer; the list closes then too).
 Future<void> showComputerClaudeLimitResetsDialog(
   BuildContext context, {
   required RuntimeAuthClient client,
@@ -695,7 +653,6 @@ class _ClaudeLimitResetsDialogState extends State<_ClaudeLimitResetsDialog> {
           });
   }
 
-  // One read with consent per dialog, however often Continue is pressed.
   void confirmConsent() {
     if (!widget.canConsent || consented) return;
     consented = true;
@@ -728,9 +685,6 @@ class _ClaudeLimitResetsDialogState extends State<_ClaudeLimitResetsDialog> {
     if (closed && mounted) Navigator.of(context).pop();
   }
 
-  /// ChoiceList: the rows sit in a hairline frame (`rounded-container border
-  /// border-line-hairline bg-layer-card`, `p-1` scroller); a disabled row's
-  /// label and meta read `foreground-disabled`.
   Widget _list(RaftTokens t, TextStyle foot) {
     final frame = RaftChoiceListRecipe.resolve(
       scroll: true,
@@ -819,8 +773,6 @@ class _ClaudeLimitResetsDialogState extends State<_ClaudeLimitResetsDialog> {
         maxWidth: 448,
         onClose: close,
         body: Text(
-          // An owner or admin who did not connect the Computer: the read could
-          // spend someone else's 5-hour reset, so there is no Continue.
           widget.canConsent
               ? raftText(
                   context,

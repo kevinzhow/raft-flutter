@@ -1,8 +1,3 @@
-// Web `VideoPreviewBody` (attachmentPreviewSurfaces.tsx): the viewer's black
-// stage with 16 px around a video that keeps its own size (never enlarged),
-// shrinks to fit, wears the `border-line-muted` (brutal `border-2 border-black`)
-// frame, and carries the browser's control panel. Here the panel is the same
-// control language as the message card ([RaftVideoOverlay]).
 import 'package:flutter/material.dart';
 
 import 'attachment_lightbox.dart' show RaftLightboxStageInset;
@@ -31,26 +26,19 @@ class RaftVideoViewer extends StatefulWidget {
     this.controlsVisible,
   });
 
-  /// The media browser's phone page: the picture takes the whole stage (no
-  /// frame, no full-screen toggle); a tap on it calls [onSurfaceTap] and the
-  /// control bar keeps [controlsInset] free below it (the strip).
   final bool immersive;
   final VoidCallback? onSurfaceTap;
   final double controlsInset;
 
-  /// See [RaftVideoOverlay.controlsVisible].
   final bool? controlsVisible;
 
-  /// The decoded video surface.
   final Widget video;
   final String filename;
 
-  /// The video's own pixel size (null until known: the stage is used).
   final Size? videoSize;
   final bool playing, buffering;
   final Duration position, duration;
 
-  /// 0..100.
   final double volume;
   final bool? touch;
   final VoidCallback? onTogglePlay, onDownload;
@@ -62,7 +50,6 @@ class RaftVideoViewer extends StatefulWidget {
 }
 
 class _RaftVideoViewerState extends State<RaftVideoViewer> {
-  /// Full screen of the viewer: the picture takes the whole stage, no frame.
   bool _fullscreen = false;
   bool get fullscreen => widget.immersive || _fullscreen;
 
@@ -72,8 +59,6 @@ class _RaftVideoViewerState extends State<RaftVideoViewer> {
     final frame = t.colors['line-muted']!;
     final pad = fullscreen ? 0.0 : 16.0;
     final border = fullscreen ? 0.0 : rule;
-    // The <video> keeps its intrinsic content size and the frame wraps it
-    // (`max-h-full max-w-full` shrinks it to fit, never enlarges).
     final maxW = (constraints.maxWidth - 2 * pad - 2 * border).clamp(0.0, 1e5);
     final maxH = (constraints.maxHeight - 2 * pad - 2 * border).clamp(0.0, 1e5);
     final intrinsic = widget.videoSize;
@@ -127,9 +112,6 @@ class _RaftVideoViewerState extends State<RaftVideoViewer> {
   Widget build(BuildContext context) => ColoredBox(
     key: const Key('video-viewer'),
     color: Colors.black,
-    // The gallery reserves its thumbnail band on both sides of the centre
-    // line. Fit the picture and its controls inside that room, just as images
-    // do, so the strip cannot intercept the seek rail or action targets.
     child: Padding(
       padding: EdgeInsets.symmetric(
         vertical: RaftLightboxStageInset.of(context),

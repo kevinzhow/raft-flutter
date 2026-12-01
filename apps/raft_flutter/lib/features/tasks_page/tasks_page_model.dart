@@ -1,22 +1,9 @@
-// The server Tasks page (task v2) as data: which sections, lists and board
-// columns it shows, what each asks the server for, and how the rows the
-// client already holds are placed in them between reads.
-//
-// Source: Web v1.24 components/task/tasksPage/tasksPageModel.ts and
-// tasksPageApi.ts. A "lane" is a filtered, sorted read of GET /tasks/server,
-// paged on demand. What a lane shows is every task the client holds that
-// matches it, in the lane's order, down to the last row the server sent for
-// it (its frontier) while more pages remain. Totals never come from here:
-// they are the server's counts.
-//
-// Rows stay `Map<String, dynamic>`, the app's task row everywhere.
 import 'package:flutter/foundation.dart';
 
 enum TasksPageTab { mine, all }
 
 enum TasksPageView { list, board }
 
-/// How the page orders a list (the sort menu, in its order).
 enum ServerTaskSort {
   activity('activity'),
   activityAsc('activity_asc'),
@@ -26,7 +13,6 @@ enum ServerTaskSort {
   final String wire;
 }
 
-/// The person's relation to a task (exclusive on the server, in this order).
 enum TaskRelation {
   assignedToMe('assigned_to_me'),
   createdByMe('created_by_me'),
@@ -36,31 +22,23 @@ enum TaskRelation {
   final String wire;
 }
 
-/// 我的's two sections: 分配给你 and 你发起的.
 enum MineSection { assigned, started }
 
 enum LaneDetail { summary, full }
 
-/// The board statuses the page shows (no In review column: its rows count as
-/// In progress).
 const boardStatuses = ['backlog', 'todo', 'in_progress', 'done', 'closed'];
 
-/// What 我的 lists without a status filter: everything not finished.
 const unfinishedStatuses = ['backlog', 'todo', 'in_progress'];
 
-/// First page of a lane, and each page after it.
 const lanePageSize = 20;
 
 const mineRelations = TaskRelation.values;
 const startedRelations = [TaskRelation.createdByMe, TaskRelation.fromMyMessage];
 
-/// 你发起的 also keeps a task done this recently.
 const recentDoneWindow = Duration(hours: 24);
 
-/// No update for this long and an open task's time shows in the warning ink.
 const staleAfter = Duration(days: 3);
 
-/// The server takes a search this long at most (`q`).
 const taskSearchMaxLength = 200;
 
 String recentDoneSince([DateTime? now]) => (now ?? DateTime.now())
@@ -70,7 +48,6 @@ String recentDoneSince([DateTime? now]) => (now ?? DateTime.now())
 
 bool _same(List<String> a, List<String> b) => listEquals(a, b);
 
-/// The toolbar's filters and the search, as the page holds them.
 @immutable
 class PageFilters {
   const PageFilters({
@@ -83,17 +60,14 @@ class PageFilters {
 
   final List<String> channelIds, statuses, creators, assignees;
 
-  /// The search field, trimmed.
   final String query;
 
   static const none = PageFilters();
 
-  /// A toolbar filter is set (Clear filters shows). The search is not one.
   bool get hasToolbarFilter =>
       channelIds.length + statuses.length + creators.length + assignees.length >
       0;
 
-  /// The page shows less than the tab holds: a filter or a search.
   bool get isNarrowed => hasToolbarFilter || query.isNotEmpty;
 
   PageFilters copyWith({
@@ -129,7 +103,6 @@ class PageFilters {
   );
 }
 
-/// What one read of /tasks/server (or its counts) filters by.
 @immutable
 class ServerTaskFilters {
   const ServerTaskFilters({
@@ -145,14 +118,10 @@ class ServerTaskFilters {
 
   final List<String> statuses, channelIds, assignees, creators;
 
-  /// `assignees` and `creators` are `user:<id>` / `agent:<id>`; assignees
-  /// also takes `unassigned`.
   final TaskRelation? relation;
 
-  /// An instant (ISO with offset): done tasks completed before it are left out.
   final String? completedSince;
 
-  /// An instant (ISO with offset): tasks created before it are left out.
   final String? createdSince;
   final String query;
 
@@ -171,9 +140,6 @@ class ServerTaskFilters {
     query: query,
   );
 
-  /// The wire params in a stable order (lists sorted). In progress names the
-  /// stored In review rows too, said outright: a lone `status=` with no other
-  /// filter is the legacy exact match.
   Map<String, String> filterParams() {
     final params = <String, String>{};
     void list(String key, List<String> values) {
@@ -198,7 +164,6 @@ class ServerTaskFilters {
     return params;
   }
 
-  /// The encoded query string: a lane's and a counts read's cache key.
   String get key => filterParams().entries
       .map(
         (e) =>
@@ -207,8 +172,6 @@ class ServerTaskFilters {
       )
       .join('&');
 
-  /// The query of one page read: the filters, `sort`, `limit`, `detail`
-  /// (summary only) and `cursor`.
   Map<String, String> pageParams({
     required ServerTaskSort sort,
     required int limit,
@@ -247,7 +210,6 @@ class ServerTaskFilters {
   );
 }
 
-/// One lane: what it reads. [key] is stable for the same read.
 @immutable
 class LaneSpec {
   LaneSpec(this.filters, this.sort, this.detail)
@@ -265,7 +227,6 @@ class LaneSpec {
   int get hashCode => key.hashCode;
 }
 
-/// What a lane has read so far.
 @immutable
 class LaneRead {
   const LaneRead({
@@ -281,31 +242,21 @@ class LaneRead {
     this.syncedCount,
   });
 
-  /// Task ids in the order the server sent them.
   final List<String> ids;
 
-  /// Each listed row's sort key as read: a row whose key moved since is
-  /// placed again.
   final Map<String, int> keys;
 
-  /// The last row of the last page as it was read: where the shown rows end
-  /// while more pages remain.
   final Map<String, dynamic>? frontier;
   final String? nextCursor;
   final bool loaded;
   final bool loading;
 
-  /// The last read failed; the lane offers Try again.
   final bool failed;
 
-  /// The live-change counter when the first page was asked for: changes after
-  /// it are the lane's to place.
   final int readSequence;
 
-  /// Live tasks of unknown relation the lane has read again for (once each).
   final List<String> checkedIds;
 
-  /// The server count the lane last read again to agree with (once per count).
   final int? syncedCount;
 
   LaneRead copyWith({
@@ -352,7 +303,6 @@ class LaneRead {
   );
 }
 
-/// GET /tasks/server/counts: per status, and per relation (open work).
 @immutable
 class ServerTaskCounts {
   const ServerTaskCounts({required this.statuses, required this.relations});
@@ -360,7 +310,6 @@ class ServerTaskCounts {
   final Map<String, int> statuses;
   final Map<String, int> relations;
 
-  /// Every task the filters match.
   int get total => boardStatuses.fold(0, (sum, s) => sum + (statuses[s] ?? 0));
 
   @override
@@ -379,7 +328,6 @@ class ServerTaskCounts {
 int _count(Object? value) =>
     value is num && value.isFinite && value > 0 ? value.toInt() : 0;
 
-/// The counts response, read field by field (a missing number is 0).
 ServerTaskCounts readServerTaskCounts(Object? data) {
   final body = data is Map ? data : const {};
   final statuses = body['counts'] is Map ? body['counts'] as Map : const {};
@@ -394,9 +342,6 @@ ServerTaskCounts readServerTaskCounts(Object? data) {
   );
 }
 
-// ---------------------------------------------------------------- lanes
-
-/// The board filters of the page's filters, statuses included.
 ServerTaskFilters serverFiltersOf(PageFilters f) => ServerTaskFilters(
   channelIds: f.channelIds,
   statuses: f.statuses,
@@ -405,16 +350,12 @@ ServerTaskFilters serverFiltersOf(PageFilters f) => ServerTaskFilters(
   query: f.query,
 );
 
-/// 分配给你: assigned to me; without a status filter, not finished.
 ServerTaskFilters assignedSectionFilters(PageFilters f) =>
     serverFiltersOf(f).copyWith(
       relation: TaskRelation.assignedToMe,
       statuses: f.statuses.isNotEmpty ? f.statuses : unfinishedStatuses,
     );
 
-/// 你发起的, one filter set per relation: created by me, or from my message,
-/// and not assigned to me; without a status filter, not finished, plus what
-/// was done since [doneSince].
 List<ServerTaskFilters> startedSectionFilters(PageFilters f, String doneSince) {
   final chosen = f.statuses.isNotEmpty;
   return [
@@ -430,7 +371,6 @@ List<ServerTaskFilters> startedSectionFilters(PageFilters f, String doneSince) {
 LaneSpec _summary(ServerTaskFilters f, ServerTaskSort sort) =>
     LaneSpec(f, sort, LaneDetail.summary);
 
-/// The lanes of one 我的 section (rows: summaries).
 List<LaneSpec> mineSectionLanes(
   MineSection section,
   PageFilters f,
@@ -440,12 +380,9 @@ List<LaneSpec> mineSectionLanes(
     ? [_summary(assignedSectionFilters(f), sort)]
     : [for (final s in startedSectionFilters(f, doneSince)) _summary(s, sort)];
 
-/// 全部 as a list: every task the person can see, one lane.
 LaneSpec allListLane(PageFilters f, ServerTaskSort sort) =>
     _summary(serverFiltersOf(f), sort);
 
-/// The board's columns: the statuses filtered to, in the board's order, else
-/// all five.
 List<String> boardColumns(PageFilters f) => f.statuses.isNotEmpty
     ? [
         for (final s in boardStatuses)
@@ -453,7 +390,6 @@ List<String> boardColumns(PageFilters f) => f.statuses.isNotEmpty
       ]
     : boardStatuses;
 
-/// The filter sets one board column reads: 全部 one, 我的 one per relation.
 List<ServerTaskFilters> boardColumnFilters(
   TasksPageTab tab,
   PageFilters f,
@@ -475,8 +411,6 @@ List<LaneSpec> boardColumnLanes(
     LaneSpec(c, sort, LaneDetail.full),
 ];
 
-/// The counts behind the board's columns: 全部 one set, 我的 one per
-/// relation. Statuses are left to the columns.
 List<ServerTaskFilters> boardCountsFilters(TasksPageTab tab, PageFilters f) {
   final base = serverFiltersOf(f.copyWith(statuses: const []));
   return tab == TasksPageTab.all
@@ -484,15 +418,10 @@ List<ServerTaskFilters> boardCountsFilters(TasksPageTab tab, PageFilters f) {
       : [for (final r in mineRelations) base.copyWith(relation: r)];
 }
 
-/// Board columns that start folded: what is still moving is what people come
-/// for.
 const boardFoldedByDefault = {'closed'};
 
-/// The name a board column's fold is kept under.
 String boardFoldKey(String status) => 'board:$status';
 
-/// Whether a board column is folded: by hand, else by default, unless the
-/// status filter asks for it.
 bool boardColumnFolded(
   String status,
   PageFilters f,
@@ -501,8 +430,6 @@ bool boardColumnFolded(
     collapsed[boardFoldKey(status)] ??
     (boardFoldedByDefault.contains(status) && !f.statuses.contains(status));
 
-/// Every lane the current view shows, in its order: what Select all reads to
-/// its end. A folded board column shows none of its tasks.
 List<LaneSpec> viewLanes(
   TasksPageTab tab,
   TasksPageView view,
@@ -525,14 +452,11 @@ List<LaneSpec> viewLanes(
   ];
 }
 
-// ----------------------------------------------------------------- rows
-
 String? _str(Map<String, dynamic> row, String key) {
   final v = row[key];
   return v is String ? v : null;
 }
 
-/// When a task last moved, as the page shows and sorts it.
 String taskActivityAt(Map<String, dynamic> task) =>
     _str(task, 'activityAt') ??
     _str(task, 'lastActivityAt') ??
@@ -543,14 +467,11 @@ int _timeOf(String? value) =>
     (value == null ? null : DateTime.tryParse(value))?.millisecondsSinceEpoch ??
     0;
 
-/// The status a task shows under on the page: In review is In progress.
 String boardStatusOf(Map<String, dynamic> task) {
   final status = _str(task, 'status') ?? '';
   return status == 'in_review' ? 'in_progress' : status;
 }
 
-/// An open task nobody has updated for [staleAfter]: its time shows in the
-/// warning ink.
 bool isStaleTask(Map<String, dynamic> task, [DateTime? now]) {
   final status = task['status'];
   if (status != 'todo' && status != 'in_progress' && status != 'in_review') {
@@ -561,8 +482,6 @@ bool isStaleTask(Map<String, dynamic> task, [DateTime? now]) {
   return (now ?? DateTime.now()).difference(at) > staleAfter;
 }
 
-/// Whether a task matches the search as the server reads it: every word in
-/// its title, case-insensitively, or one word that is its number (`12`, `#12`).
 bool matchesQuery(Map<String, dynamic> task, String query) {
   final words = query
       .trim()
@@ -591,11 +510,6 @@ bool _claimedBy(Map<String, dynamic> t, String viewer) =>
 bool _createdBy(Map<String, dynamic> t, String viewer) =>
     t['createdByType'] == 'user' && t['createdById'] == viewer;
 
-/// Whether the task belongs to the relation, as the server decides it
-/// (exclusive, in this order: assigned to me, created by me, from my
-/// message). `from_my_message` reads the source message's sender, which only
-/// summary rows carry: unknown (null) when the row did not say, unless the
-/// task has no source message at all, which can't be from my message.
 bool? matchesRelation(
   Map<String, dynamic> task,
   TaskRelation relation,
@@ -627,8 +541,6 @@ bool _since(Object? value, String bound) {
   return at != null && from != null && !at.isBefore(from);
 }
 
-/// Whether a task belongs in a lane as far as the client can tell: true,
-/// false, or null when it hinges on a fact the row did not carry.
 bool? matchLane(
   Map<String, dynamic> task,
   ServerTaskFilters f,
@@ -670,10 +582,6 @@ bool? matchLane(
   return true;
 }
 
-/// Whether a task the client holds belongs in a lane. An unknown fact reads
-/// as a match for a row the server put in the lane ([listed]) and as no
-/// match for any other: the server's word stands until the client knows
-/// better.
 bool matchesLane(
   Map<String, dynamic> task,
   ServerTaskFilters f,
@@ -681,7 +589,6 @@ bool matchesLane(
   bool listed,
 ) => matchLane(task, f, viewerId) ?? listed;
 
-/// The value a sort orders by (ms for the instants).
 int sortKeyOf(ServerTaskSort sort, Map<String, dynamic> task) =>
     sort == ServerTaskSort.created
     ? _timeOf(_str(task, 'createdAt'))
@@ -689,9 +596,6 @@ int sortKeyOf(ServerTaskSort sort, Map<String, dynamic> task) =>
 
 int _descending(String a, String b) => b.compareTo(a).sign;
 
-/// The lane's order, as the server's: newest first by activityAt or by
-/// creation, ties by task id, then channel id, all descending; activity_asc
-/// exactly the reverse of activity.
 int compareTasks(
   ServerTaskSort sort,
   Map<String, dynamic> a,
@@ -710,13 +614,6 @@ int compareTasks(
   return sort == ServerTaskSort.activityAsc ? -newestFirst : newestFirst;
 }
 
-/// The rows a group of lanes of one sort shows (a lane alone, 你发起的, a 我的
-/// board column): each lane's listed rows that still match, in the server's
-/// order; then, placed by the sort among them, the rows that changed live
-/// since the read and match now, all cut at the earliest frontier of the
-/// lanes with more to read, so no row of a page still to come could belong
-/// above a row shown. Nothing shows until every lane has read its first page.
-/// A row the client holds from elsewhere is not placed.
 List<Map<String, dynamic>> mergedLaneTasks(
   List<LaneSpec> lanes,
   List<LaneRead?> reads,
@@ -778,7 +675,6 @@ List<Map<String, dynamic>> mergedLaneTasks(
   return _mergeOrdered(ordered, extras, compare);
 }
 
-/// Two lists each in order, merged; ties keep the first list's row first.
 List<Map<String, dynamic>> _mergeOrdered(
   List<Map<String, dynamic>> a,
   List<Map<String, dynamic>> b,
@@ -798,9 +694,6 @@ List<Map<String, dynamic>> _mergeOrdered(
   return out;
 }
 
-/// Tasks that changed live since a lane's read and may belong in it, but
-/// hinge on a fact the client lacks (a socket row has no source-message
-/// sender): the lane reads its first page again to learn, once per task.
 List<String> laneUnknownIds(
   List<LaneSpec> lanes,
   List<LaneRead?> reads,
@@ -830,6 +723,5 @@ TasksPageTab? parseTasksPageTab(String? value) => switch (value) {
   _ => null,
 };
 
-/// A `?status=` value the page knows.
 String? parseBoardStatus(String value) =>
     boardStatuses.contains(value) ? value : null;

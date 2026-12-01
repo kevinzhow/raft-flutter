@@ -1,7 +1,5 @@
 part of 'dialog.dart';
 
-// DialogContent uses viewport-relative CSS lengths. Resolve those lengths
-// from the generated slot instead of copying its inset and wide-form height.
 double? _dialogLength(
   CssValue? value,
   Size viewport, {

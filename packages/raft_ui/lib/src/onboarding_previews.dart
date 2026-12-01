@@ -10,9 +10,6 @@ import 'text_scaling.dart' show RaftChrome;
 import 'theme.dart';
 import 'tokens/shadows.g.dart';
 
-/// OnboardingCreateDotPane: `bg-layer-canvas-muted theme-brutal:bg-brutal-cream`, a 16px radial dot grid
-/// (`radial-gradient(var(--line-strong) 1px, transparent 1px)`, opacity 60%) and the preview centred in a
-/// `p-6 xl:p-8` box. Only mounted at the `lg` breakpoint (RaftOnboardingShell).
 class RaftOnboardingDotPane extends StatelessWidget {
   const RaftOnboardingDotPane({super.key, required this.child});
   final Widget child;
@@ -54,7 +51,6 @@ class _DotGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
-    // A CSS `radial-gradient` tile centres its dot in the tile.
     final half = grid / 2;
     for (var y = half; y < size.height + half; y += grid) {
       for (var x = half; x < size.width + half; x += grid) {
@@ -117,14 +113,9 @@ TextStyle _mono(
 
 const _rotation1 = -math.pi / 180;
 
-// The identity cards combine Tailwind's `rotate-[-1deg]` / `rotate-[2deg]` (the `rotate` property) with the
-// `onboarding-identity-card-enter` animation's final `transform: rotate(-1deg / 2deg)`: the rendered angles
-// are double.
 const _identityRotation1 = -2 * math.pi / 180;
 const _identityRotation2 = 4 * math.pi / 180;
 
-/// ServerCreatePreview (components/auth/ServerCreatePreview.tsx): a rotated browser window showing the
-/// workspace the typed name and slug will create.
 class RaftServerCreatePreview extends StatelessWidget {
   const RaftServerCreatePreview({
     super.key,
@@ -230,7 +221,6 @@ class RaftServerCreatePreview extends StatelessWidget {
         height: 24,
         child: Row(
           children: [
-            // Expanded sections rotate the ChevronRight 90 degrees.
             Transform.rotate(
               angle: math.pi / 2,
               child: const RaftIcon(
@@ -503,8 +493,6 @@ class RaftServerCreatePreview extends StatelessWidget {
   }
 }
 
-/// IdentityImpactPreview (AccountIdentitySetupPage.tsx): a rotated channel message card and a profile card
-/// that mirror the typed display name, handle and avatar.
 class RaftIdentityImpactPreview extends StatelessWidget {
   const RaftIdentityImpactPreview({
     super.key,
@@ -514,7 +502,6 @@ class RaftIdentityImpactPreview extends StatelessWidget {
   });
   final String displayName, handle;
 
-  /// Avatar builder for a square size (the form's avatar); null draws the default human avatar.
   final Widget Function(double size)? avatar;
 
   @override
@@ -525,7 +512,6 @@ class RaftIdentityImpactPreview extends StatelessWidget {
         ? tr('Alex Chen')
         : displayName.trim();
     final handleText = handle.trim().isEmpty ? tr('alexchen') : handle.trim();
-    // AvatarSlot `account-tile` (56) / `members-row` (28): Brutal lavender tile, user glyph 24 / 16.
     Widget avatarOf(double size) =>
         avatar?.call(size) ??
         (size >= 48
@@ -780,16 +766,11 @@ class RaftIdentityImpactPreview extends StatelessWidget {
         ],
       ),
     );
-    // `relative z-10 min-h-[520px] w-full max-w-[640px] p-4 sm:p-6` > `h-full min-h-[460px]` centred >
-    // `w-[min(100%,520px)]` > `relative pb-24` (card 1 w-[min(92%,480px)], card 2 absolute bottom-2 right-0
-    // w-[min(78%,360px)]).
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, minHeight: 520),
         child: Padding(
           padding: const EdgeInsets.all(24),
-          // `h-full min-h-[460px]` inside the 472px content box of the border-box `min-h-[520px]` preview: the
-          // 460px box sits at the top (36px spare below), the cards centre inside it.
           child: Align(
             alignment: Alignment.topCenter,
             heightFactor: 1,

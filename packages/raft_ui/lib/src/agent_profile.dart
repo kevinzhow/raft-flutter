@@ -1,9 +1,3 @@
-// Visual building blocks of the Web member/agent detail panels
-// (packages/web/src/components/agent/AgentDetailPanel.tsx, AgentActivityLog,
-// AgentRemindersSection, AgentWorkspace, AgentAppAccessTab and
-// components/member/HumanDetailPanel.tsx). Data loading stays in the app; the
-// widgets here take plain view data and callbacks. Values cite the Tailwind
-// classes / raft-ui recipes they come from.
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
 import 'card.dart' show RaftCard;
@@ -51,13 +45,10 @@ import 'raft/ui_tokens.dart';
 import 'tooltip.dart';
 import 'status_bar.dart';
 
-/// Tailwind `bg-gray-400` (oklch(70.7% 0.022 261.325)), StatusDot default.
 const raftGray400 = Color(0xFF99A1AF);
 
-/// Tailwind `bg-blue-300` (oklch(80.9% 0.105 251.813)), slock_action dot.
 const raftBlue300 = Color(0xFF8EC5FF);
 
-/// utils/activity.ts getActivityDotClass.
 Color raftActivityDotColor(RaftTokens t, String? activity) =>
     switch (activity) {
       'online' => t.product.brutalLime,
@@ -66,13 +57,6 @@ Color raftActivityDotColor(RaftTokens t, String? activity) =>
       _ => raftGray400,
     };
 
-/// Panel body text at 16/24 in the page's inherited family (the theme's
-/// heading family).
-///
-/// [sans] is Web v1.21.12's `font-sans` on the profile panels' root
-/// (`ProfilePanelBody className="... font-sans"` in AgentDetailPanel,
-/// HumanDetailPanel and ExternalIdentityDetailPanel): text that names no
-/// family of its own switches from Inter to Geist.
 class RaftPanelTextScope extends StatelessWidget {
   const RaftPanelTextScope({super.key, required this.child, this.sans = false});
   final Widget child;
@@ -88,7 +72,6 @@ class RaftPanelTextScope extends StatelessWidget {
                   : RaftTypography.heading(t, weight: FontWeight.w400))
               .copyWith(color: t.ink),
         ),
-        // The panel body is the column's surface under a transparent header.
         child: RaftStatusBarSource(
           color: t.colors['layer-panel']!,
           child: ColoredBox(color: t.colors['layer-panel']!, child: child),
@@ -98,8 +81,6 @@ class RaftPanelTextScope extends StatelessWidget {
   }
 }
 
-/// StatusDot.tsx: `inline-block shrink-0 rounded-full border
-/// border-line-strong theme-brutal:border-black`, size md 10 / sm 8.
 class RaftActivityDot extends StatelessWidget {
   const RaftActivityDot({super.key, required this.color, this.small = false});
   final Color color;
@@ -120,7 +101,6 @@ class RaftActivityDot extends StatelessWidget {
   }
 }
 
-/// raft-ui Badge (`badge` recipe); [background] is a Web className override.
 class RaftRecipeBadge extends StatelessWidget {
   const RaftRecipeBadge(
     this.label, {
@@ -134,16 +114,13 @@ class RaftRecipeBadge extends StatelessWidget {
   });
   final String label;
 
-  /// Web `font-mono` className override.
   final bool mono;
 
-  /// Web className text colour override (`text-warning-strong`).
   final Color? foreground;
   final RaftBadgeRecipeAppearance appearance;
   final RaftBadgeRecipeVariant? variant;
   final Color? background;
 
-  /// Inline content after the label (a runtime usage health Status).
   final Widget? trailing;
   @override
   Widget build(BuildContext context) {
@@ -167,7 +144,6 @@ class RaftRecipeBadge extends StatelessWidget {
         RaftTypography.body(t, size: 10, line: 10)
             .merge(s.textStyle(rt))
             .copyWith(
-              // Inside a panel the label inherits the page face (Inter).
               fontFamily: mono
                   ? t.monoFont
                   : RaftInheritedFontScope.active(context)
@@ -177,11 +153,6 @@ class RaftRecipeBadge extends StatelessWidget {
             ),
       ),
     );
-    // The recipe height is a minimum: a label whose line box is taller than the
-    // box (Android Chinese control profile 1.3, or any text scale above 1) grows
-    // the capsule instead of being squeezed into it, which clipped descenders
-    // and, with the line box overflowing downwards, dropped the text low.
-    // RaftCssOverflowY keeps a label that still meets a tighter parent centred.
     return Container(
       constraints: BoxConstraints(minHeight: s.height ?? 0),
       padding: s.padding,
@@ -203,8 +174,6 @@ class RaftRecipeBadge extends StatelessWidget {
   }
 }
 
-/// A Badge inline in a text line: `text-sm` (14/20) by default, or the body
-/// 16/24 line when [bodyLine].
 class RaftInlineBadge extends StatelessWidget {
   const RaftInlineBadge({
     super.key,
@@ -234,29 +203,23 @@ class RaftInlineBadge extends StatelessWidget {
         line: (s.lineHeight ?? 1) * (s.fontSize ?? 10),
         weight: FontWeight.w700,
       ),
-      // Badges size to their content (`py-0.5` + 1px border).
       height:
           s.height ??
           (s.lineHeight ?? 1) * (s.fontSize ?? 10) + s.padding.vertical + 2,
-      // The badge height is a minimum: a taller capsule grows its line.
       minHeight: true,
       child: Align(alignment: Alignment.centerLeft, child: badge),
     );
   }
 }
 
-/// Web AvatarSlot contexts (components/ui/AvatarSlot.tsx RAFT_AVATAR_SPEC).
 enum RaftAvatarSlotContext {
   profileHero(64, 2),
   profileTile(64, 2),
-  // AvatarSlot `mention-card`: `!size-12 !border-2` (hover cards).
   mentionCard(48, 2),
   panelHeader(36, 2),
   surfaceList(32, 2),
-  // AvatarSlot `compact-list`: `!size-5 !border` (SelectionPopover rows).
   compactList(20, 1),
   creatorLink(22, 1),
-  // MobileNavServer's docked AvatarSlot overrides the library's xs extent.
   mobileNavServer(22, 1),
   previewMini(14, 1);
 
@@ -264,8 +227,6 @@ enum RaftAvatarSlotContext {
   final double size, border;
 }
 
-/// raft-ui Avatar sized for an AvatarSlot context; agents render their
-/// `pixel:` artwork, humans the user glyph fallback.
 class RaftAvatarSlot extends StatelessWidget {
   const RaftAvatarSlot({
     super.key,
@@ -308,8 +269,6 @@ class RaftAvatarSlot extends StatelessWidget {
             'size.avatar.panelHeader',
             fallback: slot.size,
           ),
-          // AvatarSlot `mention-card` is the `lg` step: 51 (8n + two 1.5px
-          // edges).
           RaftAvatarSlotContext.mentionCard => 51,
           _ => slot.size,
         };
@@ -332,9 +291,6 @@ class RaftAvatarSlot extends StatelessWidget {
     final key = pixelKey(avatarUrl);
     final base = s.root.decoration(rt);
     final radius = BorderRadius.circular(t.size('radius.avatar', fallback: 0));
-    // `border-2 border-transparent bg-clip-padding`: the fill stops
-    // at the padding box, so the transparent border shows the surface behind
-    // (a BoxDecoration colour would also paint under the border).
     final clipPadding =
         s.root.properties['background-clip']?.toString() == 'padding-box';
     Widget child =
@@ -419,7 +375,6 @@ class RaftAvatarSlot extends StatelessWidget {
             : clipPadding
             ? Colors.transparent
             : null,
-        // `rounded-full` at every AvatarSlot size.
         borderRadius: radius,
         border: Border.all(
           color: s.root.borderColor?.resolve(rt) ?? Colors.black,
@@ -431,10 +386,8 @@ class RaftAvatarSlot extends StatelessWidget {
   }
 }
 
-/// Web className text-size overrides on a Button: `text-[11px]`, `text-sm`.
 enum RaftButtonText { recipe, px11, sm }
 
-/// Recipe-resolved Button (`buttonVariants`) with a label and optional icon.
 class RaftRecipeTextButton extends StatefulWidget {
   const RaftRecipeTextButton({
     super.key,
@@ -452,11 +405,9 @@ class RaftRecipeTextButton extends StatefulWidget {
   final RaftGlyph? glyph;
   final VoidCallback? onPressed;
 
-  /// null = the recipe default variant.
   final RaftButtonRecipeVariant? variant;
   final RaftButtonRecipeSize size;
 
-  /// className text-size override.
   final RaftButtonText text;
   final bool bold, expand;
   final double? horizontalPadding;
@@ -511,8 +462,6 @@ class _RaftRecipeTextButtonState extends State<RaftRecipeTextButton> {
             opacity: s.opacity ?? 1,
             child: Transform.translate(
               offset: s.translate ?? Offset.zero,
-              // The recipe box paints the `::before` sheen and inset shadows
-              // (solid buttons carry a vertical gradient).
               child: RaftRecipeBox(
                 style: s,
                 tokens: rt,
@@ -552,8 +501,6 @@ class _RaftRecipeTextButtonState extends State<RaftRecipeTextButton> {
   }
 }
 
-/// A bordered section of a detail panel: `px-5 py-4 border-t
-/// border-line-muted theme-brutal:border-black/10`.
 class RaftPanelSection extends StatelessWidget {
   const RaftPanelSection({
     super.key,
@@ -591,13 +538,8 @@ class RaftPanelSection extends StatelessWidget {
   }
 }
 
-/// Panel section rule: `border-line-muted theme-brutal:border-black/10`.
-/// The product JSX's border-black/10 literal uses the generated CSS composite
-/// colour; do not replace it with a separately rounded alpha.
 Color raftPanelRuleColor(RaftTokens t) => t.colors['line-muted']!;
 
-/// Eyebrow followed by optional inline edit pencil (`flex items-center
-/// gap-2`).
 class RaftEditableEyebrow extends StatelessWidget {
   const RaftEditableEyebrow(
     this.label, {
@@ -627,38 +569,27 @@ class RaftEditableEyebrow extends StatelessWidget {
   );
 }
 
-/// Text styles shared by the panels.
 abstract final class RaftPanelText {
   static TextStyle value(RaftTokens t) => raftCssText.merge(
     RaftTypography.body(t, size: 14, line: 20).copyWith(color: t.strong),
   );
 
-  /// Web v1.21.12 profile value (`InfoRow` dd, `KeyValueRow` value, the
-  /// description paragraph): `text-sm text-foreground-muted
-  /// theme-brutal:text-black`.
   static TextStyle profileValue(RaftTokens t) => RaftInfoRow.valueStyle(t);
 
-  /// [value] in bold (a heading line of a profile block).
   static TextStyle bold(RaftTokens t) =>
       value(t).copyWith(fontWeight: FontWeight.w700);
 
-  /// [profileMono] in bold (a time range heading).
   static TextStyle boldMono(RaftTokens t) =>
       profileMono(t).copyWith(fontWeight: FontWeight.w700);
 
-  /// `italic text-foreground-placeholder theme-brutal:text-black/40` in a
-  /// profile value (Web v1.21.12 human description).
   static TextStyle profilePlaceholder(RaftTokens t) => profileValue(t).copyWith(
     fontStyle: FontStyle.italic,
     color: raftPanelInk(t, .4, t.colors['foreground-placeholder']!),
   );
 
-  /// [profileValue] in the mono face (`font-mono` inside the profile value).
   static TextStyle profileMono(RaftTokens t) =>
       profileValue(t).copyWith(fontFamily: t.monoFont);
 
-  /// Web v1.21.12 profile term (`InfoRow` dt, `KeyValueRow` label):
-  /// `text-[13px] text-foreground-hint theme-brutal:text-black/50`.
   static TextStyle profileLabel(RaftTokens t) => RaftInfoRow.labelStyle(t);
   static TextStyle placeholder(RaftTokens t) => value(t).copyWith(
     fontStyle: FontStyle.italic,
@@ -684,8 +615,6 @@ abstract final class RaftPanelText {
     ).copyWith(color: t.colors['foreground-muted']),
   );
 
-  /// `text-xs font-bold text-warning-strong theme-brutal:text-brutal-orange`
-  /// (a failed read's message under a section eyebrow).
   static TextStyle warningCaption(RaftTokens t) => raftCssText.merge(
     RaftTypography.body(
       t,
@@ -703,9 +632,6 @@ abstract final class RaftPanelText {
   );
 }
 
-/// A `<span>` placeholder inside a block whose own text is the 16/24 body
-/// (HumanDetailPanel "No agents created yet"): the line box is 24px and the 14px
-/// text sits 4px below its top.
 class RaftSpanPlaceholder extends StatelessWidget {
   const RaftSpanPlaceholder(this.text, {super.key});
   final String text;
@@ -725,12 +651,6 @@ class RaftSpanPlaceholder extends StatelessWidget {
   );
 }
 
-// ------------------------------------------------------------------ identity
-
-/// Profile header of the agent / human panels: `flex items-start gap-4 px-5
-/// py-5` (+ `theme-brutal:min-h-[72px]` for agents), avatar tile, name
-/// (`text-lg font-bold leading-tight`), mono handle and an optional status
-/// line.
 class RaftProfileIdentity extends StatelessWidget {
   const RaftProfileIdentity({
     super.key,
@@ -750,18 +670,12 @@ class RaftProfileIdentity extends StatelessWidget {
     this.avatarWrap,
   });
 
-  /// Wraps the avatar tile in the host's own control (your own avatar as the
-  /// way to change it: HumanAvatarEditMenu). [onAvatar] is then not used.
   final Widget Function(Widget avatar)? avatarWrap;
 
-  /// The status as a chip with its links ([RaftAgentStatusRow]); replaces the
-  /// [statusColor] / [statusText] line.
   final Widget? statusRow;
 
-  /// The avatar action's label and tooltip (default "Choose Avatar").
   final String? avatarLabel;
 
-  /// `(you)` after the handle: `shrink-0 text-sm font-mono text-foreground-muted`.
   final String? youLabel;
   final String name, handle;
   final String? avatarUrl;
@@ -771,9 +685,6 @@ class RaftProfileIdentity extends StatelessWidget {
   final String? statusText;
   final double minHeight;
 
-  /// `text-sm PROFILE_HANDLE_SIZE_CLASS font-mono text-foreground-placeholder
-  /// theme-brutal:...`: 14/20 mono; elegant raises the size to 15 (the
-  /// line box stays `text-sm`'s 20) and uses the placeholder ink.
   static TextStyle _handleStyle(RaftTokens t, {required Color brutal}) =>
       raftCssText.merge(
         RaftTypography.mono(
@@ -795,8 +706,6 @@ class RaftProfileIdentity extends StatelessWidget {
       slot: RaftAvatarSlotContext.profileHero,
     );
     if (avatarButton) {
-      // `<Button variant="outline" className="size-16 !p-0">` contributes
-      // the outline shadow around the tile.
       final button = RaftButtonRecipe.resolve(
         variant: RaftButtonRecipeVariant.outline,
         size: RaftButtonRecipeSize.md,
@@ -832,15 +741,6 @@ class RaftProfileIdentity extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Web v1.21.12 `PanelTitle` (the detail-block name follows the
-                  // panel-title spec): 17 / semibold / heading family
-                  // in `text-foreground-muted`.
-                  // The recipe's `leading-tight` is a 22.5px line box;
-                  // Flutter rounds a paragraph's height to whole pixels, so
-                  // the line box is sized explicitly.
-                  // The row is 22.5px tall (measured on the Web render: the
-                  // handle starts there), the name at its top and the pencil
-                  // centred (`flex items-center gap-2`).
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -908,7 +808,6 @@ class RaftProfileIdentity extends StatelessWidget {
                     ],
                   ),
                   if (statusRow != null)
-                    // `mt-1.5 min-w-0`
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: statusRow,
@@ -952,8 +851,6 @@ class RaftProfileIdentity extends StatelessWidget {
   }
 }
 
-/// Inline creator / member reference: avatar (creator-link), name
-/// (`font-medium`), mono handle.
 class RaftCreatorLink extends StatelessWidget {
   const RaftCreatorLink({
     super.key,
@@ -982,7 +879,6 @@ class RaftCreatorLink extends StatelessWidget {
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            // Web v1.21.12 drops `font-medium`: the name is regular weight.
             style: RaftInfoRow.detailsStyleOf(context),
           ),
         ),
@@ -992,8 +888,6 @@ class RaftCreatorLink extends StatelessWidget {
             '@$handle',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            // `font-mono text-xs text-foreground-hint
-            // theme-brutal:text-black/50` (v1.21.12).
             style: RaftPanelText.monoCaption(t).copyWith(
               color: raftPanelInk(t, .5, t.colors['foreground-hint']!),
             ),
@@ -1004,14 +898,11 @@ class RaftCreatorLink extends StatelessWidget {
   }
 }
 
-/// Computer status value: dot + Connected / Offline.
 class RaftConnectionValue extends StatelessWidget {
   const RaftConnectionValue({super.key, required this.online});
   final bool online;
   @override
   Widget build(BuildContext context) {
-    // Web v1.24 AgentProfileInfo.tsx:718-726: `<span className="flex
-    // items-center gap-1.5">` the Status pixel and "Online" / "Offline".
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1027,9 +918,6 @@ class RaftConnectionValue extends StatelessWidget {
   }
 }
 
-/// EnvVarsSection read-only chips: `flex flex-wrap gap-2`, chip `inline-block
-/// border border-line-muted bg-layer-card px-2 py-0.5 text-xs font-mono
-/// theme-brutal:border-2 theme-brutal:border-black theme-brutal:bg-white`.
 class RaftEnvVarChips extends StatelessWidget {
   const RaftEnvVarChips({super.key, required this.vars});
   final Map<String, String> vars;
@@ -1066,11 +954,6 @@ class RaftEnvVarChips extends StatelessWidget {
   }
 }
 
-/// KeyValueRow.tsx (Web v1.21.12): label (`mb-1 text-[13px]
-/// text-foreground-hint`) above a `text-sm text-foreground-muted` value. The
-/// value is a string ([value]) or any node ([child], which inherits the value
-/// style the way Web's value cell does; nodes keep their own explicit
-/// classes).
 class RaftKeyValueRow extends StatelessWidget {
   const RaftKeyValueRow({
     super.key,
@@ -1114,10 +997,6 @@ class RaftKeyValueRow extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------------ activity
-
-/// Text with inline references linkified (`RefText.tsx`): [style] is the base
-/// of the surrounding text, the result its spans.
 typedef RaftActivityLinkify = List<InlineSpan> Function(
   BuildContext context,
   String text,
@@ -1145,42 +1024,26 @@ class RaftActivityLogEntry {
   final String time, title;
   final Color dot;
 
-  /// The entry's own stable key (Web `trajectoryEntryKey`): it stays the same
-  /// across live appends, reloads and dropping off the top at the limit, so
-  /// the row keeps its place, its expanded state and the reader's position.
   final String? id;
 
-  /// The inline Subagent badge after the title (`SubagentBadge`).
   final String? badge;
 
-  /// The badge opens that subagent (`SubagentBadge` as a button); a plain
-  /// badge when null.
   final VoidCallback? onBadgeTap;
 
-  /// A link line under the row (`activity.subagents.openFromLog`).
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// Same-line secondary text (`ml-1.5`): status detail or tool input.
   final String? inlineDetail;
   final bool inlineMono;
 
-  /// Second-line mono text (`text-xs font-mono mt-0.5 whitespace-pre-wrap`).
   final String? detail;
 
-  /// Status rows use `py-1`, the rest `py-1.5`.
   final bool compact;
 
-  /// A long entry (> 200 characters): the title is a button with a chevron that
-  /// expands the two-line clamp.
   final bool expandable;
 
-  /// Reference pills in [inlineDetail] / [detail] (status, system and action
-  /// rows only).
   final RaftActivityLinkify? linkify;
 
-  /// Height the detail's reference pills add (a 16.41px chip in a 16px mono
-  /// line grows that line by 0.41; [RaftCssText] keeps whole 16px lines).
   final double detailExtra;
 }
 
@@ -1233,9 +1096,6 @@ class RaftActivityLogView extends StatelessWidget {
   }
 }
 
-/// Web `SubagentBadge` (AgentActivityLog.tsx): the row's subagent marker, an
-/// outline mono badge after the title. With [onPressed] it is a button that
-/// opens that subagent in the Subagents view; a plain badge otherwise.
 class RaftSubagentBadge extends StatelessWidget {
   const RaftSubagentBadge({super.key, required this.label, this.onPressed});
   final String label;
@@ -1258,10 +1118,6 @@ class RaftSubagentBadge extends StatelessWidget {
   }
 }
 
-/// One v1.21.23 `LogItem`: `grid grid-cols-[9px_1fr_auto] gap-x-3 py-1.5`, a
-/// square presence pixel on a hairline (`before:left-1`), the title in Space
-/// Mono 13/20 muted, the detail 2px below in mono 12/16 hint and the time on
-/// the right (mono 12/20 hint).
 class RaftActivityLogRow extends StatefulWidget {
   const RaftActivityLogRow(
     this.entry, {
@@ -1332,8 +1188,6 @@ class _RaftActivityLogRowState extends State<RaftActivityLogRow> {
                   color: e.dot,
                   borderRadius: BorderRadius.circular(2),
                   border: Border.all(color: t.ui.stickerInk, width: 1.5),
-                  // `shadow-[0_0_0_2px_var(--layer-canvas)]` knocks the pixel
-                  // out of the hairline.
                   boxShadow: [
                     BoxShadow(color: t.ui.layerCanvas, spreadRadius: 2),
                   ],
@@ -1365,8 +1219,6 @@ class _RaftActivityLogRowState extends State<RaftActivityLogRow> {
                                 ? TextOverflow.ellipsis
                                 : null,
                           )
-                        // Reference pills in the structured-metadata rows
-                        // (Web `RefText`).
                         : RaftCssText.rich(
                             TextSpan(
                               children: e.linkify!(
@@ -1434,8 +1286,6 @@ class _RaftActivityLogRowState extends State<RaftActivityLogRow> {
   }
 }
 
-// ------------------------------------------------------------------- skills
-
 class RaftSkillItem {
   const RaftSkillItem({
     required this.name,
@@ -1448,13 +1298,6 @@ class RaftSkillItem {
   final bool userInvocable;
 }
 
-/// Web `AgentSkills embedded`: `SectionHeader` + count, then Global and
-/// Workspace sub-sections grouped by source path of `SurfaceListItem` cards.
-/// Loading / error(+Retry) replace the section body like Web.
-///
-/// Owner decision (2026-10-18): the list is collapsed by default and opens on
-/// a tap of its header. Agents carry many skills, and expanded they pushed the
-/// profile's Actions and every section after them off the first screens.
 class RaftSkillsSection extends StatefulWidget {
   const RaftSkillsSection({
     super.key,
@@ -1473,15 +1316,10 @@ class RaftSkillsSection extends StatefulWidget {
   final String? error;
   final VoidCallback? onRetry;
 
-  /// Web `state: "stale"`: the Computer did not answer in time and the list is
-  /// its last one. A caption with a Retry link ([onRetry]) sits under the
-  /// header.
   final bool stale;
 
-  /// Opens the list on its first frame (a caller that remembers the choice).
   final bool initiallyExpanded;
 
-  /// Controlled disclosure; when null the section keeps its own state.
   final bool? expanded;
   final ValueChanged<bool>? onExpandedChanged;
 
@@ -1579,8 +1417,6 @@ class _RaftSkillsSectionState extends State<RaftSkillsSection> {
     ),
   );
 
-  /// `data-testid="agent-skills-stale"`: `border-l border-line-hairline pl-2
-  /// text-caption text-foreground-muted` with a strong TextLink Retry.
   Widget _staleCaption(BuildContext context, RaftTokens t) {
     final caption = RaftTypography.body(
       t,
@@ -1634,14 +1470,10 @@ class _RaftSkillsSectionState extends State<RaftSkillsSection> {
       );
     }
     if (widget.error != null) {
-      // AgentSkills.tsx: centred `gap-3` column, mono muted message and an
-      // outline `sm` Retry with the RefreshCw icon.
       return RaftLoadError(widget.error!, onRetry: widget.onRetry);
     }
     final total = widget.global.length + widget.workspace.length;
     final staleCaption = widget.stale ? _staleCaption(context, t) : null;
-    // Web renders the header alone (with its 0) when nothing is installed;
-    // with nothing to disclose the header stays a plain label.
     if (total == 0) {
       return RaftPanelSection(
         children: [
@@ -1661,8 +1493,6 @@ class _RaftSkillsSectionState extends State<RaftSkillsSection> {
           disclosureKey: const ValueKey('agent-skills-disclosure'),
           gap: 16,
           children: [
-            // Under the header when the list is open; while it is closed the
-            // notice stays visible below the header instead.
             if (expanded) ?staleCaption,
             _group(
               context,
@@ -1688,8 +1518,6 @@ class _RaftSkillsSectionState extends State<RaftSkillsSection> {
   }
 }
 
-// ----------------------------------------------------------------- reminders
-
 class RaftReminderItem {
   const RaftReminderItem({
     required this.title,
@@ -1702,16 +1530,10 @@ class RaftReminderItem {
   final String title, relative, dateTime;
   final String? recurrence;
 
-  /// The message the reminder was set from (`#channel:shortid`), shown as a
-  /// chip; it opens that message when [onOpenMessage] is set (the server sent
-  /// a `msgPermalink`), else it is plain text.
   final String? msgRef;
   final VoidCallback? onOpenMessage;
 }
 
-/// AgentRemindersSection variant="tab": `px-5 py-5`, `space-y-3` of
-/// SurfaceListItem cards (title `text-sm font-bold`; meta row `mt-1 flex
-/// flex-wrap items-center gap-2 text-xs`).
 class RaftReminderListView extends StatelessWidget {
   const RaftReminderListView({
     super.key,
@@ -1742,8 +1564,6 @@ class RaftReminderListView extends StatelessWidget {
       child: ListView(
         padding: raftScrollPadding(context, const EdgeInsets.all(20)),
         children: [
-          // Only an empty list waits on a first read; a refresh of rows already
-          // shown never inserts a line above them.
           if (loading && reminders.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -1753,8 +1573,6 @@ class RaftReminderListView extends StatelessWidget {
               ),
             ),
           if (error != null)
-            // AgentRemindersSection: `<Banner intent="warning" density="sm"
-            // className="font-bold">` with the outline Retry below.
             RaftErrorBanner(
               error!,
               small: true,
@@ -1824,9 +1642,6 @@ class RaftReminderListView extends StatelessWidget {
               ),
               RaftCssText(r.dateTime, style: RaftPanelText.monoCaption(t)),
               if (r.recurrence != null && r.recurrence!.isNotEmpty)
-                // `border border-line-muted theme-brutal:border-black
-                // bg-accent-soft theme-brutal:bg-brutal-lavender/30 px-1.5
-                // py-0.5 font-mono text-[11px]`.
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
@@ -1868,9 +1683,6 @@ class RaftReminderListView extends StatelessWidget {
     );
   }
 
-  /// `inline-flex max-w-full items-center gap-1 truncate border border-line-muted
-  /// bg-layer-panel px-1.5 py-0.5 font-mono text-[11px]`: a link when the
-  /// reminder carries a permalink.
   Widget _msgRef(RaftTokens t, RaftReminderItem r) {
     final link = r.onOpenMessage != null;
     final chip = Container(
@@ -1911,9 +1723,6 @@ class RaftReminderListView extends StatelessWidget {
   }
 }
 
-// ----------------------------------------------------------------- workspace
-
-/// Web v1.21.23 AgentWorkspace look (the Raft pack) or the a57b9dab one.
 bool _workspaceWeb(RaftTokens t) =>
     t.option('agentWorkspace.look', or: 'web23') == 'web23';
 
@@ -1931,8 +1740,6 @@ class RaftWorkspaceNode {
   }) : loading = false,
        hint = false;
 
-  /// A folder's listing in flight (`Spinner xs` + "Loading files…"), at the depth
-  /// of the folder's children.
   const RaftWorkspaceNode.loading({required this.depth})
     : name = '',
       directory = false,
@@ -1945,8 +1752,6 @@ class RaftWorkspaceNode {
       hint = false,
       onTap = null;
 
-  /// The server cut a listing short (`TruncationHint`): [name] is the text,
-  /// [depth] the children's depth (the root hint uses `indent` 8).
   const RaftWorkspaceNode.hint(this.name, {required this.depth})
     : directory = false,
       open = false,
@@ -1960,22 +1765,14 @@ class RaftWorkspaceNode {
   final String name;
   final int depth;
 
-  /// `-1` depth is the root hint (`indent={8}`).
   final bool directory, open, bold, hidden, loading, hint;
 
-  /// The open file's row (`bg-accent-soft`).
   final bool selected;
 
-  /// A link in the workspace (`FileNode.isSymlink`): shown with a link icon,
-  /// never opened ("Link — not opened in the workspace viewer"). The daemon
-  /// never follows a link, so the row takes no tap. Null for every other row.
   final String? symlinkLabel;
   final VoidCallback? onTap;
 }
 
-/// AgentWorkspace.tsx: path bar (`border-b px-3 py-1.5`), tree header
-/// (`border-b px-3 py-2`, hidden-files toggle `size-7` + refresh) and the
-/// expandable tree (`py-1 pr-2 text-sm`, padding-left depth*16+8 / +22).
 class RaftWorkspaceTreeView extends StatelessWidget {
   const RaftWorkspaceTreeView({
     super.key,
@@ -1995,26 +1792,17 @@ class RaftWorkspaceTreeView extends StatelessWidget {
     this.treeResizeLabel = 'Resize file tree',
   });
 
-  /// `isFinalLoadError`: a failure a retry cannot fix and that leaves no
-  /// Computer path to show (an archived workspace deleted from its Computer):
-  /// no path bar and no Retry.
   final bool errorFinal;
 
-  /// Web `useResizablePanel("slock:workspaceTreeWidth", 160..600, 256)`: the
-  /// tree column of the `md:` split. The host stores the width once a drag
-  /// ends.
   final double treeWidth;
   final ValueChanged<double>? onTreeWidthChanged;
   final String treeResizeLabel;
   static const treeMinWidth = 160.0, treeMaxWidth = 600.0;
 
-  /// Right pane of the `md:` split layout (an open file); when the panel is
-  /// wide and this is null the pane shows "Select a file to view".
   final Widget? preview;
   final String path;
   final List<RaftWorkspaceNode> nodes;
 
-  /// Cloud workspaces have no local Computer path to display or copy.
   final bool showPath;
   final bool loading, showHidden;
   final String? error;
@@ -2022,9 +1810,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // Web v1.21.23 AgentWorkspace: every surface is `bg-layer-canvas`, every
-    // rule `border-line-seam`, file names mono 13/20; the pre-theme looks keep
-    // their cream file pane and ink-alpha hairlines (agentWorkspace.look).
     final web = _workspaceWeb(t);
     final hairline = web
         ? BorderSide(color: t.colors['line-seam']!)
@@ -2081,7 +1866,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
                   )
                 : RaftSectionEyebrow(raftText(context, 'Workspace')),
           ),
-          // `size-8` icon buttons (16px glyphs) in v1.21.23; `size-7` / 13px.
           SizedBox.square(
             dimension: web ? 32 : 28,
             child: Center(
@@ -2110,8 +1894,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
         ],
       ),
     );
-    // `px-3 py-4 text-center text-sm font-mono` placeholder lines (loading, no
-    // files); the tree container is `py-1`.
     Widget message(String text) => SizedBox(
       width: double.infinity,
       child: Padding(
@@ -2137,9 +1919,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
         children: loading && nodes.isEmpty
             ? [message('Loading files…')]
             : error != null
-            // AgentWorkspace.tsx: `px-3 py-4 text-center` AlertTriangle
-            // (warning-strong), the mono muted message
-            // and an outline Retry.
             ? [
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -2186,8 +1965,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
     final pane = web ? t.colors['layer-canvas']! : t.sidebar;
     final edge = web ? t.colors['line-seam']! : t.colors['line-muted']!;
     if (!wide && preview != null) {
-      // The phone shows the open file alone under the path bar (the tree pane
-      // is `hidden`); the container is `bg-layer-canvas-muted`.
       return ColoredBox(
         color: pane,
         child: Column(
@@ -2208,7 +1985,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
             pathBar,
             Expanded(
               child: DecoratedBox(
-                // The tree pane keeps its `border-r` when it is not `compact`.
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
                   border: Border(right: BorderSide(color: edge)),
@@ -2223,10 +1999,7 @@ class RaftWorkspaceTreeView extends StatelessWidget {
         ),
       );
     }
-    // `md:` split: full-width path bar, a 256px tree column (`border-r`) and
-    // the file pane on `bg-layer-canvas-muted`.
     return ColoredBox(
-      // `bg-layer-canvas-muted`.
       color: pane,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2299,8 +2072,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
         ? t.colors['foreground-hint']!
         : raftPanelInk(t, .4, t.colors['foreground-placeholder']!);
     if (n.loading || n.hint) {
-      // `py-1 text-xs font-mono` placeholder rows at `padding-left` depth*16+22
-      // (the root hint: 8); v1.21.23 draws them `text-caption` in the page font.
       final style = web
           ? RaftTypography.body(t, size: 12, line: 16, color: dim)
           : RaftTypography.mono(t, size: 12, line: 16, color: dim);
@@ -2341,8 +2112,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
         : n.bold
         ? FontWeight.w700
         : FontWeight.w400;
-    // File names are machine text (Space Mono 13/20) in v1.21.23; hidden ones
-    // read `text-foreground-hint`.
     final text = raftCssText.merge(
       web
           ? RaftTypography.mono(
@@ -2356,7 +2125,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
               size: 14,
               line: 20,
               weight: weight,
-              // `text-foreground-muted theme-brutal:text-black/55` for `isHidden`.
               color: n.hidden ? (t.colors['foreground-muted']) : null,
             ),
     );
@@ -2431,7 +2199,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
       ),
     );
     if (linkLabel == null) return row;
-    // `title` + sr-only text: the link is shown but not opened.
     return Semantics(
       container: true,
       label: '${n.name}, $linkLabel',
@@ -2441,11 +2208,6 @@ class RaftWorkspaceTreeView extends StatelessWidget {
   }
 }
 
-/// AgentWorkspace right pane: a file header (back row on a phone, the path and,
-/// for Markdown, the Raw / Preview toggle), the content and a bottom bar with
-/// the file size and modification time. Text shows as mono source; a `.md`
-/// file previews rendered (the default, like Web); an image the server sent
-/// base64 shows as a picture; any other binary file says it cannot be shown.
 class RaftWorkspaceFilePreview extends StatefulWidget {
   const RaftWorkspaceFilePreview({
     super.key,
@@ -2463,25 +2225,16 @@ class RaftWorkspaceFilePreview extends StatefulWidget {
   final String path, content;
   final VoidCallback? onBack;
 
-  /// The read is in flight: the pane shows the centred "Loading files…" line
-  /// (AgentWorkspace.tsx `loadingFile`), not an empty file.
   final bool loading;
 
-  /// AgentWorkspace.tsx `fileError || fileLoadFailed`: the read failed, so the
-  /// pane shows the centred mono placeholder text instead of the content.
   final String? error;
 
-  /// Kept for call sites: the desktop right pane and the phone page share one
-  /// layout (the back arrow shows when [onBack] is set).
   final bool embedded;
 
-  /// `isWorkspaceImagePreview`: the decoded picture of a base64 image file.
   final Uint8List? imageBytes;
 
-  /// A binary file that is not a picture: "Binary file — cannot display".
   final bool binary;
 
-  /// The bottom bar (`formatSize`, `formatShortDateTime`); hidden when null.
   final String? sizeLabel, modifiedLabel;
 
   @override
@@ -2490,7 +2243,6 @@ class RaftWorkspaceFilePreview extends StatefulWidget {
 }
 
 class _RaftWorkspaceFilePreviewState extends State<RaftWorkspaceFilePreview> {
-  /// `viewMode`: Web keeps it across files and starts on the preview.
   bool preview = true;
 
   @override
@@ -2511,9 +2263,6 @@ class _RaftWorkspaceFilePreviewState extends State<RaftWorkspaceFilePreview> {
       line: 20,
       color: ink,
     );
-    // AgentWorkspace.tsx right pane (the phone shows it alone with a back
-    // arrow; `md:hidden` / `compact`): header `gap-2 border-b bg-layer-panel
-    // px-4 py-2`, `p-4` content.
     final Widget body;
     if (widget.imageBytes != null) {
       body = Center(
@@ -2594,7 +2343,6 @@ class _RaftWorkspaceFilePreviewState extends State<RaftWorkspaceFilePreview> {
                   value: preview,
                   onChanged: (value) => setState(() => preview = value),
                   items: [
-                    // Web v1.24 lists Preview first.
                     for (final previewOption
                         in web ? const [true, false] : const [false, true])
                       if (previewOption)
@@ -2694,8 +2442,6 @@ class _RaftWorkspaceFilePreviewState extends State<RaftWorkspaceFilePreview> {
   );
 }
 
-/// A scrolling column of panel groups separated by [gap]
-/// (AgentAppAccessTab `px-5 py-4 space-y-6`).
 class RaftPanelGroups extends StatelessWidget {
   const RaftPanelGroups({
     super.key,
@@ -2729,8 +2475,6 @@ class RaftPanelGroups extends StatelessWidget {
   }
 }
 
-/// SectionHeader with the `mt-1 text-xs text-foreground-muted` description
-/// line under it (AgentAppAccessTab sections).
 class RaftDescribedSectionHeader extends StatelessWidget {
   const RaftDescribedSectionHeader({
     super.key,
@@ -2756,7 +2500,6 @@ class RaftDescribedSectionHeader extends StatelessWidget {
   );
 }
 
-/// An app access / event card (`SurfaceListItem space-y-2`).
 class RaftAccessCard extends StatelessWidget {
   const RaftAccessCard({
     super.key,
@@ -2772,8 +2515,6 @@ class RaftAccessCard extends StatelessWidget {
   final String? subtitle;
   final Widget? badge;
 
-  /// Rows between the header and the [chips] (an App's description and
-  /// manifest on the Apps tab).
   final List<Widget> details;
   final List<String> chips;
   final List<Widget> actions;
@@ -2829,7 +2570,6 @@ class RaftAccessCard extends StatelessWidget {
   }
 }
 
-/// Wrap of small filter/action buttons (`flex flex-wrap gap-1.5`).
 class RaftButtonWrap extends StatelessWidget {
   const RaftButtonWrap({super.key, required this.children});
   final List<Widget> children;
@@ -2838,8 +2578,6 @@ class RaftButtonWrap extends StatelessWidget {
       Wrap(spacing: 6, runSpacing: 6, children: children);
 }
 
-/// Wrapping row of badges, captions and buttons (`flex flex-wrap items-center
-/// gap-x-* gap-y-*`).
 class RaftFlowRow extends StatelessWidget {
   const RaftFlowRow({
     super.key,
@@ -2858,7 +2596,6 @@ class RaftFlowRow extends StatelessWidget {
   );
 }
 
-/// A non-wrapping row with a fixed gap (`flex items-baseline gap-*`).
 class RaftGapRow extends StatelessWidget {
   const RaftGapRow({
     super.key,
@@ -2870,10 +2607,8 @@ class RaftGapRow extends StatelessWidget {
   final List<Widget> children;
   final double gap;
 
-  /// Align children on the alphabetic baseline (else centred).
   final bool baseline;
 
-  /// Take only the width the children need.
   final bool shrinkWrap;
   @override
   Widget build(BuildContext context) => Row(
@@ -2891,8 +2626,6 @@ class RaftGapRow extends StatelessWidget {
   );
 }
 
-/// AgentDetailPanel `startError` strip: `border-b bg-warning-soft px-5 py-2`
-/// with the message (`text-sm font-bold`, truncated) and a dismiss `X`.
 class RaftPanelErrorStrip extends StatelessWidget {
   const RaftPanelErrorStrip(this.message, {super.key, this.onDismiss});
   final String message;
@@ -2943,7 +2676,6 @@ class RaftPanelErrorStrip extends StatelessWidget {
   }
 }
 
-/// Generic centred loading / message state of a panel body.
 class RaftPanelMessage extends StatelessWidget {
   const RaftPanelMessage(this.message, {super.key, this.action});
   final String message;
@@ -2960,7 +2692,6 @@ class RaftPanelMessage extends StatelessWidget {
   );
 }
 
-/// A column with uniform [gap] (Tailwind `space-y-*`).
 class RaftGapColumn extends StatelessWidget {
   const RaftGapColumn({super.key, required this.children, this.gap = 8});
   final List<Widget> children;
@@ -2977,7 +2708,6 @@ class RaftGapColumn extends StatelessWidget {
   );
 }
 
-/// EnvVarsSection (read-only): `mt-3` block, eyebrow `mb-1`, chips.
 class RaftEnvVarsBlock extends StatelessWidget {
   const RaftEnvVarsBlock({super.key, required this.vars});
   final Map<String, String> vars;
@@ -2992,8 +2722,6 @@ class RaftEnvVarsBlock extends StatelessWidget {
   );
 }
 
-/// Description section: eyebrow (+ pencil) `mb-1`, then the text or the
-/// italic placeholder.
 class RaftDescriptionBlock extends StatelessWidget {
   const RaftDescriptionBlock({
     super.key,
@@ -3034,8 +2762,6 @@ class RaftDescriptionBlock extends StatelessWidget {
   }
 }
 
-/// HumanDetailPanel role field: label row (`mb-1 flex items-center gap-2`)
-/// with help / edit icons, then the role Badge inline in a body line.
 class RaftRoleField extends StatelessWidget {
   const RaftRoleField({
     super.key,
@@ -3052,12 +2778,9 @@ class RaftRoleField extends StatelessWidget {
   final VoidCallback? onEdit;
   final Key? editKey;
 
-  /// The "Role permissions" help button (RolePermissionHelpDialog).
   final VoidCallback? onHelp;
   final Key? helpKey;
 
-  /// The role editor (InlineBadgeEditor + Save / Cancel) shown in place of the
-  /// badge while editing; the pencil is hidden then.
   final Widget? editor;
   @override
   Widget build(BuildContext context) {
@@ -3093,8 +2816,6 @@ class RaftRoleField extends StatelessWidget {
   }
 }
 
-/// AgentProfileOverflowMenu: outline icon-sm trigger (EllipsisVertical 14)
-/// opening a dropdown aligned to the trigger's end, `sideOffset={4}`.
 class RaftOverflowMenuButton extends StatefulWidget {
   const RaftOverflowMenuButton({
     super.key,
@@ -3264,8 +2985,6 @@ class _ProfileAvatarActionState extends State<_ProfileAvatarAction> {
   );
 }
 
-/// Desktop PanelHeader icon tile: 36px `fill-muted` square, `rounded-md`,
-/// 18px `foreground-icon` glyph.
 class RaftPanelHeaderMutedTile extends StatelessWidget {
   const RaftPanelHeaderMutedTile({super.key, required this.icon});
   final Widget icon;
@@ -3286,8 +3005,6 @@ class RaftPanelHeaderMutedTile extends StatelessWidget {
   }
 }
 
-/// HumanDetailPanel InlineBadgeEditor + Save / Cancel (`space-y-1.5`, buttons
-/// `gap-1.5`) and the error line under them.
 class RaftInlineRoleEditor extends StatelessWidget {
   const RaftInlineRoleEditor({
     super.key,
@@ -3323,7 +3040,6 @@ class RaftInlineRoleEditor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // The editor badge sits in an `inline-block` line box (1px lower).
         // ds-allow: Web HumanDetailPanel.tsx InlineBadgeEditor inline-block line-box offset (browser baseline, no class)
         const SizedBox(height: 1),
         RaftInlineBadgeEditor(

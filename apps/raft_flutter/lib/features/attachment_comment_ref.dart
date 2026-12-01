@@ -8,12 +8,6 @@ import '../data/plain_listenable.dart';
 import '../data/workspace_controller.dart';
 import '../data/personal_presentation.dart' show PersonalPresentationScope;
 
-// Web MessageItem `AttachmentCommentRefChip` and `handleJumpToCommentHost`: a
-// comment on an attachment is a message whose server enrichment `commentRef`
-// names the attachment, the anchor and where its message lives.
-
-/// Where [commentRef] of a message sends the reader, or null when the server
-/// could not resolve the host (the chip then does not jump: never a wrong one).
 ({String channelId, String messageId, String? parentMessageId})? commentHostOf(
   Map commentRef,
 ) {
@@ -23,8 +17,6 @@ import '../data/personal_presentation.dart' show PersonalPresentationScope;
   final channelId = source['channelId'];
   if (channelId is! String) return null;
   final rootThread = source['rootThreadChannelId'];
-  // The host is itself a thread root: that thread opens on it. A host inside a
-  // thread opens its parent's thread; any other host is a channel / DM message.
   final parent = rootThread is String
       ? messageId
       : source['type'] == 'thread' && source['parentMessageId'] is String
@@ -33,8 +25,6 @@ import '../data/personal_presentation.dart' show PersonalPresentationScope;
   return (channelId: channelId, messageId: messageId, parentMessageId: parent);
 }
 
-/// Web `setPendingVideoSeek` / `consumePendingVideoSeek`: the chip of a video
-/// comment opens the video at the commented time.
 abstract final class AttachmentPendingSeek {
   static final _times = <String, Duration>{};
 
@@ -43,7 +33,6 @@ abstract final class AttachmentPendingSeek {
 
   static Duration? consume(String attachmentId) => _times.remove(attachmentId);
 
-  /// Web `parseTimestampLabel`: `1:23` or `1:02:03` as a time, else null.
   static Duration? parseLabel(String label) {
     final parts = label.split(':').map(int.tryParse).toList();
     if (parts.any((n) => n == null) || parts.length < 2 || parts.length > 3) {
@@ -56,10 +45,6 @@ abstract final class AttachmentPendingSeek {
   }
 }
 
-/// Asks the attachment card of an id to open its preview (Web clicks the
-/// host message's `video-preview` button once the jump has put it on screen).
-/// A request no card takes within [lifetime] is forgotten, so a card that
-/// appears much later never opens by surprise.
 class AttachmentPendingOpen extends PlainListenable {
   AttachmentPendingOpen._();
   static final instance = AttachmentPendingOpen._();
@@ -82,7 +67,6 @@ class AttachmentPendingOpen extends PlainListenable {
     return true;
   }
 
-  /// True once, for the card that should open.
   bool take(String attachmentId) =>
       wants(attachmentId) && _requested.remove(attachmentId) != null;
 }
@@ -119,9 +103,6 @@ Future<void> _openHost(
   await w.jumpToMessage(host.channelId, host.messageId);
 }
 
-/// The message [body] with the `re:` chip (and the anchor's quote) above it
-/// when the message comments on an attachment. [body] is returned as it is
-/// otherwise.
 Widget withAttachmentCommentRef(
   BuildContext context,
   WorkspaceController w,
@@ -134,8 +115,6 @@ Widget withAttachmentCommentRef(
     context,
     w.client.user?.string('preferredMessageBodyFontSize'),
   );
-  // Attachment comments are on for everyone since Web 1.24 (the
-  // `attachment_comments_v0` gate is retired).
   final host = commentHostOf(ref);
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,

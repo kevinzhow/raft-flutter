@@ -19,7 +19,6 @@ bool get attachmentHtmlDesktopSupported =>
         defaultTargetPlatform == TargetPlatform.windows &&
             InAppWebViewPlatform.instance != null);
 
-/// Inline system WebKitGTK / WebView2 renderer; mobile keeps its system WebView.
 class DesktopAttachmentHtmlWebView extends StatefulWidget {
   const DesktopAttachmentHtmlWebView({
     super.key,
@@ -69,7 +68,6 @@ class _DesktopHtmlState extends State<DesktopAttachmentHtmlWebView> {
   void initState() {
     super.initState();
     if (defaultTargetPlatform == TargetPlatform.linux) return;
-    // Plugin diagnostics can include signed preview URLs; don't log them.
     PlatformInAppWebViewController.debugLoggingSettings.enabled = false;
     PlatformWebViewEnvironment.debugLoggingSettings.enabled = false;
     unawaited(start());
@@ -100,8 +98,6 @@ class _DesktopHtmlState extends State<DesktopAttachmentHtmlWebView> {
     controller = value;
     try {
       if (defaultTargetPlatform == TargetPlatform.windows) {
-        // WebView2 has no file-chooser delegate. Intercept it before the first
-        // document loads; if unsupported, do not display untrusted HTML.
         final result = await value.callDevToolsProtocolMethod(
           methodName: 'Page.setInterceptFileChooserDialog',
           parameters: {'enabled': true},
@@ -134,15 +130,11 @@ class _DesktopHtmlState extends State<DesktopAttachmentHtmlWebView> {
     try {
       await controller?.stopLoading();
     } catch (_) {
-      // Disposal must still release the renderer after a crashed process.
     } finally {
       view?.dispose();
       try {
         await environment?.dispose();
-      } catch (_) {
-        // The private profile has no account credentials. Don't retain the
-        // view or let asynchronous cleanup escape to the UI error handler.
-      }
+      } catch (_) {}
     }
   }
 

@@ -2,23 +2,16 @@ import 'package:flutter/foundation.dart';
 
 import 'raft_location.dart';
 
-/// A section name the workspace accepts from `select(...)`, `setSection(...)`
-/// and `selectSection(...)`, and where it must land.
 @immutable
 class NavigationSection {
   const NavigationSection(this.id, this.route, {this.settingsTab});
   final String id;
 
-  /// The location route the section produces (`chat` produces a channel route
-  /// when a conversation is open).
   final RaftRoute route;
 
-  /// For sections that are settings sub-pages: the settings tab shown.
   final String? settingsTab;
 }
 
-/// One settings destination (`WorkspaceSettings`). [page] is false for rows
-/// that run an action instead of showing a page.
 @immutable
 class NavigationSettingsTab {
   const NavigationSettingsTab(
@@ -31,18 +24,9 @@ class NavigationSettingsTab {
   final String id;
   final bool phone, wide, page;
 
-  /// Why the tab is absent on a layout or has no page.
   final String? reason;
 }
 
-/// Every navigation target the app code names by literal. A new
-/// `select('<literal>')`, `setSection('<literal>')`, `openHelpSettings(...)` or
-/// `settingsPath: ['<literal>']` must be listed here (the navigation registry
-/// test scans lib/ and fails otherwise), and the registry test then walks it
-/// on a phone and a wide WorkspaceView.
-///
-/// Unknown targets fall back safely in release builds (Web falls back to
-/// Account too) but fail loudly in debug and tests through [reportFallback].
 abstract final class NavigationRegistry {
   static const sectionCapabilities = {
     'agents': 'viewAgents',
@@ -97,8 +81,6 @@ abstract final class NavigationRegistry {
     NavigationSection('billing', RaftRoute.settings, settingsTab: 'billing'),
   ];
 
-  /// Section names that used to be accepted but have no page in the Flutter
-  /// client (and none on Web). Selecting one is a bug, not a navigation.
   static const unsupportedSections = <String, String>{
     'joint-channels':
         'No Web counterpart and no phone page: Web opens '
@@ -107,9 +89,6 @@ abstract final class NavigationRegistry {
         'No Web counterpart: sidebar preferences live in the sidebar menus.',
   };
 
-  /// Every id of a `WorkspaceSettings` destination, whatever flag, role or
-  /// layout currently shows it. An id outside this list is a typo or a target
-  /// that has no page.
   static const settingsTabs = <NavigationSettingsTab>[
     NavigationSettingsTab('account'),
     NavigationSettingsTab('language-region'),
@@ -169,9 +148,6 @@ abstract final class NavigationRegistry {
     NavigationSettingsTab('release-notes'),
   ];
 
-  /// Literals the settings location is built from outside `select(...)`
-  /// (`openHelpSettings`, invite dialog billing link, a failed media card's
-  /// Network settings action).
   static const settingsPathLiterals = <String>{
     'about',
     'feedback',
@@ -187,8 +163,6 @@ abstract final class NavigationRegistry {
   static bool knowsSettingsTab(String id) =>
       settingsTabs.any((tab) => tab.id == id);
 
-  /// Throws in debug and test builds; a no-op in release, where the caller
-  /// keeps its safe fallback.
   static void reportFallback(String kind, String target, [String? detail]) {
     if (!kDebugMode) return;
     throw FlutterError(

@@ -1,8 +1,3 @@
-// The Computers rack's runtime usage drawing (Web v1.24 components/machine/
-// rack/RackRuntimeUsage.tsx: RackUsageCell, ModelUsageLine, RackUsageCardLine,
-// RackRuntimeHeading, RackOtherCell; features/computer/RackListHeader.tsx).
-// Presentation only: the app reads the usage, decides each cell's words and
-// wraps a cell in the usage card's trigger; nothing here reads a server.
 import 'package:flutter/widgets.dart';
 
 import 'design_primitives.dart';
@@ -13,28 +8,11 @@ import 'theme.dart';
 import 'tokens/raft_tokens.g.dart' show RaftTypeScale;
 import 'tooltip.dart';
 
-/// RACK_USAGE_CELL_PX / RACK_OTHER_PX (computersRackLayout.ts).
 const double raftRackUsageCellWidth = 96;
 const double raftRackOtherCellWidth = 40;
 
-enum RaftRackUsageKind {
-  /// The computer has none of the provider's runtimes: an empty cell.
-  absent,
+enum RaftRackUsageKind { absent, pending, dash, value, step }
 
-  /// Read, not answered yet: bars in the value's shape.
-  pending,
-
-  /// Installed, nothing to read: "—".
-  dash,
-
-  /// A share used, over a bar.
-  value,
-
-  /// A login step ("Verify", "Sign in") instead of the bar.
-  step,
-}
-
-/// The cell's second line: one model's (or model group's) share.
 class RaftRackModelLine {
   const RaftRackModelLine({
     required this.name,
@@ -43,21 +21,16 @@ class RaftRackModelLine {
     required this.label,
   });
 
-  /// "Opus", "Gemini".
   final String name;
 
-  /// "40%", "6d", "Used up".
   final String text;
 
-  /// Whole percent used (100 once its limit is reached).
   final int used;
 
-  /// The line in words, for a screen reader ("Opus: 40% used").
   final String label;
   bool get warn => used >= 80;
 }
 
-/// One provider on one computer, as its cell draws it.
 class RaftRackUsage {
   const RaftRackUsage({
     required this.kind,
@@ -73,19 +46,15 @@ class RaftRackUsage {
   const RaftRackUsage.absent() : this(kind: RaftRackUsageKind.absent);
   final RaftRackUsageKind kind;
 
-  /// "Claude account: 62% used": what a screen reader says and the card's label.
   final String label;
 
-  /// "62% used", "Back in 3h", "Used up", or the step ("Sign in").
   final String text;
 
-  /// Whole percent used, 0..100.
   final int used;
   final bool warn, stale, attention, pendingTwoLines;
   final RaftRackModelLine? model;
 }
 
-/// A usage column's heading in the list's header.
 class RaftRackUsageHeading {
   const RaftRackUsageHeading({
     required this.key,
@@ -93,7 +62,6 @@ class RaftRackUsageHeading {
     required this.fullName,
   });
 
-  /// The sort key ("remaining:claude").
   final String key, shortName, fullName;
 }
 
@@ -117,7 +85,6 @@ Widget _bar(int used, bool warn) => RaftProgressBar(
       : RaftProgressRecipeVariant.information,
 );
 
-/// An account needing attention, beside a value: the usage card's warning pixel.
 class _AttentionPixel extends StatelessWidget {
   const _AttentionPixel();
   @override
@@ -130,7 +97,6 @@ class _AttentionPixel extends StatelessWidget {
   );
 }
 
-/// A runtime's mark: no brand marks are bundled, so the generic runtime glyph.
 class RaftRackRuntimeMark extends StatelessWidget {
   const RaftRackRuntimeMark({super.key, this.color});
   final Color? color;
@@ -139,8 +105,6 @@ class RaftRackRuntimeMark extends StatelessWidget {
       ExcludeSemantics(child: RaftIcon(RaftGlyph.cpu, size: 12, color: color));
 }
 
-/// A usage column's cell (list and phone) or line (card: [line], with the
-/// runtime's [name] and mark first). Wrap it in the usage card's trigger.
 class RaftRackUsageCell extends StatelessWidget {
   const RaftRackUsageCell({
     super.key,
@@ -151,7 +115,6 @@ class RaftRackUsageCell extends StatelessWidget {
   });
   final RaftRackUsage usage;
 
-  /// A card's line (name, bar, value) instead of a list cell.
   final bool line;
   final String? name;
   final bool emphasized;
@@ -287,7 +250,6 @@ class RaftRackUsageCell extends StatelessWidget {
     ),
   );
 
-  /// RackUsageCardLine: the mark and short name, the bar, the value.
   Widget _line(
     BuildContext context,
     RaftTokens t,
@@ -403,7 +365,6 @@ class RaftRackUsageCell extends StatelessWidget {
   }
 }
 
-/// The Other column's cell: each runtime's mark, their names on hover and focus.
 class RaftRackOtherCell extends StatelessWidget {
   const RaftRackOtherCell({
     super.key,
@@ -412,7 +373,6 @@ class RaftRackOtherCell extends StatelessWidget {
   });
   final int count;
 
-  /// "Aider, Goose": the runtimes in words.
   final String names;
   @override
   Widget build(BuildContext context) {
@@ -436,7 +396,6 @@ class RaftRackOtherCell extends StatelessWidget {
   }
 }
 
-/// A usage column's heading: the mark and the short name, the full name on hover.
 class RaftRackRuntimeHeading extends StatelessWidget {
   const RaftRackRuntimeHeading({
     super.key,
@@ -475,8 +434,6 @@ class RaftRackRuntimeHeading extends StatelessWidget {
   }
 }
 
-/// The phone list's header (RackListHeader, non-desktop): only the runtime
-/// columns, over the blocks' runtime cells; its headings do not sort.
 class RaftRackPhoneRuntimeHeader extends StatelessWidget {
   const RaftRackPhoneRuntimeHeader({
     super.key,

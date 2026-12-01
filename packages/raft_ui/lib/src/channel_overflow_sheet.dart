@@ -1,5 +1,3 @@
-// Web ChannelDetailsSurface and the standalone OverflowSheet presentation.
-// The app adapter owns channel data, permissions and commands.
 import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
@@ -37,10 +35,6 @@ import 'page_tokens.dart';
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 
-/// The drawer popup of `OverflowSheet`: `inset-y-0 right-0 h-dvh w-full
-/// max-w-[min(100vw,34rem)] flex-col rounded-none border-0
-/// theme-brutal:border-l-2 theme-brutal:border-line-strong bg-layer-popover`, a `h-panel-header` header and a
-/// `min-h-0 flex-1 overflow-y-auto py-2` body.
 class RaftOverflowSheet extends StatelessWidget {
   const RaftOverflowSheet({
     super.key,
@@ -60,29 +54,23 @@ class RaftOverflowSheet extends StatelessWidget {
     this.headerWrapper,
   });
 
-  /// The visible sheet title (`#general`, a DM peer's name).
   final String title;
 
-  /// Visibility pill on the title row.
   final String? badge;
   final RaftBadgeRecipeVariant badgeTone;
 
-  /// Mono description under the title (single truncated line).
   final String? subtitle;
   final String closeLabel;
   final VoidCallback onClose;
   final Key? bodyKey;
 
-  /// Full-width route content with the shared mobile navigation geometry.
   final bool page;
 
-  /// ChannelDetailsSurface in the side column or the phone page.
   final bool details, archived;
   final Widget? identityAction, identityContent;
   final Widget Function(BuildContext, Widget)? headerWrapper;
   final List<Widget> children;
 
-  /// Width of the drawer for a viewport: `max-w-[min(100vw,34rem)]`.
   static double widthFor(double viewport) => math.min(viewport, 544);
 
   @override
@@ -91,21 +79,16 @@ class RaftOverflowSheet extends StatelessWidget {
     final t = RaftTokens.of(context);
     final size = MediaQuery.sizeOf(context);
     final mobile = size.width < RaftLayoutMetrics.desktopBreakpoint;
-    // `h-panel-header` reads `--shell-header-height`, which the AppShell root
-    // sets; the drawer portals out of it, so Web paints the 62px fallback.
     const headerHeight = RaftMetrics.brutalPanelHeader;
     final headerColor = t.colors['layer-drawer-header']!;
     final edge = t.colors['line-muted']!;
     final titleStyle = raftCssTextStyle(
       family: t.bodyFont,
-      // text-base font-bold leading-tight (16px / 1.25).
       step: (16, 20),
       weight: FontWeight.w700,
       color: t.strong,
     );
     final subtitleColor = t.strong.withValues(alpha: .85);
-    // Above the default text size the header grows with its title and
-    // description, which wrap instead of truncating.
     final grows = RaftScaled.grows(context);
     final identity = Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -168,8 +151,6 @@ class RaftOverflowSheet extends StatelessWidget {
         child: Row(
           children: [
             if (mobile) ...[
-              // Web's drawer Back (`icon-sm`: the pack's size.control.sm); touch area
-              // extended around it.
               RaftTouchTargetExpander(
                 minSize: const Size.square(RaftMetrics.touchTarget),
                 child: RaftSettingsRecipeButton(
@@ -460,8 +441,6 @@ class _ChannelDetailsIdentityState extends State<_ChannelDetailsIdentity> {
   }
 }
 
-/// `OverflowSheet bare`: the same drawer popup without its header, holding a
-/// page that brings its own (the members page).
 class RaftOverflowBareSheet extends StatelessWidget {
   const RaftOverflowBareSheet({
     super.key,
@@ -500,8 +479,6 @@ class RaftOverflowBareSheet extends StatelessWidget {
   }
 }
 
-/// Drawer popup frame shared by [RaftOverflowSheet] and [RaftOverflowBareSheet]:
-/// right-aligned `max-w-[min(100vw,34rem)]`, paper fill.
 class _OverflowDrawerFrame extends StatelessWidget {
   const _OverflowDrawerFrame({required this.page, required this.child});
   final bool page;
@@ -524,15 +501,12 @@ class _OverflowDrawerFrame extends StatelessWidget {
         height: double.infinity,
         child: Material(
           color: paper,
-          // The drawer is a `rounded-xl` card.
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(page ? 0 : 12),
           ),
           clipBehavior: Clip.antiAlias,
           child: Container(
             decoration: BoxDecoration(
-              // The shared rule (RaftPanelEdge): every width but the
-              // full-width phone page draws `theme-brutal:border-l-2`.
               border: RaftPanelEdge.left(context, RaftPanelEdgeStyle.drawer),
             ),
             child: DefaultTextStyle.merge(
@@ -546,13 +520,10 @@ class _OverflowDrawerFrame extends StatelessWidget {
   }
 }
 
-/// `<div className="safe-bottom border-t border-line-muted px-4 pt-3
-/// theme-brutal:border-black/10">` around the settings panel sections.
 class RaftOverflowPanelBody extends StatelessWidget {
   const RaftOverflowPanelBody({super.key, required this.children})
     : _sliver = false;
 
-  /// Same panel border and inset, with individual children laid out on demand.
   const RaftOverflowPanelBody.sliver({super.key, required this.children})
     : _sliver = true;
   final List<Widget> children;
@@ -580,7 +551,6 @@ class RaftOverflowPanelBody extends StatelessWidget {
     }
     return Container(
       key: const ValueKey('channel-settings-panel'),
-      // `safe-bottom` = 1rem + the bottom inset.
       padding: EdgeInsets.fromLTRB(
         16,
         12,
@@ -598,8 +568,6 @@ class RaftOverflowPanelBody extends StatelessWidget {
   }
 }
 
-/// `<div className="mt-5 mb-3">` heading + `mt-1 text-xs` description (the
-/// one-word Info group above the name/description form).
 class RaftOverflowGroupHeading extends StatelessWidget {
   const RaftOverflowGroupHeading({
     super.key,
@@ -614,7 +582,6 @@ class RaftOverflowGroupHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     return Padding(
-      // FormSection `py-4` (v1.21.23) / `mt-5`.
       padding: EdgeInsets.only(top: t.formSectionWeb ? 16 : 20, bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -649,8 +616,6 @@ class RaftOverflowGroupHeading extends StatelessWidget {
   }
 }
 
-/// Name / description form of the panel: `section space-y-3 border-b
-/// border-line-muted pb-5` with the in-section Cancel / Save row.
 class RaftChannelInfoForm extends StatelessWidget {
   const RaftChannelInfoForm({
     super.key,
@@ -674,7 +639,6 @@ class RaftChannelInfoForm extends StatelessWidget {
   final ValueChanged<String>? onSubmitName;
   final VoidCallback onCancel, onSave;
 
-  /// "Changes saved": the Save button turns into a success check for 1.5 s.
   final String? savedLabel;
 
   @override
@@ -744,8 +708,6 @@ class RaftChannelInfoForm extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // Cancel / Save sit on one line; above the default text size they
-          // wrap onto a second line when they no longer fit.
           if (RaftScaled.grows(context))
             Wrap(
               alignment: details ? WrapAlignment.start : WrapAlignment.end,
@@ -772,8 +734,6 @@ class RaftChannelInfoForm extends StatelessWidget {
   }
 }
 
-/// One `OverflowActionRow` of the actions group: a `Button size="md"
-/// variant="outline"` (Delete: `danger`), `w-full`, content centred.
 @immutable
 class RaftOverflowAction {
   const RaftOverflowAction({
@@ -791,12 +751,10 @@ class RaftOverflowAction {
   final VoidCallback? onPressed;
   final bool danger, warning, disabled;
 
-  /// Web `data-testid` (also the Flutter widget key).
   final String? id;
   final String? semanticLabel;
 }
 
-/// `<section className="mt-5">` "Actions": `mt-2 flex flex-col gap-2`.
 class RaftOverflowActions extends StatelessWidget {
   const RaftOverflowActions({
     super.key,
@@ -989,7 +947,6 @@ Widget raftDetailsSettingsGroup(
   ),
 );
 
-/// One avatar tile of the [RaftMembersStrip].
 @immutable
 class RaftStripMember {
   const RaftStripMember({required this.label, required this.avatar});
@@ -997,10 +954,6 @@ class RaftStripMember {
   final Widget avatar;
 }
 
-/// `MembersStrip` (ChannelOverflowMenu.tsx): `px-4 pb-3 pt-3` with a count row
-/// and `mt-2 flex flex-wrap content-start items-center gap-2` 36px tiles,
-/// at most three rows; the add tile always keeps its slot and `+N` replaces
-/// the tail once members overflow.
 class RaftMembersStrip extends StatelessWidget {
   const RaftMembersStrip({
     super.key,
@@ -1022,7 +975,6 @@ class RaftMembersStrip extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback? onAdd;
 
-  /// Columns that fit in [width] (`getStripColumnCount`).
   static int columnsFor(double width) =>
       width <= 0 ? 7 : math.max(1, ((width + gap) / (tile + gap)).floor());
 
@@ -1032,7 +984,6 @@ class RaftMembersStrip extends StatelessWidget {
       ? 27
       : 35;
 
-  /// `getVisibleMemberLimit`: add always keeps a slot, overflow reserves one.
   static int visibleLimit(int total, int columns) {
     final capacity = maxRows * columns;
     return total + 1 <= capacity ? total : math.max(0, capacity - 2);
@@ -1216,7 +1167,6 @@ class RaftMembersStrip extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: onOpen,
               child: RaftScaled.grows(context)
-                  // Heading over summary when they no longer fit one row.
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1264,8 +1214,6 @@ class RaftMembersStrip extends StatelessWidget {
   }
 }
 
-/// `AvatarSlot context="panel-header" type="human"` with a text child (`+N`,
-/// or the dashed `+` add tile).
 class _TextTile extends StatelessWidget {
   const _TextTile(
     this.text, {
@@ -1291,11 +1239,9 @@ class _TextTile extends StatelessWidget {
       child: Center(
         child: Text(
           text,
-          // The tile is a fixed-size avatar: its text keeps its size.
           textScaler: TextScaler.noScaling,
           style: TextStyle(
             fontFamily: t.bodyFont,
-            // AvatarSlot human text: text-sm font-bold; the add tile text-lg.
             fontSize: large ? 18 : 14,
             height: large ? 28 / 18 : 20 / 14,
             fontWeight: FontWeight.w700,
@@ -1324,7 +1270,6 @@ class _TextTile extends StatelessWidget {
   }
 }
 
-/// CSS `border-dashed` over the avatar's solid border ring.
 class _DashedEdgePainter extends CustomPainter {
   const _DashedEdgePainter({
     required this.color,
@@ -1349,7 +1294,6 @@ class _DashedEdgePainter extends CustomPainter {
           Radius.circular(math.max(0, radius - inset)),
         ),
       );
-    // Dash the ring on top of the avatar's solid border.
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
@@ -1372,8 +1316,6 @@ class _DashedEdgePainter extends CustomPainter {
       old.color != color || old.width != width || old.radius != radius;
 }
 
-/// The channel settings unsaved-changes modal. The Raft look follows Web's
-/// DialogSurface and wrapping action row; older looks retain their renderer.
 class RaftUnsavedChangesPrompt extends StatelessWidget {
   const RaftUnsavedChangesPrompt({
     super.key,
@@ -1386,7 +1328,6 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
   final String message;
   final VoidCallback onKeepEditing, onDiscard;
 
-  /// Null hides Save and close (an unsent invitation cannot be saved here).
   final VoidCallback? onSaveAndClose;
   final bool busy;
 
@@ -1465,9 +1406,6 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
   }
 }
 
-/// Opens the settings drawer the way Web mounts its `Drawer`: a modal route
-/// whose scrim is the drawer backdrop. The route never dismisses itself;
-/// the drawer's own scrim / Escape handling decides (unsaved-draft guard).
 Future<T?> showRaftOverflowSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -1478,8 +1416,6 @@ Future<T?> showRaftOverflowSheet<T>(
   builder: builder,
 );
 
-/// A failure notice above the panel when it has no form of its own to host
-/// the warning banner (a DM, a channel the viewer left).
 class RaftOverflowNotice extends StatelessWidget {
   const RaftOverflowNotice(this.message, {super.key});
   final String message;
@@ -1490,7 +1426,6 @@ class RaftOverflowNotice extends StatelessWidget {
   );
 }
 
-/// The DM drawer's root view: `px-4 pb-2` around the shared preferences.
 class RaftOverflowDmBody extends StatelessWidget {
   const RaftOverflowDmBody({super.key, required this.child});
   final Widget child;
@@ -1499,7 +1434,6 @@ class RaftOverflowDmBody extends StatelessWidget {
       Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: child);
 }
 
-/// Cold-load placeholder of the panel body (server flags not known yet).
 class RaftOverflowLoading extends StatelessWidget {
   const RaftOverflowLoading({super.key});
   @override
@@ -1509,7 +1443,6 @@ class RaftOverflowLoading extends StatelessWidget {
   );
 }
 
-/// The form's `Banner intent="warning"` (`space-y-5`: 20px below it).
 class RaftOverflowFormError extends StatelessWidget {
   const RaftOverflowFormError(this.message, {super.key});
   final String message;

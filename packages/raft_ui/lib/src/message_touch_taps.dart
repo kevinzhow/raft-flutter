@@ -4,27 +4,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-// Taps on a message on a touch screen (Web 1.24 useMessageTouchTaps.ts,
-// raft-design "Taps on a touch screen"): a tap opens the thread, a double tap
-// opens the quick-reaction bar where the finger is, press and hold opens the
-// menu (the row's own long press). Read from raw touch pointer events, so the
-// selectable text, which takes taps for itself, does not hide them; controls
-// inside the message (links, buttons, media, code, cards) keep their own.
-
-/// A touch that moves farther than this is a scroll or a swipe, not a tap.
 const raftMessageTapMoveTolerance = 10.0;
 
-/// Longest gap from a tap's lift to the next touch for a double tap.
 const raftMessageDoubleTapWindow = Duration(milliseconds: 300);
 
-/// How long a tap waits for a second one before it opens the thread.
 const raftMessageTapDelay = Duration(milliseconds: 250);
 
-/// Marks a part of a message that keeps its own touch gestures (a code block,
-/// display math, a diagram, an attachment): a tap there is no message tap.
 const raftMessageTapControl = _TapMarker('control');
 
-/// Marks the message row itself: the hit-test walk stops there.
 const raftMessageTapBoundary = _TapMarker('boundary');
 
 class _TapMarker {
@@ -32,13 +19,9 @@ class _TapMarker {
   final String name;
 }
 
-/// Wraps [child] so that a touch tap on it is left to it.
 Widget raftMessageTapControlRegion(Widget child) =>
     MetaData(metaData: raftMessageTapControl, child: child);
 
-/// Whether a touch at [position] lands on a control inside the message row
-/// (anything between the hit target and [raftMessageTapBoundary] that acts on
-/// a tap by itself).
 bool raftTouchLandsOnControl(Offset position, int viewId) {
   final result = HitTestResult();
   WidgetsBinding.instance.hitTestInView(result, position, viewId);
@@ -62,33 +45,23 @@ bool raftTouchLandsOnControl(Offset position, int viewId) {
   return false;
 }
 
-/// The tap / double-tap state of one message row (Web useMessageTouchTaps).
 class RaftMessageTouchTaps {
   RaftMessageTouchTaps({required this.onPressedChanged});
 
-  /// The row shows a pending tap (it waits for a possible second one).
   final ValueChanged<bool> onPressedChanged;
 
-  /// Opens the thread; null where a tap does nothing (inside a thread).
   VoidCallback? onTap;
 
-  /// Opens the quick-reaction bar at the second tap's global point; null
-  /// where the message has none.
   ValueChanged<Offset>? onDoubleTap;
 
-  /// False while the row has no tap gestures (select mode, pending rows).
   bool enabled = true;
 
-  /// Set when the touch's long press opened the menu: then it was no tap.
   bool longPressFired = false;
 
-  /// Whether the list the row is in is still moving: the touch stops it.
   bool Function() listMoving = () => false;
 
   ({Offset start, bool tap})? _touch;
   int? _pointer;
-  // Pointer event time stamps (not the wall clock): the window is measured
-  // between the events themselves.
   ({Duration at, Offset point})? _lastTap;
   Timer? _pending;
   bool _owed = false;
@@ -113,7 +86,6 @@ class RaftMessageTouchTaps {
   void pointerDown(PointerDownEvent event) {
     if (!enabled || event.kind != PointerDeviceKind.touch) return;
     if (_pointer != null) {
-      // A second finger: a pinch, never a tap.
       _touch = null;
       return;
     }
@@ -146,7 +118,6 @@ class RaftMessageTouchTaps {
     _pointer = null;
     _touch = null;
     _lastTap = null;
-    // The list took the touch for a scroll: the tap before it still counts.
     _payOwedTap();
   }
 
@@ -157,7 +128,6 @@ class RaftMessageTouchTaps {
     _touch = null;
     if (touch == null) return;
     if (longPressFired) {
-      // Press and hold opened the menu: neither this touch nor one before acts.
       _owed = false;
       _lastTap = null;
       _setPressed(false);
@@ -173,15 +143,12 @@ class RaftMessageTouchTaps {
     if (doubleTap != null &&
         previous != null &&
         _within(previous.point, touch.start)) {
-      // The second tap of a double tap: the bar, and the first tap's thread
-      // is dropped.
       _lastTap = null;
       _owed = false;
       _setPressed(false);
       doubleTap(event.position);
       return;
     }
-    // A tap too far from the previous one: that one still opens its thread.
     _payOwedTap();
     _lastTap = doubleTap == null
         ? null
@@ -195,8 +162,6 @@ class RaftMessageTouchTaps {
     _setPressed(true);
     _pending = Timer(raftMessageTapDelay, () {
       _pending = null;
-      // The thread opens now, so this tap can no longer be half of a double
-      // tap.
       _lastTap = null;
       _setPressed(false);
       if (enabled) onTap?.call();

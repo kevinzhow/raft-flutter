@@ -13,19 +13,9 @@ import 'member_profile_view.dart';
 
 final _profilePanelKeys = Expando<GlobalKey>('profile panel');
 
-/// One panel element for every shell of this workspace.
-///
-/// Below 768 the profile is a page of the phone navigator; above it the same
-/// profile is a column of the desktop workspace. Those shells are different
-/// widget trees, and each used to mint its own key, so a resize disposed the
-/// panel and the edit window it had pushed. The shared key lets the framework
-/// move that panel into the new tree in the same frame.
 GlobalKey profilePanelKeyFor(WorkspaceController controller) =>
     _profilePanelKeys[controller] ??= GlobalKey(debugLabel: 'profile-panel');
 
-/// Web `ConnectedProfilePanel`: the profile slot of the URL (`profile=`) as a
-/// side panel (desktop column / phone page) for an agent, a member or an
-/// external message author. Closing returns to the surface underneath.
 class ProfileSidePanel extends StatelessWidget {
   const ProfileSidePanel({
     super.key,
@@ -41,11 +31,9 @@ class ProfileSidePanel extends StatelessWidget {
   final WorkspaceController? profileHost;
   final RaftProfileLocation profile;
 
-  /// `?agentTab=` deep link (the hover card's "Recent activity").
   final String? agentTab;
   final VoidCallback onClose;
 
-  /// Phone page stack: back leads the header (the panel is a full page).
   final VoidCallback? onBack;
   final Future<void> Function(RaftProfileKind kind, String id)? onMessage;
 
@@ -67,10 +55,7 @@ class ProfileSidePanel extends StatelessWidget {
         ),
         onClose: onBack ?? onClose,
         closeAction: true,
-        // Closing the profile replaces its history entry (like the member
-        // profile's Message); `onBack` would pop the DM opened after it.
         onLeaveForMessage: onClose,
-        // Nested creator / created-agent navigation stays in this panel.
         onOpenAgent: (id) => profiles.openProfile(RaftProfileKind.agent, id),
         onOpenCreator: profileHost == null ? null : profiles.openProfile,
       ),
@@ -115,12 +100,6 @@ class ProfileSidePanel extends StatelessWidget {
   }
 }
 
-/// Owner-approved difference (docs/parity.md): Web's docked profile panel is
-/// non-modal and closes only from its X / Escape; on wide layouts a tap that
-/// lands outside the panel also dismisses it. The tap is observed through a
-/// raw pointer [Listener], so it never enters the gesture arena and the tapped
-/// control still works. A tap that retargets the profile (another sender
-/// avatar, a mention) switches it instead of closing it.
 class ProfileOutsideTapDismiss extends StatefulWidget {
   const ProfileOutsideTapDismiss({
     super.key,
@@ -132,7 +111,6 @@ class ProfileOutsideTapDismiss extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The mounted [ProfileSidePanel]; a tap inside its box is not outside.
   final GlobalKey panelKey;
   final bool enabled;
   final VoidCallback onDismiss;
@@ -176,15 +154,10 @@ class _ProfileOutsideTapDismissState extends State<ProfileOutsideTapDismiss> {
     pointer = null;
     final start = down, was = target;
     if (start == null || was == null) return;
-    // A scroll / drag is not a tap.
     if ((e.position - start).distance > kTouchSlop) return;
-    // The tapped control's own handler runs when the arena sweeps right after
-    // this event; decide afterwards whether the profile was retargeted.
     // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot deferral out of a build or notification; the callback does not schedule another microtask itself.
     scheduleMicrotask(() {
       if (!mounted || !widget.enabled) return;
-      // Any location change (another profile, a thread or task opened /
-      // closed, a message jump) is the tapped control's own effect: keep it.
       if (widget.controller.location.uri.toString() == was) {
         widget.onDismiss();
       }

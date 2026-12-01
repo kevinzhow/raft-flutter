@@ -14,8 +14,6 @@ import 'desktop_drafts.dart';
 
 const _host = MethodChannel('app.raft/desktop-window');
 
-/// Called before session/cache bootstrap. Native-created engines are identified
-/// through the plugin, not a caller-supplied URL or arbitrary CLI arguments.
 Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
   if (kIsWeb ||
       !const {
@@ -26,7 +24,6 @@ Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
     return null;
   }
   final current = await WindowController.fromCurrentEngine();
-  // QA-only metadata; never reads sessions, arguments or business state.
   if (const bool.fromEnvironment('RAFT_MULTIWINDOW_QA')) {
     unawaited(
       _host
@@ -195,8 +192,6 @@ Future<DesktopWindowPeer> _create(
     }
   });
   try {
-    // Linux's independent engines share the GTK EGLDisplay. The host must
-    // protect that lifetime before another engine can be created or closed.
     if (defaultTargetPlatform == TargetPlatform.linux) {
       try {
         await _host.invokeMethod<void>('prepareOpen');
@@ -266,10 +261,6 @@ class _NativePeer implements DesktopWindowPeer {
   String get id => window.windowId;
   @override
   Future<void> focus() async {
-    // The first native frame is accepted only after a paired read and the
-    // root has released its startup frame; no blank or wrong-theme flash.
-    // A read is possible only after the second native engine has registered
-    // its paired handler. Reuse must not quietly focus a dead engine.
     await ready.timeout(const Duration(seconds: 20));
     await window.show();
     await channel
@@ -418,8 +409,6 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
     await channel.setMethodCallHandler(handle);
     _accept(_decode(await _invoke('read')));
     _windows = onWindowsChanged.listen((_) {
-      // In particular, loss of the primary engine must retire children now.
-      // A hidden-but-live macOS primary still answers its paired channel.
       unawaited(read().then<void>((_) {}, onError: (Object _) => _revoke()));
     });
     // ignore: raft_lints/avoid_unreviewed_idle_work -- One bounded native ownership probe per ten seconds, with a five-second timeout and no HTTP polling; revocation/dispose cancels it.
@@ -470,8 +459,6 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
       _accept(_decode(value));
       return _snapshot!;
     } catch (_) {
-      // A network failure keeps credentials; a missing broker retires them.
-      // The next heartbeat validates ownership independently of HTTP recovery.
       rethrow;
     }
   }
@@ -534,7 +521,7 @@ class _ChildWindows implements DesktopWindows, SharedSessionAuthority {
     try {
       await _host.invokeMethod<void>('forceClose');
     } on MissingPluginException {
-      /* No native host in isolated tests. */
+      // Ignore in headless/test hosts without native window channel.
     }
   }
 

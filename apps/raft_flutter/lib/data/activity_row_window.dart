@@ -3,22 +3,14 @@ import 'dart:collection';
 import 'inbox_in_place_unread.dart';
 import 'resource_row_reconcile.dart';
 
-/// Immutable row identities with a lookup that does not enumerate the window.
 abstract class ResourceRowKeys extends ListBase<String?> {
   int? uniqueIndexOf(String key);
 }
 
-/// A lazy Activity projection that already owns its row identities.
 abstract class IndexedActivityRows extends ListBase<Map<String, dynamic>> {
   ResourceRowKeys get rowKeys;
 }
 
-/// Accepted Activity rows, indexed by conversation and kept newest-first.
-///
-/// Both indexes are immutable balanced trees. A live preview replaces one row
-/// and moves its rank, sharing all other branches with the previous window.
-/// Saved snapshots, in-flight reconciles and a pressed row's order can therefore
-/// retain the old window without copying it or observing later mutations.
 class ActivityRowWindow extends IndexedActivityRows {
   factory ActivityRowWindow.from(List<Map<String, dynamic>> rows) {
     if (rows is ActivityRowWindow) return rows;
@@ -70,11 +62,6 @@ class ActivityRowWindow extends IndexedActivityRows {
   void operator []=(int index, Map<String, dynamic> value) =>
       throw UnsupportedError('Immutable Activity window');
 
-  /// Applies exactly the first loaded conversation advanced by this message,
-  /// preserving the existing sequence validation and mute rule.
-  ///
-  /// A [live] message also moves the row's unread in place (Web #244); `delta`
-  /// is what it added to the unread total.
   ({
     ActivityRowWindow window,
     Map<String, dynamic> row,
@@ -108,7 +95,6 @@ class ActivityRowWindow extends IndexedActivityRows {
     return null;
   }
 
-  /// The accepted server window keeps its order while its live preview changes.
   ActivityRowWindow replaceKey(String? key, Map<String, dynamic> row) {
     var next = this;
     for (final rank in _get(_lookup, _identity(key)) ?? const <int>[]) {
@@ -117,8 +103,6 @@ class ActivityRowWindow extends IndexedActivityRows {
     return next;
   }
 
-  /// Keep the displayed order during a pointer gesture, but resolve only the
-  /// visible cards against the newest accepted content.
   IndexedActivityRows retaining(List<Map<String, dynamic>> order) =>
       _RetainedRows(ActivityRowWindow.from(order), this);
 
@@ -200,8 +184,6 @@ class _Row {
 
 class _ActivityKeys extends ResourceRowKeys {
   _ActivityKeys(this._order, this._lookup);
-  // Metadata only: reusing keys for a content-only edit must not retain the
-  // previous window's message bodies or row objects.
   final _Tree<int, String?>? _order;
   final _Tree<String, List<int>>? _lookup;
   @override
@@ -225,7 +207,6 @@ class _ActivityKeys extends ResourceRowKeys {
       throw UnsupportedError('Immutable Activity identities');
 }
 
-/// Path-copying AVL tree, with subtree sizes for lazy list indexing.
 class _Tree<K extends Comparable<dynamic>, V> {
   _Tree(this.key, this.value, this.left, this.right)
     : height =

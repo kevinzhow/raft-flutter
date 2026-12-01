@@ -1,10 +1,3 @@
-// Computer owner v1 on the Computer page (Web v1.24 ComputerOwnerField.tsx,
-// TransferComputerOwnerDialog.tsx, machineStore setMachineOwner).
-//
-// The Owner row shows who Raft records as the owner, or Public. Transfer owner
-// is for the owner and for whoever has `editMachines`; Make it mine is for
-// whoever connected a Public Computer (the attacher of a managed Computer, the
-// machine row's registrant for a raw daemon). The server checks the same.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,7 +9,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import '../data/user_error.dart';
 
-/// The row's owner: `machine.owner`, read only while an owner is recorded.
 RaftComputerOwner? computerOwnerOf(Map<String, dynamic> machine) {
   if (RaftMachineFields(machine).ownerUserId == null) return null;
   final owner = RaftMachineFields(machine).owner;
@@ -28,7 +20,6 @@ RaftComputerOwner? computerOwnerOf(Map<String, dynamic> machine) {
   );
 }
 
-/// Who connected it, by the server's rule.
 bool _isConnector(Map<String, dynamic> machine, String? me) {
   if (me == null) return false;
   return machine['isComputer'] == true
@@ -36,7 +27,6 @@ bool _isConnector(Map<String, dynamic> machine, String? me) {
       : machine['userId'] == me;
 }
 
-/// The Owner row's actions for [machine], wired into the detail page.
 ({
   VoidCallback? openOwner,
   VoidCallback? transferOwner,
@@ -63,8 +53,6 @@ computerOwnerActions(
   );
 }
 
-/// machineStore setMachineOwner: PUT the owner, then merge the returned
-/// machine, else patch the owner locally. Throws when the request fails.
 Future<void> setComputerOwner(
   WorkspaceController w,
   Map<String, dynamic> machine,
@@ -97,7 +85,6 @@ Future<void> setComputerOwner(
   apply(id, {'ownerUserId': ownerUserId, 'owner': owner});
 }
 
-/// Make it mine: the failure is a toast; the button shows loading meanwhile.
 Future<void> claimComputer(
   BuildContext context,
   WorkspaceController w,
@@ -119,8 +106,6 @@ Future<void> claimComputer(
   }
 }
 
-/// Transfer owner: hand the Computer to another person in the server, or make
-/// it Public. Resolves once the dialog closed.
 Future<void> showTransferComputerOwnerDialog(
   BuildContext context,
   WorkspaceController w,
@@ -150,7 +135,6 @@ class _TransferOwnerDialog extends StatefulWidget {
   });
   final String computerName;
 
-  /// The current owner; null for a Public Computer.
   final String? ownerUserId;
   final String? me;
   final WorkspaceEntityDirectory directory;
@@ -181,7 +165,6 @@ class _TransferOwnerDialogState extends State<_TransferOwnerDialog> {
     if (mounted) setState(() {});
   }
 
-  /// The server's members who are not Guests and not the current owner.
   List<Map<String, dynamic>> get people => [
     for (final m in widget.directory.rows(WorkspaceEntityKind.members))
       if (m['role'] != 'guest' && m['userId'] != widget.ownerUserId) m,

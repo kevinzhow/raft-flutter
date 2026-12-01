@@ -106,7 +106,6 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
             : media.padding.left);
     Widget titleContent = Text(
       titleText,
-      // Never inherit fallback underline decoration on routes without Material.
       style: product.title.text(
         tokens,
         base: DefaultTextStyle.of(context).style
@@ -205,7 +204,6 @@ class _CardDialogPartsState extends State<_CardDialogParts> {
                           ),
                         Flexible(
                           child: SingleChildScrollView(
-                            // Leave room for overlaying desktop scrollbars.
                             padding:
                                 EdgeInsets.fromLTRB(
                                   contentInset.left,

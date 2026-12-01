@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'attachment_tokens.dart';
 import 'theme.dart';
 
-/// Pure row allocation ported from raft-ui 0.5.52 message-image-gallery-rows.
-/// Media bytes, capabilities and preview operations belong to the app adapter.
 List<List<int>> raftImageGalleryRows(
   List<({double? width, double? height})> images,
 ) {
@@ -69,9 +67,6 @@ class RaftAttachmentGallery extends StatelessWidget {
         );
         return itemBuilder(0, size, BoxFit.contain);
       }
-      // raft-ui `message-image-gallery`: the root is `max-w-[min(360px,100%)]`
-      // and everything below follows the root's own width (a container query),
-      // never the viewport; `gap-1` between cells and rows.
       const gap = AttachmentPrimitive.raftGalleryGap;
       final width = math
           .max(

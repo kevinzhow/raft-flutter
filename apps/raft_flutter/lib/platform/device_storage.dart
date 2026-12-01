@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Free bytes available to this user on the database's volume. Unknown space
-/// never authorizes a full database rewrite.
 Future<int?> availableDeviceStorage(
   String databasePath, {
   TargetPlatform? platform,

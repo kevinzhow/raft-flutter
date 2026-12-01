@@ -1,10 +1,3 @@
-// Acting on the selected tasks at once (the Tasks page's selection bar).
-// There is no batch endpoint: the per-task APIs are called one task at a
-// time, a few in flight. A task the viewer may not change is skipped, and so
-// is one the server refuses; the toast says how many.
-//
-// Source: Web v1.24 components/task/tasksPage/tasksBatch.ts and
-// useBatchViewer.ts.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -17,7 +10,6 @@ import 'tasks_page_store.dart';
 class TaskAssigneeRef {
   const TaskAssigneeRef(this.type, this.id);
 
-  /// `user` or `agent`.
   final String type, id;
 
   @override
@@ -45,7 +37,6 @@ class BatchStatus extends BatchAction {
   int get hashCode => Object.hash(BatchStatus, status);
 }
 
-/// Null clears the assignee.
 class BatchAssignee extends BatchAction {
   const BatchAssignee(this.assignee);
   final TaskAssigneeRef? assignee;
@@ -78,7 +69,6 @@ class BatchDelete extends BatchAction {
   int get hashCode => (BatchDelete).hashCode;
 }
 
-/// Who is acting, for the permissions below.
 @immutable
 class BatchViewer {
   const BatchViewer({
@@ -87,8 +77,6 @@ class BatchViewer {
     required this.canDeleteAny,
   });
 
-  /// A Guest assigns in its own channel without the capability (the server's
-  /// rule).
   factory BatchViewer.of(WorkspaceController c) => BatchViewer(
     userId: c.client.user?.id,
     canAssign: c.can('assignTasks') || c.server?.string('role') == 'guest',
@@ -97,10 +85,8 @@ class BatchViewer {
 
   final String? userId;
 
-  /// Server capability `assignTasks`.
   final bool canAssign;
 
-  /// Server capability `deleteAnyTask`.
   final bool canDeleteAny;
 }
 
@@ -113,17 +99,12 @@ class BatchOutcome {
     this.firstError,
   });
 
-  /// Tasks the action reached (or that already were so).
   final int done;
 
-  /// Tasks it left: not the viewer's to change, or refused by the server.
   final int skipped;
 
-  /// The tasks the server refused (or that failed on the way): they stay
-  /// selected, to try again.
   final List<String> failedIds;
 
-  /// The first failure, for the page's toast.
   final Object? firstError;
 
   @override
@@ -139,17 +120,6 @@ class BatchOutcome {
 
 bool _truthy(Object? v) => v != null && v != false && v != '';
 
-/// Whether [action] may be applied to [task] by [viewer]: per action, the rule
-/// the same change on one task follows (and the server's), so a batch does
-/// what the viewer could do task by task.
-/// - Status: anyone who may write the task (no `readOnlyReason`), except
-///   moving an unassigned To-do to In progress, which the server refuses (a
-///   single task's move is its mover's claim; one status for many tasks
-///   claims none of them).
-/// - Assignee: the `assignTasks` capability, on a task not done and writable.
-/// - Delete: its creator, or `deleteAnyTask`.
-/// - Follow: anyone who sees it.
-/// Never a legacy task.
 bool canApplyBatchAction(
   BatchAction action,
   Map<String, dynamic> task,
@@ -178,7 +148,6 @@ bool canApplyBatchAction(
   }
 }
 
-/// The task already is what the action would make it: nothing to send.
 bool isBatchNoop(BatchAction action, Map<String, dynamic> task) =>
     switch (action) {
       BatchStatus(:final status) => task['status'] == status,
@@ -189,7 +158,6 @@ bool isBatchNoop(BatchAction action, Map<String, dynamic> task) =>
       _ => false,
     };
 
-/// One task's write for the action through [controller]'s client.
 Future<void> Function(BatchAction, Map<String, dynamic>) taskBatchPerformer(
   WorkspaceController controller,
   TasksPageStore store,
@@ -198,16 +166,12 @@ Future<void> Function(BatchAction, Map<String, dynamic>) taskBatchPerformer(
   (method, path, {data}) => controller.client.request(method, path, data: data),
 );
 
-/// A write to the server: the controller client's `request`.
 typedef TaskBatchRequest = Future<dynamic> Function(
   String method,
   String path, {
   dynamic data,
 });
 
-/// One task's write for the action over [request], its answer applied to
-/// [store] at once (so the page updates before the socket's event). A
-/// failure is thrown.
 Future<void> Function(BatchAction, Map<String, dynamic>) taskBatchWriter(
   TasksPageStore store,
   TaskBatchRequest request,
@@ -222,8 +186,6 @@ Future<void> Function(BatchAction, Map<String, dynamic>) taskBatchWriter(
     final id = Uri.encodeComponent('${task['id']}');
     switch (action) {
       case BatchStatus(:final status):
-        // Never /claim: canApplyBatchAction leaves out what would need one.
-        // Backlog asks no reason here: one reason would not fit many tasks.
         apply(
           await request('PATCH', '/tasks/$id/status', data: {'status': status}),
         );
@@ -240,9 +202,6 @@ Future<void> Function(BatchAction, Map<String, dynamic>) taskBatchWriter(
           ),
         );
       case BatchFollow():
-        // Follow a task's conversation, creating it first where it has none
-        // yet (as the task's own Follow does). The server answers this
-        // server's local conversation (a joint task's too).
         var channelId = directTaskConversationChannelId(task);
         if (channelId == null) {
           final data = await request('POST', '/tasks/$id/conversation');
@@ -267,14 +226,8 @@ Future<void> Function(BatchAction, Map<String, dynamic>) taskBatchWriter(
   };
 }
 
-/// Writes in flight at once.
 const batchConcurrency = 4;
 
-/// Apply [action] to [tasks]: the ones the viewer may change, each with its
-/// own request (a few at a time); the rest, and any the server refuses,
-/// skipped. [perform] is the write ([taskBatchPerformer]). [afterFollow] runs
-/// once when a follow reached any task (the followed threads read again); its
-/// failure is not the batch's.
 Future<BatchOutcome> runTaskBatch(
   BatchAction action,
   List<Map<String, dynamic>> tasks,

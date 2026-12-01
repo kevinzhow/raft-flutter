@@ -10,26 +10,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../platform/memory_release.dart';
 import 'attachment_disk_cache.dart';
 
-/// Persistent encoded avatar / icon pictures (the layer under the decoded
-/// bitmaps of `RaftHotImages`, see raft_ui `avatar_image_cache.dart`), kept in
-/// the `public` namespace of the shared [AttachmentDiskCache] that Settings >
-/// Storage shows and clears: one root, one size figure, one "Clear cache".
-/// The namespace is shared by every account and is not purged on sign-out
-/// (avatars are public pictures), has its own cap and recency order, and is
-/// never evicted to make room for attachments; keys are the stable URL keys.
-///
-/// Each entry is `RIV1`, the expiry time (8 bytes big-endian ms), the lengths
-/// of the `ETag` and `Last-Modified` (2 bytes each), those two strings and the
-/// picture. (Entries from before validators existed are the 8-byte expiry and
-/// the picture; they still read.) The expiry is the server's `Cache-Control`
-/// freshness (`/api/avatars/**` is `public, max-age=31536000, immutable`;
-/// `external-avatars` is `public, no-cache,
-/// must-revalidate` with a strong `ETag`), capped at [ttl], and [unknownTtl]
-/// when the server said nothing. `no-cache` and expired entries that carry a
-/// validator stay as stale entries (for [staleRetention]) so the next use can
-/// show them at once and send `If-None-Match` / `If-Modified-Since`; a stale
-/// entry without a validator is a miss and is removed, and `no-store` is never
-/// written.
 class AvatarImageStore implements RaftImageByteStore {
   AvatarImageStore(
     this._cache, {
@@ -46,7 +26,6 @@ class AvatarImageStore implements RaftImageByteStore {
   static const _magic = [0x52, 0x49, 0x56, 0x31]; // "RIV1"
   static const _maxValidator = 1024;
 
-  /// The picture under [key] while it is fresh (null once it ran out).
   Future<Uint8List?> read(String key) async {
     final entry = await readEntry(key);
     if (entry == null || !_now().isBefore(entry.expires)) return null;
@@ -183,14 +162,8 @@ class AvatarImageStore implements RaftImageByteStore {
   }
 }
 
-// One pooled client per proxy service (the app has one).
 final _avatarClients = Expando<HttpClient>('avatar http client');
 
-/// Fetches an avatar through the shared proxy decision (docs/system-proxy.md).
-/// One pooled client; no credentials of any kind are attached. With [etag] /
-/// [lastModified] it is a conditional GET (`If-None-Match` /
-/// `If-Modified-Since`) and a 304 answers [RaftFetchedImage.notModified]
-/// without a body.
 Future<RaftFetchedImage> fetchAvatarImage(
   String url, {
   SystemProxy? proxy,
@@ -244,10 +217,6 @@ Future<RaftFetchedImage> fetchAvatarImage(
   );
 }
 
-/// Points the avatar layer at the proxy-aware fetcher and the shared disk
-/// cache, registers the memory-pressure shrink, and makes "Clear cache" in
-/// Settings > Storage forget the in-memory avatars too (the next mount then
-/// fetches once). Called once at start-up.
 void installAvatarImageCache(
   AttachmentDiskCache cache, {
   RaftMemoryRelease? memoryRelease,
@@ -260,8 +229,6 @@ void installAvatarImageCache(
   cache.addPublicClearListener(clearAvatarImages);
 }
 
-/// Forgets every avatar held in memory (decoded, encoded and remembered
-/// failures); widgets that show one keep theirs until they unmount.
 void clearAvatarImages() {
   RaftHotImages.instance.evictAll();
   RaftImageBytes.instance
@@ -269,11 +236,6 @@ void clearAvatarImages() {
     ..forgetFailures();
 }
 
-/// Memory pressure shrinks the avatar caches to a small floor (64 decoded
-/// avatars / 4 MB, 1 MB of encoded bytes) instead of emptying them: Android
-/// reports the app being hidden as pressure, and avatars are what makes the
-/// app look populated when it comes back. A time-based background trim keeps
-/// them whole (they are bounded: `RaftHotImages` 24 MB).
 @visibleForTesting
 void trimAvatarImages(RaftMemoryTrim reason) {
   if (reason != RaftMemoryTrim.pressure) return;

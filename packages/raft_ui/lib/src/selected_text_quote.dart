@@ -7,11 +7,6 @@ import 'recipe_surface.dart';
 import 'recipes/text_selection_toolbar.g.dart';
 import 'theme.dart';
 
-/// Web `selectedTextQuote.ts` (Selection-quote v0).
-
-/// Wraps selected plain text as a Markdown blockquote: every line gets `> `,
-/// a blank line a bare `>`, so the quote stays one block. CRLF and CR become
-/// LF and trailing whitespace is dropped.
 String raftFormatSelectedTextQuote(String text) => text
     .replaceAll(RegExp(r'\r\n?'), '\n')
     .replaceFirst(RegExp(r'\s+$'), '')
@@ -19,19 +14,13 @@ String raftFormatSelectedTextQuote(String text) => text
     .map((line) => line.trim().isNotEmpty ? '> $line' : '>')
     .join('\n');
 
-/// Whether the selection holds anything worth quoting.
 bool raftHasQuotableSelection(String text) => text.trim().isNotEmpty;
 
-/// Appends [quote] to the composer's [existing] text: a blank line before it
-/// (when there is text) and after it, so the writer continues below the quote.
 String raftAppendQuoteToComposer(String existing, String quote) {
   final base = existing.replaceFirst(RegExp(r'\s*$'), '');
   return base.isEmpty ? '$quote\n\n' : '$base\n\n$quote\n\n';
 }
 
-/// Where a message body sends its "Quote" action: the composer of the surface
-/// the message lives in (the channel's, or the thread panel's). Without one in
-/// scope a selection offers no Quote.
 class RaftSelectionShortcutScope extends InheritedWidget {
   const RaftSelectionShortcutScope({
     super.key,
@@ -39,7 +28,6 @@ class RaftSelectionShortcutScope extends InheritedWidget {
     required super.child,
   });
 
-  /// Receives the selected plain text.
   final ValueChanged<String> onQuote;
 
   static RaftSelectionShortcutScope? maybeOf(BuildContext context) =>
@@ -50,20 +38,13 @@ class RaftSelectionShortcutScope extends InheritedWidget {
       old.onQuote != onQuote;
 }
 
-/// Web `MessageSelectionShortcut`: the floating Quote / Copy pair beside a
-/// selection inside one message body. A desktop pointer selection only; a
-/// touch selection keeps the platform toolbar.
 class RaftSelectionShortcut {
   RaftSelectionShortcut({required this.onQuote});
   final ValueChanged<String> onQuote;
 
-  /// The selection the shortcut is for, set while it is shown.
   String text = '';
 }
 
-/// The pair itself (`rounded-container bg-layer-popover p-0.5 shadow-float
-/// ring-1`, items `h-7 gap-1.5 px-2`, a separator between them), above the
-/// selection when it fits, below it otherwise.
 class RaftSelectionShortcutBar extends StatelessWidget {
   const RaftSelectionShortcutBar({
     super.key,
@@ -85,10 +66,6 @@ class RaftSelectionShortcutBar extends StatelessWidget {
 }
 
 extension on RaftSelectionShortcutBar {
-  /// raft-ui `TextSelectionToolbar` (Web `MessageSelectionShortcut`): the
-  /// toolbar, button and separator slots of the generated recipe. Buttons are
-  /// `h-7 rounded-chip px-2.5`, and `h-control rounded-control` with a mouse
-  /// from 768dp (the tokens of this context are the desktop variant then).
   Widget _raft(BuildContext context, RaftTokens t, Offset below) {
     final rt = t.recipeTokens;
     RaftTextSelectionToolbarRecipeStyle recipe({
@@ -205,8 +182,6 @@ class _ShortcutLayout extends SingleChildLayoutDelegate {
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       constraints.loosen();
 
-  /// Web `placeMessageSelectionShortcut`: centred on the selection, above it
-  /// when that fits, else below, kept 8px inside the window.
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final x = (above.dx - childSize.width / 2).clamp(
@@ -229,5 +204,4 @@ class _ShortcutLayout extends SingleChildLayoutDelegate {
       old.above != above || old.below != below;
 }
 
-/// A selection settles this long before the pair appears (Web debounces 100 ms).
 const raftSelectionShortcutDelay = Duration(milliseconds: 100);

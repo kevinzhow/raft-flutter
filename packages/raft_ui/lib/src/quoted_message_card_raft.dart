@@ -1,8 +1,3 @@
-// The Raft look's quoted-message card: Web `QuotedMessageCard` on `PreviewShell`
-// with raft-ui 0.95.3 `messageQuotedPreview` slots. One flat frame (radius 10,
-// hairline, `layer-card`); hover lays `overlay-subtle`, press `overlay-medium`
-// (only a tappable, non-muted preview), keyboard focus the focus ring. The
-// frozen looks keep the 0.5.52 card in quoted_message_card.dart.
 import 'token_geometry.dart';
 
 import 'package:flutter/material.dart';
@@ -86,7 +81,6 @@ class RaftQuotedMessageCardRaft extends StatelessWidget {
                 ],
               ),
               dot,
-              // `inline-flex min-w-0 items-center gap-1.5`.
               RaftFlexShrinkRow(
                 gap: 6,
                 truncating: true,
@@ -128,7 +122,6 @@ class RaftQuotedMessageCardRaft extends StatelessWidget {
               ],
               if (card.isArchived) ...[
                 dot,
-                // A stopped state, not a problem: stone, not orange.
                 RaftBadge(
                   label: raftText(context, 'Archived'),
                   appearance: RaftBadgeRecipeAppearance.soft,
@@ -198,8 +191,6 @@ class RaftQuotedMessageCardRaft extends StatelessWidget {
   }
 }
 
-/// `PreviewShell`: the hairline card skin; a tappable one reacts to hover and
-/// press, the muted one never does.
 class _Shell extends StatelessWidget {
   const _Shell({
     super.key,
@@ -235,7 +226,6 @@ class _Shell extends StatelessWidget {
           boxShadow: state?.focusVisible == true ? t.focusShadows : null,
         ),
         child: Padding(
-          // `px-3 py-2.5` inside the 1px border.
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: child,
         ),

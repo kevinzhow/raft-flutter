@@ -1,9 +1,3 @@
-// What the Computers overview keeps (Web v1.24 store/computersRack
-// {Filter,Sort,View}Preference.ts, features/computer/computersRackRemembered.ts):
-// the grouping, the sort and the list / cards choice are how people like to
-// see the list, kept on this device; the search and the Status / Runtime
-// filters are what they look for now, kept for the session on one server
-// (another server's computers start from none). Desktop and phone share them.
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -17,13 +11,10 @@ const computersRackGroupStorageKey = 'raft_computers_rack_group';
 const computersRackSortStorageKey = 'raft_computers_rack_sort';
 const computersRackViewStorageKey = 'raft_computers_rack_view';
 
-/// The rack's choices; one per app (the Web stores are module-level).
 class ComputersRackPreferences implements Listenable {
   ComputersRackPreferences._();
   static final instance = ComputersRackPreferences._();
 
-  // An app-lifetime singleton (never disposed), so a plain listener list
-  // rather than a ChangeNotifier.
   final _listeners = <VoidCallback>[];
   @override
   void addListener(VoidCallback listener) => _listeners.add(listener);
@@ -40,7 +31,6 @@ class ComputersRackPreferences implements Listenable {
   List<String> _runtimes = const [];
   String? _filteredServer;
 
-  // The kept choices, read once from the preloaded preferences.
   RackGroupBy? _groupBy;
   RackView? _view;
   RackSort? _sort;
@@ -57,7 +47,6 @@ class ComputersRackPreferences implements Listenable {
     orElse: () => RackGroupBy.none,
   );
 
-  /// Cards by default (stdrc, 2026-11-05).
   RackView get view => _view ??= RackView.values.firstWhere(
     (v) =>
         v.name ==
@@ -65,8 +54,6 @@ class ComputersRackPreferences implements Listenable {
     orElse: () => RackView.cards,
   );
 
-  /// Null (nothing kept, or a value this build can't read): no sort, the
-  /// list's own order, the viewer's computers first.
   RackSort? get sort {
     if (!_sortRead) {
       _sortRead = true;
@@ -77,7 +64,6 @@ class ComputersRackPreferences implements Listenable {
     return _sort;
   }
 
-  /// Another server: none of this server's search or filters.
   void adoptServer(String? serverId) {
     if (serverId == _filteredServer) return;
     _filteredServer = serverId;
@@ -118,7 +104,6 @@ class ComputersRackPreferences implements Listenable {
         : [..._runtimes, runtime],
   );
 
-  /// Clear all: the search, Status and Runtime; grouping, sort and view stay.
   void clearFilters() {
     _query = '';
     _status = RackStatusFilter.all;
@@ -144,7 +129,6 @@ class ComputersRackPreferences implements Listenable {
     notifyListeners();
   }
 
-  /// Keeps [value]; null goes back to the default, forgetting the choice.
   void setSort(RackSort? value) {
     _sortRead = true;
     _sort = value;
@@ -160,7 +144,6 @@ class ComputersRackPreferences implements Listenable {
     notifyListeners();
   }
 
-  /// Tests and visual cases: the defaults, nothing kept in memory.
   @visibleForTesting
   void resetForTests() {
     _query = '';
@@ -174,8 +157,6 @@ class ComputersRackPreferences implements Listenable {
   }
 }
 
-/// computersRackSortPreference.ts parse: an old or hand-edited value reads
-/// as no sort.
 RackSort? parseRackSort(String? raw) {
   if (raw == null || raw.isEmpty) return null;
   try {
@@ -192,9 +173,6 @@ RackSort? parseRackSort(String? raw) {
   }
 }
 
-/// computersRackRemembered.ts: how many rows (and attention summary lines)
-/// the list drew last time on this server, so the next load's placeholders
-/// take the same room. Clamped to 0..12.
 class ComputersRackRemembered {
   static const max = 12, fallbackRows = 4;
   static String _key(String userId, String serverId, String part) =>

@@ -1,5 +1,3 @@
-// Published raft-ui Steps CSS owns Raft styling. The structural adapter maps
-// its horizontal grid/flex layout to Flutter.
 import 'package:flutter/material.dart';
 
 import 'icons.dart';
@@ -9,10 +7,8 @@ import 'recipes/recipe_runtime.dart';
 import 'recipes/steps_css.g.dart';
 import 'theme.dart';
 
-/// `status` of a step.
 enum RaftStepStatus { wait, process, finish, error }
 
-/// One `Step`: a [title] and an optional [description]; its own [status] overrides the one `Steps` derives.
 @immutable
 class RaftStep {
   const RaftStep({required this.title, this.description, this.status});
@@ -21,8 +17,6 @@ class RaftStep {
   final RaftStepStatus? status;
 }
 
-/// raft-ui `Steps`. [current] is the 0-based index of the current step: earlier ones are finished, later ones wait and
-/// the current one takes [status] (`process`, or `error` for a failed step).
 class RaftSteps extends StatelessWidget {
   const RaftSteps({
     super.key,
@@ -37,7 +31,6 @@ class RaftSteps extends StatelessWidget {
   final RaftStepStatus status;
   final String? semanticLabel;
 
-  /// Frozen-look breakpoint. Raft reads its responsive rule from published CSS.
   static const double wideBreakpoint = 640;
 
   RaftStepStatus _statusOf(int index) =>
@@ -75,8 +68,6 @@ class RaftSteps extends StatelessWidget {
     final slots = RaftStepsCssRecipe.resolve(states: states, tokens: rt);
     // ignore: raft_lints/avoid_render_index_assertion -- The generated Steps schema always emits all eleven slots; no async/server data participates.
     final root = slots['root']!;
-    // Current CSS always wraps the root. Its container query instead changes
-    // content from display:contents to block when text stacks below the marker.
     final wide = switch (slots['content']?['display']) {
       CssKeyword(value: 'contents') => true,
       _ => false,
@@ -103,7 +94,6 @@ class RaftSteps extends StatelessWidget {
       child: RaftRecipeBox(
         style: root,
         tokens: rt,
-        // The source root's inline-size:100% establishes the query container.
         width: containerWidth,
         child: wide
             ? Wrap(runSpacing: root.rowGap ?? 0, children: items)
@@ -116,9 +106,6 @@ class RaftSteps extends StatelessWidget {
   }
 }
 
-/// Read-only horizontal Steps consumer. Other published library capabilities
-/// are retained in the CSS model; this API does not invent clickable/vertical
-/// behavior which the real Slack progress rail never mounts.
 class _PublishedStep extends StatelessWidget {
   const _PublishedStep({
     required this.step,
@@ -190,7 +177,6 @@ class _PublishedStep extends StatelessWidget {
     Widget line() => box(context, 'connector', width: double.infinity);
     Widget contents;
     if (wide) {
-      // CSS's third grid column includes the connector and its inline margins.
       // ignore: raft_lints/avoid_render_index_assertion -- The generated Steps schema always emits all eleven slots; no async/server data participates.
       final columns = slots['item']!['grid-template-columns'] as CssSeq;
       final connectorColumn = hasConnector
@@ -210,8 +196,6 @@ class _PublishedStep extends StatelessWidget {
             ),
             if (description != null)
               Padding(
-                // grid-column2/-1 begins immediately after the marker; the
-                // title/description's own inline margin is source-owned.
                 padding: EdgeInsets.only(left: indicator.width!),
                 child: description,
               ),
@@ -264,7 +248,6 @@ Widget _semantic(
     RaftStepStatus.error => raftText(context, 'Failed'),
     _ => null,
   },
-  // `aria-current="step"`.
   selected: isCurrent,
   child: child,
 );

@@ -1,7 +1,3 @@
-// Computer detail data and requests for raft_ui RaftComputerDetailView (the
-// port of Web MachineDetailPanel.tsx). Product rules (version fact, upgrade
-// card state, command bundle, runtime availability) live here; the view
-// owns only presentation and UI state.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -40,11 +36,8 @@ import 'management_support.dart'
     show pageIdentity, readPageSnapshot, writePageSnapshot;
 import '../data/runtime_account_usage.dart';
 
-// ------------------------------------------------------------------ model
-
 final _semver = RegExp(r'^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$');
 
-/// shared compareComputerVersions / isComputerSemver.
 bool isComputerSemver(String? v) => v != null && _semver.hasMatch(v);
 int compareComputerVersions(String a, String b) {
   final x = _semver.firstMatch(a)!, y = _semver.firstMatch(b)!;
@@ -58,7 +51,6 @@ int compareComputerVersions(String a, String b) {
   return x[4]!.compareTo(y[4]!);
 }
 
-/// utils/computerVersionFact.ts: unknown | cannotCheck | current | outdated.
 sealed class ComputerVersionFact {
   const ComputerVersionFact();
 }
@@ -114,7 +106,6 @@ ComputerVersionFact computerVersionFact(Map m, String? latest) {
   return ComputerVersionOutdated(l);
 }
 
-/// getComputerAvailableVersion: the `→ vX` a list row points at.
 String? computerAvailableVersion(Map m, String? latest) {
   if (m['isComputer'] != true) return null;
   final fact = computerVersionFact(m, latest);
@@ -130,8 +121,6 @@ String? computerAvailableVersion(Map m, String? latest) {
   return null;
 }
 
-/// utils/machineRunLabel.ts (Web 1.24 wording: "Offline", "v1.2" or
-/// "legacy v1.2", "Online").
 (String, bool) computerRunLabel(Map m) {
   if (m['status'] != 'online') return ('Offline', true);
   final version = m['isComputer'] == true
@@ -143,8 +132,6 @@ String? computerAvailableVersion(Map m, String? latest) {
   return ('Online', false);
 }
 
-/// Sidebar `ComputerRowBody` status: offline while its upgrade restarts reads
-/// "Updating…" with a cyan dot (the detail page says the same), not "offline".
 ({String label, bool offline, RaftComputerDot dot}) computerRowStatus(
   Map m,
   String? available,
@@ -165,7 +152,6 @@ String? computerAvailableVersion(Map m, String? latest) {
   );
 }
 
-/// utils/fileSizePresentation.ts formatFileSizeBytes (en).
 String computerFileSize(num bytes) {
   if (bytes <= 0) return '0 B';
   if (bytes < 1024) return '$bytes B';
@@ -176,8 +162,6 @@ String computerFileSize(num bytes) {
   return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
 }
 
-/// utils/fileSizePresentation.ts formatDiskSizeBytes: decimal units, as the
-/// disks are sold (1 KB = 1000 B).
 String computerDiskSize(num bytes) {
   if (!bytes.isFinite || bytes <= 0) return '0 B';
   if (bytes < 1000) return '${bytes.toInt()} B';
@@ -188,23 +172,16 @@ String computerDiskSize(num bytes) {
   return '${(bytes / (1000 * 1000 * 1000)).toStringAsFixed(1)} GB';
 }
 
-/// machineDiskLowPresentation: online and < 10% (and < the shared byte cap)
-/// free. Returns (free, total) said with the whole ("4.2 GB", "460.0 GB") or
-/// null.
 (String, String)? computerDiskLow(Map m) {
   final disk = m['diskStatus'];
   if (m['status'] != 'online' || disk is! Map) return null;
   final available = disk['availableBytes'], total = disk['totalBytes'];
   if (available is! num || total is! num || total <= 0) return null;
   final percent = available / total * 100;
-  // shared MACHINE_DISK_LOW_FREE_PERCENT 10, MAX_AVAILABLE_BYTES 20 GiB.
   if (percent >= 10 || available >= 20 * 1024 * 1024 * 1024) return null;
   return (computerDiskSize(available), computerDiskSize(total));
 }
 
-/// The Web agent row status text (utils/activity.ts formatActivityText via
-/// resolveAgentDisplayState): [agentActivityText] over the row's ambient
-/// display, so typed detail kinds and external presence apply.
 String computerAgentActivityText(
   Map a, {
   DateTime? now,
@@ -225,12 +202,6 @@ String computerAgentActivityText(
         );
 }
 
-// ------------------------------------------------------------------ panel
-
-/// Binds one machine row of the workspace directory to
-/// [RaftComputerDetailView]: projects the row into view data and performs
-/// every request (PATCH name/description, workspaces, restart, upgrade,
-/// delete, bulk agent lifecycle).
 class ComputerDetailPanel extends StatefulWidget {
   const ComputerDetailPanel({
     super.key,
@@ -253,7 +224,6 @@ class ComputerDetailPanel extends StatefulWidget {
   final VoidCallback? onCreateAgent;
   final DateTime Function()? now;
 
-  /// VITE_DEPLOYMENT_ENV equivalent for the command bundle.
   final String deployment;
 
   @override
@@ -273,17 +243,11 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
   bool get isComputer => m['isComputer'] == true;
 
   /// A refused one-click upgrade (Web upgradeRefusalFromCode), held until
-  /// the machine changes.
   String? upgradeRefusal;
 
-  /// The identity the page last drew for; a change rebuilds it. Bulk
-  /// "Change model" is on for everyone (Web 1.24 MachineAgentList.tsx:232,
-  /// 421; `bulk_change_model_web_v0` is retired).
   late String bulkScope;
   final receiptTimer = RaftIdleTimer(yieldToAnimation: false);
 
-  /// "Online, no version yet" waits [unreportedVersionGrace] before it reads
-  /// as a reinstall (useComputerVersionTier); the machine the wait ran out for.
   final graceTimer = RaftIdleTimer(yieldToAnimation: false);
   String? graceWaitingFor, graceElapsedFor;
   String get receiptKey => 'bulk-model-receipt:$id';
@@ -296,8 +260,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     w.services.entityDirectory.addListener(_changed);
     w.addListener(_authorityChanged);
     w.services.entityDirectory.ensure([WorkspaceEntityKind.agents]);
-    // The agent rows name their models from the server's catalog, which the
-    // session loads once (Web watchModelLabelCatalog); this page only reads.
     modelLabels = ModelLabelCatalogStore.of(w)..addListener(_changed);
     bulkScope = pageIdentity(w);
     _scheduleReceipt();
@@ -492,7 +454,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
           );
   }
 
-  /// MachineDetailPanel CardState: one status sentence + next step.
   RaftComputerService service(
     ComputerVersionFact fact,
     ComputerUpgradeReconnect reconnect,
@@ -503,7 +464,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
         policy is Map &&
         (policy['reasonCode'] == 'broadcast_disabled' ||
             policy['reasonCode'] == 'broadcast_gate_unavailable');
-    // Web 1.24 useComputerUpgradeCard.ts:179-182: `webUpgradeOn = !broadcastGated`
     // (`remote_computer_upgrade_v2` is retired; the server's policy decides).
     final webUpgradeOn = !gated;
     final oneClickTarget =
@@ -513,8 +473,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
             target != null
         ? target
         : null;
-    // The server's pending row, else the request this client saw accepted
-    // (Web computerUpgradeInFlight), else a click whose POST has not settled.
     final inFlight = reconnect.inFlight;
     final submitting = w.services.entityDirectory.upgradeSubmitting(id);
     final supported =
@@ -541,8 +499,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       sentence: sentence,
       version: version,
       webUpgradeOn: webUpgradeOn,
-      // A refused click wins; else the server's settled verdict on the last
-      // request while it is still true (not while upgrading or up to date).
       outcome:
           kind == RaftComputerServiceKind.oneClick &&
               upgradeRefusal == 'unknown'
@@ -552,7 +508,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
           ? RaftComputerUpgradeOutcome.none
           : computerUpgradeRequestOutcome(m),
     );
-    // Too old for the web to upgrade: the notice at the top carries the command.
     if (_resolvedTier().kind == ComputerTierKind.reinstall) {
       return card(
         RaftComputerServiceKind.reinstall,
@@ -635,8 +590,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     };
   }
 
-  /// "Waiting for N agents ... then upgrading" while the Computer drains,
-  /// else the plain "Upgrading to v..." (Web upgradeStatus.draining / inProgress).
   String _upgradingSentence(Map inFlight, String version) {
     final waiting = inFlight['phase'] == 'draining'
         ? (inFlight['drainingAgentIds'] is List
@@ -671,7 +624,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     final version = m['computerVersion'];
     final detection = computerRuntimeDetection(
       m,
-      // MachineInfoSection.tsx:159: the server's answer.
       (rid) =>
           runtimeLabelWithStatus(context, rid, deprecated: deprecatedHere(rid)),
     );
@@ -751,12 +703,9 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     );
   }
 
-  /// The version-floor notice (ComputerVersionNotice), once an online
-  /// Computer that reports no version has stayed silent past the grace.
   ComputerVersionTier _resolvedTier() {
     var tier = computerVersionTier(m);
     if (tier.kind == ComputerTierKind.unreported) {
-      // Not state: the timer's callback only marks the wait finished.
       if (graceWaitingFor != id) {
         graceWaitingFor = id;
         graceElapsedFor = null;
@@ -810,9 +759,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     );
   }
 
-  /// The notes of the version this Computer can upgrade to, in the UI
-  /// language; only when the server sent them for exactly that version (Web
-  /// releaseNotesForUpdate).
   RaftComputerReleaseNotes? _releaseNotes(ComputerVersionFact fact) {
     final notes = w.services.entityDirectory.latestComputerReleaseNotes;
     if (notes == null ||
@@ -832,7 +778,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     final runtime = '${a['runtime'] ?? ''}';
     final model = '${a['model'] ?? ''}';
     return [
-      // MachineAgentRow.tsx:49: the server's answer.
       runtimeLabelWithStatus(
         context,
         runtime,
@@ -848,9 +793,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     ].where((s) => s.isNotEmpty).join(' · ');
   }
 
-  /// The daemon answers a rescan by re-emitting its capabilities (a
-  /// `machine:capabilities` push); the catalog is read again after a live
-  /// detect (Web modelLabelCatalogStore).
   Future<void> _rescanRuntimes() async {
     await rescanComputerRuntimes(w, id);
     modelLabels.load(force: true);
@@ -896,8 +838,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     final directory = w.services.entityDirectory;
     final controller = w, machineId = id;
     if (directory.upgradeSubmitting(machineId) != null) return;
-    // Click, POST, refreshed row: the card says "upgrading" the whole time
-    // (Web computerUpgradeSubmitting), also after this page is closed.
     directory.setUpgradeSubmitting(machineId, target);
     setState(() => upgradeRefusal = null);
     try {
@@ -906,8 +846,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
         '/servers/$serverId/machines/$id/computer/upgrade',
         data: {'targetVersion': target},
       );
-      // Keep the accepted request: the page says "upgrading" from this
-      // answer, not from whichever later refresh carries the pending row.
       final request = data is Map ? data['upgradeRequest'] : null;
       if (request is Map && identical(controller, w)) {
         directory.acceptComputerUpgrade(
@@ -917,9 +855,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       }
       try {
         await _refreshComputers();
-      } catch (_) {
-        // The accepted request already answers; a later refresh settles it.
-      }
+      } catch (_) {}
     } catch (e) {
       // Web upgradeRefusalFromCode: the server's `code`, never its text.
       final code = e is RaftApiException ? e.details['code'] : null;
@@ -1016,7 +952,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
         MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint
         ? widget.onClose ?? () => Navigator.of(context).maybePop()
         : null,
-    // Web MachinePanelHeader: the docked panel's Close, from desktop width.
     onClose:
         MediaQuery.sizeOf(context).width >= RaftLayoutMetrics.desktopBreakpoint
         ? widget.onClose
@@ -1067,9 +1002,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     ),
   );
 
-  /// MachineRuntimeChips: the detected runtimes (each with its usage or
-  /// sign-in card for viewers allowed to inspect it), the in-process runtimes
-  /// this Computer predates, and the rest behind "Show all supported".
   Widget _runtimeChips() {
     final groups = computerRuntimeChipGroups([
       for (final r in (m['runtimes'] as List? ?? const [])) '$r',
@@ -1107,8 +1039,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     );
   }
 
-  /// MachineDetailPanel runtimeChipsUpgradeAction: the page's own one-click
-  /// Upgrade, offered as the Actions card offers it.
   String? _runtimeUpgradeLabel() {
     final version = _oneClickUpgradeVersion();
     return version == null
@@ -1151,8 +1081,6 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       enabled: canViewRuntimeUsage(w, m),
       runtimeId: rid,
       machineId: id,
-      // Web aria-label: the chip's children (label + availability suffix)
-      // are not one string here, so it reads the provider name.
       label: provider == null ? label : runtimeUsageProviderName(provider),
       runtimeVersion: versions is Map ? versions[rid] as String? : null,
       chip: (status) =>

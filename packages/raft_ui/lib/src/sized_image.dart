@@ -7,58 +7,20 @@ import 'package:flutter/widgets.dart';
 
 import 'avatar_image_cache.dart';
 
-/// Display-size image decoding (owner decision 2026-10-12: every image decodes
-/// at its display size by default).
-///
-/// A plain `NetworkImage` / `MemoryImage` decodes the whole source bitmap into
-/// the shared `ImageCache`, however small the widget that shows it is: a
-/// 36 dp avatar from a 1024 px upload costs 4 MB, the same avatar at 36 dp x 3x
-/// needs 108 x 108 px (47 KB). [RaftSizedImage] and [raftSizedImage] decode to
-/// `logical size x devicePixelRatio` (rounded up, never upscaled, aspect kept)
-/// and are the only place that may construct raw network or memory providers
-/// (guarded by `test/image_decode_guard_test.dart`).
-
-/// Zoom ceiling used for pinch/scroll-zoomable viewers. Matches
-/// `InteractiveViewer.maxScale`'s default so a fully zoomed viewer still shows
-/// one source pixel per device pixel.
 const double raftZoomableImageScale = 2.5;
 
-/// Decode-size bucket (physical pixels) of [RaftSizedImage.bucket].
 const int raftImageBucketStep = 64;
 
-/// The one sanctioned raw network provider (public URL, no auth headers).
-/// Always hand it to [RaftSizedImage] / [raftSizedImage]; never to `Image`.
 // ignore: raft_lints/avoid_raw_image_decode -- The sized-image helper itself: the only place raw providers are built and wrapped so the decode size is the display size.
 ImageProvider<Object> raftPublicNetworkImage(String url) => NetworkImage(url);
 
-/// Drops the unsized cache entry for [bytes]. Sized entries are dropped by
-/// [RaftSizedImage.evictOnDispose].
 Future<bool> raftEvictMemoryImage(Uint8List bytes) =>
     // ignore: raft_lints/avoid_raw_image_decode -- The sized-image helper itself: the only place raw providers are built and wrapped so the decode size is the display size.
     MemoryImage(bytes).evict();
 
-/// Physical pixels needed to show [logical] dp at [devicePixelRatio], rounded
-/// up. The epsilon keeps `36 * 3.0000000000000004` at 108, not 109.
 int raftPhysicalExtent(double logical, double devicePixelRatio) =>
     math.max(1, (logical * devicePixelRatio - 1e-6).ceil());
 
-/// Wraps [provider] so it decodes no larger than the display box.
-///
-/// [logicalWidth] / [logicalHeight] are the box in dp (either may be null for
-/// an unbounded axis; both null returns [provider] unchanged). [zoom] scales
-/// the box for zoomable viewers. [fit] picks the policy: [BoxFit.cover] and
-/// [BoxFit.fill] decode so the *smaller* side still covers the box (a
-/// non-square source in a square avatar must not blur); every other fit
-/// decodes to fit inside the box. The decode never exceeds the source size.
-///
-/// [avatar] is for small, constantly reused pictures (avatars, icons): the
-/// decode extent rounds up to a shared bucket ([raftBucketExtent]) so near
-/// sizes share one bitmap, and the decoded image is kept by [RaftHotImages].
-///
-/// [bucket] rounds the decode extent up to a multiple of
-/// [raftImageBucketStep] physical pixels (as the attachment images do) without
-/// keeping the bitmap hot: a bubble resized by a few pixels reuses its bitmap
-/// instead of decoding a new one, and the shared `ImageCache` still owns it.
 ImageProvider<Object> raftSizedImage(
   ImageProvider<Object> provider, {
   double? logicalWidth,
@@ -91,8 +53,6 @@ ImageProvider<Object> raftSizedImage(
   );
 }
 
-/// The target decode size for a [intrinsicWidth] x [intrinsicHeight] source in
-/// a [width] x [height] physical box. Exposed for tests.
 ({int width, int height}) raftSizedImageTarget({
   required int intrinsicWidth,
   required int intrinsicHeight,
@@ -127,11 +87,8 @@ class RaftSizedImageKey {
   final int? _width, _height;
   final bool _cover;
 
-  /// The key of the wrapped provider.
   Object get source => _inner;
 
-  /// The decode box is part of the identity: the same URL at two sizes (or two
-  /// pixel ratios) is two cache entries, never a small decode shown large.
   @override
   bool operator ==(Object other) =>
       other is RaftSizedImageKey &&
@@ -143,9 +100,6 @@ class RaftSizedImageKey {
   int get hashCode => Object.hash(_inner, _width, _height, _cover);
 }
 
-/// [ResizeImage] cannot express "cover the box, keep aspect" without knowing
-/// the source aspect ratio, so this applies the same `getTargetSize` hook with
-/// a cover-or-fit policy. Never upscales.
 @immutable
 class RaftSizedImageProvider extends ImageProvider<RaftSizedImageKey> {
   const RaftSizedImageProvider(
@@ -157,12 +111,9 @@ class RaftSizedImageProvider extends ImageProvider<RaftSizedImageKey> {
   }) : assert(width != null || height != null);
   final ImageProvider<Object> imageProvider;
 
-  /// Physical pixel box; either axis may be null (scale by the other).
   final int? width, height;
   final bool cover;
 
-  /// Keep the decoded bitmap in [RaftHotImages] so the shared `ImageCache`
-  /// cannot evict it.
   final bool hot;
 
   @override
@@ -237,7 +188,6 @@ class RaftSizedImageProvider extends ImageProvider<RaftSizedImageKey> {
           '${completer.debugLabel} - Sized(${width}x$height)';
     }
     completer.addEphemeralErrorListener((Object exception, StackTrace? stack) {
-      // Same reason as ResizeImage: the cache may not have tracked the key yet.
       // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot image cache eviction after a load error.
       scheduleMicrotask(() {
         PaintingBinding.instance.imageCache.evict(key);
@@ -263,16 +213,6 @@ class RaftSizedImageProvider extends ImageProvider<RaftSizedImageKey> {
       '${cover ? 'cover' : 'fit'})';
 }
 
-/// An [Image] that decodes at the size it is displayed at.
-///
-/// The box is [width] x [height] when given, otherwise the incoming layout
-/// constraints (a finite max extent per axis; an unbounded axis is not
-/// limited). The pixel ratio comes from `MediaQuery`, so moving the window to a
-/// display with another ratio rebuilds the provider and re-resolves the image.
-///
-/// Pass [zoom] (for example [raftZoomableImageScale]) inside an
-/// `InteractiveViewer`, and [evictOnDispose] for one-shot in-memory pictures
-/// whose bytes must not outlive the widget.
 class RaftSizedImage extends StatefulWidget {
   const RaftSizedImage({
     super.key,
@@ -293,10 +233,6 @@ class RaftSizedImage extends StatefulWidget {
     this.errorBuilder,
   });
 
-  /// An avatar / icon picture from a public [url]: fetched once per stable
-  /// key (not per display size), persisted when the host installed a
-  /// [RaftImageByteStore], decoded at a bucketed display size and kept hot so
-  /// a remount paints in the first frame. See `avatar_image_cache.dart`.
   RaftSizedImage.avatar(
     String url, {
     Key? key,
@@ -326,7 +262,6 @@ class RaftSizedImage extends StatefulWidget {
          errorBuilder: errorBuilder,
        );
 
-  /// Public network image decoded at display size (no auth headers).
   RaftSizedImage.network(
     String url, {
     Key? key,
@@ -360,7 +295,6 @@ class RaftSizedImage extends StatefulWidget {
          errorBuilder: errorBuilder,
        );
 
-  /// In-memory encoded picture decoded at display size.
   RaftSizedImage.memory(
     Uint8List bytes, {
     Key? key,
@@ -402,10 +336,8 @@ class RaftSizedImage extends StatefulWidget {
   final double zoom;
   final bool evictOnDispose;
 
-  /// Decode at a bucketed size and keep the bitmap hot ([raftSizedImage]).
   final bool avatar;
 
-  /// Round the decode extent up to [raftImageBucketStep] ([raftSizedImage]).
   final bool bucket;
   final Alignment alignment;
   final FilterQuality filterQuality;
@@ -419,12 +351,8 @@ class RaftSizedImage extends StatefulWidget {
 }
 
 class _RaftSizedImageState extends State<RaftSizedImage> {
-  // Every provider this widget built; evicted on dispose when asked, so the
-  // sized cache entries (whose keys hold the source bytes) do not linger.
   final Set<ImageProvider<Object>> _built = {};
 
-  // An avatar whose picture changed under its URL (a revalidation brought
-  // other bytes): the new picture is loaded off screen, then swapped in.
   RaftImageBytes? _watching;
   ImageProvider<Object>? _lastProvider;
   var _revision = 0;

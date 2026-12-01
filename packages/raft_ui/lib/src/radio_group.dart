@@ -1,7 +1,3 @@
-// raft-ui `RadioGroup` / `RadioGroupItem` / `RadioGroupIndicator`: a grid of round options for choosing one of a few
-// answers. The item is a 20px circle (`border-line-strong bg-layer-card`, `focus-visible:shadow-focus`) with an 8px dot
-// when it is the chosen one; the `<label>` around it makes the whole row the hit area. Arrow keys move the choice.
-// The look comes from the generated `radioGroup` recipe.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
@@ -28,8 +24,6 @@ class _RadioScope<T> extends InheritedWidget {
       old.value != value || old.enabled != enabled;
 }
 
-/// raft-ui `RadioGroup`: [value] is the chosen item, [onChanged] receives the next one. A null [onChanged] disables
-/// the whole group.
 class RaftRadioGroup<T> extends StatefulWidget {
   const RaftRadioGroup({
     super.key,
@@ -43,10 +37,8 @@ class RaftRadioGroup<T> extends StatefulWidget {
   final T? value;
   final ValueChanged<T>? onChanged;
 
-  /// The items, usually [RaftRadioGroupItem]s (`grid w-full gap-2`).
   final List<Widget> children;
 
-  /// The row gap (`gap-2`).
   final double? spacing;
   final String? semanticLabel;
 
@@ -57,9 +49,6 @@ class RaftRadioGroup<T> extends StatefulWidget {
 class _RaftRadioGroupState<T> extends State<RaftRadioGroup<T>> {
   void move(int delta) {
     if (widget.onChanged == null) return;
-    // Read the mounted row order and current widget values at the key event.
-    // Mount-time registration becomes stale when rows are replaced or keyed
-    // rows move; nested groups must keep their own keyboard selection.
     final enabled = <_RaftRadioGroupItemState<T>>[];
     void visit(Element element) {
       if (element is StatefulElement) {
@@ -124,8 +113,6 @@ class _RaftRadioGroupState<T> extends State<RaftRadioGroup<T>> {
   }
 }
 
-/// raft-ui `RadioGroupItem` with its `RadioGroupIndicator`, inside the `<label>` row Web wraps it in. [child] is the
-/// label content (omit it for the bare circle); the whole row selects [value].
 class RaftRadioGroupItem<T> extends StatefulWidget {
   const RaftRadioGroupItem({
     super.key,
@@ -144,14 +131,11 @@ class RaftRadioGroupItem<T> extends StatefulWidget {
   final Widget? child;
   final bool enabled;
 
-  /// Space between the circle and the label (`gap-3`).
   final double gap;
 
-  /// Space around the circle (`mt-0.5` when the label has several lines).
   final EdgeInsets markInset;
   final CrossAxisAlignment crossAxisAlignment;
 
-  /// Room around the row, and the least height of its hit area (a 44px choice row).
   final EdgeInsets padding;
   final double minHeight;
   final String? semanticLabel;
@@ -232,7 +216,6 @@ class _RaftRadioGroupItemState<T> extends State<RaftRadioGroupItem<T>> {
   }
 }
 
-/// The painted circle of a radio item (`radioGroup` recipe `item` + `dot`): the checked one carries the dot.
 class RaftRadioMark extends StatelessWidget {
   const RaftRadioMark({
     super.key,

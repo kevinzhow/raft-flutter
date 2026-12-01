@@ -7,8 +7,6 @@ import '../platform/app_icon.dart';
 import 'app_icon_settings_section.dart';
 import 'message_type_scale.dart';
 
-/// Component tokens traced to SettingsPanel.tsx AppearanceSection cards p-4,
-/// border-line-muted/bg-layer-panel/shadow-raft-sm and14/20,12/16 hierarchy.
 class RaftAppearanceSectionRecipe {
   const RaftAppearanceSectionRecipe(this.t);
   final RaftTokens t;
@@ -17,9 +15,6 @@ class RaftAppearanceSectionRecipe {
   static const gapAbove = EdgeInsets.only(top: gap);
   BoxDecoration get card => RaftSettingsCard.decoration(t);
 
-  /// v1.21.23 AppearanceSection: `text-subhead font-semibold` title,
-  /// `text-footnote text-foreground-muted` description, `text-caption
-  /// text-foreground-hint` note.
   TextStyle get heading => RaftTypography.body(
     t,
     size: t.typeSlot('subhead').fontSize,
@@ -40,8 +35,6 @@ class RaftAppearanceSectionRecipe {
     color: t.colors['foreground-hint'],
   );
 
-  /// The "Preview" label above the message sample: v1.21.23 draws it
-  /// `text-footnote font-bold` (13/18 700).
   TextStyle get previewLabel => RaftTypography.body(
     t,
     size: t.typeSlot('footnote').fontSize,
@@ -66,16 +59,10 @@ class RaftAppearanceSection extends StatelessWidget {
   final ValueChanged<RaftAppearance> onAppearance;
   final PersonalPresentationStore? presentation;
 
-  /// Web public surfaces offer only the device-local theme picker.
   final bool publicSurface;
 
-  /// The device's rail side choice. Always offered on touch-first platforms
-  /// (phones and foldables take it in every layout); on computers only while
-  /// a narrow window shows the phone rail. Null hides the row.
   final RailSideStore? railSide;
 
-  /// Settings › How web links open (WP-SIDE): it draws nothing, and no gap,
-  /// where a page can't open beside the conversation.
   final Widget? webLinks;
   final Widget? keyboard;
   @override
@@ -153,8 +140,6 @@ class RaftAppearanceSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Web `Card className="mb-6 p-4"`: the Light / Dark / System
-          // preview cards.
           themeCard(),
           const SizedBox(height: RaftSpace.x6),
           const RaftSettingsSectionHeader(
@@ -253,7 +238,6 @@ class RaftAppearanceSection extends StatelessWidget {
                 listenable: railSide!,
                 builder: (context, _) {
                   final rtl = Directionality.of(context) == TextDirection.rtl;
-                  // The options name the side the user sees, in any direction.
                   String visual(bool right) => right
                       ? raftTextZh(context, 'Right', '右侧')
                       : raftTextZh(context, 'Left', '左侧');
@@ -286,8 +270,6 @@ class RaftAppearanceSection extends StatelessWidget {
                 },
               ),
             ),
-          // A product addition that Web v1.21.23 has no counterpart for sits
-          // after its sections: on a phone, the app icon.
           if (NativeAppIcon.instance.mobile) ...[
             const SizedBox(height: RaftAppearanceSectionRecipe.gap),
             const RaftSettingsSectionHeader(
@@ -302,10 +284,6 @@ class RaftAppearanceSection extends StatelessWidget {
   );
 }
 
-/// Whether this window can show the phone rail on either side. On computers
-/// the window decides (size and shape), so the desktop layout does not get a
-/// setting that has no effect there; touch-first platforms always get it
-/// (see [railSideFollowsChoice]).
 bool railChoiceAvailable(BuildContext context) =>
     RaftAdaptiveWorkspace.phoneRailOf(context, side: RaftRailSide.start) ||
     RaftAdaptiveWorkspace.phoneRailOf(context, side: RaftRailSide.end);

@@ -146,14 +146,10 @@ class WorkspaceView extends StatefulWidget {
   final NativeSharing? sharing;
   final PersonalPresentationStore? presentation;
 
-  /// The device-local side of the phone layout's rail (left / right); the
-  /// workspace owns one by default.
   final RailSideStore? railSide;
 
-  /// App root owns the Source `/` server chooser outside a workspace URI.
   final VoidCallback? onChooseServer;
 
-  /// App root publishes the accepted server URI before server hydration.
   final Future<void> Function(RaftRecord server, bool replaceWithHome)?
   onSwitchServer;
 
@@ -168,18 +164,13 @@ class _WorkspaceViewState extends State<WorkspaceView>
     with WidgetsBindingObserver, KeyboardInsetLogger<WorkspaceView> {
   AppUpdateService? get appUpdate => AppServicesScope.of(context).appUpdate;
 
-  // The most recently admitted Settings page survives a conversation visit.
-  // Other destinations retire it; workspace authority retires both panes.
   Widget? retainedSettingsContent;
 
-  /// Sidebar.tsx `menuOpen`: the row whose context menu is open (`c:<id>` /
-  /// `a:<id>`) keeps its muted fill.
   String? menuOpenRow;
   void setMenuOpenRow(String? row) {
     if (mounted && menuOpenRow != row) setState(() => menuOpenRow = row);
   }
 
-  /// Sidebar row-menu feedback (Source `toast.error` of the mute action).
   final rowToast = RaftToastController();
 
   final serverMenu = RaftMenuController();
@@ -190,10 +181,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
   bool serverUnreadBooted = false, serverUnreadLocal = false;
   String? serverUnreadScope;
 
-  /// Sidebar.tsx / App boot: the cross-server summary loads once the member
-  /// and servers are known and again when local unread flips 0 <-> nonzero
-  /// (150 ms debounce), so the Activity count and the other-server dot are
-  /// painted without opening the server menu.
   void syncServerUnreadLoad() {
     if (w.client.user == null || w.servers.isEmpty) return;
     final local = w.conversationReads.unread.values.any((count) => count > 0);
@@ -225,8 +212,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     if (mounted) setState(() {});
   }
 
-  /// Sidebar.tsx loads the summary again when the window regains focus: the
-  /// same on return to the foreground (the host view only; the store is shared).
   void appResumed() {
     if (mounted) unawaited(serverUnread.refreshOnResume());
   }
@@ -240,8 +225,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       threadSelection = ChatSelectionHandle();
   WorkspaceController get w => widget.controller;
 
-  /// A covered phone route shares the workspace controller. Its listeners must
-  /// not apply the page that is now on screen.
   bool get skipCoveredPage {
     if (!widget.mobileRoutePage || !mounted) return false;
     final pageRoute = context
@@ -285,8 +268,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       if (legacy && boardIntent) 'thread': null,
     });
     if (!wide) {
-      // Board arbitration clears a profile/legacy thread before the new page.
-      // Back must return to that accepted list, not revive a discarded panel.
       if (w.location.task == null && w.location.legacyTask == null) {
         final base = next.withQuery({'task': null, 'legacyTask': null});
         if (base.uri.query != w.location.uri.query) {
@@ -378,14 +359,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     setState(() {});
   }
 
-  /// Width picks the projection of the one canonical location. Crossing the
-  /// breakpoint (or arriving by link in the other layout) translates the few
-  /// identities that only exist in one layout (`channelPage=` is phone-only,
-  /// `activity|search ?open=` is wide master/detail). Pages pushed without a
-  /// location (forward composer, fleet details, notification centre pages) and
-  /// dialogs are the user's task, not the layout's: they stay open across the
-  /// crossing. Silent: the build that follows reads the translated location;
-  /// listeners catch up after it.
   void ensureLayoutLocation() {
     if (widget.mobileRoutePage || !mounted || LayoutHold.held) return;
     final compact = !wide;
@@ -395,8 +368,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     if (crossed) {
       w.navigation.collapseRepeatedEntries();
     }
-    // A content slot opened on a phone (Search thread hits) is a phone page
-    // already; only a slot the wide layout made needs translating.
     final translation = compact && !crossed
         ? null
         : w.navigation.translateForLayout(compact: compact);
@@ -413,9 +384,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     });
   }
 
-  /// The translated location names a conversation the other layout had not
-  /// loaded as its main channel (Activity detail was a content slot), and wide
-  /// shows channel management as a dialog.
   void hydrateTranslated(LayoutTranslation translation, bool compact) {
     if (compact) {
       final to = translation.to;
@@ -473,8 +441,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     select(tab == 'chat' ? 'home' : tab);
   }
 
-  /// A rail destination on the phone layout: the same phone navigation the
-  /// bottom bar drives (Search is the Home list's own pushed page).
   void selectRailDestination(String id) {
     final scope = mobileAuthority;
     if (id == 'search') {
@@ -500,11 +466,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
   RailSideStore get railSideStore =>
       widget.railSide ?? (_ownedRailSide ??= RailSideStore());
 
-  /// Ids of the tabs the bar shows for this account (Settings not included).
-  ///
-  /// With the left rail every
-  /// destination the desktop rail lists is a root tab (Home, Activity, Tasks,
-  /// Members, Computers; Search and Settings are the rail's own entries).
   List<String> get mobileTabIds => railNavigation
       ? [
           MobileTabs.home,
@@ -517,8 +478,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       : MobileTabs.bar;
   final sidebarDisclosure = SidebarDisclosureStore();
 
-  /// Cmd/Ctrl+K quick switcher: visit history, shared search memory and the
-  /// dialog route live across openings.
   late final QuickSwitcherHost quickSwitcher = QuickSwitcherHost(
     controller: w,
     actions: QuickSwitcherActions(
@@ -545,8 +504,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     );
   }
 
-  /// Source loads the first Saved page when the connection is established, so
-  /// earlier saves are known before the Saved page is visited.
   void syncSavedIds() {
     if (skipCoveredPage) return;
     SavedCountStore.of(w).sync();
@@ -562,14 +519,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
   String? presentedAttention;
   void activityUnreadChanged() {
     if (!mounted) return;
-    // The workspace presents only the attention dot and the store authority
-    // captured by the Activity page; accepted windows that change neither
-    // do not rebuild the whole workspace.
     final next = jsonEncode([
       activityUnread.hasAttention,
       activityUnread.scope,
       activityUnread.authorityEpoch,
-      // The sidebar's Activity count follows the accepted window.
       activityUnread.totalUnreadCount,
     ]);
     if (next == presentedAttention) return;
@@ -586,9 +539,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   bool get hasActivityAttention => activityUnread.hasAttention;
 
-  /// The Activity count of [serverId]: for the open server the accepted
-  /// window's total (the number the app icon badge and the shade sum to, live
-  /// with every message and read), for the others the server's summary.
   int? activityCountOf(String serverId) =>
       serverId == w.server?.id && activityUnread.totalUnreadCount != null
       ? activityUnread.totalUnreadCount
@@ -606,8 +556,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
   late MessageReferenceDirectory activityDirectory;
   late ChatAgentPresentation liveActivities;
 
-  /// Sidebar agent rows and DM peers render identity fields only; agent
-  /// presence patches never rebuild the shell.
   late WorkspaceEntitySelection shellIdentities;
   WorkspaceEntitySelection bindShellIdentities() => WorkspaceEntitySelection(
     w.services.entityDirectory,
@@ -624,8 +572,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     );
   }
 
-  /// The working-agents summary (faces and count, opening Working now). It
-  /// listens to the activity itself, so the shell never rebuilds for it.
   Widget workingSummary({bool onFrame = false}) => NativeWorkingAgentsSummary(
     onFrame: onFrame,
     activities: liveActivities,
@@ -648,9 +594,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     onFeedback: () => openHelpSettings('feedback'),
   );
 
-  /// The phone layout shows the desktop left rail instead of the bottom tab
-  /// bar (wide foldable, landscape phone, 600-767 dp; see [RaftWindowClass]).
-  /// Held with the layout while a full-bleed overlay owns state in the tree.
   bool get railNavigation {
     if (WorkspaceHostScope.browserOf(context)) return false;
     final live = RaftAdaptiveWorkspace.phoneRailOf(
@@ -670,10 +613,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
     columnWidth: RaftWindowClass.railStripWidth + sidebarWidth,
   );
 
-  /// The rail's scrolling destination list, measured for gesture exclusion.
   final railItemArea = GlobalKey(debugLabel: 'rail-item-area');
 
-  /// Cmd/Ctrl+K while the Search page shows: a bump asks it to focus its field.
   final searchFocusRequests = ValueNotifier<int>(0);
   double sidebarWidth = 240, threadWidth = 400;
   double masterWideWidth = 560, masterCompactWidth = 320;
@@ -688,11 +629,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
   void initState() {
     super.initState();
     LayoutHold.count.addListener(layoutHoldChanged);
-    // The server's Lounge flag is evaluated once here, not by each agent page.
     AgentLoungeFlag.of(w).evaluate();
     adoptHostSearchEntry();
     mobileAppBadge = SourceMobileAppBadge()..addListener(chatSelectionChanged);
-    // Starts recording visits to conversations from the first frame.
     quickSwitcher.changed();
     HardwareKeyboard.instance.addHandler(globalShortcut);
     w.addListener(syncMobileAppBadge);
@@ -757,17 +696,12 @@ class _WorkspaceViewState extends State<WorkspaceView>
     if (bridgeScope == next) return;
     bridgeScope = next;
     final request = ++bridgeRequest;
-    // Settings rail gates (Sidebar.tsx settingsSidebarGroups): IM Bridges
-    // and Labs follow their flags alone; AI Providers also needs
-    // manageExternalAuth (checked by WorkspaceSettings).
     if (w.server == null) {
       bridgeEnabled = false;
       providerEnabled = false;
       labsEnabled = false;
       return;
     }
-    // Last evaluation under this identity: the first frame already has the
-    // final navigation, and the fresh evaluation replaces it in place.
     final memory = [
       w.client.origin,
       w.client.user?.id,
@@ -819,9 +753,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
           bridgeEnabled = bridge;
           labsEnabled = labs;
         });
-      } catch (_) {
-        /* Unresolved flags keep bridge navigation unavailable. */
-      }
+      } catch (_) {}
     }();
   }
 
@@ -892,9 +824,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   bool workspaceErrorScheduled = false;
 
-  /// A workspace-level failure (`w.error`) is Web's `toast.error`: it shows in
-  /// the app-wide toast and is cleared so it is not shown twice. Runs after the
-  /// frame because the controller can notify mid-build.
   void syncWorkspaceError() {
     if (skipCoveredPage || w.error == null || workspaceErrorScheduled) return;
     workspaceErrorScheduled = true;
@@ -934,9 +863,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         prefs.getDouble('raft.layout.masterCompactWidth') ?? 320;
   }
 
-  /// Saved panel widths come from the preferences preloaded at app start, so
-  /// the first frame already has them; only an unloaded store falls back to
-  /// an asynchronous read.
   Future<void> restorePanels() async {
     final loaded = DevicePreferences.current;
     if (loaded != null) {
@@ -1020,15 +946,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
     super.dispose();
   }
 
-  /// Escape for the content inside the shell's Scaffold. The Scaffold
-  /// registers its own `DismissIntent` action (close the drawer), and the
-  /// nearest registered action wins even while it is disabled, so a scope
-  /// above the Scaffold never sees Escape once a control inside it has focus.
   Widget dismissInScaffold(VoidCallback? onEscape, Widget child) =>
       RaftDismissScope(onDismiss: onEscape ?? escapePanel, child: child);
 
-  /// Escape: closes the topmost closable layer and nothing else (Web's
-  /// document listeners do not navigate Back from a plain page).
   void escapePanel() {
     if (takeDetailFieldEscape()) return;
     final layer =
@@ -1072,7 +992,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       return;
     }
     if (wide && desktopNavigation.target != null) {
-      // Column 4 (profile, then thread) closes before its column-3 detail.
       final panels = DesktopNavigationPolicy.sidePanels(
         route: w.section,
         wide: wide,
@@ -1088,10 +1007,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       }
       return;
     }
-    // A thread parent kept in the message domain without a thread in the
-    // location is a visible panel only on a wide window. On a phone the pages
-    // are the location: consuming Back here would leave the Navigator one
-    // page short of the location (a blank page) and Back would do nothing.
     if (wide &&
         w.messageDomain.state.threadParent != null &&
         w.location.thread == null &&
@@ -1117,9 +1032,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   int adoptedHostSearchEntry = 0;
 
-  /// A live mobile page is created after the host chose a section, so the
-  /// entry intent the host recorded (fresh channel search, saved-search
-  /// restore) is adopted once per entry rather than lost with the old page.
   void adoptHostSearchEntry() {
     final host = mobileHost;
     if (host == null || host.searchEntryRevision == adoptedHostSearchEntry) {
@@ -1149,8 +1061,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     }
     final host = mobileHost;
     if (host != null) {
-      // The covered page's projected location is stale after a section change;
-      // the accepted source's host decorates the new entry.
       host.select(
         section,
         searchChannelId: searchChannelId,
@@ -1191,7 +1101,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       );
       w.notifyListeners();
     } else if (section == 'search' && searchQuery?.trim().isNotEmpty == true) {
-      // The switcher's "Search for" row hands its query to the full page.
       w.navigation.navigate(
         w.location.withQuery({'q': searchQuery!.trim()}),
         kind: RaftNavigationKind.replace,
@@ -1332,8 +1241,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     }
     return PersonalPresentationScope(
       store: presentation,
-      // Account-level entry/resume work belongs to the workspace, not each
-      // page in its retained mobile Navigator.
       child: widget.mobileRoutePage
           ? body
           : LimitNoticeHost(
@@ -1369,7 +1276,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           ? RouteFrameDiagnostics.now()
           : 0;
       ensureLayoutLocation();
-      // Computers and Activity are tab roots only while the bar has them.
       w.navigation.mobileTabs = mobileTabIds.toSet();
       final attentionOwner = activityUnread;
       final attentionScope = attentionOwner.scope;
@@ -1414,7 +1320,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           (location.route == RaftRoute.channel ||
               location.route == RaftRoute.dm);
       final rootTab = w.navigation.mobileRootTabOf(location);
-      // The left rail stands in for the bottom bar on the same tab roots.
       final railShown = railNavigation && rootTab != null && w.server != null;
       final railOnRight = RaftRailSideScope.onRight(
         railSideStore.side,
@@ -1446,8 +1351,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         );
       }
 
-      // Mobile home keeps the sidebar mounted while the lists load and shows
-      // SidebarRowsSkeleton rows (Sidebar.tsx channelsLoading), not a spinner.
       final landingWorkspace = mobileHost?.w ?? w;
       final messageLinkFailure = landingWorkspace.navigation.messageLinkFailure;
       Widget content =
@@ -1588,9 +1491,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                 ),
                 controller: owner,
                 section: route,
-                // Phone tasks open on the outer workspace. That controller is
-                // the direct list's owner. Desktop has no outer host, so this
-                // page's controller is the owner.
                 onTask: (row, reload) {
                   final host = mobileHost;
                   if (host != null) {
@@ -1713,8 +1613,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                           .value // Web ProfilePanel
                     : null,
                 onDetailPanelWidthChanged: profilePanelWidth.save,
-                // Web v1.24: Members is the whole page until something opens
-                // beside it (MainLayout `thread-main-column`, no sidebar).
                 detail: desktopContentDetail(),
               );
       }
@@ -1738,9 +1636,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           retainedSettingsContent = route == 'settings' ? currentContent : null;
           if (route != 'settings') clearWorkspaceSettingsCache(this);
         }
-        // Keep one admitted conversation, not an unbounded cache of routes.
-        // The pager removes hidden content from layout, focus and semantics;
-        // authority changes discard its retained elements together.
         content = RaftSectionPager<String>(
           key: ValueKey('workspace-content-$authority:$unresolvedChannelRoute'),
           sections: const ['conversation', 'other'],
@@ -1760,12 +1655,8 @@ class _WorkspaceViewState extends State<WorkspaceView>
         double legacyDockWidth,
         VoidCallback? onLegacyEscape,
       ) => RaftDismissScope(
-        // Web's document-level Escape: the scope holds the shell's initial focus.
         onDismiss: onLegacyEscape ?? escapePanel,
         child: PopScope(
-          // Tasks/channel management own mobile MaterialPages. Their hidden
-          // workspace must allow the platform page to pop; desktop panels and
-          // active selection/drawer actions still consume Back locally.
           canPop:
               !wide &&
                   (w.location.task != null ||
@@ -1776,41 +1667,29 @@ class _WorkspaceViewState extends State<WorkspaceView>
                   !mainSelection.active &&
                   !threadSelection.active &&
                   (!wide || !thread) &&
-                  // Wide layouts show a profile / directory detail beside the
-                  // list: Back closes it instead of leaving the route.
                   (!wide ||
                       w.location.profile == null &&
                           desktopNavigation.target == null) &&
                   scaffold.currentState?.isDrawerOpen != true,
           onPopInvokedWithResult: (didPop, _) {
-            // A channel page may consume Back internally (e.g. Add Members).
-            // Its hidden workspace must not also advance the business history.
             if (didPop || raftDismissTopPopup(context)) return;
             if (w.location.channelPage == null) dismissPanel();
           },
           child: Scaffold(
             key: scaffold,
-            // Phones: the tab bar must not ride up with the keyboard, so the
-            // adaptive workspace shrinks only its content region above it.
             resizeToAvoidBottomInset: wide,
-            // No drawer: phones reach the sidebar through the Home tab (as Web
-            // does). A drawer here would open from a left-edge swipe, racing
-            // Android's back gesture, with nothing in the app opening it.
             body: dismissInScaffold(
               onLegacyEscape,
               RaftSystemBarSurface(
                 statusBarFallback: t.canvas,
                 child: SafeArea(
                   bottom: false,
-                  // The rail paints under its own side's system inset.
                   left: !railShown || railOnRight,
                   right: !railShown || !railOnRight,
                   child: Column(
                     children: [
                       if (showWorkspaceTopBar) workspaceTopBar(),
-                      if (!wide && rootTab == 'computers' && !thread)
-                      // With the rail the header sits beside it, in the content.
-                      ...[
+                      if (!wide && rootTab == 'computers' && !thread) ...[
                         if (!railShown)
                           RaftMobileRootHeader(title: 'Computers'),
                       ] else if (!wide &&
@@ -1835,7 +1714,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                         child: ProfileOutsideTapDismiss(
                           controller: w,
                           panelKey: profilePanelKeyFor(w),
-                          // Wide layouts only: a phone / folded profile is a page.
                           enabled: wide,
                           onDismiss: w.closeProfile,
                           child: RaftAdaptiveWorkspace(
@@ -1847,8 +1725,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                                     location.legacyTask == null
                                 ? channelSideRow(w)
                                 : null,
-                            // Focus mode may hide the channel only beside its own
-                            // thread on a chat route (Web canToggleChannel).
                             focusScope:
                                 thread &&
                                     (route == 'chat' || route == 'home') &&
@@ -1878,14 +1754,11 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             sidebarVisible: DesktopNavigationPolicy.forSection(
                               route,
                             ).usesConversationSidebar,
-                            // Phones mount neither; only desktop widths consume them.
                             sidebar: wide ? sidebar() : const SizedBox.shrink(),
                             navigationOnRight: navigationOnRight,
                             rail: wide
                                 ? RailGestureExclusion(
                                     itemArea: railItemArea,
-                                    // A rail on the right edge is kept clear of
-                                    // the back swipe, as the phone rail is.
                                     enabled: navigationOnRight,
                                     child: workspaceRail(),
                                   )
@@ -1897,16 +1770,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
                             mobileRail: railShown
                                 ? RailGestureExclusion(
                                     itemArea: railItemArea,
-                                    // Back swipes start at both window edges;
-                                    // a rail on the right is kept clear of them.
                                     enabled: railOnRight,
                                     child: workspaceRail(),
                                   )
                                 : null,
-                            // Nothing is attached above the tab bar. With the
-                            // side rail there is no bottom navigation at all.
-                            // A retained page can lay out during a push/pop;
-                            // keep its selection on the captured page location.
                             mobileNavigation: railNavigation
                                 ? null
                                 : rootTab == null || w.server == null
@@ -1920,14 +1787,10 @@ class _WorkspaceViewState extends State<WorkspaceView>
                               onOpenTask: openTaskSurface,
                               child: Column(
                                 children: [
-                                  // The Computers root header sits in the
-                                  // content region beside the rail.
                                   if (railShown &&
                                       rootTab == 'computers' &&
                                       !thread)
                                     RaftMobileRootHeader(title: 'Computers'),
-                                  // Settings composes its own sidebar and
-                                  // content headers in the shared top row.
                                   if (wide &&
                                       !unresolvedChannelRoute &&
                                       ![
@@ -2056,7 +1919,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         onTask: openMessageTaskSurface,
         onViewBilling: () => select('billing'),
         seed: taskSeed ?? mobileHost?.taskSeed,
-        // RightPanel handles content routes before its workspace guard.
         presented: true,
         leadingOnRight: navigationOnRight,
         leadingExtent: wide
@@ -2092,7 +1954,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
   );
   final threadViewport = ChatViewportHandle();
 
-  /// A DM with the profiled member / agent (the panel's Message action).
   Future<void> messageProfile(RaftProfileKind kind, String id) async {
     final scope = desktopAuthority;
     final revision = w.navigationRevision;
@@ -2142,8 +2003,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   void closeThreadPanel() {
     if (threadSelection.dismiss()) return;
-    // Source side-thread Close replaces its slot; it does not consume Back.
-    // Activity/Search content slots supply their own explicit close callback.
     w.closeThread();
     pendingDesktopSelection = false;
     setState(() {});
@@ -2218,8 +2077,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       if (wide) {
         await openDesktopConversation(channelId, messageId);
       } else {
-        // Keep the ordinary narrow message entry; typed thread hits below
-        // use Source's Search content slot at every viewport width.
         scaffold.currentState?.closeDrawer();
         desktopNavigation.clear();
         await w.jumpToMessage(channelId, messageId);
@@ -2246,8 +2103,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         parentMessageId: parentMessageId,
         messageId: messageId,
       ),
-      // Source first publishes the added thread anchor (PUSH), then mirrors
-      // the Search slot into that same entry (REPLACE). Retargeting replaces.
       kind: w.location.panelNavigationKindTo(
         w.location.withQuery({'thread': '$parentChannelId:$parentMessageId'}),
       ),
@@ -2275,8 +2130,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final target = ActivityDestination.fromRow(row, canonical: false);
     if (target == null) return;
     if (!target.thread) {
-      // Source ThreadsInbox1150–1184 drops the old thread when switching the
-      // content slot. Retire its data without a second history transition.
       await openDesktopConversation(
         target.channelId,
         target.messageId,
@@ -2284,9 +2137,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       );
       return;
     }
-    // ThreadsInbox1111–1147 opens the accepted thread directly in col 3.
-    // Parent metadata is independent: it never becomes the main channel's
-    // window, nor a temporary channel content slot.
     final ticket = desktopNavigation.selectTarget(
       DesktopContentTarget(
         DesktopContentKind.thread,
@@ -2322,9 +2172,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       mobile: single,
     );
     if (target == null) return;
-    // Upgrade the temporary preview, retaining Activity as the Back entry.
-    // Both URI changes precede notification, so no empty intermediate frame
-    // is painted and unrelated query slots remain owned by their consumers.
     if (!single &&
         w.location.route == RaftRoute.activity &&
         w.location.content != null) {
@@ -2338,8 +2185,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     w.closeThread(navigate: false);
     setState(() {});
     if (target.thread) {
-      // ChannelById's real metadata/tail hydrate is independent of the URL's
-      // thread identity. Never pass a reply ID into the parent's context GET.
       unawaited(
         w.resolveConversationChannel(target.channelId, preserveThread: true),
       );
@@ -2362,9 +2207,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     if (!mounted || expectedScope != null && expectedScope != mobileAuthority) {
       return;
     }
-    // Human profiles are not gated on `viewMembers`: the server answers a guest
-    // with the channel-scoped profile of a human they can see (routes/servers.ts
-    // member profile) and Web opens it unconditionally (ProfilePanel.tsx).
     final capability = switch (route) {
       RaftRoute.agent => 'viewAgents',
       RaftRoute.computer => 'viewMachines',
@@ -2394,12 +2236,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     setState(() {});
   }
 
-  /// Cmd/Ctrl+K (search) and Cmd/Ctrl+, (settings) are global, like Source's
-  /// document-level listener and native menu (MainLayout onOpenSettings, which
-  /// since Web v1.21.12 always navigates to the /settings route; there is no
-  /// settings modal to open instead): they work wherever focus is
-  /// (composer, a field, nothing focused) while this workspace is the visible
-  /// route, and never under an open dialog.
   bool globalShortcut(KeyEvent event) {
     if (skipCoveredPage ||
         !widget.mobileRoutePage && RaftAdaptiveWorkspace.compactOf(context)) {
@@ -2413,7 +2249,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       return false;
     }
     final keyboard = HardwareKeyboard.instance;
-    // Source isGlobalSearchShortcut: Cmd alone on macOS, Ctrl alone elsewhere.
     if (keyboard.isShiftPressed ||
         keyboard.isAltPressed ||
         !primaryShortcutModifierDown(keyboard)) {
@@ -2429,8 +2264,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
 
   void openSearchShortcut() {
     if (!w.canVisitSection('search')) return;
-    // Source routeGlobalSearchShortcut: the Search page is already showing, so
-    // focus its field (and select the query) instead of opening another one.
     if (w.section == 'search') {
       searchFocusRequests.value++;
       return;
@@ -2442,9 +2275,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     quickSwitcher.open(context);
   }
 
-  /// The rail's Search button. A desktop window floats the same overlay as
-  /// Cmd/Ctrl+K but starts fresh (Source `searchEntry: "rail"`); a narrow
-  /// window keeps the full Search page.
   void openSearchFromRail() {
     if (!w.canVisitSection('search')) return;
     if (!wide) {
@@ -2536,7 +2366,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         await openDesktopConversation(result['id'], null);
         return;
       }
-      // Profile fallback is source-authorized only after DM creation fails.
       if (entity.kind != 'agent') {
         desktopNavigation.selectRoute('members');
       }
@@ -2583,10 +2412,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final key = ValueKey(
       'desktop-detail-$mobileAuthority-${target.kind}-${target.id}',
     );
-    // Web `renderContentSlot` hands Search / Activity agent and human details
-    // `onBack=closeSlot` with `backButtonVisibility="always"`: Back at every
-    // width. A directory / route detail keeps Back below `md` only (the phone
-    // page), and nothing beside the list on wide layouts.
     final slot = ['search', 'activity'].contains(desktopNavigation.masterRoute);
     final profile = desktopProfileDetail(
       w: w,
@@ -2605,9 +2430,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     );
     if (profile != null) return profile;
     final thread = target.kind == DesktopContentKind.thread;
-    // The destination is still being resolved: like Source ChannelById, hold a
-    // neutral "Loading channel" body instead of the previous channel's name
-    // above a bare "Loading thread…".
     final resolving =
         pendingDesktopSelection && w.channel?.id != target.channelId;
     final channel = resolving ? null : w.channel;
@@ -2729,13 +2551,9 @@ class _WorkspaceViewState extends State<WorkspaceView>
               RaftMenuEntry(
                 label: tr('Get the app'),
                 glyph: RaftGlyph.download,
-                // Source LeftRail: the entry carries the same AttentionDot as
-                // the Help button, so the announcement says what it points at.
                 trailing: mobileAppBadge.hasAttention
                     ? const RaftAttentionDot(key: Key('help-mobile-app-badge'))
                     : null,
-                // Source openMobileApp: consume the announcement, then always
-                // open About (seen or not).
                 onPressed: () {
                   mobileAppBadge.markSeen(mobileAppScope);
                   openHelpSettings('about');
@@ -2854,7 +2672,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           .where((s) => s.string('slug') == 'community')
           .firstOrNull;
       if (joined == null) {
-        // useJoinCommunityFlow: an agreement to accept opens the dialog.
         final accepted = await joinCommunity(
           () => context,
           w.client,
@@ -2915,8 +2732,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
         return;
       }
       Navigator.pop(dialogContext);
-      // Membership is revalidated after awaiting its response. Keep that
-      // validation bound to the workspace, rather than this closing route.
       unawaited(openWorkspaceInBrowser(workspaceContext, w, server));
     }
 
@@ -3014,8 +2829,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       }
     } catch (_) {
       if (mounted && scope == mobileAuthority && ticket == serverOrderRequest) {
-        // Source restores the previous order on error. Membership must still
-        // be accepted; an old drag must never resurrect a removed server.
         final ids = w.servers.map((s) => s.id).toSet();
         w.servers = [
           for (final server in previous)
@@ -3032,7 +2845,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       controller: w,
       selectedId: selectedId,
       activityUnread: activityUnread,
-      // Native tab bars consume the system inset once, outside the nav recipe.
       bottomInset: 0,
       onSelected: (tab) => selectMobileTab(tab, scope),
       onReselected: TabRootRetap.retap,
@@ -3093,8 +2905,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     ),
   );
 
-  /// ChatPanel's DM header: identity from the DM record (first frame), the
-  /// agent's status from the server-scoped agent directory.
   Widget dmHeader({
     bool mobile = false,
     Key? headerKey,
@@ -3168,9 +2978,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           ],
         );
 
-  /// Pinned/placed agent rows come from the shared, server-scoped entity
-  /// directory: they are present at the first frame after a channel switch or
-  /// a pin change and are cleared only by a server-level identity change.
   void syncSidebarAgents() {
     if (skipCoveredPage || !w.can('viewAgents') || w.server == null) return;
     final pinnedAgent = [
@@ -3194,11 +3001,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     return sidebarAgentRows;
   }
 
-  // The conversation page stays mounted (hidden) while another section is in
-  // front. Handing the framework the very widget it last built for that page
-  // lets it skip the hidden subtree, instead of rebuilding every cached row on
-  // each navigation frame; the page's own listeners keep it current, and the
-  // next visit builds a fresh widget. Authority changes drop the cache.
   Widget? conversationInstance;
   Widget shownConversation(Widget Function() build) =>
       conversationInstance = build();
@@ -3276,7 +3078,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     ),
   );
 
-  /// The current Sidebar.tsx reuses the same row across all sections.
   RaftNavItem sidebarEntry(
     SidebarEntry entry, {
     bool pinned = false,
@@ -3311,7 +3112,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
           sidebarMenus.openAgentMenu(at, agent, entry.channel),
       contextMenuOnLongPress: !reorderable,
       description: description.isEmpty ? null : description,
-      // What a working agent is doing takes the place of its runtime.
       activityText: liveActivities.rowText('${agent['id']}'),
       metaText: runtimeDisplayNameOf('${agent['runtime'] ?? ''}'),
       selected:
@@ -3325,9 +3125,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     );
   }
 
-  /// A DM's peer as the sidebar row and the DM header show it: the accepted
-  /// agent directory row when present, else the DM record's own peer fields
-  /// (present at the first frame).
   ({
     bool agent,
     String name,
@@ -3406,7 +3203,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       description: c.type == 'dm' && description.isNotEmpty
           ? description
           : null,
-      // What a working agent is doing takes the place of its runtime.
       activityText: agent && c.string('peerId').isNotEmpty
           ? liveActivities.rowText(c.string('peerId'))
           : null,
@@ -3459,8 +3255,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
       ),
       color: recipe.bodyBackground,
       child: SafeArea(
-        // The list paints behind the floating bar through the gesture area.
-        // Reserve that space in scroll padding, rather than clipping its viewport.
         bottom: !edgeToEdgeHome,
         child: Column(
           children: [
@@ -3473,8 +3267,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                 workingSummary: RaftWideHeaderAction(child: workingSummary()),
               )
             else if (!showWorkspaceTopBar)
-              // Without the top bar, the working summary sits
-              // at the end of the Chat heading.
               RaftChatSidebarHeading(
                 label: tr('Chat'),
                 trailing: workingSummary(),
@@ -3482,11 +3274,7 @@ class _WorkspaceViewState extends State<WorkspaceView>
             StaleCountsNotice.sidebar(w),
             Expanded(
               child: GestureDetector(
-                // Sidebar.tsx `sidebar-scroll-surface onContextMenu`: rows,
-                // sections and the Saved entry claim their own gestures first.
                 behavior: HitTestBehavior.translucent,
-                // Web `contextmenu`: right click (also in a phone viewport) and
-                // the touch browsers' long press.
                 onSecondaryTapDown: (d) =>
                     sidebarMenus.openSurfaceMenu(d.globalPosition),
                 onLongPressStart: (d) =>
@@ -3624,9 +3412,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
     final scope = mobileAuthority, id = group.id;
     final sortable = !group.custom;
     final anchor = sortable ? sortAnchors.putIfAbsent(id, GlobalKey.new) : null;
-    // SidebarSectionControl CSS computes an 18px glyph on Channels
-    // (createChannels) and Joint channels (federateChannels) only; Pinned and
-    // Direct messages carry just the sort menu.
     final VoidCallback? onAdd =
         id == 'system:channels' && w.can('createChannels')
         ? createChannel
@@ -3658,8 +3443,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
   }
 
   Future<void> channelSettings() async {
-    // The route can rebuild after archive/delete refresh clears the current
-    // selection. Its identity belongs to the channel that opened the sheet.
     final channel = w.channel;
     if (channel == null) return;
     if (!wide) {
@@ -3732,8 +3515,6 @@ class _WorkspaceViewState extends State<WorkspaceView>
                         onMembers: () =>
                             openChannelPage(RaftChannelPage.members, channel),
                       )
-                    // Web mounts the members page `bare` in the phone's
-                    // full-width OverflowSheet (drawer border-l-2 included).
                     : RaftOverflowBareSheet(
                         page: true,
                         child: ChannelMembers(

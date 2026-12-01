@@ -1,8 +1,3 @@
-// The Raft look's `messageEmbed` frame (raft-ui 0.95.3
-// `message-embed.recipe.mjs`): one frame, read from the generated recipe root.
-// The forwarded bundle, the action card and every other embed use it; the
-// frozen looks keep their 0.5.52 frames (`RaftMessageEmbedRecipe` in
-// design_primitives.dart) and never reach this file.
 import 'package:flutter/widgets.dart';
 import 'package:raft_theme/recipes/recipe_runtime.dart';
 
@@ -15,12 +10,8 @@ import 'recipes/message_embed.g.dart' as embed;
 import 'surface_background_scope.dart';
 import 'theme.dart';
 
-/// The `size` axis of `messageEmbed`: `item` is 400 wide (the whole width
-/// below 768), `content` 560.
 enum RaftMessageEmbedSize { item, content }
 
-/// A text style read from a generated recipe slot (`font-*`, `line-height`,
-/// colour), with the family and fallbacks the Web document would inherit.
 TextStyle raftSlotTextStyle(
   RaftTokens t,
   RaftSlotStyle slot, {
@@ -36,7 +27,6 @@ TextStyle raftSlotTextStyle(
       );
 }
 
-/// The slots of `messageEmbed` for [context]: root, header, content, footer.
 embed.RaftMessageEmbedRecipeStyle raftMessageEmbedSlots(
   BuildContext context, {
   RaftMessageEmbedSize? size,
@@ -66,13 +56,9 @@ embed.RaftMessageEmbedRecipeStyle raftMessageEmbedSlots(
   );
 }
 
-/// The padding of the embed's header or footer (`px-3 py-2`).
 EdgeInsets raftMessageEmbedHeaderPadding(BuildContext context) =>
     raftMessageEmbedSlots(context).header.padding;
 
-/// `MessageEmbed`: radius 10, a 1px hairline, `layer-card`, and, when it has
-/// [onPressed], the subtle overlay on hover, the medium one on press and the
-/// focus ring from the keyboard. No second frame inside it.
 class RaftMessageEmbedFrame extends StatelessWidget {
   const RaftMessageEmbedFrame({
     super.key,
@@ -103,11 +89,7 @@ class RaftMessageEmbedFrame extends StatelessWidget {
       interactive: onPressed != null,
     ).root;
     final max = root.maxWidth;
-    // The border is outside the child's box, so the child clips to the inner
-    // radius (`container-1`) by itself.
     var decoration = root.decoration(t.recipeTokens);
-    // `data-[interactive=true]:hover:overlay-subtle` / `:active:overlay-medium`
-    // is a uniform gradient over the card fill: one blended fill here.
     final tier = onPressed == null
         ? null
         : pressed
@@ -145,7 +127,6 @@ class RaftMessageEmbedFrame extends StatelessWidget {
         child: child,
       ),
     );
-    // `width: 100%; max-width: ...`, left-aligned in its row.
     return Align(
       alignment: Alignment.topLeft,
       widthFactor: 1,

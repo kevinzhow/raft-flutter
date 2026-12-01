@@ -7,7 +7,6 @@ import 'channel_side_store.dart';
 import 'management_support.dart' show pageIdentity;
 import 'private_route_guard.dart' show channelAuthorityReduced;
 
-/// The details belong to the channel that opened them, including its draft.
 class ChannelDetailsStore extends ChangeNotifier {
   ChannelDetailsStore._(this.w) {
     w.addListener(_workspaceChanged);
@@ -75,7 +74,6 @@ Widget channelDetailsHeader(
   );
 }
 
-/// The side area's details section, with focus returning to its opener.
 class ChannelDetailsHost extends StatefulWidget {
   const ChannelDetailsHost({
     super.key,

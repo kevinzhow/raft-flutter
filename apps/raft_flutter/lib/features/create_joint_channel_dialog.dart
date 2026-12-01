@@ -1,8 +1,3 @@
-// Create joint (shared) channel dialog: the Web CreateJointChannelDialog
-// (packages/web/src/components/channel/CreateJointChannelDialog.tsx) over the
-// raft_ui RaftCreateJointChannelDialogView. The host (CreateJointChannelDialog.show) owns
-// the guarded mutations; this dialog owns the form state and Web's error
-// mapping (archived-name collision, free-server and server limits, billing gate).
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -19,7 +14,6 @@ import 'joint_invite_errors.dart';
 import 'joint_same_admin.dart';
 import 'management_support.dart';
 
-/// `MAX_JOINT_CHANNEL_SERVERS` of @botiverse/raft-shared.
 const maxJointChannelServers = 30;
 
 class CreateJointChannelDialog extends StatefulWidget {
@@ -39,30 +33,20 @@ class CreateJointChannelDialog extends StatefulWidget {
   });
   final List<Map<String, dynamic>> agents, users;
 
-  /// RFC 075 section 4.5: the inviter's servers and identity decide whether an
-  /// invite to themselves connects directly (Web `findSameAdminJointTarget`).
   final List<RaftRecord> servers;
   final RaftRecord? currentUser;
   final String currentServerName;
 
-  /// The open server's slug: a joint invite that names it is the server being
-  /// invited to its own channel (`joint_target_server_invalid`).
   final String? currentServerSlug;
 
-  /// POST /channels with the Web payload; returns the created channel.
   final Future<Map<String, dynamic>> Function(Map<String, dynamic> payload)
   onCreate;
 
-  /// POST /channels/:id/unarchive for the archived-name collision.
   final Future<Map<String, dynamic>> Function(String channelId) onUnarchive;
   final bool freePlan;
   final String? origin;
   final VoidCallback? onViewBilling;
 
-  /// The sidebar's Joint channels "+" and "Create joint channel" menu items
-  /// (Web Sidebar `openCreateJointChannelDialog`): the dialog opens in place
-  /// over the current page, like Create Channel. Mutations stay bound to the
-  /// server and the federateChannels capability that opened it.
   static Future<void> show(
     BuildContext context, {
     required WorkspaceController controller,
@@ -75,8 +59,6 @@ class CreateJointChannelDialog extends StatefulWidget {
         context.mounted &&
         w.server?.id == serverId &&
         w.can('federateChannels');
-    // The workspace directory already holds both lists (same endpoints), so
-    // the dialog opens at once; only a directory that never loaded is fetched.
     final directory = w.services.entityDirectory;
     final loaded =
         directory.state(WorkspaceEntityKind.agents).loaded &&
@@ -140,8 +122,6 @@ class _CreateJointChannelDialogState extends State<CreateJointChannelDialog> {
   late final drafts = [newDraft('invite-1')];
   int nextInvite = 2;
 
-  /// The (slug, people) a draft's direct-connection checkbox was ticked for:
-  /// editing either asks again (Web `sameAdminConfirmed: false` on change).
   final confirmedFor = <String, (String, String)>{};
 
   RaftJointInviteDraft newDraft(String id) => RaftJointInviteDraft(id)
@@ -167,8 +147,6 @@ class _CreateJointChannelDialogState extends State<CreateJointChannelDialog> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts or the invite list changes; the dialog state is dropped when it closes.
   String? error;
 
-  /// The name rule that rejected the last submit: it holds only while the
-  /// name still breaks it.
   final nameInvalid = CauseNotice();
   // ignore: raft_lints/avoid_imperative_notice_state -- billingError is cleared with the error text it decorates (submit start or an invite change).
   bool billingError = false, submitting = false;
@@ -199,7 +177,6 @@ class _CreateJointChannelDialogState extends State<CreateJointChannelDialog> {
   void initState() {
     super.initState();
     search.addListener(() => setState(() {}));
-    // The name rule is re-read on every edit, so its message ends with it.
     name.addListener(() => setState(() {}));
   }
 
@@ -214,8 +191,6 @@ class _CreateJointChannelDialogState extends State<CreateJointChannelDialog> {
     super.dispose();
   }
 
-  /// A submit error describes the invite list it was submitted with; once the
-  /// list changes it is stale.
   void clearSubmitError() {
     if (error != null || billingError) {
       setState(() {

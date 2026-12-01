@@ -1,4 +1,3 @@
-/// App.tsx: `/^\/s\/([^/]+)(?:\/channel\/([^/]+))?(?:\/.*)?$/`.
 ({String slug, String? channelId})? publicRoute(Uri location) {
   final segments = location.pathSegments;
   if (segments.length < 2 || segments.first != 's' || segments[1].isEmpty) {

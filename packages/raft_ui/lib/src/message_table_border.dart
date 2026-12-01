@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// CSS collapsed borders straddle the outside grid lines, while Flutter's
-/// default TableBorder paints the outer border entirely inside its rectangle.
-/// Caller allocates half-stroke cell and outer padding for uniform CSS grids.
 class MessageCollapsedTableBorder extends TableBorder {
   MessageCollapsedTableBorder({required Color color, required double width})
     : super(
@@ -22,8 +19,6 @@ class MessageCollapsedTableBorder extends TableBorder {
     required Iterable<double> columns,
   }) {
     final halfStroke = top.width / 2;
-    // Expanding the outer paint rect changes its origin. Offset the supplied
-    // relative grid positions equally so internal borders stay on their cells.
     super.paint(
       canvas,
       rect.inflate(halfStroke),

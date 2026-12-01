@@ -1,14 +1,9 @@
-// Web utils/computerVersionTier.ts + hooks/useComputerVersionTier.ts: what a
-// Computer's page says about its version against the version floor.
 import 'computer_detail_view.dart'
     show compareComputerVersions, isComputerSemver;
 
-/// shared COMPUTER_REMOTE_UPGRADE_MIN_VERSION / COMPUTER_VERSION_FLOOR.
 const computerRemoteUpgradeMinVersion = '1.0.45';
 const computerVersionFloorMin = '1.0.47';
 
-/// How long an online Computer may go without a version before the page says
-/// it needs a reinstall (UNREPORTED_VERSION_GRACE_MS).
 const unreportedVersionGrace = Duration(seconds: 20);
 
 enum ComputerTierKind { none, upgrade, reinstall, unreported }
@@ -39,8 +34,6 @@ class ComputerVersionTier {
 
 String _release(String v) => v.split('+').first.split('-').first;
 
-/// The server's per-machine `versionGate`; a server that does not send the
-/// field gets the same judgement against the floor on the client.
 ComputerVersionTier computerVersionTier(Map m) {
   if (m['isComputer'] != true) return ComputerVersionTier.none;
   final version = '${m['computerVersion'] ?? ''}'.trim();

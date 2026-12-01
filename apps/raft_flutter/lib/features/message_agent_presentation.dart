@@ -13,18 +13,12 @@ import 'message_reference_directory.dart';
 import 'model_label_catalog.dart';
 import 'private_route_guard.dart';
 
-/// Message metadata borrows the workspace's accepted Agent state. Event
-/// admission and ordering belong to the shared directory, including for a
-/// message surface opened after the newest event arrived.
 class MessageAgentPresentation extends ChangeNotifier {
   MessageAgentPresentation(this.w, this.directory, {DateTime Function()? clock})
     : clock = clock ?? DateTime.now {
     directory.addListener(changed);
     w.addListener(changed);
     directory.store.addListener(_presenceChanged);
-    // Sender rows name a model from the server's shared catalog, so they
-    // repaint when it arrives. The session loads it once (Web
-    // watchModelLabelCatalog); pages only read.
     modelLabels = ModelLabelCatalogStore.of(w)
       ..addListener(notifyListeners)
       ..load();
@@ -46,7 +40,6 @@ class MessageAgentPresentation extends ChangeNotifier {
   final _presence = <String, _PresenceSignal>{};
   final _presenceFacts = <String, Object?>{};
 
-  /// A presence event rebuilds only avatars of the affected Agent.
   Listenable presenceOf(String id) => _presence.putIfAbsent(id, () {
     _presenceFacts[id] = _facts(id);
     _rememberDeadline(id);
@@ -187,8 +180,6 @@ class MessageAgentPresentation extends ChangeNotifier {
     }
   }
 
-  /// Only observed senders need an external-presence deadline. Unrelated
-  /// events neither scan the directory nor replace an unchanged timer.
   void scheduleExternalExpiry() {
     DateTime? next;
     for (final end in _deadlines.values) {
@@ -215,8 +206,6 @@ class MessageAgentPresentation extends ChangeNotifier {
     });
   }
 
-  /// Compatibility for focused ingress tests; production subscribes once in
-  /// the shared directory rather than once per rendered message surface.
   @visibleForTesting
   void event(RaftEvent event) => directory.store.receive(event);
 
@@ -242,10 +231,6 @@ class _PresenceSignal extends ChangeNotifier {
   void ping() => notifyListeners();
 }
 
-/// Web `MessageItem` `agentModelLabelText`: next to an agent sender's name a
-/// cloud agent reads "Cloud agent · Free for a limited time" (its runtime and
-/// model are the external placeholders); every other agent its model name.
-/// Null when the viewer hides model names.
 String? messageAgentModelLabel(
   BuildContext context, {
   required AgentPresentationScope scope,

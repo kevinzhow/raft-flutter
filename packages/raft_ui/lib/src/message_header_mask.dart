@@ -4,18 +4,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart' show Colors;
 import 'package:flutter/widgets.dart';
 
-/// The mask's opaque stop: only its alpha matters (`dstIn`).
 final _opaque = Colors.transparent.withValues(alpha: 1);
 
-/// raft-ui `--mi-header-mask`: while the hover toolbar shows, the header fades
-/// out under it, `linear-gradient(to left, transparent toolbarW+8,
-/// black toolbarW+20)`. [toolbarWidth] null leaves the header unmasked and
-/// costs no layer; the widget stays mounted either way, so the header's state
-/// survives the toolbar coming and going.
 class RaftMessageHeaderMask extends SingleChildRenderObjectWidget {
   const RaftMessageHeaderMask({super.key, this.toolbarWidth, super.child});
 
-  /// The toolbar's width, or null when it is not shown.
   final double? toolbarWidth;
 
   @override

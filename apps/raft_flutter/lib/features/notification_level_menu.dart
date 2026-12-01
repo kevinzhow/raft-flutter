@@ -1,12 +1,3 @@
-// Source: packages/web/src/components/notifications/NotificationLevelMenu.tsx
-// at v1.24.0-source.1 (1d689caf). The notification level picker (design
-// §4.3, contract §1.1), as in Slack: a server's level lives in Settings ›
-// Notifications; a channel can override it (All new messages / Only what
-// involves me / Mute) from its ⋯ sheet and the sidebar menu. Threads have no
-// level, only Follow / Unfollow; DMs only Mute. Every write goes through PUT
-// /notification-levels (NotificationSettingsStore.setLevel); what `default`
-// inherits is computed with the shared resolver, so the label says exactly
-// what the server's policy applies.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,7 +8,6 @@ import '../data/notification_levels.dart';
 import '../data/notification_settings_store.dart';
 import '../data/workspace_controller.dart';
 
-/// What a picker offers: a level, or (channels) Mute.
 enum NotificationLevelChoice {
   all,
   mentions,
@@ -40,21 +30,16 @@ enum NotificationLevelChoice {
   String get label => level?.label ?? 'Mute';
 }
 
-/// A channel's Activity mute, shown as the picker's third choice: muting
-/// silences the channel entirely, so it is one of the channel's levels to
-/// the person, not a second switch.
 class NotificationMuteControl {
   const NotificationMuteControl({required this.muted, required this.setMuted});
   final bool muted;
 
-  /// Resolves false when the change failed (the caller has said so).
   final Future<bool> Function(bool next) setMuted;
 }
 
 const levelSaveFailed = 'Couldn’t change the notification setting. Try again.';
 const levelMuteNote = 'Muted: nothing here notifies you, not even @mentions.';
 
-/// `useNotificationLevelModel` for a server or a channel.
 class NotificationLevelModel {
   NotificationLevelModel._({
     required this.store,
@@ -101,7 +86,6 @@ class NotificationLevelModel {
       options = [
         NotificationLevelChoice.all,
         NotificationLevelChoice.mentions,
-        // A channel set to Nothing before Mute took its place keeps showing it.
         if (level == NotificationLevel.none && !muted)
           NotificationLevelChoice.none,
         NotificationLevelChoice.mute,
@@ -125,26 +109,20 @@ class NotificationLevelModel {
   final String? channelId;
   final NotificationMuteControl? mute;
 
-  /// The choice shown as chosen: a channel with nothing set shows the
-  /// server's level it inherits (there is no "Default" option).
   final NotificationLevelChoice value;
   final NotificationLevel inherited, effective, level;
   final List<NotificationLevelChoice> options;
 
   bool get muted => mute?.muted == true;
 
-  /// Applies [choice]; false when the write failed.
   Future<bool> set(NotificationLevelChoice choice) async {
     if (choice == NotificationLevelChoice.mute) {
       await mute?.setMuted(true);
       return true;
     }
-    // Unmute first; a failed unmute (it reports itself) leaves the level.
     if (muted && mute != null && !await mute!.setMuted(false)) return false;
     final next = choice.level!;
     if (next == level) return true;
-    // Choosing the server's own level in a channel goes back to following
-    // the server, so a later server change still reaches the channel.
     final id = channelId;
     return store.setLevel(
       scope: id == null ? 'server' : 'channel',
@@ -155,17 +133,12 @@ class NotificationLevelModel {
   }
 }
 
-/// The level's icon. "Nothing" is BellMinus, not BellOff: BellOff means the
-/// Activity mute.
 RaftGlyph notificationLevelGlyph(NotificationLevel level) => switch (level) {
   NotificationLevel.all => RaftGlyph.bellRing,
-  // Web BellMinus: not in the pinned glyph set (lucide imports of v1.21.12).
   NotificationLevel.none => RaftGlyph.bell,
   NotificationLevel.mentions => RaftGlyph.bell,
 };
 
-/// `NotificationLevelSelect` (settings rows, the channel ⋯ sheet): the
-/// select and, under it, what Mute means while it is the choice.
 class NotificationLevelSelect extends StatefulWidget {
   const NotificationLevelSelect({
     super.key,
@@ -187,7 +160,6 @@ class NotificationLevelSelect extends StatefulWidget {
   final bool disabled, showNotes;
   final String? label;
 
-  /// Says that a write failed (Web `toast.error(notifications.level.saveFailed)`).
   final ValueChanged<String>? onFailed;
 
   @override
@@ -201,9 +173,6 @@ class _NotificationLevelSelectState extends State<NotificationLevelSelect> {
     widget.client,
   );
 
-  // The levels come from the account's store: loaded on every connect
-  // (NotificationSettingsStore) and seeded from the channel payloads'
-  // `notificationLevel` (NativeContentCoordinator), so a picker never waits.
   @override
   void initState() {
     super.initState();
@@ -278,9 +247,6 @@ class _NotificationLevelSelectState extends State<NotificationLevelSelect> {
   }
 }
 
-/// "Notifications ▸" in the sidebar's row menu: the trigger row and its
-/// submenu with the levels (and the Mute note while muted). `onFailed` says a
-/// failed write.
 RaftSidebarMenuItem notificationLevelSubmenuItem({
   required BuildContext context,
   required NotificationLevelModel model,
@@ -313,10 +279,6 @@ RaftSidebarMenuItem notificationLevelSubmenuItem({
   ],
 );
 
-/// The sidebar channel row's "Notifications ▸" (Web
-/// `contextNotificationLevelTarget`: a channel row of a server, not a DM or a
-/// thread; its Mute is the Activity mute when the row can toggle it). Null
-/// outside a server.
 RaftSidebarMenuItem? channelNotificationSubmenu({
   required BuildContext context,
   required WorkspaceController workspace,

@@ -8,34 +8,15 @@ import 'package:markdown/markdown.dart' as md;
 import 'localization.dart';
 import 'markdown_autolink.dart';
 
-/// Compact accessibility contract for one timeline message row.
-///
-/// Every visible message row used to contribute a dozen semantics nodes: the
-/// avatar image, author button, timestamp, one node per paragraph, three per
-/// paragraph that contains a link, a nested horizontal scroll node per code
-/// block and a node per reaction. While a row is partly clipped by the
-/// viewport, all of them are rebuilt and re-sent each scroll frame.
-///
-/// A compact row instead forms a single semantics boundary whose label
-/// carries author, time and the plain message text. Row actions become custom
-/// semantics actions (and the long-press action opens the full message menu,
-/// which is the path on Linux AT-SPI where Flutter does not name custom
-/// actions). Only interactive content keeps child nodes: links and mentions,
-/// code blocks (copy), attachments, reactions, task chips, thread badges and
-/// the Show more toggle.
 @immutable
 class RaftMessageSemanticsAction {
   const RaftMessageSemanticsAction(this.label, this.onInvoke);
 
-  /// Localized, stable action name ("Reply in thread", "Save"...).
   final String label;
 
-  /// Receives the row's context, e.g. as a popup anchor.
   final void Function(BuildContext row) onInvoke;
 }
 
-/// Published by a compact [RaftMessageRow]; message content reads it to drop
-/// prose nodes the row label already announces.
 class RaftMessageSemanticsScope extends InheritedWidget {
   const RaftMessageSemanticsScope({
     super.key,
@@ -43,8 +24,6 @@ class RaftMessageSemanticsScope extends InheritedWidget {
     required super.child,
   });
 
-  /// Fraction of the message text that is visible while the content is
-  /// collapsed; null when it is fully shown. Reported by [RaftCollapsible].
   final ValueNotifier<double?> visibleFraction;
 
   static RaftMessageSemanticsScope? maybeOf(BuildContext context) =>
@@ -55,8 +34,6 @@ class RaftMessageSemanticsScope extends InheritedWidget {
       !identical(visibleFraction, oldWidget.visibleFraction);
 }
 
-/// The text a collapsed row announces: the leading part that is on screen,
-/// cut at a word boundary. Expanding the row announces the full text.
 String raftMessageSemanticsExcerpt(String text, double? visibleFraction) {
   if (visibleFraction == null || visibleFraction >= 1) return text;
   final budget = (text.length * visibleFraction.clamp(0.0, 1.0)).floor();
@@ -75,7 +52,6 @@ String raftMessageSemanticsExcerpt(String text, double? visibleFraction) {
 final _textCache = LinkedHashMap<(String, String), String>();
 final _fence = RegExp(r'^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)\s*$');
 
-/// Short description of a fenced code block: "Code block, 3 lines, dart".
 String raftCodeBlockSemanticsLabel(
   BuildContext context,
   String code,
@@ -98,9 +74,6 @@ String raftCodeBlockSemanticsLabel(
         );
 }
 
-/// Plain text a screen reader announces for Markdown message content. Fenced
-/// code is summarized like [raftCodeBlockSemanticsLabel]; Markdown syntax is
-/// dropped. Results are cached: rows re-enter the viewport repeatedly.
 String raftMessageSemanticsText(BuildContext context, String markdown) {
   final locale = Localizations.maybeLocaleOf(context)?.languageCode ?? '';
   final key = (locale, markdown);
@@ -153,8 +126,6 @@ String raftMessageSemanticsText(BuildContext context, String markdown) {
   return text;
 }
 
-// Linear regex scans, not a second Markdown parse: rows are built inside
-// list layout, and a full parse per new row showed up in build time.
 final _codeSpan = RegExp(r'(`+)(.+?)\1');
 final _image = RegExp(r'!\[((?:\\.|[^\]\\])*)\]\([^)]*\)');
 final _authoredLink = RegExp(
@@ -195,8 +166,6 @@ List<String> _plainLines(String markdown) {
   return lines;
 }
 
-/// The links of a parsed (and reference-resolved) body, in reading order:
-/// authored links, autolinks and identity references.
 List<RaftMessageSemanticsLink> raftTreeSemanticsLinks(List<md.Node> nodes) {
   final found = <RaftMessageSemanticsLink>[];
   void visit(md.Node node) {
@@ -216,14 +185,10 @@ List<RaftMessageSemanticsLink> raftTreeSemanticsLinks(List<md.Node> nodes) {
   return found;
 }
 
-/// A link or identity reference rendered inside message prose.
 typedef RaftMessageSemanticsLink = ({String label, String href});
 
 final _linkCache = LinkedHashMap<String, List<RaftMessageSemanticsLink>>();
 
-/// Links in prepared message Markdown (after [raftMessageReferences]), in
-/// reading order: authored links, autolinks and identity references. Code
-/// spans are skipped, as in the rendered body.
 List<RaftMessageSemanticsLink> raftMessageSemanticsLinks(String markdown) {
   final cached = _linkCache.remove(markdown);
   if (cached != null) return _linkCache[markdown] = cached;
@@ -231,14 +196,12 @@ List<RaftMessageSemanticsLink> raftMessageSemanticsLinks(String markdown) {
   if (markdown.contains('](') ||
       _urlHint.hasMatch(markdown) ||
       markdown.contains('\u{E000}')) {
-    // Blank code spans (same length) so offsets stay comparable.
     final text = markdown.replaceAllMapped(
       _codeSpan,
       (m) => ' ' * m[0]!.length,
     );
     final taken = <(int, int)>[];
     bool free(Match m) => !taken.any((r) => m.start < r.$2 && r.$1 < m.end);
-    // An image's source is not prose.
     for (final m in _image.allMatches(text)) {
       taken.add((m.start, m.end));
     }
@@ -248,7 +211,6 @@ List<RaftMessageSemanticsLink> raftMessageSemanticsLinks(String markdown) {
       final label = _unescape(m[1]!.replaceAllMapped(_sentinel, (s) => s[2]!))
           .trim();
       found.add((m.start, (label: label.isEmpty ? m[2]! : label, href: m[2]!)));
-      // A reference nested in an authored label is its own link.
       for (final s in _sentinel.allMatches(m[1]!)) {
         found.add((m.start + 1, (label: s[2]!, href: s[1]!)));
       }
@@ -263,8 +225,6 @@ List<RaftMessageSemanticsLink> raftMessageSemanticsLinks(String markdown) {
       taken.add((m.start, m.end));
       found.add((m.start, (label: m[1]!, href: m[1]!)));
     }
-    // The same scan the renderer's syntax runs, so a URL is a link here
-    // exactly when it is drawn as one.
     for (final u in raftBareUrls(text)) {
       if (!taken.any((r) => u.start < r.$2 && r.$1 < u.end)) {
         found.add((u.start, (label: u.text, href: u.href)));
@@ -280,10 +240,6 @@ List<RaftMessageSemanticsLink> raftMessageSemanticsLinks(String markdown) {
   return result;
 }
 
-/// Prose whose text the row label announces: its own text nodes are dropped
-/// and each link becomes one compact link node. Link nodes are one logical
-/// pixel tall strips at the top of the prose, so touch exploration of the
-/// text finds the message row rather than an unrelated link.
 class RaftMessageProseSemantics extends StatelessWidget {
   const RaftMessageProseSemantics({
     super.key,
@@ -328,12 +284,6 @@ class RaftMessageProseSemantics extends StatelessWidget {
   }
 }
 
-/// The single semantics node of a compact message row.
-///
-/// A plain [Semantics] widget marks its node dirty on every rebuild (its
-/// properties have identity equality), so hover, popup and parent rebuilds
-/// would re-send every visible row. This node is only re-described when the
-/// label or the action names actually change.
 class RaftMessageRowSemantics extends SingleChildRenderObjectWidget {
   const RaftMessageRowSemantics({
     super.key,
@@ -395,7 +345,6 @@ class _RenderMessageRowSemantics extends RenderProxyBox {
     required VoidCallback? onLongPress,
     required TextDirection textDirection,
   }) {
-    // Callbacks are read when an action fires; replacing them is silent.
     this.onAction = onAction;
     final longPressChanged =
         (onLongPress == null) != (this.onLongPress == null);
@@ -421,8 +370,6 @@ class _RenderMessageRowSemantics extends RenderProxyBox {
       ..explicitChildNodes = true
       ..label = label
       ..textDirection = textDirection
-      // A stable map: SemanticsNode compares handlers by identity, so fresh
-      // closures would re-send the row after every relayout below it.
       ..customSemanticsActions = customActions ??= {
         for (var i = 0; i < actions.length; i++)
           CustomSemanticsAction(label: actions[i]): () => onAction(i),

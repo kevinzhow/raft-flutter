@@ -45,31 +45,17 @@ class RaftAttachmentCard extends StatelessWidget {
   });
   final String filename, mimeType;
 
-  /// Web AttachmentChip summary line (e.g. "Document preview").
   final String? summary;
 
-  /// A diff card's `+N` / `-M` totals after the [summary] (Web
-  /// `MessageAttachmentDiffAddition` / `DiffDeletion`, 6px apart).
   final int? summaryAdditions, summaryDeletions;
 
-  /// Comments on the attachment (Web `attachment.commentCount`): `· ◻ 3` in
-  /// the meta row; not for images and PDFs (no comment entry there).
   final int commentCount;
 
-  /// Web `AttachmentMetaText` label (mime type, "HTML preview", …); when set,
-  /// the meta row reads `label · size` and ends with the decorative
-  /// affordance glyph (Eye for previews, Download otherwise) instead of the
-  /// download button.
   final String? metaLabel;
   final bool previewAffordance;
 
-  /// Image cards only: the preview is still being fetched/decoded. The
-  /// reserved box stays a neutral placeholder surface (Web's tinted image box):
-  /// no spinner, no filename flash and no transfer text such as "Connecting…"
-  /// (progress belongs to explicit downloads and previews, not list tiles).
   final bool previewPending;
 
-  /// File cards: the last explicit download failed; tapping the card retries.
   final bool downloadFailed;
   final int? sizeBytes;
   final double? imageWidth, imageHeight;
@@ -85,8 +71,6 @@ class RaftAttachmentCard extends StatelessWidget {
     return '${(value / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  /// `text-[10px]` summary / meta lines.
-  /// `gap-1.5` then the coloured total.
   static List<InlineSpan> _diffTotal(String text, Color? color) => [
     const WidgetSpan(child: SizedBox(width: 6)),
     TextSpan(
@@ -141,15 +125,12 @@ class RaftAttachmentCard extends StatelessWidget {
           const SizedBox(width: AttachmentPrimitive.badgeGap),
         ],
         Expanded(
-          // TruncatedAttachmentTooltip: the full name only when it is cut.
           child: RaftTooltip(
             message: filename,
             onlyWhenTruncated: true,
             excludeFromSemantics: true,
             child: Text(
               filename,
-              // Above the default text size the name wraps instead of
-              // being cut.
               maxLines: grows ? null : 1,
               overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
               style: component.cardTitle,
@@ -158,9 +139,6 @@ class RaftAttachmentCard extends StatelessWidget {
         ),
       ],
     );
-    // The 176x80 chip is a minimum above the default text size: its height
-    // follows the text and its width grows with it (capped to the space the
-    // card is given).
     final cardWidth = grows
         ? math.min(
             RaftScaled.extent(context, recipe.size.width, fontSize: 12),
@@ -190,7 +168,6 @@ class RaftAttachmentCard extends StatelessWidget {
           children: [
             title(),
             if (metaLabel != null && summary != null)
-              // `mt-0.5 text-[10px]`.
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: RaftTooltip(
@@ -221,8 +198,6 @@ class RaftAttachmentCard extends StatelessWidget {
                   ),
                 ),
               ),
-            // The Spacer needs a bounded height; the grown chip has only a
-            // minimum, so it keeps a small gap instead.
             if (metaLabel != null)
               if (grows) const SizedBox(height: 4) else const Spacer(),
             if (metaLabel != null)
@@ -284,7 +259,6 @@ class RaftAttachmentCard extends StatelessWidget {
           return SizedBox(
             width: size.width,
             height: size.height,
-            // RaftTooltip: rows scrolled under a resting pointer stay quiet.
             child: RaftTooltip(
               message: '${raftText(context, 'Preview')} $filename',
               child: Material(
@@ -319,9 +293,6 @@ class RaftAttachmentCard extends StatelessWidget {
                         preview == null &&
                         error != null &&
                         onRetry != null)
-                      // Option A: tap the failed chip's band to retry;
-                      // the rest of the tile still opens the viewer,
-                      // which fetches the original itself.
                       Positioned.fill(
                         child: RaftImageTransferOverlay.failed(
                           onRetry: onRetry,
@@ -388,8 +359,6 @@ class RaftAttachmentCard extends StatelessWidget {
   }
 }
 
-/// One shared surface state controls the source file border. The card itself
-/// is the only action (open); Download lives in the viewer it opens.
 class _AttachmentSurface extends StatefulWidget {
   const _AttachmentSurface({
     required this.recipe,
@@ -409,8 +378,6 @@ class _AttachmentSurfaceState extends State<_AttachmentSurface> {
   Widget build(BuildContext context) {
     final t = widget.component.tokens;
     final radius = widget.component.cardRadius;
-    // Raft: `hover:overlay-subtle active:overlay-medium`, and the keyboard
-    // ring is `focus-visible:shadow-focus`; the border never changes.
     final overlay = pressed
         ? t.colors['fill-medium']
         : hovered
@@ -426,8 +393,6 @@ class _AttachmentSurfaceState extends State<_AttachmentSurface> {
         side: widget.component.cardBorder(),
         borderRadius: radius,
       ),
-      // One tree in every state: hover and press repaint the overlay, they
-      // never remount the card content (its focus and gestures stay).
       child: Stack(
         fit: StackFit.passthrough,
         children: [
@@ -463,9 +428,6 @@ class _AttachmentSurfaceState extends State<_AttachmentSurface> {
   }
 }
 
-/// `mt-auto flex items-center justify-between gap-1.5 text-[10px]`:
-/// `label · size` (separator `text-black/35`) and the `size-3` decorative
-/// affordance holding a 10px glyph.
 class _WebMeta extends StatelessWidget {
   const _WebMeta({
     required this.label,
@@ -478,11 +440,8 @@ class _WebMeta extends StatelessWidget {
     this.commentCount = 0,
   });
 
-  /// `attachment-comment-count`: separator, MessageSquare 12 and the number
-  /// (`inline-flex items-center gap-1 pl-1`).
   final int commentCount;
 
-  /// Above the default text size the label wraps instead of being cut.
   final bool wrap;
   final String label;
   final String? size;
@@ -500,10 +459,6 @@ class _WebMeta extends StatelessWidget {
     );
     return Row(
       children: [
-        // `AttachmentMetaText` is `metaStart` (`min-w-0 flex-1 truncate`): the
-        // label is `flex-1 truncate` and the separator and size sit just after
-        // it; when even they do not fit, the block clips them (never the
-        // comment count or the affordance).
         Expanded(
           child: size == null
               ? text

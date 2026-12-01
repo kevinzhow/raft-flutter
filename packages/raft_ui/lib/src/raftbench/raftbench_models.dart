@@ -1,11 +1,3 @@
-// The RaftBench conversation-insights contract as the Web client reads it
-// (`HostedAnalysis.tsx` `Dashboard`): `GET /raftbench`, `GET /raftbench/agents`.
-//
-// Responses are read permissively like the Web does: an unknown field is
-// ignored and an unknown status or kind is kept as the raw string, which the
-// view presents as "Unknown". The server owns the counts; nothing here
-// derives a result.
-
 String? _string(Object? v) => v is String ? v : null;
 int _int(Object? v, [int fallback = 0]) =>
     v is num && v.isFinite ? v.toInt() : fallback;
@@ -23,8 +15,6 @@ List<String> _strings(Object? v) => v is List
       ]
     : const [];
 
-/// A message reference the analysis cites: the channel `#name` and the message
-/// id (8 characters or a full id).
 class RaftbenchEvidenceRef {
   const RaftbenchEvidenceRef(this.target, this.messageId);
   final String target, messageId;
@@ -47,8 +37,6 @@ class RaftbenchPattern {
     required this.suggestion,
   });
 
-  /// `repeated_clarification`, `repeated_attempt`, `unsupported_completion`
-  /// or `successful_practice`.
   final String kind, explanation, evidenceLevel, intent, suggestion;
   final List<RaftbenchEvidenceRef> evidence, counterevidence;
 
@@ -68,7 +56,6 @@ class RaftbenchPattern {
   );
 }
 
-/// The four pattern kinds, in the Web's order (`RAFTBENCH_PATTERN_KINDS`).
 const raftbenchPatternKinds = [
   'repeated_clarification',
   'repeated_attempt',
@@ -76,8 +63,6 @@ const raftbenchPatternKinds = [
   'successful_practice',
 ];
 
-/// One finding's reviewer vote (`findingFeedback[i]`): `value` is `agree`,
-/// `inaccurate` or null (no vote). Parallel to the report's patterns.
 class RaftbenchFeedback {
   const RaftbenchFeedback({
     required this.id,
@@ -103,7 +88,6 @@ class RaftbenchSkippedRange {
   const RaftbenchSkippedRange(this.from, this.to, this.messages);
   final String from, to;
 
-  /// Null when the count is unknown.
   final int? messages;
 }
 
@@ -145,13 +129,10 @@ class RaftbenchRun {
     this.unreadFailures = const {},
   });
 
-  /// `channel` or `thread` while a stream is read; null on older servers.
   final String? sourceKind;
 
-  /// Failed reads per stream (`channel` / `thread`), from `unreadRetries`.
   final Map<String, int> unreadFailures;
 
-  /// `stale`, `queued`, `running`, `ready`, `partial` or `failed`.
   final String runId, status, from, to, updatedAt, stopReason;
   final int fetchedMessages;
   final List<RaftbenchSkippedRange> skippedRanges;
@@ -203,13 +184,9 @@ class RaftbenchProgress {
   final int readMessages, completedBatches;
   final String? scannedThroughAt;
 
-  /// Messages read per stream (`streams.channel` / `streams.thread`); empty on
-  /// servers that read thread replies together with channels.
   final Map<String, int> streamRead;
 }
 
-/// First-pass message labeling (`triage`): `off`, `no_key`, `running`,
-/// `idle` or `budget_exhausted`.
 class RaftbenchTriage {
   const RaftbenchTriage({
     required this.state,
@@ -221,7 +198,6 @@ class RaftbenchTriage {
   final String state;
   final int triagedMessages, labeledMessages, todayTokens, dailyTokenLimit;
 
-  /// `min(100, round(today / limit * 100))`, 0 without a limit.
   int get usage => dailyTokenLimit > 0
       ? (todayTokens / dailyTokenLimit * 100).round().clamp(0, 100)
       : 0;
@@ -249,7 +225,6 @@ class RaftbenchProvisioning {
     required this.profile,
   });
 
-  /// `active` once the analysis agent runs; `failed` when it could not start.
   final String state;
   final String? error, profile;
 }
@@ -283,7 +258,6 @@ class RaftbenchDashboard {
   });
   final List<RaftbenchFeedback> findingFeedback;
 
-  /// `findingIndex.kindCounts`; null on servers without the finding index.
   final Map<String, int>? kindCounts;
   final RaftbenchTriage? triage;
   final String? historyFrom, agentId;
@@ -396,7 +370,6 @@ class RaftbenchDashboard {
       );
 }
 
-/// A dedicated, read-only RaftBench service agent of this server.
 class RaftbenchServiceAgent {
   const RaftbenchServiceAgent({
     required this.agentId,
@@ -422,8 +395,6 @@ class RaftbenchServiceAgent {
   }
 }
 
-/// An agent that may be granted read access to the findings
-/// (`GET /raftbench/readers`).
 class RaftbenchReader {
   const RaftbenchReader({
     required this.agentId,
@@ -435,7 +406,6 @@ class RaftbenchReader {
   final String? displayName;
   final bool enabled;
 
-  /// `displayName || name` (an empty display name falls back).
   String get label => displayName?.isNotEmpty == true ? displayName! : name;
 
   static List<RaftbenchReader> parseList(Object? value) {
@@ -454,8 +424,6 @@ class RaftbenchReader {
   }
 }
 
-/// One pattern kind of the grouped "All" view: the findings read so far, their
-/// votes, and the kind's total on the server.
 class RaftbenchGroup {
   const RaftbenchGroup({
     required this.patterns,

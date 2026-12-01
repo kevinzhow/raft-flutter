@@ -14,8 +14,6 @@ import 'workspace_device_store.dart';
 import 'workspace_entity_directory.dart';
 import 'workspace_message_windows.dart';
 
-/// Existing domain owners and the receiver's remaining presentation hooks.
-/// Getters stay lazy and keep each presentation's injection and source rules.
 abstract interface class SessionScopeBinding {
   RaftClient get client;
   List<RaftRecord> get servers;
@@ -51,7 +49,6 @@ abstract interface class SessionScopeBinding {
   void notifyListeners();
 }
 
-/// Fixed synchronous order; later domain slices replace their binding here.
 enum ServerResetStage {
   projection,
   windows,
@@ -81,7 +78,6 @@ enum ServerSelectionStage {
   realtime,
 }
 
-/// Futures start in the original order; the caller retains both await points.
 class ServerSelection {
   ServerSelection(this.server);
   final RaftRecord server;
@@ -93,7 +89,6 @@ class ServerReset {
   final String? serverId;
 }
 
-/// The identity used by queued work stays captured even if a callback switches.
 class ServerRevocation {
   const ServerRevocation({
     required this.origin,
@@ -105,12 +100,6 @@ class ServerRevocation {
   final int generation;
 }
 
-/// Receiver-local revocation facts and ordered, synchronous domain transitions.
-///
-/// Shared clients may have independent editors. Each controller binds its own
-/// scope to the domain objects it already owns or borrows; no global broadcast
-/// or new socket subscription is created. Dispatch never awaits, catches a
-/// listener exception, defers work, or coalesces separate commands.
 class SessionScope {
   SessionScope(this.binding, {required bool ownsMedia}) {
     onReset(
@@ -153,7 +142,6 @@ class SessionScope {
       }
     });
     onServerRevoked(ServerRevocationStage.activeSelection, (event) {
-      // Check after the sharing/media callbacks, exactly as the old entrypoint.
       if (binding.client.serverId != event.serverId) return;
       binding.composer.clearOwnedBy(binding);
       resetServer(null);
@@ -221,8 +209,6 @@ class SessionScope {
     );
     onChannelRevoked(ChannelRevocationStage.device, (event) {
       if (event.principal == null || event.serverId == null) return;
-      // Retirement and thread closure have finished. Keep authored text only;
-      // the device owner retains the existing shared-draft exception.
       final keptDrafts = {
         for (final scope in event.plan.draftScopes)
           scope: binding.composer.draftRecord(scope, includeShareTokens: false),
@@ -279,7 +265,6 @@ class SessionScope {
       <ServerSelectionStage, List<void Function(ServerSelection)>>{};
   bool _closed = false;
 
-  /// Register in a named phase. Removal affects subsequent dispatches.
   void Function() onReset(
     ServerResetStage stage,
     void Function(ServerReset) run,
@@ -332,7 +317,6 @@ class SessionScope {
     return event;
   }
 
-  /// Retire accepted windows and projections in the current call stack.
   void resetServer(String? id) {
     final event = ServerReset(id);
     final handlers = [
@@ -378,7 +362,6 @@ class SessionScope {
         binding.discardSharedScope?.call(origin, principal, serverId, id),
       );
     }
-    // Sharing callbacks still run before discovery, as in the original entry.
     final event = ChannelRevocation(
       origin: origin,
       principal: principal,
@@ -396,7 +379,6 @@ class SessionScope {
     }
   }
 
-  /// Only this receiver's bindings are detached; borrowed owners stay alive.
   void dispose() {
     _closed = true;
     _resetHandlers.clear();

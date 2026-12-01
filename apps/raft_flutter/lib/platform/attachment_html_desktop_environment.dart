@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
 
-/// A preview owns its desktop browser environment. It never uses a login
-/// viewer's profile or the default WebView2 directory beside the executable.
 class DesktopHtmlEnvironment {
   DesktopHtmlEnvironment({this.platform, this.directory}) {
     final browser = platform;
@@ -22,8 +20,6 @@ class DesktopHtmlEnvironment {
   final _browserExited = Completer<void>();
 
   static Future<DesktopHtmlEnvironment> create(TargetPlatform target) async {
-    // System WebKitGTK owns a separate native ephemeral context; this profile
-    // directory adapter is used only by WebView2.
     if (target != TargetPlatform.windows) return DesktopHtmlEnvironment();
     final directory = await Directory.systemTemp.createTemp('raft-html-');
     PlatformWebViewEnvironment? environment;
@@ -36,8 +32,6 @@ class DesktopHtmlEnvironment {
           isCustomCrashReportingEnabled: false,
         ),
       );
-      // The plugin's older-runtime fallback does not create an InPrivate
-      // controller. Do not silently take that fallback for untrusted HTML.
       if (!await environment.isInterfaceSupported(
         WebViewInterface.ICoreWebView2Environment10,
       )) {
@@ -56,8 +50,6 @@ class DesktopHtmlEnvironment {
 
   Future<void> dispose() async {
     if (platform != null) {
-      // Keep the native observer alive until WebView2 releases its files.
-      // Disposing the environment first removes BrowserProcessExited.
       await _browserExited.future.timeout(
         const Duration(seconds: 5),
         onTimeout: () {},
@@ -66,7 +58,6 @@ class DesktopHtmlEnvironment {
     await platform?.dispose();
     final folder = directory;
     if (folder == null) return;
-    // WebView2 releases its process handles after controller disposal.
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         if (await folder.exists()) await folder.delete(recursive: true);

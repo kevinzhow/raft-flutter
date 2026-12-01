@@ -9,7 +9,6 @@ import 'raft/ui_tokens.dart';
 import 'theme.dart';
 import 'icons.dart';
 
-/// Mounted MessageItem.tsx reactions deliberately override generic RUI chips.
 @immutable
 class RaftMountedReactionRecipe extends RaftControlRecipe {
   const RaftMountedReactionRecipe(
@@ -20,7 +19,6 @@ class RaftMountedReactionRecipe extends RaftControlRecipe {
   }) : super(variant: RaftControlVariant.ghost, visualHeight: raft ? 24 : 20);
   final bool reacted, failure;
 
-  /// raft-ui 0.7 `messageReaction` (`h-6 rounded-chip pl-1.5 pr-2 bg-fill-muted`).
   final bool raft;
   static bool raftOf(RaftTokens t) => true;
   double get height => raft ? 24 : 20;
@@ -50,8 +48,6 @@ class RaftMountedReactionRecipe extends RaftControlRecipe {
   Color backgroundFor({bool hovered = false}) {
     if (raft) {
       final ui = tokens.ui;
-      // `hover:overlay-medium`, `data-pressed:bg-attention-soft`,
-      // `has-[error]:bg-warning-soft`.
       final base = failure
           ? ui['warning-soft']
           : reacted
@@ -71,7 +67,6 @@ class RaftMountedReactionRecipe extends RaftControlRecipe {
   @override
   TextStyle get textStyle => TextStyle(
     fontFamily: tokens.headingFont,
-    // Raft: count is `font-mono text-mono-meta font-bold`.
     fontSize: raft ? tokens.typeSlot('mono-meta').fontSize : 12,
     height: raft ? tokens.typeSlot('mono-meta').height : 1,
     fontWeight: FontWeight.w700,
@@ -88,8 +83,6 @@ class RaftMountedReactionRecipe extends RaftControlRecipe {
   }) => const [];
 }
 
-/// Controlled paint and permission. The adapter supplies current reactor label
-/// and glyph asset. Read-only projection is a span, not a dimmed disabled button.
 class RaftMountedReaction extends StatelessWidget {
   const RaftMountedReaction({
     super.key,
@@ -119,8 +112,6 @@ class RaftMountedReaction extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 15px at least; a glyph keeps its own advance (a non-sprite emoji
-          // such as Noto's rocket is wider than 15).
           ConstrainedBox(
             constraints: const BoxConstraints(
               minWidth: 15,
@@ -155,8 +146,6 @@ class RaftMountedReaction extends StatelessWidget {
       onPressed: onPressed,
       semanticLabel: label,
       visualHeight: recipe.height,
-      // Mounted MessageItem uses the same 20px flow/hit in both pointer modes.
-      // Generic controls retain their independent native touch target policy.
       minimumTargetSize: recipe.height,
       shadow: true,
       padding: recipe.padding,
@@ -166,7 +155,6 @@ class RaftMountedReaction extends StatelessWidget {
   }
 }
 
-/// Actual source count bump, only on a changed value; reduced motion suppresses it.
 class RaftReactionCount extends StatefulWidget {
   const RaftReactionCount({
     super.key,
@@ -243,8 +231,6 @@ class _RaftReactionCountState extends State<RaftReactionCount>
   }
 }
 
-/// Mounted MessageItem mobile add-reaction button; source md:hidden controls
-/// its placement. Paint, hit and flow are 20px, independent of generic buttons.
 class RaftMountedReactionAdd extends StatelessWidget {
   const RaftMountedReactionAdd({
     super.key,
@@ -285,9 +271,6 @@ class _ReactionAddRecipe extends RaftMountedReactionRecipe {
   }) => backgroundFor(hovered: hovered || pressed);
 }
 
-/// MessageItem `showReactionPopover` names: legacy rosters (`reactorIds` +
-/// `reactorNames`) or canonical `previewK` actors; the viewer reads "You"
-/// first when they reacted; at most five names, the rest as "+N more".
 ({List<String> names, int hidden}) raftReactionReactors(
   BuildContext context,
   Map<String, dynamic> reaction, {
@@ -319,10 +302,6 @@ class _ReactionAddRecipe extends RaftMountedReactionRecipe {
   return (names: visible, hidden: (count - visible.length).clamp(0, count));
 }
 
-/// MessageItem `reaction-reactors-popover`: PopoverPopup `role="tooltip"`,
-/// `pointer-events-none max-w-[280px] px-2 py-1.5 text-xs font-bold`, names
-/// in a `max-w-60` wrap, each `max-w-28 truncate`, ", " separators in the
-/// placeholder ink and "+N more" muted; no names shows the emoji itself.
 class RaftReactionReactors extends StatelessWidget {
   const RaftReactionReactors({
     super.key,
@@ -405,10 +384,6 @@ class RaftReactionReactors extends StatelessWidget {
   }
 }
 
-/// A reaction chip with its reactor names on hover / keyboard focus
-/// (MessageItem `onMouseEnter` / `onFocus` → `showReactionPopover`): opens at
-/// once below the chip's left edge (`rect.bottom + 4`), closes on leave or
-/// click, never from a list scrolling under the pointer.
 class RaftReactionReactorsHover extends StatelessWidget {
   const RaftReactionReactorsHover({
     super.key,

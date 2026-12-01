@@ -8,19 +8,8 @@ import 'native_sharing.dart';
 
 enum IncomingShareStagingState { preparing, ready, failed }
 
-/// Where one shared file is in the copy.
-enum IncomingShareFileState {
-  waiting,
-  copying,
-  ready,
-  failed,
+enum IncomingShareFileState { waiting, copying, ready, failed, stopped }
 
-  /// Not copied (or discarded) because another file failed; nothing to show.
-  stopped,
-}
-
-/// One shared file's copy. [progress] changes per chunk; the page listens to it
-/// instead of rebuilding with [IncomingShareStaging].
 class IncomingShareFileProgress {
   IncomingShareFileProgress(this.file);
   final IncomingSharedFile file;
@@ -30,10 +19,6 @@ class IncomingShareFileProgress {
   final progress = ValueNotifier<RaftTransferProgress?>(null);
 }
 
-/// One incoming share whose attachments are copied into the private inbox in
-/// the background. The target picker is presented as soon as the intent
-/// arrives; this object carries the per-file progress it shows and the copy's
-/// outcome that the hand-off awaits. Nothing is sent or drafted until then.
 class IncomingShareStaging extends ChangeNotifier {
   IncomingShareStaging(this.raw)
     : state = raw.token == null
@@ -60,16 +45,12 @@ class IncomingShareStaging extends ChangeNotifier {
   IncomingShare? staged;
   final List<IncomingShareFileProgress> files;
 
-  /// Bytes copied across all files, against the sizes the providers declared
-  /// (null total when one is unknown). Per-chunk; listen instead of rebuilding.
   // ignore: raft_lints/avoid_unreleased_resource -- Value notifiers of one staging run; collected with the run.
   final overall = ValueNotifier<RaftTransferProgress?>(null);
   int? totalBytes;
   int copied = 0;
   bool cancelled = false;
 
-  /// Why the copy failed (set with [failed]); the file to blame is marked in
-  /// [files].
   IncomingShareFailure? failure;
   final _outcome = Completer<IncomingShare>();
   late final Future<IncomingShare?> settled = _outcome.future
@@ -79,8 +60,6 @@ class IncomingShareStaging extends ChangeNotifier {
   bool get failed => state == IncomingShareStagingState.failed;
   bool get preparing => state == IncomingShareStagingState.preparing;
 
-  /// Completes with the staged share, or throws when the copy failed or was
-  /// cancelled. Safe to await more than once.
   Future<IncomingShare> get result => _outcome.future;
 
   int _finishedBytes = 0;
@@ -139,7 +118,6 @@ class IncomingShareStaging extends ChangeNotifier {
       _outcome.complete(staged);
       return;
     }
-    // A failure is surfaced through [state]; unobserved futures stay quiet.
     unawaited(_outcome.future.then<void>((_) {}, onError: (Object _) {}));
     if (files.isNotEmpty) files.first.state = IncomingShareFileState.copying;
     unawaited(() async {
@@ -147,7 +125,6 @@ class IncomingShareStaging extends ChangeNotifier {
         final share = await run(_fileDone, _bytes);
         staged = share;
         state = IncomingShareStagingState.ready;
-        // Whatever the per-file reports said, the copy is complete.
         for (final file in files) {
           file.state = IncomingShareFileState.ready;
         }
@@ -171,6 +148,5 @@ class IncomingShareStaging extends ChangeNotifier {
     }());
   }
 
-  /// Stops copying at the next chunk and removes what was copied.
   void cancel() => cancelled = true;
 }

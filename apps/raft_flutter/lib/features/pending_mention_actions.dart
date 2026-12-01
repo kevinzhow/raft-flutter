@@ -1,9 +1,3 @@
-// Web MessageInput.tsx pending-mention handling: after a send whose receipt
-// carries `pendingMentionActions`, the composer shows
-// PendingMentionActionStrip; Add / Notify call
-// `POST /messages/mention-actions/execute`, a success marks the row
-// (Added / Queued), fades it at 450ms and removes it at 750ms; Ignore removes
-// it immediately.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -16,7 +10,6 @@ import 'composer_attachments_view.dart';
 import 'public_avatar_url.dart';
 import 'recoverable_uploads_banner.dart';
 
-/// Web `formatMentionActionStatusNotice`: why a mention action did not apply.
 String mentionActionStatusNotice(BuildContext context, Map? result) {
   final status = result?['status'], reason = result?['reason'];
   final text = switch (status) {
@@ -68,10 +61,6 @@ class _PendingMentionActionsState extends State<PendingMentionActions> {
   final executing = <String, RaftPendingMentionState>{};
   final removing = <String>{};
   final timers = <String, List<Timer>>{};
-  // Why the last action did not apply. Bound to the composer scope that
-  // raised it and to the failed row (Web clears it on a new send, a channel
-  // change and when a row is dismissed): a notice about a row that is gone, or
-  // about another channel's composer, must not stay.
   late final CauseNotice notice = CauseNotice(
     scope: () => w.draftScope(thread: widget.thread),
   );
@@ -142,8 +131,6 @@ class _PendingMentionActionsState extends State<PendingMentionActions> {
       if (ok.length < ids.length) {
         final failed = ids.firstWhere((id) => !ok.contains(id));
         final reason = mentionActionStatusNotice(context, results[failed]);
-        // Web: a single row shows the reason alone; a batch add leads with
-        // how many were added.
         final text = single
             ? reason
             : ok.isNotEmpty
@@ -159,7 +146,6 @@ class _PendingMentionActionsState extends State<PendingMentionActions> {
         );
       }
     } catch (e) {
-      // Web: the server's text, else `failedMentionAction` / `mentionAddFailed`.
       if (mounted) {
         // ignore: raft_lints/avoid_imperative_notice_state -- Raises the server's text when the action request throws; the composer notice store ends it with the composer visit and the next mark/dismiss clears it.
         w.setComposerError(
@@ -252,7 +238,6 @@ class _PendingMentionActionsState extends State<PendingMentionActions> {
           onMark: (id, outcome) => mark([id], outcome),
           onAddAll: (ids) => mark(ids, RaftPendingMentionState.added),
           onDismiss: (id) => setState(() {
-            // Web removePendingMentionAction: dismissing clears the feedback.
             notice.clear();
             // ignore: raft_lints/avoid_imperative_notice_state -- Clears the composer banner at the start of a mention action (mark) and when a row is dismissed (Web removePendingMentionAction).
             w.setComposerError(null, thread: widget.thread);
@@ -264,19 +249,13 @@ class _PendingMentionActionsState extends State<PendingMentionActions> {
   );
 }
 
-/// MessageInput slots above the composer card, in Web order: the error
-/// `Banner`, then the PendingMentionActionStrip.
 Widget? raftComposerAccessory(
   BuildContext context,
   WorkspaceController w, {
   bool thread = false,
 }) {
   final error = w.composerErrorFor(thread: thread);
-  // Shared content added before its destination was re-checked: the check
-  // refused it. The draft and files stay; Send is off (chat_view `canSend`).
   final shared = w.shareNoticeFor(thread: thread);
-  // Web `billingUploadQuotaError`: the quota failure keeps its chip and
-  // leaves the message in its own banner.
   final quota = w
       .uploads(thread: thread)
       .where((d) => isBillingUploadQuotaError(d.error))
@@ -284,8 +263,6 @@ Widget? raftComposerAccessory(
       .firstOrNull;
   final mentions = w.pendingMentionsFor(thread: thread).isNotEmpty;
   final recoverable = recoverableUploadsFor(context, w, thread: thread);
-  // Web order: error, quota, delivery warning (DM), unresolved mentions
-  // (channel), then the strip. Both warnings carry a dismiss X.
   final warnings = w.sendWarningsFor(thread: thread);
   final dm = !thread && w.channel?.type == 'dm';
   final delivery = dm && (warnings.agentStopped || warnings.agentStuck);

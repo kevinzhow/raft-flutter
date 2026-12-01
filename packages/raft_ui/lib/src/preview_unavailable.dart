@@ -8,11 +8,6 @@ import 'recipes/button_variants.g.dart';
 import 'localization.dart';
 import 'theme.dart';
 
-/// A file the app could not show in its own preview: the file head, the
-/// specific reason, and what still gets the user to the content. [onOpen]
-/// hands the file to the system's default app, [onDownload] saves it, and
-/// [onRetry] tries again after a failed transfer. A null action is not shown;
-/// while [busy] the actions wait.
 class RaftPreviewUnavailable extends StatelessWidget {
   const RaftPreviewUnavailable({
     super.key,
@@ -137,8 +132,6 @@ class RaftPreviewUnavailable extends StatelessWidget {
   }
 }
 
-/// A line above a preview that shows only part of the file: says so, and
-/// offers the way to the rest.
 class RaftPreviewNotice extends StatelessWidget {
   const RaftPreviewNotice({
     super.key,

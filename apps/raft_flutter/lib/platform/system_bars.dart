@@ -5,11 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Paints the themed app underneath system bars without hiding system controls.
-///
-/// Individual pages own their safe interactive bounds. This wrapper deliberately
-/// does not consume padding or keyboard insets, so nested sheets and Scaffold
-/// retain the real window metrics.
 class RaftSystemBars extends StatefulWidget {
   const RaftSystemBars({super.key, required this.child});
 
@@ -41,17 +36,6 @@ SystemUiOverlayStyle raftSystemOverlayStyle(
   );
 }
 
-/// Extends a page's actual surfaces under transparent Android system bars.
-/// The page keeps ownership of safe bounds; this only paints the status bar
-/// background. Nothing is painted under the navigation bar: scroll content runs
-/// under it and bottom-anchored controls extend their own background (see
-/// `RaftBottomInsetSurface`, which also sets the navigation icon contrast).
-///
-/// The status bar always shows the colour of the header directly under it:
-/// top headers publish their background with `RaftStatusBarSource` and the
-/// strip painted here resolves it at paint time (see `status_bar.dart` in
-/// raft_ui). [statusBarFallback] is only the page colour used when no header
-/// is flush with the top of the page.
 class RaftSystemBarSurface extends StatelessWidget {
   const RaftSystemBarSurface({
     super.key,
@@ -97,8 +81,6 @@ class _RaftSystemBarsState extends State<RaftSystemBars> {
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.android ||
             defaultTargetPlatform == TargetPlatform.iOS)) {
-      // iOS also needs the explicit show-home-indicator notification, rather
-      // than relying only on the view controller's default hide preference.
       unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     }
   }

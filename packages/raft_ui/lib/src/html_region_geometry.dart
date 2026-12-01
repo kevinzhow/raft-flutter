@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 
 import 'attachment_comment_scope.dart';
 
-/// The existing server's maximum content coordinate, not a widget dimension.
 const raftHtmlCoordinateLimit = 10000000.0;
 
 double? _number(Object? value, {bool positive = false}) =>
@@ -15,7 +14,6 @@ double? _number(Object? value, {bool positive = false}) =>
     ? value.toDouble()
     : null;
 
-/// Untrusted CSS document geometry, normalized at the renderer boundary.
 class RaftHtmlGeometry {
   const RaftHtmlGeometry({
     required this.viewport,
@@ -64,7 +62,6 @@ class RaftHtmlGeometry {
       );
 }
 
-/// The API's closed html-region vocabulary. Unexpected fields never cross it.
 class RaftHtmlRegion {
   const RaftHtmlRegion({
     required this.rect,
@@ -135,7 +132,6 @@ class RaftHtmlRegionLocation {
   final RaftHtmlRegion region;
 }
 
-/// Host-controlled measurement; uploaded HTML receives no callable app API.
 abstract interface class RaftHtmlRegionController {
   bool get active;
   Future<RaftHtmlGeometry?> measure(Size host);

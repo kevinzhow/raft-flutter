@@ -1,8 +1,3 @@
-// Web v1.24.0 Settings › Account › Session (features/settings/account/
-// AccountSignOutSection.tsx): a settings row in a ListRowGroup with the
-// warning Sign out button at its end (under the text where the row is under
-// 32rem wide), and a heading that script can focus (`tabIndex -1`) for focus
-// that has nowhere nearer to go: revoking the last App login lands here.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -13,10 +8,8 @@ class AccountSignOutSection extends StatelessWidget {
     required this.onLogout,
   });
 
-  /// The section's heading: focusable from script, never by Tab.
   final FocusNode headingFocus;
 
-  /// The host owns the session teardown; null while there is none to end.
   final Future<void> Function()? onLogout;
 
   Future<void> confirm(BuildContext context) async {
@@ -28,7 +21,6 @@ class AccountSignOutSection extends StatelessWidget {
         confirmLabel: 'Sign out',
         cancelLabel: 'Cancel',
         surfaceKey: ValueKey('account-logout-dialog'),
-        // confirmVariant="warning".
         confirmVariant: RaftButtonRecipeVariant.warning,
         confirmKey: Key('account-logout-confirm-button'),
       ),
@@ -57,7 +49,6 @@ class AccountSignOutSection extends StatelessWidget {
                     key: const ValueKey('account-session-heading'),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(t.radius),
-                      // `focus-visible:shadow-focus`: only for keyboard focus.
                       boxShadow:
                           headingFocus.hasFocus &&
                               FocusManager.instance.highlightMode ==

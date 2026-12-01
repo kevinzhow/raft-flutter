@@ -1,7 +1,3 @@
-// Source: packages/web/src/features/thread/ThreadsInbox.tsx:521-596 at v1.24.0.
-// The Activity toolbar: raft_ui's filter bar (Filter menu, the chip, Mark all
-// read) mounted for the page. On a phone it is the scroller's first child and
-// pins; on desktop it sits above the scroller.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 

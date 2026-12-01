@@ -1,8 +1,4 @@
-// Attachments of the Public server page (Web ReadOnlyMessageAttachments.tsx):
-// inline images, previewable documents and downloadable files of a message
-// the visitor may read without an account. The bytes come only from the public
 // attachment route (`GET /public/servers/:slug/attachments/:id`), which
-// reauthorizes every request; nothing here calls the member attachment API
 // (`/attachments/:id/url`, previews, comments).
 import 'dart:async';
 
@@ -24,8 +20,6 @@ import '../platform/attachment_preview_files.dart';
 import '../platform/native_sharing.dart' show SharedFileLease;
 import 'attachment_preview_dialog.dart' show attachmentPreviewRoute;
 
-/// `PublicAttachment`: file metadata only; storage and thumbnail URLs are
-/// never projected.
 @immutable
 class PublicAttachment {
   const PublicAttachment({
@@ -62,8 +56,6 @@ class PublicAttachment {
   String get normalizedMime => mimeType.split(';').first.trim().toLowerCase();
 }
 
-/// Raster types the public route serves inline (the server's allowlist);
-/// everything else is a file card.
 const _inlineImageTypes = {
   'image/jpeg',
   'image/png',
@@ -74,10 +66,8 @@ const _inlineImageTypes = {
 bool publicInlineImage(PublicAttachment a) =>
     _inlineImageTypes.contains(a.normalizedMime);
 
-/// What a file card opens in the read-only preview.
 enum PublicPreviewKind { markdown, text, pdf }
 
-/// Web `MARKDOWN_PREVIEW_PAYLOAD_BYTE_LIMIT` / `TEXT_PREVIEW_BYTE_LIMIT`.
 const publicMarkdownPreviewLimit = 64 * 1024;
 const publicTextPreviewLimit = 96 * 1024;
 
@@ -101,10 +91,6 @@ const _textExtensions = [
 ];
 const _legacyExcel = ['.xls', '.xlt', '.xla', '.xlm', '.xlc', '.xlw'];
 
-/// Web `readOnlyPreviewKind`: which preview a file card opens, null for
-/// download-only. Active content (HTML, SVG) is never previewed, even when its
-/// MIME claims to be text; a file over the preview cap is a download rather
-/// than a silently truncated preview.
 PublicPreviewKind? publicPreviewKind(PublicAttachment a) {
   final name = a.filename.toLowerCase(), mime = a.normalizedMime;
   if (mime == 'text/html' ||
@@ -148,12 +134,10 @@ PublicPreviewKind? publicPreviewKind(PublicAttachment a) {
   return null;
 }
 
-/// Where a public page's attachment bytes live (Web `ReadOnlyAttachmentUrls`).
 @immutable
 class PublicAttachmentUrls {
   const PublicAttachmentUrls({required this.api, required this.slug});
 
-  /// The API origin, without a trailing slash.
   final String api;
   final String slug;
 
@@ -164,8 +148,6 @@ class PublicAttachmentUrls {
   String pdfPreview(String id) => '${_base(id)}?disposition=inline';
 }
 
-/// Reads [url] as UTF-8 text, refusing anything over [maxBytes] or not valid
-/// UTF-8 (null). Anonymous: the shared storage client carries no credentials.
 Future<String?> fetchPublicText(String url, int maxBytes) async {
   final response = await AttachmentHttp.shared.get<ResponseBody>(
     url,
@@ -191,8 +173,6 @@ Future<String?> fetchPublicText(String url, int maxBytes) async {
 
 typedef PublicTextFetch = Future<String?> Function(String url, int maxBytes);
 
-/// The attachments of one public message: inline images in a gallery, then
-/// every other file as a card (Web `ReadOnlyMessageAttachments`).
 class PublicAttachments extends StatelessWidget {
   const PublicAttachments({
     super.key,
@@ -270,7 +250,6 @@ class PublicAttachments extends StatelessWidget {
   }
 }
 
-/// Saves a public attachment through the platform picker (`?download=1`).
 Future<void> downloadPublicAttachment(
   BuildContext context,
   PublicAttachment a,
@@ -377,9 +356,6 @@ class _PublicFileCardState extends State<_PublicFileCard> {
   Future<void> download() =>
       downloadPublicAttachment(context, a, widget.urls, files: widget.files);
 
-  /// Same shape as the member opener: the card shows its pending state while
-  /// the bytes load, and anything that turns out not to be previewable falls
-  /// back to the download it would have been.
   Future<void> open() async {
     final preview = kind;
     if (preview == null) return download();
@@ -447,7 +423,6 @@ class _PublicFileCardState extends State<_PublicFileCard> {
   }
 }
 
-/// Gives a preview its close action and its page/dialog form.
 class _PreviewHost extends InheritedWidget {
   const _PreviewHost({required this.page, required super.child});
   final bool page;
@@ -479,14 +454,11 @@ class _PublicDocumentPreview extends StatelessWidget {
       copyText: copyText,
       onClose: () => Navigator.of(context).maybePop(),
       onDownload: onDownload,
-      // The member preview minus everything that needs a session: no comments.
       child: RaftDocumentPreview(data: data),
     ),
   );
 }
 
-/// PDF pages come from a private local copy of the public file, rendered by
-/// the platform (the member viewer's path, without its cache and comments).
 class _PublicPdfPreview extends StatefulWidget {
   const _PublicPdfPreview({
     required this.attachment,
@@ -657,8 +629,6 @@ class _PublicPdfPreviewState extends State<_PublicPdfPreview> {
   );
 }
 
-/// The lightbox of a public message's images: Web hands the shared lightbox
-/// plain public URLs and supplies no comment context.
 class _PublicImageViewer extends StatefulWidget {
   const _PublicImageViewer({
     required this.images,

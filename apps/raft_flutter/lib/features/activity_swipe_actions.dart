@@ -1,7 +1,3 @@
-// Source: packages/web/src/features/thread/InboxRow.tsx (swipe sets) and
-// ThreadsInbox.tsx (`openSwipeKey`, press elsewhere, scroll) at v1.24.0.
-// A phone with touch swipes a row: left uncovers Done (and Unfollow, Mute),
-// right uncovers Read / Unread. One row is open at a time.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderMetaData;
 import 'package:flutter/material.dart';
@@ -16,27 +12,20 @@ import 'activity_row_host.dart';
 import 'activity_row_label.dart';
 import 'activity_undo.dart';
 
-/// Web `canUnfollowActivityRow`.
 bool canUnfollowActivityRow(Map<String, dynamic> row) =>
     row['kind'] == 'thread' && row['isFollowing'] != false;
 
-/// Web `canMuteActivityRow`: a channel, or a DM that can be muted, whose
-/// Activity is not muted yet.
 bool canMuteActivityRow(Map<String, dynamic> row, RaftChannel? channel) =>
     (row['kind'] == 'channel' || row['kind'] == 'dm') &&
     canToggleActivityMute(channel) &&
     channel?.flag('activityMuted') != true;
 
-/// Web `canSwipeActivityRowRead`: a row whose read state can change, switch
-/// back and be seen to: not an object row, a direct mention, a muted
-/// conversation's or an unfollowed thread's.
 bool canSwipeActivityRowRead(Map<String, dynamic> row, {required bool muted}) =>
     !muted &&
     !isActivityObjectRow(row) &&
     row['kind'] != 'mention_action' &&
     canToggleActivityRowRead(row);
 
-/// The open row of one Activity list (Web `openSwipeKey`).
 class ActivitySwipeOpen extends ChangeNotifier {
   String? _key;
   RaftSwipeEdge? _edge;
@@ -64,8 +53,6 @@ class ActivitySwipeOpen extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The open row left the list: it counts as none open, with nothing to
-  /// repaint (its row is gone).
   void forget(String key) {
     if (_key != key) return;
     _key = null;
@@ -73,7 +60,6 @@ class ActivitySwipeOpen extends ChangeNotifier {
   }
 }
 
-/// Web `channelLabel` of a row: the conversation a toast names.
 String activityConversationLabel(
   BuildContext context,
   Map<String, dynamic> row,
@@ -87,7 +73,6 @@ String activityConversationLabel(
   marked: false,
 ).channelLabel;
 
-/// What a swiped row does: the page's own reads and the undoable actions.
 class ActivitySwipeHooks {
   const ActivitySwipeHooks({
     required this.open,
@@ -105,7 +90,6 @@ class ActivitySwipeHooks {
   final String? Function(Map<String, dynamic> row) key;
 }
 
-/// One row inside its [RaftSwipeRow]. Not a phone with touch: the row itself.
 class ActivitySwipeRow extends StatefulWidget {
   const ActivitySwipeRow({
     super.key,
@@ -149,13 +133,10 @@ class _ActivitySwipeRowState extends State<ActivitySwipeRow> {
   @override
   void dispose() {
     _open.removeListener(_changed);
-    // The open row left the list: nothing is open any more.
     if (_rowKey != null) _open.forget(_rowKey!);
     super.dispose();
   }
 
-  // Only the row that opens or closes, and every other row when the first
-  // one opens or the last one closes (a press elsewhere is swallowed), builds.
   void _changed() {
     final key = _rowKey;
     final edge = key == null ? null : _open.edgeOf(key);
@@ -198,7 +179,6 @@ class _ActivitySwipeRowState extends State<ActivitySwipeRow> {
       host.filter,
     );
     final trailing = RaftSwipeActions(
-      // Outer edge first: Done, then Unfollow, then Mute.
       actions: [
         RaftSwipeAction(
           label: raftText(context, 'Done'),
@@ -252,8 +232,6 @@ class _ActivitySwipeRowState extends State<ActivitySwipeRow> {
       trailing: trailing,
       child: widget.child,
     );
-    // A press elsewhere is swallowed while a row is open: the other rows do
-    // not hear it, the list closes the open one.
     final marked = MetaData(
       metaData: ActivitySwipeRowMark(key),
       behavior: HitTestBehavior.translucent,
@@ -263,9 +241,6 @@ class _ActivitySwipeRowState extends State<ActivitySwipeRow> {
   }
 }
 
-/// Around the Activity scroller on a phone with touch: scrolling closes the
-/// open row, and so does a press anywhere else (a press in the list is
-/// swallowed by its rows; one outside it, a toast or the tab bar, also acts).
 class ActivitySwipeScope extends StatefulWidget {
   const ActivitySwipeScope({
     super.key,
@@ -317,9 +292,6 @@ class _ActivitySwipeScopeState extends State<ActivitySwipeScope> {
     }
   }
 
-  // A press that lands on the open row (its buttons, its body) is the row's;
-  // any other closes it. The rows hear a press in the list only after this
-  // frame, and are blocked while a row is open, so it does nothing else.
   void _pointer(PointerEvent event) {
     if (event is! PointerDownEvent || !widget.open.hasOpen) return;
     final result = HitTestResult();
@@ -345,15 +317,12 @@ class _ActivitySwipeScopeState extends State<ActivitySwipeScope> {
       );
 }
 
-/// Marks the render box of a row for the press test.
 @immutable
 class ActivitySwipeRowMark {
   const ActivitySwipeRowMark(this.key);
   final String key;
 }
 
-/// The phone's pinned filter row ignores a press while a row is open: that
-/// press closes the row and is swallowed, as the rows' own are.
 class ActivitySwipeBarGuard extends StatelessWidget {
   const ActivitySwipeBarGuard({
     super.key,

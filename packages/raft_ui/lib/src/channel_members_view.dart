@@ -1,4 +1,3 @@
-// Web features/channel/ChannelMembers.tsx modal and members-page presentation.
 import 'card.dart' show RaftCard;
 import 'interaction.dart';
 import 'hover_region.dart';
@@ -25,8 +24,6 @@ import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// Header trigger: `Button size="sm" className="min-w-7 gap-1 px-1.5"` with
-/// `Users size={14}` and the mono participant count (spinner while loading).
 class RaftMembersTrigger extends StatelessWidget {
   const RaftMembersTrigger({super.key, required this.count, this.onPressed});
   final int? count;
@@ -63,7 +60,6 @@ class RaftMembersTrigger extends StatelessWidget {
   }
 }
 
-/// One roster row: adapter-built avatar, label and optional remove action.
 @immutable
 class RaftMemberRowData {
   const RaftMemberRowData({
@@ -88,36 +84,25 @@ class RaftMemberRowData {
   final String label;
   final String? searchText;
 
-  /// `JointServerBadges`: the servers a joint-channel member participates
-  /// through, shown after the name. Empty for a purely local member.
   final List<String> serverBadges;
 
-  /// Stable id of the row: keys the row (`<id>`), its profile button
-  /// (`<id>-open`), role action (`<id>-role`) and remove button (`<id>-remove`).
   final String? testId;
   final Widget avatar;
   final Widget? badge;
   final VoidCallback? onRemove;
 
-  /// Members page: the row body IS the profile button (`onRowClick`).
   final VoidCallback? onTap;
 
-  /// `ChannelMemberHoverActions` role action (`Make admin` / `Demote`):
-  /// `Button size="sm" variant="outline" className="h-7 px-2 text-xs"`.
   final String? roleActionLabel, roleActionSemantics;
   final VoidCallback? onRoleAction;
   final bool roleActionDisabled;
 
-  /// `truncate text-xs text-foreground-muted` sub-line of the members page row
-  /// (agent activity in `font-mono`, a human's description).
   final String? secondary;
   final bool secondaryMono;
 
-  /// `MemberRoleTag` of the members page (`Channel Admin` / `Guest`).
   final String? roleLabel;
   final bool guest;
 
-  /// Humans render the name `font-bold`, agents `font-medium`.
   final bool human;
 }
 
@@ -159,29 +144,21 @@ class RaftChannelMembersModal extends StatelessWidget {
   final String channelName;
   final bool addView, loading, adding, hasCandidates, canCreateAgent;
 
-  /// The pinned "Create Agent" entry of the add view (Web
-  /// `add-member-create-agent-entry`); null leaves it inert.
   final VoidCallback? onCreateAgent;
 
-  /// The typed search text when it matches nobody: the entry then reads
-  /// "Create agent “{name}”" and steps up to the primary next action.
   final String? createAgentName;
 
-  /// A created agent that could not join the channel (D-state): the banner
-  /// names it and offers the retry. Null when there is none.
   final String? joinFailedAgent;
   final VoidCallback? onRetryJoin;
   final bool retryingJoin;
   final String? error;
   final List<RaftMemberRowData> humans, agents;
 
-  /// Roster header "+" (hidden when null: no add capability).
   final VoidCallback? onAdd;
   final VoidCallback? onBack;
   final List<RaftPickerItem> candidateAgents, candidateHumans;
   final List<String>? matchedCandidateKeys;
 
-  /// Selected `(key, label)` pairs in selection order.
   final List<(String, String)> chips;
   final Set<String> failedChoices;
   final bool Function(String key) isChecked;
@@ -426,7 +403,6 @@ class RaftChannelMembersModal extends StatelessWidget {
         variant: RaftButtonRecipeVariant.primary,
         expand: true,
         gap: 6,
-        // px-3 py-1.5 text-sm font-bold.
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         textStep: RaftTextSteps.sm,
         disabled: adding || chips.isEmpty,
@@ -437,8 +413,6 @@ class RaftChannelMembersModal extends StatelessWidget {
   }
 }
 
-/// Pinned "Create a New Agent" footer: `border-t-2 border-black px-3
-/// py-2.5 gap-2.5`, dashed `size-6` plus tile, bold title + auto-join line.
 class _CreateAgentEntry extends StatelessWidget {
   const _CreateAgentEntry({
     required this.channelName,
@@ -449,9 +423,6 @@ class _CreateAgentEntry extends StatelessWidget {
   });
   final String channelName;
 
-  /// The `createAgents` capability. Without it the row stays visible but
-  /// inert, with the reason under it: hiding it would recreate the dead end
-  /// this entry exists to remove.
   final bool canCreate, enabled;
   final String? promotedName;
   final VoidCallback? onTap;
@@ -582,7 +553,6 @@ class _DashedBoxPainter extends CustomPainter {
       ..color = color
       ..strokeWidth = width
       ..style = PaintingStyle.stroke;
-    // CSS dashed: dash length = 2 * border width, centred on each edge.
     final dash = width * 2;
     final inset = width / 2;
     void edge(Offset a, Offset b) {
@@ -656,20 +626,6 @@ class _SelectedChip extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// The drawer-internal members page (ChannelMembers presentation="page"): the
-// page the Web OverflowSheet mounts, bare, when the Members strip is opened
-// (desktop drawer and the phone's full-screen drawer alike).
-//
-// Its column insets differ BY DESIGN and are reproduced as such, not unified:
-//   header      px-4  (16)  - back button, title, count Badge
-//   search      px-4  (16)  - `shrink-0 border-b px-4 py-3`
-//   group head  px-0 + border => 1 (`[--sidebar-row-inset-x:0px]`)
-//   member row  px-3  (12)  - ChannelMemberRow, role tag right edge at 12
-//   Add button  p-3   (12)  - `border-t-2 p-3`, so wider than the search field
-//   add view    px-4  (16)  - search, candidate list card and confirm button
-// ---------------------------------------------------------------------------
-
 class _MembersPage extends StatefulWidget {
   const _MembersPage({required this.modal});
   final RaftChannelMembersModal modal;
@@ -709,14 +665,10 @@ class _MembersPageState extends State<_MembersPage> {
         onPressed: m.addView ? m.onBack : m.onClose,
       ),
     );
-    // raft-ui `PanelHeader`: the shared panel header role.
     final headerColor = t.colors['layer-member-header']!;
     return RaftStatusBarSource(
       color: headerColor,
       child: Container(
-        // `flex h-panel-header shrink-0 items-center gap-2 border-b
-        // border-line-muted bg-layer-inset px-4`. The drawer portals out of the AppShell,
-        // so `h-panel-header` is the 62px fallback.
         height: RaftMetrics.brutalPanelHeader,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
@@ -772,8 +724,6 @@ class _MembersPageState extends State<_MembersPage> {
     final t = RaftTokens.of(context);
     final total = m.humans.length + m.agents.length;
     final paper = t.panel;
-    // Edge-to-edge: the page reaches the screen's bottom edge, so its bottom
-    // controls pad themselves by the system gesture / navigation bar inset.
     final inset = raftBottomInset(context);
     return RaftNavigationBarStyle(
       background: paper,
@@ -788,7 +738,6 @@ class _MembersPageState extends State<_MembersPage> {
               Expanded(
                 child: m.addView
                     ? Padding(
-                        // `flex min-h-0 flex-1 flex-col px-4 py-3`
                         padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + inset),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -835,13 +784,11 @@ class _MembersPageState extends State<_MembersPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (m.error != null)
-          // `m-3 shrink-0 font-bold`
           Padding(
             padding: const EdgeInsets.all(12),
             child: RaftErrorBanner(m.error!),
           ),
         Container(
-          // `shrink-0 border-b border-line-muted px-4 py-3`
           key: const ValueKey('member-page-search'),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(border: Border(bottom: rule)),
@@ -854,8 +801,6 @@ class _MembersPageState extends State<_MembersPage> {
         ),
         Expanded(
           child: SingleChildScrollView(
-            // Without the pinned Add footer the last row must scroll clear
-            // of the system bar; with it the footer pads itself.
             padding: EdgeInsets.only(
               bottom: !m.loading && m.onAdd != null ? 0 : bottomInset,
             ),
@@ -930,8 +875,6 @@ class _MembersPageState extends State<_MembersPage> {
         ),
         if (!m.loading && m.onAdd != null)
           Container(
-            // `shrink-0 border-t-2 border-line-muted p-3`;
-            // the system inset is added so the button clears the gesture bar.
             padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + bottomInset),
             decoration: BoxDecoration(
               border: Border(
@@ -957,9 +900,6 @@ class _MembersPageState extends State<_MembersPage> {
   }
 }
 
-/// `MemberPageSection`: a `SidebarSection` disclosure (starts open) over the
-/// member rows. Header `mt-4 h-8 px-0` / `border border-transparent text-xs
-/// font-medium`.
 class _MemberSection extends StatefulWidget {
   const _MemberSection({
     super.key,
@@ -999,8 +939,6 @@ class _MemberSectionState extends State<_MemberSection> {
       children: [
         Padding(
           padding: EdgeInsets.only(top: 16, bottom: 0),
-          // The toggle row is a minimum height: the label wraps and the row
-          // grows once the text is larger than the default.
           child: RaftMinHeightBox(
             height: 32,
             child: Padding(
@@ -1014,7 +952,6 @@ class _MemberSectionState extends State<_MemberSection> {
                     button: true,
                     expanded: open,
                     child: Padding(
-                      // `border`
                       padding: EdgeInsets.symmetric(horizontal: t.border),
                       child: Row(
                         children: [
@@ -1048,7 +985,6 @@ class _MemberSectionState extends State<_MemberSection> {
                               style: title,
                             ),
                           ),
-                          // `{" · "}{count}` inside a flex item: the leading space collapses.
                           Text('· ${widget.count}', style: count),
                         ],
                       ),
@@ -1067,7 +1003,6 @@ class _MemberSectionState extends State<_MemberSection> {
   }
 }
 
-/// The shared Web ChannelMemberList row, with separate profile and action targets.
 class _MemberPageRow extends StatefulWidget {
   const _MemberPageRow({required this.row, this.topRule = false});
   final RaftMemberRowData row;
@@ -1108,7 +1043,6 @@ class _MemberPageRowState extends State<_MemberPageRow> {
             label: r.label,
             onPressed: r.onRemove!,
           );
-    // `ChannelMemberHoverActions`: `flex items-center gap-2`.
     final actions = roleAction == null && remove == null
         ? null
         : Row(
@@ -1117,8 +1051,6 @@ class _MemberPageRowState extends State<_MemberPageRow> {
             children: [?roleAction, ?remove],
           );
     Widget? trailing;
-    // Hover swaps the role tag for the actions: a pointer affordance. A finger
-    // has no hover, so touch keeps both in view at any width.
     if (wide &&
         !RaftInteraction.of(context).touch &&
         (tag != null || actions != null)) {
@@ -1153,8 +1085,6 @@ class _MemberPageRowState extends State<_MemberPageRow> {
         ],
       );
     }
-    // Above the default text size the name and detail wrap instead of
-    // truncating, and the role tag / actions move under them.
     final grows = RaftScaled.grows(context);
     final stacked = grows ? trailing : null;
     if (grows) trailing = null;
@@ -1290,9 +1220,6 @@ class _MemberPageRowState extends State<_MemberPageRow> {
   }
 }
 
-/// `ChannelMemberRemoveButton` (member-management rows): `h-7 w-7 rounded-sm
-/// border border-line-muted bg-danger-soft text-danger-strong` with a
-/// `UserMinus size={14}`.
 class _RemoveMemberButton extends StatelessWidget {
   const _RemoveMemberButton({
     super.key,
@@ -1330,8 +1257,6 @@ class _RemoveMemberButton extends StatelessWidget {
   }
 }
 
-/// The row body as the profile `<button>` (`flex min-w-0 flex-1 items-start
-/// gap-2 text-left`); inert when the row has no profile to open.
 class _RowTap extends StatelessWidget {
   const _RowTap({super.key, required this.child, this.onTap});
   final Widget child;
@@ -1342,8 +1267,6 @@ class _RowTap extends StatelessWidget {
       : RaftInteractive(onPressed: onTap, builder: (context, state) => child);
 }
 
-/// `ChannelMemberHoverActions` role action: outline `Button size="sm"` with
-/// `h-7 whitespace-nowrap px-2 text-xs`.
 class _RoleActionButton extends StatelessWidget {
   const _RoleActionButton({
     super.key,

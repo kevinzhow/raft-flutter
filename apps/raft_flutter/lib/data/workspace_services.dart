@@ -16,7 +16,6 @@ import 'live_connection_state.dart';
 import 'workspace_live_sync.dart';
 import 'workspace_message_windows.dart';
 
-/// Composition inputs; each constructed store sees only its own authority.
 abstract interface class WorkspaceServiceAuthority
     implements
         MessageTranslationAuthority,
@@ -39,11 +38,6 @@ abstract interface class WorkspaceServiceAuthority
   SourceChannelFilesStore channelFilesStore(String channelId);
 }
 
-/// Session services and presentation-local repository ownership.
-///
-/// Lazy services follow the source's public facade, preserving its overrides.
-/// Entity and followed-thread repositories keep their existing per-presentation
-/// defaults; explicit injections remain owned by their caller.
 class WorkspaceServices {
   WorkspaceServices(
     this.authority, {
@@ -58,7 +52,6 @@ class WorkspaceServices {
     FollowedThreadsStore? followedThreads,
   }) : ownsEntityDirectory = entityDirectory == null,
        ownsFollowedThreads = followedThreads == null {
-    // Preserve the original subscription and construction order.
     this.followedThreads =
         followedThreads ??
         FollowedThreadsStore(
@@ -80,7 +73,6 @@ class WorkspaceServices {
                 : null;
           },
         );
-    // GET /sync/changes re-reads the followed threads through their owner.
     if (source == null) {
       WorkspaceLiveSync.of(authority.client).refreshFollowedThreads =
           this.followedThreads.refresh;
@@ -138,8 +130,6 @@ class WorkspaceServices {
       source?.readReceipts ?? (_readReceipts ??= ReadReceipts(authority));
   ReadReceipts? _readReceipts;
 
-  /// Extends the owner's existing session ingress without subscribing or
-  /// constructing unused repositories. Borrowed presentations have no ingress.
   void Function(RaftEvent) withServiceEvents(void Function(RaftEvent) next) =>
       (event) {
         if (isDisposed()) return;
@@ -222,14 +212,11 @@ class WorkspaceServices {
   SourceActivityUnreadStore? get activityUnreadIfBound =>
       isDisposed() ? null : source?.activityUnreadIfBound ?? _activityUnread;
 
-  /// Flush only this presentation's already-created, owned repositories.
   void flushDevice() {
     if (ownsEntityDirectory) entityDirectory.flushDevice();
     _translations?.flushDevice();
   }
 
-  // Teardown stays in its existing phases around media and socket cleanup.
-  // None of these methods constructs a lazy notifier or disposes source stores.
   void disposeOwnedStores() {
     liveConnection?.dispose();
     if (ownsEntityDirectory) entityDirectory.dispose();
@@ -252,9 +239,6 @@ class WorkspaceServices {
 
   final _disposers = <void Function()>[];
 
-  /// Presentation-owned notifiers that live as long as this session (the
-  /// unread flags and roll-ups, which are created on first use) are disposed
-  /// with it.
   void disposeWithSession(void Function() dispose) => _disposers.add(dispose);
 
   void retireChannelFiles() => _channelFilesStores.clear();

@@ -1,5 +1,3 @@
-/// A visible row and its distance below the timeline top. A fold handoff has a
-/// short lifetime; the active reading position is independent of that handoff.
 class ReadingAnchor {
   ReadingAnchor(this.messageKey, this.top) : _saved = Stopwatch()..start();
   final String messageKey;
@@ -9,7 +7,6 @@ class ReadingAnchor {
   bool get fresh => _saved.elapsed <= lifetime;
 }
 
-/// Durable position is scoped by the store; an id alone never grants access.
 class SavedReadingPosition {
   const SavedReadingPosition(this.messageId, this.sequence, this.top);
   final String messageId;
@@ -17,7 +14,6 @@ class SavedReadingPosition {
   final double top;
 }
 
-/// Owns per-conversation reading positions and one-use fold handoffs.
 class ConversationReadingPositions {
   final _positions = <String, ({ReadingAnchor anchor, bool claimed})>{};
   ReadingAnchor? read(String id) => _positions[id]?.anchor;

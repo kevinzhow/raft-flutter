@@ -7,7 +7,6 @@ import 'interaction.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// Native Markdown reader using the content worker's document artboard.
 class RaftMarkdownDocument extends StatelessWidget {
   const RaftMarkdownDocument(this.text, {super.key, this.scrollKey});
 

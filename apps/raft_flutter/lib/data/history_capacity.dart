@@ -1,4 +1,3 @@
-/// The device-history limit covers one account across all its servers.
 class HistoryAccount {
   const HistoryAccount(this.origin, this.principal);
   final String origin, principal;
@@ -13,7 +12,6 @@ class HistoryAccount {
 
 const historyBudgetTiers = [512 << 20, 1 << 30, 2 << 30, 5 << 30, 0];
 
-/// A zero limit means keep all, subject to available device space.
 class HistoryDiskUsage {
   const HistoryDiskUsage({
     required this.budget,
@@ -60,7 +58,6 @@ class HistoryDiskUsage {
       );
 }
 
-/// Bodies currently needed by a reader or an unconfirmed local operation.
 class HistoryProtectedRows {
   HistoryProtectedRows(
     this.account,
@@ -75,7 +72,6 @@ class HistoryProtectedRows {
   final bool wholeChannel;
 }
 
-/// Existing readable data and drafts remain when no eligible body can be freed.
 class HistoryCapacityExceeded implements Exception {
   const HistoryCapacityExceeded();
 }

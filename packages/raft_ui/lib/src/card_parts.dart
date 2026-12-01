@@ -1,6 +1,3 @@
-// raft-ui 0.95.3 `Card` parts (`card.recipe.ts` slots): header grid, title, description, leading, trailing,
-// content, footer. Each part reads its slot of the generated card recipe (padding, border, type, gaps) for the
-// variant of the enclosing [RaftCard] (see [RaftCardScope]), with the desktop `md:pointer-fine` rules.
 import 'package:flutter/material.dart';
 
 import 'recipe_surface.dart';
@@ -8,7 +5,6 @@ import 'recipes/card.g.dart';
 import 'recipes/token_binding.dart';
 import 'theme.dart';
 
-/// The variant of the [RaftCard] a part sits in; parts outside a card use the default variant.
 class RaftCardScope extends InheritedWidget {
   const RaftCardScope({super.key, required this.variant, required super.child});
 
@@ -37,8 +33,6 @@ class RaftCardScope extends InheritedWidget {
   );
 }
 
-/// `CardHeader`: the grid of [leading] (spans both rows), [title], [description] and [trailing] (on the title
-/// row, vertically centred). [aboveContent] is `has-[+[data-slot=card-content]]:pb-0`.
 class RaftCardSectionHeader extends StatelessWidget {
   const RaftCardSectionHeader({
     super.key,
@@ -98,8 +92,6 @@ class RaftCardSectionHeader extends StatelessWidget {
   }
 }
 
-/// `CardTitle`: `text-card-title font-card-title` (16 / 600 / 24 touch, 14 / 22 on desktop; `callout`
-/// semibold in the option variant).
 class RaftCardTitle extends StatelessWidget {
   const RaftCardTitle(this.title, {super.key, this.maxLines, this.overflow});
 
@@ -122,7 +114,6 @@ class RaftCardTitle extends StatelessWidget {
   }
 }
 
-/// `CardDescription`: `text-callout text-foreground-muted` (`footnote` in the option variant).
 class RaftCardDescription extends StatelessWidget {
   const RaftCardDescription(this.description, {super.key});
 
@@ -141,7 +132,6 @@ class RaftCardDescription extends StatelessWidget {
   }
 }
 
-/// `CardLeading`: an icon or avatar before the title, at least one title line tall, top-aligned.
 class RaftCardLeading extends StatelessWidget {
   const RaftCardLeading(this.leading, {super.key});
 
@@ -163,7 +153,6 @@ class RaftCardLeading extends StatelessWidget {
   }
 }
 
-/// `CardTrailing`: an action on the title row, centred on it and pushed to the end.
 class RaftCardTrailing extends StatelessWidget {
   const RaftCardTrailing(this.trailing, {super.key});
 
@@ -173,7 +162,6 @@ class RaftCardTrailing extends StatelessWidget {
   Widget build(BuildContext context) => trailing;
 }
 
-/// `CardContent`: `p-4` (`px-3 pb-3` in the option variant).
 class RaftCardContent extends StatelessWidget {
   const RaftCardContent({super.key, required this.child});
 
@@ -192,8 +180,6 @@ class RaftCardContent extends StatelessWidget {
   }
 }
 
-/// `CardFooter`: `border-t border-line-hairline px-4 py-3`, one nowrap row at `gap-2` of `text-caption
-/// text-foreground-hint`.
 class RaftCardFooter extends StatelessWidget {
   const RaftCardFooter({super.key, required this.children});
 

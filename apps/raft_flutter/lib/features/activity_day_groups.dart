@@ -1,7 +1,5 @@
 import '../data/source_time_formatter.dart';
 
-/// Web `inboxItemTime`: the time a row shows, which is the time it is grouped
-/// by. Null when the row has none readable.
 DateTime? activityRowTime(Map<String, dynamic> row) {
   final raw = switch (row['kind']) {
     'thread' || 'object' => row['lastActivityAt'],
@@ -11,8 +9,6 @@ DateTime? activityRowTime(Map<String, dynamic> row) {
   return raw is String ? DateTime.tryParse(raw)?.toUtc() : null;
 }
 
-/// Web `sortInboxRowsByTime`: stable, by the time shown in [direction]
-/// (`desc` default), rows with no readable time last either way.
 List<Map<String, dynamic>> sortActivityRowsByTime(
   Iterable<Map<String, dynamic>> rows, {
   String direction = 'desc',
@@ -34,7 +30,6 @@ List<Map<String, dynamic>> sortActivityRowsByTime(
   return [for (final (_, row, _) in indexed) row];
 }
 
-/// One group of rows of the same calendar day.
 class ActivityDayGroup {
   const ActivityDayGroup({
     required this.day,
@@ -42,19 +37,14 @@ class ActivityDayGroup {
     required this.rows,
   });
 
-  /// `YYYY-MM-DD` in the person's zone; empty for rows with no readable time.
   final String day;
 
-  /// The heading; empty (no heading) for rows with no readable time.
   final String label;
   final List<Map<String, dynamic>> rows;
 
-  /// Stable across Today turning into Yesterday, so the group's rows stay put.
   String get key => day.isEmpty ? 'activity-day-none' : 'activity-day-$day';
 }
 
-/// Web `groupInboxRowsByDay`: one group per day that has rows, in list order.
-/// A time ahead of the clock counts as today.
 List<ActivityDayGroup> groupActivityRowsByDay(
   Iterable<Map<String, dynamic>> rows, {
   required SourceTimeFormatter formatter,

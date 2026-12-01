@@ -5,17 +5,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'private_route_guard.dart';
 
-/// A per-mount view over the workspace's shared, server-scoped author
-/// directory ([WorkspaceEntityDirectory.authorAgents]/[authorMembers]).
-///
-/// The shared lists are preloaded at server selection and survive channel
-/// switches, thread opens and capability refreshes. They are cleared only when
-/// the server-level identity ([directoryAuthority]) changes. A revalidation
-/// (agent events, reconnect, conflicts) keeps the accepted lists in place and
-/// replaces them when the response is accepted; [loading] is true only while
-/// the current identity has no settled data. Lists saved on the device for
-/// the same identity count as settled data (painted at the first frame and
-/// revalidated in place); see [WorkspaceEntityDirectory].
 class MessageReferenceDirectory extends ChangeNotifier {
   MessageReferenceDirectory(this.w) : store = w.services.entityDirectory {
     observed = directoryAuthority(w);
@@ -32,19 +21,14 @@ class MessageReferenceDirectory extends ChangeNotifier {
   int referencesRevision = -1;
   List<RaftTextReference> cachedReferences = const [];
 
-  /// The server-level authority the shared lists belong to.
   String? get scope => ended ? null : directoryAuthority(w);
   bool get loading => !ended && store.authorsLoading;
 
-  /// Changes whenever an agents read starts / is accepted (or cleared).
   int get requestRevision => store.agentRequestRevision;
   int get acceptedRevision => store.agentRevision;
 
-  /// Changes whenever either accepted list is replaced or cleared.
   int get revision => store.authorRevision;
 
-  /// Authorized agents, including tombstones (they still identify historical
-  /// senders and suppress their live activity/mention affordances).
   List<Map<String, dynamic>> get agents =>
       ended ? const [] : store.authorAgents;
   List<Map<String, dynamic>> get members =>
@@ -85,7 +69,6 @@ class MessageReferenceDirectory extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Revalidate in place; the accepted lists stay visible until replaced.
   void refresh() {
     if (ended) return;
     store.revalidateAuthors();
@@ -116,7 +99,6 @@ class MessageReferenceDirectory extends ChangeNotifier {
           host: 'mention',
           pathSegments: [kind, id],
         ).toString();
-        // Web `mentionAnchor`: the chip reads the display name.
         final display = row['displayName'];
         add(
           '@$name',

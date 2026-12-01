@@ -6,8 +6,6 @@ import 'package:raft_ui/recipes.dart';
 import '../data/workspace_controller.dart';
 import 'private_route_guard.dart';
 
-/// Mounted Sidebar.tsx selection popover: right-aligned below the 24px action,
-/// checked on the right, immediate close. Every route belongs to its authority.
 Future<String?> showSidebarSortMenu(
   BuildContext context,
   WorkspaceController controller,

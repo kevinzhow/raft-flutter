@@ -1,5 +1,3 @@
-// raft-ui 0.7.0 `Spinner`: four square pixels in a 2x2 grid that light up clockwise (top-left, top-right,
-// bottom-right, bottom-left), 1s per turn, `steps(1)`. With reduced motion only the first pixel is lit.
 import 'package:flutter/material.dart';
 import 'package:raft_theme/recipes/spinner.g.dart' as source;
 
@@ -8,14 +6,12 @@ import '../recipes/recipe_runtime.dart' show RaftTokenResolver;
 import '../theme.dart';
 import '../recipe_surface.dart' show RaftRecipeBinding;
 
-/// `size` axis of the published `spinner` recipe.
 enum RaftPixelSpinnerSize {
   xs,
   sm,
   md,
   lg;
 
-  /// Resolve the painter from the existing generated source.
   source.RaftSpinnerRecipeStyle resolve(
     RaftTokenResolver? tokens, {
     bool inverse = false,
@@ -27,17 +23,12 @@ enum RaftPixelSpinnerSize {
     tokens: tokens,
   );
 
-  // The grid inherits these custom properties from its root. Keep the
-  // existing size API, but read its values from that generated declaration.
   double get pixel => resolve(null).root.length('--spinner-pixel')!;
   double get gap => resolve(null).root.length('--spinner-gap')!;
 
-  /// Edge of the whole grid.
   double get extent => pixel * 2 + gap;
 }
 
-/// The painter for raft-ui `Spinner`. App and product code uses
-/// `RaftSpinner`, the one spinner.
 class RaftPixelSpinner extends StatefulWidget {
   const RaftPixelSpinner({
     super.key,
@@ -48,11 +39,9 @@ class RaftPixelSpinner extends StatefulWidget {
   });
   final RaftPixelSpinnerSize size;
 
-  /// `text-current`; defaults to the ambient text colour.
   final Color? color;
   final String semanticLabel;
 
-  /// A pull's progress holds the pixel for that quarter of the turn.
   final double? progress;
 
   @override
@@ -137,10 +126,8 @@ class _PixelPainter extends CustomPainter {
   final BorderRadius radius;
   final Color color;
 
-  /// 0..1 through the turn; null when motion is reduced.
   final double? phase;
 
-  // Clockwise order of the grid cells (column, row).
   static const _cells = [(0, 0), (1, 0), (1, 1), (0, 1)];
 
   @override

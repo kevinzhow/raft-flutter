@@ -31,7 +31,6 @@ import 'tooltip.dart';
 import 'tokens/tokens.dart';
 import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 
-/// `appEditorSections` entry: the rail button and the section card it scrolls to.
 @immutable
 class RaftAppEditorSection {
   const RaftAppEditorSection({
@@ -43,17 +42,14 @@ class RaftAppEditorSection {
     this.experimentalBadge = false,
   });
 
-  /// `profile`, `login`, `permissions`, `notifications`, `distribution`, `danger`.
   final String id;
   final String title, description, status;
 
-  /// `AppNotificationsLabel`: the title carries the Experimental badge.
   final bool experimentalBadge;
 
   final Widget child;
 }
 
-/// Tailwind `space-y-*` for a [Column]: [gap] between non-null children.
 class RaftAppEditorStack extends StatelessWidget {
   const RaftAppEditorStack({
     super.key,
@@ -89,10 +85,8 @@ class RaftConnectedAppEditorCard extends StatefulWidget {
   final String railLabel;
   final VoidCallback onClose;
 
-  /// null disables the save button (`submitting || appNotificationLoading`).
   final VoidCallback? onSubmit;
 
-  /// Error and one-time secret rows under the header.
   final Widget? banner;
   final List<RaftAppEditorSection> sections;
   @override
@@ -120,8 +114,6 @@ class _RaftConnectedAppEditorCardState
     super.dispose();
   }
 
-  /// `syncAppEditorSectionFromScroll`: the last section whose top passed the
-  /// activation line (16px under the content top); the last one at the bottom.
   void syncFromScroll() {
     if (!scroll.hasClients) return;
     final position = scroll.position;
@@ -411,7 +403,6 @@ class RaftAppEditorSectionCard extends StatelessWidget {
   }
 }
 
-/// The Apps editor's Web `FormField`.
 class RaftAppEditorField extends StatelessWidget {
   const RaftAppEditorField({
     super.key,
@@ -491,7 +482,6 @@ class RaftAppEditorLogoActions extends StatelessWidget {
   );
 }
 
-/// Callout strips: `border-l-4 ... px-3 py-2 text-xs`.
 enum RaftAppEditorCalloutTone { muted, warning, success }
 
 class RaftAppEditorCallout extends StatelessWidget {
@@ -504,7 +494,6 @@ class RaftAppEditorCallout extends StatelessWidget {
   final String message;
   final RaftAppEditorCalloutTone tone;
 
-  /// `font-bold` (the muted strips).
   final bool bold;
   @override
   Widget build(BuildContext context) {
@@ -547,8 +536,6 @@ class RaftAppEditorCallout extends StatelessWidget {
   }
 }
 
-/// A bordered block inside a section: `border bg-layer-panel p-3
-/// shadow-raft-sm` (Brutal `border-2 border-black bg-white shadow-brutal-sm`).
 class RaftAppEditorBox extends StatelessWidget {
   const RaftAppEditorBox({
     super.key,
@@ -559,13 +546,10 @@ class RaftAppEditorBox extends StatelessWidget {
   });
   final Widget child;
 
-  /// `bg-layer-canvas-muted theme-brutal:bg-brutal-cream`.
   final bool cream;
 
-  /// `shadow-raft-sm theme-brutal:shadow-brutal-sm`.
   final bool shadow;
 
-  /// `theme-brutal:border-black/20` (no shadow blocks).
   final bool softBorder;
   @override
   Widget build(BuildContext context) {
@@ -591,8 +575,6 @@ class RaftAppEditorBox extends StatelessWidget {
   }
 }
 
-/// `flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between`: a
-/// title + copy block with its action.
 class RaftAppEditorActionRow extends StatelessWidget {
   const RaftAppEditorActionRow({
     super.key,
@@ -603,11 +585,8 @@ class RaftAppEditorActionRow extends StatelessWidget {
   });
   final String title, description;
 
-  /// Web `ConnectedAppEditorActionRow` without an `action` (a row whose
-  /// controls sit under the copy) draws the copy alone.
   final Widget? action;
 
-  /// A line under the copy (`Active link expires …`).
   final String? extra;
   @override
   Widget build(BuildContext context) {
@@ -657,7 +636,6 @@ class RaftAppEditorActionRow extends StatelessWidget {
   }
 }
 
-/// `renderClientSecretReveal`: the one-time client secret with a copy button.
 class RaftAppEditorSecretReveal extends StatelessWidget {
   const RaftAppEditorSecretReveal({
     super.key,
@@ -740,8 +718,6 @@ class RaftAppEditorSecretReveal extends StatelessWidget {
   }
 }
 
-/// DeclaredScopesPicker: identity scopes (fixed + optional `email`) and the
-/// agent-messaging scopes as checkable chips.
 class RaftDeclaredScopesPicker extends StatelessWidget {
   const RaftDeclaredScopesPicker({
     super.key,
@@ -759,10 +735,8 @@ class RaftDeclaredScopesPicker extends StatelessWidget {
   final Map<String, String> tooltips;
   final List<String> fixedIdentity, optionalIdentity, agentMessaging;
 
-  /// `agent:read` already declared.
   final String? legacyAgentScopeNote;
 
-  /// Shown when an agent-messaging scope is selected.
   final String? resourceNote;
   @override
   Widget build(BuildContext context) {
@@ -888,8 +862,6 @@ class RaftDeclaredScopesPicker extends StatelessWidget {
   }
 }
 
-/// DeveloperAppPermissions resource table: a Resource column and an Access
-/// select (No access / Read-only / Write) per data group.
 class RaftAppPermissionRow {
   const RaftAppPermissionRow({
     required this.id,
@@ -902,7 +874,6 @@ class RaftAppPermissionRow {
   final String id, label, summary, accessLabel;
   final bool selected;
 
-  /// `agent_reminder_write` reads "Write" instead of "Read-only".
   final bool writeAccess;
 }
 
@@ -1034,7 +1005,6 @@ class RaftAppPermissionsTable extends StatelessWidget {
   }
 }
 
-/// A checkable event / group card of AppNotificationPermissionPicker.
 class RaftAppEditorCheckTile extends StatelessWidget {
   const RaftAppEditorCheckTile({
     super.key,
@@ -1104,7 +1074,6 @@ class RaftAppEditorCheckTile extends StatelessWidget {
   }
 }
 
-/// `grid gap-2 sm:grid-cols-2` of [children].
 class RaftAppEditorTwoColumn extends StatelessWidget {
   const RaftAppEditorTwoColumn({super.key, required this.children});
   final List<Widget> children;
@@ -1199,7 +1168,6 @@ class RaftAppEditorPanel extends StatelessWidget {
   }
 }
 
-/// Eyebrow-style heading used inside editor boxes.
 class RaftAppEditorFootnote extends StatelessWidget {
   const RaftAppEditorFootnote(this.message, {super.key, this.warning = false});
   final String message;
@@ -1219,8 +1187,6 @@ class RaftAppEditorFootnote extends StatelessWidget {
   }
 }
 
-/// `flex flex-wrap items-center justify-between gap-2 text-xs`: a status line
-/// with its actions.
 class RaftAppEditorActionLine extends StatelessWidget {
   const RaftAppEditorActionLine({
     super.key,
@@ -1252,7 +1218,6 @@ class RaftAppEditorActionLine extends StatelessWidget {
   }
 }
 
-/// The one-time webhook signing secret strip.
 class RaftAppEditorSigningSecret extends StatelessWidget {
   const RaftAppEditorSigningSecret({
     super.key,
@@ -1340,7 +1305,6 @@ class RaftAppEditorSigningSecret extends StatelessWidget {
   }
 }
 
-/// A read-only value with a copy button (the private share URL).
 class RaftAppEditorCopyRow extends StatelessWidget {
   const RaftAppEditorCopyRow({
     super.key,
@@ -1372,7 +1336,6 @@ class RaftAppEditorCopyRow extends StatelessWidget {
   }
 }
 
-/// `details open` of a permission group: a rule, the summary and the event grid.
 class RaftAppEditorEventGroup extends StatelessWidget {
   const RaftAppEditorEventGroup({
     super.key,
@@ -1413,7 +1376,6 @@ class RaftAppEditorEventGroup extends StatelessWidget {
   }
 }
 
-/// A read-only mono `Input` (`readOnly`, text selectable) holding [value].
 class RaftAppEditorReadonlyInput extends StatefulWidget {
   const RaftAppEditorReadonlyInput({
     super.key,

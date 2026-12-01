@@ -2,9 +2,6 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-/// A client-computed summary of a complete authorized range. Body fields are
-/// included because deployed message pages have no universal edit version;
-/// content, deletion, reaction and reply metadata can change without new seq.
 class HistoryRangeDigest {
   HistoryRangeDigest(Iterable<Map<String, dynamic>> values) {
     final rows = values.toList()

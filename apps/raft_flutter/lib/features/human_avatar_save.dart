@@ -2,11 +2,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart'
     show RaftHumanAvatarField, RaftHumanAvatarRecipe;
 
-/// Sets your avatar to a built pixel avatar (Web `saveHumanAvatarRecipe`,
 /// `PUT /auth/me/avatar-recipe`): it replaces any avatar, an uploaded photo
-/// too, and the server answers with the updated user, which becomes the
-/// signed-in user (no second `/auth/me` read). Throws when not saved; an
-/// answer for an account that is no longer the signed-in one is dropped.
 Future<void> saveHumanAvatarRecipe(
   RaftClient client,
   RaftHumanAvatarRecipe recipe,

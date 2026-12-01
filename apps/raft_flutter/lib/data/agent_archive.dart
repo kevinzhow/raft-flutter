@@ -1,22 +1,9 @@
-// Web components/agentArchive/archiveApi.ts + settings/ArchivedAgentsSection.tsx
-// + packages/shared/src/agentArchive.ts: archiving an agent (the old "delete")
-// keeps its record; its workspace stays on the Computer or is removed from it.
-//
-//   DELETE /agents/:id             { workspace: keep | delete }
-//   GET    /agents/:id/archive     the archive record (workspace state, op)
-//   POST   /agents/:id/archive/workspace { action: delete }
-//   GET    /agents/archived        the server's archived agents (Settings)
-//   socket agent:archive:updated   { agentId }; details are re-read
-
 import 'user_error.dart';
 
-/// Web `AGENT_ARCHIVE_UPDATED_EVENT`.
 const agentArchiveUpdatedEvent = 'agent:archive:updated';
 
-/// What happens to the workspace when an agent is archived.
 enum AgentArchiveWorkspaceChoice { keep, delete }
 
-/// Where the workspace still exists on the Computer it last ran on.
 enum AgentArchiveWorkspaceState { onComputer, deleted, unknown }
 
 AgentArchiveWorkspaceState _workspaceState(Object? value) => switch (value) {
@@ -28,7 +15,6 @@ AgentArchiveWorkspaceState _workspaceState(Object? value) => switch (value) {
 String? _string(Object? value) =>
     value is String && value.isNotEmpty ? value : null;
 
-/// `AgentArchiveView` of `GET /agents/:id/archive`.
 class AgentArchiveView {
   const AgentArchiveView({
     required this.agentId,
@@ -59,18 +45,14 @@ class AgentArchiveView {
   final String? archivedByUserId, machineId, machineName, lastErrorCode;
   final AgentArchiveWorkspaceState workspaceState;
 
-  /// `pendingOp == "delete"`: the Computer is (or will be) deleting it.
   final bool pendingDelete;
 
-  /// Set while the op waits for its Computer to come online.
   final bool waitingForComputer;
 
-  /// Web `canDeleteWorkspace` (the manage check is the caller's).
   bool get canDeleteWorkspace =>
       !pendingDelete && workspaceState == AgentArchiveWorkspaceState.onComputer;
 }
 
-/// One row of `GET /agents/archived`.
 class ArchivedAgentEntry {
   const ArchivedAgentEntry({
     required this.agentId,
@@ -83,7 +65,6 @@ class ArchivedAgentEntry {
     this.machineName,
   });
 
-  /// Null for a row without an id (the list is advisory; such a row is skipped).
   static ArchivedAgentEntry? tryParse(Object? json) {
     if (json is! Map) return null;
     final id = _string(json['agentId']);
@@ -107,13 +88,9 @@ class ArchivedAgentEntry {
 
   String get title => displayName ?? name;
 
-  /// Web `browsable`: only a workspace still on its Computer opens.
   bool get browsable => workspaceState == AgentArchiveWorkspaceState.onComputer;
 }
 
-/// Web `REQUEST_ERROR_MESSAGE_IDS` / `archiveRequestErrorMessage`: a refused
-/// archive request in catalog copy when the code is known, else the server's
-/// own text, else [fallback] (English source strings).
 String archiveRequestErrorText(
   Object? error, {
   String fallback = 'Failed to archive the agent',
@@ -126,8 +103,6 @@ String archiveRequestErrorText(
   where: 'agent archive',
 );
 
-/// Web `archiveErrorMessageId`: plain-language reason for the last failed
-/// workspace operation (English source).
 String archiveWorkspaceErrorText(String code) => switch (code) {
   'ARCHIVE_WORKSPACE_MISSING' => 'The workspace was not found on the Computer.',
   'ARCHIVE_DELETE_UNCONFIRMED' => 'The Computer took too long to confirm the delete. It may still be deleting, or may be done: delete the workspace again to check.',

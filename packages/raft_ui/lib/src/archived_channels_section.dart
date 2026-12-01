@@ -1,6 +1,3 @@
-// Web components/settings/ArchivedChannelsSection.tsx (Settings > Server): the
-// archived channels the member may restore. Presentation only: the app owns
-// the channel list, the capability check and the unarchive request.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -16,8 +13,6 @@ import 'settings_layout.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// One archived channel row; [metadata] is the formatted
-/// `{type} · Archived {date}` line.
 class RaftArchivedChannelRow {
   const RaftArchivedChannelRow({
     required this.id,
@@ -27,14 +22,9 @@ class RaftArchivedChannelRow {
   });
   final String id, name, metadata;
 
-  /// `channel`, `private` or `joint`.
   final String type;
 }
 
-/// `<section className="mb-6">`: SectionHeader (Archive icon, label, count),
-/// an optional warning banner and `space-y-2` rows: a 32px type icon, the
-/// underlined `#name` link with its metadata line, and a success "Unarchive"
-/// button (`w-full` on a phone, `sm:w-auto` from 640px).
 class RaftArchivedChannelsSection extends StatelessWidget {
   const RaftArchivedChannelsSection({
     super.key,
@@ -46,8 +36,6 @@ class RaftArchivedChannelsSection extends StatelessWidget {
   });
   final List<RaftArchivedChannelRow> rows;
 
-  /// The row whose request is in flight; every Unarchive button is disabled
-  /// while one is set.
   final String? busyId;
   final String? error;
   final ValueChanged<String> onOpen;
@@ -180,7 +168,6 @@ class RaftArchivedChannelsSection extends StatelessWidget {
         children: [
           Expanded(child: info),
           const SizedBox(width: 12),
-          // A right-aligned button sits at a fractional x; Blink snaps it.
           RaftCssPixelSnap(child: unarchive),
         ],
       );

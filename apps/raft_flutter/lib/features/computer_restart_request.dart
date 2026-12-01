@@ -1,6 +1,3 @@
-// Web v1.24 useComputerRestart.handleComputerRestart: enter the shared
-// progress before the POST, take the request id from its answer, show the
-// error when it fails. The rack row and the Computer page both call this.
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 

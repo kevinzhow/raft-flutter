@@ -1,12 +1,3 @@
-// Presentation of the Web v1.24 Settings "Language & Region" tab
-// (packages/web/src/features/settings/language-region/LanguageRegionSection.tsx):
-// a Language group (display language, translation mode, translation target,
-// default view) and a Date & time group (timezone, time format), each a
-// `ListRowGroup` of plain settings rows whose control ends the row (under the
-// text when the group is narrower than 32rem). Every choice applies the moment
-// it is made: there is no Save button, nothing is said once it is stored, and
-// a failed change shows its message under the row (`SaveStatus`). The app page
-// owns the values, the requests and the failures.
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
 
@@ -21,7 +12,6 @@ import 'select_field.dart';
 import 'settings_layout.dart';
 import 'theme.dart';
 
-/// One select / segmented option (`value`, English label key).
 typedef RaftLanguageOption = (String value, String label);
 
 class RaftLanguageRegionView extends StatelessWidget {
@@ -62,20 +52,14 @@ class RaftLanguageRegionView extends StatelessWidget {
   final String translationTarget;
   final List<RaftLanguageOption> translationTargetOptions;
 
-  /// Marks a setting's row as the target of `#<id>` (Web: `id="<id>"` on the
-  /// row); the app wraps it in its anchor. Null leaves the rows plain.
   final RaftSettingsAnchorBuilder? anchor;
   final String translationDisplay; // translated | original | bilingual
   final String timezone;
   final List<RaftLanguageOption> timezoneOptions;
 
-  /// Timezone values the open list leaves out: the empty choice and, with no
-  /// preference, the device's zone it stands for (`hiddenTimezoneOptionValues`).
   final Set<String> timezoneUnlisted;
   final String timeFormat; // 12h | 24h
 
-  /// Each row's own save: its control is disabled while it saves and a failure
-  /// shows under it until its next change.
   final RaftImmediateSaveState displayLanguageSave,
       translationModeSave,
       translationTargetSave,
@@ -83,10 +67,8 @@ class RaftLanguageRegionView extends StatelessWidget {
       timezoneSave,
       timeFormatSave;
 
-  /// The failed read of the translation settings, under both groups.
   final String? settingsError;
 
-  /// The translation settings are being read: every control waits.
   final bool loading;
   final ValueChanged<String> onDisplayLanguage,
       onTranslationMode,
@@ -110,8 +92,6 @@ class RaftLanguageRegionView extends StatelessWidget {
     key: key,
     label: label,
     placeholder: placeholder,
-    // An empty value is no choice (base-ui Select): the field shows its
-    // placeholder, as Web's Timezone does with no preference.
     value: value.isNotEmpty && options.any((o) => o.$1 == value) ? value : null,
     items: [
       for (final (v, text) in options)
@@ -140,8 +120,6 @@ class RaftLanguageRegionView extends StatelessWidget {
     key: key,
     label: raftText(context, label),
     value: value,
-    // settings.language.modeOff is 关闭; the plain `Off` catalog entry is
-    // 已关闭 (a state), which other Web keys use.
     items: [
       for (final (v, text) in options)
         RaftSegmentedOption(
@@ -156,7 +134,6 @@ class RaftLanguageRegionView extends StatelessWidget {
           },
   );
 
-  /// The row as the target of `#<id>`.
   Widget Function(Widget row)? _anchored(String id) =>
       anchor == null ? null : (row) => anchor!(id, row);
 
@@ -177,8 +154,6 @@ class RaftLanguageRegionView extends StatelessWidget {
     wrap: wrap,
   );
 
-  // Notice then failure, both under the title (Web: the unavailable line, then
-  // `ImmediateSaveStatus`).
   Widget? _status({String? notice, required RaftImmediateSaveState save}) {
     if (notice == null && save.failure == null) return null;
     return Builder(

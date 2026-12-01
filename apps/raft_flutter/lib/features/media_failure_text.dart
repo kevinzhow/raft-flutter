@@ -3,11 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../platform/media_failure.dart';
 
-/// What a failed audio or video card offers beside its message.
-///
-/// Each action answers the cause: a proxy that does not answer is fixed in
-/// Settings > Network; a dropped connection or an expired link is retried
-/// (which signs the link again); an undecodable file is only downloaded.
 class MediaFailureActions {
   const MediaFailureActions({this.retry = false, this.networkSettings = false});
   final bool retry, networkSettings;
@@ -22,14 +17,11 @@ class MediaFailureActions {
         ),
         MediaFailureKind.expired ||
         MediaFailureKind.unknown => const MediaFailureActions(retry: true),
-        // A missing or undecodable file fails the same way again.
         MediaFailureKind.notFound ||
         MediaFailureKind.unsupported => const MediaFailureActions(),
       };
 }
 
-/// The localized message for [failure]: the cause in words, never the raw
-/// player text. A proxy is named by host:port (never credentials).
 String mediaFailureMessage(
   BuildContext context,
   MediaFailure? failure, {
@@ -37,7 +29,6 @@ String mediaFailureMessage(
 }) {
   final proxy = failure?.proxy;
   var kind = failure?.kind ?? MediaFailureKind.unknown;
-  // A proxy failure that names no proxy cannot say which one to check.
   if ((kind == MediaFailureKind.proxyUnreachable ||
           kind == MediaFailureKind.proxyAuth) &&
       (proxy == null || proxy.isEmpty)) {
@@ -46,10 +37,8 @@ String mediaFailureMessage(
   return raftFormat(
     context,
     switch (kind) {
-      MediaFailureKind.proxyUnreachable =>
-        'Cannot reach the proxy {proxy}. Check Network settings, then try again.',
-      MediaFailureKind.proxyAuth =>
-        'The proxy {proxy} needs a username and password. Check Network settings.',
+      MediaFailureKind.proxyUnreachable => 'Cannot reach the proxy {proxy}. Check Network settings, then try again.',
+      MediaFailureKind.proxyAuth => 'The proxy {proxy} needs a username and password. Check Network settings.',
       MediaFailureKind.network =>
         'Cannot reach the server. Check your connection and try again.',
       MediaFailureKind.expired =>

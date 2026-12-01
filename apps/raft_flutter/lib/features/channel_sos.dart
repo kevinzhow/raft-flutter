@@ -6,8 +6,6 @@ import '../data/sos_resume_result.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart' show pageIdentity;
 
-/// Channel SOS commands as Web SOSDialog runs them: no failure message, the
-/// dialog stays where it is; only a resume shortfall is reported, by count.
 Future<void> showChannelSos(
   BuildContext context,
   WorkspaceController w,
@@ -15,8 +13,6 @@ Future<void> showChannelSos(
 ) async {
   final identity = pageIdentity(w);
   List<String>? retryAgentIds;
-  // The server, account or permission changed under the open dialog: send
-  // nothing (Web has no such state; its dialog is unmounted instead).
   bool refused() =>
       identity != pageIdentity(w) || !w.can('controlAgentRuntime');
   await showRaftDialog<void>(
@@ -50,8 +46,6 @@ Future<void> showChannelSos(
                 '/channels/${channel.id}/resume-all-agents',
                 data: {'prompt': prompt, 'agentIds': ?retryAgentIds},
               );
-              // Web SOSDialog: a response naming no missed agent closes the
-              // dialog; a thrown request keeps the guidance without a message.
               final result = SosResumeResult.parse(response);
               if (result.missed.isEmpty) return null;
               retryAgentIds = result.retryAgentIds;

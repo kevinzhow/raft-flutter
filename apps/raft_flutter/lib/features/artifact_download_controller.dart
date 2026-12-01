@@ -17,8 +17,6 @@ enum ArtifactDownloadStatus {
   failed,
 }
 
-/// One viewer owns one transfer and picker. HTTP clients are private to a
-/// transfer: no Raft API headers, cookie jar, or credential persistence.
 class ArtifactDownloadController extends ChangeNotifier {
   ArtifactDownloadController({required this.origin, this.files});
   final Uri origin;
@@ -86,8 +84,6 @@ class ArtifactDownloadController extends ChangeNotifier {
     progress = RaftTransferProgress.connecting;
     notifyListeners();
     final dio = AttachmentHttp.create();
-    // Follow redirects ourselves: the platform HTTP adapter must never take a
-    // cookie to a Location on another origin (including another port).
     dio.options.followRedirects = false;
     dio.interceptors.add(
       InterceptorsWrapper(

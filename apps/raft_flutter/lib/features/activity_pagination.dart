@@ -2,10 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-/// Web ThreadsInbox's 240px near-end read, also checked after layout so a
-/// first page shorter than the viewport does not need an impossible scroll.
-/// Each accepted offset is attempted automatically once. Errors/empty pages
-/// leave the existing manual action available rather than retrying on layout.
 class ActivityPagination extends StatefulWidget {
   const ActivityPagination({
     super.key,
@@ -21,8 +17,6 @@ class ActivityPagination extends StatefulWidget {
   final Object scope;
   final int offset;
 
-  /// Read at dispatch time: a quiet background request can become active
-  /// without rebuilding the retained list.
   final bool Function() ready;
   final Future<void> Function() onMore;
   final Widget child;
@@ -68,7 +62,6 @@ class _ActivityPaginationState extends State<ActivityPagination> {
       if (attempted == page || controller.positions.length != 1) return;
       final position = controller.position;
       if (!position.hasContentDimensions) return;
-      // Web `max(240, 2 x clientHeight)` from the loaded end.
       final near = position.viewportDimension * 2 > 240
           ? position.viewportDimension * 2
           : 240.0;

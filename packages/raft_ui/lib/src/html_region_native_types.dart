@@ -2,8 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
-/// Optional native paint/input capability. The regular region controller stays
-/// unchanged for Flutter-composited Windows and mobile previews.
 abstract interface class RaftHtmlNativeRegionController {
   Stream<RaftHtmlNativeRegionInput> get nativeRegionInputs;
   void updateNativeRegionOverlay(RaftHtmlNativeRegionOverlay frame);
@@ -11,8 +9,6 @@ abstract interface class RaftHtmlNativeRegionController {
 
 enum RaftHtmlNativeRegionPhase { down, move, up, cancel, scroll }
 
-/// A real host pointer event, never an uploaded page's message. Position/delta
-/// are normalized to [viewport], which must match the original complete pane.
 @immutable
 class RaftHtmlNativeRegionInput {
   const RaftHtmlNativeRegionInput({
@@ -29,8 +25,6 @@ class RaftHtmlNativeRegionInput {
   final Size viewport;
 }
 
-/// One marker from the canonical region recipe. Native code draws these values
-/// verbatim; it does not resolve theme tokens, timing, dash lengths or colors.
 @immutable
 class RaftHtmlNativeRegionMarker {
   const RaftHtmlNativeRegionMarker({
@@ -50,8 +44,6 @@ class RaftHtmlNativeRegionMarker {
   final List<Rect> borderSegments;
 }
 
-/// Raster of the existing hint widget, including theme, locale, text scaling
-/// and shadow. Native decoders must enforce both byte and decoded-pixel bounds.
 @immutable
 class RaftHtmlNativeRegionHint {
   const RaftHtmlNativeRegionHint({
@@ -66,8 +58,6 @@ class RaftHtmlNativeRegionHint {
   final Offset logicalOffset;
 }
 
-/// SDK-issued generation and sequence fence every frame and pointer event.
-/// Empty markers/hint with capture disabled retire the old overlay immediately.
 @immutable
 class RaftHtmlNativeRegionOverlay {
   const RaftHtmlNativeRegionOverlay({

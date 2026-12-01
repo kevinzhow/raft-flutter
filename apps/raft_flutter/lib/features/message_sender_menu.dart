@@ -6,9 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 import 'message_presentation.dart' show messageSenderIdentityKind;
 import 'message_reference_directory.dart';
 
-/// Web MessageItem `senderCtxMenu`: right-click (or long press) on the
-/// sender's name, or right-click on the avatar, offers Copy Name and, when the
-/// sender has a handle, Copy Handle.
 Future<void> showMessageSenderMenu(
   BuildContext context, {
   required Offset anchor,
@@ -45,9 +42,6 @@ Future<void> showMessageSenderMenu(
   },
 );
 
-/// Web `senderMention`: the sender's `@handle` when the roster knows one (a
-/// deleted or departed sender has none), as `(type, name)` where type is
-/// `agent` or `human`.
 ({String type, String name})? senderHandleOf(
   MessageReferenceDirectory directory,
   RaftMessage message,
@@ -64,7 +58,6 @@ Future<void> showMessageSenderMenu(
   return (type: type, name: name);
 }
 
-/// [senderHandleOf] as written in a message: `@name`.
 String? senderHandleText(
   MessageReferenceDirectory directory,
   RaftMessage message,
@@ -73,7 +66,6 @@ String? senderHandleText(
   return handle == null ? null : '@${handle.name}';
 }
 
-/// The row's `onAuthorMenu`: Copy Name / Copy Handle at the pointer.
 ValueChanged<Offset> senderMenuOf(
   BuildContext context,
   MessageReferenceDirectory directory,

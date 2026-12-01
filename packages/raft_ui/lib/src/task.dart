@@ -18,15 +18,10 @@ import 'raft/ui_tokens.dart';
 import 'tokens/tokens.dart';
 import '../recipes.dart';
 
-/// The board lanes of a pre-v2 task list (Web v1.21.23 STATUS_ORDER).
 const raftTaskStatuses = ['todo', 'in_progress', 'in_review', 'done', 'closed'];
 
-/// Every status a task can have (shared TASK_STATUSES, Web v1.24): task v2
-/// adds `backlog` ("not now"), which a pre-v2 list never offers but must
-/// still show when a task is in it.
 const raftTaskStatusVocabulary = ['backlog', ...raftTaskStatuses];
 
-/// The statuses a new task can start in (shared TASK_CREATE_STATUSES).
 const raftTaskCreateStatuses = ['backlog', 'todo', 'in_progress'];
 const raftTaskTransitions = <String, List<String>>{
   'todo': ['in_progress', 'closed'],
@@ -45,8 +40,6 @@ String raftTaskStatusLabel(String status) => switch (status) {
   _ => status,
 };
 
-/// Hit target of the status badge: the chip's own height, or the touch target
-/// in touch density.
 @immutable
 class RaftTaskBadgeRecipe {
   const RaftTaskBadgeRecipe(this.tokens);
@@ -59,8 +52,6 @@ class RaftTaskBadgeRecipe {
   );
 }
 
-/// Web `StatusBadge` (a raft-ui `TaskStatusBadge`): the status icon and label on
-/// the `task-status-*` tokens, the same chip a message row shows.
 class RaftTaskStatus extends StatelessWidget {
   const RaftTaskStatus({super.key, required this.status});
   final String status;
@@ -71,8 +62,6 @@ class RaftTaskStatus extends StatelessWidget {
   );
 }
 
-/// TaskCard's status control: InlineBadgeEditor with the task status options
-/// (`dropdownMinWidth="min-w-[140px]"`).
 class RaftTaskStatusEditor extends StatelessWidget {
   const RaftTaskStatusEditor({
     super.key,
@@ -94,7 +83,6 @@ class RaftTaskStatusEditor extends StatelessWidget {
     final t = RaftTokens.of(context);
     final editor = RaftInlineBadgeEditor(
       label: raftText(context, raftTaskStatusLabel(status)),
-      // The badge reads its status; a "Task status" tooltip adds nothing.
       selectedId: status,
       options: [
         for (final s in options)
@@ -122,13 +110,8 @@ class RaftTaskStatusEditor extends StatelessWidget {
   }
 }
 
-/// Tailwind `inset-ring-2` (TaskCard.tsx:100).
 const double _selectedRingWidth = 2;
 
-/// raft-ui TaskCard (taskCard recipe) as composed by the product TaskCard
-/// (packages/web/src/components/task/TaskCard.tsx): meta row, title,
-/// description, then `mt-2 flex items-center gap-2` with the status editor at
-/// the start (v1.21.23; its menu opens left-aligned).
 class RaftTaskCard extends StatelessWidget {
   const RaftTaskCard({
     super.key,
@@ -149,22 +132,14 @@ class RaftTaskCard extends StatelessWidget {
   });
   final String title, number, status, channel, description;
 
-  /// Inline after the title (Web TaskCard `titleEnd`, `ml-1.5 inline-block`):
-  /// the Tasks page's number of messages in the task's discussion.
   final Widget? titleEnd;
 
-  /// Read-only facts after the status chip (Web TaskCard `footerEnd`,
-  /// `ml-auto flex min-w-0 items-center`): the Tasks page's assignee and time.
   final Widget? footerEnd;
 
-  /// Picked for a bulk action (Web TaskCard `selected`): the cell-selected
-  /// fill and a 2px `info` inset ring, so a run of picks reads apart.
   final bool selected;
 
-  /// The task open beside the board (Web TaskCard `current`): the fill only.
   final bool current;
 
-  /// A pre-thread task: TaskCardLegacy badge after the number.
   final bool legacy;
   final String? assignee;
   final VoidCallback? onTap;
@@ -187,7 +162,6 @@ class RaftTaskCard extends StatelessWidget {
         fontFamily: base.fontFamily ?? t.bodyFont,
         fontFamilyFallback: base.fontFamilyFallback ?? const ['sans-serif'],
         fontSize: size,
-        // Unset line-height inherits the document `line-height: 1.5`.
         height: base.height ?? line ?? 1.5,
         color: base.color ?? t.strong,
       );
@@ -198,7 +172,6 @@ class RaftTaskCard extends StatelessWidget {
         .copyWith(fontSize: 16, height: 1.5);
     final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
     final editable = onStatus != null && statusOptions.isNotEmpty;
-    // `border-[0.5px]` resolves to the used 1px border box.
     var decoration = plain
         ? BoxDecoration(
             color: t.ui.layerCard,
@@ -208,7 +181,6 @@ class RaftTaskCard extends StatelessWidget {
             ),
           )
         : r.root.withCssUsedBorderWidths().decoration(rt);
-    // `bg-fill-cell-selected` replaces the card fill (TaskCard.tsx:100-110).
     if (selected || current) {
       decoration = decoration.copyWith(color: t.colors['fill-cell-selected']);
     }
@@ -220,7 +192,6 @@ class RaftTaskCard extends StatelessWidget {
         ? Positioned.fill(
             child: IgnorePointer(
               child: Padding(
-                // `inset-ring-2`: inside the border, over the fill.
                 padding: EdgeInsets.all(borderWidth),
                 child: DecoratedBox(
                   key: const ValueKey('task-card-selected-ring'),
@@ -251,9 +222,6 @@ class RaftTaskCard extends StatelessWidget {
         children: [
           RaftInlineLineBox(
             style: document,
-            // Web TaskCard's open button (`inline-block w-full rounded-control
-            // focus-visible:shadow-focus`): a Tab stop that Enter or Space
-            // opens. The card-level Semantics above exposes the open action.
             child: _TaskPressable(
               onPressed: onTap,
               radius: BorderRadius.circular(
@@ -319,7 +287,6 @@ class RaftTaskCard extends StatelessWidget {
                       TextSpan(
                         text: title,
                         children: [
-                          // `ml-1.5 inline-block`.
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(
@@ -357,11 +324,8 @@ class RaftTaskCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8), // mt-2
             child: Row(
-              // `mt-2 flex min-w-0 items-center gap-2`.
               spacing: 8,
               children: [
-                // The badge is inline content of a block wrapper: it sits on
-                // the line box of the inherited document text (16px / 1.5).
                 RaftInlineLineBox(
                   style: document,
                   child: editable
@@ -397,9 +361,6 @@ class RaftTaskCard extends StatelessWidget {
   }
 }
 
-// TaskCardMeta is an `items-center` flex row. CSS takes its first item's
-// baseline; RenderFlex instead takes the smallest baseline among its items.
-// The channel's 16px line and number's 16.5px line expose that difference.
 class _TaskMetaBaseline extends SingleChildRenderObjectWidget {
   const _TaskMetaBaseline({required super.child});
   @override
@@ -419,11 +380,6 @@ class _RenderTaskMetaBaseline extends RenderProxyBox {
   }
 }
 
-/// raft-ui TaskSection (taskListSection recipe) as TasksPanel's list view
-/// composes it (packages/web/src/components/task/TasksPanel.tsx TaskSection):
-/// trigger row with TaskSectionBadge + TaskSectionCount, then the cards
-/// (`space-y-2.5`, VirtualizedTaskStack gap 10). TaskSectionChevron is
-/// rendered without children by the product, so no glyph is drawn.
 class RaftTaskSection extends StatelessWidget {
   const RaftTaskSection({
     super.key,
@@ -458,8 +414,6 @@ class RaftTaskSection extends StatelessWidget {
       onToggle: onToggle,
       triggerKey: triggerKey,
     );
-    // The section fill is translucent. CSS shadows paint outside its box;
-    // BoxDecoration would darken the fill by painting the shadow underneath it.
     return RaftRecipeBox(
       style: r.root,
       tokens: rt,
@@ -480,9 +434,6 @@ class RaftTaskSection extends StatelessWidget {
             children.isEmpty
                 ? RaftTaskLaneEmpty(
                     label: emptyLabel ?? '',
-                    // TaskSectionEmpty `border-2 border-dashed
-                    // border-line-muted px-3 py-5 text-sm
-                    // text-foreground-muted`.
                     fill: r.empty.backgroundColor?.resolve(rt),
                   )
                 : Column(
@@ -497,8 +448,6 @@ class RaftTaskSection extends StatelessWidget {
   }
 }
 
-/// A task status section whose rows are built only near the viewport.
-/// Uses the same header, padding, fill and CSS shadow as [RaftTaskSection].
 class RaftSliverTaskSection extends StatelessWidget {
   const RaftSliverTaskSection({
     super.key,
@@ -516,8 +465,6 @@ class RaftSliverTaskSection extends StatelessWidget {
   final int count;
   final IndexedWidgetBuilder itemBuilder;
 
-  /// Below the rows inside the open panel, with no gap (TaskSection's
-  /// per-lane "Load more" button follows `TaskSectionItems` directly).
   final Widget? footer;
   final bool collapsed;
   final VoidCallback? onToggle;
@@ -612,9 +559,6 @@ Widget _taskSectionTrigger(
   final t = RaftTokens.of(context);
   final label = raftText(context, raftTaskStatusLabel(status));
   final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
-  // raft-ui 0.95.3 taskListSection with a mouse from 768px
-  // (`md:pointer-fine:min-h-control`): a 34px trigger, 32px by touch; the
-  // count is `font-mono text-mono-meta text-foreground-hint`.
   final raft = plain
       ? RaftTaskListSectionRecipe.resolve(
           states: t.recipeStates(responsive: true),
@@ -655,8 +599,6 @@ Widget _taskSectionTrigger(
                               fontFamily: t.monoFont,
                               fontFamilyFallback: const ['monospace'],
                             )
-                      // TaskSectionCount + `text-xs font-mono
-                      // text-foreground-muted` (frozen looks).
                       : r.count
                             .textStyle(rt)
                             .copyWith(
@@ -702,8 +644,6 @@ Widget _taskSectionEmpty(
         ),
       );
 
-/// TaskSectionBadge: TaskStatusIcon + label; brutal adds the taskStatus
-/// status background.
 class RaftTaskSectionBadge extends StatelessWidget {
   const RaftTaskSectionBadge({
     super.key,
@@ -713,17 +653,12 @@ class RaftTaskSectionBadge extends StatelessWidget {
   });
   final String status, label;
 
-  /// `TaskBoardColumnBadge` (taskBoardColumn recipe) instead of
-  /// `TaskSectionBadge`.
   final bool board;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final rt = RaftRecipeTokens(t);
     if (t.option('listGroup.frame', or: 'framed') == 'plain') {
-      // raft-ui 0.95.3: `font-sans text-footnote font-bold`, the board
-      // column's label in `foreground-muted`, the list section's in
-      // `foreground-hint`; the status pixel in front.
       final ink = board
           ? RaftTaskBoardColumnRecipe.resolve(tokens: rt).badge
                 .textStyle(rt)
@@ -784,7 +719,6 @@ class RaftTaskSectionBadge extends StatelessWidget {
               base.copyWith(
                 fontFamily: base.fontFamily ?? t.headingFont,
                 fontSize: size,
-                // Unset line-height inherits the trigger button's 1.5.
                 height: base.height ?? 1.5,
                 color: fg,
                 letterSpacing: base.letterSpacing,
@@ -797,8 +731,6 @@ class RaftTaskSectionBadge extends StatelessWidget {
   }
 }
 
-/// Web `TaskCardSkeleton`: a task card while its column loads: the card's own
-/// box, a meta line, a title of two lines and the chip's block.
 class RaftTaskCardSkeleton extends StatelessWidget {
   const RaftTaskCardSkeleton({super.key});
 
@@ -834,8 +766,6 @@ class RaftTaskCardSkeleton extends StatelessWidget {
   }
 }
 
-/// The copy of a dragged task card that follows the hand (Web `TaskDragOverlay`
-/// around a TaskCard): [width] wide, never hit.
 class RaftTaskDragFeedback extends StatelessWidget {
   const RaftTaskDragFeedback({
     super.key,
@@ -852,8 +782,6 @@ class RaftTaskDragFeedback extends StatelessWidget {
       type: MaterialType.transparency,
       child: SizedBox(
         width: width,
-        // The card in the overlay is lifted: `shadow-float` on the card
-        // (`group-data-[dragging=true]/task-draggable:shadow-float`).
         child: DecoratedBox(
           decoration: BoxDecoration(
             // ds-allow: the card's own `rounded-container`, lifted
@@ -872,11 +800,6 @@ class RaftTaskDragFeedback extends StatelessWidget {
   }
 }
 
-/// Web `TaskBoardColumn` (taskBoardColumn recipe): a column whose trigger row
-/// shows the status badge, the count and the open/closed chevron (the whole
-/// row toggles the column), then the [body]. [dropActive] is the allowed drop
-/// state of a card over the column; [dropBlockedLabel] the blocked one (with
-/// the reason an empty column shows in place of "No … tasks").
 class RaftTaskBoardColumn extends StatelessWidget {
   const RaftTaskBoardColumn({
     super.key,
@@ -895,8 +818,6 @@ class RaftTaskBoardColumn extends StatelessWidget {
   final Widget body;
   final Key? triggerKey;
 
-  /// A dragged card can't be dropped here (`data-drop-state=blocked`): why,
-  /// as `TaskBoardColumnEmptyBlocked` says it in an empty column.
   final String? dropBlockedLabel;
   @override
   Widget build(BuildContext context) {
@@ -996,8 +917,6 @@ class RaftTaskBoardColumn extends StatelessWidget {
   }
 }
 
-/// TaskBoardColumnChevron: `ChevronDown`, `-rotate-90` while the column is
-/// collapsed and `rotate-0` open, in 150ms (none with reduced motion).
 class _TaskColumnChevron extends StatelessWidget {
   const _TaskColumnChevron({
     required this.open,
@@ -1018,8 +937,6 @@ class _TaskColumnChevron extends StatelessWidget {
   );
 }
 
-/// The drop state of the board column around a lane's empty box
-/// (`data-drop-state` on the TaskDropZone the column renders as).
 class _TaskDropScope extends InheritedWidget {
   const _TaskDropScope({
     required this.allowed,
@@ -1035,10 +952,6 @@ class _TaskDropScope extends InheritedWidget {
       old.allowed != allowed || old.blockedLabel != blockedLabel;
 }
 
-/// A Web `<button>` without a fill of its own (a column or section trigger,
-/// the card's open area): a Tab stop that Enter or Space activates, the
-/// `focus-visible:shadow-focus` ring at [radius] for keyboard focus only, and
-/// whether a mouse is over it. Its semantics stay with the caller.
 class _TaskPressable extends StatefulWidget {
   const _TaskPressable({
     super.key,
@@ -1089,12 +1002,6 @@ class _TaskPressableState extends State<_TaskPressable> {
   }
 }
 
-/// `TaskSectionEmpty` / `TaskBoardColumnEmpty`: the dashed "No {status}
-/// tasks." box of an empty lane. Raft (raft-ui 0.95.3): `flex min-h-16
-/// items-center justify-center px-3 py-3 rounded-container border
-/// border-dashed border-line-seam text-center text-footnote
-/// text-foreground-hint`; on the board it is hidden while a card may drop on
-/// the column and says why while it can't (`text-foreground-muted`).
 class RaftTaskLaneEmpty extends StatelessWidget {
   const RaftTaskLaneEmpty({
     super.key,
@@ -1104,12 +1011,8 @@ class RaftTaskLaneEmpty extends StatelessWidget {
   });
   final String label;
 
-  /// Board column (`border border-dashed theme-brutal:border-2`, Elegant
-  /// `layer-panel` fill) instead of the list section box.
   final bool board;
 
-  /// List section fill (the recipe's `fill-muted`) of the frozen looks;
-  /// unused on the board and in the Raft look.
   final Color? fill;
 
   @override
@@ -1138,8 +1041,6 @@ class RaftTaskLaneEmpty extends StatelessWidget {
           ),
           child: Padding(
             padding: e.padding,
-            // `flex items-center justify-center`: the box is its text's
-            // height (at least min-h-16), the text centred in it.
             child: Align(
               heightFactor: 1,
               child: RaftCssText(
@@ -1157,8 +1058,6 @@ class RaftTaskLaneEmpty extends StatelessWidget {
         ),
       );
     }
-    // Board: border 1 (Brutal 2) line-muted (black/20); list: border-2
-    // line-muted (black/30).
     final borderWidth = board ? (1.0) : 2.0;
     final borderColor = t.colors['line-muted']!;
     final radius = 8.0;
@@ -1189,10 +1088,6 @@ class RaftTaskLaneEmpty extends StatelessWidget {
   }
 }
 
-/// A dashed rounded border the way Chromium draws one: dashes 3x the border
-/// width, the gaps spread evenly over the path. With [outset] it is a CSS
-/// `outline` that far outside the box (`outline-offset`), its radius grown
-/// by the same amount.
 class _LaneEmptyPainter extends CustomPainter {
   const _LaneEmptyPainter(
     this.fill,
@@ -1240,9 +1135,6 @@ class _LaneEmptyPainter extends CustomPainter {
       old.outset != outset;
 }
 
-/// TasksPanel lane paging button: `<Button size="sm" variant="outline"
-/// className="box-border h-8 min-h-8 w-full gap-1 py-0 text-xs">`, labelled
-/// `task.panel.loadMore` ("Load more") or `common.loading` ("Loading more…").
 class RaftTaskLoadMoreButton extends StatelessWidget {
   const RaftTaskLoadMoreButton({
     super.key,

@@ -1,5 +1,3 @@
-/// Mounted notificationPrefsSyncDomain.ts compatibility adapter. The preference
-/// version is sparse; legacy updates without a version retain the source path.
 library;
 
 import 'core.dart';
@@ -61,8 +59,6 @@ class NotificationPrefsSync {
   void revokeChannel(String channel) =>
       core.revokeScope(notificationPrefsDomain, 'channel:$channel');
 
-  /// Null means invalid or duplicate. Reading and server/principal authority
-  /// remain the controller's responsibility; this reducer performs no I/O.
   Map<String, dynamic>? consume(Map<String, dynamic> update) {
     final channel = update['type'] == 'channel';
     final state = channel ? update['state'] as Map : update;

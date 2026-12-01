@@ -36,7 +36,6 @@ enum RaftDialogSize { sm, md, lg, wide }
 
 enum RaftDialogKind { dialog, alert }
 
-/// Resolved slots shared by Dialog and AlertDialog parts.
 class RaftDialogSlots {
   RaftDialogSlots._(
     this.overlay,
@@ -61,7 +60,6 @@ class RaftDialogSlots {
       responsive: true,
       extra: [
         if (first) 'first-child',
-        // Supply only for an adjacent header sibling, not descendants.
         if (afterHeader)
           kind == RaftDialogKind.alert
               ? 'ancestor:data-slot=alert-dialog-header'
@@ -152,7 +150,6 @@ class _DialogPartScope extends InheritedWidget {
       first != old.first || afterHeader != old.afterHeader;
 }
 
-// Keep keyed children bound to their scope without reusing GlobalKeys.
 class _DialogPartKey extends ValueKey<Key> {
   const _DialogPartKey(super.value);
 }
@@ -353,7 +350,6 @@ class RaftDialog extends StatelessWidget {
                 available.height,
           );
           final height = _dialogLength(s.content['height'], available);
-          // Portal inherits document typography, never trigger's text decoration.
           final base = raftCssText
               .merge(Theme.of(context).textTheme.bodyMedium)
               .copyWith(decoration: TextDecoration.none);
@@ -800,7 +796,6 @@ class RaftDialogRoute<T> extends PopupRoute<T> {
       child: Builder(builder: builder),
     );
     return capturedThemes.wrap(
-      // Escape closes Dialog/AlertDialog even when pointer scrim dismiss is off.
       RaftDismissScope(
         child: modal
             ? (nested ? RaftDialogNested(child: modalContent) : modalContent)
@@ -874,7 +869,6 @@ class RaftDialogBarrier extends StatelessWidget {
             : null;
         if (opaqueBlend) {
           final scale = (256 - (color.a * 255).round()) / 256;
-          // Match Chromium's black source-over byte truncation.
           const bias = -0.5 + 1 / 1024;
           final m = List<double>.filled(20, 0)
             ..[0] = scale

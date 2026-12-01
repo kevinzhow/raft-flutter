@@ -4,11 +4,6 @@ import 'composer_recipe.dart';
 import 'icons.dart';
 import 'theme.dart';
 
-/// The composer's action row: attach buttons at the left, the task action and
-/// Send at the right. One widget draws it for the inline composer and the
-/// expanded editor, so both use the same insets, gaps and controls. A [hint]
-/// is a quiet line of text before the task action (the expanded editor's key
-/// reminder).
 class RaftComposerActionRow extends StatelessWidget {
   const RaftComposerActionRow({
     super.key,
@@ -32,9 +27,6 @@ class RaftComposerActionRow extends StatelessWidget {
   final Widget? taskAction;
   final String? submitTooltip, hint;
 
-  /// Replaces the recipe's own inset (and its paint offset). The expanded
-  /// editor passes its card padding so the row lines up with the toolbar and
-  /// the text; the inline composer leaves it null.
   final EdgeInsets? inset;
 
   @override
@@ -92,9 +84,6 @@ class RaftComposerActionRow extends StatelessWidget {
           submit: true,
           busy: busy,
           spinner: spinner,
-          // Source MessageInput only prevents the pointer-down blur: an
-          // unfocused composer stays unfocused after a Send tap (no keyboard
-          // pop), a focused one keeps focus.
           onPressed: submitEnabled ? onSend : null,
         ),
       ],

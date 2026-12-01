@@ -4,10 +4,6 @@ import '../data/workspace_controller.dart';
 import '../platform/content_links.dart';
 import 'message_selection.dart';
 
-/// Web v1.24 `copySelectedLinks` (ChatPanel / useThreadSelectionActions):
-/// build every selected row's permalink locally, in selection order, and write
-/// the clipboard once. Returns how many links were copied, or 0 when there is
-/// nothing to copy. A clipboard failure throws to the caller.
 Future<int> copySelectedMessageLinks(
   WorkspaceController w,
   MessageSelection selection, {

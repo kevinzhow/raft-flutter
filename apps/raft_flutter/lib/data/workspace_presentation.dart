@@ -11,8 +11,6 @@ import 'workspace_navigation.dart';
 import 'workspace_presentation_ports.dart';
 import 'workspace_session_context.dart';
 
-/// Receiver-local page state and navigation. Borrowed commands retain their
-/// original source dispatch; message windows and directory data stay separate.
 class WorkspacePresentation {
   WorkspacePresentation({
     required this.context,
@@ -37,7 +35,6 @@ class WorkspacePresentation {
   String? error;
   final foregroundChanges = ValueNotifier<bool>(true);
 
-  /// Called at the original foreground notifier disposal stage in the root.
   void dispose() => foregroundChanges.dispose();
 
   bool get _disposed => context.disposed;
@@ -65,8 +62,6 @@ class WorkspacePresentation {
   bool get _threadPresented => _conversationPresentation.thread;
   bool get _chatTabPresented => _conversationPresentation.chat;
 
-  /// Channel tabs and folded panels are independent presentation owners.
-  /// Neither loaded data nor an offstage retained editor admits a read receipt.
   void setChatTabPresentation(Object owner, bool visible) {
     _conversationPresentation.setTab(owner, visible);
     if (presentationSource != null) {
@@ -81,8 +76,6 @@ class WorkspacePresentation {
     _conversationPresentation.releaseTab(owner);
   }
 
-  /// Mounted layout admission, separate from accepted message windows. This
-  /// changes synchronously without notifying/rebuilding the controller tree.
   void setConversationPresentation(
     Object owner, {
     required bool main,
@@ -174,8 +167,6 @@ class WorkspacePresentation {
     bindNavigation();
     if (server == null) return _unboundSection;
     final projected = navigation.section;
-    // SettingsPanel.tsx:7882–7894 retains the requested URL while a denied
-    // tab resolves to Account. It does not redirect the entire workspace.
     return navigation.location.route == RaftRoute.settings &&
             !canVisitSection(projected)
         ? 'settings'
@@ -229,9 +220,6 @@ class WorkspacePresentation {
   int _conversationResolutionRequest = 0;
   String? get missingConversationChannelId => _missingConversationChannelId;
 
-  /// MainLayout ChannelById/ensureChannel: hydrate a real channel without
-  /// treating the thread's focused reply as a message in its parent channel.
-  /// URI, principal/server epoch and request ownership fence late arrival.
   Future<void> resolveConversationChannel(
     String id, {
     bool preserveThread = false,
@@ -299,19 +287,12 @@ class WorkspacePresentation {
     }
   }
 
-  // Web profileStore: the profile side panel is a URL slot (`profile=`); an
-  // external author's frozen attribution payload lives beside it.
   final Map<String, Map<String, dynamic>> _externalProfiles = {};
 
-  /// The provider attribution frozen when an external author's panel opened.
   Map<String, dynamic>? externalProfile(String messageId) =>
       presentationSource?.externalProfile(messageId) ??
       _externalProfiles[messageId];
 
-  /// Web `openProfile` / `openExternalProfile`: a human or agent (optionally
-  /// landing on an agent [agentTab]) or an external message author
-  /// ([id] = message id, [channelId] its channel, [externalAuthor] the
-  /// attribution). Adding a panel pushes history; retargeting replaces.
   void openProfile(
     RaftProfileKind kind,
     String id, {
@@ -347,7 +328,6 @@ class WorkspacePresentation {
     context.changed();
   }
 
-  /// Web `closeProfile`: removing a slot replaces the history entry.
   void closeProfile([String? channelId]) {
     if (channelId != null && location.profile?.channelId != channelId) return;
     final source = presentationSource;

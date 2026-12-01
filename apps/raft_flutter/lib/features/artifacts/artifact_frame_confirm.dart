@@ -1,25 +1,13 @@
-// A gated call's yes from an Artifact page: Raft's own dialog, never the
-// page's (Porthole confirm requests; Raft's display gates `openLink`).
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactFrameConfirm.tsx,
-// artifactConfirmWords.ts} at v1.24.0-source.1: the title and accept word
-// per capability, "From “title”", the address with its host set apart, and
-// Accept ignored for Porthole's ARM_DELAY_MS (500 ms) after the dialog opens
-// so a click meant for the page doesn't land on it. No pointer dismissal.
 import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// The detail box's height before it scrolls (Web: a ScrollArea, max-h-48).
 const _detailMaxHeight = 192.0;
 
-/// Porthole `ARM_DELAY_MS`.
 const artifactConfirmArmDelay = Duration(milliseconds: 500);
 
-/// The words of one request (Web `confirmWords`) for the capabilities Raft's
-/// Artifact display can gate; anything else asks "Allow this?".
 ({String title, String accept, String detail}) artifactConfirmWords(
   BuildContext context,
   String capability,
@@ -53,9 +41,6 @@ const artifactConfirmArmDelay = Duration(milliseconds: 500);
   }
 }
 
-/// Asks the reader; true only for their explicit yes. Raft's confirmation
-/// dialog (X, Escape, Cancel; no outside press), Accept armed after
-/// [artifactConfirmArmDelay].
 Future<bool> confirmArtifactFrameRequest(
   BuildContext context, {
   required String capability,

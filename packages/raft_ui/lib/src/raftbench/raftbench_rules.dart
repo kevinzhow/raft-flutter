@@ -1,12 +1,7 @@
 import 'dart:convert';
 
-/// The legacy phrase and repetition rules (Web `raftbench/model.ts`): manual
-/// matching only, no AI interpretation. The same messages and rules always
-/// produce the same cues.
-
 const raftbenchRuleVersion = 'raftbench-rules-0.1.0';
 
-/// The minimal receiver-visible message the rules read.
 class RaftbenchEvidenceMessage {
   const RaftbenchEvidenceMessage({
     required this.id,
@@ -71,7 +66,6 @@ int _compareMessages(RaftbenchEvidenceMessage a, RaftbenchEvidenceMessage b) {
   return byTime != 0 ? byTime : a.id.compareTo(b.id);
 }
 
-/// Web `evaluateMessages`. [minimum] (2..20) is the repeat threshold.
 RaftbenchEvaluation evaluateRaftbenchMessages(
   Iterable<RaftbenchEvidenceMessage> messages, {
   int minimum = 3,

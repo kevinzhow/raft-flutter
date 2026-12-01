@@ -1,17 +1,10 @@
 import 'dart:math' as math;
 
-// A person's built pixel avatar, stored as the options they chose, never as an
-// image: `avatarUrl = "pixel-human:v1:<background>.<skin>.<hair>.<hairColor>.
-// <expression>.<head>.<face>"`. Port of Web packages/shared/src/humanAvatar.ts
-// (recipe format, strict parse for storing, lenient read for drawing). The art
-// is human_avatar_data.dart (generated), drawn by human_pixel_avatar.dart.
-
 const _prefix = 'pixel-human:v1:';
 const _autoSuffix = '/auto';
 const _maxValueLength = 128;
 final _valuePattern = RegExp(r'^pixel-human:v[0-9]{1,3}:[a-z0-9.]*(?:/auto)?$');
 
-/// The recipe's fields in wire order. Append only (Web HUMAN_AVATAR_FIELDS).
 enum RaftHumanAvatarField {
   background(
     ['yellow', 'pink', 'sky', 'mint', 'lilac', 'cream'],
@@ -80,26 +73,19 @@ enum RaftHumanAvatarField {
 
   const RaftHumanAvatarField(this.ids, this._art, this.defaultId);
 
-  /// Option ids in display order. Stable: stored values hold them.
   final List<String> ids;
   final Map<String, String?> _art;
 
-  /// The art's default for this field (DEFAULT_HUMAN_AVATAR_RECIPE).
   final String defaultId;
 
-  /// The art option [id] draws (humanAvatarLayers.json); null draws nothing.
   String? artOption(String id) => _art[id];
 }
 
-/// One known id per field. Build one with [RaftHumanAvatarRecipe.read] /
-/// [parse] / [withOption]; an unknown id never gets in.
 class RaftHumanAvatarRecipe {
   const RaftHumanAvatarRecipe._(this._ids);
 
   final List<String> _ids;
 
-  /// yellow, cap, short black hair, wink: what a field that can't be read
-  /// draws, and where the builder starts over a photo.
   static final defaults = RaftHumanAvatarRecipe._(
     List.unmodifiable([
       for (final f in RaftHumanAvatarField.values) f.defaultId,
@@ -108,8 +94,6 @@ class RaftHumanAvatarRecipe {
 
   String operator [](RaftHumanAvatarField field) => _ids[field.index];
 
-  /// The recipe with one field changed; an id that is not one of the field's
-  /// ids changes nothing (Web `applyOption`).
   RaftHumanAvatarRecipe withOption(RaftHumanAvatarField field, Object? id) {
     if (id is! String || !field.ids.contains(id)) return this;
     return RaftHumanAvatarRecipe._(
@@ -117,12 +101,9 @@ class RaftHumanAvatarRecipe {
     );
   }
 
-  /// The stored value. [auto] marks one the Server picked.
   String serialize({bool auto = false}) =>
       '$_prefix${_ids.join('.')}${auto ? _autoSuffix : ''}';
 
-  /// Strict, for storing and validating: the recipe when [value] is exactly a
-  /// v1 recipe this build knows, else null (Web `parseHumanAvatarRecipe`).
   static RaftHumanAvatarRecipe? parse(String value) {
     final parts = isHumanAvatarUrl(value) ? _v1Parts(value) : null;
     if (parts == null || parts.length != RaftHumanAvatarField.values.length) {
@@ -137,10 +118,6 @@ class RaftHumanAvatarRecipe {
     return RaftHumanAvatarRecipe._(List.unmodifiable(ids));
   }
 
-  /// Lenient, for drawing: null when [value] is not a built avatar at all;
-  /// otherwise a full recipe. A missing or unknown field draws its default,
-  /// extra trailing fields are ignored, another version draws the defaults
-  /// (Web `readHumanAvatarRecipe`).
   static RaftHumanAvatarRecipe? read(String? value) {
     if (value == null || !isHumanAvatarUrl(value)) return null;
     final parts = _v1Parts(value) ?? const <String>[];
@@ -154,8 +131,6 @@ class RaftHumanAvatarRecipe {
     );
   }
 
-  /// A random look (Web `randomHumanAvatarRecipe`): half wear something on the
-  /// head, about a third glasses, so most faces show. [random] is injectable.
   static RaftHumanAvatarRecipe randomLook([math.Random? random]) {
     final r = random ?? math.Random();
     String pick(List<String> ids) =>
@@ -167,7 +142,6 @@ class RaftHumanAvatarRecipe {
               if (id != 'none') id,
           ])
         : 'none';
-    // Evaluation order follows Web: the five picks, then head, then face.
     final background = pick(RaftHumanAvatarField.background.ids);
     final skin = pick(RaftHumanAvatarField.skin.ids);
     final hair = pick(RaftHumanAvatarField.hair.ids);
@@ -195,19 +169,14 @@ class RaftHumanAvatarRecipe {
   int get hashCode => serialize().hashCode;
 }
 
-/// True when [value] is a built pixel avatar (any version, any fields): a short
-/// value of the `pixel-human:` scheme in its own alphabet (Web
-/// `isHumanAvatarUrl`).
 bool isHumanAvatarUrl(String? value) =>
     value != null &&
     value.length <= _maxValueLength &&
     _valuePattern.hasMatch(value);
 
-/// True when the avatar is one the Server picked, not one the person built.
 bool isAutoHumanAvatarUrl(String? value) =>
     isHumanAvatarUrl(value) && value!.endsWith(_autoSuffix);
 
-/// The v1 fields of a value of this version, or null for another version.
 List<String>? _v1Parts(String value) {
   if (!value.startsWith(_prefix)) return null;
   final end = value.endsWith(_autoSuffix)

@@ -9,11 +9,6 @@ class FlutterDynamicIconPlus {
   static Future<String?> get alternateIconName async =>
       await FlutterDynamicIconPlusPlatform.instance.alternateIconName;
 
-  /// Applies an alternate icon through the native platform.
-  ///
-  /// Raft's Android fork applies immediately and ignores the legacy blacklist
-  /// arguments. The iOS fork preserves its system alert and rejects
-  /// `isSilent: true`. See RAFT_PATCHES.md for the local platform contract.
   static Future<void> setAlternateIconName({
     String? iconName,
     List<String> blacklistBrands = const [],
@@ -34,7 +29,7 @@ class FlutterDynamicIconPlus {
       await FlutterDynamicIconPlusPlatform.instance.applicationIconBadgeNumber;
 
   static Future<void> setApplicationIconBadgeNumber(
-          int batchIconNumber) async =>
-      await FlutterDynamicIconPlusPlatform.instance
-          .setApplicationIconBadgeNumber(batchIconNumber);
+    int batchIconNumber,
+  ) async => await FlutterDynamicIconPlusPlatform.instance
+      .setApplicationIconBadgeNumber(batchIconNumber);
 }

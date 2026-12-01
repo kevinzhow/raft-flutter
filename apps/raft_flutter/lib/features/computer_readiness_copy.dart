@@ -1,15 +1,8 @@
-// #proj-raft-computer:#68 readiness and "needs attention" in words (Web v1.24
-// utils/readinessCopy.ts). The server sends codes and params only, already
-// trimmed for this viewer; a readiness with no `primary` (a viewer who may not
-// see the reason) or a code this build does not know reads the generic
-// sentence. ICU plurals and selects are separate English keys here (raftText
-// does not interpret ICU).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 
-/// shared readiness.ts READINESS_CODES.
 const readinessCodes = {
   'verification_required',
   'computer_offline',
@@ -20,18 +13,14 @@ const readinessCodes = {
   'runtime_missing',
 };
 
-/// Waits that end when a usage limit resets.
 const readinessLimitWaitCodes = {'quota_exhausted', 'rate_limited'};
 
-/// shared ANTHROPIC_VERIFICATION_PORTAL_URL.
 const anthropicVerificationPortalUrl = 'https://portal.anthropic.com/verify';
 
 const _actions = {'sign_in', 'verify_account', 'update_computer', 'fix'};
 String _knownAction(Object? action) =>
     action is String && _actions.contains(action) ? action : 'fix';
 
-/// rackResetText.ts rackReset: whole minutes (at least 1) under an hour,
-/// hours under two days, else days (rounded down); null when unknown or past.
 ({String unit, int count})? rackReset(int? untilMs, int nowMs) {
   if (untilMs == null) return null;
   final left = untilMs - nowMs;
@@ -77,7 +66,6 @@ String _runtimeOf(Map readiness, String? fallbackRuntimeId) {
       : rackRuntimeDisplayName(fallbackRuntimeId);
 }
 
-/// readinessWho: "Olive can sign in" / "… can update this computer".
 String readinessWho(BuildContext context, String name, Object? action) =>
     raftFormat(
       context,
@@ -90,8 +78,6 @@ String readinessWho(BuildContext context, String name, Object? action) =>
       {'name': name},
     );
 
-/// readinessWhoOf: by name when the server sent one, else by role; null with
-/// neither.
 String? readinessWhoOf(BuildContext context, Map of) {
   final name = of['actorName'];
   if (name is String && name.isNotEmpty) {
@@ -100,7 +86,6 @@ String? readinessWhoOf(BuildContext context, Map of) {
   final actor = of['actor'];
   if (actor is! String) return null;
   final action = _knownAction(of['action']);
-  // readiness.ownerCan.<action>, one key per actor (ICU select).
   final String source = switch ((actor, action)) {
     ('computer_owner', 'sign_in') => "The computer's owner can sign in",
     ('computer_owner', 'verify_account') =>
@@ -122,7 +107,6 @@ String? readinessWhoOf(BuildContext context, Map of) {
   return raftText(context, source);
 }
 
-/// readinessDoLabel: "Sign in", "Verify account", "Update", "Open".
 String readinessDoLabel(BuildContext context, Object? action) =>
     raftText(context, switch (_knownAction(action)) {
       'sign_in' => 'Sign in',
@@ -131,7 +115,6 @@ String readinessDoLabel(BuildContext context, Object? action) =>
       _ => 'Open',
     });
 
-/// formatReadiness.
 ReadinessCopy formatReadiness(
   BuildContext context,
   Map readiness, {
@@ -272,7 +255,6 @@ ReadinessCopy formatReadiness(
   }
 }
 
-/// readinessHeading: "This Computer's problem: Needs account verification".
 String readinessHeading(BuildContext context, ReadinessCopy copy) =>
     copy.scope == null
     ? copy.title
@@ -281,7 +263,6 @@ String readinessHeading(BuildContext context, ReadinessCopy copy) =>
         'text': copy.title,
       });
 
-/// readinessBody: what happened, then who fixes it.
 String readinessBody(BuildContext context, ReadinessCopy copy) =>
     copy.actor == null
     ? copy.detail
@@ -290,9 +271,6 @@ String readinessBody(BuildContext context, ReadinessCopy copy) =>
         'actor': copy.actor,
       });
 
-/// formatAttentionItem: one "needs attention" item's title ("Update
-/// available", "Claude Code: Account needs verification", "Needs attention"
-/// for a trimmed viewer or an unknown code) and who acts.
 ({String title, String? who}) formatAttentionItem(
   BuildContext context,
   Map item,
@@ -332,7 +310,6 @@ String readinessBody(BuildContext context, ReadinessCopy copy) =>
   );
 }
 
-/// attentionItemLines: `<title> · <who>` per item of a Computer's summary.
 List<String> attentionItemLines(BuildContext context, Object? attention) {
   final items = attention is Map && attention['items'] is List
       ? attention['items'] as List
@@ -351,7 +328,6 @@ List<String> attentionItemLines(BuildContext context, Object? attention) {
   ];
 }
 
-/// formatWaitBackIn: "back in 6d" for the earliest end of a wait.
 String? formatWaitBackIn(BuildContext context, int? untilMs, int nowMs) {
   final reset = rackReset(untilMs, nowMs);
   return reset == null
@@ -367,7 +343,6 @@ String? formatWaitBackIn(BuildContext context, int? untilMs, int nowMs) {
         );
 }
 
-/// "{count} computer(s)" in the rack's machine type, ICU one/other.
 String rackComputerCount(BuildContext context, int count) => raftFormat(
   context,
   count == 1 ? '{count} computer' : '{count} computers',

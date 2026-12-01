@@ -1,13 +1,9 @@
-// Web v1.24 utils/desktopOAuth.ts `describeDesktopSignInFailure`: Raft
-// Desktop signs in over the same `/auth/mobile/oauth/*` pair as this app, and
-// says what a failed browser leg means instead of one generic line.
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../platform/oauth_broker.dart';
 
-/// `FAILURE_MESSAGE_IDS` (auth.desktopSignIn.*), by the server's reason.
 const socialSignInFailureCopy = <String, String>{
   'account_conflict': 'This email already has a Raft account created another way. Sign in with email and password (or an email code) first, then link {provider} in Settings → Connected accounts.',
   'registration_disabled': "Your {provider} account isn't registered with Raft yet and sign-up is currently closed. Ask for an invite, or sign in with an existing account.",
@@ -20,10 +16,6 @@ const socialSignInFailureCopy = <String, String>{
   'provider_exchange_failed': "Raft couldn't finish verifying your {provider} account. Please try again; if it keeps failing, an unverified email at {provider} is one possible cause.",
 };
 
-/// The sentence for a browser leg that came back with the server's reason, or
-/// null for any other failure (the caller keeps its own text). A known reason
-/// says what happened; an unknown one keeps the generic line plus the code to
-/// quote to support (`auth.desktopSignIn.failedWithReason`).
 String? socialSignInFailureText(
   BuildContext context,
   Object error,
@@ -48,11 +40,6 @@ String? socialSignInFailureText(
         );
 }
 
-/// Web v1.24 SocialAuthCallbackPage `linkFailureMessageId` (Settings →
-/// "Connect"): the refusals the person can act on, never the raw server text
-/// and never which account holds anything. `provider_conflict` covers more
-/// than one case; only the server's English sentence tells them apart. Null
-/// for any other failure.
 String? socialLinkFailureText(
   BuildContext context,
   Object error,

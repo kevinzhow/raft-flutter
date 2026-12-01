@@ -13,7 +13,6 @@ import 'error_presentation.dart';
 import 'form_controls.dart'
     show RaftTextInput, RaftTextarea, RaftInputGroup, RaftInputGroupAddon;
 import 'dialog_card.dart' show RaftTextSteps;
-import 'form_presentation.dart';
 import 'hover_region.dart';
 import 'icons.dart';
 import 'localization.dart';
@@ -36,11 +35,6 @@ import 'agent_profile.dart' show RaftAvatarSlot, RaftAvatarSlotContext;
 import 'token_geometry.dart';
 import 'tooltip.dart' show RaftTooltip;
 
-/// Recipe-driven controls the Settings pages compose. Every geometry, colour
-/// and type value comes from the generated raft-ui recipes
-/// (`buttonVariants`, `input`, `inputGroup`, `field`, `dialog`); callsite
-/// class overrides from the Web JSX are passed explicitly and cited.
-
 TextStyle _slotText(RaftTokens t, RaftSlotStyle s, {TextStyle? base}) {
   final tokens = RaftRecipeTokens(t);
   final style = s.textStyle(tokens);
@@ -55,7 +49,6 @@ TextStyle _slotText(RaftTokens t, RaftSlotStyle s, {TextStyle? base}) {
       .copyWith(fontVariations: const [], fontFamilyFallback: t.fontFallback);
 }
 
-/// raft-ui `Button` rendered from `RaftButtonRecipe`.
 class RaftSettingsRecipeButton extends StatefulWidget {
   const RaftSettingsRecipeButton({
     super.key,
@@ -72,10 +65,8 @@ class RaftSettingsRecipeButton extends StatefulWidget {
     this.semanticLabel,
   });
 
-  /// Accessible name for icon-only buttons.
   final String? semanticLabel;
 
-  /// Icon after the label (`Finish setup <ChevronRight size={14} />`).
   final RaftGlyph? trailingGlyph;
   final String label;
   final VoidCallback? onPressed;
@@ -83,18 +74,12 @@ class RaftSettingsRecipeButton extends StatefulWidget {
   final RaftButtonRecipeSize size;
   final RaftGlyph? glyph;
 
-  /// Callsite icon size (`<Trash2 size={14} />`); defaults to the recipe's
-  /// `& svg:not([class*='size-'])` size.
   final double? glyphSize;
 
-  /// Block layout (a flex-col parent stretches the button).
   final bool expand;
 
-  /// Callsite `disabled:opacity-*` override (ConfirmDialog uses 80 / 30).
   final double? disabledOpacity;
 
-  /// Callsite `text-*` colour while not hovered (DialogClose's
-  /// `text-foreground-placeholder hover:text-foreground-strong`).
   final Color? restColor;
   @override
   State<RaftSettingsRecipeButton> createState() =>
@@ -104,10 +89,6 @@ class RaftSettingsRecipeButton extends StatefulWidget {
 class _RaftSettingsRecipeButtonState extends State<RaftSettingsRecipeButton> {
   bool _hovered = false;
 
-  /// Draws the shared raft-ui [RaftButton] (size, type, colour roles, edge,
-  /// motion and the disabled surface from the pack; callsite overrides from
-  /// the Web JSX stay explicit: icon size, disabled opacity and the rest
-  /// colour of a ghost close).
   @override
   Widget build(BuildContext context) {
     final both = widget.glyph != null && widget.trailingGlyph != null;
@@ -130,8 +111,6 @@ class _RaftSettingsRecipeButtonState extends State<RaftSettingsRecipeButton> {
       semanticLabel: widget.semanticLabel,
       foreground: rest,
     );
-    // `w-full` stretches only inside a bounded parent; in a Row it was the
-    // button's natural width.
     final button = widget.expand
         ? LayoutBuilder(builder: (context, box) => draw(box.hasBoundedWidth))
         : draw(false);
@@ -144,7 +123,6 @@ class _RaftSettingsRecipeButtonState extends State<RaftSettingsRecipeButton> {
   }
 }
 
-/// FormField.tsx `labelStyle="plain" size="compact"`: the settings forms' compact [RaftField].
 class RaftSettingsField extends StatelessWidget {
   const RaftSettingsField({
     super.key,
@@ -158,7 +136,6 @@ class RaftSettingsField extends StatelessWidget {
       RaftField(label: label, compact: true, child: child);
 }
 
-/// raft-ui `Input` (`input` recipe) with a callsite text size.
 class RaftRecipeInput extends StatelessWidget {
   const RaftRecipeInput({
     super.key,
@@ -183,50 +160,35 @@ class RaftRecipeInput extends StatelessWidget {
     this.readOnly = false,
   });
 
-  /// `readOnly`.
   final bool readOnly;
 
-  /// `type="password"`.
   final bool obscure;
 
-  /// No callsite `text-sm`: the recipe's own size and leading (Elegant 14/20,
-  /// Brutal 16/24).
   final bool recipeText;
 
-  /// Callsite fixed box height (`box-border h-10`); content centres.
   final double? height;
 
-  /// Caller-owned focus (e.g. commit on blur); else the field owns one.
   final FocusNode? focusNode;
 
-  /// `disabled` (the recipe's disabled state).
   final bool enabled;
 
-  /// `inputMode="numeric" pattern="[0-9]*"`: digits only.
   final bool numeric;
 
-  /// Capitalise typed characters (data entry such as promotion codes; not a
-  /// display transform).
   final bool upperCase;
 
-  /// `type="number"` and friends.
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
 
-  /// `maxLength`.
   final int? maxLength;
 
-  /// Key for the inner [TextField] (tests and focus lookups).
   final Key? fieldKey;
   final TextEditingController? controller;
   final String? placeholder;
   final ValueChanged<String>? onChanged, onSubmitted;
   final bool mono;
 
-  /// JSX `autoFocus`.
   final bool autofocus;
 
-  /// Callsite padding override (`theme-brutal:p-2` on the account name).
   final EdgeInsets? padding;
   @override
   Widget build(BuildContext context) => RaftTextInput(
@@ -251,8 +213,6 @@ class RaftRecipeInput extends StatelessWidget {
   );
 }
 
-/// raft-ui `Textarea` (`textarea` recipe) with the callsite `text-sm
-/// leading-relaxed` and a `min-h-*` box (MachineDetailPanel description).
 class RaftRecipeTextarea extends StatelessWidget {
   const RaftRecipeTextarea({
     super.key,
@@ -267,11 +227,8 @@ class RaftRecipeTextarea extends StatelessWidget {
     this.recipeText = false,
   });
 
-  /// No callsite text size / leading: the recipe's own (Elegant 14/20, Brutal
-  /// 16/24).
   final bool recipeText;
 
-  /// Callsite leading (`leading-relaxed` 1.625 by default; plain `text-sm` 20/14).
   final double lineHeight;
   final Key? fieldKey;
   final TextEditingController? controller;
@@ -289,14 +246,11 @@ class RaftRecipeTextarea extends StatelessWidget {
     maxLength: maxLength,
     autofocus: autofocus,
     minHeight: minHeight,
-    // Callsite `text-sm leading-relaxed` unless the recipe's own text is wanted.
     textStep: recipeText ? null : RaftTextSteps.sm,
     lineHeight: recipeText ? null : lineHeight,
   );
 }
 
-/// SlugInput.tsx / PrefixedInput: raft-ui `InputGroup` with an
-/// `InputGroupAddon.Text variant="container"` prefix.
 class RaftSettingsPrefixedInput extends StatefulWidget {
   const RaftSettingsPrefixedInput({
     super.key,
@@ -316,15 +270,12 @@ class RaftSettingsPrefixedInput extends StatefulWidget {
   final String prefix;
   final TextEditingController? controller;
 
-  /// Read-only value (ignored when [controller] is given).
   final String? value;
   final String? placeholder;
   final bool readOnly, mono;
   final bool autofocus;
   final ValueChanged<String>? onChanged;
 
-  /// Callsite root overrides (`bg-*`, `border-*`, `shadow-none`) and the
-  /// input `text-*` colour.
   final Color? rootColor, rootBorderColor, textColor;
   final bool flat;
   @override
@@ -377,8 +328,6 @@ class _RaftSettingsPrefixedInputState extends State<RaftSettingsPrefixedInput> {
   );
 }
 
-/// Inline identifier surface used by confirmation copy. The consumer owns the
-/// text span and baseline; this component owns the shared slug chip chrome.
 class RaftConfirmSlug extends StatelessWidget {
   const RaftConfirmSlug({super.key, required this.text, required this.style});
   final String text;
@@ -404,7 +353,6 @@ class RaftConfirmSlug extends StatelessWidget {
   }
 }
 
-/// ConfirmDialog.tsx on raft-ui `Dialog` (`dialog` recipe, `max-w-sm`).
 class RaftConfirmDialog extends StatefulWidget {
   const RaftConfirmDialog({
     super.key,
@@ -433,60 +381,39 @@ class RaftConfirmDialog extends StatefulWidget {
 
   final RaftDialogKind kind;
 
-  /// Paint the heading on the CSS line baseline.
   final bool cssTitle;
 
-  /// ConfirmDialog `size`: the raft-ui Dialog size (`sm` / `md`) instead of
-  /// [maxWidth]; the width comes from the dialog recipe.
   final RaftDialogSize? size;
 
-  /// ConfirmDialog `initialFocus="cancel"`: Cancel has the focus on open, so
-  /// Enter does not confirm.
   final bool initialFocusCancel;
 
-  /// ConfirmDialog `confirmTrailingIcon` (the `↗` of an action that leaves).
   final RaftGlyph? confirmTrailingGlyph;
 
-  /// ConfirmDialog `actionSize` (`xs` for confirmations in dense surfaces).
   final RaftButtonRecipeSize? actionSize;
 
-  /// Caller-owned rich content may opt out of the default explanation frame.
   final bool plainMessage;
 
-  /// ConfirmDialog `confirmIcon` (`<RotateCcw size={14} />`).
   final RaftGlyph? confirmGlyph;
 
-  /// ConfirmDialog `onConfirm`: when set, Confirm runs it with the dialog
-  /// open (both buttons disabled, Confirm reads [loadingLabel] beside a
-  /// spinner) and closes with `true` once it completes. A failure keeps the
-  /// dialog open and shows the error under the message.
   final Future<void> Function()? onConfirm;
 
-  /// ConfirmDialog `loadingLabel` (default "Working…").
   final String? loadingLabel;
 
-  /// Key of the dialog surface itself (`dialog-content`).
   final Key? surfaceKey;
 
-  /// ConfirmDialog `hideCancel` inverse.
   final bool showCancel;
   final String title;
 
-  /// Plain copy rendered in `text-sm leading-relaxed text-foreground-muted`.
   final String? message;
 
-  /// Rich message (the caller's own layout inside the same text style).
   final Widget? content;
   final String confirmLabel, cancelLabel;
   final RaftButtonRecipeVariant confirmVariant;
 
-  /// `confirmDisabled` inverse; null keeps the confirm action enabled.
   final ValueListenable<bool>? confirmEnabled;
   final Key? confirmKey;
   final double maxWidth;
 
-  /// [overModal]: the confirmation opens over another Modal (the channel
-  /// members dialog), so its Brutal scrim composites over that one's.
   static Future<bool?> show(
     BuildContext context,
     RaftConfirmDialog dialog, {
@@ -500,7 +427,6 @@ class RaftConfirmDialog extends StatefulWidget {
     builder: (_) => dialog,
   );
 
-  /// `text-subhead text-foreground-muted`.
   static TextStyle messageStyle(RaftTokens t) => t
       .scale(RaftTypeScale.subhead, color: t.muted)
       .copyWith(fontFamilyFallback: t.fontFallback);
@@ -549,8 +475,6 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
         if (route.isCurrent) {
           navigator?.pop(true);
         } else {
-          // An async action can finish after another destination opened.
-          // Complete only this confirmation, never that newer route.
           navigator?.removeRoute(route, true);
         }
       }
@@ -558,7 +482,6 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
       if (mounted) {
         setState(() {
           loading = false;
-          // Web ConfirmDialog: the server's error text, else the generic copy.
           error = raftErrorMessage(context, e);
         });
       }
@@ -579,8 +502,6 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
         ? widget.maxWidth
         : RaftDialogSlots.of(context, size: widget.size!).content.maxWidth ??
               widget.maxWidth;
-    // `lg` = h-control (44 by touch, 34 with a mouse at >=768), as Web's
-    // ConfirmDialog does.
     final actionHeight = t.size('size.confirmAction', fallback: 44);
     final actionSize = widget.actionSize == null
         ? actionHeight <= t.size('size.control.sm', fallback: 32)
@@ -609,14 +530,12 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
         ),
       );
     }
-    // ConfirmDialog renders no body without a message, content or error.
     final bare = message == null && content == null && error == null;
     if (error case final error?) {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           body,
-          // Web ConfirmDialog.tsx: the error Banner uses `mt-3`.
           const SizedBox(height: RaftSpace.x3),
           RaftErrorBanner(error),
         ],
@@ -641,8 +560,6 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
               : widget.confirmLabel,
           glyph: loading ? null : widget.confirmGlyph,
           trailingGlyph: loading ? null : widget.confirmTrailingGlyph,
-          // ConfirmDialog passes an ordinary SVG/Spinner, without the
-          // Button recipe's explicit data-icon="inline-start" marker.
           iconInlineStart: false,
           leading: loading
               ? const RaftSpinner(recipeSize: RaftSpinnerRecipeSize.xs)
@@ -653,8 +570,6 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
         ),
       ),
     ];
-    // Web ConfirmDialog gates every close on `loading`: Escape, Back and the
-    // X all wait for the running confirm.
     return PopScope(
       canPop: !loading,
       child: widget.kind == RaftDialogKind.alert
@@ -679,15 +594,6 @@ class _RaftConfirmDialogState extends State<RaftConfirmDialog> {
   }
 }
 
-/// raft-ui `Dialog` chrome as ConfirmDialog.tsx composes it: the centred
-/// `dialog` recipe surface (Brutal padded content with `gap-4`; Elegant
-/// unpadded header `px-6 py-3`, body `px-6 py-5`, footer `px-6 py-3`), the
-/// title with its close button, the scrolling [body] and the right
-/// aligned [footer] actions. [onClose] null disables the close button.
-///
-/// In a presented form window on a phone ([showRaftForm], below 768) the shell
-/// is the sheet: the title and close button pin to the top, [body] scrolls and
-/// the [footer] actions pin to the bottom, above the keyboard.
 class RaftDialogShell extends StatelessWidget {
   const RaftDialogShell({
     super.key,
@@ -718,9 +624,6 @@ class RaftDialogShell extends StatelessWidget {
   );
 }
 
-/// SettingsPanel.tsx DangerActionCard / AccountSignOutSection card: title,
-/// `mt-0.5 text-xs` description and an action. [stacked] is the
-/// DangerActionCard `flex-col gap-3` below `sm`, where the button stretches.
 class RaftSettingsActionCard extends StatelessWidget {
   const RaftSettingsActionCard({
     super.key,
@@ -773,7 +676,6 @@ class RaftSettingsActionCard extends StatelessWidget {
   }
 }
 
-/// raft-ui `Badge` rendered from `RaftBadgeRecipe`.
 class RaftSettingsRecipeBadge extends StatelessWidget {
   const RaftSettingsRecipeBadge({
     super.key,
@@ -786,7 +688,6 @@ class RaftSettingsRecipeBadge extends StatelessWidget {
   final RaftBadgeRecipeVariant? variant;
   final RaftBadgeRecipeAppearance? appearance;
 
-  /// Leading icon (callsite size, e.g. `<Shield size={10} />`).
   final RaftGlyph? glyph;
   @override
   Widget build(BuildContext context) {
@@ -812,8 +713,6 @@ class RaftSettingsRecipeBadge extends StatelessWidget {
         );
     final value = raftText(context, label);
     return Container(
-      // The recipe height is a minimum: a taller line box (Android Chinese
-      // control profile, larger text) grows the capsule instead of clipping.
       constraints: BoxConstraints(minHeight: s.height ?? 0),
       padding: s.padding,
       decoration: s.decoration(tokens),
@@ -821,7 +720,6 @@ class RaftSettingsRecipeBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (glyph != null) ...[
-            // `[&_svg]:size-3.5` overrides the callsite `<Shield size={10}>`.
             RaftIcon(
               glyph!,
               size: s.target('& svg')?.width ?? 10,
@@ -836,10 +734,6 @@ class RaftSettingsRecipeBadge extends StatelessWidget {
   }
 }
 
-/// ProfileSection read-only name: `w-full border border-line-muted
-/// bg-layer-inset p-2 text-sm font-mono text-foreground-muted
-/// theme-brutal:border-2 theme-brutal:border-black/30 theme-brutal:bg-gray-50
-/// theme-brutal:text-black/60`.
 class RaftSettingsReadonlyValue extends StatelessWidget {
   const RaftSettingsReadonlyValue({super.key, required this.value});
   final String value;
@@ -857,12 +751,6 @@ class RaftSettingsReadonlyValue extends StatelessWidget {
   }
 }
 
-/// AvatarSlot `profile-tile` for a server: `!size-16 !border-2`, `text-2xl
-/// font-display font-bold theme-brutal:bg-soft-signal theme-brutal:text-black`.
-///
-/// With [onUpload] (ProfileSection `canEdit`) the tile is the Web upload
-/// `<label>`: a tooltip, and a `bg-black/40` overlay with a white upload icon
-/// while hovered or focused; [busy] dims it (`opacity-70`) and disables it.
 class RaftServerProfileTile extends StatelessWidget {
   const RaftServerProfileTile({
     super.key,
@@ -875,7 +763,6 @@ class RaftServerProfileTile extends StatelessWidget {
   });
   final String initial;
 
-  /// Resolved public avatar URL; the initial shows while it is absent or fails.
   final String? imageUrl;
   final VoidCallback? onUpload;
   final bool busy;
@@ -884,7 +771,6 @@ class RaftServerProfileTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (onUpload == null) return _tile(context);
     final t = RaftTokens.of(context);
-    // The control is labelled by its action, not by the initial it paints.
     final tile = ExcludeSemantics(child: _tile(context));
     final label = raftText(context, busy ? busyLabel : uploadLabel);
     return RaftTooltip(
@@ -926,8 +812,6 @@ class RaftServerProfileTile extends StatelessWidget {
 
   Widget _tile(BuildContext context) {
     final t = RaftTokens.of(context);
-    // AvatarSlot `profile-tile` type="server" at the `lg` step (51): the
-    // server tile (ink fill and edge, server-avatar initial at 22px bold).
     final initialText = Center(
       child: Text(
         initial,
@@ -959,11 +843,6 @@ class RaftServerProfileTile extends StatelessWidget {
   static const double _extent = 51;
 }
 
-/// SettingsPanel.tsx preference block (`space-y-3`): a `text-sm font-bold`
-/// title, a `text-xs` muted description (`mt-0.5`), an optional notice
-/// (`mt-1 text-xs font-bold text-warning-strong
-/// theme-brutal:text-brutal-orange`), then the control 12px below and an
-/// optional error under it.
 class RaftSettingsPreference extends StatelessWidget {
   const RaftSettingsPreference({
     super.key,
@@ -979,10 +858,8 @@ class RaftSettingsPreference extends StatelessWidget {
   final String? description, notice, error;
   final Widget child;
 
-  /// Space above the block (the form's `space-y-4` between blocks).
   final double gapBefore;
 
-  /// Opt in to the Language & Region semantic type slots.
   final bool semanticTypography;
 
   @override
@@ -1030,8 +907,6 @@ class RaftSettingsPreference extends StatelessWidget {
   }
 }
 
-/// SettingsPanel success note: `border border-line-muted theme-brutal:border-2 theme-brutal:border-black
-/// bg-brutal-lime/30 p-2 text-xs font-bold` (the "Password updated!" line).
 class RaftSettingsSavedNote extends StatelessWidget {
   const RaftSettingsSavedNote(this.text, {super.key});
   final String text;

@@ -1,7 +1,5 @@
 import 'package:raft_client/raft_client.dart';
 
-/// Serializes session persistence across separately constructed auth clients.
-/// A superseded candidate cannot overwrite the selected client's session.
 class SessionPersistence implements SessionStore {
   SessionPersistence(this.delegate);
   final SessionStore delegate;
@@ -20,8 +18,6 @@ class SessionPersistence implements SessionStore {
   Future<void> write(String origin, Session? session) =>
       writeIf(origin, session, () => true);
 
-  /// Queue logout before later logins, but read and clear rotating credentials
-  /// only after the background owner has finished its writes.
   Future<Session?> clearAfter(
     String origin,
     Future<void> credentialsReady, {

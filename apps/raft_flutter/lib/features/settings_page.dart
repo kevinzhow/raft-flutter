@@ -9,9 +9,6 @@ import 'settings_search.dart';
 import 'settings_search_match.dart';
 import 'settings_sub_pages.dart';
 
-/// SettingsPanel / Sidebar(mobileInline) SettingsSidebarList composition.
-/// Account transport and platform notification ownership are supplied by the
-/// caller, never by this UI shell.
 class RaftSettingsDestination {
   const RaftSettingsDestination(
     this.id,
@@ -34,8 +31,6 @@ class RaftSettingsDestination {
     this.external = false,
   }) : assert(builder != null || onOpen != null);
 
-  /// A row that leaves the Settings page (external link or another route),
-  /// like the Sidebar.tsx Documentation / Computers / Release Notes rows.
   const RaftSettingsDestination.action(
     this.id,
     this.label,
@@ -57,40 +52,26 @@ class RaftSettingsDestination {
        contentColor = null;
   final String id, label, group;
 
-  /// The row's accessible name when the label alone repeats another row's.
   final String? semanticLabel;
 
-  /// Hint text before the row's end ("Muted").
   final String? trailingText;
 
-  /// The row leaves Raft: it ends in the ArrowUpRight mark.
   final bool external;
 
-  /// Listed only in the mobile Settings root (Sidebar.tsx adds Computers to
-  /// the Settings sub-nav on mobile only; desktop has its own rail mode).
   final bool mobileOnly;
 
-  /// Trailing attention dot (Feedback's unread replies).
   final bool attention;
 
-  /// Paint [attention] in the `--danger` red ("update available").
   final bool attentionDanger;
 
-  /// Rendered inside SettingsPanel's `Panel edge="attached"` (false for the
-  /// /release-notes route, which is a plain column).
   final bool attached;
 
-  /// The panel header sits inside the content surface (AboutFeedbackPanel).
   final bool ownHeader;
 
-  /// The page passes an `icon` to its PanelHeader (RaftBench); Settings tabs
-  /// do not, so their head carries no tile in the Raft look.
   final bool headerIcon;
 
-  /// Content surface override (RaftSettingsPanelFrame.contentColor).
   final Color Function(RaftTokens)? contentColor;
 
-  /// Panel title (SETTINGS_TAB_TITLE_ID) when it differs from the nav label.
   final String? title;
   final RaftGlyph glyph;
   final WidgetBuilder? builder;
@@ -121,28 +102,17 @@ class RaftSettingsPage extends StatefulWidget {
   final List<RaftSettingsDestination> destinations;
   final String initialTab;
 
-  /// The level-2 page open over [initialTab] (`/settings/account/delete`):
-  /// its title, a desktop breadcrumb back to the tab, and Back to the tab on
-  /// a phone.
   final SettingsSubPage? subPage;
 
-  /// The body of [subPage].
   final WidgetBuilder? subPageBody;
   final Map<String, String> subPageQuery;
 
-  /// Opens a sub-page from a row inside a tab ([openSettingsSubPage]).
   final void Function(String id, Map<String, String> query)? onSubPageOpen;
 
-  /// A phone's Back out of the sub-page, to its parent tab (the host owns the
-  /// location); without it the page falls back to the list.
   final VoidCallback? onSubPageBack;
 
-  /// Settings search; null leaves the list without a field.
   final SettingsSearchHost? search;
 
-  /// `/settings/<tab>#<anchor>`: the section the tab opens scrolled to
-  /// (useScrollToSettingsSection). [anchorRevision] makes opening the same
-  /// anchor again a new jump; [anchorFromKeyboard] moves focus to it.
   final String? anchor;
   final int anchorRevision;
   final bool anchorFromKeyboard;
@@ -159,10 +129,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
   late String selected = widget.initialTab;
   late bool mobileNavigation = widget.mobileRoot;
 
-  /// Search settings' query lives as long as this surface does: it is kept
-  /// while the person stays in Settings of one server (a phone's Back returns
-  /// to the results) and goes with the surface on leaving it or switching
-  /// server (settingsSearchStore.ts). Not in the URL.
   final searchController = TextEditingController();
   final searchFocus = FocusNode(debugLabel: 'settings-search');
   final resultsKey = GlobalKey<SettingsSearchResultsState>();
@@ -186,10 +152,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     super.dispose();
   }
 
-  /// Cmd/Ctrl+F anywhere in Settings focuses and selects Search settings
-  /// (registry `search-settings`); pressed in the field it is left to the
-  /// platform, and a field that can't take focus (the phone's page showing a
-  /// tab) leaves the key alone.
   bool _findShortcut(KeyEvent event) {
     if (event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.keyF ||
@@ -210,7 +172,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
       return false;
     }
     searchFocus.requestFocus();
-    // The field restores its caret as it takes focus; select once it has.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !searchFocus.hasFocus) return;
       searchController.selection = TextSelection(
@@ -224,8 +185,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
   @override
   void didUpdateWidget(covariant RaftSettingsPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A link to a section (or the same one again, a new revision) is a new
-    // jump; the tab it opens is already selected below.
     if (widget.anchor != null &&
         (widget.anchor != oldWidget.anchor ||
             widget.anchorRevision != oldWidget.anchorRevision ||
@@ -257,8 +216,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     final t = RaftTokens.of(context);
     final mobile =
         MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
-    // Phone-only rows configure or stand in for the bottom bar; the left rail
-    // (like the desktop layout) has neither, so they are hidden with it.
     final bottomBar = mobile && !RaftAdaptiveWorkspace.phoneRailOf(context);
     final available = [
       for (final d in widget.destinations)
@@ -269,9 +226,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     final subPage = widget.subPage;
     final tabId = subPage?.parentTab ?? selected;
     final shown = pages.where((d) => d.id == tabId).firstOrNull;
-    // A tab the registry knows but this role, flag or layout hides resolves
-    // to the first page like Web's denied tab (SettingsPanel). A tab nobody
-    // registered is a broken link: loud in debug, the same fallback in release.
     if (shown == null && !NavigationRegistry.knowsSettingsTab(tabId)) {
       NavigationRegistry.reportFallback('settings tab', tabId);
     }
@@ -309,9 +263,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
             ),
         ]),
     ];
-    // Sidebar.tsx mobile root highlights nothing until a sub-page is open.
-    // Web SettingsSearch lists the pages the list shows this person, in its
-    // order, under the title each page's header carries.
     final searchPages = [
       for (final d in available)
         if (d.builder != null)
@@ -323,8 +274,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     void openResult(SearchableSetting setting, {required bool fromKeyboard}) {
       final host = widget.search;
       if (host == null || !mounted) return;
-      // Without a location the page owns its tab and runs the jump itself;
-      // hosted, the location carries both and the new props start the jump.
       if (widget.onMobileLocationChanged == null) {
         setState(() {
           selected = setting.page;
@@ -354,7 +303,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
     );
     Widget navigation() => mobile
         ? ColoredBox(
-            // Sidebar mobileInline: `theme-brutal:bg-white`.
             color: RaftSettingsText(t).panel,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -375,8 +323,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
             ),
             body: list(active.id),
           );
-    // Account > Delete account: the tab name leads back on a desktop width;
-    // a phone shows the plain title and its Back returns to the tab.
     Widget header() => RaftSettingsPanelHeader(
       title: subPage?.title ?? active.title ?? active.label,
       glyph: active.glyph,
@@ -397,8 +343,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
               onTab: () => open(active),
             ),
     );
-    // A sub-page is its own page under the tab: its own body, scroll position
-    // and key, the tab's row staying selected in the list.
     final pageId = subPage?.id ?? active.id;
     final pageBuilder = subPage == null ? active.builder! : widget.subPageBody!;
     Widget page() => subPage != null || active.scroll
@@ -414,8 +358,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
             ],
           )
         : KeyedSubtree(key: ValueKey(pageId), child: pageBuilder(context));
-    // ownHeader: the header sits inside the content surface, outside the
-    // Panel's header slot (AboutFeedbackPanel), so no frame divider.
     Widget content() => RaftSettingsPanelFrame(
       attached: active.attached,
       contentColor: active.contentColor?.call(t),
@@ -463,9 +405,6 @@ class _RaftSettingsPageState extends State<RaftSettingsPage> {
   }
 }
 
-/// The list of pages with Search settings pinned above it. While the query has
-/// words the results take the list's place, in the same scroll view; only this
-/// part listens to the query, so typing never rebuilds the open tab.
 class _SettingsNavigationList extends StatelessWidget {
   const _SettingsNavigationList({
     required this.storageKey,
@@ -496,7 +435,6 @@ class _SettingsNavigationList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final host = search;
-    // The pages' own list; the field and results are Settings search's.
     Widget scroll(Widget child) => ListView(
       key: PageStorageKey(storageKey),
       primary: false,

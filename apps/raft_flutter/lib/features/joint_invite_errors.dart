@@ -1,27 +1,12 @@
-// Web `describeJointInviteError` (CreateJointChannelDialog.tsx): the server's
-// typed joint-invite rejections (`joint_invitee_not_found`,
-// `joint_invitee_not_admin`, `joint_target_server_invalid`,
-// `joint_invite_required`) become localized sentences naming the server and
-// the invitee the server refused. The server's own `error` text is English
-// only, so showing it verbatim would leave zh users an untranslated line.
 library;
 
 import '../data/user_error.dart';
 
-/// Formats an English catalog [source] with [values] in the UI language.
 typedef JointInviteFormat = String Function(
   String source,
   Map<String, Object?> values,
 );
 
-/// The localized message for a joint-invite rejection [details] (the
-/// allow-listed `RaftApiException.details`), or null when the error is not one
-/// this can describe precisely; the caller then keeps its fallback (the
-/// server's text, else the generic failure). [currentServerSlug] tells the two
-/// causes of `joint_target_server_invalid` apart: only the slug distinguishes
-/// "Cannot invite the current server" from "Target server not found".
-/// `inviteeIndex` is deliberately unused: it indexes the server's
-/// de-duplicated invitee list, not the list the dialog submitted.
 String? describeJointInviteError(
   Map<String, dynamic> details,
   String? currentServerSlug,
@@ -60,9 +45,6 @@ String? describeJointInviteError(
   }
 }
 
-/// Web `jointInviteAcceptErrorMessage`: the toast for a failed accept (the
-/// notification's Accept and the email link). The limit codes carry their own
-/// copy; anything else is the server's text, then the generic line.
 String jointInviteAcceptErrorText(Object error, JointInviteFormat format) =>
     userErrorText(
       error,

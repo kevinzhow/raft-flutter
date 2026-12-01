@@ -216,9 +216,6 @@ Future<void> openForwardedSource(
   }
 }
 
-/// Web `forwardedBundleBodyContent`: the forwarding note a person typed, or
-/// empty when the message holds only the text the server writes ("Forwarded 2
-/// messages") or nothing.
 String forwardedNote(Object? metadata, String content) {
   final items = metadata is Map ? metadata['forwardedItems'] : null;
   final count = items is List ? items.length : 0;

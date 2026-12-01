@@ -281,8 +281,6 @@ class RaftSpecActionCardContent {
     return TextSpan(
       style: style,
       children: [
-        // Flutter advances each character by its tracking. The joiner
-        // supplies the leading margin from the Web separator’s ::before.
         const TextSpan(
           text: '$wordJoiner·',
           style: TextStyle(letterSpacing: RaftSpace.x1),
@@ -511,8 +509,6 @@ class RaftSpecActionCardContent {
   );
 }
 
-/// A safe presentation of server-owned action metadata. Execution and current
-/// permissions belong to the application adapter, never this component.
 class RaftActionCard extends StatelessWidget {
   const RaftActionCard({
     super.key,
@@ -533,18 +529,12 @@ class RaftActionCard extends StatelessWidget {
     this.completedAction,
   });
 
-  /// ActionTitleLine: the title as `flex flex-wrap items-center gap-2` items
-  /// (text pieces and bold chunks), instead of the single [title] string.
   final List<String>? titleParts;
 
-  /// ActionDetail rows (`mt-1 text-xs text-foreground-muted`, `space-y-0.5`).
   final List<Widget> body;
 
-  /// ResultLink after "Committed by": the `→ ...` produced resource.
   final String? completedResult;
 
-  /// A follow-up action under the completed line (the installed App's
-  /// "Continue setup" button).
   final Widget? completedAction;
   final String title, state, confirmLabel;
   final List<({String label, String value})> details;
@@ -552,9 +542,6 @@ class RaftActionCard extends StatelessWidget {
   final bool busy;
   final VoidCallback? onConfirm;
 
-  /// ActionTitleLine: `flex flex-wrap items-center gap-2` of the title items
-  /// and, when done, the `ml-auto` Done badge (alone on its line when the
-  /// items leave no room for it).
   Widget _titleLine(
     BuildContext context,
     List<String> parts,
@@ -562,14 +549,11 @@ class RaftActionCard extends StatelessWidget {
     ActionSnapshotRecipe recipe,
   ) {
     final style = recipe.title.copyWith(height: 19.25 / 14);
-    Widget item(String part) =>
-        // `leading-snug` (19.25px) is fractional; a Text would round the line
-        // up to 20.
-        RaftScaled.lineBox(
-          context,
-          height: 19.25,
-          child: Text(part, style: style),
-        );
+    Widget item(String part) => RaftScaled.lineBox(
+      context,
+      height: 19.25,
+      child: Text(part, style: style),
+    );
     Wrap items() => Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -746,14 +730,12 @@ class RaftActionCard extends StatelessWidget {
                     ),
                   ),
                 if (error != null)
-                  // Web `<Banner intent="warning" density="sm" className="mt-1">`.
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: RaftErrorBanner(error!, small: true),
                   ),
                 if (!done)
                   Padding(
-                    // `mt-2 flex flex-wrap items-center gap-x-3 gap-y-1`
                     padding: const EdgeInsets.only(top: 8),
                     child: Wrap(
                       spacing: 12,
@@ -790,8 +772,6 @@ class RaftActionCard extends StatelessWidget {
   }
 }
 
-/// One ActionDetail row: `<span text-foreground-hint>label</span> <span
-/// text-foreground-strong>value</span>`.
 class RaftActionField extends StatelessWidget {
   const RaftActionField({
     super.key,
@@ -802,7 +782,6 @@ class RaftActionField extends StatelessWidget {
   final String label;
   final String? value;
 
-  /// A block value (scope list) below the label instead of an inline [value].
   final Widget? child;
 
   @override
@@ -832,8 +811,6 @@ class RaftActionField extends StatelessWidget {
   }
 }
 
-/// A bold notice line inside the summary (`font-bold text-brutal-orange`,
-/// `text-amber-700`, `text-foreground-strong`).
 class RaftActionNote extends StatelessWidget {
   const RaftActionNote(
     this.text, {
@@ -863,8 +840,6 @@ class RaftActionNote extends StatelessWidget {
   }
 }
 
-/// The inbound-scope caveat box in the scope list footer: `border
-/// border-line-hairline bg-warning-soft p-[7px]` around a [RaftActionNote].
 class RaftActionWarningBox extends StatelessWidget {
   const RaftActionWarningBox(this.text, {super.key});
   final String text;
@@ -878,7 +853,6 @@ class RaftActionWarningBox extends StatelessWidget {
         border: Border.all(color: t.colors['line-hairline']!),
       ),
       child: Padding(
-        // `p-1.5` plus the 1px `border` (a DecoratedBox border takes no layout space).
         padding: const EdgeInsets.all(RaftSpace.x1_5 + RaftSpace.hairline),
         child: RaftActionNote(text),
       ),
@@ -886,11 +860,8 @@ class RaftActionWarningBox extends StatelessWidget {
   }
 }
 
-/// `hint` is the regular-weight `text-foreground-hint` line.
 enum RaftActionTone { orange, amber, strong, hint }
 
-/// ActionScopeList: one `border border-line-hairline bg-layer-inset p-1.5`
-/// block per visible OAuth scope (mono name + copy), `mt-1 space-y-1.5`.
 class RaftActionScopeList extends StatelessWidget {
   const RaftActionScopeList({
     super.key,
@@ -899,7 +870,6 @@ class RaftActionScopeList extends StatelessWidget {
   });
   final List<({String scope, String copy})> scopes;
 
-  /// Trailing blocks (`Will send to`, the inbound-scope warning).
   final List<Widget> footer;
 
   @override
@@ -920,7 +890,6 @@ class RaftActionScopeList extends StatelessWidget {
                 border: Border.all(color: t.colors['line-hairline']!),
               ),
               child: Padding(
-                // `p-1.5` plus the 1px `border` (a DecoratedBox border takes no layout space).
                 padding: const EdgeInsets.all(
                   RaftSpace.x1_5 + RaftSpace.hairline,
                 ),
@@ -953,8 +922,6 @@ class RaftActionScopeList extends StatelessWidget {
   }
 }
 
-/// The card's frame. The Raft look is the raft-ui `MessageEmbed` (size `item`:
-/// radius 10, one hairline, `layer-card`, 400 wide).
 class _ActionFrame extends StatelessWidget {
   const _ActionFrame({required this.child});
   final Widget child;

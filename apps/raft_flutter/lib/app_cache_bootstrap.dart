@@ -10,9 +10,7 @@ import 'platform/cache_hygiene.dart';
 import 'platform/cache_staging.dart';
 import 'platform/desktop_cache_scope.dart';
 
-/// Cache ownership is window-local; only the primary sweeps shared history.
 Future<void> initializeAppCaches({required bool isChild}) async {
-  // Warm authority-gated attachment bytes under the stored cache budgets.
   AttachmentDiskCache.installed ??= AttachmentDiskCache(
     () =>
         DesktopCacheScope.directory('attachments') ??
@@ -21,12 +19,10 @@ Future<void> initializeAppCaches({required bool isChild}) async {
     publicMaxBytes: attachmentPublicCacheMaxBytes,
   );
   unawaited(AttachmentDiskCache.installed!.warm());
-  // One startup pass removes expired staging and retired-account caches.
   if (!isChild) {
     unawaited(runStartupCacheHygiene(cache: AttachmentDiskCache.installed!));
   }
   installAvatarImageCache(AttachmentDiskCache.installed!);
-  // Clear cache covers app layers; workspaces register their memory layers.
   CacheClear.instance.installAppLayers(
     cache: AttachmentDiskCache.installed,
     stagingDirectory: cacheStagingDirectory,

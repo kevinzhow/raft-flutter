@@ -11,13 +11,9 @@ import 'message_history_pages.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// Reconciles authorized saved ranges while preserving accepted projections.
 class MessageHistoryVerification {
   static final _jobs = Expando<_HistoryVerificationJob>();
 
-  /// One event-driven pass over saved ranges, including hidden conversations.
-  /// Existing authorized pages supply the digest; no unsupported endpoint or
-  /// wall-clock freshness can make a missed old edit appear verified.
   static void reconnect(WorkspaceMessageHost host) {
     final w = host.messageDomain;
     HistoryRangeReads.of(w.context.receiverKey).restart();
@@ -95,9 +91,6 @@ class MessageHistoryVerification {
     );
   }
 
-  /// Both automatic consumers use the same full acceptance and its metadata.
-  /// Navigating away retires even disk-backed proof; online-only acceptance
-  /// can never be mistaken for durable coverage on a later window visit.
   static HistoryRangeRead ranges(
     WorkspaceMessageHost host,
     MessageHistoryScope scope,
@@ -348,8 +341,6 @@ class MessageHistoryVerification {
     });
   }
 
-  /// Refreshes the visible saved rows and the latest page while preserving
-  /// the existing timeline and context. Gap repair keeps its existing route.
   static Future<bool> refresh(WorkspaceMessageHost host) async {
     final w = host.messageDomain;
     final db = MessageHistoryPages.storage(w.device.cache);
@@ -389,8 +380,6 @@ class MessageHistoryVerification {
         complete = false;
       }
       for (var end = visible.length; end > 0 && request.current; end -= 50) {
-        // Explicit refresh bypasses age and visit suppression. The shared
-        // transport still coalesces an identical request already in flight.
         if (!await _verify(
           w,
           request,

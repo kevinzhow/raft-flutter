@@ -17,7 +17,6 @@ bool isStandaloneInvite(Uri location, String origin) =>
     PrivateAppInviteLink.parse(location, origin) != null ||
     ExternalInviteRoute.parse(location, origin) != null;
 
-// A relative invitation token belongs to the coordinator that admitted it.
 bool shouldDropStandaloneInvite(Uri location, String origin, String base) =>
     Uri.parse(origin).origin != Uri.parse(base.trim()).origin &&
     isStandaloneInvite(location, origin);

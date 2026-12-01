@@ -18,11 +18,6 @@ const messageTaskStatuses = [
   'closed',
 ];
 
-/// Client principal and server: shared by every controller on one client.
-///
-/// Every mounted timeline row asks for these several times; the encoding is a
-/// pure function of the four values, so the last answer is reused while they
-/// are unchanged.
 String _principal(RaftClient client) {
   final origin = client.origin,
       generation = client.generation,
@@ -56,8 +51,6 @@ String _principal(RaftClient client) {
 })?
 _lastPrincipal;
 
-/// Principal, server and role that accepted the cached task references. A
-/// change here drops every channel bucket; nothing else does.
 String messageTaskIdentity(WorkspaceMessageHost host) {
   final w = host.messageDomain;
   final principal = _principal(w.transport.client),
@@ -83,7 +76,6 @@ RaftChannel? _channel(WorkspaceMessageHost host, String channelId) {
         ].where((c) => c.id == channelId).firstOrNull;
 }
 
-/// The channel record's authority fields (Source loadTasks bucket key).
 String messageTaskChannelAuthority(
   WorkspaceMessageHost host,
   String channelId,
@@ -97,7 +89,6 @@ String messageTaskChannelAuthority(
   ]);
 }
 
-/// A complete channel task row that may be shown on its message.
 bool acceptedMessageTask(Object? raw, String channelId) =>
     raw is Map &&
     raw['channelId'] == channelId &&
@@ -113,42 +104,27 @@ class _Bucket {
   DateTime? acceptedAt;
   int ticket = 0, inFlight = 0;
 
-  /// Live task facts (null = deleted) received while a read is in flight;
-  /// they are applied over its response.
   final touched = <String, Map<String, dynamic>?>{};
 }
 
 final _caches = Expando<MessageTaskCache>();
 
-/// Channel task references by message, kept per client for the bound
-/// principal/server/role identity (Source taskStore keeps channel buckets
-/// across navigation). Channel switches, thread opens, reconnects and task
-/// events never clear it: task:* events patch the single task in place and
-/// stale buckets are revalidated in the background, so a chip that is on
-/// screen keeps its place. This is presentation data, never an authorization:
-/// readers check the identity and the channel permission on every read.
 class MessageTaskCache extends ChangeNotifier {
   MessageTaskCache._(this.client) {
-    // Lives as long as the client, whose stream owns the subscription.
     client.events.listen(_event);
   }
 
   factory MessageTaskCache.of(RaftClient client) =>
       _caches[client] ??= MessageTaskCache._(client);
 
-  /// A bucket older than this is revalidated in the background when shown.
   static const maxAge = Duration(minutes: 5);
 
   final RaftClient client;
   String? _principalKey;
 
-  /// Channel buckets by role identity. Controllers sharing this client may
-  /// briefly hold different roles; each reads only its own identity.
   final _scopes = <String, Map<String, _Bucket>>{};
   Iterable<_Bucket> get _all => _scopes.values.expand((s) => s.values);
 
-  /// Bind to [w]'s identity. A principal change (account, session or server
-  /// on this client) drops every bucket.
   Map<String, _Bucket> _bind(WorkspaceMessageHost host) {
     final w = host.messageDomain;
     final principal = _principal(client);
@@ -161,9 +137,6 @@ class MessageTaskCache extends ChangeNotifier {
     final identity = messageTaskIdentity(w);
     var scope = _scopes.remove(identity);
     if (scope == null) {
-      // A new role on the same principal starts empty. The other role's
-      // buckets serve only controllers still holding that role, and are
-      // revalidated before they are trusted again.
       scope = {};
       for (final bucket in _all) {
         bucket.stale = true;
@@ -176,8 +149,6 @@ class MessageTaskCache extends ChangeNotifier {
     return scope;
   }
 
-  /// Accepted tasks of [channelId] under [w]'s identity, or null when the
-  /// channel has not been loaded for it.
   Map<String, Map<String, dynamic>>? tasks(
     WorkspaceMessageHost host,
     String channelId,
@@ -197,14 +168,12 @@ class MessageTaskCache extends ChangeNotifier {
     return at == null || DateTime.now().difference(at) > maxAge;
   }
 
-  /// Revalidate [channelId] at the next read without dropping what is shown.
   void markStale(String channelId) {
     for (final scope in _scopes.values) {
       scope[channelId]?.stale = true;
     }
   }
 
-  /// Reduced channel authority: drop that channel's facts.
   void evict(String channelId) {
     var had = false;
     for (final scope in _scopes.values) {
@@ -215,12 +184,6 @@ class MessageTaskCache extends ChangeNotifier {
     if (had) notifyListeners();
   }
 
-  /// Starts [channelId]'s task bucket read ahead of its timeline (channel
-  /// select and prefetch), in parallel with the message page, so the chips
-  /// are in the cache by the time the rows first render. Does nothing when
-  /// the bucket is fresh, the channel hides task references (threads,
-  /// read-only) or the member may not view it. The returned future never
-  /// fails; callers must not block the timeline on it.
   Future<void> warm(WorkspaceMessageHost host, String channelId) {
     final w = host.messageDomain;
     final channel = _channel(w, channelId);
@@ -236,10 +199,6 @@ class MessageTaskCache extends ChangeNotifier {
     return revalidate(w, channelId);
   }
 
-  /// Background read of [channelId]'s task bucket. The shown bucket stays in
-  /// place until the response is accepted; unchanged tasks keep their
-  /// objects. A response is dropped when the identity, the channel authority
-  /// or the view permission changed while it was in flight.
   Future<void> revalidate(WorkspaceMessageHost host, String channelId) async {
     final w = host.messageDomain;
     final identity = messageTaskIdentity(w);
@@ -252,8 +211,6 @@ class MessageTaskCache extends ChangeNotifier {
     try {
       result = await readSourceTaskBucket(w, channelId);
     } catch (_) {
-      // An unavailable directory supplies no task reference, never a fake
-      // badge; what is already shown stays until a later read succeeds.
       return;
     } finally {
       bucket.inFlight--;
@@ -316,7 +273,6 @@ class MessageTaskCache extends ChangeNotifier {
   void _event(RaftEvent event) {
     switch (event.name) {
       case 'connected' || 'disconnected':
-        // Events may have been missed: keep what is shown, revalidate.
         for (final bucket in _all) {
           bucket.stale = true;
         }
@@ -333,7 +289,6 @@ class MessageTaskCache extends ChangeNotifier {
     }
   }
 
-  /// Source taskRealtimeSync: upsert or remove the single task by id.
   void _patch(RaftEvent event) {
     final payload = event.payload;
     if (_all.isEmpty) return;
@@ -369,7 +324,6 @@ class MessageTaskCache extends ChangeNotifier {
       }
     }
     if (patches.isEmpty) {
-      // Unrecognised payload: revalidate in the background instead.
       for (final bucket in _all) {
         bucket.stale = true;
       }
@@ -412,7 +366,6 @@ class MessageTaskCache extends ChangeNotifier {
               ? existing
               : Map.unmodifiable(next);
         } else if (next != null && belongs) {
-          // A partial new task: keep the known chip, read the full row.
           if (existing != null) rows[existing['messageId']] = existing;
           bucket.stale = true;
           stale = true;

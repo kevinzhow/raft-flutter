@@ -1,9 +1,3 @@
-// Web packages/web/src/components/machine/AddMachineDialog.tsx +
-// ComputerCommandGuide.tsx (v1.24.0): "Connect computer" (the install + setup
-// command per platform while waiting; nothing is registered on the server
-// until a computer actually connects), then "Computer connected" (name it).
-// The app performs the requests through the callbacks.
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,27 +28,18 @@ class RaftAddComputerDialog extends StatefulWidget {
     this.detectedRuntimes,
   });
 
-  /// Web `machine.detail.detectedRuntimes` row on the connected step (the
-  /// runtime chips of the connected Computer); null or empty hides it.
   final Widget? detectedRuntimes;
 
-  /// (install, setup) for macOS/Linux or Windows; null without a slug.
   final (String, String)? Function(bool windows) commandsFor;
 
-  /// mac/Linux production one-paste install + setup (Web
-  /// `ComputerCommands.installAndSetup`); null keeps the two steps.
   final String? Function(bool windows)? installAndSetupFor;
 
-  /// Leaves the flow before a computer connected (Cancel, Escape, back).
   final Future<void> Function() cancel;
 
-  /// Names the connected Computer and closes.
   final Future<void> Function(String name) done;
 
-  /// The registered Computer once it is online (switches to the last step).
   final RaftAddComputerConnection? connected;
 
-  /// Web `Modal`: `bg-layer-backdrop`, not dismissed by the backdrop.
   static Future<void> show(BuildContext context, WidgetBuilder builder) {
     return showRaftDialog<void>(
       context: context,
@@ -63,7 +48,6 @@ class RaftAddComputerDialog extends StatefulWidget {
     );
   }
 
-  /// The same backdrop painted inline (fixture captures of the open modal).
   static Widget backdrop(BuildContext context, Widget dialog) {
     return RaftDialogBackdrop(child: dialog);
   }
@@ -72,8 +56,6 @@ class RaftAddComputerDialog extends StatefulWidget {
   State<RaftAddComputerDialog> createState() => _RaftAddComputerDialogState();
 }
 
-/// Web `WAITING_HINT_DELAY_MS`: how long "waiting for computer" runs before the
-/// dialog points at the terminal (the browser cannot see a failed install).
 const raftAddComputerWaitingHintDelay = Duration(seconds: 45);
 
 class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
@@ -169,9 +151,6 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final title = connectedStep ? 'Computer connected' : 'Connect computer';
-    // Escape and the system back gesture leave through the same path as the
-    // X: `cancel` releases an unconnected registration, `done` names the
-    // connected Computer.
     void leave() {
       if (!saving) unawaited(canFinish ? done() : cancel());
     }
@@ -191,7 +170,6 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
               child: RaftDialog.card(
                 key: const ValueKey('computer-dialog'),
                 title: title,
-                // Card `max-w-lg p-6`.
                 maxWidth: 512,
                 onClose: leave,
                 child: connectedStep ? _connectedStep(t) : _waitingStep(t),
@@ -205,7 +183,6 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
 
   List<Widget> _errorBanner() => [
     if (error.isNotEmpty) ...[
-      // Web `<Banner intent="warning" className="mb-4 font-bold">`.
       RaftBanner(
         description: raftText(context, error),
         descriptionWeight: FontWeight.w700,
@@ -221,8 +198,6 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ..._errorBanner(),
-        // `machine.add.ownComputerHint`: any machine of the person's own, a
-        // cloud server too.
         Text(
           raftText(
             context,
@@ -249,15 +224,11 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
         RaftBanner(
           status: RaftBannerRecipeStatus.info,
           description: 'Waiting for computer to connect...',
-          // `<span className="font-bold text-foreground-strong">` after a
-          // `<Status variant="warning" pulse />` dot.
           descriptionWeight: FontWeight.w700,
-          // Web v1.24: a Spinner takes the icon's place.
           leading: const RaftSpinner(size: 16),
         ),
         if (waitingStalled) ...[
           const SizedBox(height: 8),
-          // `-mt-2 mb-4 text-footnote text-foreground-muted`.
           Text(
             raftText(
               context,
@@ -390,10 +361,6 @@ class _RaftAddComputerDialogState extends State<RaftAddComputerDialog> {
   }
 }
 
-/// ComputerCommandGuide.tsx: "Connect command" header with the platform
-/// segmented control, the platform description, and the install / setup
-/// [RaftCopyableCode] rows. [commands] is (install, setup) of the selected
-/// platform; null renders the "generate a fresh command" notice.
 class RaftComputerCommandGuide extends StatefulWidget {
   const RaftComputerCommandGuide({
     super.key,
@@ -406,8 +373,6 @@ class RaftComputerCommandGuide extends StatefulWidget {
   final ValueChanged<String> onPlatform;
   final (String, String)? commands;
 
-  /// When set on macOS / Linux, the guide shows this single install-then-setup
-  /// command instead of the separate install and setup steps.
   final String? installAndSetup;
 
   @override
@@ -416,10 +381,6 @@ class RaftComputerCommandGuide extends StatefulWidget {
 }
 
 class _RaftComputerCommandGuideState extends State<RaftComputerCommandGuide> {
-  /// The "Already have Raft Computer on this machine?" disclosure: the
-  /// one-line command installs first and only connects if that succeeds, so a
-  /// machine that already runs it could never get past "waiting" without the
-  /// connect-only command (Web bug-triage task #22).
   bool showConnectOnly = false;
 
   String get platform => widget.platform;
@@ -433,10 +394,6 @@ class _RaftComputerCommandGuideState extends State<RaftComputerCommandGuide> {
     final t = RaftTokens.of(context);
     final c = widget.commands;
     final windows = platform == 'windows';
-    // Tailwind `sm` (640px viewport); a guide in a host too narrow for the
-    // heading beside the platform control stacks them instead of overflowing.
-    // The 0.7.0 segmented control is wider (12px item padding, 14px semibold),
-    // so the guide stacks earlier.
     const stackBelow = 560;
     final narrow =
         MediaQuery.sizeOf(context).width < 640 || available < stackBelow;
@@ -469,8 +426,6 @@ class _RaftComputerCommandGuideState extends State<RaftComputerCommandGuide> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Header: `flex-col items-start gap-2 sm:flex-row sm:items-center
-        // sm:justify-between`.
         Flex(
           direction: narrow ? Axis.vertical : Axis.horizontal,
           crossAxisAlignment: narrow
@@ -514,7 +469,6 @@ class _RaftComputerCommandGuideState extends State<RaftComputerCommandGuide> {
           const SizedBox(height: 12),
         ],
         if (c != null && !windows && installAndSetup != null) ...[
-          // One displayed step: no step label, and the generic CLI copy label.
           RaftCopyableCode(
             installAndSetup!,
             copyLabel: 'Copy Computer CLI command',

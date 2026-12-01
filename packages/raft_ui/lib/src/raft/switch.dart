@@ -1,9 +1,3 @@
-// raft-ui `Switch` (dist `switchRecipe`), painted in the Raft look from the generated recipe (raft_theme
-// recipes/switch_recipe.g.dart): the root slot is the 50x30 round track (`border-[1.5px]`, `p-[2.5px]`, `fill-muted`
-// off, `brand` with the `sticker-edge` ring on, `foreground-disabled` ink when disabled, `shadow-focus` on keyboard
-// focus) and the thumb slot the 22px disc with its own `0 0 0 1.5px` ring that translates 20px when checked. Sizes,
-// colours, rings, translate and the transition durations and curves are read from the resolved slots; nothing here
-// restates them. The ring-edge / square-shape paint of a user theme pack lives in switch_frozen.dart.
 import 'package:flutter/material.dart';
 
 import '../design_primitives.dart';
@@ -18,17 +12,13 @@ import 'css_box.dart';
 
 part 'switch_frozen.dart';
 
-/// The requested size. The Raft recipe has one default size; user themes may
-/// explicitly override either size independently.
 enum RaftSwitchSize { sm, md }
 
-/// The public dimensions of the default Raft switch.
 abstract final class RaftSwitchMetrics {
   static const double width = 50, height = 30, padding = 2.5;
   static const double thumb = 22, travel = 20, ring = 1.5;
 }
 
-/// Controlled raft-ui `Switch`, the one switch of the client. A null [onChanged] (or `enabled: false`) is `disabled` and never fires.
 class RaftSwitch extends StatefulWidget {
   const RaftSwitch({
     super.key,
@@ -48,7 +38,6 @@ class RaftSwitch extends StatefulWidget {
   final String? semanticLabel, semanticDescription;
   final FocusNode? focusNode;
 
-  /// Layout minimum around the 50x30 track (a larger tap target that does take space); null adds none.
   final double? minimumTargetSize;
 
   @override
@@ -76,8 +65,6 @@ class _RaftSwitchState extends State<RaftSwitch> {
     final t = RaftTokens.of(context);
     final reduced = MediaQuery.disableAnimationsOf(context);
     final disabled = !_enabled;
-    // Touch density adds no layout (the `after:` hit slop takes no space): [RaftInteractive] extends the 48px
-    // hit target and semantics rect around the 50x30 track.
     final min =
         minimumTargetSize ??
         (RaftDensityScope.of(context) == RaftDensity.touch
@@ -90,10 +77,6 @@ class _RaftSwitchState extends State<RaftSwitch> {
       focusNode: focusNode,
       semanticLabel: semanticLabel,
       builder: (context, st) {
-        // These explicit user options select a different switch appearance,
-        // including its colours and inset shadows, with the painter in
-        // switch_frozen.dart; the default look and geometry-only overrides
-        // continue through the generated recipe.
         final options = t.themeOverrides?.options;
         final customPaint =
             options?['control.edge'] == 'ring' ||
@@ -137,7 +120,6 @@ class _RaftSwitchState extends State<RaftSwitch> {
   }
 }
 
-/// One recipe slot read as the box [RaftCssBox] paints.
 @immutable
 class _SlotPaint {
   const _SlotPaint({
@@ -159,7 +141,6 @@ class _SlotPaint {
       fill: slot.backgroundColor?.resolve(rt),
       border: width > 0 ? raftControlBorderPx(context, width) : 0,
       borderColor: width > 0 ? slot.borderColor?.resolve(rt) : null,
-      // Every layer, as CSS interpolates `box-shadow` by position; zero-spread layers paint nothing.
       rings: [
         for (final layer in slot.cssShadows(rt))
           if (!layer.inset) RaftRing(layer.spread, layer.color),
@@ -176,7 +157,6 @@ class _SlotPaint {
     final count = a.rings.length > b.rings.length
         ? a.rings.length
         : b.rings.length;
-    // CSS pads the shorter shadow list with transparent zero-spread layers.
     RaftRing absent(RaftRing other) =>
         RaftRing(0, other.color.withValues(alpha: 0));
     RaftRing ring(int i) {
@@ -202,14 +182,11 @@ class _SlotPaint {
       if (r.spread > 0) r,
   ];
 
-  /// An opaque fill and opaque rings paint each ring as a whole rounded rect under the fill (no AA seam).
   bool get opaque =>
       (fill?.a ?? 1) == 1 &&
       rings.every((r) => r.spread <= 0 || r.color.a == 1);
 }
 
-/// The Raft look's switch: the `switchRecipe` root and thumb slots for the off and on state, blended by the
-/// transition progress the slots themselves declare.
 class _RecipeSwitch extends StatelessWidget {
   const _RecipeSwitch({
     required this.tokens,
@@ -294,7 +271,6 @@ class _RecipeSwitch extends StatelessWidget {
         curve: thumb.transitionCurve ?? Curves.linear,
         builder: (context, slide, _) {
           final track = _SlotPaint.lerp(trackOff, trackOn, colour);
-          // The thumb's colours follow the value at once (`transition-transform` only); its translate slides.
           final disc = value ? thumbOn : thumbOff;
           final travel = customTravel
               ? (width - thumbWidth - 2 * inset) * slide
@@ -330,8 +306,6 @@ class _RecipeSwitch extends StatelessWidget {
     );
   }
 
-  /// Blink lays out in CSS px under an emulated device scale factor and paints the box snapped to whole CSS px
-  /// (`19.5` paints at `20`); [RaftBorderSnap] mirrors that.
   static double _snappedTravel(double travel, double origin) =>
       RaftBorderSnap.emulatedDeviceScaleFactor
       ? (origin + travel).roundToDouble() - origin

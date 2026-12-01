@@ -1,5 +1,3 @@
-// Web v1.21.23 IntegrationInvitePage: composition of the canonical Card,
-// Banner, Select and Button families. Product text roles resolve from tokens.
 import 'package:flutter/material.dart';
 
 import 'card.dart';
@@ -320,8 +318,6 @@ class RaftPrivateAppInvitePage extends StatelessWidget {
               Positioned(
                 top: MediaQuery.paddingOf(context).top + RaftSpace.x2,
                 right: MediaQuery.paddingOf(context).right + RaftSpace.x2,
-                // Native navigation/retry chrome stays outside the Web card's
-                // layout, including the Banner's responsive action slot.
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -1,14 +1,8 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-glyphs`.
-// Geometry: lucide-react 1.72.0 (Web product imports) and 1.72.0 (raft-ui 0.95.3 imports), ISC;
-// see packages/raft_ui/LICENSE-LUCIDE. Vendored source: tool/design-source/lucide/glyphs.json
-// (raft-source 1d689caf34442247cab70580d7feac1b8c302d60).
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 part of 'icons.dart';
 
-/// Every Lucide icon the Raft Web client renders (Web product code and the
-/// raft-ui components it mounts), plus legacy Flutter names. See
-/// docs/glyph-mapping.md and `tool/gen-glyphs --list`.
 enum RaftGlyph {
   activity(0), addComment(193), alarmClock(1), alertCircle(49), alertTriangle(257), appWindow(2), archive(4), archiveRestore(3),
   arrowBigUp(5), arrowDown(10), arrowDownRight(6), arrowDownToLine(7), arrowDownUp(8), arrowDownWideNarrow(9), arrowLeft(12),

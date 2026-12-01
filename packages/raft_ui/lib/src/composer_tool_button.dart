@@ -5,7 +5,6 @@ import 'raft/button.dart';
 import 'icons.dart';
 import 'localization.dart';
 
-/// A square icon button that leaves the editor focused on pointer press.
 class RaftComposerToolButton extends StatelessWidget {
   const RaftComposerToolButton({
     super.key,

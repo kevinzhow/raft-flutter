@@ -5,7 +5,6 @@ import 'raft/ui_tokens.dart';
 import 'tokens/tokens.dart';
 import 'theme.dart';
 
-/// One recipe serves Flutter paint and system-native overlay adapters.
 class RaftHtmlRegionMarkerRecipe {
   const RaftHtmlRegionMarkerRecipe({
     required this.rect,
@@ -44,8 +43,6 @@ class RaftHtmlRegionMarkerRecipe {
   final double width, radius, progress;
   final bool dashed;
 
-  /// The existing CSS-equivalent three-width dashes, distributed per side.
-  /// Explicit geometry keeps platform code from inventing its own dash recipe.
   List<Rect> get borderSegments {
     if (!dashed) return const [];
     final result = <Rect>[];

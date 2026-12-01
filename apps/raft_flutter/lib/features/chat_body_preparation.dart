@@ -9,8 +9,6 @@ import 'message_presentation.dart';
 import 'message_preparation.dart';
 import 'message_type_scale.dart';
 
-/// Owns optional text preparation for a mounted timeline, independently of its
-/// message authority. Cache warming never gates publication or creates rows.
 class ChatBodyPreparation {
   final _worker = RaftMessageBodyWorker();
   late final _idle = MessagePreparation(

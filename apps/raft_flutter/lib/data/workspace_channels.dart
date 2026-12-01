@@ -13,11 +13,6 @@ import 'user_activity.dart';
 import 'workspace_domain_ports.dart';
 import 'workspace_session_context.dart';
 
-/// Channel, read-state and sidebar behavior for one workspace receiver.
-///
-/// The composition root retains the existing public override/source bindings.
-/// Repositories may be borrowed, while the five remaining projections below
-/// belong to this receiver. No event subscription or session is created here.
 class WorkspaceChannels
     implements
         WorkspaceChannelDirectoryPort,
@@ -50,8 +45,6 @@ class WorkspaceChannels
   final ConversationReadRepository reads;
   final SidebarRepository sidebar;
 
-  // Preserve the source-effective getter and the overridable public refresh
-  // entrypoint, rather than flattening nested borrowed receivers to a client.
   final ReadStateLedger Function() _effectiveReadState;
   final Future<void> Function() _refreshUnread;
 
@@ -140,7 +133,6 @@ class WorkspaceChannels
 
   void clearSessionPrefetch() => _prefetched.clear();
 
-  /// Preserve the original Files cache authority independently of selection.
   String? channelFilesAuthority(String channelId) {
     final identity = context.panelIdentity();
     if (identity == null || context.isChannelRevoked(channelId)) return null;
@@ -160,8 +152,6 @@ class WorkspaceChannels
         client.user == null) {
       return;
     }
-    // Web 1.24 socketBridge.ts:1113 always consumes through sync-core
-    // (`sync_core_notification_prefs_v0` is retired).
     update = notificationPrefsSync.consume(update);
     if (update == null) return;
     final accepted = update;
@@ -185,7 +175,6 @@ class WorkspaceChannels
     _refreshUnread();
   }
 
-  /// One policy body for ordinary, mobile, preview and task-discussion reads.
   bool mayMarkRead(String id) {
     if (!presentation.foreground ||
         id == presentation.channel?.id &&
@@ -236,8 +225,6 @@ class WorkspaceChannels
     principalId: principalId,
   );
 
-  /// Source loadMessages: false when the member marked this conversation
-  /// unread while it was open; that open does not read it.
   bool readsOnOpen(String next) =>
       !reads.queue.opening(presentation.channel?.id, next);
 
@@ -275,7 +262,6 @@ class WorkspaceChannels
     }
   }
 
-  /// D2 selects candidates; D4 owns the complete, guarded page operation.
   Future<void> prefetchLikelyChannels({int limit = 6}) async {
     if (_prefetching ||
         context.disposed ||

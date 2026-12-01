@@ -1,11 +1,4 @@
 // GENERATED - do not edit. Regenerate with `tool/theme-adapters/build_raft_pack.py`.
-//
-// The built-in Raft theme, as a compile-time constant so the first frame can
-// be themed synchronously: reading an asset is async, and a frame painted
-// before that lands is the theme flash docs/theme-flash.md warns about.
-// The same bytes are written to assets/themes/raft.theme.json for tooling and
-// for anyone who wants to edit a copy.
-//
 // ignore_for_file: lines_longer_than_80_chars
 library;
 

@@ -2,9 +2,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'workspace_session.dart';
 
-/// `read_state:updated` / `read_state:updated_bulk` (Web socketBridge
-/// readStateUpdated): each accepted scope fact projects the read into the
-/// channel rows and the held message windows, then the ledger is persisted.
 void consumeReadStateEvent(WorkspaceSession s, RaftEvent event) {
   if (event.name != 'read_state:updated' &&
       event.name != 'read_state:updated_bulk') {

@@ -8,19 +8,11 @@ import 'raft/status.dart';
 import 'raft/ui_tokens.dart';
 import 'theme.dart';
 
-/// Mounted AvatarSlot contexts, independent of generic Avatar sizing.
 enum RaftMountedAvatarContext {
   panelHeader,
-  // AvatarSlot context="message-row" (Web v1.21.12): no forced frame. The
-  // message row's avatar slot recipe sizes the image (32, 28 below 768, 34 on
-  // the large text tier; the row passes tight constraints) and elegant drops
-  // the border.
   messageRow,
   compactList,
-  // AvatarSlot context="compact-row": raft-ui Avatar `sm`, 27 (a dense row:
-  // a computer's agent slots, AgentRackSlot).
   compactRow,
-  // AvatarSlot context="members-row": RAFT_AVATAR_SPEC `!size-7 !border`.
   membersRow,
   sidebarList,
   previewMini,
@@ -30,7 +22,6 @@ enum RaftMountedAvatarIdentity { human, agent, server, app }
 
 enum RaftAvatarActivity { online, thinking, working, error, offline }
 
-/// Reserves a compact mounted avatar slot without an identity or semantics.
 class RaftAvatarSpace extends StatelessWidget {
   const RaftAvatarSpace({super.key});
 
@@ -38,8 +29,6 @@ class RaftAvatarSpace extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox.square(dimension: 20);
 }
 
-/// Already-authorized display state. The adapter owns membership, identity,
-/// external-agent liveness and translation; this value never fetches data.
 @immutable
 class RaftAvatarPresence {
   const RaftAvatarPresence({
@@ -52,8 +41,6 @@ class RaftAvatarPresence {
   final bool external, online;
   final String? label;
 
-  /// The presence light this state shows: an external agent that is not online is `external`, otherwise the
-  /// activity (thinking and working are both `busy`).
   RaftPresence get light => external && !online
       ? RaftPresence.external
       : switch (activity) {
@@ -65,8 +52,6 @@ class RaftAvatarPresence {
         };
 }
 
-/// AvatarSlot contexts over the raft-ui 0.7.1 sticker avatar: the slot fixes the outer extent (RAFT_AVATAR_SPEC
-/// `!size-9` ...), the text, placeholder icon and badge follow the nearest raft-ui size class.
 @immutable
 class RaftMountedAvatarRecipe {
   const RaftMountedAvatarRecipe(this.tokens, this.avatarContext, this.identity);
@@ -79,9 +64,6 @@ class RaftMountedAvatarRecipe {
   bool get previewMini => avatarContext == RaftMountedAvatarContext.previewMini;
   bool get membersRow => avatarContext == RaftMountedAvatarContext.membersRow;
   bool get compactRow => avatarContext == RaftMountedAvatarContext.compactRow;
-  // RAFT_AVATAR_SPEC: panel-header !size-9, compact-list !size-5,
-  // sidebar-list !size-[18px], preview-mini !size-[14px]; members-row !size-7;
-  // compact-row raft-ui sm.
   double get extent => panelHeader
       ? 36
       : messageRow
@@ -97,18 +79,14 @@ class RaftMountedAvatarRecipe {
       : 20;
   RaftAvatarSize get avatarSize => RaftAvatarSize.nearest(extent);
 
-  /// `border-[1.5px]` (the painted width floors per device, see [raftControlBorderPx]).
   double get borderWidth => 1.5;
   double get contentExtent => extent - borderWidth * 2;
   double get placeholderExtent => sidebarList
       ? tokens.size('size.avatar.sidebarGlyph', fallback: 12)
       : avatarSize.icon;
-  // One glyph size for the humanPlaceholder and the Gravatar User fallback:
-  // a gravatar hash that arrives after first paint never resizes the glyph.
   double get gravatarFallbackExtent => placeholderExtent;
   double get badgeExtent => avatarSize.badge;
 
-  /// `rounded-sticker`.
   double get radius => 4;
   Color get border => tokens.ui.stickerInk;
   RaftAvatarType get type => identity == RaftMountedAvatarIdentity.human
@@ -119,15 +97,10 @@ class RaftMountedAvatarRecipe {
       : tokens.ui.inactive;
   Color get placeholderForeground => tokens.ui.stickerInk;
 
-  /// Tier 2: fixed status roles (`--presence-*`); the busy light never inherits a skin accent.
   Color activityFill(RaftAvatarPresence presence) =>
       tokens.ui.presence(presence.light.name);
 }
 
-/// Fallback for the leaf's existing uploaded -> Gravatar -> placeholder chain.
-/// A person with a name shows initials (`MC`), without one the placeholder icon; an agent shows its first
-/// letter. Neither path resolves identity or URLs. [gravatar] is kept for call sites: the explicit
-/// humanPlaceholder branch and the nested Gravatar User fallback now draw the same icon.
 class RaftMountedAvatarFallback extends StatelessWidget {
   const RaftMountedAvatarFallback({
     super.key,
@@ -178,9 +151,6 @@ class RaftMountedAvatarFallback extends StatelessWidget {
   }
 }
 
-/// Mounted identity frame only. Trusted artwork supplied by the adapter paints
-/// over the fallback fill. The status badge lives outside the image clip, and
-/// does not change the layout extent or create a continuous animation.
 class RaftMountedAvatarFrame extends StatelessWidget {
   const RaftMountedAvatarFrame({
     super.key,
@@ -200,11 +170,8 @@ class RaftMountedAvatarFrame extends StatelessWidget {
   final RaftAvatarPresence? presence;
   final bool deactivated;
 
-  /// Source MentionCandidateAvatar: opacity-60, no badge.
   final bool muted;
 
-  /// Explicit product size override, such as LeftRail's short-desktop size-8.
-  /// The identity's text/icon size and border recipe remain unchanged.
   final double? extent;
   @override
   Widget build(BuildContext context) {
@@ -224,8 +191,6 @@ class RaftMountedAvatarFrame extends StatelessWidget {
         outlineColor: t.panel,
         label: admitted.label,
       );
-      // Sidebar rows: Blink keeps the fractional inset and paints the
-      // badge snapped to device pixels.
       return avatarContext == RaftMountedAvatarContext.sidebarList
           ? RaftCssPixelSnap(child: dot)
           : dot;

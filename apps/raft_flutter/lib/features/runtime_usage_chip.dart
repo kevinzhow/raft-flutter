@@ -1,12 +1,3 @@
-// Web v1.24 components/machine/RuntimeAccountUsageChip.tsx
-// (useRuntimeUsageCard, RuntimeUsageHoverCard, RuntimeAccountUsageChip,
-// GateChip): the runtime chip on Computer detail "Detected runtimes" and the
-// agent Runtime Config row. A runtime with a usage provider reads the
-// Computer's private usage snapshot; a runtime the person can sign in from
-// here reads the Computer's sign-in view. The chip shows the state (a health
-// Status, or the warning words "not signed in" / readiness) and opens the
-// card on hover / focus / click; the card is where a person signs in, signs
-// out, adds a provider, connects a provider key or uses a Codex limit reset.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -29,8 +20,6 @@ import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 import 'icu_message.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 
-/// The workspace's usage client, bound to the server-level identity (the
-/// panel cache empties on account / server / role changes).
 RuntimeAccountUsageClient runtimeUsageClient(WorkspaceController w) =>
     w.agentTabCache.putIfAbsent(
       'runtime-account-usage',
@@ -40,8 +29,6 @@ RuntimeAccountUsageClient runtimeUsageClient(WorkspaceController w) =>
       ),
     ) as RuntimeAccountUsageClient;
 
-/// machineRuntimeUsageVisibility.ts canViewMachineRuntimeAccountUsage: the
-/// attaching human, the creator, or `editMachines`.
 bool canViewRuntimeUsage(WorkspaceController w, Map<String, dynamic>? m) {
   if (m == null) return false;
   final me = w.client.user?.id;
@@ -51,8 +38,6 @@ bool canViewRuntimeUsage(WorkspaceController w, Map<String, dynamic>? m) {
       w.can('editMachines');
 }
 
-/// runtimeInstallCommands.ts: the command that installs a runtime's own CLI
-/// on macOS or Linux, by Raft runtime id.
 const runtimeInstallCommands = <String, String>{
   'claude': 'npm install -g @anthropic-ai/claude-code',
   'codex': 'npm install -g @openai/codex',
@@ -60,11 +45,8 @@ const runtimeInstallCommands = <String, String>{
   'codebuddy': 'npm install -g @tencent-ai/codebuddy-code',
 };
 
-/// Claude's OAuth apps' window (third-party apps' use) is never listed
-/// (CLAUDE_OAUTH_APPS_WINDOW_LABEL).
 const claudeOAuthAppsWindowLabel = 'Current week (OAuth apps)';
 
-/// What the chip knows, for the trigger that draws it.
 class RuntimeChipState {
   const RuntimeChipState({
     required this.status,
@@ -73,27 +55,16 @@ class RuntimeChipState {
     required this.suffix,
   });
 
-  /// The health Status dot; null when there is no snapshot, or the chip is a
-  /// warning (it carries no dot).
   final Widget? status;
 
-  /// Signed out on the Computer.
   final bool signedOut;
 
-  /// Signed out, stale, or an account or window not ok.
   final bool attention;
 
-  /// " (not signed in)" or the readiness suffix " (title)"; empty when none.
-  /// The chip is a warning Badge whenever it is not empty.
   final String suffix;
   bool get warn => suffix.isNotEmpty;
 }
 
-/// RuntimeAccountUsageGateChip: the runtime chip when [enabled] and the
-/// runtime has a usage provider or a sign-in from here, otherwise [chip] as
-/// is. [chip] draws the plain chip with the health Status; a chip that is a
-/// warning (signed out, readiness) is drawn as the warning Badge unless
-/// [chipBuilder] draws it.
 Widget runtimeUsageGateChip({
   required WorkspaceController controller,
   required bool enabled,
@@ -148,8 +119,6 @@ class RuntimeUsageChip extends StatefulWidget {
   final String? runtimeVersion;
   final Widget Function(Widget? status) chip;
 
-  /// Draws the chip from its whole state (a rack cell that wants the
-  /// signed-out state); [chip] is used when null.
   final Widget Function(RuntimeChipState state)? chipBuilder;
   final RuntimeAccountUsageClient? client;
   final RuntimeAuthClient? authClient;
@@ -168,28 +137,19 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   // ignore: raft_lints/avoid_imperative_notice_state -- loadError is reset when each read starts and set only for the current subject ticket.
   bool loading = false, loadError = false;
 
-  /// idle | requesting | requested | unconfirmed | timeout | cooldown |
-  /// computer_offline.
   String refreshState = 'idle';
   int subject = 0, poll = 0;
   Timer? ticker, reread;
 
-  /// The card is on screen: only then does the refresh countdown tick.
   bool visible = false;
 
-  /// The Computer's runtime sign-in state, read once (cached per Computer)
-  /// and again whenever the Computer reports a new one.
   late final authWatch = RuntimeAuthViewWatch(onChange: authChanged);
   RuntimeAuthView? get authView => authWatch.view;
 
-  /// What the last limit reset did, said once in the action row; the subject
-  /// is the one it was made for.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared by the next manual refresh and by a change of subject (didUpdateWidget); shown once in the action row.
   String? limitResetNote;
   ({String key, String? account, int resets})? limitResetTarget;
 
-  /// The usage provider read now; null while a server-gated runtime
-  /// (Antigravity) is not yet listed for this Computer.
   String? provider;
 
   String? get authRuntime => runtimeAuthRuntimeFor(widget.runtimeId);
@@ -199,7 +159,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   bool get perProvider =>
       authRuntime != null && runtimeAuthSignsInPerProvider(authRuntime!);
 
-  /// A runtime with neither usage nor a sign-in offered here has no card.
   bool get offered =>
       authRuntime != null &&
       (!serverGated || (authView != null && authView!.supports(authRuntime!)));
@@ -211,9 +170,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
       ? null
       : authView!.statusOf(authRuntime!);
 
-  /// Signed out on the Computer; a provider-key runtime's presence-only "not
-  /// configured" does not count, nor Pi with no stored sign-in (a key in the
-  /// environment or its models.json may still serve it).
   bool get signedOut =>
       authStatus?.loggedOut == true &&
       authRuntime != null &&
@@ -229,8 +185,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   Map<String, dynamic>? get machine =>
       widget.controller.services.entityDirectory.computer(widget.machineId);
 
-  /// useMachineRuntimeReadiness: this runtime's readiness on the Computer, as
-  /// the machine list sent it (trimmed for the viewer).
   Map? get readiness {
     final all = machine?['readiness'];
     final runtimes = all is Map ? all['runtimes'] : null;
@@ -238,7 +192,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     return mine is Map ? mine : null;
   }
 
-  /// readinessHolds.
   bool get readinessHeld {
     final state = readiness?['state'];
     return state == 'blocked' || state == 'waiting';
@@ -286,8 +239,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     if (mounted) changed();
   }
 
-  // --- the sign-in view (useRuntimeAuthView) ---
-
   void startAuth() {
     authClient = widget.authClient ?? runtimeAuthClientOf(widget.controller);
     authWatch.start(
@@ -306,12 +257,9 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     syncProvider();
   }
 
-  /// A server-gated runtime's usage starts once the server lists it.
   void syncProvider() {
     if (computedProvider != provider) start();
   }
-
-  // --- the usage snapshot ---
 
   void start() {
     client = widget.client ?? runtimeUsageClient(widget.controller);
@@ -338,8 +286,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
       if (!mounted || generation != subject) return;
       read(generation).then((next) {
         if (generation != subject) return;
-        // Only a stale or missing snapshot is worth a background refresh;
-        // `unsupported` is "no usage" (no attention, nothing to refresh).
         if (next != null &&
             (next.state == 'missing' || next.state == 'stale')) {
           backgroundRefresh(generation);
@@ -355,8 +301,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     model.ping();
   }
 
-  /// Drains the refresh countdown once a second, only while the card is
-  /// shown.
   void tick() {
     ticker?.cancel();
     if (!visible || cooldownLeft == Duration.zero) return;
@@ -494,16 +438,11 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     }
   }
 
-  /// The Refresh button: it also drops the last limit reset's note.
   void handleRefresh() {
     limitResetNote = null;
     refresh();
   }
 
-  // --- limit resets ---
-
-  /// The account whose reset the button spends (Codex reports one account).
-  /// Claude's resets are used by kind, never through this kind-less action.
   Map? get resetAccount {
     final p = provider;
     final snapshot = result?.snapshot;
@@ -521,8 +460,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     final account = resetAccount;
     final p = provider;
     if (account == null || p == null || !mounted) return;
-    // Fixed for the dialog's life: the usage read after an outcome may change
-    // the count under it.
     final subjectKey = limitResetSubject;
     final target = (
       key: RuntimeLimitResetAttemptKeys.instance.keyFor(subjectKey),
@@ -544,8 +481,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     );
   }
 
-  /// Never assume the limits recovered: show the usage the Computer read
-  /// right after the redeem, or read it again.
   void showUsageAfterReset(RuntimeLimitResetOutcome outcome) {
     final p = provider;
     if (p == null || !mounted) return;
@@ -566,7 +501,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     if (limitResetOutcomeIsSettled(outcome.result)) {
       RuntimeLimitResetAttemptKeys.instance.forget(subjectKey);
     }
-    // The card may be gone, but the key above must still be settled.
     if (!mounted || subjectKey != limitResetSubject) return;
     final source = outcome.result == null
         ? null
@@ -574,8 +508,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     limitResetNote = source == null ? null : raftText(context, source);
     showUsageAfterReset(outcome);
   }
-
-  // --- the dialogs ---
 
   Future<void> openSignIn() async {
     final runtime = authRuntime;
@@ -592,7 +524,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
       runtimeId: widget.runtimeId,
       runtime: runtime,
     );
-    // Whatever the dialog ended with, the card reads the Computer's state.
     authClient.invalidate(widget.serverId, widget.machineId);
   }
 
@@ -625,8 +556,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     );
   }
 
-  // --- drawing ---
-
   String? relative(BuildContext context, Object? at) {
     final zh = Localizations.localeOf(context).languageCode == 'zh';
     final text = resourceRelativeTime(
@@ -637,7 +566,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     return text.isEmpty ? null : text;
   }
 
-  /// runtimeAuthAction + the header line's inputs.
   RaftRuntimeAuthData? authData(BuildContext context) {
     final runtime = authRuntime;
     final view = authView;
@@ -648,8 +576,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     String? hint, unavailableText, install;
     var outline = false;
     if (view.canAct) {
-      // A daemon that predates this runtime's sign-in from the web (Kimi,
-      // Qoder) would drop a start.
       final needsNewer = view.availability == 'ok' && !view.supports(runtime);
       if (view.availability == 'computer_upgrade_required' ||
           view.availability == 'computer_not_attached' ||
@@ -667,8 +593,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
         );
       } else if (view.availability == 'ok') {
         if (status?.kind == 'unavailable') {
-          // Before the provider button too: Qwen Code with no usable CLI
-          // can't connect a provider either.
           action = RaftRuntimeAuthActionKind.unavailable;
           final reason = status!.reason;
           unavailableText = raftText(
@@ -685,17 +609,12 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
             install = runtimeInstallCommands[widget.runtimeId];
           }
         } else if (perProvider) {
-          // Pi: one more provider at a time (an account or a key).
           action = RaftRuntimeAuthActionKind.addProvider;
           outline = status?.loggedIn == true;
         } else if (providerKey) {
-          // One provider is enough; connecting another is the quieter action
-          // then.
           action = RaftRuntimeAuthActionKind.connectProvider;
           outline = status?.loggedIn == true;
         } else if (status?.loggedIn == true) {
-          // Qoder has no sign-out; a Computer from before Antigravity's signs
-          // it in but not out.
           if (view.signsOut(runtime)) {
             action = RaftRuntimeAuthActionKind.signOut;
           }
@@ -726,8 +645,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
                 context,
                 p.method == 'api_key'
                     ? 'API key'
-                    // OpenCode does not say whether an account is a
-                    // subscription: neither is claimed.
                     : p.subscription == null
                     ? 'Signed in'
                     : p.subscription!
@@ -748,8 +665,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     );
   }
 
-  /// The one caption under the actions: the last limit reset's note, a
-  /// refresh in flight or refused, the countdown, the Computer offline.
   String? statusText(BuildContext context) {
     final cooldown = cooldownLeft;
     return limitResetNote ??
@@ -793,8 +708,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     );
   }
 
-  /// A Claude runtime's limit resets by kind (claude_limit_reset): shown where
-  /// the flag is on and the server says what this Computer can do.
   late final claudeResets = ClaudeLimitResets(
     context: () => context,
     mounted: () => mounted,
@@ -922,14 +835,11 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     onOpen();
   }
 
-  /// The card opened: re-read the snapshot and the sign-in view (Web
-  /// `openNow`).
   void onOpen() {
     read();
     rereadAuth();
   }
 
-  /// The chip's state words: " (not signed in)" or the readiness suffix.
   String suffix(BuildContext context) {
     if (readinessHeld) {
       final title = formatReadiness(
@@ -946,7 +856,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
   Widget build(BuildContext context) {
     final p = provider;
     if (p == null && !offered) {
-      // Neither usage nor a sign-in offered here: its plain badge.
       final suffix = readinessHeld ? this.suffix(context) : '';
       return suffix.isEmpty
           ? widget.chip(null)
@@ -958,8 +867,6 @@ class _RuntimeUsageChipState extends State<RuntimeUsageChip> {
     final suffix = this.suffix(context);
     final attention = signedOut || (result?.attention ?? false);
     final state = RuntimeChipState(
-      // The status light is for presence and task status, not a runtime's
-      // sign-in: a warning chip carries no dot.
       status: suffix.isEmpty && result?.snapshot != null
           ? RaftRuntimeUsageStatus(attention: attention)
           : null,

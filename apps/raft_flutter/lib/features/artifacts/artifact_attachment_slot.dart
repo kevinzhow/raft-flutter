@@ -1,12 +1,3 @@
-// "Save as Artifact" on a document attachment, and the line under it.
-//
-// Source: packages/web/src/apps/artifacts/ArtifactAttachment.tsx at
-// v1.24.0-source.1 (`useArtifactAttachmentMenu`, `SavedLine`, `AttemptLine`):
-// a ⋯ over the card's bottom corner (Download, Save as Artifact) while it can
-// be saved and Artifacts are on; after it, "Saved as Artifact <title> v1"
-// (opens the viewer), or "Saving as Artifact…", or why it failed with Retry.
-// The line sits under its own card here, so it never needs Web's file name
-// (docs/parity.md).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -58,8 +49,6 @@ class ArtifactAttachmentSlot extends StatelessWidget {
         final saved = saves.savedAs(attachmentId);
         final attempt = saves.attempt(attachmentId);
         final line = _line(context, session, saved, attempt);
-        // Offered while it can be saved and nothing says it was (Web:
-        // `enabled && !saved && canSaveAsArtifact`).
         final menu = saved == null && savable
             ? Positioned(
                 right: RaftSpace.x1_5,
@@ -142,8 +131,6 @@ class ArtifactAttachmentSlot extends StatelessWidget {
           trailing: ArtifactBadge(artifactVersionLabel(context, card.version)),
         );
       }
-      // One this reader can't see: only that it was saved, and the id-only
-      // link. Saves never list a deleted Artifact, so that draws nothing.
       final url = saved.url;
       final target = url == null
           ? null
@@ -233,8 +220,6 @@ class _Menu extends StatelessWidget {
           glyph: RaftGlyph.download,
           onPressed: onDownload,
         ),
-        // While it saves, the line under the attachment says so; a second
-        // click starts nothing.
         RaftMenuEntry(
           label: raftText(context, 'Save as Artifact'),
           glyph: RaftGlyph.fileText,
@@ -255,8 +240,6 @@ class _Menu extends StatelessWidget {
   }
 }
 
-/// The saved, saving and failed lines share one height (Web: the version
-/// badge's 22 px), so the turn from one to the next moves nothing under it.
 class _LineBox extends StatelessWidget {
   const _LineBox({
     super.key,

@@ -1,18 +1,9 @@
-// What the Tasks page is showing, as the person set it: the tab, the sort,
-// list or board, the search and the filters. Web keeps these in the address
-// (`?tab=`, `?sort=`, `?view=`, `?q=`, `?channel=`...); the app has no address
-// bar, so the page holds them. The tab (per server and person) and the view
-// are also remembered on the device and win over the defaults, 我的 and the
-// list.
-//
-// Source: Web v1.24 components/task/tasksPage/useTasksPageParams.ts.
 import 'package:flutter/foundation.dart';
 
 import '../../data/device_preferences.dart';
 import '../../data/task_view_mode_preference.dart';
 import 'tasks_page_model.dart';
 
-/// The page's tab for a server and a person, as last chosen.
 String _tabKey(String? serverId, String? userId) =>
     'raft.tasks.page.tab:${serverId ?? ''}:${userId ?? ''}';
 
@@ -29,9 +20,7 @@ TasksPageTab? readStoredTasksPageTab(String? serverId, String? userId) {
 void _writeStoredTab(String? serverId, String? userId, TasksPageTab tab) {
   try {
     DevicePreferences.current?.setString(_tabKey(serverId, userId), tab.name);
-  } catch (_) {
-    /* optional local storage */
-  }
+  } catch (_) {}
 }
 
 class TasksPageParams extends ChangeNotifier {
@@ -61,11 +50,8 @@ class TasksPageParams extends ChangeNotifier {
   TasksPageView get view => _view;
   PageFilters get filters => _filters;
 
-  /// The search as typed (untrimmed), for the field.
   String get rawQuery => _rawQuery;
 
-  /// What the page shows changes with this: the selection and the 你发起的
-  /// done-since instant belong to it.
   String get scope => [
     _tab.name,
     _view.name,
@@ -121,7 +107,6 @@ class TasksPageParams extends ChangeNotifier {
   void setAssignees(List<String> values) =>
       _setFilters(_filters.copyWith(assignees: values));
 
-  /// The search, as typed; the server takes [taskSearchMaxLength] of it.
   void setQuery(String value) {
     final raw = value.length > taskSearchMaxLength
         ? value.substring(0, taskSearchMaxLength)
@@ -132,7 +117,6 @@ class TasksPageParams extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 清除筛选: every toolbar filter; [withSearch] the search too.
   void clearFilters({bool withSearch = false}) {
     if (withSearch) _rawQuery = '';
     final next = PageFilters(query: withSearch ? '' : _filters.query);
@@ -142,7 +126,6 @@ class TasksPageParams extends ChangeNotifier {
   }
 }
 
-/// The cutoff and toolbar scope of a Tasks page within a workspace session.
 class TasksPageVisitState {
   TasksPageVisitState(this.params, this.doneSince);
 

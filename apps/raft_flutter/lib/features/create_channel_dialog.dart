@@ -1,4 +1,3 @@
-// Web components/channel/CreateChannelDialog.tsx ordinary channel adapter.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -53,7 +52,6 @@ ArchivedChannelNameCollision? parseArchivedChannelNameCollision(
   );
 }
 
-/// One selectable member row of the picker (an agent or a human).
 @immutable
 class ChannelMemberCandidate {
   const ChannelMemberCandidate({
@@ -114,10 +112,6 @@ Widget? channelCandidateAppBadge(
         );
 }
 
-/// Candidate rows from agent and member rows (the `/agents` and
-/// `/servers/:id/members` payloads, or the workspace directory's copy of
-/// them): agents that are not deleted, and server members other than the
-/// signed-in user.
 List<ChannelMemberCandidate> channelMemberCandidatesFrom(
   Iterable<Map<String, dynamic>> agents,
   Iterable<Map<String, dynamic>>? members,
@@ -153,8 +147,6 @@ List<ChannelMemberCandidate> channelMemberCandidatesFrom(
         ),
 ];
 
-/// Agents and server members from the same endpoints the Web stores load
-/// (`/agents`, `/servers/:id/members`).
 Future<List<ChannelMemberCandidate>> loadChannelMemberCandidates(
   WorkspaceController w, {
   bool includeSelf = false,
@@ -175,8 +167,6 @@ Future<List<ChannelMemberCandidate>> loadChannelMemberCandidates(
   );
 }
 
-/// The picker candidates the workspace directory already holds (this session
-/// or restored from the device); null while either list was never loaded.
 List<ChannelMemberCandidate>? cachedChannelMemberCandidates(
   WorkspaceController w, {
   bool includeSelf = false,
@@ -193,11 +183,6 @@ List<ChannelMemberCandidate>? cachedChannelMemberCandidates(
   );
 }
 
-/// Live source of the member picker's candidates. It holds the workspace
-/// directory's copy at once (no request is awaited before a surface opens),
-/// revalidates it quietly, follows later directory changes in place, and only
-/// asks the endpoints directly when the directory cannot provide them (a role
-/// without directory access, or a failed read). Owners call [dispose].
 class ChannelCandidateFeed extends ChangeNotifier {
   ChannelCandidateFeed(this.w, {this.includeSelf = false}) {
     w.services.entityDirectory.addListener(_sync);
@@ -218,7 +203,6 @@ class ChannelCandidateFeed extends ChangeNotifier {
   ];
   List<ChannelMemberCandidate> value = const [];
 
-  /// False until the first list (from the directory or the endpoints) landed.
   bool ready = false;
   bool _disposed = false;
 
@@ -313,24 +297,17 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   List<ChannelMemberCandidate> get candidates => _feed.value;
   bool submitting = false, unarchiving = false;
 
-  /// Pair the new channel with a Slack channel (Web
-  /// `useChannelSlackBridgeEditor`): only while the bridge is ready.
   late final SlackChannelPairing slack = SlackChannelPairing(w)
     ..addListener(_slackChanged);
   void _slackChanged() {
     if (mounted) setState(() {});
   }
 
-  /// The channel created before the bridge failed: a retry only applies the
-  /// pairing, it never creates a second channel.
   RaftChannel? createdForBridge;
 
-  /// A failed create / unarchive (server text); the next submit clears it.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts; the dialog state is dropped when it closes.
   String? error;
 
-  /// The name rule that rejected the last submit: it holds only while the
-  /// name still breaks it.
   final nameInvalid = CauseNotice();
   ArchivedChannelNameCollision? archivedCollision;
 
@@ -338,7 +315,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   void initState() {
     super.initState();
     search.addListener(() => setState(() {}));
-    // The name rule is re-read on every edit, so its message ends with it.
     name.addListener(() => setState(() {}));
     _feed.addListener(() {
       if (mounted) setState(() {});
@@ -433,7 +409,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       return;
     }
     final trimmed = name.text.trim();
-    // `validateNameReason` + `formatNameValidationError`.
     final invalid = channelNameError(context, trimmed);
     if (invalid != null) {
       setState(() {
@@ -533,8 +508,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   Future<void> _submitFromForm() async {
     await submit();
     if (!mounted || !RaftFormFrame.sheetOf(context)) return;
-    // The header action stays visible after the fields scroll. Bring a new
-    // validation error or archived-name notice back into view under it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final target = _problem.currentContext;
       if (target != null) {
@@ -740,7 +713,6 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
 
 final _channelNameRegex = RegExp(r'^\p{L}[\p{L}\p{N}_-]*$', unicode: true);
 
-/// `validateNameReason` + `formatNameValidationError` for a channel name.
 String? channelNameError(BuildContext context, String value) {
   final label = raftText(context, 'Channel name');
   final trimmed = value.trim();

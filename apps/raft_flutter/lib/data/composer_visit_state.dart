@@ -1,4 +1,3 @@
-// Receiver-local visits; leaving clears delivery warnings through one callback.
 class ComposerVisitState {
   ComposerVisitState(this._leftScope);
 

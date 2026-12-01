@@ -1,8 +1,4 @@
-// The Applications app editor (Web SettingsPanel.tsx IntegrationsSection
-// `showRegisterDrawer`): one modal for registering and editing an app, with the
 // Profile / Login with Raft / App permissions / Webhook / Distribution / Danger
-// zone sections. State, API calls and the one-time secret flow live here; the
-// presentation is raft_ui's RaftConnectedAppEditorCard.
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -26,9 +22,6 @@ import 'integrations_views.dart';
 import 'management_support.dart';
 import 'second_factor_step_up.dart';
 
-/// The one-time client secret the page keeps (Web `createdSecret` /
-/// `createdSecretClientId` / `secretCopied`), shown in the editor strip while
-/// it is open and under the filters otherwise.
 class ConnectedAppSecret {
   const ConnectedAppSecret(this.clientId, this.value, {this.copied = false});
   final String clientId, value;
@@ -42,8 +35,6 @@ const _optionalIdentityScopes = ['email'];
 const _directoryScopes = ['agent:read'];
 const _inboundScopes = ['agent:event:write', 'agent:notification:write'];
 
-/// `DeclaredScopesPicker.updateScope`: identity first, then the optional and
-/// agent scopes in catalog order.
 List<String> toggleDeclaredScope(Iterable<String> value, String scope) {
   if (_identityScopes.contains(scope)) return [..._identityScopes];
   final next = {..._identityScopes, ...value};
@@ -59,7 +50,6 @@ List<String> toggleDeclaredScope(Iterable<String> value, String scope) {
   ];
 }
 
-/// `toggleAppNotificationGroup`: unchecking a group drops its events.
 ({List<String> groups, List<String> events}) toggleNotificationGroup(
   List<String> groups,
   List<String> events,
@@ -113,19 +103,15 @@ class ConnectedAppEditor extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The app being edited; null registers a new one.
   final Map<String, dynamic>? app;
   final Future<bool>? promptTextConsent;
   final ValueNotifier<ConnectedAppSecret?> secret;
 
-  /// An app was created / changed / deleted: reload the lists. [created] is the
-  /// new app's record on registration (the host opens My apps).
   final Future<void> Function({Map<String, dynamic>? created}) onSaved;
   final ValueChanged<Map<String, dynamic>>? onUpdated;
   final VoidCallback onClose;
   final VoidCallback? onOpenInstalledApp;
 
-  /// A 401/403 on a mutation: the host drops its private rows and returns true.
   final bool Function(Object error) onDenied;
   @override
   State<ConnectedAppEditor> createState() => _ConnectedAppEditorState();
@@ -152,9 +138,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   Map<String, dynamic>? notifications;
   bool notificationsLoading = false, configOpen = false;
 
-  /// Web ConnectedAppShareLinks (server v1.24 `/share-links`): one link per
-  /// target server slug, listed by the slug as typed; the URL of a new link
-  /// is shown once.
   List<Map<String, dynamic>> shareLinks = [];
   final shareTarget = TextEditingController();
   final shareTargetFocus = FocusNode();
@@ -172,8 +155,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   String get base => '/integrations/clients/${editing?['id']}';
   String tr(String s) => raftText(context, s);
 
-  /// Web `err.response?.data?.error || formatMessage(fallback)`; the English
-  /// source string, localized by the banner.
   String failure(Object e, String fallback) =>
       userErrorText(e, fallback: fallback, where: 'connected app editor');
 
@@ -185,8 +166,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       editing = app;
       fill(app);
       unawaited(loadShare());
-      // A revisit paints the last accepted App Notifications settings and
-      // revalidates in place (never the one-time signing secret).
       final cached = readPageSnapshot(w, _notificationsKey(app))?['data'];
       if (cached is Map<String, dynamic>) applyNotifications(cached);
       unawaited(loadNotifications(quiet: cached is Map<String, dynamic>));
@@ -272,8 +251,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
   String _notificationsKey(Map<String, dynamic> app) =>
       'integrations:app-notifications:${app['id']}';
 
-  /// The accepted settings without anything secret: the signing secret is only
-  /// ever shown once, from the save/rotate answer.
   Map<String, dynamic> _withoutSecrets(Map<String, dynamic> data) => {
     ...data,
     'webhook': {
@@ -282,8 +259,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     },
   };
 
-  /// [quiet] revalidates settings already on screen: no loading state, and a
-  /// draft in progress is not overwritten.
   Future<void> loadNotifications({bool quiet = false}) async {
     final identity = pageIdentity(w);
     if (!quiet) setState(() => notificationsLoading = true);
@@ -433,8 +408,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
             if (e.value != null) e.key: e.value,
         };
         if (clientId.text.isNotEmpty) data['clientId'] = clientId.text;
-        // A new app's first secret: "Verify it's you" first (Web
-        // IntegrationsSection, reason secret).
         final created = managementMap(
           await withSecondFactorStepUp(
             context,
@@ -456,7 +429,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
       }
     } catch (e) {
       if (isSecondFactorStepUpCancelled(e)) {
-        // Closed "Verify it's you": nothing was created, no error.
       } else if (live && widget.onDenied(e)) {
         widget.onClose();
       } else if (live) {
@@ -557,8 +529,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     busy: (b) => logoUploading = b,
   );
 
-  /// Web `normalizeShareTargetSlug`: the slug as the server stores it, or
-  /// null when it is not slug-shaped (`^[a-z][a-z0-9-]*$`).
   static String? normalizeShareTargetSlug(String raw) {
     final slug = raw.trim().toLowerCase();
     return RegExp(r'^[a-z][a-z0-9-]*$').hasMatch(slug) ? slug : null;
@@ -585,7 +555,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         if (data['client'] is Map) editing = managementMap(data['client']);
         final link = managementMap(data['link']);
         final target = '${link['targetServerSlug'] ?? slug}';
-        // The new link replaces this target's previous one.
         shareLinks = [
           link,
           for (final other in shareLinks)
@@ -693,7 +662,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
         ),
         onConfirm: () async {
           regenerating = true;
-          // A retry from the confirm dialog: the earlier failure is over.
           error = null;
           try {
             final data = managementMap(
@@ -1590,8 +1558,6 @@ class _ConnectedAppEditorState extends State<ConnectedAppEditor> {
     );
   }
 
-  /// Web ConnectedAppShareLinks: the target slug field with Create link, the
-  /// one-time URL of the link just created, and a row per link with Revoke.
   Widget shareLinksControls() {
     final created = shareCreated;
     return Column(

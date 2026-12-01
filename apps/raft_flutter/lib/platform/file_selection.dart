@@ -20,8 +20,6 @@ Future<PickedUpload?> selectUpload() async {
   return PickedUpload(file.name, await file.readAsBytes());
 }
 
-/// Web MessageInput `MEDIA_PICKER_ACCEPT = "image/*,video/*"`: the media
-/// button opens images and videos, the file button anything.
 const mediaPickerTypeGroups = [
   XTypeGroup(
     label: 'Media',
@@ -47,9 +45,6 @@ const mediaPickerTypeGroups = [
   ),
 ];
 
-/// image_picker_android opens the legacy `ACTION_GET_CONTENT` document UI
-/// below Android 16 unless asked for the system Photo Picker (backported
-/// through Google Play services). Call once at startup; no-op elsewhere.
 void configureAndroidPhotoPicker({
   TargetPlatform? platform,
   ImagePickerPlatform? picker,
@@ -59,9 +54,6 @@ void configureAndroidPhotoPicker({
   if (instance is ImagePickerAndroid) instance.useAndroidPhotoPicker = true;
 }
 
-/// iOS Photos (PHPicker) and the Android system Photo Picker need no library
-/// or storage permission and no full asset metadata. Desktop keeps its
-/// document picker; the file button always uses it.
 Future<List<XFile>> selectUploads({
   bool mediaOnly = false,
   TargetPlatform? platform,

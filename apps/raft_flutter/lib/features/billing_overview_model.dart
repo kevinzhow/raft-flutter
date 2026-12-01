@@ -1,19 +1,11 @@
-// What Web v1.24 PlanSectionContent decides before it draws: which plan this
-// is, who may change billing, which banners and cards show and which buttons
-// they carry. Pure (no widgets, no requests), so the page and its tests read
-// the same conditions the Web does.
 import 'dart:math' as math;
 
 import '../data/billing_info.dart';
 
-/// Web `PREPAID_REMINDER_DAYS`.
 const prepaidReminderDays = 7;
 
-/// Web `DOWNGRADE_GRACE_PERIOD_DAYS` (utils/planDowngrade.ts).
 const downgradeNoticeDays = 7;
 
-/// Web `showsPlanDowngradeNotice`: a server that went back to Free tells its
-/// people for a week. An unreadable timestamp is no notice.
 bool showsPlanDowngradeNotice({
   required String? plan,
   required String? planDowngradedAt,
@@ -56,7 +48,6 @@ class BillingOverviewModel {
     neededSeats = math.max(1, usedSeats.ceil());
     humans = b?.humans ?? 0;
     agents = b?.agents ?? usageAgents ?? 0;
-    // Why the buttons that change billing are off: no Stripe on this server.
     stripeOff = !(b?.stripeConfigured ?? false);
     prepaid = b?.source == 'prepaid' ? b?.prepaid : null;
     prepaidEndingSoon =
@@ -67,9 +58,6 @@ class BillingOverviewModel {
     canRenew = owner && prepaid != null && prepaidEnabled;
     canAddPrepaidSeats = canRenew && !(prepaid?.inGrace ?? false);
     prepaidBanner = prepaid != null && (prepaid!.inGrace || prepaidEndingSoon);
-    // Seats are added from here only on a subscription that is paid up and
-    // renewing: adding to one being cancelled would quietly take the
-    // cancellation back.
     canAddSeats = owner && controls.canUpdatePacks && !pastDue && !ending;
     canRemoveSeats = canAddSeats && seats > neededSeats;
     showPortal = owner && controls.canOpenPortal;

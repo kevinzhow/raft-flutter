@@ -1,17 +1,3 @@
-// raft-ui 0.95.3 `SelectionToolbar` / `SelectionToolbarDock` (wip), the generic
-// bar over a list or page while items are selected: the count, the actions on
-// the selection, More while some are out of the row, then x. One row at any
-// width: what does not fit gives way, in this order (selection-toolbar.mjs
-// :14-27): the secondary actions into More (the last first), then the labels
-// (the last first), then the other actions into More (the last first). The
-// count and x never do. The steps are taken by the shared fit engine
-// (raft/fit_toolbar.dart), so nothing flickers.
-//
-// Facts and callbacks only: the app owns the selection, each action's work,
-// the popovers it opens from [RaftSelectionBarAction.onPressed] and what each
-// action shows in More. Not the message select-mode bar (RaftSelectionToolbar
-// in message_export.dart, v1.21 SelectModeToolbar), which is a separate
-// package's surface.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,14 +14,10 @@ import 'theme.dart';
 import 'token_geometry.dart';
 import 'tokens/tokens.dart';
 
-/// The order things give way in (selection-toolbar.mjs `HINT_STEP` ...).
 const int raftSelectionBarSecondaryStep = 20;
 const int raftSelectionBarLabelStep = 30;
 const int raftSelectionBarMoreStep = 40;
 
-/// One action on the selection (`SelectionToolbarAction`): a 14px icon and a
-/// label, an `md` ghost button with a mouse on a desktop, a 44px bar button
-/// showing its icon alone on a phone and a touch screen.
 @immutable
 class RaftSelectionBarAction {
   const RaftSelectionBarAction({
@@ -52,47 +34,27 @@ class RaftSelectionBarAction {
     this.popover,
   });
 
-  /// Names the action's key (`selection-bar-action-<id>`).
   final String id;
 
-  /// Already translated; the accessible name and, once the label has gone, the
-  /// tooltip.
   final String label;
   final RaftGlyph glyph;
 
-  /// The action ran.
   final VoidCallback? onPressed;
 
-  /// The action opens something of the app's (the assignee picker): [anchor]
-  /// is the button's context, to anchor the popup on. Implies [menu].
   final void Function(BuildContext anchor)? onOpen;
 
-  /// The bar opens this menu upward from the action (the status menu).
   final List<RaftMenuEntry>? menuEntries;
 
-  /// The bar opens this popover of the app's (the searchable assignee
-  /// picker) anchored on the action, over it where there is no room under;
-  /// [close] closes it. Implies [menu].
   final Widget Function(BuildContext context, VoidCallback close)? popover;
 
-  /// A chevron after the label: the action opens something. Implied by
-  /// [menuEntries] and [onOpen].
   final bool menu;
 
-  /// Gives way to More before any label does.
   final bool secondary;
   final bool enabled;
 
-  /// What the action shows in More (`moreItem`). Empty: a plain action shows
-  /// its label, a [menuEntries] action its entries, any other [menu] action
-  /// nothing (it would vanish: give it its entries, flattened as the app
-  /// wants).
   final List<RaftMenuEntry> moreEntries;
 }
 
-/// Where the bar floats (`SelectionToolbarDock`): centred, 12px above the
-/// bottom of the list or page it sits in (plus the safe area), 20px from its
-/// sides. Put it in a [Stack] over that list.
 class RaftSelectionBarDock extends StatelessWidget {
   const RaftSelectionBarDock({super.key, required this.child});
   final Widget child;
@@ -109,9 +71,6 @@ class RaftSelectionBarDock extends StatelessWidget {
   );
 }
 
-/// The floating bar for selected items (`SelectionToolbar`): "N selected", the
-/// [actions], More, then x ([onClear], as Escape does). A toolbar of one Tab
-/// stop with the arrow keys inside.
 class RaftSelectionBar extends StatelessWidget {
   const RaftSelectionBar({
     super.key,
@@ -123,15 +82,12 @@ class RaftSelectionBar extends StatelessWidget {
     this.moreLabel,
   });
 
-  /// What the actions act on.
   final int count;
 
-  /// The toolbar's accessible name, translated by the app.
   final String semanticLabel;
   final List<RaftSelectionBarAction> actions;
   final VoidCallback onClear;
 
-  /// Default: "Clear selection (Esc)" and "More".
   final String? clearLabel, moreLabel;
 
   @override
@@ -151,7 +107,6 @@ class RaftSelectionBar extends StatelessWidget {
         decoration: BoxDecoration(
           color: t.popover,
           borderRadius: t.corner('radius.container', fallback: 10),
-          // `ring-1 ring-line-seam shadow-float`, the ring listed first.
           boxShadow: [
             for (final layer in t.shadowLayers('shadow.float').reversed)
               if (!layer.inset) layer.toBoxShadow(),
@@ -168,7 +123,6 @@ class RaftSelectionBar extends StatelessWidget {
               child: RaftFitToolbar(
                 shrinkWrap: true,
                 semanticLabel: semanticLabel,
-                // `gap-0 md:pointer-fine:gap-1`.
                 gap: desktop ? 4 : 0,
                 children: [
                   RaftFitGroup(
@@ -190,8 +144,6 @@ class RaftSelectionBar extends StatelessWidget {
   }
 }
 
-/// `--bar-button-size` and its corner (28 and 8 with a mouse on a desktop, 44
-/// and 10 on a phone and a touch screen).
 ({double size, double radius, double square}) _bar(RaftTokens t) => t.desktop
     ? (
         size: RaftDesktopMetrics.barButtonSize,
@@ -265,7 +217,6 @@ class _BarCount extends RaftFitItem {
       softWrap: false,
     );
     return Padding(
-      // `pr-0 pl-2 md:pointer-fine:px-2`.
       padding: EdgeInsetsDirectional.only(start: 8, end: t.desktop ? 8 : 0),
       child: Semantics(
         container: true,
@@ -319,9 +270,6 @@ class _BarAction extends RaftFitItem {
         action.menuEntries != null ||
         action.onOpen != null ||
         action.popover != null;
-    // Labels show with a mouse on a desktop only, and only until the label
-    // step is taken (`sr-only md:pointer-fine:not-sr-only
-    // md:pointer-fine:in-data-fit-label:sr-only`).
     final showLabel = t.desktop && form == RaftFitForm.full;
 
     Widget button(FocusNode? focusNode, VoidCallback? press) => RaftButton(
@@ -344,7 +292,6 @@ class _BarAction extends RaftFitItem {
       styleBuilder: (context, state, style) => _barStyle(
         style,
         radius: bar.radius,
-        // `md:pointer-fine:pr-3 pl-2.5` (a menu: pr-2.5); square without a label.
         left: showLabel ? 10 : 0,
         right: showLabel ? (hasMenu ? 10 : 12) : 0,
       ),
@@ -378,8 +325,6 @@ class _BarAction extends RaftFitItem {
   }
 }
 
-/// An action's popover: anchored on the button, opened by it, closed by an
-/// outside press or the app's own close.
 class _BarPopover extends StatefulWidget {
   const _BarPopover({required this.popover, required this.button});
   final Widget Function(BuildContext context, VoidCallback close) popover;
@@ -418,8 +363,6 @@ class _BarPopoverState extends State<_BarPopover> {
   );
 }
 
-/// `SelectionToolbarMore`: shown only while some action is in it; its menu
-/// opens upward and lists each such action's `moreItem`, in order.
 class _BarMore extends RaftFitItem {
   const _BarMore({required this.label});
   final String label;
@@ -462,7 +405,6 @@ class _BarMore extends RaftFitItem {
   }
 }
 
-/// `SelectionToolbarClose`: x, last; ends the selection, as Escape does.
 class _BarClose extends RaftFitItem {
   const _BarClose({required this.label, required this.onPressed});
   final String label;

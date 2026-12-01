@@ -11,11 +11,6 @@ import 'resource_row_reconcile.dart';
 import 'source_read_all_transport.dart';
 import 'user_activity.dart';
 
-/// Read cursors and unread projections for one workspace receiver.
-///
-/// A borrowed presentation keeps its own projections and local storage, but
-/// reads the source's effective cursor through the supplied port. Controller
-/// entrypoints retain source dispatch, visibility policy and event ordering.
 class ConversationReadRepository {
   ConversationReadRepository(
     this.client, {
@@ -64,21 +59,14 @@ class ConversationReadRepository {
   final bool Function() _isDisposed;
   final Future<void> Function()? _refreshUnread;
 
-  // Existing snapshot-only callers remain valid. A receiver must supply
-  // current window facts before receipt I/O is admitted.
   static bool _noReceiptWindow(String id) => true;
   static Set<String>? _noVisibleIds(String id) => null;
   static int _zeroGeneration() => 0;
   static int _zeroWindowGeneration(bool thread) => 0;
   static bool _notDisposed() => false;
 
-  /// Reconciles unread counts through the receiver's existing refresh hook.
   Future<void> reconcileUnread() => _refreshUnread?.call() ?? refreshUnread();
 
-  /// Marks every message in [id] read from an explicit Activity action.
-  ///
-  /// Unlike visible-window receipts, this covers the conversation. Request
-  /// coalescing and the captured [identity] remain bound to the client.
   Future<void> markAllRead(String id, {SourceReadAllIdentity? identity}) =>
       _toggle(_markAllRead(id, identity: identity));
 
@@ -92,7 +80,6 @@ class ConversationReadRepository {
         !captured.current(client)) {
       return;
     }
-    // Source markRead: the read-all going out reads the mark.
     if (holdsOpenThreadUnread(id)) releaseOpenThreadUnread();
     if (marks.clearForRead(id)) _changed();
     final receipt = await SourceReadAllTransport.of(client)
@@ -110,13 +97,6 @@ class ConversationReadRepository {
     );
   }
 
-  /// Marks [id] unread and reconciles the receiver, even if the write fails.
-  ///
-  /// Source markUnread: the pending read and the 30 s floor go first, a read
-  /// already in flight settles before the write, and no badge is invented
-  /// before the server names an eligible message: the count is the answer's.
-  /// The open conversation is remembered so its next open does not read it
-  /// again. The injected refresh preserves source dispatch and overrides.
   Future<void> markUnread(String id) async {
     await markUnreadWithProjection(id);
   }
@@ -132,17 +112,9 @@ class ConversationReadRepository {
     _openThreadUnread = id;
     try {
       await markUnread(id);
-    } catch (_) {
-      // The corresponding Web menu reconciles without a failure toast.
-    }
+    } catch (_) {}
   }
 
-  /// True when a versioned server acknowledgement can immediately project
-  /// the row, without waiting for the asynchronously updated inbox snapshot.
-  ///
-  /// [onNothingUnread] runs when the server answers that nothing countable
-  /// lies past the read point and the conversation stays read (Web
-  /// `onNothingUnread`: a toast tells the person).
   Future<bool> markUnreadWithProjection(
     String id, {
     void Function()? onNothingUnread,
@@ -151,7 +123,6 @@ class ConversationReadRepository {
 
   final _toggles = <Future<void>>{};
 
-  /// Remembers a queued Mark as Read / Mark as Unread write until it settles.
   Future<T> _toggle<T>(Future<T> write) {
     final done = write.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     _toggles.add(done);
@@ -159,9 +130,6 @@ class ConversationReadRepository {
     return write;
   }
 
-  /// Web `activityReadTogglesSettled`: completes once every queued per-row
-  /// read or unread write (and the read cursors in flight) has settled,
-  /// including ones queued while waiting. Never throws.
   Future<void> readTogglesSettled() async {
     while (true) {
       final pending = [..._toggles, ...queue.inFlightAll];
@@ -222,9 +190,6 @@ class ConversationReadRepository {
         ? canonicalWireSeq(answer['maxReadSeq'])
         : null;
     if (count is! num || count < 0) return false;
-    // Source markUnread: nothing countable marks the conversation unread with
-    // no count, through the same version order as its socket event, so an
-    // answer later than a newer read never brings the mark back.
     final outcome = resolveMarkUnreadOutcome(answer);
     if (outcome == MarkUnreadOutcome.marked && version is int && version > 0) {
       marks.accept(id, version, true);
@@ -274,12 +239,6 @@ class ConversationReadRepository {
     return projected;
   }
 
-  /// Projects an accepted unread acknowledgement into an Activity row while
-  /// its canonical inbox snapshot still carries an older read-state version.
-  /// The conversation summary and Activity inbox converge independently. A
-  /// retained Activity row keeps its accepted unread count when an older inbox
-  /// version arrives after the conversation receipt has already retired.
-  /// No count is guessed from the read cursor or another projection's total.
   Map<String, dynamic> projectActivityReadState(
     Map<String, dynamic> row, {
     Map<String, dynamic>? retained,
@@ -290,7 +249,6 @@ class ConversationReadRepository {
     final accepted = _readState().state(serverId, principal, id);
     final held = queue.receipt(id);
     final frontier = row['readState'];
-    // A served inbox row's union carries the marked-unread flag too.
     marks.acceptFrontier(id, frontier);
     final servedVersion = frontier is Map ? frontier['readStateVersion'] : null;
     var projected = row;
@@ -321,8 +279,6 @@ class ConversationReadRepository {
     final priorCount = retained?['unreadCount'];
     final current = projected['readState'];
     final currentVersion = current is Map ? current['readStateVersion'] : null;
-    // An optimistic local "read" also paints zero without advancing its cursor
-    // version; that zero cannot serve as an accepted unread acknowledgement.
     if (retained != null &&
         activityScopeId(retained) == id &&
         prior is Map &&
@@ -365,19 +321,14 @@ class ConversationReadRepository {
     return projected;
   }
 
-  /// Read-write bookkeeping of this receiver (Web messageStore module state).
   final queue = ReadWriteQueue();
 
-  /// Conversations marked unread with no count (Web markedUnreadStore).
   final marks = MarkedUnreadFlags();
 
-  /// Folds a live `read_state:updated` fact's mark; repaints on a change.
   void acceptMark(String scopeId, int version, bool markedUnread) {
     if (marks.accept(scopeId, version, markedUnread)) _changed();
   }
 
-  /// Web `clearAllMarkedUnreadForRead`: Mark all read is going out, so every
-  /// mark is read now, not when the frames or the snapshot arrive.
   void writeGoingOut(String path) {
     if (path == '/channels/inbox/read-all') clearAllMarksForRead();
   }
@@ -390,15 +341,11 @@ class ConversationReadRepository {
   Map<String, int> unread = {};
   Set<String> mentions = {}, newFlags = {};
 
-  /// Latest activity from snapshots and live rows, including own messages.
   final Map<String, BigInt> latestActivity = {};
 
-  /// Existing open-time receipt counter and per-receiver timeline position.
-  /// Projection reset deliberately leaves both objects intact.
   final Map<String, int> readPosts = {};
   final scrolledAway = RaftTimelineBottoms();
 
-  /// A new identity: counts, flags and the read write path start empty.
   void resetProjection() {
     releaseOpenThreadUnread();
     unread = {};
@@ -463,10 +410,6 @@ class ConversationReadRepository {
     unawaited(_prefetch());
   }
 
-  /// Source liveActivityUnread: what a live message does to its Activity row.
-  /// It counts one unread unless it is the person's own, is read as it lands
-  /// (the open conversation at its latest end, the same rule as
-  /// [receiveUnread]), or the accepted read cursor already covers it.
   LiveUnread liveActivityUnread(Map message) {
     final id = message['channelId'], me = client.user?.id;
     final seq = canonicalWireSeq(message['seq']);
@@ -539,9 +482,6 @@ class ConversationReadRepository {
     if (count == 0) clearMention(id);
   }
 
-  /// Drops receiver-local unread, mention, activity and pending read/unread
-  /// queue state for a revoked channel/thread scope so refreshes cannot
-  /// resurrect it.
   void clearRevokedChannel(String scope) {
     unread.remove(scope);
     clearMention(scope);
@@ -556,8 +496,6 @@ class ConversationReadRepository {
   Future<void> refreshUnread() async {
     final serverId = client.serverId, principal = client.user?.id;
     if (serverId == null || principal == null) return;
-    // Source loadUnreadCounts: settle queued reads first, so a stale snapshot
-    // cannot resurrect counts the member already cleared.
     await flushPendingReads();
     if (client.serverId != serverId || client.user?.id != principal) return;
     final requestGeneration = _readState().generation;
@@ -586,8 +524,6 @@ class ConversationReadRepository {
             principalId: principal,
             scopeId: id,
             generationAtRequest: requestGeneration,
-            // RisingWave projects this endpoint asynchronously. An absent row
-            // cannot erase a newer positive HTTP/socket acknowledgement.
             authoritativeAbsence: false,
           );
           final state = _readState().state(serverId, principal, id);
@@ -596,7 +532,6 @@ class ConversationReadRepository {
               : null;
           if (latest != null) {
             latestActivity[id] = latest;
-            // Activity past the read cursor lifts the 30 s floor.
             queue.forgetSuppressionIfNewer(id, latest);
           }
           final fullyRead =
@@ -608,8 +543,6 @@ class ConversationReadRepository {
               : outcome == 'corrupt'
               ? (unread[id] ?? 0)
               : ((entry['unreadCount'] ?? 0) as num).toInt();
-          // Source pendingUnreadReceipts: the answer to "mark as unread" holds
-          // until a snapshot proves the same (or a newer) cursor version.
           final held = queue.receipt(id);
           if (held != null) {
             final caughtUp =
@@ -622,8 +555,6 @@ class ConversationReadRepository {
               queue.dropReceipt(id);
             }
           }
-          // Source rememberLocalReadSuppression: for 30 s after a local read
-          // a snapshot cannot repaint the cleared count, mention or new dot.
           if (queue.isSuppressed(id)) {
             next[id] = 0;
             continue;
@@ -633,8 +564,6 @@ class ConversationReadRepository {
           }
           if (entry['hasNew'] == true) nextNew.add(id);
         }
-        // Held answers keep their count, rows or no rows (Web applies them
-        // after the snapshot), except scopes revoked since the receipt was held.
         for (final held in queue.receipts) {
           if (revoked.contains(held.key)) {
             queue.dropReceipt(held.key);
@@ -649,9 +578,7 @@ class ConversationReadRepository {
       }
       _changed();
       unawaited(_prefetch());
-    } catch (_) {
-      /* Keep accepted counts through transient failures. */
-    }
+    } catch (_) {}
   }
 
   void applyThreadUnread(dynamic threadChannelId, dynamic summary) {
@@ -667,14 +594,6 @@ class ConversationReadRepository {
     persistUnread();
   }
 
-  /// Windows painted from disk whose first fresh page has not arrived yet.
-  /// Their tail may be stale, so they never send a read receipt (nor clear
-  /// the unread count) until revalidated.
-
-  /// Source markCurrentChannelRead / queueAutoReadSync: the cursor is queued,
-  /// one POST per conversation is in flight, the receipt clears the unread,
-  /// and a failure clears it locally anyway and keeps the cursor for the next
-  /// refresh or reconnect (the local clear does not depend on the POST).
   Future<void> markRead(String id) async {
     if (_isDiskOnly(id) || !_mayMarkRead(id) || holdsOpenThreadUnread(id)) {
       return;
@@ -701,12 +620,9 @@ class ConversationReadRepository {
     await queue.flush(id, (read) => _sendRead(id, read));
   }
 
-  /// Web flushAllPendingReads, awaited before every unread snapshot.
   Future<void> flushPendingReads() =>
       queue.flushAll((id, read) => _sendRead(id, read));
 
-  /// Posts one queued cursor. True: settled (taken, or no longer ours to
-  /// send); false: keep it for the next refresh or reconnect.
   Future<bool> _sendRead(String id, PendingRead read) async {
     bool same() =>
         !_isDisposed() &&
@@ -714,7 +630,6 @@ class ConversationReadRepository {
         client.user?.id == read.principal &&
         client.serverId == read.serverId;
     if (!same() || _revokedChannels().contains(id)) return true;
-    // Source flushPendingRead: the read write going out reads the mark.
     if (marks.clearForRead(id)) _changed();
     final dynamic receipt;
     try {
@@ -724,8 +639,6 @@ class ConversationReadRepository {
       );
     } catch (_) {
       if (!same()) return true;
-      // Source: the cursor stays queued and the 30 s floor holds the clear,
-      // unless newer activity already arrived past the attempted cursor.
       final latest = latestActivity[id];
       final covered = latest == null || latest <= read.seq;
       if (covered && ((unread[id] ?? 0) != 0 || mentions.contains(id))) {
@@ -740,11 +653,6 @@ class ConversationReadRepository {
     if (_generation() != read.generation ||
         read.window != _windowGeneration(id == _threadChannelId()) ||
         !_mayMarkRead(id)) {
-      // The user left (or the window was replaced) while the receipt was in
-      // flight. The server cursor still advanced: fold the accepted frontier
-      // in and clear only what it covers, so Home never keeps an indicator
-      // for a conversation that was read (Source clearUnread).
-      // A reset ledger or a revoked scope never accepts a late receipt.
       if (_generation() == read.generation &&
           !_revokedChannels().contains(id)) {
         _acceptStaleReadReceipt(id, receipt);
@@ -763,8 +671,6 @@ class ConversationReadRepository {
         principalId: client.user!.id,
       );
     }
-    // Only clear unread/mention when this receipt covers the latest known
-    // activity; newer arrivals during the in-flight POST must survive.
     final ackSeq =
         (receipt is Map ? canonicalUint64(receipt['maxReadSeq']) : null) ??
         read.seq;
@@ -803,8 +709,6 @@ class ConversationReadRepository {
     }
     final before = unread[id] ?? 0;
     projectReadState(id);
-    // Activity is a separate projection: its row can still be unread even
-    // when this receiver's chat counter is already zero.
     if (_readState().generation != readGeneration ||
         (unread[id] ?? 0) != before) {
       persistReadState();
@@ -813,10 +717,6 @@ class ConversationReadRepository {
     if ((unread[id] ?? 0) != 0) unawaited(reconcileUnread());
   }
 
-  /// Source acceptActivityReadAllAck: an Activity row's persisted read-all
-  /// receipt is a read-state fact for [scopeId]. Folding it into the ledger is
-  /// what keeps a stale inbox response from re-presenting the row as unread.
-  /// Returns false for an invalid receipt or a changed identity.
   bool acceptReadAllAck(
     String scopeId,
     dynamic receipt, {
@@ -845,8 +745,6 @@ class ConversationReadRepository {
         accepted['readStateVersion'] > receipt['readStateVersion']) {
       return false;
     }
-    // Source markRead (read-all): remember the 30 s floor from the answer's
-    // seq, drop the queued cursor and the manual-unread skip, clear locally.
     queue
       ..dropReceipt(scopeId)
       ..forgetPending(scopeId)

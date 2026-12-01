@@ -7,8 +7,6 @@ import '../data/workspace_controller.dart';
 import 'profile_preview.dart';
 import 'public_avatar_url.dart';
 
-/// Web MessageInput: first usable provider handle, otherwise a compact name.
-/// Projection IDs are provider identities, never Raft user or agent IDs.
 RaftComposerSuggestion? externalMentionSuggestion(
   String origin,
   Map<String, dynamic> member,
@@ -78,17 +76,12 @@ Widget externalMentionPreview(
   actorKind: member['actorKind'] as String?,
 );
 
-/// Web `handleNavigateExternalMention`: a thread panel passes the thread's
-/// channel, but the provider binding lives on the parent channel.
 String externalMentionChannelId(WorkspaceController w, String channelId) =>
     (w.threadChannelId == channelId
         ? w.messageDomain.threadSourceChannel?.id
         : null) ??
     channelId;
 
-/// The attribution payload for a mention, as Web builds it from the members
-/// endpoint (which omits provider-side ids). `isMention` keys the profile by
-/// projection id (`profile=external-mention:<channel>:<projection>`).
 Map<String, dynamic> externalMentionAuthor(Map<String, dynamic> member) => {
   'projectionId': member['id'],
   'provider': member['provider'],
@@ -107,8 +100,6 @@ Map<String, dynamic> externalMentionAuthor(Map<String, dynamic> member) => {
   'isMention': true,
 };
 
-/// Web `restoreExternalMentionProfileFromUrl`: the roster entry of
-/// [projectionId] in [channelId], or null.
 Future<Map<String, dynamic>?> restoreExternalMentionProfile(
   WorkspaceController w,
   String channelId,
@@ -125,8 +116,6 @@ Future<Map<String, dynamic>?> restoreExternalMentionProfile(
       : externalMentionAuthor(Map<String, dynamic>.from(member));
 }
 
-/// The roster entry stand-in for an `external` mention whose roster has not
-/// loaded (or is hidden from a guest): only the handle is known.
 Map<String, dynamic> externalMentionFallback(RaftMessage message, String id) =>
     {
       'id': id,

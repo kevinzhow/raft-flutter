@@ -1,8 +1,3 @@
-// One column of the side area (Web v1.24 `ChannelSideArea.tsx` SideColumn,
-// StackSeam, ColumnResizeHandle): the stacked sections with a draggable seam
-// between each two, the width handle on the column's left edge, and, where
-// the sections don't fit one under the other, one at a time under a switch.
-// Beside the chat, floating over it or covering it.
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
@@ -14,13 +9,9 @@ import 'channel_side_card.dart';
 import 'channel_side_layout.dart';
 import 'channel_side_store.dart';
 
-/// Each stacked section is at least this high (Web `CARD_MIN_HEIGHT`).
 const channelSideSectionMinHeight = 160.0;
 const _keyboardStep = 16.0, _keyboardStepLarge = 64.0;
 
-/// Where a stacked section stands in its column: [collapsed], and the fold
-/// itself ([onCollapsedChanged] null where the section doesn't fold: alone,
-/// one at a time, or not Tasks / Files).
 typedef ChannelSideFold = ({
   bool collapsed,
   bool stackEnd,
@@ -33,8 +24,6 @@ typedef ChannelSideCardBuilder = Widget Function(
   ChannelSideFold fold,
 );
 
-/// With [sections] stacked, one under the other when their column is at least
-/// this high, else one at a time (Web `sideCardsStackMinHeight`).
 double channelSideStackMinHeight(int sections) =>
     sections * channelSideSectionMinHeight + (sections - 1);
 
@@ -59,15 +48,12 @@ class ChannelSideColumnView extends StatefulWidget {
   final ChannelSideStore store;
   final ChannelSideMode mode;
 
-  /// Its open sections, top to bottom.
   final List<ChannelSideSection> sections;
   final Map<ChannelSideSection, String> titles;
   final ChannelSideCardBuilder cardOf;
 
-  /// Beside the chat: how its width drags. Null: not resizable.
   final ChannelSideResize? resize;
 
-  /// Saved columns sharing this column's space. Each tab shows its own stack.
   final List<List<ChannelSideSection>> tabGroups;
   final ChannelSideSection? expanded;
 
@@ -75,7 +61,6 @@ class ChannelSideColumnView extends StatefulWidget {
   State<ChannelSideColumnView> createState() => _ChannelSideColumnViewState();
 }
 
-/// A column's width as the area shows it and the room it may grow into.
 class ChannelSideResize {
   const ChannelSideResize({
     required this.column,
@@ -89,13 +74,11 @@ class ChannelSideResize {
   final int column;
   final double width, maxWidth;
 
-  /// [commit]: the drag ended (or a key pressed): save.
   final void Function(double width, bool commit) onResize;
   final String label;
 }
 
 class _ChannelSideColumnViewState extends State<ChannelSideColumnView> {
-  /// The shares a drag shows until it ends (then the store keeps them).
   List<double>? live;
   double? _dragTop;
 
@@ -229,7 +212,6 @@ class _ChannelSideColumnViewState extends State<ChannelSideColumnView> {
     MediaQuery.sizeOf(context).height,
   );
 
-  /// The store's focus order knows the web page as `app`.
   String _focusKey(ChannelSideSection s) =>
       s == ChannelSideSection.artifact ? 'app' : s.name;
 
@@ -301,7 +283,6 @@ class _ChannelSideColumnViewState extends State<ChannelSideColumnView> {
         ? live!
         : store.splitShares(shown);
     final head = _head(context);
-    // The open sections split what the folded heads and the 1px seams leave.
     var fixed = 0.0, openTotal = 0.0;
     for (var i = 0; i < shown.length; i++) {
       if (i > 0 && !folded(shown[i - 1])) fixed += 1;
@@ -379,8 +360,6 @@ class _ChannelSideColumnViewState extends State<ChannelSideColumnView> {
     );
   }
 
-  /// The seam below section [i]: a 1px line; where both neighbours are open
-  /// a 12px handle on it drags their split.
   Widget _seam(
     BuildContext context,
     RaftTokens t,
@@ -401,8 +380,6 @@ class _ChannelSideColumnViewState extends State<ChannelSideColumnView> {
       child: ColoredBox(color: t.colors['line-seam']!),
     );
     if (!splittable) return line;
-    // What the upper section takes the lower gives: the pair keeps its total,
-    // each at least 160px.
     List<double> withTop(List<double> base, double top) {
       final pair = base[i] + base[i + 1];
       final min = math.min(pair * .45, channelSideSectionMinHeight * perPixel);
@@ -459,9 +436,6 @@ class _ChannelSideColumnViewState extends State<ChannelSideColumnView> {
   }
 }
 
-/// A seam you can drag, or move with the arrow keys (DS Resizable on a seam):
-/// nothing at rest, a 1px `foreground-muted` line on hover and drag, a 2px
-/// `foreground` line on keyboard focus, a 12px hit area (24px by touch).
 class _SeamHandle extends StatefulWidget {
   const _SeamHandle({
     super.key,
@@ -477,16 +451,13 @@ class _SeamHandle extends StatefulWidget {
 
   final bool fromPointerDown;
 
-  /// A vertical bar (it resizes a width, col-resize) or a horizontal one.
   final bool vertical;
   final String label;
   final int value;
 
-  /// Returns what the drag measures from (the width now).
   final double Function() onDragStart;
   final void Function(double start, double delta) onDrag, onDragEnd;
 
-  /// Arrow, Home, End keys; true when it handled the key.
   final bool Function(LogicalKeyboardKey key, bool large) onKey;
 
   @override

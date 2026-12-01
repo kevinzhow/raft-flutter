@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Width of [span] laid out once on one line (or [maxLines]). The painter owns
-/// a native paragraph, so it is disposed here rather than left to the GC.
 double raftTextWidth(
   InlineSpan span, {
   TextDirection textDirection = TextDirection.ltr,

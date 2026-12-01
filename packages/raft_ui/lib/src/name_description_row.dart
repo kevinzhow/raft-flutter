@@ -3,18 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Sidebar row title line: a name, an optional chip and a description
-/// (`flex min-w-0 flex-1 items-baseline gap-1` with a `min-w-0 truncate` name
-/// and a `min-w-0 flex-1 truncate` description, Web v1.21.12 Sidebar.tsx).
-///
-/// The name keeps its natural width and only gives way when the line is full;
-/// the description takes whatever is left, so a short name never hands its
-/// room to the description's cap. (Up to v1.21.2 the name was capped at 70%
-/// of the line, `shrink-0 max-w-[70%]`.)
-///
-/// [children] are the name, the description and, when [hasTag], the chip
-/// (`shrink-0`, between the two). Without a chip the line is
-/// baseline-aligned, with one every child is centred (`self-center`).
 class RaftNameDescriptionRow extends MultiChildRenderObjectWidget {
   const RaftNameDescriptionRow({
     super.key,
@@ -75,8 +63,6 @@ class _RenderNameDescriptionRow extends RenderBox
   RenderBox get _description => childAfter(_name)!;
   RenderBox? get _tag => _hasTag ? childAfter(_description) : null;
 
-  /// Lays the row out with [layout] / [baseline] standing for the real or the
-  /// dry measurement of a child; returns the row size and child offsets.
   ({Size size, Offset name, Offset description, Offset? tag, double? baseline})
   _arrange(
     BoxConstraints constraints,
@@ -94,10 +80,8 @@ class _RenderNameDescriptionRow extends RenderBox
     final available = bounded
         ? math.max(0.0, constraints.maxWidth - fixed)
         : double.infinity;
-    // The name takes its natural width up to the whole line ...
     final nameConstraints = loose.copyWith(maxWidth: available);
     final nameSize = layout(_name, nameConstraints);
-    // ... and the description the rest.
     final descriptionWidth = bounded
         ? math.max(0.0, available - nameSize.width)
         : null;

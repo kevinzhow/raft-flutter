@@ -1,9 +1,3 @@
-// Settings > Applications: the installation-setup surfaces of the Web client
-// (raft-source v1.21.23 components/integrations/AppSetup.tsx): the editor's
-// "Requires configuration after installation" fields, the "Setup required"
-// notice shown before an install, and the per-installation setup panel. The
-// app owns the request, the URL validation and the wire contract; the layout
-// and the copy live here.
 import 'raft/checkbox.dart' show RaftCheckbox;
 
 import 'package:flutter/material.dart';
@@ -19,8 +13,6 @@ import 'settings_controls.dart';
 import 'settings_layout.dart';
 import 'theme.dart';
 
-/// `AppSetupFields`: a yes/no saved with the form is a checkbox; the URL and
-/// the instructions show only while it is on.
 class RaftAppSetupFields extends StatelessWidget {
   const RaftAppSetupFields({
     super.key,
@@ -106,8 +98,6 @@ class RaftAppSetupFields extends StatelessWidget {
 TextStyle _callout(RaftTokens t, {Color? color}) =>
     RaftTypography.body(t, size: 14, line: 20, color: color ?? t.muted);
 
-/// `AppSetupRequirement`: before an install, the notice that the App needs
-/// configuration afterwards. Publisher-authored text is rendered as text.
 class RaftAppSetupRequirement extends StatelessWidget {
   const RaftAppSetupRequirement({
     super.key,
@@ -168,7 +158,6 @@ Widget _statusBadge(
   );
 }
 
-/// What [RaftAppSetupPanel] shows for one installation.
 class RaftAppSetupView {
   const RaftAppSetupView({
     required this.complete,
@@ -177,16 +166,12 @@ class RaftAppSetupView {
     this.domain,
   });
 
-  /// `status === "complete"` (otherwise `pending`).
   final bool complete, canConfigure;
   final String? description;
 
-  /// Host of the setup URL; with [canConfigure] it enables the button.
   final String? domain;
 }
 
-/// `AppSetupPanel`: the per-installation state. Returning from the App only
-/// refreshes; it never writes completion.
 class RaftAppSetupPanel extends StatelessWidget {
   const RaftAppSetupPanel({
     super.key,
@@ -196,7 +181,6 @@ class RaftAppSetupPanel extends StatelessWidget {
     this.onRefresh,
   });
 
-  /// Null while loading (or failed).
   final RaftAppSetupView? view;
   final bool failed;
   final VoidCallback? onOpen, onRefresh;

@@ -1,8 +1,3 @@
-// What is open beside a conversation, and how it opens and closes (Web v1.24
-// ChatPanel `tasksCardOpen`, `closeCard`, `toggleTasksCard`, `headerMobileBack`).
-// The cards are the person's (ChannelSideStore): they follow them from
-// conversation to conversation. An old `?chatTab=tasks|files` link opens its
-// card; closing the card clears the query.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -13,7 +8,6 @@ import 'channel_side_store.dart';
 import 'channel_side_web_preview.dart';
 
 abstract final class ChannelSideCards {
-  /// Task v2 on and a conversation that can have cards (not a thread).
   static bool enabled(WorkspaceController w) {
     final channel = w.channel;
     return channel != null &&
@@ -50,10 +44,6 @@ abstract final class ChannelSideCards {
     }
   }
 
-  /// A phone's header Back (Web `headerMobileBack`): the web page, or the open
-  /// cards, cover the conversation, so they close before the conversation
-  /// does. With both, the one on top (opened or picked last) goes first; a
-  /// card closes with its sibling. True when something closed.
   static bool closeCovering(WorkspaceController w) {
     final cards = open(w);
     final preview = WebPreviewStore.of(w);
@@ -77,13 +67,9 @@ abstract final class ChannelSideCards {
     return true;
   }
 
-  /// The side area's key for the web page in the store's focus order.
   static const appCardKey = 'app';
 }
 
-/// The Tasks and Files buttons between Search and Settings (Web
-/// `useChannelHeadToggles`): pressed while their card is open. Empty without
-/// Task v2 or for a thread.
 List<Widget> channelSideToggles(BuildContext context, WorkspaceController w) {
   if (!ChannelSideCards.enabled(w)) return const [];
   final tasks = ChannelSideCards.isOpen(w, ChannelSideCard.tasks);
@@ -106,8 +92,6 @@ List<Widget> channelSideToggles(BuildContext context, WorkspaceController w) {
   ];
 }
 
-/// Rebuilds [builder] when the flag or the cards change (a header holds no
-/// state of its own).
 Widget channelSideListener(WorkspaceController w, WidgetBuilder builder) =>
     ListenableBuilder(
       listenable: Listenable.merge([
@@ -117,8 +101,6 @@ Widget channelSideListener(WorkspaceController w, WidgetBuilder builder) =>
       builder: (context, _) => builder(context),
     );
 
-/// A header's Back that first closes what covers the conversation
-/// ([ChannelSideCards.closeCovering]); null stays null (no Back on a desktop).
 VoidCallback? channelBackClosingSide(
   WorkspaceController w,
   VoidCallback? back,

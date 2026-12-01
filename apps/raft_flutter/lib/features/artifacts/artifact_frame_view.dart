@@ -1,12 +1,3 @@
-// Raft Web v1.24's Artifact frame (Porthole: door first, then the content on
-// `w-<uuid>.<content domain>`) in the platform WebView, with the host's
-// capabilities answered in Dart.
-//
-// Source: packages/web/src/apps/artifacts/ArtifactFrame.tsx at
-// v1.24.0-source.1 (locating, the one automatic reload of an expired view,
-// the error codes and fallbacks); Porthole 0.16.0's `createHost` runs in the
-// wrapper page (tool/artifact-porthole-host). WP-ART0 (draft #593) proved the
-// approach on Android, iOS and macOS.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -17,11 +8,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'artifact_frame_bridge.dart';
 
-/// Asks the frame route (`POST /api/artifacts/:id/frame`) for a new location:
-/// every later mount and every Porthole run, since both tickets open once.
 typedef ArtifactFrameLocator = Future<Object?> Function();
 
-/// What the host asks of the app: Raft's own dialogs and actions, never the page's.
 class ArtifactFrameHost {
   const ArtifactFrameHost({
     required this.openLink,
@@ -30,29 +18,20 @@ class ArtifactFrameHost {
     required this.confirm,
   });
 
-  /// Opens a checked http(s) link outside the app (Web: a new tab, noopener).
   final Future<bool> Function(Uri uri) openLink;
 
-  /// Copies the page's text and says so (Web: a toast).
   final Future<bool> Function(String text) copyText;
 
-  /// The page's Comment button (Porthole's runtime `comments.open`). ART2
-  /// opens the composer; until then the request is declined.
   final Future<bool> Function(Map<String, Object?> request) comments;
 
-  /// A gated call's yes (`openLink`): Raft's own dialog.
   final Future<bool> Function(String capability, Object? args, String title)
   confirm;
 }
 
-/// How the frame stands, for the surface around it (Web ArtifactFrame
-/// `ViewState`).
 enum ArtifactFrameStatus { locating, starting, loaded, fallback, error }
 
-/// Porthole's fallback for an outcome (`frameFallback(...).kind`).
 enum ArtifactFrameFallback { needsTab, denied, expired, failed }
 
-/// One find answer (Porthole `FindResult`).
 class ArtifactFindAnswer {
   const ArtifactFindAnswer({
     required this.active,
@@ -75,26 +54,19 @@ class ArtifactFindAnswer {
   final bool capped;
 }
 
-/// Drives a mounted frame from outside: find, theme, reload; and tells the
-/// surface how the frame stands.
 class ArtifactFrameController extends ChangeNotifier {
   WebViewController? _web;
   ArtifactFrameStatus status = ArtifactFrameStatus.locating;
   ArtifactFrameFallback? fallback;
 
-  /// The route's error code (Web `artifactErrorCode`), when [status] is
-  /// [ArtifactFrameStatus.error].
   String? errorCode;
 
   ArtifactBridgeGate? _gate;
 
-  /// Messages the bridge refused (no nonce, a wrong one, malformed).
   int get refused => _gate?.refused ?? 0;
 
-  /// The last find answer (null: none yet, or the query was cleared).
   ArtifactFindAnswer? findAnswer;
 
-  /// Bumped when the page asks for the find bar (Cmd/Ctrl+F in the frame).
   int findRequests = 0;
 
   bool get ready => status == ArtifactFrameStatus.loaded;
@@ -140,7 +112,6 @@ class ArtifactFrameController extends ChangeNotifier {
   }
 }
 
-/// The platform WebView for [controller]. Tests replace it.
 typedef ArtifactFrameWebViewBuilder = Widget Function(
   BuildContext context,
   WebViewController controller,
@@ -172,24 +143,17 @@ class ArtifactFrameView extends StatefulWidget {
   final int version;
   final String title;
 
-  /// The wrapper page's origin: the Web app origin the content Worker lets
-  /// frame pages (APP_ORIGIN). Loaded as the base URL, never fetched.
   final Uri appOrigin;
 
-  /// The build's content domain (`host[:port]`), never learned from the route.
   final String contentDomain;
   final ArtifactFrameLocator locate;
 
-  /// The viewer route's own `frame` for the first mount (Web
-  /// `takeViewerFrame`): its tickets open once, so only this mount uses it.
   final Object? firstLocation;
   final ArtifactFrameHost host;
   final Future<String> Function() hostScript;
   final ArtifactFrameController controller;
   final bool dark;
 
-  /// The page's Raft colours for [dark]: only a Markdown page gets them
-  /// (Web `useArtifactPageTheme(kind === "markdown")`).
   final Map<String, String> theme;
   final bool allowLoopback;
   final ArtifactFrameWebViewBuilder? webViewBuilder;
@@ -204,12 +168,8 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   ArtifactFrameLocation? first;
   bool mounted_ = false, injected = false, initialDocumentAllowed = false;
 
-  /// One automatic reload of an expired view per load (Web
-  /// `reloadedSinceLoad`); a second expiry shows "This view has expired".
   bool reloadedSinceLoad = false;
 
-  /// The last locate the route refused: its code is the state shown (Web
-  /// `locatorFailed`), not Porthole's `blocked: locate`.
   bool locatorFailed = false;
 
   ArtifactFrameController get frame => widget.controller;
@@ -247,9 +207,6 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
     super.dispose();
   }
 
-  /// A located frame, checked as Web checks it (`frameContentSource`); null
-  /// when it isn't this Artifact's own label on the build's content domain,
-  /// or has no door.
   ArtifactFrameLocation? _checked(Object? answer) {
     final location = ArtifactFrameLocation.parse(answer);
     if (location == null) return null;
@@ -305,16 +262,11 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
     await web.setNavigationDelegate(
       NavigationDelegate(
         onPageFinished: (url) {
-          // The wrapper page loaded: run the host script in it, once.
           if (injected) return;
           injected = true;
           unawaited(web.runJavaScript(script));
         },
         onNavigationRequest: (request) {
-          // The content can't navigate the top (its sandbox has no
-          // allow-top-navigation); the wrapper's own first document passes
-          // (WebKit asks for loadHtmlString's base URL), anything after it
-          // is dropped.
           if (!request.isMainFrame) return NavigationDecision.navigate;
           if (artifactInitialWrapperNavigation(
             request.url,
@@ -374,7 +326,6 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
           reloadedSinceLoad = false;
           frame._set(ArtifactFrameStatus.loaded);
         } else if (state == 'blocked' && detail['reason'] == 'locate') {
-          // The locator's own refusal already set the state (its code).
           if (!locatorFailed) {
             frame._set(ArtifactFrameStatus.error, code: 'CONTENT_UNAVAILABLE');
           }
@@ -438,8 +389,6 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
     }
   }
 
-  /// Porthole's fallback for the outcome (Web `onOutcome`): an expired view
-  /// is reloaded once with new tickets; a timeout reads as failed.
   void _onFallback(Object? fallback) {
     if (fallback is! Map) return;
     final kind = fallback['kind'];
@@ -468,13 +417,11 @@ class _ArtifactFrameViewState extends State<ArtifactFrameView> {
   }
 }
 
-/// Copies to the system clipboard (Web: copyTextToClipboard).
 Future<bool> copyArtifactFrameText(String text) async {
   await Clipboard.setData(ClipboardData(text: text));
   return true;
 }
 
-/// The host script (tool/artifact-porthole-host's bundle), read once.
 Future<String> artifactHostScript() =>
     _hostScript ??= rootBundle.loadString('assets/artifacts/porthole_host.js');
 Future<String>? _hostScript;

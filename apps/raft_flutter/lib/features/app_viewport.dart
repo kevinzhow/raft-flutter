@@ -18,8 +18,6 @@ import 'composer_send_key_setting.dart';
 import '../platform/system_bars.dart';
 import 'private_app_invite.dart';
 
-/// Shared application viewport scopes. Navigation, account and update-service
-/// ownership stay above this presentation-only composition in the app root.
 Widget buildAppViewport({
   required GlobalKey screenshotKey,
   required WorkspaceController? workspace,
@@ -36,7 +34,6 @@ Widget buildAppViewport({
       child: RaftTooltipProvider(
         delay: const Duration(milliseconds: 600),
         child: RaftViewportBreakpointScope(
-          // Resolves the theme's font combinations once the app is idle.
           child: RaftFontWarmUpScope(
             child: RaftSystemBars(
               child: RaftErrorScope(
@@ -60,9 +57,6 @@ Widget buildAppViewport({
   ),
 );
 
-/// Application presentation composition. Root retains account, routing and
-/// service authority; the existing service host owns its window lifecycle.
-/// This function adds no Element or state layer around the prior widget tree.
 Widget buildRaftApplication({
   required RaftAppRouter router,
   required RouteInformationProvider routeInformation,

@@ -10,8 +10,6 @@ import 'workspace_domain_ports.dart';
 import 'workspace_session_bindings.dart';
 import 'workspace_session_context.dart';
 
-/// Receiver-local server directory, membership and ordered server hydration.
-/// Connection liveness and feature evaluation remain separate session owners.
 class WorkspaceServerDirectory {
   WorkspaceServerDirectory({
     required this.context,
@@ -262,7 +260,6 @@ class WorkspaceServerDirectory {
     void Function()? onHydrated,
     void Function()? onCacheMiss,
   }) async {
-    // A live mobile page presents the source's session; the source selects.
     final source = entries.sessionSource;
     if (source != null) {
       return source.selectServer(
@@ -299,7 +296,6 @@ class WorkspaceServerDirectory {
           channels.where((c) => c.joined && !c.archived).firstOrNull;
       if (initial != null) {
         channel = initial;
-        // A principal/role change before this point retires its summaries.
         final replyAuthority = replyIdentity == context.syncIdentity()
             ? messages.replyToken(initial.id)
             : '';
@@ -371,9 +367,6 @@ class WorkspaceServerDirectory {
     }
     channels = values[0];
     dms = values[1];
-    // A cached selection adopts its fresh row. When the fresh row changes
-    // the window authority, the cached rows are not shown under it: the
-    // selection is revalidated below (or by the newer selection in flight).
     final held = channel;
     final freshHeld = held == null
         ? null
@@ -384,14 +377,11 @@ class WorkspaceServerDirectory {
       channel = freshHeld;
       heldAuthorityChanged = before != messages.windowAuthority();
     }
-    // The cache-painted workspace is already on screen: show the fresh lists
-    // (and any revocation) now, not after the unread read below.
     context.changed();
     await device.save('channels', '', {
       'channels': channels.map((c) => c.json).toList(),
       'dms': dms.map((c) => c.json).toList(),
     });
-    // The cache write yields: a sign-out meanwhile clears `client.user`.
     if (generation != client.generation) return;
     final principalId = client.user?.id;
     if (principalId == null) return;
@@ -417,8 +407,6 @@ class WorkspaceServerDirectory {
         channel = selected;
         await drafts.restoreDraft(selected.id);
       } else {
-        // A location the app root applied over the cache-painted workspace
-        // (e.g. a remembered non-chat page) keeps its section.
         await messages.selectChannel(
           selected,
           navigate: navigationAtStart == presentation.navigationRevision,
@@ -498,7 +486,6 @@ class WorkspaceServerDirectory {
     }
     if (!clientOwnership() || coalesce && _burstAt.directoryReading) return;
     final read = _membershipRead(checkPrincipal: false);
-    // Quiet reads must not hide a later device-write or projection failure.
     var readCompleted = false;
     try {
       final fetched = await client.servers();
@@ -532,7 +519,6 @@ class WorkspaceServerDirectory {
       }
       context.changed();
     } catch (e) {
-      // Superseded reads and retired server scopes cannot publish a failure.
       if (!quietFailure(e) &&
           (!quietErrors || readCompleted) &&
           read.current()) {

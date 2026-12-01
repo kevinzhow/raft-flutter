@@ -1,18 +1,9 @@
-// The composers that offer As task, by channel (Web
-// features/composer/composerTaskMode.ts): the Tasks card's "+ New task"
-// turns As task on in the channel's composer when one is mounted.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart' show RaftComposer;
 
-/// Web `composerTaskMode.ts`: a composer that offers "As task" for a channel
-/// says so here; "+" on the Tasks card then writes the task in that channel's
-/// own composer instead of opening a dialog. A request reaches the composer
-/// that registered last.
 abstract final class ComposerTaskModeTargets {
   static final _targets = <String, List<VoidCallback>>{};
 
-  /// Registers [turnOn] (As task on, composer focused) for [channelId];
-  /// returns the call that withdraws it (the composer is gone).
   static VoidCallback register(String channelId, VoidCallback turnOn) {
     (_targets[channelId] ??= []).add(turnOn);
     return () {
@@ -23,8 +14,6 @@ abstract final class ComposerTaskModeTargets {
     };
   }
 
-  /// Turns As task on in [channelId]'s composer. False when none of that
-  /// channel is mounted (the caller falls back to the New task dialog).
   static bool request(String channelId) {
     final list = _targets[channelId];
     if (list == null || list.isEmpty) return false;
@@ -33,10 +22,6 @@ abstract final class ComposerTaskModeTargets {
   }
 }
 
-/// A composer that offers As task for [channelId] (Web
-/// `useComposerTaskModeTarget` in MessageInput): while mounted, the Tasks
-/// card's "+" turns As task on through [onTurnOn] and moves the caret to the
-/// end of the composer's text. Wraps the composer's As task toggle.
 class ComposerTaskModeTarget extends StatefulWidget {
   const ComposerTaskModeTarget({
     super.key,
@@ -63,8 +48,6 @@ class _ComposerTaskModeTargetState extends State<ComposerTaskModeTarget> {
 
   void turnOn() {
     widget.onTurnOn();
-    // The composer's text field: the nearest RaftComposer above the toggle,
-    // then its EditableText.
     Element? composer;
     context.visitAncestorElements((e) {
       if (e.widget is! RaftComposer) return true;

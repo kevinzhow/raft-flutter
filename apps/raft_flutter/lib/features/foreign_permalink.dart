@@ -7,11 +7,6 @@ import 'private_route_guard.dart';
 import 'raft_permalink_resolution.dart';
 import 'quoted_message_preview.dart';
 
-/// Opens a message link in the app. A link of the open workspace opens as it
-/// is; a channel link of another workspace is first resolved to this
-/// workspace's own channel (Web `handleOpenPermalink`, joint-channel
-/// projections). Returns false when the link keeps its own destination and
-/// should open outside the app; true once it opened or the failure was shown.
 Future<bool> openPermalinkInApp(
   BuildContext context,
   WorkspaceController w,

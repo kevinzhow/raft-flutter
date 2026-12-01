@@ -5,8 +5,6 @@ import 'package:raft_ui/raft_ui.dart' show raftStaticHtmlMaxChars;
 
 import 'attachment_http.dart';
 
-/// Preview capabilities belong to one attachment and one server. Normal
-/// presigned download URLs never authorize execution of HTML in a browser.
 Uri attachmentHtmlPreviewUri(String value, String origin, String id) {
   final uri = Uri.tryParse(value), base = Uri.tryParse(origin);
   if (uri == null ||
@@ -32,8 +30,6 @@ bool attachmentHtmlSandboxed(String? value) {
   for (final part in value.toLowerCase().split(';')) {
     final words = part.trim().split(RegExp(r'\s+'));
     if (words.first.isEmpty) continue;
-    // Duplicate directives are browser-policy dependent; accept only the
-    // pinned, unambiguous server contract before external execution.
     if (directives.containsKey(words.first)) return false;
     directives[words.first] = words.skip(1).toList();
   }
@@ -53,8 +49,6 @@ bool attachmentHtmlSandboxed(String? value) {
   ].every((key) => directives[key]?.join(' ') == "'none'");
 }
 
-/// The static (no WebView) preview refused a document for its size. Carries
-/// the real size so the message can say why instead of "could not be loaded".
 class AttachmentHtmlTooLarge extends FormatException {
   const AttachmentHtmlTooLarge(this.limit, [this.size])
     : super('The HTML is too large for a native preview.');
@@ -62,23 +56,13 @@ class AttachmentHtmlTooLarge extends FormatException {
   final int? size;
 }
 
-/// The server's response did not carry the pinned sandbox policy, so the
-/// document must not execute in any browser surface.
 class AttachmentHtmlNotIsolated extends FormatException {
   const AttachmentHtmlNotIsolated()
     : super('The server did not provide an isolated HTML preview.');
 }
 
-/// What the preview WebView does with a main-frame navigation request. The
-/// uploaded document is hostile input: it may only ever show itself.
 enum AttachmentHtmlNavigationAction { allow, external, block }
 
-/// Parent-owned navigation policy for the WebView preview (web equivalent:
-/// the sandboxed iframe lacks allow-top-navigation/allow-popups, and links are
-/// opened by the parent through the same external-link policy). The preview
-/// URL itself (and in-page `#fragment` jumps) stays; a policy-approved https
-/// link opens in the system browser; everything else (relative links, other
-/// Raft paths, file:/data:/javascript:/intent: schemes) is inert.
 ({AttachmentHtmlNavigationAction action, Uri? link}) attachmentHtmlNavigation(
   String url,
   Uri preview,
@@ -105,12 +89,8 @@ class AttachmentHtmlLoader {
     : dio = dio ?? AttachmentHttp.shared,
       _shared = dio == null;
   final Dio dio;
-  // The default client is the app-wide attachment pool: closing it with the
-  // preview broke every later HTML preview (and other attachment fetches).
   final bool _shared;
 
-  /// Static-preview (desktop without a WebView) download cap. The sanitizer
-  /// parses the whole document; see [raftStaticHtmlMaxChars].
   static const maxBytes = raftStaticHtmlMaxChars;
 
   Future<String?> load(
@@ -165,8 +145,6 @@ class AttachmentHtmlLoader {
     }
   }
 
-  /// Revalidates a freshly issued capability and the actual response policy
-  /// immediately before the user's explicit external-browser action.
   Future<bool> verify(
     Uri uri, {
     required CancelToken cancel,
@@ -194,8 +172,6 @@ class AttachmentHtmlLoader {
   }
 }
 
-/// Source-equivalent parent-owned link policy. Uploaded relative links,
-/// application links, private-network targets and credential URLs stay inert.
 Uri? attachmentHtmlExternalLink(String raw, String origin) {
   if (raw.length > 4096) return null;
   final uri = Uri.tryParse(raw.trim());

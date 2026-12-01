@@ -9,8 +9,6 @@ import 'popover_surface.dart';
 
 const raftQuickReactions = ['👍', '❤️', '🎉', '👀', '🔥', '😂', '✅'];
 
-/// Mounted MessageItem quick reaction BUTTON. Product overrides do not inherit
-/// primary-button motion or minimum touch size; the source surface is 28px.
 @immutable
 class RaftQuickReactionRecipe extends RaftControlRecipe {
   const RaftQuickReactionRecipe(super.tokens)
@@ -41,15 +39,6 @@ class RaftQuickReactionRecipe extends RaftControlRecipe {
   }) => const [];
 }
 
-/// Plain source popup: seven buttons in source order. No menu/roving-focus roles
-/// are invented: the Web portal leaves opener focus alone and uses normal Tab.
-/// The authorized overlay owner controls placement, outside-pointer dismissal,
-/// scrolling/resize closure, scoped mutation and the 120ms boundary timer.
-///
-/// [glyphBuilder] supplies original source-sprite pixels for the seven known
-/// values. Platform emoji is not an equivalent substitute for these assets.
-/// The default uses the shared source Popover surface (Brutal LG/Elegant XL).
-/// [popupDecoration] remains an explicit caller override.
 class RaftQuickReactionPicker extends StatefulWidget {
   const RaftQuickReactionPicker({
     super.key,
@@ -92,7 +81,6 @@ class _RaftQuickReactionPickerState extends State<RaftQuickReactionPicker> {
     final returnFocus = widget.returnFocusNode;
     widget.onDismiss();
     if (returnFocus?.context != null) returnFocus!.requestFocus();
-    // Source capture-phase Escape closes this popup before background routing.
     return KeyEventResult.handled;
   }
 

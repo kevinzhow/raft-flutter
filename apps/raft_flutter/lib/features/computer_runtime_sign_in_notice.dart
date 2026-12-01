@@ -1,8 +1,3 @@
-// Web v1.24 components/machine/RuntimeSignInNotice.tsx (+ useRuntimeAuthView.ts):
-// under a runtime picker, the picked runtime (Claude Code, Codex, Kimi Code,
-// Qoder …) is signed out on the Computer. It says so, with the same Sign in
-// the runtime chip's card offers, and blocks nothing: the agent can still be
-// created or saved.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -13,26 +8,17 @@ import '../data/workspace_controller.dart';
 import 'computer_runtime_sign_in_dialog.dart';
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 
-/// useRuntimeAuthView: the Computer's runtime sign-in state, read once (cached
-/// per Computer) and again whenever the Computer reports a new one. Only the
-/// newest read may land: an older answer that arrives after a newer read
-/// started (a status update mid-read) is stale.
 class RuntimeAuthViewWatch {
   RuntimeAuthViewWatch({required this.onChange});
 
-  /// Called after a read landed (the owner rebuilds).
   final VoidCallback onChange;
 
-  /// The latest view of this Computer; null before the first read, when the
-  /// read failed (not allowed to see it), or when not [start]ed.
   RuntimeAuthView? view;
   RuntimeAuthClient? _client;
   String _server = '', _machine = '';
   void Function()? _unwatch;
   int _seq = 0;
 
-  /// Reads and watches [machine]. [enabled] false stops any watch and clears
-  /// the view.
   void start(
     RuntimeAuthClient client,
     String server,
@@ -54,16 +40,11 @@ class RuntimeAuthViewWatch {
     final client = _client;
     if (client == null) return;
     final seq = ++_seq;
-    client.read(_server, _machine).then(
-      (next) {
-        if (_client != client || seq != _seq) return;
-        view = next;
-        onChange();
-      },
-      // Not allowed to see it, or the read failed: the card stays as usage
-      // alone.
-      onError: (Object _) {},
-    );
+    client.read(_server, _machine).then((next) {
+      if (_client != client || seq != _seq) return;
+      view = next;
+      onChange();
+    }, onError: (Object _) {});
   }
 
   void stop() {
@@ -91,7 +72,6 @@ class RuntimeSignInNotice extends StatefulWidget {
   final String? serverId, machineId;
   final String machineName, runtimeId;
 
-  /// The caller's say on whether this person may see that state at all.
   final bool enabled;
   final RuntimeAuthClient? client;
 
@@ -103,10 +83,6 @@ class _RuntimeSignInNoticeState extends State<RuntimeSignInNotice> {
   late final watch = RuntimeAuthViewWatch(onChange: _changed);
   late RuntimeAuthClient client;
 
-  /// Runtimes with one sign-in only: Qwen Code's provider key has its own
-  /// card, and its presence-only status is no "signed out"; Pi with no stored
-  /// sign-in may still run on a key in the Computer's environment or
-  /// models.json.
   String? get authRuntime {
     final runtime = runtimeAuthRuntimeFor(widget.runtimeId);
     return runtime != null &&
@@ -170,7 +146,6 @@ class _RuntimeSignInNoticeState extends State<RuntimeSignInNotice> {
       runtimeId: widget.runtimeId,
       runtime: runtime,
     );
-    // The dialog ended: the notice reads the Computer's state again.
     client.invalidate(widget.serverId!, widget.machineId!);
   }
 
@@ -183,8 +158,6 @@ class _RuntimeSignInNoticeState extends State<RuntimeSignInNotice> {
       return const SizedBox.shrink();
     }
     final canSignIn = view!.canAct && view.availability == 'ok';
-    // raft-ui's warning Banner is role="status" (polite): picking a signed-out
-    // runtime is announced without interrupting.
     return RaftBanner(
       key: const ValueKey('runtime-picker-not-signed-in'),
       status: RaftBannerRecipeStatus.warning,
@@ -212,9 +185,6 @@ class _RuntimeSignInNoticeState extends State<RuntimeSignInNotice> {
   }
 }
 
-/// The workspace's runtime-auth client, bound to the server-level identity
-/// (the cache empties on account / server / role changes, as the usage
-/// client's does).
 RuntimeAuthClient runtimeAuthClientOf(WorkspaceController w) =>
     w.agentTabCache.putIfAbsent(
       'runtime-auth',

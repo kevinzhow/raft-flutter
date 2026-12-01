@@ -7,8 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'device_preferences.dart';
 import 'display_language_preferences.dart';
 
-/// Device-owned display choices. The app root holds one owner for its theme
-/// and anonymous UI locale; account language remains a server-owned fact.
 class DeviceDisplayPreferences extends ChangeNotifier {
   DeviceDisplayPreferences() {
     displayLanguage.addListener(changed);
@@ -17,8 +15,6 @@ class DeviceDisplayPreferences extends ChangeNotifier {
   final displayLanguage = DisplayLanguagePreferences();
   bool _disposed = false;
 
-  /// Resolves app chrome from a read-only account snapshot and device choices.
-  /// This does not copy local choices into the server-owned account record.
   Locale localeFor(RaftRecord? account) => displayLanguage.resolve(
     account?.string('displayLanguage'),
     signedIn: account != null,

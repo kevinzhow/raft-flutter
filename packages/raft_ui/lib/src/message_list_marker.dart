@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'panel_layout.dart' show raftTextMetricsCache;
 
-/// CSS outside-list marker metrics used by the original Chromium renderer.
-/// Provenance: Blink ListMarker::InlineMarginsForOutside and
-/// RelativeSymbolMarkerRect (list_marker.cc), plus pinned Web list-disc / pl-5.
-/// These depend on font ascent and indentation, never fixture coordinates.
 abstract final class MessageListMarkerPrimitive {
   static const outsidePadding = 7.0;
   static Rect disc({
@@ -25,8 +21,6 @@ abstract final class MessageListMarkerPrimitive {
   }
 }
 
-/// Source list-disc is a painted circle, rather than a font's U+2022 glyph.
-/// The hidden text supplies the same baseline/line height as list content.
 class RaftMarkdownListMarker extends StatelessWidget {
   const RaftMarkdownListMarker({
     super.key,
@@ -41,10 +35,6 @@ class RaftMarkdownListMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (orderedIndex != null) {
-      // The CSS decimal counter includes its suffix space and aligns its end
-      // immediately before list content; long ordinals may extend the gutter.
-      // NBSP: a plain trailing space hangs outside a right-aligned line, which
-      // glued the ordinal to the content ("1.92").
       return Text(
         '${orderedIndex! + 1}.\u00A0',
         style: style,
@@ -93,8 +83,6 @@ class _DiscPainter extends CustomPainter {
       oldDelegate.rect != rect || oldDelegate.color != color;
 }
 
-// One glyph measurement per style/direction/scale instead of one per bullet
-// per build.
 final _markerMetricsCache =
     raftTextMetricsCache<(TextStyle, TextDirection, TextScaler), LineMetrics>();
 LineMetrics _markerMetrics(

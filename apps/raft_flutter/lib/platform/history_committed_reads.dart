@@ -20,8 +20,6 @@ class CommittedHistoryWindow {
   final bool Function() positionsUnchanged;
 }
 
-/// Reads metadata, permission denial, coverage and rows in one SQLite snapshot.
-/// It does not migrate, repair authority, update LRU, or acquire a write executor.
 class SqliteCommittedHistoryReads {
   static Future<CommittedHistoryWindow?> read(
     GeneratedDatabase db,
@@ -143,11 +141,8 @@ class SqliteCommittedHistoryReads {
     final messages = await decodeWorkspaceTranslations(
       payloads.take(size).toList().reversed.toList(),
     );
-    // Rows blanked by an older client are a miss, not a complete window.
     if (historyAnyBodyDamaged(messages)) return null;
     final empty = rows.first.read<int>('empty') == 1;
-    // Reply previews are read right after the rows, from the read executor;
-    // a parent evicted in between simply has no preview.
     final summaries = await SqliteHistorySummaries.read(
       db,
       origin,
@@ -168,8 +163,6 @@ class SqliteCommittedHistoryReads {
       {
         ...Map<String, dynamic>.from(marker),
         'messages': messages,
-        // Markers written before previews had their own table still carry
-        // them; the table wins where it has the parent.
         'threadSummaries': {
           if (marker['threadSummaries'] case final Map old)
             ...Map<String, dynamic>.from(old),

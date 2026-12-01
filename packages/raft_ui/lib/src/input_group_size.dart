@@ -1,5 +1,3 @@
-// The `size` axis of raft-ui `inputGroup`. The recipe's default is `lg`, the
-// forms' 44px; FitToolbarSearch is `md` (32px, 34px with a mouse from 768px).
 import 'package:raft_theme/recipes/input_group.g.dart' as raft;
 
 import 'recipes/input_group.g.dart';

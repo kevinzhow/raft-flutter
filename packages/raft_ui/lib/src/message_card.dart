@@ -14,17 +14,8 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart' show RaftTooltip;
 
-// Card messages (Web 1.24 RFC 082, components/message/MessageCardBody.tsx,
-// MessageCardElements.tsx, CardElements.tsx): a sender posts a small
-// display-only element tree every member sees the same way. The sender picks
-// only the structure; spacing, faces and colours are the design system's.
-// Every string is text, never markup; a Markdown element is drawn by the
-// message renderer. Buttons only leave Raft.
-
-/// A header tag's status tone (RFC 082 §4.8).
 enum RaftCardTagTone { neutral, info, success, warning, danger }
 
-/// The card's optional header: a title, a one-line subtitle, up to 3 tags.
 @immutable
 class RaftCardHeader {
   const RaftCardHeader({
@@ -37,7 +28,6 @@ class RaftCardHeader {
   final List<(String, RaftCardTagTone)> tags;
 }
 
-/// One element of a card's tree.
 sealed class RaftCardElement {
   const RaftCardElement();
 }
@@ -74,7 +64,6 @@ class RaftCardText extends RaftCardElement {
   final int? clamp;
 }
 
-/// A state in the sender's words: always a neutral soft badge.
 class RaftCardBadge extends RaftCardElement {
   const RaftCardBadge(this.text, {this.variant});
   final String text;
@@ -92,7 +81,6 @@ class RaftCardDuration extends RaftCardElement {
   final DateTime? end;
 }
 
-/// A navigate button: drawn in the card's own row, never in the body.
 class RaftCardButton extends RaftCardElement {
   const RaftCardButton({
     required this.label,
@@ -106,9 +94,6 @@ class RaftCardButton extends RaftCardElement {
   final bool ghost;
   final String? disabledReason;
 
-  /// The sender's `open: "beside"`: the page opens in the web preview beside
-  /// the conversation where the app can show one (see
-  /// [RaftMessageCard.onOpenButton]).
   final bool beside;
 }
 
@@ -120,7 +105,6 @@ class RaftCardMarkdown extends RaftCardElement {
 class RaftCardFields extends RaftCardElement {
   const RaftCardFields(this.items);
 
-  /// Label, value, and whether the value is machine-written (`mono`).
   final List<(String, String, bool)> items;
 }
 
@@ -128,8 +112,6 @@ class RaftCardDivider extends RaftCardElement {
   const RaftCardDivider();
 }
 
-/// Whether [element] draws anything in the card's body: not a button, not
-/// a Stack of only buttons.
 bool raftCardDrawsSomething(RaftCardElement element) => switch (element) {
   RaftCardButton() => false,
   RaftCardStack(:final children) => children.any(raftCardDrawsSomething),
@@ -142,14 +124,12 @@ bool _isBlock(RaftCardElement element) => switch (element) {
   _ => false,
 };
 
-/// The card's buttons in tree order.
 List<RaftCardButton> raftCardButtons(RaftCardElement root) => [
   if (root is RaftCardButton) root,
   if (root is RaftCardStack)
     for (final child in root.children) ...raftCardButtons(child),
 ];
 
-/// A card message's card in the message body, under the sender's name.
 class RaftMessageCard extends StatelessWidget {
   const RaftMessageCard({
     super.key,
@@ -166,24 +146,15 @@ class RaftMessageCard extends StatelessWidget {
   final RaftCardHeader? header;
   final RaftCardElement root;
 
-  /// "Updated 3 minutes ago" once the card was replaced (revision > 1).
   final String? updated;
 
-  /// "5 minutes ago" for a time; how long a [RaftCardDuration] took.
   final String Function(DateTime at) relativeTime;
   final String Function(DateTime start, DateTime? end) duration;
 
-  /// Opens a link's address (it always leaves Raft).
   final ValueChanged<String>? onOpen;
 
-  /// A card button was activated. When set it replaces [onOpen] for buttons
-  /// (the Markdown's links still use [onOpen]), so the app can open a
-  /// `beside` button in its web preview (Web `MessageCardLink`).
   final ValueChanged<RaftCardButton>? onOpenButton;
 
-  /// A `beside` button ends in the panel icon and is announced as opening
-  /// beside the conversation; false (flag off, no WebView here): the same
-  /// button as any other, ending in the arrow.
   final bool besideEnabled;
   final bool contentOnly;
 
@@ -199,10 +170,8 @@ class RaftMessageCard extends StatelessWidget {
     final radius = t.size('radius.container', fallback: 10);
     final header = this.header;
     return Padding(
-      // `my-1`.
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: ConstrainedBox(
-        // MessageEmbed size item: `max-w-[400px] max-md:max-w-none`.
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width < 768
               ? double.infinity
@@ -244,8 +213,6 @@ class RaftMessageCard extends StatelessWidget {
                             for (final (i, button) in buttons.indexed)
                               _ButtonLink(
                                 button: button,
-                                // The domain once per address: on the last
-                                // button that opens it.
                                 showDomain: !buttons
                                     .skip(i + 1)
                                     .any(
@@ -319,7 +286,6 @@ class RaftMessageCard extends StatelessWidget {
           return _column([
             for (final c in shown) _node(context, c, inRow: false),
           ]);
-        // A Markdown, Fields or Divider in a row is a block of its own.
         final segments = <List<RaftCardElement>>[];
         bool? lastBlock;
         for (final child in shown) {
@@ -386,7 +352,6 @@ class RaftMessageCard extends StatelessWidget {
         return RaftMessageBody(
           key: const ValueKey('message-card-markdown'),
           content: content,
-          // `text-sm leading-5`: the callout size.
           fontSize: RaftTypeScale.callout.fontSize,
           lineHeight: RaftTypeScale.callout.lineHeight,
           onLink: onOpen,
@@ -409,8 +374,6 @@ class RaftMessageCard extends StatelessWidget {
     ],
   );
 
-  /// One line of a row: its elements, a "·" between two that are not the
-  /// state chip (DS PreviewCard › Item card).
   Widget _row(
     BuildContext context,
     List<RaftCardElement> elements, {
@@ -514,9 +477,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Fields: the label muted on the left, the value on the right; once a value
-/// does not fit beside its label every label sits above its value. Values
-/// wrap, never truncate.
 class _Fields extends StatelessWidget {
   const _Fields(this.items);
   final List<(String, String, bool)> items;
@@ -531,7 +491,6 @@ class _Fields extends StatelessWidget {
     return LayoutBuilder(
       key: const ValueKey('message-card-fields'),
       builder: (context, constraints) {
-        // Labels take up to a third of the line beside their values.
         final stacked = constraints.maxWidth < 240;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -570,9 +529,6 @@ class _Fields extends StatelessWidget {
   }
 }
 
-/// A card button: a link that leaves Raft, never an action. Its label, its
-/// domain (once per address) and ↗. A disabled one gives its reason as its
-/// tooltip and opens nothing.
 class _ButtonLink extends StatelessWidget {
   const _ButtonLink({
     required this.button,
@@ -617,7 +573,6 @@ class _ButtonLink extends StatelessWidget {
         : () => onOpen!(button.url);
     return Semantics(
       link: true,
-      // Web `webPreview.cardButtonLabel`.
       label: beside
           ? raftFormat(context, '{name}, opens beside the conversation', {
               'name': name,

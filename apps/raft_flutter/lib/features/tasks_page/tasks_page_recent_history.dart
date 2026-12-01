@@ -2,8 +2,6 @@ import 'tasks_page_model.dart';
 import 'tasks_page_params.dart';
 import 'tasks_page_store.dart';
 
-/// Web reopens Tasks with a new recent-done cutoff. Keep the previous cutoff
-/// on screen until the new counts and any visible dated lanes are ready.
 class TasksPageRecentHistory {
   TasksPageRecentHistory(this.store, this.visit) {
     if (visit.visited) {

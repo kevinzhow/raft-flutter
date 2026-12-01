@@ -1,11 +1,3 @@
-/// Splits a long Markdown document into blocks of roughly [target] characters
-/// that render on their own (so a list builds only the blocks on screen).
-///
-/// Cuts fall only where no construct spans them: never inside a fenced code
-/// block, and only before an ATX heading, or after a blank line that is followed by a
-/// paragraph, a fence or a thematic break (never inside a list,
-/// table, quote or indented block). Link reference definitions are repeated at
-/// the end of every block, so `[text][ref]` resolves wherever it appears.
 List<String> raftSplitMarkdownBlocks(String markdown, {int target = 6000}) {
   final lines = markdown.split('\n');
   final definition = RegExp(r'^ {0,3}\[[^\]\n]+\]:\s*\S+');

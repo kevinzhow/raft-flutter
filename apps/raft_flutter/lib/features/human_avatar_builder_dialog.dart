@@ -8,9 +8,6 @@ import 'human_avatar_option_tiles.dart';
 import 'human_avatar_save.dart';
 import 'sender_avatar_projection.dart' show raftUploadedHumanAvatar;
 
-/// Opens the human avatar builder (Web `HumanAvatarBuilderDialog`), a dialog
-/// from 768 and the bottom sheet below (Web `DialogSheetContent`). A fresh
-/// builder per opening: the stored look, the first tab, no error.
 Future<void> showHumanAvatarBuilder(
   BuildContext context, {
   required RaftClient client,
@@ -19,10 +16,7 @@ Future<void> showHumanAvatarBuilder(
 }) => Navigator.of(context, rootNavigator: true).push(
   raftFormRoute<void>(
     context,
-    // The builder guards its own close: nothing is stored until Save, and a
-    // choice is not "text the person typed" (Web asks nothing on Cancel).
     guardUnsaved: false,
-    // Web `DialogSheetContent size="lg"`.
     dialogMaxWidth: 640,
     builder: (_) => HumanAvatarBuilderDialog(
       client: client,
@@ -32,13 +26,6 @@ Future<void> showHumanAvatarBuilder(
   ),
 );
 
-/// Build a pixel avatar from the shared layers: the 99px preview with Shuffle
-/// beside it, five tabs of options, Cancel and Save. Every option is drawn as
-/// you wearing it; the chosen one carries an ink ring. Nothing is stored until
-/// Save, which is off while the look is the stored one; a failed save keeps the
-/// dialog and every choice, with the old avatar still in place. Opens on the
-/// stored look, or (over a photo or no avatar) on the default with a note that
-/// saving replaces the photo.
 class HumanAvatarBuilderDialog extends StatefulWidget {
   const HumanAvatarBuilderDialog({
     super.key,
@@ -49,13 +36,10 @@ class HumanAvatarBuilderDialog extends StatefulWidget {
   });
   final RaftClient client;
 
-  /// The avatar now: the builder opens on it when it is a built one.
   final String? avatarUrl;
 
-  /// After a save the server confirmed.
   final VoidCallback? onSaved;
 
-  /// Overridable for tests.
   final Future<void> Function(RaftClient, RaftHumanAvatarRecipe) save;
 
   @override
@@ -74,7 +58,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
   bool saving = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears on the next choice, Shuffle or save; the dialog state is dropped when it closes.
   bool failed = false;
-  // The signed-in account when it opened: a save for another one is dropped.
   late final String account =
       '${widget.client.authenticationGeneration}|${widget.client.user?.id}';
 
@@ -82,8 +65,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
 
   void pick(RaftHumanAvatarField field, String id) {
     if (saving) return;
-    // A new choice clears a failed save's banner: its "save again" would be
-    // wrong once Save is off (back to the stored look).
     setState(() {
       failed = false;
       recipe = recipe.withOption(field, id);
@@ -111,7 +92,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
       Navigator.of(context).pop();
       widget.onSaved?.call();
     } catch (_) {
-      // The dialog stays with every choice; the old avatar is untouched.
       if (mounted) setState(() => failed = true);
     } finally {
       if (mounted) setState(() => saving = false);
@@ -126,11 +106,8 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
       key: const ValueKey('human-avatar-builder-save'),
       label: tr(saving ? 'Saving…' : 'Save'),
       uiVariant: RaftButtonVariant.primary,
-      // The footer buttons measure 34px on Web (the Shuffle button's md).
       uiSize: RaftButtonSize.md,
       busy: saving,
-      // Nothing to save while it is the stored look; over a photo or no
-      // avatar, Save always does something.
       onPressed: changed && !saving ? save : null,
     );
     final cancel = RaftButton(
@@ -141,8 +118,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
       onPressed: saving ? null : close,
     );
     return PopScope(
-      // Esc, ×, the scrim, Back and a drag down close it, except while a save
-      // is in flight (Web `handleOpenChange`).
       canPop: !saving,
       child: RaftDismissScope(
         onDismiss: close,
@@ -164,8 +139,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
                 surfaceKey: const ValueKey('human-avatar-builder'),
                 title: tr('Build an avatar'),
                 maxWidth: 640,
-                // Esc, the X and the scrim ask the route; PopScope refuses
-                // them while a save is in flight (the X is off then).
                 onClose: saving ? null : close,
                 body: body,
                 footer: [cancel, saveButton],
@@ -181,8 +154,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: RaftSpace.x4,
       children: [
-        // One layout at every width: the preview with Shuffle beside it, then
-        // the tabs at the body's full width, then the options.
         Row(
           spacing: RaftSpace.x4,
           children: [
@@ -219,8 +190,6 @@ class _BuilderState extends State<HumanAvatarBuilderDialog> {
             description: tr('This replaces your current photo when you save.'),
           ),
         if (failed)
-          // Something went wrong in a dialog: an orange banner in it. Save,
-          // still there, is the way out; the sentence says so.
           RaftBanner(
             key: const ValueKey('human-avatar-builder-error'),
             status: RaftBannerRecipeStatus.warning,

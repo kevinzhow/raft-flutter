@@ -1,5 +1,4 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
-// Source: component-roles.css over raft-ui-0.5.52/foundation.css, raft-ui-0.5.52/styles.css, raft-web-a98ae00/index.css
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -7,11 +6,6 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
-/// Tier 3: component colour roles from tool/design-source/component-roles.css.
-///
-/// Each role is the CSS a raft-ui recipe class resolves to (see the comment
-/// on each role in the .css file). Values: see [RaftSemanticColors] and
-/// raft_token_mapping.dart.
 @immutable
 class RaftComponentColors {
   const RaftComponentColors({

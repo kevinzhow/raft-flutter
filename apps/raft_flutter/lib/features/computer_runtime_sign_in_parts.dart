@@ -1,11 +1,3 @@
-// Pieces the two runtime sign-in dialogs share (Web v1.24 features/computer/
-// RuntimeSignInDialog.tsx, PiSignInDialog.tsx, loopbackRequiredMethods.ts,
-// providerConnectFailure.ts, useComputerName.ts): the step window, the words
-// of each failure, the provider rows, and the memory of sign-in methods that
-// ended as `loopback_required`.
-//
-// Nothing here logs: a pasted code and an API key are only ever read from
-// their field, sent once and cleared.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -15,7 +7,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/runtime_auth.dart';
 import '../data/workspace_controller.dart';
 
-/// useComputerName.ts: the Computer's name as people know it, else null.
 String? computerNameOf(WorkspaceController w, String machineId) {
   final machine = w.services.entityDirectory.computer(machineId);
   final name = '${machine?['name'] ?? ''}'.trim();
@@ -24,28 +15,20 @@ String? computerNameOf(WorkspaceController w, String machineId) {
   return host.isEmpty ? null : host;
 }
 
-/// Opens an https page in the system browser (Web NewTabLink). On a phone
-/// this is also how a login that returns to a page on the Computer is
-/// finished: the person signs in there and pastes the address back.
 Future<void> openSignInPage(String url) async {
   final uri = Uri.tryParse(url);
   if (uri == null || uri.scheme != 'https') return;
   try {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    // No browser to hand it to: the link stays on screen to copy.
-  }
+  } catch (_) {}
 }
 
-/// Why a sign-in or a provider list stopped, as the Web's catalog id of its
-/// words, and whether starting it again could help.
 class SignInFailure {
   const SignInFailure(this.message, {required this.retryable});
   final String message;
   final bool retryable;
 }
 
-/// RuntimeSignInDialog.tsx startFailure: the start request was refused.
 SignInFailure signInStartFailure(int? status, String? code) {
   if (code == 'computer_offline') {
     return const SignInFailure(
@@ -95,8 +78,6 @@ SignInFailure signInStartFailure(int? status, String? code) {
   );
 }
 
-/// RuntimeSignInDialog.tsx resultFailure: the Computer ended the login
-/// without signing in. [result] is `{kind, reason?}`, kind not `logged_in`.
 SignInFailure signInResultFailure(Map<String, dynamic> result) {
   switch (result['kind']) {
     case 'busy':
@@ -139,8 +120,6 @@ SignInFailure signInResultFailure(Map<String, dynamic> result) {
       "{runtime} asked for something this page can't show. Sign in on the Computer itself.",
       retryable: false,
     ),
-    // OpenCode: the chosen sign-in returns to a browser on the Computer
-    // itself; another way, not a retry.
     'loopback_required' => const SignInFailure(
       "This way of signing in to {runtime} needs a browser on the Computer itself. Choose another way, or sign in on the Computer.",
       retryable: false,
@@ -152,8 +131,6 @@ SignInFailure signInResultFailure(Map<String, dynamic> result) {
   };
 }
 
-/// failureMessageFor: a per-provider runtime's busy names it, and OpenCode's
-/// "too old" says it needs OpenCode 2.
 String signInFailureMessageFor(
   String runtime,
   bool perProvider,
@@ -173,8 +150,6 @@ String signInFailureMessageFor(
   return message;
 }
 
-/// providerConnectFailure.ts providerRequestFailure: a provider list or
-/// connect the server refused. A key field the server named is [field].
 ({SignInFailure? failure, bool field}) signInProviderRequestFailure(
   Object error, {
   required bool connect,
@@ -257,8 +232,6 @@ String signInFailureMessageFor(
   );
 }
 
-/// providerConnectFailure.ts providerResultFailure: the Computer answered,
-/// but without a list or a save. [result] is `{kind, reason?}`.
 SignInFailure signInProviderResultFailure(
   Map<String, dynamic> result, {
   required bool connect,
@@ -303,8 +276,6 @@ SignInFailure signInProviderResultFailure(
       "{runtime} answered in a way this page can't read. Update {runtime} on the Computer, then try again.",
       retryable: false,
     ),
-    // The server could not hand the connect to the Computer's own
-    // connection: nothing was saved.
     _ => const SignInFailure(
       "Couldn't reach the Computer. Try again.",
       retryable: true,
@@ -312,10 +283,6 @@ SignInFailure signInProviderResultFailure(
   };
 }
 
-/// runtimeAuthLiteralApiKeyFits: whether the key may be saved as typed. Pi
-/// runs a key starting with `!` as a command and fills in a `$` name;
-/// OpenCode is not given an `{env:}` or `{file:}` reference; both send it in
-/// an HTTP header, one byte per character.
 bool runtimeAuthLiteralApiKeyFits(String runtime, String apiKey) {
   if (apiKey.codeUnits.any((unit) => unit > 0xff)) return false;
   return switch (runtime) {
@@ -328,10 +295,6 @@ bool runtimeAuthLiteralApiKeyFits(String runtime, String apiKey) {
   };
 }
 
-/// loopbackRequiredMethods.ts: OpenCode sign-ins seen to end as
-/// `loopback_required` (only a browser on the Computer itself could finish
-/// them), per Computer, runtime, provider and method, for the rest of this
-/// session. The provider list shows them greyed out with why. Memory only.
 final _loopbackRequired = <String>{};
 
 String _loopbackKey(
@@ -358,18 +321,11 @@ bool isLoopbackRequired(
   _loopbackKey(machineId, runtime, providerId, method),
 );
 
-/// Tests only.
 @visibleForTesting
 void clearLoopbackRequiredForTests() => _loopbackRequired.clear();
 
-/// What the paste step of an account sign-in takes (Pi, OpenCode): `code` is
-/// a code the sign-in page shows, `address` the address of the page the
-/// browser lands on, which will not load.
 enum SignInPaste { code, address }
 
-/// The provider an account sign-in is for (Pi, OpenCode): the dialog is
-/// named after it; [oauthMethod] is the chosen sign-in by its label
-/// (OpenCode), and one that ends as `loopback_required` is remembered.
 class SignInProvider {
   const SignInProvider({
     required this.id,
@@ -382,9 +338,6 @@ class SignInProvider {
   final String? oauthMethod;
 }
 
-/// The step window (Web StepDialog `disablePointerDismissal`): title and X,
-/// the body, then the actions. A bottom sheet below 768 through
-/// [showSignInStep].
 class SignInStepDialog extends StatelessWidget {
   const SignInStepDialog({
     super.key,
@@ -397,7 +350,6 @@ class SignInStepDialog extends StatelessWidget {
   final List<Widget> children;
   final List<Widget> actions;
 
-  /// Called once the window was closed by any route (X, Esc, Back, a button).
   final VoidCallback? onClosed;
 
   @override
@@ -418,7 +370,6 @@ class SignInStepDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        // `DialogBody className="grid gap-4"`.
         spacing: RaftSpace.x4,
         children: children,
       ),
@@ -426,8 +377,6 @@ class SignInStepDialog extends StatelessWidget {
   );
 }
 
-/// Opens a step window: no scrim press and no drag down (Web
-/// `disablePointerDismissal`), and a typed code or key is never a draft.
 Future<void> showSignInStep(
   BuildContext context, {
   required String label,
@@ -441,7 +390,6 @@ Future<void> showSignInStep(
   builder: builder,
 );
 
-/// Body copy of the step windows (`text-subhead text-foreground-muted`).
 Widget signInHint(
   BuildContext context,
   String text, {
@@ -463,7 +411,6 @@ Widget signInHint(
   );
 }
 
-/// Web `Spinner` + `role="status"` line.
 Widget signInStatusLine(BuildContext context, String text, {Key? key}) =>
     Semantics(
       liveRegion: true,
@@ -477,7 +424,6 @@ Widget signInStatusLine(BuildContext context, String text, {Key? key}) =>
       ),
     );
 
-/// The commit button (Web `DialogCommit` primary).
 Widget signInCommit(
   BuildContext context, {
   required Key key,
@@ -496,7 +442,6 @@ Widget signInCommit(
   onPressed: busy ? null : onPressed,
 );
 
-/// The ghost Cancel / Close / Back button.
 Widget signInGhost(
   BuildContext context, {
   required Key key,

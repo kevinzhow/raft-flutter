@@ -1,6 +1,3 @@
-// RaftBench "Task and cost context" (Web raftbench/ManagerOverview.tsx): the task
-// snapshot, the 7-day completion comparison and the server-wide cloud-agent
-// spend, read from existing database and billing aggregates.
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -41,8 +38,6 @@ class _Overview extends StatelessWidget {
           _header(context, t, ty, pad),
           Padding(
             padding: EdgeInsets.all(pad),
-            // `space-y-5`: adjacent block margins collapse, so every direct
-            // child is 20 apart whatever its own `mt-*`.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
@@ -60,7 +55,6 @@ class _Overview extends StatelessWidget {
     );
   }
 
-  /// `rounded-container bg-layer-sidebar p-3`: one figure of the snapshot.
   Widget _stat(RaftTokens t, Widget child) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
@@ -386,9 +380,6 @@ class _Overview extends StatelessWidget {
     ];
   }
 
-  /// raft-ui `Table` (`table-fixed`): a blank first heading (the metric column,
-  /// "Metric" for assistive technology), one column per comparison window
-  /// headed with its dates, and one row per metric.
   Widget _compare(
     BuildContext context,
     RaftTokens t,
@@ -531,8 +522,6 @@ class _Overview extends StatelessWidget {
   }
 }
 
-/// `grid grid-cols-2 gap-3 sm:grid-cols-3`: the
-/// items of a row are as tall as the tallest of that row.
 class _Grid extends StatelessWidget {
   const _Grid({super.key, required this.columns, required this.children});
   final int columns;
@@ -540,7 +529,6 @@ class _Grid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tailwind `sm` is 640.
     final wide = raftBreakpointWidth(context) >= 640;
     final count = wide ? columns : 2;
     return Column(

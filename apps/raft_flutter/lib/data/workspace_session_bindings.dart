@@ -8,8 +8,6 @@ import 'workspace_domain_ports.dart';
 import 'workspace_entity_directory.dart';
 import 'workspace_message_windows.dart';
 
-/// D1's existing overridable entrypoints. The source is chosen at the original
-/// public entry, and calls back through this interface keep facade overrides.
 abstract interface class WorkspaceSessionEntries {
   WorkspaceSessionEntries? get sessionSource;
   Future<void> bootstrap();
@@ -29,8 +27,6 @@ abstract interface class WorkspaceSessionEntries {
   Future<void> flushCache();
 }
 
-/// Receiver-local directory/read projection assignments used only by D1's
-/// ordered server hydration. They do not replace public reload commands.
 abstract interface class WorkspaceSessionChannels
     implements WorkspaceChannelDirectoryPort {
   ReadStateLedger get readState;
@@ -51,8 +47,6 @@ abstract interface class WorkspaceSessionChannels
   void persistReadState();
 }
 
-/// The frozen read and assignment ports, plus existing presentation commands
-/// used by server selection and membership recovery. Assignments never notify.
 abstract interface class WorkspaceSessionPresentation
     implements WorkspacePresentationReadPort, WorkspacePresentationWritePort {
   String get section;
@@ -60,8 +54,6 @@ abstract interface class WorkspaceSessionPresentation
   void setError(String? value);
 }
 
-/// D1 lifecycle uses these D4 operations at their old statement positions.
-/// The original reducer/window owners remain the sole state owners.
 abstract interface class WorkspaceSessionMessages {
   MessageLedger get ledger;
   MessageSync get messageSync;
@@ -110,28 +102,21 @@ abstract interface class WorkspaceSessionMessages {
   ChannelRevocationPlan discoverRevocation(String id);
 }
 
-/// D5 owns draft restoration. Server hydration invokes its existing operation.
 abstract interface class WorkspaceSessionDrafts {
   Future<void> restoreDraft(String id);
 }
 
-/// Existing entity/activity owners; reads do not create the optional Activity
-/// store. Its receiver identity remains the original facade authority.
 abstract interface class WorkspaceSessionEntities
     implements ActivityUnreadAuthority {
   WorkspaceEntityDirectory get entityDirectory;
   bool get ownsEntityDirectory;
 }
 
-/// D1-only aliases to the existing receiver-local revocation facts.
-/// Ordered commands use the frozen transition port, never the scope binding.
 abstract interface class WorkspaceSessionRevocations {
   Set<String> get revokedChannels;
   Set<String> get revokedServers;
 }
 
-/// Temporary history boundary; receiver-sensitive helpers retain their original
-/// receiver in the composition adapter until the remaining D4 migration.
 abstract interface class WorkspacePrefetchPagesPort {
   String replyToken(String? id);
   Future<Map<String, dynamic>> readPrefetchPage(

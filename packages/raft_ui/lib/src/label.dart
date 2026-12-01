@@ -6,11 +6,8 @@ import 'recipes/label.g.dart';
 import 'recipes/recipe_runtime.dart';
 import 'theme.dart';
 
-/// Tailwind `ml-1`: the markers sit one spacing step after the label text.
 const double _ml1 = 4;
 
-/// The label text of a `Label` / `FieldLabel` (set it in [style] on the `Text.rich`): [text], then the `LabelAsterisk` (required) or the
-/// `LabelOptional` marker, each after `ml-1`, in the `label` recipe's `asterisk` / `sub` slots.
 TextSpan raftLabelSpan(
   BuildContext context, {
   required String text,
@@ -43,9 +40,6 @@ TextSpan raftLabelSpan(
   );
 }
 
-/// raft-ui `Label`: a standalone form label in the field-label style (`font-sans font-semibold
-/// text-foreground-muted`, `text-footnote` for `md`, `text-caption` for `sm`), with the optional `*` / `(optional)`
-/// marker. A form control's own label goes through [RaftField] instead.
 class RaftLabel extends StatelessWidget {
   const RaftLabel(
     this.text, {

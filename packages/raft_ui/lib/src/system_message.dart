@@ -8,8 +8,6 @@ import 'recipes/message_system.g.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// The rows of an expanded [RaftSystemMessageGroup] (Web
-/// `[&_[data-slot=system-message-item]]:pt-1`).
 class _SystemGroupScope extends InheritedWidget {
   const _SystemGroupScope({required super.child});
   static bool of(BuildContext context) =>
@@ -18,8 +16,6 @@ class _SystemGroupScope extends InheritedWidget {
   bool updateShouldNotify(_SystemGroupScope oldWidget) => false;
 }
 
-/// Mounted SystemMessage. The adapter supplies formatted receipt text/time;
-/// system rows have no author/avatar, reactions or message toolbar.
 class RaftSystemMessage extends StatelessWidget {
   const RaftSystemMessage({
     super.key,
@@ -32,16 +28,11 @@ class RaftSystemMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // raft-ui 0.95.3 `SystemMessage`: `flex items-center justify-center gap-2
-    // px-4 pt-timeline-lead pb-timeline-row font-mono text-mono-meta
-    // text-foreground-hint` with a flex-1 hairline before and after.
     final tokens = t.recipeTokens;
     final recipe = RaftMessageSystemRecipe.resolve(
       tokens: tokens,
       states: t.recipeStates(responsive: true),
     );
-    // The time and content slots inherit `font-mono text-mono-meta
-    // text-foreground-hint` from the root.
     final base = recipe.systemRoot.text(
       tokens,
       base: DefaultTextStyle.of(context).style,
@@ -49,8 +40,6 @@ class RaftSystemMessage extends StatelessWidget {
     final gap = recipe.systemRoot.columnGap ?? 8;
     final timeStyle = recipe.systemTime.text(tokens, base: base);
     final contentStyle = recipe.systemContent.text(tokens, base: base);
-    // `in-data-[slot=system-message-group-panel]:py-1.5`; the group host
-    // re-asserts the lead (`pt-1`, SystemMessageGroupDisclosure.tsx).
     final inGroup = _SystemGroupScope.of(context);
     return Padding(
       padding: inGroup
@@ -70,7 +59,6 @@ class RaftSystemMessage extends StatelessWidget {
             Text(timestamp, style: timeStyle),
             SizedBox(width: gap),
             Flexible(
-              // The line already says it; the full text only helps when cut.
               child: RaftTooltip(
                 message: tooltip ?? content,
                 onlyWhenTruncated: tooltip == null,
@@ -89,10 +77,6 @@ class RaftSystemMessage extends StatelessWidget {
   }
 }
 
-/// raft-ui `SystemMessageGroup*` (web SystemMessageGroupDisclosure.tsx): the
-/// centred summary disclosure of an adjacent system-message run. The adapter
-/// owns the summary copy and the expanded state; [children] are the run's
-/// system rows, shown while [expanded].
 class RaftSystemMessageGroup extends StatelessWidget {
   const RaftSystemMessageGroup({
     super.key,
@@ -108,7 +92,6 @@ class RaftSystemMessageGroup extends StatelessWidget {
   final VoidCallback onToggle;
   final List<Widget> children;
 
-  /// Key of the disclosure button (Web `system-message-group-toggle`).
   final Key? toggleKey;
   final Widget? trailing;
 
@@ -163,7 +146,6 @@ class RaftSystemMessageGroup extends StatelessWidget {
                               width:
                                   recipe.systemGroupDisclosure.columnGap ?? 6,
                             ),
-                            // ChevronRight: rotate-90 closed, -rotate-90 open.
                             RotatedBox(
                               quarterTurns: expanded ? 3 : 1,
                               child: RaftIcon(

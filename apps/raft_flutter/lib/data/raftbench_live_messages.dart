@@ -9,10 +9,6 @@ import 'package:raft_ui/raft_ui.dart'
 
 import 'raftbench_hosted_controller.dart' show RaftbenchRequest;
 
-/// Explicit foreground message reads for the legacy phrase scan (Web
-/// `raftbench/liveMessages.ts`): the normal human message API, so the server's
-/// channel ACL applies, capped by the caller, four requests in flight. A
-/// denied channel contributes no message and no signal count.
 const raftbenchMessageWindowLimit = 200;
 
 class RaftbenchMessageSnapshot {
@@ -48,8 +44,6 @@ RaftbenchEvidenceMessage? _evidence(Object? value, String channelId) {
       !(kind == null || kind == 'chat' || kind == 'system')) {
     return null;
   }
-  // Only the minimal evidence fields are kept: no attachments, forwarded
-  // bundles, mentions or receiver-private metadata.
   return RaftbenchEvidenceMessage(
     id: id,
     channelId: channelId,
@@ -92,8 +86,6 @@ Future<RaftbenchMessageSnapshot> loadRaftbenchMessageSnapshot(
   );
 }
 
-/// Read 1..20 channels. [isCurrent] fences the whole read: once it is false
-/// the result is abandoned with [StateError].
 Future<RaftbenchOverviewSnapshot> loadRaftbenchChannelSnapshots(
   RaftbenchRequest request,
   Iterable<String> channelIds, {

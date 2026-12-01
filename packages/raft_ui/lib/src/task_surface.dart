@@ -52,12 +52,8 @@ import 'thread_composition.dart';
 import 'thread_resolution_body.dart';
 import 'status_bar.dart';
 
-/// LegacyTaskPanel's container is selected by MainLayout, independently of
-/// the modern task modal and of the task's accepted metadata.
 enum RaftLegacyTaskPresentation { side, modal, mobileModal }
 
-/// Mounted Source TaskModalBar/TaskModalHead/TaskProperties and the separate
-/// LegacyTaskPanel. API and discussion ownership belong to the scoped model.
 class RaftTaskSurface extends StatefulWidget {
   const RaftTaskSurface({
     super.key,
@@ -96,18 +92,10 @@ class RaftTaskSurface extends StatefulWidget {
     this.viewerId,
   });
 
-  /// Task v2: the task's own conversation (Web TaskConversationDialog). The
-  /// bar names the task by its ref with the More menu, the head is editable
-  /// and the properties add Source, Created at and Earlier discussion.
   final RaftTaskConversation? conversation;
 
-  /// Leaves the task for the ordinary thread of its message (Web TaskModalBar
-  /// "View in thread"); null when the task has no thread to show (legacy tasks,
-  /// or a task whose message is itself a thread reply).
   final VoidCallback? onViewInThread;
 
-  /// Display name of a known person (`type` is `user` or `agent`), as Web
-  /// resolves it from the channel members; null falls back to `@handle`.
   final String? Function(String type, String id)? displayNameFor;
   final Map<String, dynamic> task;
   final List<Map<String, dynamic>> history, assignees;
@@ -121,26 +109,17 @@ class RaftTaskSurface extends StatefulWidget {
   final RaftLegacyTaskPresentation legacyPresentation;
   final bool page;
 
-  /// Beside a list (Web TaskContentSlot, `TaskConversationPage
-  /// presentation="modal" page`): the dialog's frameless page filling its
-  /// column, with the desktop head and its ×.
   final bool inPlace, tasksPage;
   final ({bool focused, VoidCallback toggle})? focusMode;
   final Future<void> Function() onRetry, onLoadAssignees;
   final Future<void> Function(String, dynamic) onUpdate;
 
-  /// Task v2 reasons (Web TaskBacklogReasonPopover / TaskHandoffReasonPanel):
-  /// moving into Backlog asks what would bring the task back in a popover
-  /// under the status chip; choosing someone other than [viewerId] in the
-  /// assignee picker asks what the task waits on them for inside the picker.
-  /// Resolves false when the write failed. Null: no reason step.
   final Future<bool> Function(String field, dynamic value, String reason)?
   onUpdateWithReason;
   final String? viewerId;
   final String Function(dynamic) formatTime;
   final Widget Function(Widget parentSlot)? discussionBuilder;
 
-  /// Composes an auxiliary panel within the task frame.
   final Widget Function(Widget conversation)? panelBuilder;
   final VoidCallback? onCleanupDelete;
   @override
@@ -165,7 +144,6 @@ _TaskDetailsPlacement? _detailsPlacement(RaftTaskSurface surface) {
 class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   bool historyOpen = false, descriptionExpanded = false;
 
-  /// The head field being edited (task v2), keyed by task.
   ({Object? taskId, RaftTaskHeadField field})? editing;
   RaftTaskHeadField? get editingField =>
       editing != null && editing!.taskId == widget.task['id']
@@ -177,8 +155,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       reasonPanelKey = GlobalKey<RaftTaskReasonPanelState>();
   GlobalKey? backlogAnchor;
 
-  /// Task v2 on a phone: whether the head (a row of the conversation) is on
-  /// screen, and the head pulled down from the bar once it is not.
   final headInView = RaftTaskHeadVisibility();
   final barLink = LayerLink();
   final barFocus = FocusNode(debugLabel: 'task bar summary');
@@ -191,8 +167,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   bool get drawerOpen =>
       detailsPlacement == _TaskDetailsPlacement.drawer && detailsOpen;
 
-  /// Someone other than the viewer chosen in the picker: the reason step
-  /// shows in the picker before the write.
   ({Map<String, String> value, String name})? handoff;
   final assigneeSearch = TextEditingController();
   String needle = '';
@@ -243,11 +217,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         (legacy
             ? legacyBody(context)
             : modernBody(context, taskColumnHeight: taskColumnHeight));
-    // Web: modern modal `rounded-lg border border-line-muted bg-layer-popover
-    // shadow-raft-xl` (theme-brutal: square, `border-2 border-black bg-white
-    // shadow-brutal`); legacy modal is square with `shadow-raft-md`. CSS
-    // borders take space and outer shadows never paint over the box, so the
-    // frame is a bordered container whose shadow is painted underneath.
     final bordered = !(overlay || mobile);
     final borderWidth = bordered ? (1.0) : 0.0;
     final radius = BorderRadius.circular(legacy ? 0 : 8);
@@ -277,14 +246,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                 child: header(context, mobile),
               ),
               Expanded(
-                // The modern ThreadPanel is a raft-ui `Panel edge="attached"`
-                // (`border-l-2 border-black`, elegant `border-l border-line-muted`):
-                // its column starts 2px / 1px inside the modal frame, in the
-                // modal. The shared rule (RaftPanelEdge) leaves the full-width
-                // phone page without it. LegacyTaskPanel keeps its own
-                // side-presentation border (`framed` below). Beside a list
-                // (TaskContentSlot) the column draws the seam: Web's page
-                // has no edge of its own there.
                 child: legacy
                     ? body
                     : Container(
@@ -320,8 +281,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         ? Border(left: BorderSide(color: t.colors['line-hairline']!, width: 1))
         : null;
     final framed = overlay || mobile
-        // A full-height panel is a column under the status bar: its surface
-        // and edge continue up through the band.
         ? RaftStatusBarSource(
             color: legacy ? t.canvas : t.panel,
             border: edge,
@@ -356,8 +315,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
             ),
           );
     return Shortcuts(
-      // Beside a list the slot owns Escape (a field's Escape stays the
-      // field's, Web TaskContentSlot `isOthersEscape`).
       shortcuts: widget.inPlace
           ? const <ShortcutActivator, Intent>{}
           : const {SingleActivator(LogicalKeyboardKey.escape): DismissIntent()},
@@ -469,10 +426,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     }
     return Container(
       key: const ValueKey('task-modal-bar'),
-      // TaskModalBar px-4 py-2 with 16+20 line boxes and a 1/2px border.
-      // LegacyTaskPanel uses the separate h-panel-header recipe.
-      // The height is a minimum: larger text grows the bar, whose two-line
-      // title would otherwise spill out of it.
       constraints: BoxConstraints(
         minHeight: widget.legacy ? RaftMetrics.panelHeader : (53),
       ),
@@ -489,10 +442,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         spacing: 12,
         children: [
           if (showBack)
-            // Web: `Button size="icon-sm" variant="outline" className="size-7"`
-            // (legacy panel: the default variant).
-            // Web's 28px square; the touch area is extended around it (outside
-            // the tooltip, whose own box would otherwise clip the hit test).
             RaftTouchTargetExpander(
               minSize: Size.square(
                 RaftInteraction.of(context).touch || mobile || widget.page
@@ -563,8 +512,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               ),
             ),
           if (showClose)
-            // Web `CloseButton` (brutal: bordered, white, shadow-brutal-sm);
-            // icon-only, so it carries its name as a tooltip.
             RaftTooltip(
               message: raftText(context, 'Close Task'),
               excludeFromSemantics: true,
@@ -618,8 +565,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
 
   Widget modernBody(BuildContext context, {double? taskColumnHeight}) {
     if (widget.error != null && widget.loading == false) {
-      // ThreadPanel `resolveFailed`: title, body and an outline Retry; the
-      // exception itself is never shown.
       return SingleChildScrollView(
         child: RaftThreadResolutionBody(
           loadingLabel: raftText(context, 'Loading thread…'),
@@ -661,7 +606,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       );
     }
     if (widget.conversation == null) return buildDiscussion(head);
-    // Task v2: pinned above the conversation, but on a phone its first row.
     return inline
         ? buildDiscussion(
             RaftTaskHeadInView(visibility: headInView, child: head),
@@ -673,16 +617,12 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           );
   }
 
-  /// On compact Tasks pages and phone modals the head scrolls with the
-  /// conversation and the bar summarises the task once it is out of view.
   bool summarizes(bool mobile) =>
       widget.conversation != null &&
       !widget.legacy &&
       !widget.inPlace &&
       (widget.page ? widget.tasksPage : mobile);
 
-  /// Closes the pulled-down head; focus goes back to the bar unless a press
-  /// outside closed it (Web `TaskHeadPullDown`).
   void closeHeadPanel({required bool restoreFocus}) {
     if (!headPanelOpen) return;
     setState(() {
@@ -692,8 +632,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     if (restoreFocus) barFocus.requestFocus();
   }
 
-  /// The head pulled down from the bar, over the messages; [body] is what a
-  /// press or a scroll start closes it from (never the bar itself).
   Widget pullDown(
     BuildContext context,
     bool mobile,
@@ -732,11 +670,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  /// Web `TaskModalHead`: PanelSection (`border-t-0 bg-layer-panel`) holding
-  /// the title (`mb-2 line-clamp-3 text-lg font-bold leading-snug`), the
-  /// optional description (`mb-3 text-sm text-foreground-muted`, collapsed to
-  /// three lines) and `TaskProperties`: the History toggle block
-  /// (`mb-4 border-b pb-3`) and the wrapping facts row.
   Widget properties(
     BuildContext context, {
     bool divider = true,
@@ -835,8 +768,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                         Padding(
                           padding: EdgeInsets.only(
                             top: RaftSpace.x1,
-                            // The desktop body line extends below the inline
-                            // TextLink's own footnote line.
                             bottom: t.desktop && widget.conversation != null
                                 ? RaftSpace.half
                                 : 0,
@@ -891,15 +822,12 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               : WrapCrossAlignment.center,
           children: [
             Padding(
-              // The assignee chip's 2px top margin raises its row baseline by
-              // half the margin. CSS baseline alignment moves Status down 1px.
               // ignore: raft_lints/off_grid_spacing -- inline badge baseline compensation
               padding: EdgeInsets.only(top: inlineBadgePair ? 1 : 0),
               child: property(
                 context,
                 'Status',
                 status(context, inPullDown: inPullDown),
-                // DescriptionList hangs a leading task-status-badge by 7 px.
                 hang: hasStatus ? 7 : 0,
               ),
             ),
@@ -968,8 +896,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           ),
       ],
     );
-    // `PanelSection bg-layer-panel theme-brutal:bg-white` then `<Separator />`
-    // (elegant 1px line-hairline, brutal 2px line-strong).
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -989,7 +915,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  /// A head field with its pencil (task v2), or its editor while edited.
   Widget headText(RaftTaskHeadField field, String value, Widget? display) {
     final amend = widget.conversation?.onAmend;
     final id = widget.task['id'];
@@ -1080,8 +1005,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         '@${task['createdByName'] ?? raftTextZh(context, 'Unknown', '未知')}';
   }
 
-  /// `PropertyRow`: `flex min-w-0 items-center gap-2` of `DescriptionTerm`
-  /// (`mb-0 shrink-0`) and `DescriptionDetails` (`min-w-0`).
   Widget property(
     BuildContext context,
     String label,
@@ -1120,8 +1043,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     final value = '${widget.task['status']}';
     if (!raftTaskStatusVocabulary.contains(value)) return Text(value);
     final label = raftText(context, raftTaskStatusLabel(value));
-    // Web: editor when the viewer may edit (or the row is read-only with a
-    // reason, shown disabled); otherwise the plain StatusBadge.
     if (!widget.canStatus && widget.task['readOnlyReason'] == null) {
       return RaftTaskStatus(
         key: const ValueKey('task-properties-status-readonly'),
@@ -1131,8 +1052,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     final editor = RaftInlineBadgeEditor(
       key: const ValueKey('task-properties-status'),
       inlineProperty: widget.tasksPage,
-      // Web `badgeStatus`: the trigger is the TaskStatusBadge, so `uppercase`
-      // does not apply.
       label: label,
       selectedId: value,
       options: [
@@ -1167,7 +1086,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
     if (widget.onUpdateWithReason == null) return editor;
     return RaftTaskReasonPopover(
-      // Someone else may park the task meanwhile: nothing left to ask.
       open: backlogAnchor == anchor && value != 'backlog',
       anchorKey: anchor,
       panelKey: reasonPanelKey,
@@ -1185,9 +1103,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  /// Web assignee `InlineBadgeEditor`: a badge (`bg-layer-panel
-  /// text-foreground-strong`, theme-brutal white/black) that opens the search
-  /// page's SelectionPopover (`w-[240px]`, titled "Assignee").
   Widget assignee(BuildContext context, {required bool touchSlop}) {
     final t = RaftTokens.of(context), task = widget.task;
     final assigned =
@@ -1201,7 +1116,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
               '@${task['claimedByName'] ?? raftTextZh(context, 'Unknown', '未知')}'
         : unassigned;
     final done = task['status'] == 'done';
-    // A hand-off's write keeps its picker open (the reason step shows a failure).
     final enabled =
         widget.canAssign && !done && (!widget.busy || handoff != null);
     final editor = RaftInlineBadgeEditor(
@@ -1236,8 +1150,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         }
         assigneeSearch.clear();
         needle = '';
-        // The member list is read on first open (Web reads it with the
-        // surface); the panel rebuilds when it lands.
         unawaited(widget.onLoadAssignees().catchError((_) {}));
       },
       panelBuilder: (context, close) => handoff != null
@@ -1366,8 +1278,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  /// Web `TaskProperties` history: `Timeline size="sm"` of the visible events
-  /// (resource receipts are CLI-only), an error line or the empty line.
   Widget history(BuildContext context) {
     final t = RaftTokens.of(context);
     if (widget.historyLoading) {
@@ -1423,9 +1333,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
     );
   }
 
-  /// Web `HistoryTimeline.historyStatus`: the status the event is about, so
-  /// the marker paints from that status's own token. A closed event is
-  /// `closed` and a reopened one `in_progress` when the payload names none.
   RaftMessageTaskStatus? historyStatus(Map<String, dynamic> event) {
     final payload = event['payload'] is Map
         ? event['payload'] as Map
@@ -1467,7 +1374,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
           badge(p['to']),
         ],
       );
-      // What would bring it back: only on a move into Backlog.
       final reason = p['reason'];
       if (p['to'] != 'backlog' || reason is! String || reason.isEmpty) {
         return transition;
@@ -1530,7 +1436,6 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
       ].join(' · ');
     }
     if (text.isEmpty) return null;
-    // A hand-off: what the task waits on the new assignee for.
     final handoff = p['reason'];
     if (type == 'assignee_changed' &&
         p['assigneeId'] != null &&
@@ -1653,14 +1558,11 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
   String taskTime(dynamic value) => widget.formatTime(value);
 }
 
-/// `w-[240px] border border-line-muted bg-layer-popover text-foreground-strong
-/// shadow-raft-md` over the Card recipe.
 RaftSlotStyle taskAssigneeSurface(RaftTokens t) {
   final card = RaftCardRecipe.resolve(
     states: t.recipeStates(),
     tokens: t.recipeTokens,
   ).root;
-  // The Card classes of the current set with the Popover content treatment.
   final classes = raftPopoverSurfaceClasses(card.classes);
   return resolveRecipeClasses(classes, t.recipeStates(), t.recipeTokens);
 }

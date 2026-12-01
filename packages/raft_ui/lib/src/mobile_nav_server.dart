@@ -1,18 +1,8 @@
 part of 'mobile_navigation.dart';
 
-// raft-ui 0.95.3 mobile-nav-server (`MobileNavServerPopover`,
-// `MobileNavServerItem`, `MobileNavServerPopoverContent`): the bar's server
-// tab and its popover. Every number comes from the `mobileNavServer` recipe;
-// what is written here is behaviour (hold, focus, geometry rules) that the
-// source keeps in script.
-
-/// How long a hold takes to open the popover (the long press of raft-ui's
-/// menus), and how far a pointer may move before the hold is given up.
 const _serverHold = Duration(milliseconds: 500);
 const _serverHoldSlop = 10.0;
 
-/// Wraps the whole bar so the server popover can anchor to it rather than to
-/// its cell (`trigger.closest("[data-slot=mobile-nav-root]")`).
 class _MobileNavBarAnchor extends StatefulWidget {
   const _MobileNavBarAnchor({required this.child});
   final Widget child;
@@ -23,7 +13,6 @@ class _MobileNavBarAnchor extends StatefulWidget {
 class _MobileNavBarAnchorState extends State<_MobileNavBarAnchor> {
   final key = GlobalKey(debugLabel: 'mobile nav bar');
 
-  /// The bar in the coordinates of [overlay], once it has been laid out.
   Rect? rectIn(RenderBox overlay) {
     final box = key.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
@@ -46,8 +35,6 @@ class _BarAnchorScope extends InheritedWidget {
   bool updateShouldNotify(_BarAnchorScope old) => false;
 }
 
-/// What the docked bar tells its trailing cell: the shared geometry and the
-/// cell's width.
 class _DockedCellScope extends InheritedWidget {
   const _DockedCellScope({
     required this.geometry,
@@ -63,24 +50,18 @@ class _DockedCellScope extends InheritedWidget {
       geometry != old.geometry || width != old.width;
 }
 
-/// Shared between the popover's sizing and its parts.
 class _PopoverMetrics {
-  /// The list's natural height, written while [budget] is infinite.
   double natural = 0;
 
-  /// The list's one-row minimum.
   double min = 0;
   bool hasList = false;
 }
 
-/// The open popover, for the parts inside it.
 class _ServerPopoverHandle {
   _ServerPopoverHandle(this.close);
   final VoidCallback close;
   final metrics = _PopoverMetrics();
 
-  /// The row marked `current`: the focus on a keyboard open, the row the list
-  /// opens on.
   FocusNode? currentFocus;
   BuildContext? currentRow;
 }
@@ -94,19 +75,8 @@ class _ServerPopoverScope extends InheritedWidget {
   bool updateShouldNotify(_ServerPopoverScope old) => handle != old.handle;
 }
 
-/// A radius taken from a token, not a literal.
 BorderRadius _tokenRadius(double r) => BorderRadius.all(Radius.circular(r));
 
-/// The server tab: the last cell of [RaftMobileNav] (its `trailing`), the
-/// current server's avatar where the other tabs have an icon and its name as
-/// the label, and the popover it opens above the bar.
-///
-/// It is never selected: it holds no page. A press opens the popover, and so
-/// does holding it for 500ms; lifting the finger after a hold never closes it.
-/// The popover is [contentBuilder]'s widget, usually a column of
-/// [RaftMobileNavServerPopoverList], [RaftMobileNavServerPopoverGroup] and
-/// [RaftMobileNavServerPopoverDestinations] with
-/// [RaftMobileNavServerPopoverSeparator]s between.
 class RaftMobileNavServerTab extends StatefulWidget {
   const RaftMobileNavServerTab({
     super.key,
@@ -121,32 +91,22 @@ class RaftMobileNavServerTab extends StatefulWidget {
     this.popoverKey,
   });
 
-  /// The server's name, in the bar's label style; truncates.
   final String label;
 
-  /// Replaces [label] for assistive technology.
   final String? semanticLabel;
 
-  /// The server's avatar; the tab sizes it 22px.
   final Widget avatar;
 
-  /// The accent pixel on the avatar's top-right corner.
   final bool attention;
 
-  /// Key of that pixel while [attention] is on.
   final Key? attentionKey;
 
-  /// Builds the popover's content. [close] closes the popover and returns the
-  /// focus to the tab.
   final Widget Function(BuildContext context, VoidCallback close)
   contentBuilder;
   final ValueChanged<bool>? onOpenChanged;
 
-  /// The tab's focus, so the app can give it back (for example after a pushed
-  /// page).
   final FocusNode? focusNode;
 
-  /// Put on the popover's content root.
   final Key? popoverKey;
 
   @override
@@ -186,8 +146,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
 
   @override
   void didChangeMetrics() {
-    // The bar moves with the window (a keyboard, a rotation): measure it
-    // again in the committed layout and place the popover over it.
     if (!open || remeasure) return;
     remeasure = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -201,8 +159,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
     setState(() => open = true);
     portal.show();
     widget.onOpenChanged?.call(true);
-    // Web focuses the current row on touch, mouse and keyboard open. The
-    // row's interactive recipe decides whether that focus is visible.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !open) return;
       final row = handle.currentFocus;
@@ -225,8 +181,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
   }
 
   void press() {
-    // The click that ends a hold is not a press, whether the hold opened the
-    // popover or found it open.
     if (held) {
       held = false;
       return;
@@ -314,7 +268,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
         tokens: tokens,
       );
       final border = avatar.root.border(tokens)!.top.width;
-      // AvatarBadge [100%, 0] is relative to the avatar padding box.
       offset =
           raftControlBorderPx(context, border) - RaftAvatarSize.xs.badge / 2;
       dot = RaftAvatarBadge.serverAttention(key: widget.attentionKey);
@@ -340,7 +293,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
     );
   }
 
-  /// The popup-open sticker fill, `data-popup-open:before:bg-fill-medium`.
   Color? _openFill(RaftTokens t) => RaftMobileNavServerRecipe.resolve(
     tokens: t.recipeTokens,
     states: t.recipeStates(extra: const ['data-popup-open']),
@@ -419,8 +371,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
     );
   }
 
-  /// The floating capsule keeps its icon-only cells: the avatar, and the
-  /// name as the tooltip.
   Widget _capsuleCell(BuildContext context, RaftInteractionState state) {
     final t = RaftTokens.of(context);
     return Container(
@@ -451,19 +401,13 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
       tokens: rt,
       states: t.recipeStates(),
     ).content;
-    // `min-w-0` replaces the popover's 220px minimum.
     final surface = popover.copyWith(
       properties: {...popover.properties}..remove('min-width'),
     );
     final view = MediaQuery.sizeOf(context);
     final safeTop = MediaQueryData.fromView(View.of(context)).padding.top;
     const gap = 8.0, collision = 8.0;
-    // `--available-height`: the room above the bar between the 8px gap and
-    // the 8px collision padding, less the top safe area.
     final available = math.max(0.0, rect.top - gap - collision - safeTop);
-    // A transparent barrier over everything but the bar: a tap outside closes
-    // the popover and is absorbed; the bar stays live (another tab navigates,
-    // the server tab closes).
     Widget barrier(Rect r) => Positioned.fromRect(
       rect: r,
       child: GestureDetector(
@@ -518,8 +462,6 @@ class _RaftMobileNavServerTabState extends State<RaftMobileNavServerTab>
             focusNode: popoverFocus,
             child: KeyedSubtree(
               key: widget.popoverKey,
-              // The popover is content, not chrome: it follows the system
-              // text size even though the bar caps its own.
               child: MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(textScaler: RaftChrome.contentScalerOf(context)),
@@ -568,12 +510,6 @@ class _ServerPopoverPlacement extends SingleChildLayoutDelegate {
       bar != old.bar || gap != old.gap;
 }
 
-/// `max-h-[min(max(60dvh, floor), available - safe top)]`, as tall as its
-/// content. The floor keeps the list at its one-row minimum: the content is
-/// measured with the list at its natural height, then laid out again at the
-/// final height, where the list (a `Flexible` of the content's column) takes
-/// the room that is left. Where even the floor does not fit
-/// the available height, the whole content is taller than its scroll view.
 class _PopoverSizer extends SingleChildRenderObjectWidget {
   const _PopoverSizer({
     required this.metrics,
@@ -642,7 +578,6 @@ class _RenderPopoverSizer extends RenderBox
     final floor = natural - m.natural + m.min;
     final cap = math.min(math.max(_preferred, floor), _available);
     final height = math.min(natural, math.max(cap, floor));
-    // Keep height loose so a late destination can invalidate this measurement.
     child.layout(
       BoxConstraints(minWidth: w, maxWidth: w, maxHeight: height),
       parentUsesSize: true,

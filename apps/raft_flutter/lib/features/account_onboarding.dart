@@ -37,8 +37,6 @@ String? accountUsernameError(String value) {
   return null;
 }
 
-/// A profile image chosen and checked for upload (Web `PROFILE_AVATAR_ACCEPT`,
-/// `MAX_PROFILE_AVATAR_BYTES`): the multipart `avatar` field.
 class PickedAvatar {
   const PickedAvatar(this.name, this.bytes, this.mime);
   final String name, mime;
@@ -54,8 +52,6 @@ class PickedAvatar {
 }
 
 class AccountMediaActions {
-  /// Opens the image picker (system photo picker on Android/iOS, the file
-  /// picker on desktop) and validates the choice; null when cancelled.
   static Future<PickedAvatar?> pickAvatar(RaftClient client) async {
     final generation = client.generation;
     final file = await selectImage(
@@ -100,7 +96,6 @@ class AccountMediaActions {
   }
 }
 
-/// Email and identity gates precede workspace requests, matching the Web flow.
 class AccountOnboardingView extends StatefulWidget {
   const AccountOnboardingView({
     super.key,
@@ -112,8 +107,6 @@ class AccountOnboardingView extends StatefulWidget {
   final RaftClient client;
   final Future<void> Function() onComplete, onSignOut;
 
-  /// OnboardingCreateShell `showSessionFooter` ("Signed in as … Log out").
-  /// Web fixture previews opt out; the app always shows it.
   final bool showSessionFooter;
   @override
   State<AccountOnboardingView> createState() => _OnboardingState();
@@ -131,10 +124,6 @@ class _OnboardingState extends State<AccountOnboardingView>
   // ignore: raft_lints/avoid_imperative_notice_state -- handleError/displayNameError clear when the field is edited and are recomputed on submit; notice is never raised (always null).
   String? notice, handleError, displayNameError;
 
-  /// The page's banner. Web keeps the verification step and the identity step
-  /// in two components, each with its own error, so a failure raised on one
-  /// (a rejected token, a failed resend) is dropped once the account moves to
-  /// the other.
   late final CauseNotice _banner = CauseNotice(scope: () => emailVerified);
   bool get emailVerified => client.user?.json['emailVerified'] == true;
   String? get error => _banner.message;
@@ -147,8 +136,6 @@ class _OnboardingState extends State<AccountOnboardingView>
     events = client.events.listen((event) {
       if (event.name == 'account:updated' && mounted) setState(() {});
     });
-    // AccountIdentitySetupPage: the handle starts from the suggestion only for an OAuth provider account;
-    // the display name starts from the account's own (a pre-filled one counts as already edited).
     final suggested =
         (client.user?.string('profileSetupProvider') ?? '').isEmpty
         ? ''
@@ -161,7 +148,6 @@ class _OnboardingState extends State<AccountOnboardingView>
     });
   }
 
-  /// AccountIdentitySetupPage.handleUsernameBlur: format check first, then the
   /// advisory `/auth/me/username-available` precheck.
   Future<void> usernameBlur() async {
     final candidate = username.text.trim();
@@ -176,7 +162,6 @@ class _OnboardingState extends State<AccountOnboardingView>
         query: {'name': candidate},
       );
       if (!mounted || username.text.trim() != candidate) return;
-      // Web: `if (!data.available)` — any body without available:true.
       if (data != null && (data is! Map || data['available'] != true)) {
         final message = data is Map ? data['message'] : null;
         setState(
@@ -185,13 +170,9 @@ class _OnboardingState extends State<AccountOnboardingView>
               : raftText(context, 'This username is already taken.'),
         );
       }
-    } catch (_) {
-      // Best-effort precheck; submit validates authoritatively.
-    }
+    } catch (_) {}
   }
 
-  /// The verification link is opened in the browser; coming back to the app
-  /// re-reads the account (Web reloads the page after the link).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -356,7 +337,6 @@ class _OnboardingState extends State<AccountOnboardingView>
     final user = client.user;
     final avatarUrl = user?.string('avatarUrl') ?? '';
     if (!verified) {
-      // EmailVerificationPage (CenteredCardFrame), not the onboarding shell.
       return RaftAuthVerifyPage(
         email: user?.string('email') ?? '',
         resending: resending,
@@ -374,8 +354,6 @@ class _OnboardingState extends State<AccountOnboardingView>
           onSubmitted: (_) => verifyManual(),
         ),
         onResend: resend,
-        // Web v1.24: Paste link opens the box; Cancel closes it and drops
-        // what was typed.
         onToggleManual: () => setState(() {
           manualOpen = !manualOpen;
           token.clear();
@@ -401,8 +379,6 @@ class _OnboardingState extends State<AccountOnboardingView>
                         name: user?.string('displayName') ?? '',
                         size: size,
                         imageUrl: avatarUrl,
-                        // A new account's avatar is a built pixel one the
-                        // Server picked (Web PersonAvatar).
                         content: isHumanAvatarUrl(avatarUrl)
                             ? RaftHumanPixelAvatar(avatarUrl: avatarUrl)
                             : null,
@@ -438,7 +414,6 @@ class _OnboardingState extends State<AccountOnboardingView>
                       if (next != value) username.text = next;
                       setState(() {
                         handleError = null;
-                        // Mirror into the display name until edited.
                         if (!displayNameEdited) {
                           displayName.text = next;
                           displayNameError = null;
@@ -474,8 +449,6 @@ class _OnboardingState extends State<AccountOnboardingView>
                           () => AccountMediaActions.uploadAvatar(client),
                           fallback: 'Failed to upload avatar',
                         ),
-                  // Web v1.24: the avatar is the way to change it (no current
-                  // server yet, so Upload a photo only).
                   avatar: HumanAvatarEditMenu(
                     key: const Key('identity-avatar-edit'),
                     client: client,

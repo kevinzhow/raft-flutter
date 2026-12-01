@@ -3,9 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/managed_mcp_credentials.dart';
 
-/// AgentMcpTab's server draft, shared by add, edit and recommendations. The
-/// owner fences and executes requests; this route owns inputs, never secrets
-/// read from a catalog, and tests the same unsaved values that Save submits.
 class McpServerEditor extends StatefulWidget {
   static const dialogMaxWidth = 672.0; // Web DialogCard max-w-2xl.
   const McpServerEditor({
@@ -55,8 +52,6 @@ class _McpServerEditorState extends State<McpServerEditor> {
       <String>[];
   final headers = <_HeaderEditors>[];
   final inputKeys = [for (var i = 0; i < 4; i++) GlobalKey()];
-  // Removed rows keep their controllers until the route's exit completes;
-  // their EditableText/focus can still be mounted during the removal frame.
   final ownedHeaders = <_HeaderEditors>[];
   int sequence = 0, revision = 0;
   bool saving = false, testing = false;

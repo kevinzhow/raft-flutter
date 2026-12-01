@@ -5,8 +5,6 @@ import 'workspace_navigation.dart';
 import 'workspace_composer.dart';
 import 'workspace_domain_ports.dart';
 
-/// D4's navigation coordination uses the existing presentation and history.
-/// Assignment ports retain their original notification and navigation effects.
 abstract interface class WorkspaceMessagePresentationPort
     implements
         WorkspacePresentationReadPort,
@@ -18,8 +16,6 @@ abstract interface class WorkspaceMessagePresentationPort
   bool rejectRevokedConversation(String id);
 }
 
-/// Calls that originally dispatched through an overridable public facade
-/// still do so. These are commands, not a second owner of their state.
 abstract interface class WorkspaceMessageEntryPort {
   Future<void> syncVisibleScopes({BigInt? through});
   Future<String?> ensureThread();
@@ -55,8 +51,6 @@ abstract interface class WorkspaceMessageEntryPort {
   Future<void> flushCache();
 }
 
-/// Draft restoration remains in its current owner. The scope is evaluated at
-/// the old call site, including borrowed editors and pending thread drafts.
 abstract interface class WorkspaceMessageDraftPort {
   WorkspaceComposer get composer;
   Map<String, String> get drafts;
@@ -64,8 +58,6 @@ abstract interface class WorkspaceMessageDraftPort {
   Future<void> restoreDraft(String id);
 }
 
-/// History observes the original notification source. Constructing the message
-/// domain creates no notifier, forwarding listener, subscription or event bus.
 abstract interface class WorkspaceMessageNotificationPort {
   Listenable get changes;
 }

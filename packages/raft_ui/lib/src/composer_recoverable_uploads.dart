@@ -1,7 +1,3 @@
-// Web MessageInput "unfinished uploads" banner
-// (`message.composer.recoverableUploadsTitle`): a warning Banner listing the
-// viewer's direct uploads this device can no longer continue, each with a
-// "Cancel upload" action. The app owns the list and the cancellation.
 import 'package:flutter/widgets.dart';
 
 import 'banner.dart';

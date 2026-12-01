@@ -2,7 +2,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'workspace_cache.dart';
 
-/// Window reads may use committed data; preferences and drafts keep FIFO reads.
 class WorkspaceCacheReads {
   static Future<dynamic> read(
     WorkspaceCache? cache,
@@ -34,8 +33,6 @@ class WorkspaceCacheReads {
       kind,
       id,
     );
-    // A cache purge can still be behind the controller's pending write. Fence
-    // the UI's authority as well as the database's own purge generation.
     return current() &&
             (value is! Map ||
                 [

@@ -20,9 +20,6 @@ import 'search_filter_bar.dart';
 import 'search_sections.dart';
 import 'sender_avatar_projection.dart';
 
-/// One immutable view of the workspace the switcher reads. The host builds it
-/// from data it already holds (channels, DMs, the shared entity directory and
-/// the visit history), so the switcher has results at its first frame.
 class QuickSwitcherData {
   const QuickSwitcherData({
     required this.catalog,
@@ -38,7 +35,6 @@ class QuickSwitcherData {
   });
   final QuickSwitcherCatalog catalog;
 
-  /// Visited conversation ids, most recent first.
   final List<String> visited;
   final String? excludeChannelId;
   final List<Map<String, dynamic>> agents, members, channels, dms;
@@ -46,9 +42,6 @@ class QuickSwitcherData {
   final String origin, plan;
 }
 
-/// What the switcher opens with. Source: the rail entry starts empty; every
-/// other entry restores the saved query and filters and selects the query;
-/// "search this channel" arrives with its channel filter and waits for a query.
 class QuickSwitcherSeed {
   const QuickSwitcherSeed({
     this.state = const SearchStateSnapshot(),
@@ -59,8 +52,6 @@ class QuickSwitcherSeed {
   final bool selectQuery, deferUntilQuery;
 }
 
-/// Last message-search answer (Source `cachedSearchSnapshot`): reopening with
-/// the same request paints at once instead of waiting for the network.
 class QuickSwitcherSnapshot {
   const QuickSwitcherSnapshot(
     this.authority,
@@ -84,13 +75,6 @@ QuickSwitcherFailure classifySearchFailure(Object error) {
   };
 }
 
-/// Source SearchOverlay.tsx and the overlay mode of MessageSearchPage.tsx (the
-/// Slack command palette), opened by the rail's Search button and by
-/// Cmd/Ctrl+K: a fixed-size card floating over the current page, the field as
-/// its header, recent conversations when nothing is typed, otherwise the
-/// filter chips, the exact destination, the "Search for" row, ranked
-/// destinations and a short message preview. Up/Down move the cursor, Return
-/// opens it, Escape closes.
 class QuickSwitcher extends StatefulWidget {
   const QuickSwitcher({
     super.key,
@@ -114,7 +98,6 @@ class QuickSwitcher extends StatefulWidget {
     this.onUpgrade,
   });
 
-  /// Notifies when the workspace behind [data] changes.
   final Listenable listenable;
   final QuickSwitcherData Function() data;
   final VoidCallback onClose;
@@ -127,27 +110,21 @@ class QuickSwitcher extends StatefulWidget {
   final VoidCallback? onUpgrade;
   final QuickSwitcherSeed seed;
 
-  /// Committed query and filters, for the saved Search state.
   final void Function(SearchStateSnapshot state)? onStateChanged;
 
-  /// Message search (`GET /messages/search`) for the request [params].
   final Future<Object?> Function(Map<String, dynamic> params)? searchMessages;
   final QuickSwitcherSnapshot? Function()? snapshot;
   final void Function(QuickSwitcherSnapshot snapshot)? onSnapshot;
 
-  /// Identity of the account and workspace the snapshot belongs to.
   final String authority;
   final DateTime Function()? clock;
 
-  /// The mounted top search field, read again when viewport layout changes.
   final Rect? Function()? searchAnchor;
 
-  /// Source OVERLAY_MESSAGE_PREVIEW_LIMIT and MAX_ENTITY_RESULTS.
   static const messagePreviewLimit = 5;
   static const entityLimit = searchEntityLimit;
   static const debounce = Duration(milliseconds: 200);
 
-  /// Source searchOverlayCardStyle fallback placement and size.
   static Rect cardRect(Size viewport, {Rect? anchor}) =>
       RaftQuickSwitcherMetrics.cardRect(viewport, anchor: anchor);
 
@@ -196,8 +173,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       widget.entityExpansion ?? SearchEntityExpansion();
   SearchAppResults? appSearch;
 
-  // Ranking is memoized per (catalog, query); a rebuild from an unrelated
-  // workspace notification never re-ranks.
   QuickSwitcherCatalog? rankedCatalog;
   String rankedQuery = '';
   List<SearchEntity> ranked = const [];
@@ -230,7 +205,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         previewLimit: QuickSwitcher.messagePreviewLimit,
       )..addListener(searchAppsChanged);
     }
-    // Source: the field takes focus as the overlay mounts.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) focus.requestFocus();
     });
@@ -270,8 +244,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       controller.value.composing.isValid &&
       !controller.value.composing.isCollapsed;
 
-  /// Source hasSearchIntent: a query, or filters unless the entry waits for a
-  /// query ("search this channel").
   bool get hasIntent =>
       query.isNotEmpty || (filters.hasSearchFilter && !deferUntilQuery);
 
@@ -314,8 +286,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
         selectedKey = null;
       });
     }
-    // Source getCommittedSearchQuery: composition text is ranked but is not
-    // committed to the request or the saved state.
     if (!composing && committed != next) {
       committed = next;
       stateChanged();
@@ -381,7 +351,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     } else {
       debounceTimer = Timer(QuickSwitcher.debounce, request);
     }
-    // Typing waits out the debounce; explicit retries start immediately.
   }
 
   void acceptMessages(Object? answer, String key, {bool append = false}) {
@@ -485,7 +454,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final modifier = primaryShortcutModifierDown();
-    // IME composition owns Return, Escape and the arrows.
     if (composing) return KeyEventResult.ignored;
     if (modifier && key == LogicalKeyboardKey.keyK) {
       focus.requestFocus();
@@ -588,8 +556,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     final shown = entitiesExpanded
         ? entities
         : entities.take(searchEntityPreviewCount).toList(growable: false);
-    // The cursor returns to the top row whenever the query changes or an exact
-    // destination surfaces from a later rerank (Source overlayCursorEpoch).
     final epoch = '$query\u0000${exact?.key ?? ''}';
     if (epoch != cursorEpoch) {
       cursorEpoch = epoch;
@@ -742,7 +708,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
       children: [
         RaftQuickSwitcherHead(
           children: [
-            // Overlay head: the exact destination, then "Search for".
             if (exact != null) entityRow(rows.first),
             KeyedSubtree(
               key: keyFor(_allKey),
@@ -812,8 +777,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
               onOpen: (card) => widget.onOpenArtifact?.call(card, query),
               wrapHit: (key, row) => KeyedSubtree(key: keyFor(key), child: row),
             ),
-          // Source: the messages card always paints; its heading needs a
-          // loading request or hits.
           RaftQuickSwitcherSection(
             heading: (loading && failure == null) || visible.isNotEmpty
                 ? raftText(context, 'Messages')
@@ -876,8 +839,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     );
   }
 
-  /// Source groupMessageSearchResults over the visible hits: a thread's hits
-  /// share one card, placed where its first hit appears.
   List<Widget> _messageGroups(
     BuildContext context,
     QuickSwitcherData data,
@@ -991,8 +952,6 @@ class _QuickSwitcherState extends State<QuickSwitcher> {
     );
   }
 
-  /// Source handleChannelResultContextMenu: right-clicking a live channel
-  /// offers "Open" and keeps the row marked while the menu is up.
   Future<void> _channelMenu(
     BuildContext context,
     SearchEntity entity,

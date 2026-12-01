@@ -6,9 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'search_continuation.dart';
 
-/// Web `incompleteSearchNote`: how far back the walk got, or that only part of
-/// the messages has been searched. The time reads as Web's `dateStyle:
-/// "medium", timeStyle: "short"` in the display language.
 String searchIncompleteNote(
   BuildContext context,
   SearchContinuation continuation,
@@ -39,11 +36,6 @@ String searchIncompleteNote(
   );
 }
 
-/// Pages the results page on a press and reports what became of it, like Web's
-/// `loadingMore` / `loadMoreError`: while the next page is in flight the
-/// button reads "Loading…" and cannot be pressed again; a failed page keeps the
-/// results and shows the warning with Retry. The page reports a failure through
-/// its own state, which is read once the frame that carries it is built.
 class SearchContinuing extends StatefulWidget {
   const SearchContinuing({
     super.key,
@@ -52,10 +44,8 @@ class SearchContinuing extends StatefulWidget {
     required this.builder,
   });
 
-  /// Reads the next page; completes when the page has accepted or failed it.
   final FutureOr<void> Function() onMore;
 
-  /// The page currently shows a search failure.
   final bool failure;
   final Widget Function(
     BuildContext context,
@@ -80,9 +70,7 @@ class _SearchContinuingState extends State<SearchContinuing> {
     });
     try {
       await widget.onMore();
-    } catch (_) {
-      // The page reports its own failure.
-    }
+    } catch (_) {}
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -99,7 +87,6 @@ class _SearchContinuingState extends State<SearchContinuing> {
       widget.builder(context, loading, failed, press);
 }
 
-/// Web "Continue searching" / "Load more" button of the results page.
 class SearchContinueButton extends StatelessWidget {
   const SearchContinueButton({
     super.key,
@@ -108,7 +95,6 @@ class SearchContinueButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  /// The search is incomplete: the label says "Continue searching".
   final bool continuing, loading;
   final VoidCallback onPressed;
 
@@ -129,7 +115,6 @@ class SearchContinueButton extends StatelessWidget {
   );
 }
 
-/// The warning that the next page could not be read, with Retry.
 class SearchLoadMoreFailed extends StatelessWidget {
   const SearchLoadMoreFailed({
     super.key,
@@ -155,9 +140,6 @@ class SearchLoadMoreFailed extends StatelessWidget {
   );
 }
 
-/// The results page's footer once there is more to read: the incomplete note
-/// (while nothing failed), then either the paging button or, after a failed
-/// page, the warning with Retry. Both leave the shown results in place.
 class SearchContinueFooter extends StatelessWidget {
   const SearchContinueFooter({
     super.key,
@@ -196,8 +178,6 @@ class SearchContinueFooter extends StatelessWidget {
   }
 }
 
-/// Web `AppEmptyState` for a search that read part of the messages and found
-/// nothing yet: "No matches yet", how far it got, and the way to go on.
 class SearchIncompleteEmpty extends StatelessWidget {
   const SearchIncompleteEmpty({
     super.key,

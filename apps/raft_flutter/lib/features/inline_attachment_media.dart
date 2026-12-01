@@ -20,14 +20,9 @@ import 'media_failure_text.dart';
 import 'media_browser.dart' show MediaBrowser;
 import 'video_card_poster.dart';
 
-/// Seams for suites that mount the real message rows without a decoder (the
-/// parity extension suite): the player handed to every inline card that has no
-/// explicit override. Null in the product.
 abstract final class InlineMediaTestHooks {
   static AttachmentPlayer Function()? playerFactory;
 
-  /// Takes the picture of a card's video for its still (`toImage` of the
-  /// boundary in the product); a test counts the calls.
   static Future<ui.Image> Function(
     RenderRepaintBoundary boundary,
     double pixelRatio,
@@ -35,17 +30,8 @@ abstract final class InlineMediaTestHooks {
   stillSnapshot;
 }
 
-/// Why a card gave its player back (see `InlineMediaLoader.releasePlayer`).
 enum PlayerRelease { ended, offscreen, hidden, background, evicted }
 
-/// Loads one attachment's inline media the way Web's inline cards do: the URL
-/// (`disposition=inline`) is signed once the card is on screen, then the
-/// player opens it and streams it (progressive range reads; nothing is saved
-/// or downloaded first) and the card plays it. Failures read as "Download to
-/// view".
-///
-/// The player belongs to a session shared with the full-screen viewer of the
-/// same attachment (see [PlayerSessions]): the card holds it, never owns it.
 mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
   WorkspaceController get controller;
   Map<String, dynamic> get metadata;
@@ -55,24 +41,18 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
   AttachmentPlayer Function()? get playerFactoryOverride;
   bool get wantsVideo;
 
-  /// Whether the card prepares its media as soon as it is near the viewport.
   bool get autoLoad => true;
 
-  /// Bounds of the decoded picture on desktop (see NativeAttachmentPlayer).
   Size get maxVideoSize => const Size(1920, 1080);
   bool get transparentVideo => false;
 
-  /// The media is open and paused at its first frame.
   void mediaReady() {}
 
-  /// Every native playback event, after the state was updated.
   void playbackChanged(AttachmentPlayback value) {}
 
   PlayerHold? hold;
   Duration resumeAt = Duration.zero;
 
-  /// A downscaled still of the last picture, shown while no player exists (after
-  /// playback ended, or the player was released to free its decoder).
   ui.Image? still;
   final stillKey = GlobalKey();
 
@@ -81,7 +61,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
   AttachmentPlayback playback = const AttachmentPlayback();
   RaftInlineMediaState mediaState = RaftInlineMediaState.idle;
 
-  /// Why the media failed (set with [RaftInlineMediaState.failed]).
   MediaFailure? failure;
   LinuxDependencyMissing? dependency;
   bool disposed = false;
@@ -89,13 +68,8 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
   String get filename => '${metadata['filename'] ?? 'attachment'}';
   bool get current => mounted && !disposed && authorized();
 
-  /// A full-screen viewer holds this card's player: the card must not pause
-  /// or stop it (the viewer shows it).
   bool get viewerHolds => hold?.session.viewerOpen ?? false;
 
-  /// A card must stay built this long before it prepares its player: a fast
-  /// scroll past a column of clips would otherwise open (and abandon) one per
-  /// clip.
   static const settle = Duration(milliseconds: 250);
   Timer? settleTimer;
 
@@ -105,14 +79,9 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     final sessions = controller.attachmentMedia.playerSessions;
-    // A card built again for an attachment prepared earlier shows its last
-    // picture and where it stopped, and prepares on a tap (see
-    // PlayerSessions.prepared), never by itself.
     still = sessions.stillFor(mediaKey);
     resumeAt = sessions.resumeAt[mediaKey] ?? Duration.zero;
     if (!pending && autoLoad && !sessions.prepared.contains(mediaKey)) {
-      // Web: an IntersectionObserver (160px margin) starts the load once the
-      // card is near the viewport; the list only builds rows that are.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         waitUntilSeen();
@@ -120,9 +89,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// Starts the load once the card has been near the viewport for [settle]
-  /// (Web: an IntersectionObserver with a margin). Cards built only because
-  /// the list builds ahead of the viewport, or flung past, start nothing.
   void waitUntilSeen() {
     settleTimer?.cancel();
     settleTimer = Timer(settle, () {
@@ -135,8 +101,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Whether the card is within [margin] of the scrollable that holds it (a
-  /// card outside any scrollable counts as seen).
   bool nearViewport({double margin = 160}) {
     final box = context.findRenderObject();
     final scrollable = Scrollable.maybeOf(context)?.context.findRenderObject();
@@ -171,9 +135,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
         if (!current) return;
       }
       final owner = channelId ?? metadata['channelId'] as String?;
-      // One player per attachment for the session, shared with the viewer: a
-      // clip scrolled out of view and back, or opened full screen, continues
-      // from its own stream.
       final acquired = controller.attachmentMedia.playerSessions.acquire(
         mediaKey,
         scope: controller.attachmentImageScope,
@@ -213,7 +174,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
         final now = acquired.player.playback;
         setState(() {
           playback = now;
-          // A failure reported while the open was still pending stands.
           if (now.error) {
             mediaState = RaftInlineMediaState.failed;
             failure = now.failure ?? failure;
@@ -224,8 +184,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
         if (!now.error) mediaReady();
       }
     } catch (error) {
-      // The player rejected the source (video_player throws, with the class),
-      // or the signed URL could not be obtained.
       if (current) {
         setState(() {
           mediaState = RaftInlineMediaState.failed;
@@ -236,8 +194,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// Retry on a failed card: drops the failed player (a failed session is
-  /// never shared) and prepares a new one, which signs the link again.
   Future<void> retryMedia() async {
     if (!current || mediaState != RaftInlineMediaState.failed) return;
     final held = hold, events = playbackEvents;
@@ -255,7 +211,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     await loadMedia();
   }
 
-  /// Playback reached the end and stopped.
   static bool playbackEnded(AttachmentPlayback value) =>
       !value.playing &&
       !value.error &&
@@ -266,7 +221,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
   void scheduleEndedRelease() {
     if (endedReleaseQueued || viewerHolds) return;
     endedReleaseQueued = true;
-    // After this frame: the release changes the card's state.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       endedReleaseQueued = false;
       if (!mounted || disposed || viewerHolds) return;
@@ -275,13 +229,9 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// How long a card that left the screen keeps its player.
   static const releaseGrace = Duration(seconds: 3);
   Timer? graceTimer;
 
-  /// The card is out of view (scrolled away, route covered, app in the
-  /// background): release its player after [releaseGrace], unless the viewer
-  /// holds it. [cancelRelease] undoes it when the card is seen again.
   void armRelease(PlayerRelease reason) {
     if (player == null || graceTimer != null || viewerHolds) return;
     graceTimer = Timer(releaseGrace, () {
@@ -298,9 +248,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
 
   bool stillQueued = false;
 
-  /// The first picture becomes the card's still in the session (once per
-  /// attachment): a card disposed with its player alive (a list drops rows far
-  /// from the viewport) still has a picture when it is built again.
   void keepFirstStill() {
     final sessions = controller.attachmentMedia.playerSessions;
     if (stillQueued || sessions.hasStill(mediaKey)) return;
@@ -308,8 +255,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || disposed) return;
       if (!stillCaptureSafe) {
-        // The app left the foreground between the frame and now: try again
-        // with the next picture.
         stillQueued = false;
         return;
       }
@@ -324,24 +269,11 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Whether a picture of the screen may be taken now. Only while the app is
-  /// in the foreground: from the background (`hidden`, `paused`; Android's
-  /// surface is already gone then, and `inactive` can still end in a lost
-  /// surface) the snapshot of the Impeller OpenGL ES backend dies with
-  /// SIGSEGV on the raster thread (`DeviceBufferGLES::OnGetContents`, see
-  /// flutter/flutter#192365: a stale upload of the throwaway context the
-  /// snapshot builds without a surface). Vulkan, Metal and Skia are not
-  /// affected; the OpenGL ES backend is what Android devices without a usable
-  /// Vulkan driver and many emulators get. Null (no binding state yet) counts
-  /// as foreground.
   bool get stillCaptureSafe {
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     return lifecycle == null || lifecycle == AppLifecycleState.resumed;
   }
 
-  /// A downscaled still of the picture on screen, or null (also when the app
-  /// is not in the foreground: see [stillCaptureSafe]; the card then keeps the
-  /// still it has, the first picture of the clip).
   Future<ui.Image?> captureStill() async {
     if (!stillCaptureSafe) return null;
     final boundary = stillKey.currentContext?.findRenderObject();
@@ -356,10 +288,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// Frees the native player (decoder and frame buffers) and keeps a still of
-  /// the last picture; the card is idle again and a tap prepares a new player
-  /// (a stream: only the ranges needed). [PlayerRelease.ended] restarts at 0,
-  /// the others resume where the card was.
   Future<void> releasePlayer(PlayerRelease reason) async {
     final held = hold;
     if (held == null || disposed) return;
@@ -397,7 +325,6 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     mediaReleased(reason);
   }
 
-  /// The player was released (see [releasePlayer]).
   void mediaReleased(PlayerRelease reason) {}
 
   Future<void> guarded(Future<void> Function(AttachmentPlayer) run) async {
@@ -431,14 +358,11 @@ mixin InlineMediaLoader<T extends StatefulWidget> on State<T> {
     still = null;
     picture?.dispose();
     unawaited(events?.cancel());
-    // Gives the player back; the session disposes it when nobody holds it
-    // (a viewer may still), or keeps it paused for a moment.
     held?.release();
     super.dispose();
   }
 }
 
-/// A timeline video poster. Opening it starts playback in the viewer.
 class InlineVideoAttachment extends StatefulWidget {
   const InlineVideoAttachment({
     super.key,
@@ -460,27 +384,17 @@ class InlineVideoAttachment extends StatefulWidget {
   final String? channelId;
   final bool Function() authorized;
 
-  /// The Download action of a card whose preview could not be made.
   final VoidCallback? onDownload;
 
-  /// Fetches the poster (the server thumbnail); the shared client by default.
   final AttachmentFiles? files;
 
-  /// Reads the first frame of a video that has no server thumbnail (the
-  /// platform's by default) and the scheduler that limits those reads (the
-  /// app-wide one by default). Tests inject both.
   final VideoFrameProbe? frameProbe;
   final VideoFrameScheduler? frameScheduler;
 
-  /// The poster wears the card-to-viewer Hero while the viewer it opened is on
-  /// screen.
   final bool heroActive;
 
-  /// Receives the poster's image provider whenever it changes (the viewer
-  /// stands it in for the video's first frame and flies it).
   final ValueNotifier<ImageProvider?>? posterListenable;
 
-  /// An optimistic (still uploading) attachment: no URL yet, spinner shown.
   final bool pending;
 
   final VoidCallback? onOpenPreview;
@@ -500,8 +414,6 @@ class _InlineVideoAttachmentState extends State<InlineVideoAttachment> {
   AttachmentFiles get files =>
       widget.files ?? (_ownFiles ??= AttachmentFiles());
 
-  // Timeline cards only own a bounded poster read. Playback sessions are
-  // created by the viewer after the user opens it, on every platform.
   late final VideoCardPoster poster = VideoCardPoster(
     controller: widget.controller,
     metadata: () => widget.metadata,
@@ -566,8 +478,6 @@ class _InlineVideoAttachmentState extends State<InlineVideoAttachment> {
 
   bool viewportCheckQueued = false;
 
-  // Measure after layout, once per scroll frame, so poster reads outside the
-  // viewport are cancelled by the shared scheduler.
   void checkViewport() {
     if (viewportCheckQueued || !mounted) return;
     viewportCheckQueued = true;
@@ -621,7 +531,6 @@ class _InlineVideoAttachmentState extends State<InlineVideoAttachment> {
   }
 }
 
-/// Web InlineAudioAttachmentCard + InlineAudioPlayer.
 class InlineAudioAttachment extends StatefulWidget {
   const InlineAudioAttachment({
     super.key,
@@ -673,8 +582,6 @@ class _InlineAudioAttachmentState extends State<InlineAudioAttachment>
     unawaited(guarded((p) => p.toggle()));
   }
 
-  /// A tap on an audio card whose player is released or still being prepared
-  /// prepares it and plays as soon as it is ready; it is never dropped.
   Future<void> togglePlay() async {
     if (widget.pending) return;
     if (mediaState == RaftInlineMediaState.idle) {
@@ -719,7 +626,6 @@ class _InlineAudioAttachmentState extends State<InlineAudioAttachment>
       ? MediaFailureActions.of(failure)
       : const MediaFailureActions();
 
-  /// Retry on the failed card: prepare again and play once it is ready.
   Future<void> retry() async {
     playRequested = true;
     await retryMedia();

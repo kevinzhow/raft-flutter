@@ -25,8 +25,6 @@ import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 
 part 'task_chip_page.dart';
 
-/// One task row of [RaftTaskChipList]: facts the app resolved (the list never
-/// reads a store or requests anything).
 @immutable
 class RaftTaskChipRow {
   const RaftTaskChipRow({
@@ -50,40 +48,24 @@ class RaftTaskChipRow {
   final int number;
   final String title;
 
-  /// The app's status id (`in_progress`).
   final String status;
 
-  /// The size of the task's own conversation (0: none shown).
   final int replyCount;
 
-  /// New messages in a task conversation the reader follows.
   final bool unread;
 
-  /// Null: unassigned (no assignee slot at all).
   final String? assigneeName;
   final bool assigneeIsAgent, assigneeIsViewer;
   final String? assigneeAvatarUrl, assigneeAvatarPixelKey;
   final RaftAvatarPresence? assigneePresence;
 
-  /// The Tasks page across channels: the task's conversation ref
-  /// (`#design:#25`, `dm:@peer:#25`), shown instead of `#25` where the list is
-  /// wide. Null: the bare number.
   final String? ref;
 
-  /// The Tasks page across channels: the channel's name, shown in the
-  /// trailing group (`#design`) where the list is narrow. Null: none.
   final String? channelName;
 
-  /// The page variant's last slot, after the status (the app's relative time).
   final Widget? time;
 }
 
-/// Web v1.24 `TaskChipList` (components/task/TaskChipList.tsx), the boxed
-/// variant under a message: the tasks created from it (task v2), one row
-/// each: the number, the title on one line with its reply count right after
-/// it, then the assignee and the status grouped at the right (raft-design
-/// patterns/tasks.md, compactRow.ts). A box sized by its content, at least
-/// 320px and at most the message column, its hairlines meeting its border.
 class RaftTaskChipList extends StatelessWidget {
   const RaftTaskChipList({
     super.key,
@@ -92,7 +74,6 @@ class RaftTaskChipList extends StatelessWidget {
   });
   final List<RaftTaskChipRow> tasks;
 
-  /// Null paints the rows inert (a host without a task slot).
   final ValueChanged<RaftTaskChipRow>? onOpen;
 
   @override
@@ -100,7 +81,6 @@ class RaftTaskChipList extends StatelessWidget {
     if (tasks.isEmpty) return const SizedBox.shrink();
     final t = RaftTokens.of(context);
     return Padding(
-      // `mt-1.5`.
       padding: const EdgeInsets.only(top: 6),
       child: LayoutBuilder(
         builder: (context, box) {
@@ -144,11 +124,6 @@ class RaftTaskChipList extends StatelessWidget {
   }
 }
 
-/// The `plain` variant of Web v1.24 `TaskChipList`: the rows of the channel
-/// Tasks card (ChannelTasksPanel's CompactStatusGroup). Full width with no
-/// box of its own, hairlines inset like the content (`--compact-row-inset`:
-/// 20px, 16px on a phone), no status badge (the lane names it) and a chevron
-/// at the end of each row.
 class RaftTaskCardList extends StatelessWidget {
   const RaftTaskCardList({
     super.key,
@@ -158,7 +133,6 @@ class RaftTaskCardList extends StatelessWidget {
   final List<RaftTaskChipRow> tasks;
   final ValueChanged<RaftTaskChipRow>? onOpen;
 
-  /// `--compact-row-inset`: `1rem` on a phone, `md:1.25rem`.
   static double insetOf(BuildContext context) =>
       raftBreakpointWidth(context) >= 768 ? 20 : 16;
 
@@ -197,11 +171,8 @@ class _TaskChipListRow extends StatelessWidget {
   final bool divider;
   final VoidCallback? onOpen;
 
-  /// The row's inline padding; the hairline of a plain row starts and ends
-  /// where the content does.
   final double inset;
 
-  /// The Tasks card's row: no status badge, a chevron at the end.
   final bool plain;
 
   @override
@@ -241,7 +212,6 @@ class _TaskChipListRow extends StatelessWidget {
             inset: inset,
             color: t.ui.lineHairline,
             child: ConstrainedBox(
-              // `min-h-11` (44) by touch, the 36px row with a fine pointer.
               constraints: BoxConstraints(minHeight: touch ? 44 : 36),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: inset, vertical: 6),
@@ -296,8 +266,6 @@ class _TaskChipListRow extends StatelessWidget {
   }
 }
 
-/// The hairline above a row, inset from both edges (a side card's list has
-/// no edge of its own: its lines run where the content does).
 class _InsetDivider extends StatelessWidget {
   const _InsetDivider({
     required this.show,
@@ -328,13 +296,10 @@ class _InsetDivider extends StatelessWidget {
         );
 }
 
-/// Web `TaskReplyCount`: the unread pixel and the number of messages in a
-/// task's conversation, after a title (a list row, a board card).
 class RaftTaskReplyCount extends StatelessWidget {
   const RaftTaskReplyCount({super.key, required this.task, this.style});
   final RaftTaskChipRow task;
 
-  /// The number's style; null is the compact rows' hint-ink mono.
   final TextStyle? style;
   @override
   Widget build(BuildContext context) {
@@ -368,8 +333,6 @@ class RaftTaskReplyCount extends StatelessWidget {
   }
 }
 
-/// Web `TaskAssignee`: the assignee's avatar and name (You for the viewer),
-/// as the compact task rows and a board card's foot show them.
 class RaftTaskAssignee extends StatelessWidget {
   const RaftTaskAssignee({
     super.key,
@@ -437,8 +400,6 @@ class RaftTaskAssignee extends StatelessWidget {
           );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 192),
-      // A box with no room for the gap after the avatar drops the gap (the
-      // name truncates into whatever is left, as Web's `truncate` does).
       child: LayoutBuilder(
         builder: (context, box) => Row(
           key: const ValueKey('message-task-chip-assignee'),
@@ -458,7 +419,6 @@ class RaftTaskAssignee extends StatelessWidget {
   static const _avatarGap = 6.0;
 }
 
-/// The task row's metadata shares the title line height across font sizes.
 TextStyle raftCompactTaskRowTextStyle(RaftTokens tokens, TextStyle style) {
   final callout = tokens.scale(RaftTypeScale.callout);
   return style.copyWith(
@@ -467,7 +427,6 @@ TextStyle raftCompactTaskRowTextStyle(RaftTokens tokens, TextStyle style) {
   );
 }
 
-/// The accessible label of a row's reply count (Web `task.chip.*`).
 String raftTaskChipRepliesLabel(
   BuildContext context, {
   required int count,

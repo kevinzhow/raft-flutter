@@ -1,12 +1,10 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
-// Source: raft-ui-0.5.52/foundation.css, raft-ui-0.5.52/fonts.css, raft-ui-0.5.52/styles.css, tailwindcss-4.3.3/theme.css
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 
-/// Per-theme non-colour axes: field + card-title metrics and font stacks.
 @immutable
 class RaftThemeMetrics {
   const RaftThemeMetrics({
@@ -19,7 +17,6 @@ class RaftThemeMetrics {
   final String headingFont, sansFont, monoFont;
 }
 
-/// Tailwind 4 @theme scale converted to logical px at 16px root.
 abstract final class RaftScale {
   static const double spacing = 4.0;
   static double space(num step) => spacing * step;

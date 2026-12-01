@@ -13,14 +13,10 @@ import 'workspace_message_windows.dart';
 import 'user_error.dart';
 import 'workspace_messages.dart';
 
-/// Existing navigation operations on the receiver-local message domain.
 class WorkspaceMessageNavigation {
   WorkspaceMessageNavigation(this.m);
   final WorkspaceMessages m;
 
-  /// Source `syncVisibleScopes`: the open thread and the presented channel
-  /// tail each read the messages after their newest row and append them to
-  /// the held window. Nothing is cleared or reloaded.
   Future<void> syncVisibleScopes({BigInt? through}) async {
     if (m.state.gapSyncing || m.context.disposed) return;
 
@@ -79,10 +75,6 @@ class WorkspaceMessageNavigation {
     summaries: m.mergeThreadSummaries,
   );
 
-  /// Where the reader was in a conversation when its timeline is about to be
-  /// rebuilt for another layout (fold / unfold). The next timeline that
-  /// mounts for [conversationId] shortly after resumes there; an anchor that
-  /// is not claimed promptly is a stale position and is ignored.
   void saveReadingAnchor(String conversationId, ReadingAnchor anchor) {
     m.messageWindows.saveReadingAnchor(conversationId, anchor);
     MessageHistoryPositions.save(m, conversationId, anchor);
@@ -91,7 +83,6 @@ class WorkspaceMessageNavigation {
   ReadingAnchor? takeReadingAnchor(String conversationId) =>
       m.messageWindows.takeReadingAnchor(conversationId);
 
-  /// Clears only the focus owned by the mounted timeline's highlight timer.
   void clearHighlightedMessage(
     String? expectedId, {
     int? expectedNavigationRevision,
@@ -128,7 +119,6 @@ class WorkspaceMessageNavigation {
     m.context.changed();
   }
 
-  /// Source ChatPanel.handleBackToBottom reloads latest when newer is unloaded.
   Future<void> returnToLatest({bool navigate = true, bool thread = false}) =>
       MessageHistoryNavigation.latest(
         m.windowReceiver,
@@ -136,8 +126,6 @@ class WorkspaceMessageNavigation {
         navigate: navigate,
       );
 
-  /// [replaceEntry] makes the destination take over the current history
-  /// entry instead of pushing (Web openThreadParentMessageRoute, mobile).
   Future<void> jumpToMessage(
     String channelId,
     String? messageId, {
@@ -182,9 +170,6 @@ class WorkspaceMessageNavigation {
         ),
       );
     } catch (_) {
-      // Source ChannelById/ensureChannel resolves failed metadata to its
-      // unavailable body. UI callbacks may not await this request; neither a
-      // global async exception nor a retained conversation owns the failure.
       if (request.current) {
         m.presentation.assignMissingConversationChannelId(channelId);
         m.context.changed();
@@ -245,9 +230,6 @@ class WorkspaceMessageNavigation {
       m.state.channelLoading = false;
       m.messageWindows.finishContextVisit(request);
       m.context.changed();
-      // The held window is shown at once, but a window this channel left (or
-      // that came from disk) may be behind the server: read the tail quietly
-      // and merge it without moving the reading position.
       if ((!sameChannel || m.messageWindows.isDiskOnly(channelId)) &&
           !m.state.hasNewer &&
           !m.messageWindows.isContext(channelId)) {
@@ -256,17 +238,12 @@ class WorkspaceMessageNavigation {
       return;
     }
     m.state.channelLoading = true;
-    // Source preserves the destination's already accepted memory bucket while
-    // its context GET waits. A disk/unaccepted bucket or an earlier principal,
-    // server or capability epoch cannot grant this cross-channel projection.
     m.messageWindows.beginContextVisit((
       channelId: channelId,
       request: request,
       retainRows: sameChannel || compatibleWindow,
     ));
     if (!sameChannel) {
-      // Held summaries belong to the held window; an incompatible window
-      // takes its summaries with it.
       if (!compatibleWindow) m.summariesByChannel.remove(channelId);
       if (compatibleWindow) {
         m.state.hasMore = knownWindow!.hasMore;
@@ -306,9 +283,6 @@ class WorkspaceMessageNavigation {
         if (navigate) navigationWindow = m.presentation.navigationRevision;
         await opening;
         if (!current()) return;
-        // Source loadMessageContext opens the canonical thread, then loads the
-        // outer channel tail. Keep both accepted rows and reply focus while it
-        // is pending; do not pass through selectChannel's thread reset/cache.
         try {
           final tail = await MessageHistoryPages.read(m, request, channelId);
           if (!current()) return;
@@ -356,7 +330,6 @@ class WorkspaceMessageNavigation {
       } else {
         m.messageWindows.finishContextVisit(request);
         m.state.highlightedMessageId = null;
-        // Source falls back to latest after a missing/unavailable context.
         final fallback = m.entries.selectChannel(
           next,
           navigate: navigate,
@@ -380,8 +353,6 @@ class WorkspaceMessageNavigation {
     }
   }
 
-  /// Context and canonical-thread fallback pages publish the same accepted
-  /// row versions, boundaries and reply summaries before any notification.
   List<Map<String, dynamic>> acceptContextPage(
     MessageWindowRequest request,
     String id,

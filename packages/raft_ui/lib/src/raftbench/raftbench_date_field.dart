@@ -1,6 +1,3 @@
-// The start-date field of the analysis settings: Web `<Input type="date">`
-// (Chromium shows the locale's mm/dd/yyyy), here a recipe input that opens
-// the platform date picker.
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -16,10 +13,8 @@ class RaftbenchDateField extends StatefulWidget {
     this.enabled = true,
   });
 
-  /// `yyyy-MM-dd` (a UTC date), or empty / malformed while editing.
   final String value;
 
-  /// The latest pickable `yyyy-MM-dd`.
   final String max;
   final ValueChanged<String> onChanged;
   final String? semanticLabel;
@@ -27,8 +22,6 @@ class RaftbenchDateField extends StatefulWidget {
 
   static DateTime? parse(String day) => DateTime.tryParse('${day}T00:00:00Z');
 
-  /// Chromium's date input text: `mm/dd/yyyy` in English, `yyyy/mm/dd` for the
-  /// Chinese locale; the placeholder when no valid date is set.
   static String format(String day, String locale) {
     final parsed = parse(day);
     final zh = locale.startsWith('zh');

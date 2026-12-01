@@ -14,8 +14,6 @@ import 'theme.dart';
 
 import 'package:flutter/rendering.dart';
 
-/// Measures rendered content, including images and Markdown, against the
-/// reference Web's 320 logical pixel limit. Width changes are remeasured.
 class RaftCollapsible extends StatefulWidget {
   const RaftCollapsible({
     super.key,
@@ -27,19 +25,14 @@ class RaftCollapsible extends StatefulWidget {
   final Widget child;
   final bool enabled;
 
-  /// Applied when the row is first mounted. A later value does not move a
-  /// message the reader is already looking at.
   final bool initiallyExpanded;
 
-  /// A manual toggle or a focus reveal. The initial value does not call this.
   final void Function(bool expanded, BuildContext context)? onExpandedChanged;
   @override
   State<RaftCollapsible> createState() => _RaftCollapsibleState();
 }
 
 class _RaftCollapsibleState extends State<RaftCollapsible> {
-  /// Natural content height from the latest layout. Written during layout;
-  /// overflow is decided in that same layout, never by a later rebuild.
   double natural = 0;
   bool expanded = false;
   String? toggleLabel;
@@ -78,7 +71,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
         !content.hasSize) {
       return;
     }
-    // Only focus inside this message may reveal its hidden content.
     var ancestor = focus.parent;
     var owned = identical(focus, content);
     while (ancestor != null && !owned) {
@@ -93,7 +85,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
     if (bottom > clippedBottom) hold(true);
   }
 
-  // Stable tear-offs: a new closure per build would relayout the message.
   void measured(Size size) => natural = size.height;
   bool currentOverflow() => widget.enabled && overflow;
   void hold(bool value) {
@@ -104,8 +95,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
 
   void toggle() => hold(!expanded);
 
-  /// Visible share of the content while collapsed, for a compact message
-  /// row's label; null when everything is shown.
   double? visibleShare() =>
       collapsed ? MessageContentPrimitive.collapseHeight / natural : null;
 
@@ -133,7 +122,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
       fadeColor: widget.enabled && !expanded ? fade : null,
       textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
       content: Focus(
-        // Compact rows: a focus listener, not an announced element.
         includeSemantics: scope == null,
         onFocusChange: (focused) {
           if (focused && collapsed) {
@@ -148,8 +136,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
             alignment: Alignment.topLeft,
             heightFactor: 1,
             child: RaftContentMeasure(
-              // Pending content is bounded on its very first layout, like
-              // the original Web maxHeight rule. The child stays natural.
               maxHeight: widget.enabled && !expanded
                   ? MessageContentPrimitive.collapseHeight
                   : null,
@@ -159,8 +145,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
           ),
         ),
       ),
-      // Built during layout, once the natural height is known, so a long
-      // message shows its toggle in the frame it first appears.
       toggle: toggleWidget!,
     );
   }
@@ -168,9 +152,6 @@ class _RaftCollapsibleState extends State<RaftCollapsible> {
 
 enum _CollapsibleSlot { content, toggle }
 
-/// A start-aligned two-child column whose second child (the Show more
-/// toggle) is built during layout from the first child's natural height,
-/// and which paints the collapse fade over the clipped content.
 class _CollapsibleLayout extends RenderObjectWidget {
   const _CollapsibleLayout({
     required this.enabled,
@@ -298,8 +279,6 @@ class _RenderCollapsibleLayout extends RenderBox {
   bool _toggleStale = true;
   bool? _builtFor;
 
-  /// Compact message rows: collapsed content leaves the semantics tree (the
-  /// toggle stays) and the visible share is reported to the row's label.
   double? Function()? visibleShare;
   ValueNotifier<double?>? _semanticsFraction;
   set semanticsFraction(ValueNotifier<double?>? value) {
@@ -325,8 +304,6 @@ class _RenderCollapsibleLayout extends RenderBox {
     if (target == null) return;
     final share = visibleShare?.call();
     if (target.value == share) return;
-    // Notifying listeners during layout is not allowed; the label follows
-    // after this frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (attached && identical(target, _semanticsFraction)) {
         target.value = visibleShare?.call();
@@ -348,7 +325,6 @@ class _RenderCollapsibleLayout extends RenderBox {
     _fadeColor = value;
     if (masking != (value != null)) markNeedsCompositingBitsUpdate();
     markNeedsPaint();
-    // Expanding or collapsing changes which children are announced.
     markNeedsSemanticsUpdate();
   }
 
@@ -410,7 +386,6 @@ class _RenderCollapsibleLayout extends RenderBox {
     if (_toggle != null) _toggle!.toDiagnosticsNode(name: 'toggle'),
   ];
 
-  // Column(crossAxisAlignment: start) semantics for both children.
   Offset _offset(RenderBox child, double top) => Offset(
     _textDirection == TextDirection.rtl ? size.width - child.size.width : 0,
     top,
@@ -513,11 +488,6 @@ class _RenderCollapsibleLayout extends RenderBox {
     final content = _content!;
     final origin = offset + (content.parentData! as BoxParentData).offset;
     if (_fadeColor != null && _builtFor == true) {
-      // The source fade (Web: a 48px gradient from the row background to
-      // transparent over the clipped bottom edge), painted as an alpha mask
-      // on the content instead of a coloured overlay: identical on the
-      // ordinary row background, and correct on any other one (highlighted
-      // or hovered rows), where a fixed-colour overlay shows as a band.
       final size = content.size;
       final fadeStart = math.max(
         0.0,
@@ -566,15 +536,10 @@ class RaftContentMeasure extends SingleChildRenderObjectWidget {
     this.maxHeight,
   }) : assert(maxHeight == null || maxHeight >= 0);
 
-  /// The natural size after the frame it was laid out in.
   final ValueChanged<Size>? onSize;
 
-  /// The natural size during layout, for an ancestor that lays out next.
-  /// Must not mark anything dirty.
   final ValueChanged<Size>? onLayout;
 
-  /// Bounds this viewport, while measuring the unconstrained natural child.
-  /// Null preserves the original unbounded measurement behavior.
   final double? maxHeight;
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -641,9 +606,6 @@ class _SizeReporter extends RenderProxyBox {
   void performLayout() {
     child?.layout(_childConstraints, parentUsesSize: true);
     final next = child?.size ?? Size.zero;
-    // A pending B receipt is obsolete if another layout returns to A before
-    // post-frame delivery. Clear it even when A was already delivered, so a
-    // later B can enqueue a fresh receipt rather than be starved forever.
     if (_pending != null && _pending != next) {
       _pending = null;
       _receiptRevision++;
@@ -656,8 +618,6 @@ class _SizeReporter extends RenderProxyBox {
     final revision = _receiptRevision;
     final callback = _onSize;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // A recycled/disposed row or newer child/width receipt cannot publish
-      // an obsolete height into the current callback/state.
       if (!attached ||
           revision != _receiptRevision ||
           _pending != next ||
@@ -674,13 +634,11 @@ class _SizeReporter extends RenderProxyBox {
   void detach() {
     _receiptRevision++;
     _pending = null;
-    // Reattachment must deliver even if its first size equals the old size.
     _delivered = null;
     super.detach();
   }
 }
 
-/// Canonical source ShowMoreToggle; shared controls own keyboard and focus.
 class RaftShowMoreToggle extends StatefulWidget {
   const RaftShowMoreToggle({
     super.key,
@@ -694,18 +652,13 @@ class RaftShowMoreToggle extends StatefulWidget {
   });
   final String label;
 
-  /// Web `aria-expanded`: whether the content the toggle controls is open.
-  /// Null for a toggle that does not control a disclosure.
   final bool? expanded;
   final VoidCallback onPressed;
   final Widget? icon;
   final TextStyle? style;
 
-  /// Web ShowMoreToggle is underlined (while a mouse hovers it).
   final bool underline;
 
-  /// The control's height; null is the label's own line (the footnote line,
-  /// 18).
   final double? visualHeight;
   @override
   State<RaftShowMoreToggle> createState() => _RaftShowMoreToggleState();
@@ -718,8 +671,6 @@ class _RaftShowMoreToggleState extends State<RaftShowMoreToggle> {
     final tokens = RaftTokens.of(context);
     final mouse = RaftInteraction.of(context).pointer;
     final style = widget.style ?? MessageContentRecipe(tokens).toggle;
-    // The footnote line (18 at 1.0x) grows with the text scale so
-    // a large type size wraps the label instead of overflowing the control.
     final fontSize = style.fontSize ?? 13;
     final visualHeight =
         widget.visualHeight ??
@@ -740,8 +691,6 @@ class _RaftShowMoreToggleState extends State<RaftShowMoreToggle> {
           kind: RaftControlKind.textLink,
           shadow: true,
           visualHeight: visualHeight,
-          // Web ShowMoreToggle is the bare text on touch too: no
-          // touch-target expansion that would push the content below it.
           minimumTargetSize: visualHeight,
           padding: EdgeInsets.zero,
           semanticLabel: widget.label,
@@ -753,14 +702,10 @@ class _RaftShowMoreToggleState extends State<RaftShowMoreToggle> {
                 widget.icon!,
                 const SizedBox(width: 4),
               ],
-              // The control's semantic label already announces it once. The
-              // label shrinks to the row and wraps at large text sizes.
               Flexible(
                 child: ExcludeSemantics(
                   child: RaftUnderlinedText(
                     widget.label,
-                    // raft-ui `TextLink`: underlined only while a mouse hovers
-                    // it (1.5px, offset 3).
                     underline: widget.underline && hovered && mouse,
                     underlineOffset: 3,
                     underlineThickness: 1.5,

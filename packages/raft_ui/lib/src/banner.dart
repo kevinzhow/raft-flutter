@@ -231,7 +231,6 @@ class RaftBanner extends StatelessWidget {
     if (!(below && hasAction)) {
       content = box(false);
     } else {
-      // `@min-[452px]` container query measures the root's content box.
       final inset = recipe.root.padding.horizontal;
       content = LayoutBuilder(
         builder: (context, c) => box(c.maxWidth - inset >= 452),
@@ -289,7 +288,6 @@ class RaftBanner extends StatelessWidget {
       ),
       textAlign: textAlign,
       style: style,
-      // Keep baseline-aligned inline-block link within CSS line-height.
       strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
     );
   }
@@ -374,7 +372,6 @@ class RaftBanner extends StatelessWidget {
       children: [
         if (glyph != null) ...[
           Padding(
-            // `[&>svg]:mt-[calc((1lh-<size>)/2)]`: centre glyph on first text line.
             padding: EdgeInsets.only(
               top: !centerAction
                   ? math.max(

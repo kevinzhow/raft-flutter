@@ -1,6 +1,3 @@
-// Source: packages/web/src/store/rwFreshness.ts, store/rwStaleCounts.ts and
-// api/overloadRetry.ts (`getRwRead`) at v1.24.0-source.1 (task #164).
-
 import 'dart:async';
 import 'dart:math';
 
@@ -8,14 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// The RisingWave reads whose answers may be stale: the cross-server unread
-/// summary, this server's channel unread counts, the Activity list and the
-/// followed threads with unread replies.
 enum RwSurface { summary, unread, inbox, followed }
 
-/// `fresh`: the last answer was a clean 200. `stale`: an `X-Raft-Stale`
-/// answer. `unavailable`: the read failed (a 503 that survived the retry, a
-/// 5xx, no network); whatever was shown stays.
 enum RwFreshness { fresh, stale, unavailable }
 
 @immutable
@@ -30,14 +21,10 @@ class RwSurfaceState {
 
   final RwFreshness freshness;
 
-  /// The server said so (not only "seeded from the saved copy").
   final bool confirmed;
 
-  /// The server's `Retry-After` hint from the last stale or failed answer.
   final Duration? retryAfter;
 
-  /// The RisingWave code of the last failed answer (`rw_overloaded`,
-  /// `rw_unconfigured`, `rw_read_failed`), when it carried one.
   final String? code;
 
   bool get outOfDate => confirmed && freshness != RwFreshness.fresh;
@@ -54,18 +41,6 @@ class RwSurfaceState {
   int get hashCode => Object.hash(freshness, confirmed, retryAfter, code);
 }
 
-/// Per presentation: whether each [RwSurface] is current, read from the
-/// answers of the workspace's HTTP client (Web `getRwRead`), and the recovery
-/// loop that reads a stale or unavailable surface again (Web
-/// `startRwRecovery`): first after the server's `Retry-After` (5 s without
-/// one), then 5, 10, 20, 40, 60 s with ±20 % jitter, only while the app is in
-/// the foreground. A return to the foreground reads at once; a reconnect
-/// (`rooms:joined`) reads the summary and followed threads within a random
-/// 0–5 s. The first clean 200 marks the surface fresh and stops its timer.
-///
-/// The loop runs only while a surface that shows these counts is mounted
-/// ([watch]; Web: "only while the page is visible"), so no timer outlives the
-/// screens that need it.
 class RwFreshnessStore extends ChangeNotifier {
   RwFreshnessStore(
     this.client, {
@@ -92,9 +67,6 @@ class RwFreshnessStore extends ChangeNotifier {
 
   static final _owners = Expando<RwFreshnessStore>();
 
-  /// The store of [client] (created on first use): one per client, shared by
-  /// the presentations that borrow it. Owners register the re-reads; each
-  /// [acquire] is paired with a [release], and the last release disposes it.
   static RwFreshnessStore acquire(RaftClient client) {
     final store = _owners[client] ??= RwFreshnessStore(client);
     store._holds++;
@@ -103,19 +75,16 @@ class RwFreshnessStore extends ChangeNotifier {
 
   int _holds = 0;
 
-  /// Gives back one [acquire]; the last one disposes the store.
   void release() {
     if (_disposed || --_holds > 0) return;
     if (identical(_owners[client], this)) _owners[client] = null;
     dispose();
   }
 
-  /// The store of [client] when a surface already asked for it.
   static RwFreshnessStore? peek(RaftClient client) => _owners[client];
 
   static bool _alwaysVisible() => true;
 
-  /// Request paths of each surface (Web `getRwRead` call sites).
   static const paths = {
     '/servers/unread-summary': RwSurface.summary,
     '/channels/unread': RwSurface.unread,
@@ -139,7 +108,6 @@ class RwFreshnessStore extends ChangeNotifier {
     'rw_read_failed',
   };
 
-  /// The wait before the [attempt]-th re-read (0-based), before jitter.
   static Duration recoveryDelay(int attempt, Duration? retryAfter) {
     if (attempt == 0) {
       final first = retryAfter ?? backoff.first;
@@ -150,7 +118,6 @@ class RwFreshnessStore extends ChangeNotifier {
 
   final RaftClient client;
 
-  /// Whether the app is in the foreground (the timer waits otherwise).
   bool Function() visible;
   final Random _random;
   final _refetch = <RwSurface, Future<void> Function()>{};
@@ -168,7 +135,6 @@ class RwFreshnessStore extends ChangeNotifier {
   final _inFlight = <RwSurface>{};
   int _watchers = 0;
 
-  /// A notice that shows these counts is mounted: run the recovery loop.
   void watch() {
     if (_disposed || _watchers++ > 0) return;
     for (final s in RwSurface.values) {
@@ -176,7 +142,6 @@ class RwFreshnessStore extends ChangeNotifier {
     }
   }
 
-  /// The last such notice went away: stop every timer.
   void unwatch() {
     if (_disposed || --_watchers > 0) return;
     _watchers = 0;
@@ -188,24 +153,18 @@ class RwFreshnessStore extends ChangeNotifier {
     _timers.clear();
   }
 
-  /// First 503 `rw_overloaded` answers the client retries once by itself
-  /// (`rwOverloadRetriedPaths`): the retry decides, not this answer.
   final _retrying = <RwSurface>{};
 
   RwSurfaceState operator [](RwSurface surface) => _surfaces[surface]!;
 
-  /// The notice shows: one of [of] was said stale or failed.
   bool outOfDate(Iterable<RwSurface> of) => of.any((s) => this[s].outOfDate);
 
-  /// One of [of] failed because RisingWave is not configured: that read will
-  /// not catch up on its own.
   bool unconfigured(Iterable<RwSurface> of) => of.any(
     (s) =>
         this[s].freshness == RwFreshness.unavailable &&
         this[s].code == 'rw_unconfigured',
   );
 
-  /// Sets the surface's re-read (the summary's owner lives in the shell).
   void register(RwSurface surface, Future<void> Function() refetch) =>
       _refetch[surface] = refetch;
 
@@ -280,7 +239,6 @@ class RwFreshnessStore extends ChangeNotifier {
     );
   }
 
-  /// A server switch: the server-scoped reads start over.
   void _syncServer() {
     if (_serverId == client.serverId) return;
     _serverId = client.serverId;
@@ -312,8 +270,6 @@ class RwFreshnessStore extends ChangeNotifier {
 
   void _event(RaftEvent event) {
     if (_disposed || _watchers == 0 || event.name != 'rooms:joined') return;
-    // A deploy reconnects every client at once: spread the reconnect reads
-    // (the unread counts and Activity are re-read by rooms:joined already).
     _reconnect ??= Timer(
       Duration(
         milliseconds: (_random.nextDouble() * reconnectSpread.inMilliseconds)
@@ -327,8 +283,6 @@ class RwFreshnessStore extends ChangeNotifier {
     );
   }
 
-  /// The app came back or the socket reconnected: read what is out of date
-  /// now (a visible + focus pair reads once).
   void nudge([Iterable<RwSurface> surfaces = RwSurface.values]) {
     if (_disposed) return;
     final now = DateTime.now();
@@ -365,7 +319,6 @@ class RwFreshnessStore extends ChangeNotifier {
           : jittered,
       () {
         _timers.remove(surface);
-        // In the background: wait; the return to the foreground reads.
         if (!visible()) return;
         _run(surface);
       },
@@ -382,7 +335,6 @@ class RwFreshnessStore extends ChangeNotifier {
     unawaited(
       Future<void>.sync(refetch).catchError((_) {}).whenComplete(() {
         _inFlight.remove(surface);
-        // Still out of date (no state change notified): the next one.
         _schedule(surface);
       }),
     );

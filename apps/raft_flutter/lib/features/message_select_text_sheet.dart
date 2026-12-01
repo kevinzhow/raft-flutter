@@ -3,10 +3,6 @@ import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Web `MessageSelectTextDrawer`: "Select text" on a touch screen opens a
-/// bottom sheet (at every width, as Web's Drawer is) holding the message's
-/// Markdown source as selectable text. Copy and Quote take the selection, or
-/// the whole message when nothing is selected.
 Future<void> showMessageSelectTextSheet(
   BuildContext context, {
   required String senderName,
@@ -45,7 +41,6 @@ class _SelectTextSheet extends StatefulWidget {
 }
 
 class _SelectTextSheetState extends State<_SelectTextSheet> {
-  // The text the reader has selected; empty means the whole message.
   String _selected = '';
   bool _copied = false;
 

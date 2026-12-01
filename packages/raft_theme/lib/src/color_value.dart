@@ -1,19 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show Color;
 
-/// A theme file writes colours in one of four ways; all four are read into a
-/// [Color] here so a pack never carries a string the app has to interpret.
-///
-/// * `#rgb`, `#rrggbb`, `#rrggbbaa` — sRGB.
-/// * `rgb(12 34 56)`, `rgba(12, 34, 56, 0.5)`, also with `/ alpha`.
-/// * `oklch(0.68 0.16 91.9)`, `oklch(0.68 0.16 91.9 / 0.5)`.
-/// * The Design Tokens Community Group form an official `tokens.json` uses:
-///   `{"$value": {"colorSpace": "oklch", "components": [l, c, h]}}`
-///   (a `$value` string such as `"#ffd440"` or an `{palette.x.y}` reference is
-///   also accepted; references are resolved by the importer, not here).
-///
-/// Anything else is a [FormatException] naming the offending value — a typo in
-/// a theme must fail loudly, not fall back to a default.
 Color parseThemeColor(Object? value, {required String where}) {
   if (value is String) return _parseColorString(value, where: where);
   if (value is Map) {
@@ -58,8 +45,6 @@ Color _parseColorString(String text, {required String where}) {
     case 'rgba':
       if (numbers.length < 3)
         throw FormatException('$where: rgb() needs 3 components', text);
-      // Built from floats, so a fractional alpha survives exactly: a theme must
-      // not lose precision that the design tokens carry.
       return Color.from(
         alpha: alpha.clamp(0, 1),
         red: _parseUnit(numbers[0], where),
@@ -95,7 +80,6 @@ Color _parseHex(String value, {required String where}) {
     case 6:
       return _fromHex(digits, 'ff');
     case 8:
-      // CSS order is #rrggbbaa.
       return _fromHex(digits.substring(0, 6), digits.substring(6));
     default:
       throw FormatException(
@@ -105,7 +89,6 @@ Color _parseHex(String value, {required String where}) {
   }
 }
 
-/// A CSS sRGB channel as 0…1, keeping 8-bit inputs exact (20 -> 20/255).
 double _parseUnit(String text, String where) {
   if (text.endsWith('%')) {
     return (_toDouble(text.substring(0, text.length - 1), where) / 100).clamp(
@@ -166,11 +149,8 @@ Color _fromComponents(
   }
 }
 
-/// DTCG writes sRGB components as 0…1 and oklch lightness as 0…1, but authors
-/// (and CSS) write 0…100 for lightness; accept both.
 double _unit(double value, String where) => value > 1 ? value / 100 : value;
 
-/// `#rrggbb` + `#aa` digits as a colour with an exact 8-bit channel and alpha.
 Color _fromHex(String rgb, String alpha) {
   final red = int.parse(rgb.substring(0, 2), radix: 16) / 255;
   final green = int.parse(rgb.substring(2, 4), radix: 16) / 255;
@@ -183,7 +163,6 @@ Color _fromHex(String rgb, String alpha) {
   );
 }
 
-/// OKLCH -> linear sRGB -> sRGB, the CSS Color 4 matrices.
 List<double> _oklchToSrgb(double lightness, double chroma, double hueDegrees) {
   final h = hueDegrees * math.pi / 180;
   final a = chroma * math.cos(h);

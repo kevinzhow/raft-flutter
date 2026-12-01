@@ -1,9 +1,3 @@
-// The joint-channel block of the settings drawer (Web EditChannelDialog
-// `channel-settings-joint-section`): connected servers with plan and status,
-// Resend Invite, and the invitation form to connect another server, including
-// the RFC 075 section 4.5 same-admin direct connection. The channel row
-// (`jointServers`, `jointPendingInvites`) is the source of truth; every
-// mutation refreshes it.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,8 +12,6 @@ import 'channel_joint_section_actions.dart';
 import 'external_invite_channel_members.dart';
 import 'management_support.dart' show cachedServerFlag;
 
-/// The servers a joint channel row lists: `jointServers`, else the single
-/// legacy peer (`jointPeer*`), else none.
 List<Map<String, dynamic>> jointServerRows(RaftChannel channel) {
   final listed = channel.json['jointServers'];
   if (listed is List && listed.isNotEmpty) {
@@ -43,8 +35,6 @@ List<Map<String, dynamic>> jointServerRows(RaftChannel channel) {
   ];
 }
 
-/// Whether this server still has invitations out for [channel]
-/// (`hasCurrentServerPendingJointInvites`).
 bool jointHasPendingInvites(RaftChannel channel) {
   final pending = channel.json['jointPendingInvites'];
   if (pending is List) {
@@ -65,8 +55,6 @@ class ChannelJointSection extends StatefulWidget {
   final WorkspaceController controller;
   final String channelId;
 
-  /// Whether an unsent invitation is being typed: the drawer then guards its
-  /// dismissal (Web `hasInviteDraft`).
   final ValueChanged<bool>? onDraftChanged;
   @override
   State<ChannelJointSection> createState() => ChannelJointSectionState();
@@ -83,8 +71,6 @@ class ChannelJointSectionState extends State<ChannelJointSection> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Each is cleared when the field it describes is edited, on the next send or resend, on Discard, and when the section is dropped with the drawer.
   String? slugServerError, peopleServerError, submitError, status, resendError;
 
-  /// The (slug, people) the direct-connection box was ticked for; editing
-  /// either asks again.
   (String, String)? confirmedFor;
   Timer? resendTimer;
   bool _hadDraft = false;
@@ -126,7 +112,6 @@ class ChannelJointSectionState extends State<ChannelJointSection> {
     }
   }
 
-  /// The drawer's Discard: empties the unsent invitation.
   void discardDraft() {
     slug.clear();
     people.clear();
@@ -242,8 +227,6 @@ class ChannelJointSectionState extends State<ChannelJointSection> {
         },
       );
       unawaited(w.refreshChannels());
-      // The server falls back to email if the direct accept fails, so read the
-      // outcome from the returned server list instead of assuming it.
       final servers = reply is Map ? reply['jointServers'] : null;
       final direct =
           target != null &&

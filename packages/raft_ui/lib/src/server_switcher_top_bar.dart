@@ -50,8 +50,6 @@ class _DesktopWorkspaceButtonMetrics {
       (publicPageLive ? globe.size + (hasName ? labelGap : 0) : 0);
 }
 
-/// AppTopBar/useStripLayout: reserve the longest name while avatars show;
-/// avatar capacity and ordering depend on the list and available width.
 class _TopBarServerTrigger extends StatefulWidget {
   const _TopBarServerTrigger({
     required this.rows,
@@ -81,7 +79,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
   int? picked, over;
   bool dragging = false, suppressClick = false, keyboardDrag = false;
 
-  // WorkspaceStrip / dnd-kit defaults: ease200 neighbours, ease250 drop.
   static const ease = Cubic(.25, .1, .25, 1);
   final dragPortal = OverlayPortalController();
   final anchors = <String, GlobalKey>{};
@@ -136,7 +133,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
     dragDx = 0;
     dragPortal.show();
     if (!escapeListening) {
-      // dnd-kit PointerSensor listens on document, independent of item focus.
       HardwareKeyboard.instance.addHandler(cancelDragOnEscape);
       escapeListening = true;
     }
@@ -188,8 +184,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
     });
     if (!moved) return;
     suppressClick = true;
-    // Escape may cancel after6px, before Flutter's tap slop is exceeded.
-    // Consume that pointer's later release; a new pointer down still resets it.
     if (!pointerStillDown) clearReleaseClickNextFrame();
     if (!cancel && from != null && to != null && from != to) {
       widget.onReorder?.call(from, to);
@@ -385,8 +379,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
           currentLabelWidth,
           (max, row) => math.max(max, labelWidth(row.name, row.publicPageLive)),
         );
-        // useStripLayout shares one label cap between the title and globe.
-        // Reserve the same slot regardless of which workspace is selected.
         const stripLabelCap = 120.0, singleLabelCap = 160.0;
         final nameSlot =
             math.min(stripLabelCap, widest) +
@@ -395,7 +387,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
         const extraDividerWidth = stripGap + RaftSpace.hairline;
         final stripStride =
             (t.desktop ? RaftLayoutMetrics.desktopControl : 32) + stripGap;
-        // The desktop layout already reserves the gap before History.
         final historyGap = desktop == null ? RaftSpace.x2 : 0.0;
         final free = math.max(
           0.0,
@@ -445,8 +436,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
                 hiddenUnread: n == 0 && hiddenUnread,
                 size: currentAvatarSize,
               ),
-              // CSS flex gap exists only between children; an unloaded
-              // workspace has an avatar but no name to separate from it.
               if (hasName || desktop != null && hasLabel)
                 const SizedBox(width: labelGap),
             ],
@@ -610,7 +599,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
                 widget.onReorder == null)
               return;
             final dx = e.position.dx - start!.dx;
-            // PointerSensor activates before restrictToHorizontalAxis applies.
             if (!dragging && (e.position - start!).distance <= 6) return;
             if (!dragging) beginDrag(index);
             setState(() {
@@ -690,7 +678,6 @@ class _TopBarServerTriggerState extends State<_TopBarServerTrigger>
                         key: ValueKey('topbar-workspace-${row.id}'),
                         label: '',
                         semanticLabel: row.name,
-                        // Keep the tooltip node mounted while a pointer is down.
                         tooltip: dragging ? '' : row.name,
                         leading: avatar(row, hiddenUnread: hiddenUnread),
                         gap: 0,

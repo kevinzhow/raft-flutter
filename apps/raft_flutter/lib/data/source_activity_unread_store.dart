@@ -21,7 +21,6 @@ import 'resource_row_reconcile.dart';
 import 'source_read_all_transport.dart';
 import 'task_conversation_row.dart';
 
-/// Accepted session facts and notifications consumed by the inbox projection.
 abstract interface class ActivityUnreadAuthority implements Listenable {
   RaftClient get client;
   RaftRecord? get server;
@@ -33,20 +32,6 @@ abstract interface class ActivityUnreadAuthority implements Listenable {
   Future<dynamic> sharedQuery(String path, {Map<String, dynamic>? query});
 }
 
-/// Current-server Activity attention, owned independently of the Activity page.
-///
-/// Source socketBridge owns boot at rooms:joined (with a two-second offline
-/// fallback). A live message first patches its listed row's unread in place
-/// ([InboxInPlaceUnread], Web #244), then asks for the realtime re-read
-/// through [InboxBackgroundRefresh] (leading+trailing 2.5 s, nothing while the
-/// app is hidden). A canonical inbox response owns this total; Chat unread
-/// counters never substitute for it.
-///
-/// The server lists a new message in the inbox about a second after the socket
-/// announces it, so a window read 150 ms after `message:new` can predate it.
-/// An event therefore also records what the window must reach
-/// ([InboxConvergence]) and the store reads again at 0.7 s, 1.5 s and 3 s until
-/// it does.
 class SourceActivityUnreadStore extends ChangeNotifier {
   SourceActivityUnreadStore(
     this.workspace, {
@@ -78,8 +63,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
             requestScope.authority == _authorityEpoch &&
             (hasAcceptedWindow || _inFlight != null) &&
             !_denied) {
-          // Source registerPersistedChannelReadListener closes stale snapshots
-          // only after a successful persisted read in the same authority.
           _persistedRead(request);
         }
         next.next(response);
@@ -112,9 +95,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   String? _scope;
   bool _started = false, _everBound = false, _disposed = false, _denied = false;
   int _revision = 0, _request = 0, _authorityEpoch = 0;
-  // Web's catch-up retries (1.5 s, 3 s) also read nothing while hidden; ours
-  // keep their own 0.7/1.5/3 s schedule and budget. Like the throttle they run
-  // only while a surface listens (see [addListener]).
   late final _convergence = InboxConvergence(
     retry: () {
       if (!_background.deferWhileHidden()) unawaited(refresh());
@@ -122,8 +102,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     now: () => clock(),
   );
 
-  /// The time source of the freshness guard and the retry budget; tests that
-  /// pump fake time replace it.
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
   DateTime? _acceptedAt;
@@ -131,32 +109,21 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   Completer<void>? _trailingCompletion;
   List<Map<String, dynamic>> _rows = [];
 
-  /// The rows the server last served, before a row patched in place was kept
-  /// over its stale answer: what a convergence wait is judged against.
   List<Map<String, dynamic>> _served = [];
   int? _total;
   int _objectUnread = 0;
 
-  /// The newest-first first-page inbox window accepted by this session, kept
-  /// whole so a page opened later paints it at once (Web's single inboxStore
-  /// feeds the badge and the list from the same `items`).
   Map<String, dynamic>? _window;
   int _windowSerial = 0;
   static int _serials = 0;
 
   static const _firstPageLimit = 30;
 
-  /// Request shape of [windowSince], in the same form as the Activity page's
-  /// list view key (path and filters, without the window).
   static final defaultInboxView = jsonEncode([
     '/channels/inbox',
     {'sort': 'desc', 'filter': 'all'},
   ]);
 
-  /// Only facts a mounted Activity page consumes. Extra page events never
-  /// activate session reads; the existing background policy stays unchanged.
-  /// A page mounted without a bound store keeps its client event subscription
-  /// for that mount; creating a store later does not rebind that subscription.
   Stream<RaftEvent> get pageEvents => _pageEvents.stream;
 
   static bool reconcilesPage(RaftEvent event, String? serverId) {
@@ -183,12 +150,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     'channel:authority-updated',
   }.contains(name);
 
-  /// Process-wide monotonic id of the newest window this store accepted; 0
-  /// before any. Pages record the id they last synchronised with.
   int get windowSerial => _windowSerial;
 
-  /// A copy of the first-page window accepted after [serial], or null when the
-  /// page already presented it (or newer) or no window is accepted.
   Map<String, dynamic>? windowSince(int serial) {
     final window = _window;
     if (!hasAcceptedWindow || window == null || _windowSerial <= serial) {
@@ -217,7 +180,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     ]);
   }
 
-  /// Capture this authority when accepting an independently loaded page window.
   String? get scope => _currentScope();
   int get authorityEpoch => _authorityEpoch;
   bool get hasAcceptedWindow =>
@@ -226,13 +188,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       hasAcceptedWindow ? _total! + _objectUnread : null;
   bool get hasAttention => (totalUnreadCount ?? 0) > 0;
 
-  /// A copy of the currently accepted server window, never raw socket rows.
   List<Map<String, dynamic>> get acceptedRows => hasAcceptedWindow
       ? [for (final row in _rows) Map<String, dynamic>.from(row)]
       : const [];
 
-  /// Start the session's socket-driven work. Construction and borrowing only
-  /// retain state; the session owner starts this at server selection or rooms.
   void start() {
     if (_disposed || _started) return;
     _started = true;
@@ -241,7 +200,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
 
   static void activateForRooms(ActivityUnreadAuthority workspace) {
     if (workspace.activityUnreadIfBound == null) {
-      // A restored session can join before a view or selection borrowed it.
       unawaited(workspace.activityUnread.refresh());
     } else {
       workspace.activityUnread.start();
@@ -271,7 +229,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
     if (!_started || next == null) return;
     if (_everBound) {
-      // Source Sidebar server-switch reset; this is not a connect-time fetch.
       unawaited(refresh());
     } else {
       _everBound = true;
@@ -308,8 +265,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
 
-  /// Whether the session already owns this event's default-window refresh.
-  /// Filtered and paged views still reconcile their own request shapes.
   bool _refreshes(RaftEvent event) {
     if (_disposed || !_started || _scope == null || _denied) return false;
     final payload = event.payload;
@@ -377,7 +332,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _settling.clear();
   }
 
-  /// Remember what the window read after this event has to contain.
   void _expect(String name, Object? payload) {
     if (payload is! Map) return;
     switch (name) {
@@ -409,8 +363,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     }
   }
 
-  /// The judgement of a live message ([LiveUnread]), made once per message and
-  /// shared with the mounted page, which patches its own copy of the row.
   LiveUnread? liveUnreadOf(Map message) {
     final id = message['id'];
     if (id is! String) return null;
@@ -422,8 +374,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return _live[id] = judge(message);
   }
 
-  /// Web #244: a live message patches its listed row's unread at once, in the
-  /// window the badge counts and in the page's first-window seed.
   void _patchInPlace(RaftEvent event) {
     final payload = event.payload;
     final message = switch (event.name) {
@@ -468,9 +418,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A persisted read answered (Web registerPersistedChannelReadListener): the
-  /// stale snapshot closes with a re-read, unless the row of a settled list
-  /// already shows the read and `inbox_read_inplace_v1` is on.
   void _persistedRead(RequestOptions request) {
     final scope = RegExp(r'^/channels/([^/]+)/read(?:-all)?$')
         .firstMatch(request.path)
@@ -480,8 +427,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return;
     }
     final authority = _scope, epoch = _authorityEpoch;
-    // The caller applies the receipt to the read state after this answer
-    // returns; judge the row once it has.
     _settling[scope]?.cancel();
     // ignore: raft_lints/avoid_unreviewed_idle_work -- one-shot, cancelled with the store; waits for the receipt's own microtasks.
     _settling[scope] = Timer(Duration.zero, () {
@@ -498,8 +443,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     });
   }
 
-  /// `inbox_read_inplace_v1` for this server, as the rollout flags last
-  /// evaluated it (default off).
   bool get _readInplaceOn {
     final client = workspace.client, server = workspace.server;
     final user = client.user?.id;
@@ -513,9 +456,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         false;
   }
 
-  /// Web applyReadStateUpdate / clearActivityRowReadThrough: an accepted
-  /// `read_state:updated` this client cannot project, covering the row's latest
-  /// message, zeroes the Activity row. Never consumes the event.
   void _readThrough(RaftEvent event) {
     final payload = event.payload;
     final server = workspace.client.serverId, user = workspace.client.user?.id;
@@ -539,7 +479,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       final accepted = scope is String
           ? workspace.readState.state(server, user, scope)
           : null;
-      // Accepted: the ledger holds this very frame (consumeReadStateUpdate).
       if (accepted != null &&
           read != null &&
           accepted['readStateVersion'] == (update as Map)['readStateVersion']) {
@@ -598,10 +537,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The surfaces that show Activity data (Activity page, rail and sidebar
-  // entry, tab badge, notification owners) listen to this store. Timers are
-  // armed only while one does; the last one leaving drops them and owes the
-  // read, which the next listener (or refresh) pays.
   bool _watched = false;
 
   @override
@@ -637,10 +572,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     _settling.clear();
   }
 
-  /// Read the inbox until it lists [messageId] of [channelId] (an OS
-  /// notification waits for this, so that opening the app from it finds the
-  /// conversation already current). Completes true as soon as an accepted
-  /// window shows it, false after [timeout] or when this store cannot read.
   Future<bool> reach({
     required String channelId,
     required String messageId,
@@ -651,37 +582,27 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return Future.value(false);
     }
     final want = _convergence.expect(channelId, messageId: messageId, seq: seq);
-    // A conversation the window keeps not listing is not waited for.
     if (want == null) return Future.value(false);
     if (hasAcceptedWindow && want.satisfiedBy(_served)) {
       _convergence.observe(_served);
       return Future.value(true);
     }
-    // The trailing read of the announcing event reads soon enough by itself.
     if (!_background.pending && _inFlight == null) unawaited(refresh());
     return _convergence.whenReached(want, timeout);
   }
 
-  /// How long a window this store accepted counts as current for the reads a
-  /// return to the foreground would otherwise repeat.
   static const freshness = Duration(seconds: 5);
 
-  /// Whether this store is reading the inbox, or accepted a window of its own
-  /// within [freshness].
   bool get isFresh {
     if (_inFlight != null) return true;
     final at = _acceptedAt;
     return at != null && clock().difference(at) < freshness;
   }
 
-  /// Return to the foreground: read the window now, in parallel with the
-  /// socket's resume handshake, unless it was read within [freshness]. Reads
-  /// an event's retries still owe are not skipped: they are already due.
   Future<void> refreshOnResume() {
     if (_disposed || !_started || _scope == null || _denied) {
       return Future.value();
     }
-    // A realtime read owed while hidden is paid now, fresh window or not.
     final owed = _background.takeOwed();
     if (_inFlight != null) return _inFlight!;
     if (!owed && hasAcceptedWindow && isFresh) return Future.value();
@@ -701,8 +622,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       return true;
     }
     final context = message['conversationContext'];
-    // Web isMessageInMutedActivityRange: a thread, and a task conversation
-    // (task v2), follow the thread rule: following decides, not the mute.
     if (context is Map &&
         (context['channelType'] == 'thread' ||
             context['channelType'] == 'task')) {
@@ -716,8 +635,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return from != null && from.isFinite && seq != null && seq < from;
   }
 
-  /// Accept the actual Activity DTO, including its server-wide total when the
-  /// page is filtered. This also supersedes an older background count response.
   void acceptWindow(
     Map window, {
     required String? scope,
@@ -739,7 +656,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         .map(Map<String, dynamic>.from)
         .map(normalizeTaskConversationRow)
         .toList();
-    // A served row still behind a row patched in place keeps its unread.
     _inPlace.counted.noteServed(served, reset: firstPage);
     final kept = _inPlace.keepAhead(served, _rows, now: clock());
     final rows = kept.rows;
@@ -780,9 +696,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
       : null;
   static int _count(dynamic value) => _validCount(value) ?? 0;
 
-  // A present authority frontier, not a thread's display/parent sequence, can
-  // prove a row fully read. A complete unread ACK supplies its exact count.
-  // Every consumer, including the retained first page, sees that projection.
   bool _projectReadStateRows({List<Map<String, dynamic>>? retainedRows}) {
     if (!hasAcceptedWindow) return false;
     final retained = activityRowsByReadVersion([
@@ -851,8 +764,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         )) {
       return projected;
     }
-    // A live reply patched in place advances the display seq past the
-    // frontier: a read covering only the frontier leaves it unread.
     final display = canonicalUint64(projected['latestActivitySeq']);
     if (latest != null &&
         read != null &&
@@ -889,11 +800,8 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Coalesce one trailing background reset, rather than invalidate the ready
-  /// response of a request already in flight (Source inboxStore906–944).
   Future<void> refresh() {
     if (_disposed) return Future.value();
-    // An explicit read is also an activation. It covers the boot fallback.
     _started = true;
     _bind();
     _boot?.cancel();
@@ -916,7 +824,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   Future<void> _load(String authority, int revision, int request) async {
     final readGeneration = workspace.readState.generation;
     try {
-      // Shared with a mounted Activity page reconciling the same window.
       final value = await workspace.sharedQuery(
         '/channels/inbox',
         query: {
@@ -945,7 +852,6 @@ class SourceActivityUnreadStore extends ChangeNotifier {
           [401, 403].contains(error.status)) {
         deny(scope: authority);
       }
-      // Source transient errors retain the last accepted server window/count.
     } finally {
       if (!_disposed && request == _request) {
         _inFlight = null;

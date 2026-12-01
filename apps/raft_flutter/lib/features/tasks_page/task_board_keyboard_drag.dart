@@ -1,20 +1,6 @@
-// The board's keyboard drag (raft-ui 0.95.3 task-dnd `taskKeyboardCoordinates`
-// with dnd-kit's keyboard sensor, drag-sensors.mjs): Space on the focused card
-// picks it up, Left / Right move the target to the nearest column in that
-// direction, Space drops it, Escape puts it back. Only columns are drop
-// targets (cards are ordered by the sort, not by hand), so Up / Down are taken
-// but go nowhere. Escape during the drag reaches nothing else: no open task
-// closes, no selection ends (drag-escape.ts holds it at the window).
-//
-// Beyond Web: Enter also drops (Web's Enter does nothing during a drag), and
-// the drag says what it does in words (Web's board is silent here and only
-// announces the move after the server accepts it).
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// The column nearest [from] in [direction] (-1 left, 1 right) by the centres
-/// of the columns ([centers] in any order); null when there is none that way
-/// (dnd-kit: a target more than one pixel beside the card's centre).
 String? nearestColumn(Map<String, double> centers, String from, int direction) {
   final origin = centers[from];
   if (origin == null) return null;
@@ -30,7 +16,6 @@ String? nearestColumn(Map<String, double> centers, String from, int direction) {
   return best;
 }
 
-/// One keyboard drag at a time: which card, and the column it is over.
 class TaskBoardKeyboardDrag extends ChangeNotifier {
   TaskBoardKeyboardDrag({
     required this.centers,
@@ -40,26 +25,20 @@ class TaskBoardKeyboardDrag extends ChangeNotifier {
     required this.onCancel,
   });
 
-  /// Where the columns are now: status to the x of its centre.
   final Map<String, double> Function() centers;
   final void Function(String taskId, String status) onPickUp;
   final void Function(String taskId, String status) onOver;
 
-  /// Dropped over [status] (the column it was picked up from, or another).
   final void Function(String taskId, String status) onDrop;
   final void Function(String taskId) onCancel;
 
   String? _taskId, _over;
 
-  /// The card being dragged, null when none is.
   String? get taskId => _taskId;
 
-  /// The column the card is over.
   String? get over => _over;
   bool get active => _taskId != null;
 
-  /// A key on card [id] (in column [home]) that has primary focus. Handled
-  /// when the drag takes it.
   KeyEventResult handle(String id, String home, KeyEvent event) {
     final key = event.logicalKey;
     if (!active) {
@@ -96,7 +75,6 @@ class TaskBoardKeyboardDrag extends ChangeNotifier {
       }
       return KeyEventResult.handled;
     }
-    // raft-ui drag-sensors: Space drops; Enter is taken and does nothing.
     if (key == LogicalKeyboardKey.space) {
       if (down) _end(drop: true);
       return KeyEventResult.handled;
@@ -109,7 +87,6 @@ class TaskBoardKeyboardDrag extends ChangeNotifier {
     return KeyEventResult.ignored;
   }
 
-  /// The drag ends without a drop (focus left the card, the card went).
   void cancel() {
     if (active) _end(drop: false);
   }

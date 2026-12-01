@@ -1,9 +1,3 @@
-// Administration › Context access (Web v1.24.0
-// features/settings/administration/ContextViewGrantsSection.tsx and
-// GrantContextViewDialog.tsx): the agents an owner or admin has let search and
-// read other agents' context on this server, Grant access and Revoke. Behind
-// `agent_context_view_v0`, for owners and admins only. A revoke the server no
-// longer has a grant for reads as already gone: the list reloads and says so.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -27,8 +21,6 @@ class AdminContextViewGrantsSection extends StatefulWidget {
   State<AdminContextViewGrantsSection> createState() => _GateState();
 }
 
-/// `useServerFeatureFlag(AGENT_CONTEXT_VIEW_FEATURE_FLAG_KEY)` for an owner or
-/// admin; anyone else never reads it.
 class _GateState extends State<AdminContextViewGrantsSection> {
   WorkspaceController get w => widget.w;
   static const flag = RaftFeatureFlags.agentContextView;
@@ -62,9 +54,7 @@ class _GateState extends State<AdminContextViewGrantsSection> {
           );
       rememberServerFlag(w, flag, on, identity);
       if (mounted && on != enabled) setState(() => enabled = on);
-    } catch (_) {
-      // Unknown stays as it was.
-    }
+    } catch (_) {}
   }
 
   @override
@@ -116,7 +106,6 @@ class _GrantsState extends State<_GrantsCard> {
     if (mounted) setState(() {});
   }
 
-  /// The list read (Web: loading again shows the spinner and keeps no rows).
   void reload() {
     final ticket = ++_ticket, identity = pageIdentity(w);
     setState(() {
@@ -148,14 +137,9 @@ class _GrantsState extends State<_GrantsCard> {
       ? agent['displayName'] as String
       : fallback;
 
-  /// The agent's display name where this server's agents list has it; the
-  /// grant's own name otherwise.
   String label(ContextViewGrant g) =>
       _display(agentsById[g.agentId], g.agentName);
 
-  /// Ordinary agents only (the server refuses the rest): not a personal
-  /// assistant, not an App Bot, not deleted, and not one that already has
-  /// access.
   List<Map<String, dynamic>> get candidates {
     final granted = {
       for (final g in grants ?? const <ContextViewGrant>[]) g.agentId,

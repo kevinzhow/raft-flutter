@@ -1,17 +1,3 @@
-// "Your account will be deleted" (Web pages/AccountDeletionPendingPage.tsx,
-// store/accountDeletionPending.ts): while a deletion is scheduled only reading
-// and cancelling it and signing out are answered, every other API says 403
-// `account_deletion_pending`. The app shows this page in place of the whole
-// shell, so nothing in the shell (restore retries, the socket, live data)
-// keeps asking; the page reads the deletion once.
-//
-// v7: the date as the title, the days left under it, Cancel Deletion and
-// Sign Out; nothing else.
-//
-// Cancel Deletion: DELETE bound to the request id, then back into Settings >
-// Account with the session started over ([onCancelled]); a deletion already
-// gone is confirmed by a fresh GET answering "none" after any failed DELETE.
-// Sign Out: the app's own sign-out (POST /auth/logout is still answered).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -30,8 +16,6 @@ class AccountDeletionPendingPage extends StatefulWidget {
   });
   final RaftClient client;
 
-  /// The deletion is cancelled and the subscription is settled: the app starts
-  /// the session over and lands in Settings > Account.
   final VoidCallback onCancelled;
   final VoidCallback onSignOut;
   final DateTime Function() now;
@@ -58,7 +42,6 @@ class _AccountDeletionPendingPageState
     unawaited(read());
   }
 
-  /// The one read of the deletion: the request to cancel, and the date.
   Future<void> read() async {
     final version = ++reads;
     try {
@@ -92,8 +75,6 @@ class _AccountDeletionPendingPageState
       try {
         result = await widget.client.cancelAccountDeletion(id);
       } catch (err) {
-        // Every unsuccessful or lost response needs a current-state read. An
-        // absent old request is not evidence that no newer deletion exists.
         AccountDeletionStatus? status;
         try {
           status = await widget.client.accountDeletionStatus(requestId: id);
@@ -138,7 +119,6 @@ class _AccountDeletionPendingPageState
     widget.onCancelled();
   }
 
-  /// Forget the request that could not be read or cancelled and read it again.
   void retry() {
     setState(() {
       requestId = null;
@@ -241,8 +221,6 @@ class _AccountDeletionPendingPageState
                   )
                 : null,
           ),
-          // Every Computer and agent key was revoked at the request:
-          // cancelling doesn't bring them back.
           Padding(
             padding: const EdgeInsets.only(bottom: RaftSpace.x5),
             child: Text(

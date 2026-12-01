@@ -1,10 +1,3 @@
-// Find in a framed page: the host draws the bar, the frame finds and
-// highlights (Porthole `find`, P131).
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactFindBar.tsx,
-// artifactFind.ts} at v1.24.0-source.1: the query is sent after a 300 ms
-// pause, at most 256 characters; Enter / Shift+Enter step, Escape closes;
-// the count reads "2/5" ("2/1000+" when capped).
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -13,7 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'artifact_frame_view.dart';
 
-/// Web `FIND_QUERY_PAUSE_MS` / `FIND_QUERY_MAX`.
 const artifactFindPause = Duration(milliseconds: 300);
 const artifactFindQueryMax = 256;
 

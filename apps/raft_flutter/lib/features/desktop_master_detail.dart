@@ -3,8 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'desktop_detail_host.dart';
 
-/// MainLayout1777/masterDetailPanelSizing.ts executable classic-panel bounds.
-/// These values are independent of chat sidebar preferences.
 abstract final class DesktopMasterPanelBounds {
   static const wideDefault = 560.0, wideMin = 400.0, wideMax = 720.0;
   static const compactDefault = 320.0, compactMin = 320.0, compactMax = 480.0;
@@ -21,8 +19,6 @@ abstract final class DesktopMasterPanelBounds {
   }
 }
 
-/// Keeps the master in the same child slot when details open/close. The caller
-/// supplies only current-authority content; this shell performs no requests.
 class DesktopMasterDetail extends StatefulWidget {
   const DesktopMasterDetail({
     super.key,
@@ -38,17 +34,8 @@ class DesktopMasterDetail extends StatefulWidget {
     this.onDetailPanelWidthChanged,
   });
 
-  /// Web ProfilePanel beside a page (Members, Agents): the detail is a column of
-  /// this width (at least 300) that the page's own list leaves room for, and
-  /// its left edge is the seam (Web `ColumnResizeHandle column="detail"`). The
-  /// seam trades the list's width for the panel's, down to the list's
-  /// [listFloor]. Null keeps the classic split where the handle resizes the
-  /// master (Search, Activity).
   final double? detailPanelWidth;
 
-  /// The narrowest the list beside a profile column gets: Web's planned row
-  /// trades the conversation like any column down to SEAM_COLUMN_MIN_WIDTH
-  /// (rowSeams.ts startSeamDrag, seamCascade.ts).
   static const listFloor = 160.0;
   final ValueChanged<double>? onDetailPanelWidthChanged;
   final Widget master;
@@ -56,13 +43,8 @@ class DesktopMasterDetail extends StatefulWidget {
   final double wideWidth, compactWidth;
   final bool compact;
 
-  /// Classic directory uses the independently persisted Sidebar width.
   final double? directoryWidth;
 
-  /// Web's master column divider (`MainLayout` col-2 `border-r border-line-muted`)
-  /// beside an open detail: false for a master that draws its own (the
-  /// directory sidebar frame). Shown by [RaftPanelEdge]'s rule, never on a
-  /// phone page.
   final bool masterEdge;
   final void Function(double width, bool compact)? onWidthChanged;
   @override
@@ -75,10 +57,6 @@ class _DesktopMasterDetailState extends State<DesktopMasterDetail> {
   late double? directoryWidth = widget.directoryWidth;
   late double panel = widget.detailPanelWidth ?? 380;
 
-  // While a detail covers the folded master (phones), the framework is handed
-  // the master widget it last built when it was visible, so the hidden list is
-  // not rebuilt on every navigation frame. Its own listeners keep it current,
-  // and showing it again builds the fresh widget.
   Widget? lastVisibleMaster;
   @override
   void didUpdateWidget(DesktopMasterDetail oldWidget) {
@@ -92,7 +70,6 @@ class _DesktopMasterDetailState extends State<DesktopMasterDetail> {
     if (widget.directoryWidth != oldWidget.directoryWidth) {
       directoryWidth = widget.directoryWidth;
     }
-    // A profile opening on a page that first built without one: its saved width.
     final saved = widget.detailPanelWidth;
     if (saved != null && saved != oldWidget.detailPanelWidth) panel = saved;
   }
@@ -154,8 +131,6 @@ class _DesktopMasterDetailState extends State<DesktopMasterDetail> {
           ? RaftPanelMasterEdge(split: split, child: master)
           : master;
       return DesktopDetailFocus(
-        // Web moves focus into the ProfilePanel only; the Search / Activity
-        // slots keep it where the user clicked (their find shortcuts live there).
         open: split && !folded && panelMode,
         builder: (scope) => Stack(
           fit: StackFit.expand,
@@ -182,9 +157,6 @@ class _DesktopMasterDetailState extends State<DesktopMasterDetail> {
                       key: const Key('desktop-content-detail'),
                       child: FocusScope(
                         node: scope,
-                        // Web ProfilePanel `edge="attached"`: the profile
-                        // draws the seam on its own left edge, over its
-                        // opaque page.
                         child: panelMode
                             ? DecoratedBox(
                                 key: const ValueKey('desktop-profile-detail'),
@@ -203,8 +175,6 @@ class _DesktopMasterDetailState extends State<DesktopMasterDetail> {
             ),
             if (split && !folded)
               Positioned(
-                // The handle's line lies on the seam: the profile's first
-                // pixel, or the list's last one (its own right border).
                 left:
                     width -
                     RaftPanelResizeHandle.seamOffset -

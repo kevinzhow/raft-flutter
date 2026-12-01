@@ -1,10 +1,5 @@
 import 'dart:math' as math;
 
-// Web `packages/shared/src/agentNameGenerator.ts` (v1.24.0): a suggested agent
-// name is a classic first name (`Leo`); once every first name is taken, an
-// adjective plus a first name (`Swift-Leo`); only then a number (`Swift-Leo2`).
-// Same lists, same order as Web (and the official mobile app). The name
-// becomes the agent's @handle; every entry passes the agent name rules.
 const agentClassicNames = <String>[
   'Ada',
   'Adam',
@@ -144,7 +139,6 @@ const agentClassicNames = <String>[
   'Zoe',
 ];
 
-/// Adjectives that tell agents with the same first name apart (`Swift-Leo`).
 const agentNameAdjectives = <String>[
   'Amber',
   'Bold',
@@ -238,10 +232,6 @@ const agentNameAdjectives = <String>[
   'Zesty',
 ];
 
-/// A suggested agent name, never one in [exclude] (names already taken,
-/// compared trimmed and case-insensitive): a free first name at random; when
-/// none is free, a free `Adjective-Name` pair at random; when none of those is
-/// free either, a random pair with the first free number appended.
 String suggestAgentName({
   Iterable<String> exclude = const [],
   math.Random? random,

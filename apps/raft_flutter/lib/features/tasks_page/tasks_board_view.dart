@@ -1,14 +1,3 @@
-// The server Tasks page's board (Web v1.24 components/task/tasksPage/
-// TasksBoardView.tsx, the TasksPanel BoardColumn it hosts, useTaskBoardDrag.ts
-// and raft-ui task-dnd): a column per status, each its server total, its
-// cards read a page at a time as the column's end scrolls into view. A card
-// dragged to another column changes its status (Backlog asks why first), its
-// status chip changes it in place. Cmd/Ctrl- or Shift-click on a card, or any
-// click while something is selected, picks it; dragging a selected card while
-// several are selected hands the move to the page (`onMoveSelected`).
-//
-// A pointer drags with a press and a move, a finger with a long press, the
-// keyboard with Space on the focused card (task_board_keyboard_drag.dart).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -26,22 +15,18 @@ import 'tasks_page_model.dart';
 import 'tasks_page_store.dart';
 import 'tasks_selection.dart';
 
-/// What a card dragged by a pointer or a finger carries: the task it is.
 @immutable
 class _BoardDrag {
   const _BoardDrag(this.taskId);
   final String taskId;
 }
 
-/// Where focus goes once the card shows in [status] (a keyboard drop's end).
 @immutable
 class _FocusRequest {
   const _FocusRequest(this.taskId, this.status);
   final String taskId, status;
 }
 
-/// A move into Backlog waiting for its reason: the popover hangs from
-/// [anchor] (the column's heading, or the card's status chip).
 @immutable
 class _BacklogPrompt {
   const _BacklogPrompt(this.taskId, this.anchor, {required this.fromKeyboard});
@@ -52,13 +37,9 @@ class _BacklogPrompt {
 
 bool _truthy(Object? value) => value != null && value != '' && value != false;
 
-/// Web `canEditTaskStatus`: any member who can see the task may move it,
-/// unless it is read-only (a historical joint task).
 bool canEditTaskStatus(Map<String, dynamic> task) =>
     !_truthy(task['readOnlyReason']);
 
-/// Each status the dragged card may move to; its own column takes it back
-/// (Web `allowedDropStatuses`).
 Set<String> allowedDropStatuses(Map<String, dynamic> task) {
   if (!canEditTaskStatus(task)) return const {};
   return {'${task['status']}', ...taskV2StatusOptions(task, true)};
@@ -87,20 +68,14 @@ class TasksBoardView extends StatefulWidget {
   final PageFilters filters;
   final ServerTaskSort sort;
 
-  /// Each column's server total; null while searching (a search is not
-  /// counted: a column shows what it has read).
   final Map<String, int>? columns;
   final bool countCurrent;
   final TaskSelection selection;
 
-  /// The ids on screen, top to bottom and column by column (a Shift-click's
-  /// run).
   final List<String> Function() order;
   final String? currentTaskId;
   final void Function(Map<String, dynamic> task) onOpenTask;
 
-  /// A selected card was dropped on [status] while several are selected: move
-  /// them all.
   final void Function(String status) onMoveSelected;
 
   @override
@@ -111,9 +86,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
   final scroll = ScrollController();
   final cards = <String, _BoardCardState>{};
 
-  /// The card a hand has lifted, if any: its column hides it while its copy
-  /// follows the hand (Web `useTaskBoardDrag` `activeTaskId`, which
-  /// `BoardColumn` filters out of `visibleTasks`).
   final dragging = ValueNotifier<String?>(null);
   final columnKeys = {for (final s in boardStatuses) s: GlobalKey()};
   final backlogHeading = GlobalKey();
@@ -150,8 +122,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     super.dispose();
   }
 
-  // ------------------------------------------------------------ the tasks
-
   Map<String, dynamic>? taskOf(String id) => store.knownById[id];
 
   bool allowed(String id, String status) {
@@ -162,8 +132,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
   String statusLabel(String status) =>
       raftText(context, raftTaskStatusLabel(status));
 
-  /// Why the dragged card can't be dropped on [status] (a historical joint
-  /// task, or a status this task doesn't have).
   String blockedReason(Map<String, dynamic> task, String status) {
     if (_truthy(task['readOnlyReason'])) {
       return raftText(
@@ -177,9 +145,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     });
   }
 
-  // -------------------------------------------------------- announcements
-
-  /// [text] as a sentence (raft-ui `sentence`): ended with a full stop.
   String sentence(String text) =>
       RegExp(r'[.!?。！？]$').hasMatch(text) ? text : '$text.';
 
@@ -191,8 +156,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     );
   }
 
-  /// Says [source] for task [id]: `{number}` the task's number, `{place}` the
-  /// column [place] by its name.
   void announce(String source, String id, {String? place, String? reason}) {
     final task = taskOf(id);
     say(
@@ -210,8 +173,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
       'status': statusLabel(status),
     }),
   );
-
-  // ------------------------------------------------------ keyboard drags
 
   Map<String, double> columnCenters() => {
     for (final status in boardColumns(widget.filters))
@@ -265,8 +226,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     focusAfterDrag(id);
   }
 
-  /// A drag over: focus goes back to the card where it stands (in its column
-  /// once a move lands, see [moveTask]).
   void focusAfterDrag(String id) {
     final task = taskOf(id);
     if (task == null) return;
@@ -278,8 +237,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     queueFocus();
   }
 
-  /// Waits until the store shows the card in the column it lands in, then
-  /// focuses it (Web: a card remounts as it changes column).
   void queueFocus() {
     if (focusQueued || focusRequest == null) return;
     focusQueued = true;
@@ -304,9 +261,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     });
   }
 
-  // ---------------------------------------------------------------- drops
-
-  /// A card was dropped on [status] (Web `onMove` then `handleMove`).
   Future<void> drop(
     String id,
     String status, {
@@ -337,7 +291,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     }
   }
 
-  /// The status chip of a card: the same move, from where it is.
   Future<void> chipStatus(Map<String, dynamic> task, String next) async {
     if (next == task['status']) return;
     if (next == 'backlog') {
@@ -350,9 +303,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     await moveTask(task, next);
   }
 
-  /// The write of [taskStatusRequest] (a todo task nobody holds moving to In
-  /// progress is the claim), its answer applied to the store at once. A
-  /// failure is a toast, unless [toast] is false and the caller says it.
   Future<bool> moveTask(
     Map<String, dynamic> task,
     String status, {
@@ -410,12 +360,9 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     final task = id == null ? null : taskOf(id);
     if (task == null) return false;
     final moved = await moveTask(task, 'backlog', reason: reason, toast: false);
-    // The popover shows the failure under its field.
     if (moved && mounted) closeBacklogReason(moved: true);
     return moved;
   }
-
-  // --------------------------------------------------------------- clicks
 
   void tapCard(Map<String, dynamic> task) {
     if (keyboard.active) return;
@@ -430,8 +377,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     widget.onOpenTask(task);
   }
 
-  // ----------------------------------------------------------- autoscroll
-
   void dragUpdate(DragUpdateDetails details) {
     final context = columnKeys.values.first.currentContext;
     if (context == null) return;
@@ -445,7 +390,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
             velocityScalar: 7,
           );
     final at = box.globalToLocal(details.globalPosition);
-    // The board scrolls while the hand is within half of this of its edge.
     final reach = box.size.width < 96 ? box.size.width : 96.0;
     scroller.startAutoScrollIfNecessary(
       Rect.fromCenter(center: at, width: reach, height: 8),
@@ -456,8 +400,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
     autoScroller?.stopAutoScroll();
     dragging.value = null;
   }
-
-  // ---------------------------------------------------------------- build
 
   @override
   Widget build(BuildContext context) {
@@ -480,7 +422,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
             dragging,
           ]),
           builder: (context, _) {
-            // The card may have landed in its column with this change.
             queueFocus();
             return SingleChildScrollView(
               controller: scroll,
@@ -510,7 +451,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
         ),
         if (p != null)
           RaftTaskReasonPopover(
-            // Someone else may park the task meanwhile: nothing left to ask.
             open: promptTask != null && promptTask['status'] != 'backlog',
             anchorKey: p.anchor,
             panelKey: reasonPanel,
@@ -523,7 +463,6 @@ class _TasksBoardViewState extends State<TasksBoardView> {
   }
 }
 
-/// One status column: its heading, its cards, its drop zone.
 class _StatusColumn extends StatefulWidget {
   const _StatusColumn({super.key, required this.board, required this.status});
   final _TasksBoardViewState board;
@@ -539,8 +478,6 @@ class _StatusColumnState extends State<_StatusColumn> {
   _TasksBoardViewState get board => widget.board;
   TasksPageStore get store => board.store;
 
-  /// What the lanes need to show the truth, after every change (Web
-  /// `useMergedTasksLanes`'s effect).
   void queueSettle(List<LaneSpec> lanes, int? count, bool folded) {
     if (settleQueued) return;
     settleQueued = true;
@@ -590,9 +527,6 @@ class _StatusColumnState extends State<_StatusColumn> {
                 ? board.backlogHeading
                 : ValueKey('task-board-column-trigger-$status'),
             onToggle: () {
-              // Unfolded by hand, a column never read reads its first page at
-              // once: a folded column is no lane of the view, so nothing has
-              // read it (Web `toggleColumn`).
               if (folded && !view.loaded && !view.loading && !view.failed) {
                 store.loadMore(lanes);
               }
@@ -668,8 +602,6 @@ class _ColumnBody extends StatelessWidget {
           onLoadMore: () => board.store.loadMore(lanes),
         ),
     ];
-    // The lifted card is no item of the column: its gap goes with it (the
-    // one after it, or the one before it when it was the last).
     final lifted = indices['task-board-draggable-${board.dragging.value}'];
     return ListView.separated(
       key: PageStorageKey(('task-board-lane', status)),
@@ -691,10 +623,6 @@ class _ColumnBody extends StatelessWidget {
   }
 }
 
-/// The end of a column: reaching it (built, within a screenful's margin of
-/// the view) reads the next page; the read starts over after every page, so
-/// a short page that leaves the end in view reads on. After a failed read it
-/// waits for a press (Web `LoadMoreSentinel`).
 class _LoadMoreEnd extends StatefulWidget {
   const _LoadMoreEnd({
     super.key,
@@ -742,9 +670,6 @@ class _LoadMoreEndState extends State<_LoadMoreEnd> {
   }
 }
 
-/// A task card on the board: the card, its drag, and its keyboard stop (Web
-/// `BoardTaskItem` / `TaskDraggable`: a draggable that is a tab stop of its
-/// own beside the card's open button).
 class _BoardCard extends StatefulWidget {
   const _BoardCard({super.key, required this.board, required this.task});
   final _TasksBoardViewState board;
@@ -782,7 +707,6 @@ class _BoardCardState extends State<_BoardCard> {
     super.dispose();
   }
 
-  /// A drag by keyboard ends where focus leaves its card.
   void focusChanged() {
     final keyboard = widget.board.keyboard;
     if (!focus.hasFocus && keyboard.taskId == id) {
@@ -811,7 +735,6 @@ class _BoardCardState extends State<_BoardCard> {
       selected: w.selection.isSelected(taskId),
       current: w.currentTaskId == taskId,
       onTap: interactive ? () => board.tapCard(task) : null,
-      // The lifted copy shows the editable chip too (Web's overlay card).
       statusOptions: editable ? taskV2StatusOptions(task, true) : const [],
       onStatus: editable
           ? interactive
@@ -857,7 +780,6 @@ class _BoardCardState extends State<_BoardCard> {
                   task: board.taskOf(id) ?? task,
                 ),
               );
-              // Web hides the lifted card in its column: its copy is the card.
               const gone = SizedBox.shrink(
                 key: ValueKey('task-board-card-lifted'),
               );

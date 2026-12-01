@@ -11,7 +11,6 @@ import 'overlays/dialog.dart';
 import 'recipe_surface.dart';
 import 'theme.dart';
 
-/// Typed data and actions for a native chooser presented as a dialog.
 @immutable
 class RaftChoiceDialogOption<T> {
   const RaftChoiceDialogOption({
@@ -31,18 +30,9 @@ class RaftChoiceDialogOption<T> {
   final bool enabled, selected;
   final Widget? leading, trailing;
 
-  /// The owner decides whether a middle press is applicable and what it opens.
-  /// It never selects [value] or invokes [RaftChoiceDialog.onSelected].
   final VoidCallback? onAuxiliary;
 }
 
-/// Native chooser role adapter using the existing Dialog and selection row.
-///
-/// Web uses anchored ServerSwitcherMenu / SelectionPopover for these actions.
-/// Native entry points that already present a chooser dialog keep that route
-/// and cancellation behavior. Only its canonical Dialog paints a surface; rows
-/// use the generated WebSelectionRow slots through the shared menu paint part.
-/// Account/permission checks and route result authority stay with the caller.
 class RaftChoiceDialog<T> extends StatefulWidget {
   const RaftChoiceDialog({
     super.key,
@@ -159,8 +149,6 @@ class _RaftChoiceDialogState<T> extends State<RaftChoiceDialog<T>> {
           ? null
           : RenderAbstractViewport.maybeOf(target);
       if (target == null || scrollable == null || viewport == null) return;
-      // Move only the nearest dialog body, by the minimum distance in either
-      // direction. Revealing the end alone leaves Home/ArrowUp above its clip.
       final position = scrollable.position;
       final start = viewport.getOffsetToReveal(target, 0).offset;
       final end = viewport.getOffsetToReveal(target, 1).offset;

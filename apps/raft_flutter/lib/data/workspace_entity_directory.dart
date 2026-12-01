@@ -18,8 +18,6 @@ import 'workspace_agent_presence.dart';
 
 enum WorkspaceEntityKind { agents, computers, members }
 
-/// An accepted entity belongs to the owning authenticated workspace projection.
-/// Generation alone does not fence same-generation principal/role adoption.
 @immutable
 class WorkspaceEntityScope {
   const WorkspaceEntityScope({
@@ -65,10 +63,7 @@ class WorkspaceEntityLoadState {
   final Object? error;
 }
 
-/// Source agentDetailAvailability.ts:21–42, including deliberate public
-/// channel/remote projections. An id-only route is never an entity snapshot.
 bool canRenderWorkspaceAgent(Map<String, dynamic>? row, String? serverId) {
-  // An archived (deleted) agent still has a read-only profile.
   if (row == null ||
       row['id'] is! String ||
       row['name'] is! String ||
@@ -104,40 +99,20 @@ dynamic _copyValue(dynamic value) => value is Map
     ? value.map(_copyValue).toList()
     : value;
 
-/// Reads the record [WorkspaceEntityDirectory] last saved for [kind] under
-/// the account/server of [scope] (null when nothing is on the device).
 typedef WorkspaceEntityDeviceRead = Future<dynamic> Function(
   WorkspaceEntityScope scope,
   WorkspaceEntityKind kind,
 );
 
-/// Saves (or, for null, deletes) the record of [kind] under the
-/// account/server of [scope].
 typedef WorkspaceEntityDeviceWrite = void Function(
   WorkspaceEntityScope scope,
   WorkspaceEntityKind kind,
   Map<String, dynamic>? record,
 );
 
-/// An activity patch value equals the row's: typed carriers (`toolStuck`,
-/// `spawnFailure`) are maps, so a heartbeat repeating one compares by content.
 bool _sameActivityValue(Object? held, Object? next) =>
     held == next || (held is Map && next is Map && mapEquals(held, next));
 
-/// Source store projection. Cold requests show a shell; refresh failures
-/// preserve accepted rows and carry a separate error. Every response is
-/// fenced by scope and request revision. Borrowed editors share this object.
-///
-/// With [readDevice]/[writeDevice] the accepted rows of each kind (agents
-/// with their tombstones, members, computers) are also kept on the device,
-/// one record per kind under (origin, principal, server), stamped with the
-/// role they were accepted under. Each new scope paints that record before
-/// any response ([restored]); it is never an authorization grant: it is only
-/// adopted for a kind the scope allows, under the same role, while no fresher
-/// facts were accepted, and it is always revalidated by the scope's own read.
-/// A record for another role, or for a kind the scope no longer allows, is
-/// deleted. Accepted reads and realtime patches are written back (debounced,
-/// see [persistDelay]); a 401/403 deletes the kind.
 class WorkspaceEntityDirectory extends ChangeNotifier {
   WorkspaceEntityDirectory({
     required WorkspaceEntityScope? Function() scope,
@@ -153,42 +128,28 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   final WorkspaceEntityDeviceRead? readDevice;
   final WorkspaceEntityDeviceWrite? writeDevice;
 
-  /// Version of the on-device record layout.
   static const deviceRecordVersion = 1;
 
-  /// Window in which accepted reads and realtime patches are coalesced into
-  /// one device write per kind.
   static const persistDelay = Duration(milliseconds: 500);
   WorkspaceEntityScope? _scope;
   final _rows = <WorkspaceEntityKind, Map<String, Map<String, dynamic>>>{};
   final _states = <WorkspaceEntityKind, WorkspaceEntityLoadState>{};
   final _pending = <WorkspaceEntityKind, Future<void>>{};
-  // Command responses accepted during a list read win over that older read.
-  // Each buffer lives only as long as its request; later reads are authoritative.
   final _agentReadUpdates = <Map<String, Map<String, dynamic>>>{};
   final _activityVersions = <String, int>{};
   final _activity = <String, Map<String, dynamic>>{};
 
-  /// Highest accepted `agent:activity` serverSeq per agent (Web
-  /// agentActivitySeq); cleared on scope change and reconnect (`reset-seq`).
   final _activitySeq = <String, BigInt>{};
   final _tickets = <WorkspaceEntityKind, int>{};
 
-  /// Authorized agent tombstones. They are not live entities (lookups and
-  /// [rows] never return them) but still identify historical message senders.
   final _tombstones = <String, Map<String, dynamic>>{};
 
-  /// Kinds that settled (accepted or failed) at least once in this scope.
   final _settled = <WorkspaceEntityKind>{};
 
-  /// Kinds whose rows came from the device and await this scope's read.
   final _fromDevice = <WorkspaceEntityKind>{};
 
-  /// Kinds the server refused (401/403) in this scope: never restored.
   final _denied = <WorkspaceEntityKind>{};
 
-  /// Kinds read (at least started) from the server in this scope. A kind
-  /// painted from the device is settled but still read once.
   final _requested = <WorkspaceEntityKind>{};
   final _persistDirty = <WorkspaceEntityKind>{};
   Timer? _persistTimer;
@@ -202,13 +163,8 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   bool _connectedBefore = false;
   Timer? _refresh;
 
-  /// Client clock for the upgrade grace windows (tests move it).
   DateTime Function() clock = DateTime.now;
 
-  /// Client-only copies of facts the server row does not carry (Web
-  /// `machineStore`): the upgrade request this client saw accepted, an
-  /// Upgrade click whose POST has not settled, and when a live online to
-  /// offline transition was seen. Never persisted; cleared with the scope.
   final _upgradeAccepted = <String, AcceptedComputerUpgrade>{};
   final _upgradeSubmitting = <String, String>{};
   late final computerRestartProgress = ComputerRestartProgressStore(
@@ -220,9 +176,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   );
   final _offlineObservedAt = <String, int>{};
 
-  /// Computers held offline only because the server refused a Start with
-  /// `machine_offline` (Web `computerOfflineFromRefusal`): no "offline since"
-  /// is known for them. Cleared by the next status event or computer list.
   final _offlineFromRefusal = <String>{};
   final _upgradeDeadlines = <String, int>{};
   Timer? _upgradeTimer;
@@ -233,11 +186,8 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   );
   StreamSubscription<RaftEvent>? _subscription;
 
-  /// Window in which catalog events (created/deleted/updated, machine
-  /// transitions, member changes) are coalesced into one read per kind.
   static const reloadDelay = Duration(milliseconds: 150);
 
-  /// Called by the owner on authority notification; lookup also fences itself.
   bool synchronize() {
     if (_disposed) return false;
     final next = _readScope();
@@ -269,8 +219,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     _fromDevice.clear();
     _denied.clear();
     _requested.clear();
-    // Unwritten changes belong to the previous scope, which may have been
-    // revoked: they are dropped, never written under the new one.
     _persistTimer?.cancel();
     _persistTimer = null;
     _persistDirty.clear();
@@ -286,18 +234,11 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     return true;
   }
 
-  /// When this client saw the live online to offline change of Computer [id]
-  /// (Web `computerOfflineObservedAt`); null when it did not see one.
   int? computerOfflineObservedAtMs(String id) => _offlineObservedAt[id];
 
-  /// Whether Computer [id] is offline only on a refused Start's word.
   bool computerOfflineFromRefusal(String id) =>
       _offlineFromRefusal.contains(id);
 
-  /// A Start the server refused with `machine_offline` (Web
-  /// `markMachineOfflineFromRefusal`): the Computer reads offline until its next
-  /// status event or list, so the status chip, the card and Start agree even
-  /// when this client missed the offline push. No "offline since" is recorded.
   void markComputerOfflineFromRefusal(String id) {
     final row = _rows[WorkspaceEntityKind.computers]?[id];
     if (_disposed || row == null || row['status'] != 'online') return;
@@ -308,10 +249,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     _scheduleReload(const {WorkspaceEntityKind.computers});
   }
 
-  /// Whether [machine] is restarting for an upgrade (see
-  /// [computerUpgradeReconnect]). The one answer for the sidebar rows and the
-  /// detail page. The directory rebuilds its listeners when a grace window
-  /// ends, so a reader needs no timer of its own.
   ComputerUpgradeReconnect upgradeReconnect(Map<String, dynamic> machine) {
     synchronize();
     final id = machine['id'];
@@ -356,9 +293,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     });
   }
 
-  /// The server accepted this client's Upgrade click (Web
-  /// `setComputerUpgradeAccepted`): the page says "upgrading" from this
-  /// answer, not from whichever later refresh carries the pending row.
   void acceptComputerUpgrade(String id, Map<String, dynamic> request) {
     synchronize();
     _upgradeAccepted[id] = AcceptedComputerUpgrade(
@@ -369,7 +303,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Target version of an Upgrade click whose POST has not settled.
   String? upgradeSubmitting(String id) {
     synchronize();
     return _upgradeSubmitting[id];
@@ -387,16 +320,11 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Completes once the device records of the current scope were read and,
-  /// when still valid, painted. Server selection waits for it before its
-  /// first workspace frame.
   Future<void> get restored {
     synchronize();
     return _restoring;
   }
 
-  /// True while the rows of [kind] are the device copy and this scope's own
-  /// read has not been accepted yet (they are being revalidated).
   bool fromDevice(WorkspaceEntityKind kind) {
     synchronize();
     return _fromDevice.contains(kind);
@@ -410,7 +338,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         if (scope.allows(kind))
           _restoreKind(scope, epoch, kind, read)
         else if (write != null)
-          // A permission downgrade retires what the old role saved.
           Future.sync(() => write(scope, kind, null)),
     ]);
   }
@@ -430,11 +357,9 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     if (value == null || !_accepts(scope, epoch)) return;
     final record = _deviceRecord(scope, kind, value);
     if (record == null) {
-      // Another role (or an unknown layout) never paints; it is retired.
       writeDevice?.call(scope, kind, null);
       return;
     }
-    // Fresher facts of this scope (an accepted read, or a refusal) win.
     if (_rows.containsKey(kind) || _denied.contains(kind)) return;
     _rows[kind] = record.$1;
     if (kind == WorkspaceEntityKind.agents) {
@@ -500,16 +425,12 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     return (rows, tombstones);
   }
 
-  /// Schedules a device write of [kind]'s current rows (or its deletion when
-  /// the scope holds none).
   void _persist(WorkspaceEntityKind kind) {
     if (_disposed || writeDevice == null || _scope == null) return;
     _persistDirty.add(kind);
     _persistTimer ??= Timer(persistDelay, flushDevice);
   }
 
-  /// Writes every scheduled change now (the owner calls this before it
-  /// flushes or closes its device cache).
   void flushDevice() {
     _persistTimer?.cancel();
     _persistTimer = null;
@@ -545,12 +466,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
-  // Message-author directory: one server-scoped projection shared by every
-  // mounted chat, thread, activity and saved surface. It is cleared only when
-  // the server-level identity (principal, server, generation, role or
-  // capabilities) changes. Revalidation keeps the accepted lists in place.
-
-  /// Agents, including authorized tombstones, as immutable rows.
   List<Map<String, dynamic>> get authorAgents {
     synchronize();
     if (_disposed || _scope?.allows(WorkspaceEntityKind.agents) != true) {
@@ -578,30 +493,23 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     ]);
   }
 
-  /// Changes whenever [authorAgents] or [authorMembers] is replaced/cleared.
   int get authorRevision {
     synchronize();
     return _authorRevision;
   }
 
-  /// Changes whenever [authorAgents] is replaced or cleared.
   int get agentRevision {
     synchronize();
     return _agentRevision;
   }
 
-  /// Changes whenever an agents request starts.
   int get agentRequestRevision => _agentRequests;
 
-  /// Changes whenever a computer row is accepted, patched (status,
-  /// capabilities) or cleared. Agent presence patches never change it.
   int get computerRevision {
     synchronize();
     return _computerRevision;
   }
 
-  /// True only while the current scope has no settled author data yet. A
-  /// revalidation of accepted lists never reports loading.
   bool get authorsLoading {
     synchronize();
     final scope = _scope;
@@ -612,15 +520,9 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     ].any((kind) => scope.allows(kind) && !_settled.contains(kind));
   }
 
-  /// Starts the author lists once per scope; accepted or in-flight lists are
-  /// reused by every surface.
   void ensureAuthors() =>
       ensure(const [WorkspaceEntityKind.agents, WorkspaceEntityKind.members]);
 
-  /// Starts each kind that has not settled (or was only painted from the
-  /// device) in this scope. Accepted or in-flight lists are reused, so a
-  /// revisited surface renders its rows at the first frame without a request. [retryFailed] also re-reads a kind whose
-  /// last read failed (a surface the user explicitly opens again).
   void ensure(Iterable<WorkspaceEntityKind> kinds, {bool retryFailed = false}) {
     synchronize();
     for (final kind in kinds) {
@@ -633,14 +535,11 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
-  /// True once [kind] was accepted or failed in the current scope. A
-  /// revalidation of a settled kind never makes it unsettled again.
   bool settled(WorkspaceEntityKind kind) {
     synchronize();
     return _settled.contains(kind);
   }
 
-  /// True when [id] is an authorized deleted agent (a tombstone).
   bool agentDeleted(String id) {
     synchronize();
     return !_disposed &&
@@ -648,8 +547,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         _tombstones.containsKey(id);
   }
 
-  /// Supersedes any in-flight author read (reconnect/conflict reconcile). The
-  /// previous lists stay visible until the replacement is accepted.
   void revalidateAuthors() {
     for (final kind in [
       WorkspaceEntityKind.agents,
@@ -659,15 +556,12 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
-  /// Reconnect and foreground recovery share one list authority, including
-  /// Computers whose edge events may have been missed while disconnected.
   void revalidateLive() {
     for (final kind in WorkspaceEntityKind.values) {
       unawaited(refresh(kind, force: true));
     }
   }
 
-  /// Bounded status reconciliation; ordinary presence remains push-driven.
   void revalidateStatus() {
     for (final kind in [
       WorkspaceEntityKind.agents,
@@ -701,15 +595,11 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   Map<String, dynamic>? agent(String id) =>
       _lookup(WorkspaceEntityKind.agents, id);
 
-  /// The most recent admitted presence change. A null id replaces the catalog;
-  /// a reader that missed several revisions must recheck its observed senders.
   ({int revision, String? id}) get agentPresenceChange {
     synchronize();
     return _presence.change;
   }
 
-  /// Shared immutable sender fields, including historical deleted authors.
-  /// Permission checks precede every lookup, including a cached one.
   WorkspaceAgentPresence? agentPresence(String id) {
     synchronize();
     if (_disposed || _scope?.allows(WorkspaceEntityKind.agents) != true) {
@@ -722,9 +612,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   Map<String, dynamic>? computer(String id) =>
       _lookup(WorkspaceEntityKind.computers, id);
 
-  /// Latest published Computer version from the machines read
-  /// (`{machines, latestComputerVersion}`, Web machineStore.ts:280); the
-  /// Computers rail and detail compare each row against it.
   String? get latestComputerVersion {
     synchronize();
     return _scope?.allows(WorkspaceEntityKind.computers) == true
@@ -734,8 +621,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
 
   String? _latestComputerVersion;
 
-  /// Release notes of that latest version (`latestComputerReleaseNotes` on the
-  /// same read, Web machineStore.ts:339); null when the server sent none.
   ComputerReleaseNotes? get latestComputerReleaseNotes {
     synchronize();
     return _scope?.allows(WorkspaceEntityKind.computers) == true
@@ -791,8 +676,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       loading: true,
       loaded: _states[kind]?.loaded == true,
     );
-    // Defer notification: a mounted panel can start loading in initState while
-    // the workspace is building. Its first frame reads state synchronously.
     // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot deferral out of a build or notification; the callback does not schedule another microtask itself.
     scheduleMicrotask(() {
       if (_accepts(scope, epoch)) notifyListeners();
@@ -837,7 +720,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
               (_activityVersions[id] ?? 0) > (versions[id] ?? 0)) {
             row.addAll(_activity[id] ?? {});
           }
-          // agent:seen is monotonic across an older list snapshot.
           final seen = _rows[kind]?[id]?['lastSeenAt'];
           if (kind == WorkspaceEntityKind.agents &&
               seen is String &&
@@ -905,7 +787,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     return id is String && id.isNotEmpty && row['name'] is String ? id : null;
   }
 
-  /// Accept one transport frame into the shared, scope-fenced directory.
   void receive(RaftEvent event) {
     synchronize();
     final scope = _scope;
@@ -922,7 +803,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         if (_connectedBefore) {
           revalidateLive();
         } else {
-          // Initial selection may still be loading; share those reads.
           for (final kind in WorkspaceEntityKind.values) {
             unawaited(refresh(kind));
           }
@@ -933,12 +813,9 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     final agents = scope.allows(WorkspaceEntityKind.agents);
     final computers = scope.allows(WorkspaceEntityKind.computers);
     switch (event.name) {
-      // Source socketBridge agentActivity -> agentStore.updateActivity.
       case 'agent:activity' when agents:
         final id = payload['agentId'];
         if (id is! String) return;
-        // Web applySocketActivity: activityKind ?? activity must be a known
-        // activity, and a serverSeq at or below the held one is stale.
         final kind = payload['activityKind'] ?? payload['activity'];
         if (!sourceAgentActivities.contains(kind)) return;
         final seq = BigInt.tryParse('${payload['serverSeq'] ?? ''}');
@@ -955,27 +832,17 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           'activityDetail': payload['detail'] is String
               ? payload['detail']
               : '',
-          // Same key as the REST row's `activityDetailKind`.
           'activityDetailKind': detailKind,
           'detailKind': detailKind,
-          // Web agentStore keeps the typed `spawnFailure` carrier only while
-          // the state is the runtime_unavailable frame; the lookup reason it
-          // carries decides the "not installed" wording.
           'spawnLookupReason': spawnLookupReason(
             detailKind,
             payload['spawnFailure'],
           ),
-          // The whole carrier: the failed-start text is chosen by its
-          // `reason`, `model` and `autoRestartPaused`.
           'spawnFailure': spawnFailureCarrier(
             detailKind,
             payload['spawnFailure'],
           ),
-          // Web updateActivity keeps `toolStuck` only when the frame carries
-          // one: a frame without it clears the stuck notice.
           'toolStuck': toolStuckCarrier(payload['toolStuck']),
-          // Web v1.24 attachSocketTypedCarriers: held sign-in, error code,
-          // delivery / wake counts (each only on its own state).
           ...activityStatusCarriers(
             activity: kind,
             detailKind: detailKind as String,
@@ -984,9 +851,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         };
         _activityVersions[id] = (_activityVersions[id] ?? 0) + 1;
         _activity[id] = patch;
-        // Web observeAgentActivityForErrorRecord: a new fact showing an error
-        // the record does not describe yet schedules one re-read; a heartbeat
-        // or probe reply only restates the state.
         if (payload['isHeartbeat'] != true &&
             payload['isRefreshOnly'] != true) {
           final held = _rows[WorkspaceEntityKind.agents]?[id];
@@ -1000,7 +864,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             _errorRefresh.schedule(id, detail);
           }
         }
-        // A heartbeat repeating the accepted activity changes nothing.
         final row = _rows[WorkspaceEntityKind.agents]?[id];
         if (row == null ||
             patch.entries.every(
@@ -1012,7 +875,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         _presence.invalidate(id);
         _persist(WorkspaceEntityKind.agents);
         notifyListeners();
-      // Source agentStore.applyAgentSeen: monotonic, no request.
       case 'agent:seen' when agents:
         final id = payload['agentId'], seen = payload['lastSeenAt'];
         if (id is! String || seen is! String) return;
@@ -1027,8 +889,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           row['lastSeenAt'] = seen;
           return true;
         });
-      // Source agentStore.updateAgentSession: identity-preserving no-op when
-      // the session is unchanged, no request.
       case 'agent:session' when agents:
         final id = payload['agentId'], session = payload['sessionId'];
         if (id is! String ||
@@ -1043,9 +903,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           row['sessionId'] = session;
           return true;
         });
-      // Source agent:created/deleted -> loadAgents; agent:updated ->
-      // reloadAgentsAfterServerChange. Only the agent list is re-read; the
-      // pushed row (or tombstone) is visible before that read lands.
       case 'agent:created' when agents:
         final row = payload['agent'];
         if (row is Map) {
@@ -1082,18 +939,11 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         _scheduleReload(const {WorkspaceEntityKind.agents});
       case 'agent:updated' when agents:
         _scheduleReload(const {WorkspaceEntityKind.agents});
-      // A finished migration changes the agent's computer but broadcasts no
-      // agent:updated; Web re-reads agents (loadAgents) when its migration
-      // section watches the run end. Done here for every terminal state so
-      // memory and the device record follow it whether or not the page is open.
       case 'agent:migration-updated' when agents:
         final phase = migrationPhase(payload['state'] as String?);
         if (phase == 'completed' || phase == 'failed' || phase == 'canceled') {
           _scheduleReload(const {WorkspaceEntityKind.agents});
         }
-      // Source machineEvents applyStatus: statusVersion-gated patch. A stale or
-      // duplicate frame is a no-op; an accepted transition (or an unknown
-      // machine coming online) asks for the machines-and-agents recovery read.
       case 'machine:status' || 'daemon:status' when computers:
         final daemonAlias = event.name == 'daemon:status';
         final id = payload[daemonAlias ? 'daemonId' : 'machineId'];
@@ -1134,7 +984,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             WorkspaceEntityKind.agents,
           });
         }
-      // Source machineEvents applyCapabilities: patch only.
       case 'machine:capabilities' when computers:
         final id = payload['machineId'];
         if (id is! String) return;
@@ -1143,11 +992,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         final patch = <String, dynamic>{
           if (payload['runtimes'] is List)
             'runtimes': List<dynamic>.from(payload['runtimes'] as List),
-          // Source applyCapabilities (task #1268): an explicit detection
-          // state wins; an event that carries an inventory but no state is a
-          // synchronous, authoritative inventory and ends an earlier
-          // detecting / did-not-finish state; one without an inventory never
-          // touches the list.
           if (payload.containsKey('runtimeDetection'))
             'runtimeDetection': _copyValue(payload['runtimeDetection'])
           else if (payload['runtimes'] is List &&
@@ -1159,7 +1003,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             'os',
             'daemonVersion',
             'computerVersion',
-            // Web v1.24 applyCapabilities: the host facts and the floor verdict.
             'hostProvider',
             'osRelease',
             'deviceClass',
@@ -1176,8 +1019,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         _computerRevision++;
         _persist(WorkspaceEntityKind.computers);
         notifyListeners();
-      // Source machine:updated / machine:upgrade-request / successful restart:
-      // re-read the machine list only.
       case 'machine:updated' ||
               'machine:upgrade-request' ||
               'machine:created' ||
@@ -1197,8 +1038,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         if (payload['ok'] == true) {
           _scheduleReload(const {WorkspaceEntityKind.computers});
         }
-      // Web v1.24 agentActivityState: the coarse state of an agent this
-      // socket gets no detailed push for takes the same path, no detail.
       case AgentActivityStateEvent.name when agents:
         final state = AgentActivityStateEvent.read(payload);
         if (state == null) return;
@@ -1210,8 +1049,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             'timestamp': ?state.timestamp,
           }),
         );
-      // Web v1.24 userProfileUpdated.ts: patch that one member in place (no
-      // member-list read); every other member keeps its object.
       case UserProfileUpdatedEvent.name
           when scope.allows(WorkspaceEntityKind.members):
         final update = UserProfileUpdatedEvent.read(payload);
@@ -1226,7 +1063,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         _authorsChanged(WorkspaceEntityKind.members, update.userId);
         _persist(WorkspaceEntityKind.members);
         notifyListeners();
-      // Source refreshMembersForServer: re-read members of the current server.
       case 'server:member-added' ||
               'server:member:left' ||
               'server:member-removed' ||
@@ -1238,10 +1074,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
-  /// Web `refreshAgentRecord`: re-reads one listed agent (`GET /agents/:id`)
-  /// and replaces its row in place, keeping the live activity (the socket's is
-  /// newer). For a field the server does not push, such as the stored
-  /// `lastRuntimeError`.
   Future<void> _rereadAgentRecord(String id) async {
     if (_disposed || _rows[WorkspaceEntityKind.agents]?[id] == null) return;
     final receive = agentUpdateReceiver();
@@ -1253,9 +1085,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         fresh.remove(key);
       }
       receive(fresh);
-    } catch (_) {
-      // The next distinct error asks again.
-    }
+    } catch (_) {}
   }
 
   void _patchAgent(String id, bool Function(Map<String, dynamic> row) patch) {
@@ -1267,9 +1097,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
-  /// Accept a command response incrementally in the scope that issued it.
-  /// The captured epoch also rejects a response after leaving and returning
-  /// to an otherwise identical account/server/role.
   void Function(Map<String, dynamic>) agentUpdateReceiver() {
     synchronize();
     final scope = _scope, epoch = _epoch;
@@ -1296,10 +1123,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     };
   }
 
-  /// Accept a command's answer for one Computer incrementally, in the scope
-  /// that issued it (Web machineStore `setMachineOwner`: merge the returned
-  /// row, else patch locally). Returns the patch taker; a stale scope or a
-  /// Computer that is gone is ignored.
   void Function(String id, Map<String, dynamic> patch) computerPatchReceiver() {
     synchronize();
     final scope = _scope, epoch = _epoch;
@@ -1332,14 +1155,8 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     return a == b;
   }
 
-  /// Re-reads the agent list through the same coalesced path as
-  /// `agent:updated` (memory and device record both follow). For changes the
-  /// server makes without broadcasting an agent update, such as a migration
-  /// moving an agent to another computer.
   void reloadAgents() => _scheduleReload(const {WorkspaceEntityKind.agents});
 
-  /// Coalesces a burst of catalog events into one read per affected kind.
-  /// Nothing is read before the directory has been started by a surface.
   void _scheduleReload(Set<WorkspaceEntityKind> kinds) {
     if (!started) return;
     _dirty.addAll(kinds);
@@ -1352,9 +1169,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     });
   }
 
-  /// Source reloadAgentsAfterServerChange: a read already in flight may have
-  /// been answered before the change, so wait for it and read once more.
-  /// Several changes during the same wait share that one extra read.
   void _reloadAfterChange(WorkspaceEntityKind kind) {
     final pending = _pending[kind];
     if (pending == null) {
@@ -1389,7 +1203,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     computerRestartProgress.dispose();
     _dirty.clear();
     _queued.clear();
-    // Unflushed device writes are dropped: the owner flushes before closing.
     _persistTimer?.cancel();
     _persistDirty.clear();
     _subscription?.cancel();
@@ -1397,11 +1210,6 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
   }
 }
 
-/// Follows one facet of a [WorkspaceEntityDirectory] (for example the
-/// identity lists through [WorkspaceEntityDirectory.authorRevision]) and
-/// notifies only when [select] returns a different value. Presence patches
-/// (agent:activity/seen/session) then never reach a surface that does not
-/// render them.
 class WorkspaceEntitySelection extends ChangeNotifier {
   WorkspaceEntitySelection(this.directory, this.select)
     : _value = select(directory) {

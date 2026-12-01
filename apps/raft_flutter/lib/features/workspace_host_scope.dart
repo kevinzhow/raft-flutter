@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Host configuration shared by the workspace and the pages it opens.
-/// Production defaults to the compiled target; browser previews override it.
 class WorkspaceHostScope extends InheritedWidget {
   const WorkspaceHostScope({
     super.key,
@@ -11,7 +9,6 @@ class WorkspaceHostScope extends InheritedWidget {
     required super.child,
   });
 
-  /// Carries the launching workspace's host through a Navigator route boundary.
   WorkspaceHostScope.inherit(
     BuildContext source, {
     super.key,
@@ -41,7 +38,6 @@ class WorkspaceHostScope extends InheritedWidget {
         _ => false,
       };
 
-  /// Native phone Home uses edge-to-edge chrome even on a wide foldable.
   static bool nativePhoneOf(BuildContext context) =>
       !browserOf(context) &&
       (defaultTargetPlatform == TargetPlatform.android ||

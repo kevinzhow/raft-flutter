@@ -1,6 +1,3 @@
-/// Resolves only public avatar surfaces against the active API origin.
-/// Source app.ts mounts avatars and external-avatars without authentication;
-/// provider/CDN absolute HTTP URLs retain their own origin and receive no token.
 String? raftPublicAvatarUrl(String origin, String? value) {
   if (value == null || value.isEmpty) return null;
   final avatar = Uri.tryParse(value);

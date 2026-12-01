@@ -91,7 +91,6 @@ class ChannelAnnouncementStore extends ChangeNotifier {
           forget(id);
         }
       } catch (_) {
-        // A failed refresh keeps the last accepted announcement.
       } finally {
         if (identical(_pending[id], request)) _pending.remove(id);
       }

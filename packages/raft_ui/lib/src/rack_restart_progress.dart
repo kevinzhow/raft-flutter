@@ -5,9 +5,6 @@ import 'raft/ui_tokens.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'localization.dart';
 
-/// RackRowAction's restart progress (`font-mono text-mono-meta`, warning
-/// colour on error, muted otherwise): replaces the row's action while a
-/// restart runs and for the moment it ends.
 class RaftRackRestartProgress extends StatelessWidget {
   const RaftRackRestartProgress({
     super.key,

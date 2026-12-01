@@ -1,9 +1,3 @@
-// Web ForwardComposerDialog on a narrow viewport (< md) renders
-// ForwardComposerMobile: a full-screen "Select destinations" page (Recent
-// targets from the channel + DM stores, search), then an "Add a note" page
-// with the forwarded-bundle preview and the note composer.
-// Source: packages/web/src/components/message/ForwardComposerMobile.tsx,
-// ForwardComposerTargetList.tsx, forwardComposerModel.tsx.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,7 +15,6 @@ import 'forward_warnings.dart';
 import 'private_route_guard.dart';
 import 'sender_avatar_projection.dart';
 
-/// One destination: a local channel/DM (`localTarget`) or a search row.
 class _Destination {
   _Destination({
     required this.key,
@@ -33,18 +26,15 @@ class _Destination {
   final RaftChannel? channel;
   final Map<String, dynamic>? search;
 
-  /// Web `resolvedChannelId`: the join banner's Join took this public channel.
   bool joined = false;
   String? get channelId =>
       channel?.id ??
       (search?['channelId'] is String ? search!['channelId'] : null);
 
-  /// Web `hasJointDestination` input: a Joint Channel, listed or searched.
   bool get isJoint =>
       channel?.type == 'joint' || search?['channelType'] == 'joint';
 }
 
-/// `targetLabel`: `@peer` for DMs, `#name` otherwise.
 String forwardTargetLabel(RaftChannel c) {
   if (c.type == 'dm') {
     final peer = c.json['peerDisplayName'] ?? c.json['peerName'] ?? c.name;
@@ -53,8 +43,6 @@ String forwardTargetLabel(RaftChannel c) {
   return '#${c.name}';
 }
 
-/// Web `targetIcon` / the search row icon: the row's peer artwork. [type] is
-/// the channel type, or `dm` / `human` / `agent` for people.
 Widget forwardTargetIcon(
   String origin, {
   required String name,
@@ -101,13 +89,9 @@ Widget forwardTargetIcon(
   );
 }
 
-/// `targetPickerLabel`: DMs keep `@peer`, channels show the bare name.
 String forwardTargetPickerLabel(RaftChannel c) =>
     c.type == 'dm' ? forwardTargetLabel(c) : c.name;
 
-/// Approximates `localeCompare(..., {sensitivity: "base", numeric: true})`
-/// under the ICU root collation used by Chromium: case-insensitive, ASCII
-/// punctuation ordered before digits before letters, `@` before `#`.
 int forwardLabelCompare(String a, String b) {
   const punctuation = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~\$";
   int rank(int code) {
@@ -128,8 +112,6 @@ int forwardLabelCompare(String a, String b) {
   return x.length - y.length;
 }
 
-/// `getForwardTargets` with an empty query: channels then DMs, most recent
-/// activity first, ties by label.
 List<RaftChannel> forwardRecentTargets(
   List<RaftChannel> channels,
   List<RaftChannel> dms,
@@ -143,7 +125,6 @@ List<RaftChannel> forwardRecentTargets(
   bool forwardable(RaftChannel c) {
     if (c.archived || c.type == 'thread') return false;
     if (c.type == 'dm') return true;
-    // canForwardToTarget: a read-only (locked) Joint Channel takes no forward.
     if (jointChannelReadOnly(c.json, now)) return false;
     return c.joined;
   }
@@ -182,8 +163,6 @@ class ForwardComposerPage extends StatefulWidget {
   final WorkspaceController controller;
   final List<RaftMessage> messages;
 
-  /// ForwardComposerDesktop (>= md): the two-pane dialog card instead of the
-  /// full-screen pages.
   final bool desktop;
   @override
   State<ForwardComposerPage> createState() => _ForwardComposerPageState();
@@ -203,12 +182,8 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
   bool preview = false, loading = false, failed = false;
   bool busy = false;
 
-  /// Web `joinInFlight`: the join banner's Join is running.
   bool joining = false;
   bool get locked => busy || joining;
-  // The failed forward. Bound to the destination selection it failed for: Web
-  // resets the note composer (and its banner) when the destinations change,
-  // so a banner about other destinations must not stay. A new send clears it.
   late final CauseNotice errorNotice = CauseNotice(
     scope: () => selected.keys.join('\u0000'),
   );
@@ -243,9 +218,7 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
         currentChannelId: currentChannelId,
       );
       if (current) setState(() => conversations = rows);
-    } catch (_) {
-      // A failed recent-conversations read leaves the usual Recent list usable.
-    }
+    } catch (_) {}
   }
 
   void authorityChanged() {
@@ -318,13 +291,10 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
     }
   }
 
-  /// Web `channelLocalMembership`: the user is already in this channel.
   bool locallyJoined(Object? channelId) =>
       channelId is String &&
       w.channels.any((c) => c.id == channelId && c.joined);
 
-  /// Web `joinTargets`: selected public channels from search that still need a
-  /// join before the forward.
   List<_Destination> get joinTargets => [
     for (final d in selected.values)
       if (d.search?['requiredAction'] == 'join_channel' &&
@@ -335,8 +305,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
 
   bool get hasJointDestination => selected.values.any((d) => d.isJoint);
 
-  /// Web `joinSelectedChannels`: join every pending public channel at once,
-  /// then report the ones that failed.
   Future<void> joinSelected() async {
     final targets = joinTargets;
     if (!current || locked || targets.isEmpty) return;
@@ -374,8 +342,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
 
   void choose(_Destination d) {
     if (locked) return;
-    // The row (tabIndex 0) takes focus from the search input on Web, which
-    // also closes the soft keyboard.
     searchFocus.unfocus();
     setState(() {
       if (multi) {
@@ -391,7 +357,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
     });
   }
 
-  /// Opens a DM for search rows that need it, then forwards.
   Future<bool> send() async {
     if (!current || locked || selected.isEmpty || joinTargets.isNotEmpty) {
       return false;
@@ -443,16 +408,12 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
         Navigator.of(context).pop(true);
         return true;
       }
-      // Web: some destinations did not take the forward; the toast and the
-      // composer banner ask to retry the remaining ones.
       const retry =
           'Some destinations failed. Retry the remaining destinations.';
       setState(() => errorNotice.raise(retry));
       showRaftToast(context, retry);
     } catch (e) {
       if (current) {
-        // Web ForwardComposerDialog: `forwardToast.error(message)` plus the
-        // composer's own error banner carrying the same message.
         final message = resolving
             ? 'The selected destinations are no longer available. Review your selection and try again.'
             : forwardRequestFailureMessage(e);
@@ -477,7 +438,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
         : RaftForwardPage(child: preview ? previewStep() : targetsStep()),
   );
 
-  /// ForwardedBundleCard's `formatShortDateTime` in the account's zone / hour cycle.
   String Function(DateTime) forwardStamp() {
     final user = w.client.user;
     return SourceTimeFormatter(
@@ -493,7 +453,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
     ).shortDateTime;
   }
 
-  /// The forwarded-bundle preview metadata of the selected messages.
   Map<String, dynamic> get previewMetadata {
     final source = w.channels
         .followedBy(w.dms)
@@ -533,7 +492,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
     };
   }
 
-  /// ForwardComposerWarnings: the join banner and the Joint Channel warning.
   List<Widget> warningBanners() => forwardWarningBanners(
     context,
     joinLabels: [for (final d in joinTargets) d.label],
@@ -542,7 +500,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
     hasJointDestination: hasJointDestination,
   );
 
-  /// The Send button's tooltip: Web `submitDisabledReason`, else "Send Forward".
   String submitTooltip() =>
       forwardSubmitDisabledReason(
         context,
@@ -551,7 +508,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
       ) ??
       raftText(context, 'Send Forward');
 
-  /// ForwardComposerDesktop.tsx: the two-pane dialog card.
   Widget desktopDialog() {
     final query = search.text.trim();
     return RaftForwardDesktopDialog(
@@ -584,8 +540,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
         formatTimestamp: forwardStamp(),
       ),
       noteLabel: raftText(context, 'Optional note'),
-      // Web mounts the same compact MessageInput as the phone page, with
-      // allowEmptySubmit; Send stays off until a destination is chosen.
       note: RaftComposer(
         key: const Key('forward-desktop-note'),
         variant: RaftComposerVariant.compact,
@@ -733,8 +687,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
         r['canForwardNow'] != true && r['requiredAction'] == null;
     final type = r['type'];
     final action = r['requiredAction'];
-    // Web `resolvedChannelId`: a joined channel or an existing DM no
-    // longer reads "Not joined" / "New DM".
     final resolved =
         selected[key]?.joined == true ||
         (action == 'join_channel' && locallyJoined(r['channelId'])) ||
@@ -838,9 +790,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
               formatTimestamp: forwardStamp(),
             ),
             noteLabel: raftText(context, 'Optional note'),
-            // Web mounts MessageInput variant="compact" with allowEmptySubmit:
-            // the same composer the attachment comments use; the note may be
-            // empty, so it counts as "has content" (`hasAttachments`).
             note: RaftComposer(
               key: const Key('forward-mobile-note'),
               variant: RaftComposerVariant.compact,
@@ -866,9 +815,6 @@ class _ForwardComposerPageState extends State<ForwardComposerPage> {
   }
 }
 
-/// Web `forwardRequestFailureMessage`: a fixed sentence per server `code`,
-/// "We couldn't confirm whether the forward finished" otherwise. The server's
-/// own error text is not shown for a forward.
 String forwardRequestFailureMessage(Object error) {
   final code = error is RaftApiException ? error.details['code'] : null;
   return switch (code) {

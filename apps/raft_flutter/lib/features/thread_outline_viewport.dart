@@ -10,7 +10,6 @@ import 'history_paywall_view.dart';
 import 'thread_outline_list.dart';
 import 'thread_outline_scope.dart';
 
-// The thread view mounts the outline viewport and the find bar together.
 export 'thread_find_bar.dart' show threadFindBar;
 
 Widget buildThreadTimelineTop(

@@ -38,8 +38,6 @@ class _ConversionSectionState
   String get _channelScope =>
       '${widget.channelId}|$manager|${w.can('federateChannels', resource: currentChannel)}|${currentChannel?.joined}|${currentChannel?.archived}';
 
-  /// The mount-local [authorityRevision] retires requests and dialogs; the
-  /// snapshot is bound to the stable channel scope only.
   @override
   String get snapshotIdentity => '${pageIdentity(w)}|$_channelScope';
   @override
@@ -85,8 +83,6 @@ class _ConversionSectionState
   void initState() {
     super.initState();
     startManagement();
-    // First visit to this channel's section: a flag already evaluated for
-    // this server renders the idle section from the channel row at once.
     final row = currentChannel;
     if (loading &&
         manager &&
@@ -126,8 +122,6 @@ class _ConversionSectionState
             Navigator.of(routeContext).removeRoute(route);
           }
         }
-        // A roster change keeps the section while it revalidates; a real
-        // access change reaches the channel row and the authority itself.
         if (event.name == 'channel:members-updated') {
           revalidateAuthority();
         } else {
@@ -181,7 +175,6 @@ class _ConversionSectionState
         .any((f) => f['key'] == channelConversionFlag && f['enabled'] == true);
   }
 
-  /// Web `responseData.error || formatMessage('channel.edit.failedConvertJoint')`.
   String conversionError(RaftApiException e) => userErrorText(
     e,
     fallback: 'Failed to convert channel to joint channel',
@@ -444,9 +437,6 @@ class _ConversionSectionState
     if (!manager || !enabled || channel['name'] == 'all') {
       return const SizedBox.shrink();
     }
-    // Web 1.24 EditChannelDialog.tsx:220, 401: the section only follows a
-    // conversion under way (awaiting its receipt, pending, running or failed);
-    // starting one is retired on every server, so there is no offer.
     final inProgress =
         pending != null ||
         snapshot.active ||

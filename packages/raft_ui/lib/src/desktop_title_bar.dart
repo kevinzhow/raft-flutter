@@ -4,38 +4,23 @@ import 'package:flutter/material.dart';
 import 'design_primitives.dart';
 import 'theme.dart';
 
-/// The desktop window's title strip, painted in the nav rail's colours.
-///
-/// It wears the rail's canvas with a divider. Everything is read from the rail
-/// recipe, so the strip follows live theme changes with the rail.
 @immutable
 class RaftTitleBarRecipe {
   const RaftTitleBarRecipe(this.tokens);
 
   final RaftTokens tokens;
 
-  /// The rail's own background (`AppRailRoot`).
   Color get background => RaftRailRecipe(tokens, viewportHeight: 0).background;
 
-  /// The glyph colour the system draws window controls in, where they sit on
-  /// [background]. New packs declare the Web frame role; older packs retain
-  /// their rail foreground.
   Color get foreground =>
       tokens.colors['foreground-on-frame'] ??
       RaftRailRecipe(tokens, viewportHeight: 0).foreground;
 
-  /// The rail's divider.
   Color get rule => RaftRailRecipe(tokens, viewportHeight: 0).border.color;
 
-  /// The divider's width.
   double get ruleWidth => tokens.border;
 }
 
-/// The empty strip itself: rail colour, bottom rule, no text, no controls.
-///
-/// A press that moves, and a double press, are handed to the window: the
-/// system's own title bar does both, and a Flutter view covering the bar takes
-/// those events away from it.
 class RaftDesktopTitleStrip extends StatelessWidget {
   const RaftDesktopTitleStrip({
     super.key,
@@ -45,19 +30,12 @@ class RaftDesktopTitleStrip extends StatelessWidget {
     this.onDoubleTap,
   });
 
-  /// The whole strip, rule included: the system title bar's height, or just
-  /// [RaftTitleBarRecipe.ruleWidth] below an independently drawn native bar.
   final double height;
 
-  /// Optional noninteractive branding in the otherwise draggable strip.
   final Widget? title;
 
-  /// Begin moving the window; the press that started the move is the pointer
-  /// event being handled.
   final VoidCallback? onDragStart;
 
-  /// A double press, which the system decides what to do with (zoom, minimise
-  /// or nothing).
   final VoidCallback? onDoubleTap;
 
   @override
@@ -97,14 +75,6 @@ class RaftDesktopTitleStrip extends StatelessWidget {
   }
 }
 
-/// Puts the title strip above [child] while the window shows one.
-///
-/// [height] is the native title bar height, or [RaftTitleBarRecipe.ruleWidth]
-/// when only the rule below a native bar is needed. Zero draws nothing;
-/// [fullscreen] hides the strip even if a height is stale
-/// (macOS hides its title bar in fullscreen). The content below is given the
-/// remaining height, and the [MediaQuery] size matches it so everything
-/// measured against the viewport sees the area it really has.
 class RaftDesktopTitleBar extends StatelessWidget {
   const RaftDesktopTitleBar({
     super.key,
@@ -118,7 +88,6 @@ class RaftDesktopTitleBar extends StatelessWidget {
 
   final double height;
 
-  /// Optional noninteractive branding in the otherwise draggable strip.
   final Widget? title;
   final bool fullscreen;
   final VoidCallback? onDragStart;

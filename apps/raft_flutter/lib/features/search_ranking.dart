@@ -2,8 +2,6 @@ import 'dart:math' as math;
 
 import 'search_pinyin_data.dart';
 
-/// The source composerSuggestionSearch rank order, also used by searchEntities.
-/// Field priority is part of a score; result insertion order breaks exact ties.
 class SearchRankEntry<T> {
   const SearchRankEntry(this.value, this.fields);
   final T value;

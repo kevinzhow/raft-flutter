@@ -13,14 +13,8 @@ import 'attachment_image_store.dart';
 import 'cache_directory_listing.dart';
 import 'cache_file_access.dart';
 
-/// The default size cap of the attachment cache (all accounts and servers on
-/// this device); Settings > Storage offers other tiers
-/// ([attachmentCacheBudgetTiers]). The one place the number is defined;
-/// eviction trims to 90 % of the cap in force.
 const int attachmentCacheMaxBytes = 1024 * 1024 * 1024;
 
-/// The caps Settings > Storage offers for the whole cache, smallest first;
-/// [attachmentCacheMaxBytes] is among them.
 const List<int> attachmentCacheBudgetTiers = [
   256 * 1024 * 1024,
   512 * 1024 * 1024,
@@ -29,41 +23,16 @@ const List<int> attachmentCacheBudgetTiers = [
   5 * 1024 * 1024 * 1024,
 ];
 
-/// The public namespace's cap (avatars, icons) in the app. It does not follow
-/// the chosen total budget: a profile picture is small however large the
-/// attachment cache is allowed to grow.
 const int attachmentPublicCacheMaxBytes = 64 * 1024 * 1024;
 
-/// A private entry nobody opened for this long is deleted (lazily when
-/// touched, and by the scan at start). Opening an entry restarts the clock.
 const Duration attachmentCacheIdleExpiry = Duration(days: 30);
 
-/// The format of the cached preview JSON / static HTML entries (the
-/// [AttachmentDiskCache.readPreview] family). Raise it when the client reads
-/// those documents differently: older entries then count as misses.
 const int attachmentPreviewFormatVersion = 1;
 
-/// A preview entry is refetched this long after it was stored, however
-/// recently it was opened (the server may have changed what it renders).
 const Duration attachmentPreviewFreshness = Duration(days: 14);
 
-/// The two kinds of entry in the cache, which share one root, one index and one
-/// size figure but not their lifetime.
-enum AttachmentCacheNamespace {
-  /// Private content: keyed by account / server / channel, purged on sign-out
-  /// and channel revocation, evicted least recently used when the cache is over
-  /// its budget.
-  attachments,
+enum AttachmentCacheNamespace { attachments, public }
 
-  /// Public pictures (avatars, icons): keyed by a caller-chosen string, shared
-  /// by every account, not purged on sign-out, kept inside their own cap with
-  /// their own least-recently-used order, and never evicted to make room for
-  /// attachments.
-  public,
-}
-
-/// A cached file handed to a caller. While it is open the cache never evicts
-/// or clears the file; [release] ends that. Never delete [file] yourself.
 class AttachmentCachedFile {
   AttachmentCachedFile._(this._owner, this.file);
   final AttachmentDiskCache _owner;
@@ -76,39 +45,16 @@ class AttachmentCachedFile {
   }
 }
 
-/// Downloads into [destination] (a private temporary path inside the cache).
-/// [cancel] is shared by every caller joined to the download; [progress] is
-/// dio's `onReceiveProgress` shape. Throws on any failure.
 typedef AttachmentFileDownload = Future<void> Function(
   File destination,
   CancelToken cancel,
   void Function(int received, int total) progress,
 );
 
-/// The cache directory is unusable (no platform cache dir, read-only disk).
-/// Callers fall back to their uncached path.
 class AttachmentCacheUnavailable implements Exception {
   const AttachmentCacheUnavailable();
 }
 
-/// Persistent, bounded, concurrency-safe on-disk cache of attachment content,
-/// keyed by account/server/channel and the attachment id plus its content
-/// identity (never by a signed URL, so URL expiry cannot invalidate or
-/// duplicate an entry).
-///
-/// Two kinds of entry share the budget and the LRU order:
-/// * bytes (inline image sources, preview JSON/HTML): [read] / [write];
-/// * files (PDF, audio and other preview inputs that native decoders open by
-///   path): [openFile] / [fetchFile].
-///
-/// Layout `<root>/raft-attachments/v2/<account>/<server>/<channel>/<entry>[.f/<name>]`
-/// for [AttachmentCacheNamespace.attachments] and
-/// `<root>/raft-attachments/public/<hash of the key>` for
-/// [AttachmentCacheNamespace.public], every segment a hash except the file name. Writes go to a `.raft-part` sibling
-/// and are renamed into place, so a crash leaves only an ignorable partial
-/// that the next start deletes. Access order persists in file modification
-/// times. Reads are only issued by callers that already hold authority; the
-/// cache never grants access.
 class AttachmentDiskCache implements AttachmentImageByteStore {
   AttachmentDiskCache(
     this._root, {
@@ -124,8 +70,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
        publicMaxBytes =
            publicMaxBytes ?? math.min(64 * 1024 * 1024, maxBytes ~/ 8);
 
-  /// The process-wide cache installed by the app entry point. Controllers use
-  /// it unless they are given another store; tests leave it unset.
   static AttachmentDiskCache? installed;
 
   static const _partSuffix = '.raft-part';
@@ -135,26 +79,15 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   final Future<Directory> Function() _root;
   final int maxEntryBytes;
 
-  /// The cap of the whole cache (both namespaces). Change it with
-  /// [setMaxBytes], which also evicts down to a lower one.
   int maxBytes;
 
-  /// How long a private entry may go unopened, and how old a preview entry
-  /// may be, and the preview format this client reads. [_clock] is injectable
-  /// for tests; there is no timer: expiry is checked on access and once at
-  /// start.
   final Duration idleExpiry, previewFreshness;
   final int previewFormatVersion;
   final DateTime Function() _clock;
 
-  /// The public namespace's own cap (default the smaller of 64 MiB and an
-  /// eighth of [maxBytes]; it counts toward [maxBytes]) and entry size limit.
   final int publicMaxBytes, publicMaxEntryBytes;
   final _clearListeners = <void Function()>[];
 
-  /// Calls [listener] after [clear] emptied the public namespace (the
-  /// in-memory layers in front of it use this to forget what is no longer on
-  /// disk). Returns the callback that removes it.
   void Function() addPublicClearListener(void Function() listener) {
     _clearListeners.add(listener);
     return () => _clearListeners.remove(listener);
@@ -170,9 +103,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   static String _hash(String value) =>
       sha256.convert(utf8.encode(value)).toString().substring(0, 40);
 
-  /// Account and server segments of an identity. The identity string is
-  /// `[origin, principal, server]` as JSON (see `AttachmentImageKey`); the
-  /// split lets sign-out remove an account without knowing its servers.
   static (String, String) _segments(String identity) {
     try {
       final parts = jsonDecode(identity);
@@ -182,17 +112,13 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
           _hash(jsonEncode(parts[2])),
         );
       }
-    } catch (_) {
-      // Not structured: a single flat bucket.
-    }
+    } catch (_) {}
     return (_hash(identity), '-');
   }
 
   static String _accountSegment(String origin, String principal) =>
       _hash(jsonEncode([origin, principal]));
 
-  /// Opens the index (once): creates the directory, deletes partial files and
-  /// the pre-v2 layout, and sizes what is there. Null when no directory.
   Future<_DiskIndex?> _open() => _index ??= () async {
     try {
       final base = await _root();
@@ -200,11 +126,9 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         p.join(base.path, 'raft-attachments', _layout),
       );
       await directory.create(recursive: true);
-      // Created by the first public write; read here only if it exists.
       final publicDirectory = Directory(
         p.join(base.path, 'raft-attachments', _publicLayout),
       );
-      // The first image-only layout: its entries were never reachable again.
       unawaited(
         _quietly(
           () =>
@@ -212,11 +136,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
                   .delete(recursive: true),
         ),
       );
-      // The walk (tens of thousands of stat calls on a large cache) runs on a
-      // helper isolate, which also builds the index: this isolate only adopts
-      // the finished map, so a frame never waits for the disk and a cold start
-      // costs it milliseconds. Every caller waits on this future, so none can
-      // see a half-built index.
       final scan = await _scanOffIsolate(
         directory.path,
         publicDirectory.path,
@@ -230,12 +149,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     }
   }();
 
-  /// Sets the cap of the whole cache and, when the cache is over it, evicts the
-  /// least recently used attachment entries down to 90 % of it right away
-  /// (never an entry an open preview holds, and never the public namespace,
-  /// which keeps its own cap [publicMaxBytes]). Later writes use the new cap
-  /// at once. Completes after the eviction; it waits for the index to be
-  /// built and runs behind the writes already queued.
   Future<void> setMaxBytes(int bytes) async {
     if (bytes <= 0) throw ArgumentError.value(bytes, 'bytes');
     maxBytes = bytes;
@@ -244,12 +157,8 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     await _serial(() => _trim(index, keep: ''));
   }
 
-  /// Starts indexing now (app start), so the first lookups do not wait for it.
   Future<void> warm() => _open().then<void>((_) {}, onError: (Object _) {});
 
-  /// True when the private entry at [path] was last opened [idleExpiry] ago
-  /// or more and nothing holds it open. The public namespace follows its own
-  /// rules and never expires here.
   bool _isPinned(String path) => (_pins[path] ?? 0) > 0;
 
   bool _expired(
@@ -262,9 +171,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
       !_isPinned(path) &&
       (now ?? _clock()).difference(lastUsed) >= idleExpiry;
 
-  /// The start-up pass: deletes every private entry unopened for
-  /// [idleExpiry]. One walk over the in-memory index; the only disk work is
-  /// deleting what expired.
   Future<void> _expireIdle(_DiskIndex index) async {
     final now = _clock();
     final expired = [
@@ -278,8 +184,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     await _pruneEmpty(index.directory);
   }
 
-  /// Serializes mutations. Lookups run independently; removal invalidates
-  /// them and waits for their handles before deleting on Windows.
   Future<T> _serial<T>(Future<T> Function() task) {
     final result = _tail.then((_) => task());
     _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
@@ -314,8 +218,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     AttachmentImageStoreKey key,
     String filename,
   ) => p.join('${_path(index, key)}.f', _safeName(filename));
-
-  // ---- Bytes entries -------------------------------------------------------
 
   @override
   Future<Uint8List?> read(AttachmentImageStoreKey key) async {
@@ -357,7 +259,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
 
   Future<void> _discard(_DiskIndex index, String path, _DiskEntry entry) =>
       _serial(() async {
-        // A replacement queued during the lookup owns its own bytes.
         if (identical(index.files[path]?.$3, entry.$3)) {
           await _delete(index, path);
         }
@@ -386,15 +287,11 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     );
   }
 
-  /// True when the bytes entry is stored; no read and no LRU touch.
   Future<bool> contains(AttachmentImageStoreKey key) async {
     final index = await _open();
     return index != null && await _stored(index, _path(index, key));
   }
 
-  /// True when the index has [path], it has not expired and the file is still
-  /// on disk. A file the OS removed underneath is dropped from the index (and
-  /// the totals) here instead of being promised to the caller.
   Future<bool> _stored(_DiskIndex index, String path) async {
     final entry = index.files[path];
     if (entry == null || _expired(index, path, entry.$2)) return false;
@@ -409,12 +306,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return false;
   }
 
-  // ---- Preview documents ---------------------------------------------------
-
-  /// Reads a preview JSON / static HTML entry written by [writePreview].
-  /// An entry stored by another preview format version, older than
-  /// [previewFreshness], or without the header is deleted and reported as a
-  /// miss.
   Future<Uint8List?> readPreview(AttachmentImageStoreKey key) async {
     final index = await _open();
     if (index == null) return null;
@@ -430,9 +321,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return body;
   }
 
-  /// Stores a preview JSON / static HTML entry with the client's format
-  /// version and the time it was written (the freshness clock; opening the
-  /// entry later does not restart it).
   Future<void> writePreview(AttachmentImageStoreKey key, Uint8List bytes) {
     final header = utf8.encode(
       'RPV$previewFormatVersion:'
@@ -461,21 +349,15 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     await _serial(() => _delete(index, _path(index, key)));
   }
 
-  // ---- Public namespace ----------------------------------------------------
-
   String _publicPath(_DiskIndex index, String key) =>
       p.join(index.publicDirectory.path, _hash(key));
 
-  /// The public entry stored under [key], or null. Refreshes its recency.
   Future<Uint8List?> readPublic(String key) async {
     final index = await _open();
     if (index == null) return null;
     return _readBytes(index, _publicPath(index, key));
   }
 
-  /// Stores [bytes] under [key] in the public namespace, then trims that
-  /// namespace to its cap and, if the whole cache is over budget, the
-  /// attachments.
   Future<void> writePublic(String key, Uint8List bytes) async {
     if (bytes.isEmpty || bytes.length > publicMaxEntryBytes) return;
     final index = await _open();
@@ -505,9 +387,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     await _serial(() => _delete(index, _publicPath(index, key)));
   }
 
-  // ---- File entries --------------------------------------------------------
-
-  /// True when the file entry is stored; no LRU touch.
   Future<bool> containsFile(
     AttachmentImageStoreKey key, {
     required String filename,
@@ -517,9 +396,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         await _stored(index, _filePath(index, key, filename));
   }
 
-  /// The stored file for [key], pinned, or null on a miss. A file whose size
-  /// differs from [expectedBytes] (or from what was stored) is corrupt: it is
-  /// deleted and reported as a miss.
   Future<AttachmentCachedFile?> openFile(
     AttachmentImageStoreKey key, {
     required String filename,
@@ -531,8 +407,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return _openPath(index, _filePath(index, key, filename), expectedBytes);
   }
 
-  /// Attachment metadata without a size (0, negative) promises nothing: it must
-  /// not make every download look incomplete.
   static int? _knownSize(int? bytes) =>
       bytes != null && bytes > 0 ? bytes : null;
 
@@ -576,13 +450,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return null;
   }
 
-  /// The file for [key]: the stored copy, or one download shared by every
-  /// caller asking for the same entry at the same time. [download] runs once;
-  /// its result is checked (non-empty, [expectedBytes]) and renamed into
-  /// place atomically before any caller sees it. Returns a pinned handle, or
-  /// null if this caller's [cancel] fired first (the download is cancelled
-  /// when no caller is left). Throws the download's error otherwise, and
-  /// [AttachmentCacheUnavailable] when there is no cache directory.
   Future<AttachmentCachedFile?> fetchFile(
     AttachmentImageStoreKey key, {
     required String filename,
@@ -608,7 +475,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     job.waiters.add(waiter);
     unawaited(
       cancel?.whenCancel.then<void>((_) {
-        // After the download finished the waiter already owns its pin.
         if (job.finished || !job.waiters.remove(waiter)) return;
         if (job.waiters.isEmpty) job.shared.cancel();
         if (!waiter.detached.isCompleted) waiter.detached.complete();
@@ -626,7 +492,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     int? expectedBytes,
   ) {
     final job = _Download();
-    // An abandoned download may fail after every waiter left.
     unawaited(job.done.future.then<void>((_) {}, onError: (Object _) {}));
     unawaited(() async {
       final part = File('$path.${_sequence++}$_partSuffix');
@@ -653,9 +518,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
             }
             await part.rename(path);
             _register(index, path, length);
-            // From this instant the entry is findable, every caller still
-            // attached owns one pin, and later callers open the stored file:
-            // nothing below (eviction included) can lose it.
             if (job.waiters.isNotEmpty) {
               _pins[path] = (_pins[path] ?? 0) + job.waiters.length;
             }
@@ -689,8 +551,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     }
   }
 
-  // ---- Index, eviction, removal -------------------------------------------
-
   void _register(_DiskIndex index, String path, int length) {
     final before = index.files[path]?.$1 ?? 0;
     index.total += length - before;
@@ -698,10 +558,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     index.files[path] = (length, _clock(), Object());
   }
 
-  /// Trims the least recently used unpinned attachment entries (never [keep])
-  /// down to 90 % of [maxBytes] when the cache is over it. The public
-  /// namespace has its own cap ([_trimPublic]) and is not evicted here.
-  /// Inside [_serial].
   Future<void> _trim(_DiskIndex index, {required String keep}) async {
     if (index.total <= maxBytes) return;
     final oldest =
@@ -714,8 +570,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     }
   }
 
-  /// Trims the least recently used public entries (never [keep]) down to 90 %
-  /// of [publicMaxBytes] when that namespace is over it. Inside [_serial].
   Future<void> _trimPublic(_DiskIndex index, {required String keep}) async {
     if (index.publicTotal <= publicMaxBytes) return;
     final oldest =
@@ -728,7 +582,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     }
   }
 
-  /// Bytes stored (what Settings shows): both namespaces, or just [namespace].
   Future<int> sizeBytes({AttachmentCacheNamespace? namespace}) async {
     final index = await _open();
     if (index == null) return 0;
@@ -739,7 +592,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     };
   }
 
-  /// Number of stored entries: both namespaces, or just [namespace].
   Future<int> entryCount({AttachmentCacheNamespace? namespace}) async {
     final index = await _open();
     if (index == null) return 0;
@@ -753,10 +605,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         .length;
   }
 
-  /// Removes every entry of every account and server on this device (both
-  /// namespaces, or just [namespace]) except files an open preview still
-  /// holds. Never touches anything outside the cache directory (sessions,
-  /// drafts, settings, files the user saved).
   Future<void> clear({AttachmentCacheNamespace? namespace}) async {
     final index = await _open();
     if (index == null) return;
@@ -794,12 +642,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     }
   }
 
-  /// Removes the account folders of the attachments namespace that belong to
-  /// none of [keep] (`(origin, principal)` of every saved session): what
-  /// sign-outs and removed sessions that happened while the app was not
-  /// running left behind. Returns the number of folders removed. The caller
-  /// passes only a complete, verified list; an empty one removes every
-  /// account.
   Future<int> removeOrphanAccounts(
     Iterable<(String origin, String principal)> keep,
   ) async {
@@ -833,12 +675,9 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return _purge(p.join(account, server));
   }
 
-  /// Removes everything cached for one account on this device (sign-out,
-  /// rejected session, account switch), whatever servers it used.
   Future<void> purgeAccount(String origin, String principal) =>
       _purge(_accountSegment(origin, principal));
 
-  /// [purgeAccount] on the installed cache.
   static Future<void> purgeInstalledAccount(
     String origin,
     String principal,
@@ -865,8 +704,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     _purgeDownloads(directory);
     await _serial(() async {
       _purgeDownloads(directory);
-      // Revoked data goes even if a preview still holds it; that preview's
-      // own authority check closes it.
       for (final path in index.files.keys.toList()) {
         if (p.isWithin(directory, path)) {
           final removed = index.files.remove(path)!.$1;
@@ -888,7 +725,6 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     await _access.invalidateWhere((candidate) => candidate == path);
     await _quietly(() => File(path).delete());
     if (path.contains('.f${p.separator}')) {
-      // A file entry lives in its own directory.
       await _quietly(() => Directory(p.dirname(path)).delete());
     }
   }
@@ -902,28 +738,19 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   }
 }
 
-/// What the start-up walk found: every file with its size and modification
-/// time, and the byte totals (all entries, and the public ones among them).
 class _Scan {
   final files = <String, (int, DateTime)>{};
   int total = 0, publicTotal = 0;
 }
 
-/// [_scanEntries] on a helper isolate. A top-level function so the closure
-/// sent to the isolate captures three strings and nothing of the cache.
 Future<_Scan> _scanOffIsolate(String a, String b, String partSuffix) =>
     Isolate.run(() => _scanEntries(a, b, partSuffix));
 
-/// Walks both namespaces, deleting `.raft-part` leftovers of an interrupted
-/// write, and lists every other file. Runs on a helper isolate with
-/// synchronous I/O (one thread, no per-file event-loop round trip); a file
-/// that vanishes mid-walk (another eviction) is simply not listed.
 _Scan _scanEntries(String privatePath, String publicPath, String partSuffix) {
   final scan = _Scan();
   final publicPrefix = '$publicPath${Platform.pathSeparator}';
   for (final root in [privatePath, publicPath]) {
     final directory = Directory(root);
-    // The public folder is created by the first public write.
     if (!directory.existsSync()) continue;
     try {
       for (final entity in listCacheDirectorySync(
@@ -955,8 +782,6 @@ _Scan _scanEntries(String privatePath, String publicPath, String partSuffix) {
   return scan;
 }
 
-// A write gets a new token even when its size and clock match the old file.
-// Recency-only updates preserve it, so failed lookups cannot delete a rewrite.
 typedef _DiskEntry = (int, DateTime, Object);
 
 class _DiskIndex {
@@ -969,18 +794,13 @@ class _DiskIndex {
       total = scan.total,
       publicTotal = scan.publicTotal;
 
-  /// The attachments namespace (`v2`) and the public one, side by side.
   final Directory directory, publicDirectory;
   final Map<String, _DiskEntry> files;
 
-  /// Bytes of every entry, and of the public ones among them.
   int total, publicTotal;
 
   final String _publicPrefix;
 
-  /// Every indexed path is built from [directory] or [publicDirectory], so a
-  /// prefix test is exact (and, unlike `p.isWithin`, cheap enough to run for
-  /// every entry of a large cache).
   bool isPublic(String path) => path.startsWith(_publicPrefix);
 }
 

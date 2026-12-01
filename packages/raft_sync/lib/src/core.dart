@@ -1,5 +1,3 @@
-/// Behavioral port of raft-source 26f77ef / packages/sync-core/src/core.ts.
-/// Pure: transports execute the declarative request list outside this reducer.
 library;
 
 import 'dart:collection';
@@ -359,9 +357,6 @@ class SyncCore {
       .toList(growable: false);
   dynamic state(String domain, String scope) => _scopes[domain]?[scope]?.state;
 
-  /// Replace an applied scope's state in place (an edit that moves no seq:
-  /// Web threadRepliesSyncDomain re-ingests it at the applied watermark).
-  /// False when the scope holds no applied state.
   bool replaceState(String domain, String scope, dynamic state) {
     final e = _scopes[domain]?[scope];
     if (e == null || e.appliedSeq == null) return false;
@@ -372,8 +367,6 @@ class SyncCore {
   Iterable<String> scopeIds(String domain) =>
       List.unmodifiable(_scopes[domain]?.keys ?? const <String>[]);
 
-  /// Changes retained projection data only. Replay/repair state and pending
-  /// transport requests are independent of the amount of body data in RAM.
   void projectState(
     String domain,
     String scope,

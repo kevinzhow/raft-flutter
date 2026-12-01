@@ -1,6 +1,3 @@
-// Web components/server/CommunityAgreementDialog.tsx: the agreement a member
-// accepts to join a community server. Presentation plus the dialog's own
-// submitting / error state; the app performs the join.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -12,10 +9,6 @@ import 'localization.dart';
 import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 
-/// Modal (`RaftModalBackdrop`) holding a `max-w-lg p-5` Card: title and
-/// "Version {n}" with a close button, the scrollable agreement box
-/// (`max-h-[50vh] border-2 p-4 text-sm`), a warning banner after a failed join
-/// and the Cancel / "Agree & continue" buttons.
 class RaftCommunityAgreementDialog extends StatefulWidget {
   const RaftCommunityAgreementDialog({
     super.key,
@@ -30,12 +23,8 @@ class RaftCommunityAgreementDialog extends StatefulWidget {
   final int version;
   final VoidCallback onClose;
 
-  /// Joins with the agreement; throwing keeps the dialog open with the
-  /// message [errorMessage] returns.
   final Future<void> Function() onAgree;
 
-  /// `agreement_changed` -> "Agreement updated…", anything else -> "Failed to
-  /// join community server".
   final String Function(BuildContext context, Object error) errorMessage;
 
   @override

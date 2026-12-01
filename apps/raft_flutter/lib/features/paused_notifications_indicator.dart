@@ -1,7 +1,3 @@
-// Source: packages/web/src/components/notifications/PausedNotificationsIndicator.tsx
-// at v1.24.0-source.1 (1d689caf). Top bar: a small moon while notifications
-// are paused (design §4.3, item 5); a click resumes them. Quiet hours alone
-// show nothing here: they are a schedule, not a temporary state to undo.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -51,8 +47,6 @@ class _PausedNotificationsIndicatorState
     if (identical(next, store)) return;
     store?.removeListener(changed);
     store = next?..addListener(changed);
-    // The runtime reads the account settings once per signed-in account
-    // (Web NotificationRuntime); later changes come as realtime frames.
     if (next != null && !next.accountLoaded) unawaited(next.loadAccount());
     schedule();
   }
@@ -75,7 +69,6 @@ class _PausedNotificationsIndicatorState
     return isPausedNow(until, widget.now()) ? until : null;
   }
 
-  /// Re-renders when the pause ends, so the moon leaves on time.
   void schedule() {
     end?.cancel();
     final until = pausedUntil;
@@ -110,7 +103,6 @@ class _PausedNotificationsIndicatorState
       'Notifications paused until {until}. Click to resume.',
       {'until': when},
     );
-    // Web `<Button variant="on-frame" size="icon-md">` with a Tooltip.
     return RaftButton(
       key: const ValueKey('paused-notifications-indicator'),
       uiVariant: RaftButtonVariant.onFrame,

@@ -3,11 +3,6 @@ import 'dart:ui' show FlutterView;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// The painted Flutter overlays that a native surface must yield to.
-///
-/// This is layout coordination, not a platform service. Each Flutter view owns
-/// its own registry. Entries disappear with the actual overlay render object;
-/// a tooltip in another part of the window does not hide unrelated content.
 class RaftNativeSurfaceOcclusion implements Listenable {
   RaftNativeSurfaceOcclusion._();
   static final _views = Expando<RaftNativeSurfaceOcclusion>();
@@ -16,8 +11,6 @@ class RaftNativeSurfaceOcclusion implements Listenable {
     return _views[view] ??= RaftNativeSurfaceOcclusion._();
   }
 
-  // This view-keyed value has no resource or disposable lifetime. Subscribers
-  // own their listeners; ephemeral overlays own their bounds until detach.
   final _listeners = <VoidCallback>{};
   @override
   void addListener(VoidCallback listener) => _listeners.add(listener);
@@ -44,13 +37,10 @@ class RaftNativeSurfaceOcclusion implements Listenable {
   final _entries = <Object, ({Rect bounds, bool blocksInput})>{};
   bool _notificationQueued = false;
 
-  /// Bounds use the view's global logical coordinate space, before GTK scaling.
   bool overlaps(Rect viewLogicalBounds) =>
       !viewLogicalBounds.isEmpty &&
       _entries.values.any((entry) => entry.bounds.overlaps(viewLogicalBounds));
 
-  /// Whether an interactive overlay occupies the native surface's input area.
-  /// Passive painted overlays still participate in [overlaps].
   bool blocksInput(Rect viewLogicalBounds) =>
       !viewLogicalBounds.isEmpty &&
       _entries.values.any(
@@ -77,8 +67,6 @@ class RaftNativeSurfaceOcclusion implements Listenable {
     }
     if (_notificationQueued) return;
     _notificationQueued = true;
-    // A render object can retire during build/layout. Notify after that frame,
-    // so listeners can request painting without rebuilding during traversal.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _notificationQueued = false;
       _notify();
@@ -88,8 +76,6 @@ class RaftNativeSurfaceOcclusion implements Listenable {
   }
 }
 
-/// Paint observer for canonical overlay content. Adds no layout, pixels,
-/// semantics or input behavior. Put it around the popup, not its full viewport.
 class RaftNativeSurfaceOccluder extends SingleChildRenderObjectWidget {
   const RaftNativeSurfaceOccluder({
     super.key,
@@ -97,8 +83,6 @@ class RaftNativeSurfaceOccluder extends SingleChildRenderObjectWidget {
     this.blocksInput = true,
   });
 
-  /// Whether the painted content also blocks native pointer input. This only
-  /// describes the child's existing behavior; it does not intercept input.
   final bool blocksInput;
 
   @override

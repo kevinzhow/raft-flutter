@@ -1,11 +1,3 @@
-// The "External setup" block of an external agent's page (Web v1.24
-// features/agent/ExternalAgentConnectionCard.tsx + useExternalAgentCredentials
-// .ts, mounted at AgentProfileInfo.tsx): one status line in four states, the
-// steps for how the agent connects, the credentials for whoever may issue
-// them. The setup state comes from GET /agents/:id/external-status, read by
-// the profile (its poll while the agent is not connected runs here); the
-// credential requests live here. Secrets stay in this widget's state; they
-// never reach the shared stores.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,7 +13,6 @@ import 'agent_hosted_status.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 import 'second_factor_step_up.dart';
 
-/// The presentation's name for the method.
 extension ExternalSetupMethodUi on ExternalSetupMethod {
   RaftExternalMethod get ui => this == ExternalSetupMethod.sdk
       ? RaftExternalMethod.sdk
@@ -38,7 +29,6 @@ class _CredentialList {
   final List<Map<String, dynamic>> rows;
 }
 
-/// A credential action waiting for its confirmation.
 enum _Confirm { replace, revoke }
 
 class ExternalAgentSetup extends StatefulWidget {
@@ -56,20 +46,13 @@ class ExternalAgentSetup extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// A cloud agent's provisioning summary: its status replaces the steps and
-  /// credentials. [onStatus] adopts a fresher external status (a poll, a
-  /// read after a credential request, the read after Retry).
   final HostedRuntimeSummary? hostedRuntime;
   final void Function(Map<String, dynamic> status)? onStatus;
   final Map<String, dynamic> agent;
 
-  /// GET /agents/:id/external-status as the profile read it (null while in
-  /// flight) and the message of a failed read.
   final Map<String, dynamic>? status;
   final String? statusError;
 
-  /// The agent's presence (Web `useAgentDisplayState().isOnline`: its
-  /// credential seen within the online window) and when it was last seen.
   final bool online;
   final String? lastSeenAt;
   final DateTime Function()? clock;
@@ -100,9 +83,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   RaftForegroundPeriodic? _poll;
   bool _polling = false;
 
-  // ------------------------------------------------------ credentials
-  // The masked list (id, label, dates; never a secret) of an earlier visit
-  // shows at the first frame and revalidates in place.
   String get _credentialsKey => 'external-credentials/$agentId';
   late List<Map<String, dynamic>>? _cachedCredentials = _readCredentials();
   List<Map<String, dynamic>>? _readCredentials() {
@@ -113,15 +93,12 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   late List<Map<String, dynamic>> credentials = _cachedCredentials ?? const [];
   late bool loading = _cachedCredentials == null;
 
-  /// A list was accepted (or restored) for this agent.
   late bool hasList = _cachedCredentials != null;
   // ignore: raft_lints/avoid_imperative_notice_state -- listError clears when a list load succeeds; error clears when the next create or revoke starts or the account changes.
   bool listError = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next create or revoke starts, and on an account change.
   String? error;
 
-  /// The secret of a credential made a moment ago: state only, gone with the
-  /// page.
   String? secret;
   bool busy = false, requesting = false;
   int listRevision = 0;
@@ -135,7 +112,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   void initState() {
     super.initState();
     w.addListener(scopeChanged);
-    // A cloud agent has no credentials of its own to manage.
     if (!hosted && canIssueCredentials) unawaited(loadCredentials());
     _syncPoll();
   }
@@ -159,7 +135,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
     if (openedScope == _scope) return;
     openedScope = _scope;
     secret = null;
-    // Failures and a pending confirmation belong to the previous account.
     error = null;
     confirm = confirmId = null;
     _cachedCredentials = _readCredentials();
@@ -171,10 +146,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
     if (mounted) setState(() {});
   }
 
-  // ------------------------------------------------------------- poll
-
-  /// Until it signs in, the line updates by itself (the create dialog's
-  /// promise, kept here); only while the app is in the foreground.
   void _syncPoll() {
     if (!hosted && !connected && widget.status != null) {
       _poll ??= RaftForegroundPeriodic(
@@ -198,13 +169,10 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
       if (!live || opened != openedScope) return;
       if (next is Map) widget.onStatus?.call(Map<String, dynamic>.from(next));
     } catch (_) {
-      // The next tick asks again.
     } finally {
       _polling = false;
     }
   }
-
-  // ------------------------------------------------------ credentials
 
   Future<void> loadCredentials() async {
     final id = agentId;
@@ -234,7 +202,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
     } catch (_) {
       if (!live || opened != openedScope || revision != listRevision) return;
       setState(() {
-        // A failed revalidation keeps the list already shown.
         if (!hasList) credentials = const [];
         loading = false;
         listError = !hasList;
@@ -250,8 +217,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   Map<String, dynamic>? get pageCredential =>
       active.where((c) => c['name'] == pageCredentialName).firstOrNull;
 
-  /// A new credential made on this page; it replaces the page's earlier one,
-  /// never a CLI login's. True when one was made.
   Future<bool> create(String? replacesCredentialId) async {
     if (requesting) return false;
     requesting = true;
@@ -262,8 +227,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
       error = null;
     });
     try {
-      // Two-step verification on: "Verify it's you" first (Web
-      // useExternalAgentCredentials, reason agentKey).
       final data = await withSecondFactorStepUp(
         context,
         w.client,
@@ -285,16 +248,13 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
       }
       setState(() {
         secret = data['apiKey'] as String;
-        // The list re-reads in place; the rows already shown stay.
         listError = false;
       });
       unawaited(loadCredentials());
       return true;
     } on SecondFactorStepUpCancelled {
-      // Closed "Verify it's you": nothing was created, nothing to say.
       return false;
     } catch (_) {
-      // Neither error payloads nor successful responses are logged.
       if (live && opened == openedScope) setState(() => error = 'create');
       return false;
     } finally {
@@ -328,7 +288,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
       });
       return true;
     } catch (_) {
-      // An ambiguous failure is not a revocation: the row stays.
       if (live && opened == openedScope) setState(() => error = 'revoke');
       return false;
     } finally {
@@ -337,13 +296,9 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
     }
   }
 
-  // ---------------------------------------------------------- actions
-
   void switchMethod() {
     final next = method.other;
     final before = Map<String, dynamic>.from(status);
-    // The same credential works both ways: only the instructions and the
-    // remembered method change; a failed save puts the old method back.
     widget.onStatus?.call({...status, 'externalSetupMethod': next.wire});
     final opened = openedScope;
     unawaited(
@@ -363,15 +318,11 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   }
 
   Future<void> afterCredentialChange() async {
-    // Create and revoke change what the status says (connected, disconnected).
     await refreshStatus();
   }
 
   Future<void> onCreate() async {
-    // Which credential a new one replaces is known only once the list is in.
     if (loading) return;
-    // A new page credential replaces the page's earlier one, so it asks
-    // first; a first one doesn't.
     final page = pageCredential;
     if (page != null) {
       await ask(_Confirm.replace, '${page['id']}');
@@ -433,8 +384,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
     mode: LaunchMode.externalApplication,
   );
 
-  // ------------------------------------------------------------ build
-
   String get agentName {
     final display = widget.agent['displayName'];
     return display is String && display.isNotEmpty
@@ -450,7 +399,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
         )
       : '';
 
-  /// `formatDate(.., { dateStyle: "medium", timeStyle: "short" })`.
   String dateTime(BuildContext context, DateTime date) {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final wall = agentTimeFormatter(context, w).wallTime(date);
@@ -532,9 +480,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   Widget? credentialStep(BuildContext context) {
     final name = agentName;
     if (!canIssueCredentials && !connected) {
-      // Someone who manages the agent but can't issue credentials is told who
-      // can: its creator when a person made it, else the server's owners and
-      // admins.
       final creator = widget.agent['creator'];
       final creatorName = creator is Map && creator['type'] == 'human'
           ? ('${creator['displayName'] ?? ''}'.isNotEmpty
@@ -626,8 +571,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
         ],
       );
     }
-    // Without the status read there is nothing to say yet (Web: the card
-    // mounts once the status is in).
     if (widget.status == null) return statusError ?? const SizedBox.shrink();
     final name = agentName;
     final credentials = canIssueCredentials;
@@ -648,8 +591,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
         RaftExternalConnectionSection(
           method: method.ui,
           status: statusCard(context),
-          // Switching how it connects is offered only while it isn't
-          // connected.
           switchLabel: connected
               ? null
               : method == ExternalSetupMethod.sdk
@@ -698,9 +639,6 @@ class _ExternalAgentSetupState extends State<ExternalAgentSetup> {
   }
 }
 
-/// The steps of how an external agent connects, with the prompt and the
-/// starter code built for this agent and server (the page and the create
-/// dialog show the same).
 class ExternalAgentStepsView extends StatelessWidget {
   const ExternalAgentStepsView({
     super.key,
@@ -715,13 +653,10 @@ class ExternalAgentStepsView extends StatelessWidget {
   });
   final ExternalSetupMethod method;
 
-  /// The name shown in copy; [agentName] is the handle the CLI profile slug
-  /// is made from.
   final String name, agentId, agentName, serverUrl;
   final Widget? credentialStep;
   final VoidCallback onOpenSdkGuide;
 
-  /// Prefix of the keys of the steps' parts.
   final String keyPrefix;
 
   @override
@@ -730,7 +665,6 @@ class ExternalAgentStepsView extends StatelessWidget {
     method: method.ui,
     name: name,
     promptText: existingAgentPrompt(
-      // Web `existingAgentPrompt(agent)`: the agent's `name`.
       name: agentName,
       id: agentId,
       serverUrl: serverUrl,

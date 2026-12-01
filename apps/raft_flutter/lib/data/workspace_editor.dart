@@ -17,11 +17,6 @@ import 'workspace_session_context.dart';
 import 'workspace_upload_route.dart';
 import 'workspace_uploads.dart';
 
-/// Receiver-local editor behavior using the existing session composer.
-///
-/// Public source dispatch is chosen by the composition root. The immediate
-/// source here is only for the old private-store aliases and draft admission;
-/// sharing a composer does not make two receivers share their visit state.
 class WorkspaceEditor implements WorkspaceEditorEntrypoints {
   WorkspaceEditor({
     required this.context,
@@ -354,8 +349,6 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
   static int? uploadLimitFromCapabilities(dynamic value) {
     final max = value is Map ? value['maxBytes'] : null;
     if (max is! num || !max.isFinite || max <= 0) return null;
-    // Server-owned (Web `resolveAttachmentUploadLimitBytes`): with direct
-    // upload on, the plan limit itself; never a local clamp.
     return max.toInt();
   }
 
@@ -449,7 +442,6 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
       context.changed();
       return false;
     }
-    // Shared content whose destination is not confirmed yet is never sent.
     if (entrypoints.sharedBlocked(thread: thread)) return false;
     presentationWrites.assignError(null);
     final intendedScope = entrypoints.draftScope(thread: thread);
@@ -546,7 +538,6 @@ class WorkspaceEditor implements WorkspaceEditorEntrypoints {
   }
 }
 
-/// Web `normalizePendingMentionActions`: keep well-formed rows only.
 List<Map<String, dynamic>> normalizePendingMentionActions(dynamic value) => [
   if (value is List)
     for (final row in value.whereType<Map>())

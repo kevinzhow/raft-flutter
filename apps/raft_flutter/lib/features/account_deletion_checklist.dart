@@ -1,31 +1,3 @@
-// The Delete Account page's body (Web features/settings/account/
-// AccountDeletionChecklist.tsx, v7), from GET /me/account/deletion: one list,
-// a row per thing of the person's, "now -> after the deletion":
-//
-// - Needs action, what holds up the deletion: each server the person is the
-//   only owner of, with other members (`soleOwnerServers`, or the 409's list
-//   from an older server), gets another Owner here ([SoleOwnerTransferRow]; a
-//   handled row stays, marked Handled); then other members' agents on the
-//   person's computers ([OthersAgentsOnComputers], from `computers`, or the
-//   409 `others_agents_on_computers` until the next read): only their owners
-//   can move them, the person can only have Raft notify them. A row goes once
-//   its agent has left.
-// - The rest happens by itself: the servers that close with the account
-//   (`soleMemberServers`); the person's agents, by computer of theirs, then by
-//   server (`agents`, `computers`; [AccountDeletionAgentRow], with the
-//   optional Move and Archive); paid servers whose billing stops at the end of
-//   the period (`paidServersEndingAtPeriodEnd`).
-//
-// While other people's agents are on the person's computers, Force unbind and
-// request deletion is the other way on: it confirms the list and sends the
-// request with `forceAgentIds`.
-//
-// Then "Learn more" (messages, signing out, keys, the profile), the red
-// button (off, with the reason under it, until every server is handed over
-// and every other member's agent has left the person's computers) and how to
-// cancel. With the server's `graceDays` the intro, the button and the cancel
-// line say when ("Delete account · Effective November 9"); an older server's
-// GET has none, and they name no date.
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -36,7 +8,6 @@ import 'account_deletion_agent_row.dart';
 import 'account_deletion_frame.dart';
 import 'account_deletion_rows.dart';
 
-/// The attention dot (`AttentionDot`): a 9px square, ink edge.
 class _AttentionDot extends StatelessWidget {
   const _AttentionDot();
 
@@ -60,7 +31,6 @@ class _AttentionDot extends StatelessWidget {
   }
 }
 
-/// The list's group labels (Web `GroupLabel`).
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel(this.text, {this.todo = false});
   final String text;
@@ -126,28 +96,19 @@ class AccountDeletionChecklistView extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// What GET answered; null before it does, or when it failed (the list is
-  /// then the general lines).
   final AccountDeletionChecklist? checklist;
 
-  /// GET has settled, either way: until then Delete account waits.
   final bool loaded;
 
-  /// The 409's servers, when the request was refused (an older server sends
-  /// no `soleOwnerServers`).
   final List<SoleOwnerServer> refusedSoleOwners;
 
-  /// The 409's other members' agents on the person's computers; null once a
-  /// read lands after it (GET says again).
   final List<AccountDeletionOthersAgent>? refusedOthersAgents;
   final String? autoMoveAgentId;
   final VoidCallback onAutoMoveHandled, onReload, onDelete;
 
-  /// Force unbind and request deletion, confirmed for exactly these agents.
   final void Function(List<String> agentIds) onForceUnbind;
   final bool busy;
 
-  /// A failed request's banner, under the button.
   final Widget notice;
   final void Function(AccountDeletionServer server)? onOpenServerSettings;
   final void Function(AccountDeletionServer server, String agentId)?
@@ -161,7 +122,6 @@ class AccountDeletionChecklistView extends StatefulWidget {
 
 class _AccountDeletionChecklistState
     extends State<AccountDeletionChecklistView> {
-  /// Servers handed over here, kept as done rows after GET stops listing them.
   final transferred =
       <String, ({SoleOwnerServer server, String newOwnerName})>{};
   bool learnMoreOpen = false;
@@ -189,8 +149,6 @@ class _AccountDeletionChecklistState
   }
 
   Future<void> openForce(List<AccountDeletionOthersAgent> agents) async {
-    // The force list is frozen when the dialog opens: the request sends
-    // exactly what it showed.
     String tr(String s) => raftText(context, s);
     await RaftConfirmDialog.show(
       context,
@@ -263,8 +221,6 @@ class _AccountDeletionChecklistState
         : accountDeletionOthersAgents(checklist);
     final needsAction = blocking.length + othersAgents.length;
 
-    // v7: the date a request made now takes effect, from the server's grace
-    // period (never counted here).
     final graceDays = checklist?.graceDays;
     final effectiveDate = graceDays == null
         ? ''
@@ -279,8 +235,6 @@ class _AccountDeletionChecklistState
     final agentGroups = accountDeletionAgentGroups(checklist, newOwners);
     final soleMemberServers = checklist?.soleMemberServers ?? const [];
     final paidServers = checklist?.paidServersEndingAtPeriodEnd ?? const [];
-    // The general agents line stands in when GET didn't list them (an older
-    // server, or a failed read).
     final automatic =
         soleMemberServers.length +
         (agentGroups == null ? 1 : agentGroups.length) +
@@ -358,7 +312,6 @@ class _AccountDeletionChecklistState
                   onChanged: widget.onReload,
                 ),
               if (needsAction > 0 && automatic > 0) ...[
-                // Web `<Separator className="mt-3" />` between the groups.
                 const SizedBox(height: RaftSpace.x3),
                 const RaftSeparator(
                   key: ValueKey('account-deletion-groups-separator'),
@@ -373,8 +326,6 @@ class _AccountDeletionChecklistState
               ],
               DecoratedBox(
                 key: const ValueKey('account-deletion-effects'),
-                // Handled rows above with no group labels: the hairline
-                // between the two lists, as between rows.
                 decoration: BoxDecoration(
                   border: mustResolve.isNotEmpty && needsAction == 0
                       ? Border(
@@ -547,12 +498,9 @@ class _AccountDeletionChecklistState
                 key: const ValueKey('account-deletion-force-unbind'),
                 label: tr('Force unbind and request deletion'),
                 glyph: RaftGlyph.unlink,
-                // An ink border: only the dialog's own confirm is red.
                 variant: RaftControlVariant.outline,
                 size: RaftButtonRecipeSize.lg,
                 expand: true,
-                // Only the server's other block left: forcing can't get past
-                // a server to hand over.
                 onPressed: !widget.loaded || blocking.isNotEmpty || widget.busy
                     ? null
                     : () => openForce(othersAgents),

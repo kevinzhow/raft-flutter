@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-/// Receiver-private reaction state. Counts remain on the public message;
-/// this ledger records only the current principal's choices.
 class ReactionViewerLedger {
   final Map<String, Map<String, dynamic>> _snapshots = {};
   Set<String>? reacted(String messageId) {

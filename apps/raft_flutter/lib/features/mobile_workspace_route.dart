@@ -1,7 +1,5 @@
 part of 'workspace_view.dart';
 
-/// Data notifications reach the live page's controller. Only history or
-/// authority changes need to reconcile the Navigator's page configuration.
 class _MobileNavigationSelection extends ChangeNotifier {
   _MobileNavigationSelection(this.host) : source = host.w {
     inputs = read();

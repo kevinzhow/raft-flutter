@@ -6,8 +6,6 @@ import 'localization.dart';
 import 'icons.dart';
 import 'design_primitives.dart';
 
-/// Displays a one-time credential only after an explicit reveal action.
-/// Clipboard access belongs to the host application.
 class RaftSecretView extends StatefulWidget {
   const RaftSecretView({
     super.key,
@@ -26,7 +24,6 @@ class _RaftSecretViewState extends State<RaftSecretView> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared two seconds after it is raised, when the next copy starts or when the credential value changes.
   String? notice;
 
-  /// The copy result is a momentary confirmation, not a standing state.
   Timer? noticeTimer;
 
   void showNotice(String text) {

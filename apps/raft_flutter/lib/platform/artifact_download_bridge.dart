@@ -2,8 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-/// Download responses reported by Android's WebView, not a JavaScript API
-/// exposed to the document. Session cookies never leave this active binding.
 class ArtifactDownloadRequest {
   const ArtifactDownloadRequest({
     required this.url,
@@ -27,8 +25,6 @@ typedef ArtifactDownloadBinder = Future<ArtifactDownloadBinding?> Function(
   void Function(ArtifactDownloadRequest) onDownload,
 );
 
-/// Public native WebView identifiers let the host replace only the Artifact
-/// view's DownloadListener, after the plugin's navigation delegate is ready.
 class ArtifactDownloadBridge implements ArtifactDownloadBinding {
   ArtifactDownloadBridge._(this.webViewId, this.bindingId);
   static const channel = MethodChannel('app.raft/artifact-downloads');
@@ -55,7 +51,6 @@ class ArtifactDownloadBridge implements ArtifactDownloadBinding {
     );
   }
 
-  /// Also used by local transport tests to exercise actual channel delivery.
   static Future<ArtifactDownloadBridge> attach({
     required int webViewId,
     required Uri origin,
@@ -72,7 +67,6 @@ class ArtifactDownloadBridge implements ArtifactDownloadBinding {
       final target = _bindings[args['bindingId']];
       if (target == null || args['webViewId'] != target.viewId) return;
       final id = args['bindingId'];
-      // Each callback is tied to the view as well as its current binding.
       if (id is! String) return;
       target.callback(
         ArtifactDownloadRequest(

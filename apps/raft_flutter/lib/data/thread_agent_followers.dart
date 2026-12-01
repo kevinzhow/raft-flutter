@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// Current-server transport and identity needed by thread follower rosters.
 abstract interface class ThreadAgentFollowersAuthority {
   RaftClient get client;
   RaftRecord? get server;
 }
 
-/// Web `ThreadAgentFollower`: one agent following a thread.
 @immutable
 class ThreadAgentFollower {
   const ThreadAgentFollower(this.json);
@@ -18,7 +16,6 @@ class ThreadAgentFollower {
   String get name => '${json['name'] ?? ''}';
   String? get displayName => json['displayName'] as String?;
 
-  /// Web: `agent.displayName || agent.name`.
   String get label {
     final display = displayName;
     return display != null && display.isNotEmpty ? display : name;
@@ -29,7 +26,6 @@ class ThreadAgentFollower {
   bool get isCurrentServer => json['isCurrentServer'] != false;
   bool get canRemove => json['canRemove'] != false;
 
-  /// Web `agent.serverName || agent.serverSlug`.
   String? get serverLabel {
     final name = json['serverName'] as String?;
     if (name != null && name.isNotEmpty) return name;
@@ -38,7 +34,6 @@ class ThreadAgentFollower {
   }
 }
 
-/// Web `ThreadAgentFollowerRoster`.
 @immutable
 class ThreadAgentFollowerRoster {
   const ThreadAgentFollowerRoster({
@@ -65,8 +60,6 @@ class ThreadAgentFollowerRoster {
   );
 }
 
-/// Web `threadAgentFollowerStore`: per thread-channel rosters of the agents
-/// following a thread, shared across presentations of the current identity.
 class ThreadAgentFollowers extends ChangeNotifier {
   ThreadAgentFollowers(this.w);
   final ThreadAgentFollowersAuthority w;
@@ -76,7 +69,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
   final Map<String, int> _reads = {};
   bool _disposed = false;
 
-  // `requestThreadAgentFollowers`: coalesce the requests of one frame.
   final Map<String, bool> _queued = {};
   bool _flushing = false;
 
@@ -101,14 +93,11 @@ class ThreadAgentFollowers extends ChangeNotifier {
 
   bool _current(int epoch) => !_disposed && _scope() == epoch;
 
-  /// Delivered by the owning workspace's existing session subscription.
   void consumeEvent(RaftEvent event) {
     if (_disposed || event.name != 'thread:followers-updated') return;
     _scope();
     final payload = event.payload;
     final id = payload is Map ? payload['threadChannelId'] : null;
-    // SocketBridge refreshes rosters even with no mounted popover. Unopened
-    // threads need no cache entry: their first view loads the current roster.
     if (id is String && (_rosters.containsKey(id) || _queued.containsKey(id))) {
       request(id, force: true);
     }
@@ -119,8 +108,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
     return _rosters[threadChannelId];
   }
 
-  /// Web: no affordance while the count is unknown or the thread has none; a
-  /// failed load still shows the error-only trigger.
   bool visible(String threadChannelId) {
     final r = roster(threadChannelId);
     if (r == null || r.loading && !r.loaded) return false;
@@ -131,7 +118,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Web `requestThreadAgentFollowers`.
   void request(String threadChannelId, {bool force = false}) {
     if (_disposed) return;
     _scope();
@@ -169,8 +155,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
           id,
     }.toList();
     if (ids.isEmpty) return;
-    // The mounted server route accepts at most 100 thread IDs per request.
-    // A burst may cover many rosters retained from earlier presentations.
     if (ids.length > 100) {
       for (var i = 0; i < ids.length && _current(epoch); i += 100) {
         await load(ids.skip(i).take(100).toList(), force: force);
@@ -221,7 +205,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
     if (changed) _emit();
   }
 
-  /// Web `remove`: the undo token, or null when the server did not remove.
   Future<String?> remove(String threadChannelId, String agentId) async {
     if (_disposed) return null;
     final epoch = _scope();
@@ -243,7 +226,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
     }
     final current =
         _rosters[threadChannelId] ?? const ThreadAgentFollowerRoster();
-    // An earlier read must not put a successfully removed agent back.
     _reads[threadChannelId] = ++_serial;
     _rosters[threadChannelId] = current.copyWith(
       loading: false,
@@ -256,8 +238,6 @@ class ThreadAgentFollowers extends ChangeNotifier {
     return data['undoToken'] as String;
   }
 
-  /// Web `restore`: true once the server restored the follower (the roster
-  /// reloads).
   Future<bool> restore(
     String threadChannelId,
     String agentId,

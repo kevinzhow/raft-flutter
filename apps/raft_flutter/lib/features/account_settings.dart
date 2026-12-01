@@ -24,7 +24,6 @@ class AccountSettings extends StatefulWidget {
   const AccountSettings({super.key, required this.controller, this.onLogout});
   final WorkspaceController controller;
 
-  /// AccountSignOutSection; the host owns the session teardown.
   final Future<void> Function()? onLogout;
   @override
   State<AccountSettings> createState() => _AccountSettingsState();
@@ -64,8 +63,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
 
   final profileName = TextEditingController();
 
-  /// The Session heading, where focus lands when revoking the last App login
-  /// removes that section (Web `signOutHeadingRef`).
   final signOutHeading = FocusNode(
     debugLabel: 'account session heading',
     skipTraversal: true,
@@ -87,7 +84,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
     final display = user == null
         ? ''
         : user.string('displayName', user.string('name'));
-    // Empty display names use the canonical handle, as SettingsProfileCard does.
     final visibleName = display.isEmpty
         ? (user?.string('name') ?? '')
         : display;
@@ -288,8 +284,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
     );
   }
 
-  /// What RaftAvatarSlot draws for the signed-in person: their uploaded photo
-  /// (resolved against the API origin), else the avatar they built.
   String? _avatarValue(RaftRecord? user) {
     final stored = user?.string('avatarUrl');
     return isHumanAvatarUrl(stored)
@@ -302,11 +296,8 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
     hydrateProfile();
     final user = controller.client.user, t = RaftTokens.of(context);
     final muted = RaftSettingsText(t).muted;
-    // `border-t-2 border-line-muted theme-brutal:border-black`
     final divider = Container(height: 2, color: RaftSettingsText(t).edge);
     final card = RaftSettingsProfileCard(
-      // AccountSection: the avatar is the way to change it (HumanAvatarEditMenu:
-      // pencil veil, Upload a photo / Build an avatar).
       avatar: HumanAvatarEditMenu(
         key: const Key('account-profile-image'),
         client: controller.client,
@@ -314,7 +305,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
         avatarUrl: user?.string('avatarUrl'),
         busy: mediaBusy,
         onUpload: image,
-        // `onBuilt`: a built avatar clears an upload error.
         onBuilt: () => setState(() => mediaError = null),
         avatar: t.option('sticker.ring', or: 'none') == 'dieCut'
             ? RaftAvatarSlot(
@@ -339,12 +329,10 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
       ),
       title: user?.name ?? '',
       subtitle: '@${user?.string('name') ?? ''}',
-      // SettingsProfileCard children: `space-y-3`.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (mediaError != null) ...[
-            // `<p className="text-xs font-bold text-brutal-red" role="alert">`
             Semantics(
               liveRegion: true,
               child: Text(
@@ -361,7 +349,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
               child: RaftRecipeInput(
                 fieldKey: const Key('account-profile-display-name'),
                 controller: profileName,
-                // `theme-brutal:p-2`
                 onChanged: (_) => setState(() => profileSaved = false),
                 onSubmitted: (_) => saveProfile(),
               ),
@@ -372,8 +359,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
             id: 'username',
             child: RaftSettingsField(
               label: 'Username',
-              // PrefixedInput "@": `border-line-muted bg-fill-muted
-              // shadow-none`, input `text-sm text-foreground-muted`.
               child: RaftSettingsPrefixedInput(
                 key: ValueKey(
                   'account-username-${user?.id}-${user?.string('name')}',
@@ -401,7 +386,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
                       maxLines: 1,
                       style: RaftTypography.mono(
                         t,
-                        // `text-mono-code`: 13/20.
                         size: 13,
                         line: 20,
                         color: RaftSettingsText(t).strong,
@@ -427,15 +411,11 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
           ),
           if (profileError != null) ...[
             const SizedBox(height: RaftSpace.x3),
-            // `<Banner intent="warning" density="sm" className="font-bold">`
-            // after Email, before the save control; the avatar failure is its
-            // own `text-xs` alert above the form.
             RaftErrorBanner(profileError!, small: true, bold: true),
           ],
           const SizedBox(height: RaftSpace.x3),
           Align(
             alignment: Alignment.centerLeft,
-            // `size="sm" variant="outline"` + `disabled:opacity-50`.
             child: RaftSettingsRecipeButton(
               key: const Key('account-save-profile'),
               label: profileBusy
@@ -496,8 +476,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
         ],
       ),
     );
-    // AccountSection: `mb-6` sections (SectionHeader mb-3 + card), then the
-    // sibling AccountSignOutSection.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -512,9 +490,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
           controller: controller,
           passkeys: (s) => PasskeysSection(controller: controller, settings: s),
         ),
-        // Apps signed in to with the Raft account: nothing renders while the
-        // list is empty. Revoking the last one moves focus to the Session
-        // heading (AccountSection.tsx).
         AppLoginsSection(
           key: ValueKey('account-app-logins-$authority'),
           controller: controller,
@@ -529,8 +504,6 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
             onLogout: widget.onLogout,
           ),
         ),
-        // Delete Account (Web DeleteAccountSection, AccountSection.tsx:648):
-        // the danger zone, last on the page.
         RaftSettingsAnchor(
           id: 'delete-account',
           child: AccountDeleteSection(

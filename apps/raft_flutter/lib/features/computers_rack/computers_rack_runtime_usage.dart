@@ -1,9 +1,3 @@
-// The Computers rack's runtime usage columns (Web v1.24 components/machine/
-// rack/RackRuntimeUsage.tsx, rackRuntimeColumns.ts; features/computer/
-// computersRackSort.ts rackRemaining; components/machine/bulkChangeModelPlan.ts
-// allModelsUsageAccount / summarizeRuntimeUsage). One read per computer and
-// provider for the whole list (so a usage heading can sort it), a cell per
-// column that follows its own computer's reads, and the usage card on the cell.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -15,25 +9,16 @@ import '../computer_readiness_copy.dart' show rackReset, readinessDoLabel;
 import '../runtime_usage_chip.dart';
 import 'computers_rack_model.dart';
 
-/// One computer's reads by provider; a provider missing from it is not
-/// answered yet. A failed read is answered as missing (nothing to read).
 typedef RackUsageResults = Map<String, RuntimeUsageRead>;
 
 const _failedRead = RuntimeUsageRead('missing', null);
 
-/// RACK_USAGE_WARN_PERCENT.
 const rackUsageWarnPercent = 80;
 
-// ------------------------------------------------------------ reads
-
-/// useRackRuntimeUsages: the usage client's cached reads of each readable
-/// computer, read again whenever a card fetches newer ones. A computer's
-/// notifier changes only when its own results do.
 class RackUsageReads {
   RackUsageReads(this.client);
   final RuntimeAccountUsageClient client;
 
-  /// Bumped on any computer's change (the list sorts by them).
   final version = ValueNotifier<int>(0);
   final _notifiers = <String, ValueNotifier<RackUsageResults?>>{};
   final _twoLines = <String, bool>{};
@@ -42,8 +27,6 @@ class RackUsageReads {
   void Function()? _unsubscribe;
   var _generation = 0;
 
-  /// [targets]: the computers that are read, with their providers; any other
-  /// computer has no results (null: nothing to read, "—").
   void sync(String? serverId, Map<String, List<String>> targets) {
     final key =
         '$serverId\n${[for (final e in targets.entries) '${e.key}\u0000${e.value.join(',')}'].join('\n')}';
@@ -54,7 +37,6 @@ class RackUsageReads {
     _unsubscribe?.call();
     _unsubscribe = null;
     final generation = ++_generation;
-    // A computer's results stay while only another's target changes.
     final subjects = {
       for (final e in targets.entries)
         e.key: '$serverId\u0000${e.value.join(',')}',
@@ -83,7 +65,6 @@ class RackUsageReads {
       }
       _load(generation, targets);
     } else {
-      // A notifier already drawn changes outside the build that found it.
       // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot deferral out of the build that found the new targets; it schedules nothing itself.
       scheduleMicrotask(() {
         if (generation == _generation) settle();
@@ -103,7 +84,6 @@ class RackUsageReads {
             final own = notifier?.value;
             if (notifier == null || own == null) return;
             if (identical(own[provider], result)) return;
-            // A failed read again keeps what an earlier read answered.
             if (identical(result, _failedRead) && own[provider] != null) return;
             if (!identical(result, _failedRead)) {
               _twoLines['${e.key}\u0000$provider'] =
@@ -125,14 +105,11 @@ class RackUsageReads {
     _unsubscribe = client.subscribe(load);
   }
 
-  /// The computer's cell notifier (null value: not read).
   ValueNotifier<RackUsageResults?> of(String machineId) =>
       _notifiers.putIfAbsent(machineId, () => ValueNotifier(null));
 
   RackUsageResults? results(String machineId) => _notifiers[machineId]?.value;
 
-  /// How many lines this provider's last answer drew here (the pending
-  /// placeholder's shape the next time).
   bool pendingTwoLines(String machineId, String provider) =>
       _twoLines['$machineId\u0000$provider'] ?? false;
 
@@ -146,7 +123,6 @@ class RackUsageReads {
   }
 }
 
-/// The providers of a computer's runtimes, in the providers' order.
 List<String> machineUsageProviders(RackMachine m) {
   final wanted = {
     for (final r in rackMachineRuntimes(m)) usageProviderForRuntime(r),
@@ -157,9 +133,6 @@ List<String> machineUsageProviders(RackMachine m) {
   ];
 }
 
-// ------------------------------------------------------------ the cell's facts
-
-/// One account's share as every usage summary counts it (BulkRuntimeUsageSummary).
 class RackSummary {
   const RackSummary.used(this.plan, this.percent)
     : kind = 'used',
@@ -248,7 +221,6 @@ List<Map>? _roomiestGroup(List<Map> windows) {
   return best;
 }
 
-/// allModelsUsageAccount: the account as every summary counts it.
 ({Map account, bool modelLine}) allModelsAccount(Map account) {
   final all = _windows(account);
   final counted = [
@@ -280,7 +252,6 @@ List<Map>? _roomiestGroup(List<Map> windows) {
   );
 }
 
-/// usableAgainAt: the latest reset, null when any does not say.
 String? _usableAgainAt(List<String?> resets) {
   String? latest;
   DateTime? latestAt;
@@ -297,7 +268,6 @@ String? _usableAgainAt(List<String?> resets) {
 
 int _percent(num ratio) => (ratio * 100).round();
 
-/// summarizeRuntimeUsage for one account.
 RackSummary? _summarize(Map reported) {
   final account = allModelsAccount(reported).account;
   final plan = account['planLabel'] as String?;
@@ -406,7 +376,6 @@ RackModelLine? _modelLineOf(Map account, List<String> groups) {
   return tightest;
 }
 
-/// rackAgentModelGroups: the model groups these agents' models count against.
 List<String> rackAgentModelGroups(Iterable<Map> agents) {
   final groups = <String>{};
   for (final a in agents) {
@@ -421,7 +390,6 @@ List<String> rackAgentModelGroups(Iterable<Map> agents) {
   return groups.toList()..sort();
 }
 
-/// The computer's runtime for a provider (the usage card's subject).
 String? rackProviderRuntime(RackMachine m, String provider) {
   final own = rackMachineRuntimes(m)..sort(compareRuntimeCatalogOrder);
   for (final r in own) {
@@ -430,7 +398,6 @@ String? rackProviderRuntime(RackMachine m, String provider) {
   return null;
 }
 
-/// rackRuntimeCell. [results] null: the viewer may not see that usage.
 RackCell rackRuntimeCell(
   RackMachine m,
   String provider,
@@ -472,8 +439,6 @@ RackCell rackRuntimeCell(
   );
 }
 
-/// rackRemaining: what a provider's accounts on a computer have left, 0 to 1
-/// (the tightest account, in each its tightest window); null: nothing to read.
 double? rackRemaining(RuntimeUsageRead? result) {
   final snapshot = result?.snapshot;
   if (snapshot == null) return null;
@@ -505,8 +470,6 @@ double? rackRemaining(RuntimeUsageRead? result) {
   return tightest;
 }
 
-/// rackLoginStep: "verify_account" / "sign_in" when the computer's machine
-/// login of one of the provider's runtimes is blocked and holds agents.
 String? rackLoginStep(RackMachine m, String provider) {
   final attention = m['attention'];
   final items = attention is Map ? attention['items'] : null;
@@ -533,8 +496,6 @@ String? rackLoginStep(RackMachine m, String provider) {
   return null;
 }
 
-// ------------------------------------------------------------ words
-
 String _inWords(BuildContext context, ({String unit, int count}) reset) {
   final one = reset.count == 1;
   return raftFormat(
@@ -551,7 +512,6 @@ String _inWords(BuildContext context, ({String unit, int count}) reset) {
 int? _ms(String? iso) =>
     iso == null ? null : DateTime.tryParse(iso)?.millisecondsSinceEpoch;
 
-/// runtimeUsageText: "Max · 28% used", "Plus · Used up · back in 3 hours".
 String? _summaryText(BuildContext context, RackSummary? s, int nowMs) {
   if (s == null) return null;
   final plan = s.plan ?? raftText(context, 'Runtime account');
@@ -606,7 +566,6 @@ String _modelLabel(BuildContext context, RackModelLine m, int nowMs) {
   });
 }
 
-/// The cell as raft_ui draws it, with its words.
 RaftRackUsage rackUsageCellData(
   BuildContext context,
   RackMachine m,
@@ -703,11 +662,6 @@ RaftRackUsage rackUsageCellData(
   );
 }
 
-// ------------------------------------------------------------ widgets
-
-/// A provider's cell on a computer (list, phone) or its card line: follows
-/// its own computer's reads, and opens the usage card when there is
-/// something on it to read (a value, an account needing attention, a step).
 class RackUsageCellView extends StatelessWidget {
   const RackUsageCellView({
     super.key,
@@ -783,11 +737,9 @@ class RackUsageCellView extends StatelessWidget {
   }
 }
 
-/// rackRuntimeShortName: the catalog name's first word (Claude, Codex, Kimi).
 String rackRuntimeShortName(String runtimeId) =>
     rackRuntimeDisplayName(runtimeId).split(' ').first;
 
-/// What a computer's row adds for the runtime columns.
 class RackRuntimeParts {
   const RackRuntimeParts(this.usageCells, this.usageLines, this.otherCell);
   final List<Widget> usageCells, usageLines;
@@ -830,7 +782,6 @@ RackRuntimeParts rackRuntimeParts({
   );
 }
 
-/// The list header's usage headings, in column order.
 List<RaftRackUsageHeading> rackUsageHeadings(RackRuntimeColumns columns) => [
   for (final c in columns.usage)
     RaftRackUsageHeading(

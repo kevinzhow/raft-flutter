@@ -16,7 +16,6 @@ import 'workspace_settings.dart';
 
 export 'settings_link.dart' show clearWorkspaceSettingsCache;
 
-/// Notifies only when the settings page's workspace inputs change.
 class MobileSettingsSelection extends ChangeNotifier {
   MobileSettingsSelection(this.controller) : _value = read(controller) {
     controller.addListener(_changed);
@@ -62,8 +61,6 @@ class MobileSettingsSelection extends ChangeNotifier {
   }
 }
 
-/// Phone settings bound to the workspace controller. [builds] counts builds of
-/// this surface, including the first one.
 class MobileSettingsDirectPage extends StatefulWidget {
   const MobileSettingsDirectPage({
     super.key,
@@ -76,8 +73,6 @@ class MobileSettingsDirectPage extends StatefulWidget {
   final Listenable presentation;
   final Widget Function() buildPage;
 
-  /// False while this phone route is covered. A covered route keeps the page
-  /// it already showed. It does not build the workspace's current page.
   final bool Function() active;
   static int builds = 0;
 
@@ -103,12 +98,8 @@ class _MobileSettingsDirectPageState extends State<MobileSettingsDirectPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([selection, widget.presentation]),
       builder: (context, _) {
-        // The push animation still lays the covered route out. Building the
-        // live page there mounts a second copy of the open panel.
         if (!widget.active()) return _leaf ?? const SizedBox.shrink();
         final next = widget.buildPage();
-        // A parent rebuild that returns the same settings widget does not
-        // rebuild the page. Messages take that path.
         if (!identical(next, _leaf)) {
           _leaf = next;
           MobileSettingsDirectPage.builds++;
@@ -119,7 +110,6 @@ class _MobileSettingsDirectPageState extends State<MobileSettingsDirectPage> {
   }
 }
 
-/// The settings surface shared by the desktop page and both phone paths.
 Widget workspaceSettingsSurface({
   required Object cacheKey,
   required WorkspaceController controller,

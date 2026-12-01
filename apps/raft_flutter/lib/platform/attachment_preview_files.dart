@@ -15,7 +15,6 @@ import 'cache_staging.dart';
 import 'native_sharing.dart';
 import 'linux_dependencies.dart';
 
-/// Private local inputs prevent native decoders retaining signed URL handles.
 class AttachmentPreviewFiles {
   AttachmentPreviewFiles({
     Dio? dio,
@@ -61,7 +60,6 @@ class AttachmentPreviewFiles {
       leased = true;
       return SharedFileLease(file, lifetime: const Duration(hours: 1));
     } finally {
-      // A successful lease owns cleanup; rejected or interrupted input does not.
       if (!leased) {
         if (await folder.exists()) await folder.delete(recursive: true);
       }
@@ -88,12 +86,6 @@ class AttachmentPreviewFiles {
     },
   );
 
-  /// The preview input of one attachment, from the persistent cache when it
-  /// holds the file (no request at all: [resolveUrl] is not even called),
-  /// otherwise downloaded once into the cache (concurrent callers for the
-  /// same entry share that download) and kept for the next open. Without a
-  /// cache this is [load]. The lease never deletes a cached file; disposing
-  /// it only releases the cache's hold.
   Future<SharedFileLease?> loadCached({
     required AttachmentDiskCache? cache,
     required AttachmentImageStoreKey key,
@@ -106,8 +98,6 @@ class AttachmentPreviewFiles {
     void Function(int received, int total)? onProgress,
   }) async {
     if (!authorized() || cancel.isCancelled) return null;
-    // The storage host refused the signature (it lapsed early, clock skew):
-    // [refreshUrl] signs once more and the transfer is tried once again.
     Future<void> download(
       String url,
       File destination,
@@ -134,7 +124,6 @@ class AttachmentPreviewFiles {
       }
     }
 
-    // Without a usable cache this is [load], signed again once on a refusal.
     Future<SharedFileLease?> uncached() async {
       Future<SharedFileLease?> attempt(String url) => load(
         url,
@@ -168,8 +157,6 @@ class AttachmentPreviewFiles {
         download: (destination, shared, progress) async {
           final url = await resolveUrl();
           if (shared.isCancelled) throw const FileSystemException('cancelled');
-          // The download is shared: each caller's own cancel token detaches it,
-          // so one caller's authority must not abort the others'.
           await download(
             url,
             destination,
@@ -194,8 +181,6 @@ class AttachmentPreviewFiles {
   }
 }
 
-/// A [SharedFileLease] on a file the attachment cache owns: disposing it ends
-/// the hold (the cache may evict the file again), it never deletes anything.
 class CachedFileLease extends SharedFileLease {
   CachedFileLease(this._cached) : super(_cached.file, staged: false) {
     cancelExpiry();
@@ -211,7 +196,6 @@ class NativePdfPage {
   final int pageCount;
 }
 
-/// PdfRenderer on Android; distro Poppler utilities on Linux. No document JS.
 class NativePdfRenderer {
   static const channel = MethodChannel('app.raft/pdf-preview');
   Future<NativePdfPage> render(

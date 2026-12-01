@@ -17,26 +17,12 @@ import 'raft/tabs.dart';
 import 'recipe_surface.dart';
 import 'recipes/web_xlsx_tabs_layout.g.dart';
 
-/// Markdown longer than this many characters is laid out as a lazy list of
-/// blocks (only the blocks near the viewport are built, parsed off the UI
-/// isolate), not one column. Server previews are capped at 64 KB; a 40 KB
-/// document in one column took ~100 ms of build and layout on every open,
-/// while below this size the single column fits in a frame.
 const raftLazyMarkdownChars = 4 * 1024;
 
-/// Plain text with more lines than this is a lazy list of lines.
 const raftLazyTextLines = 1000;
 
-/// A CSV with more rows than this is a lazy list of fixed-height rows (the
-/// server sends at most 200; local rendering of a large file can hold many
-/// thousands, and a `Table` lays out every cell).
 const raftLazyCsvRows = 200;
 
-/// Structured, server-bounded attachment content. Never executes document HTML.
-///
-/// Web `AttachmentPreviewShell` panes: `TextPreviewPane`, `CsvPreviewPane`,
-/// `XlsxPreviewPane` and `MarkdownPreviewPane`, each on the shell's canvas
-/// surface (`bg-layer-canvas-muted`).
 class RaftDocumentPreview extends StatefulWidget {
   const RaftDocumentPreview({
     super.key,
@@ -54,11 +40,8 @@ class RaftDocumentPreview extends StatefulWidget {
 class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
   int sheet = 0;
 
-  // Markdown outline: the document scrolls through [markdownScroll] and its
-  // headings are found inside [markdownBody] (Web `MarkdownOutlineNav` links).
   final markdownScroll = ScrollController();
 
-  // Long text and CSV are lazy lists; a comment anchor's jump scrolls them.
   final lazyTextScroll = ScrollController(), lazyCsvScroll = ScrollController();
   double lazyCsvRowHeight = 0;
   final markdownBody = GlobalKey();
@@ -83,8 +66,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
   }
 
   Future<void> revealHeading(RaftMarkdownOutlineItem item) async {
-    // A long document builds only the blocks near the viewport: build them
-    // all so the heading is laid out, then find it.
     await lazyMarkdown.expandAll?.call();
     await WidgetsBinding.instance.endOfFrame;
     final root = markdownBody.currentContext?.findRenderObject();
@@ -99,7 +80,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
     }
   }
 
-  /// Product Tabs root layout extracted from the real XLSX preview.
   Widget _xlsxTabs(List<Map> sheets) {
     final t = RaftTokens.of(context);
     final rt = t.recipeTokens;
@@ -121,7 +101,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
     );
   }
 
-  /// Web `MarkdownPreviewPane` at `xl`: the outline column beside the document.
   Widget withOutline(
     BuildContext context,
     List<RaftMarkdownOutlineItem> outline,
@@ -139,7 +118,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
             child: ListenableBuilder(
               listenable: markdownScroll,
               builder: (context, _) {
-                // Sticky: level with the first block, then 24px under the top.
                 final scrolled = markdownScroll.hasClients
                     ? markdownScroll.offset
                     : 0.0;
@@ -163,14 +141,12 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
     ),
   );
 
-  // The lazy text layout splits its source once per content, not per build.
   String? _linesSource;
   List<String> _lines = const [];
 
   List<String> linesOf(String source) {
     if (!identical(_linesSource, source)) {
       final lines = source.split(RegExp(r'\r?\n'));
-      // A closing newline does not start another line.
       if (lines.length > 1 && lines.last.isEmpty) lines.removeLast();
       _lines = lines;
       _linesSource = source;
@@ -181,9 +157,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
   static String plural(int count, String one, String other) =>
       '$count ${count == 1 ? one : other}';
 
-  /// CSS `table-layout: auto` with `min-w-full`: each column takes its
-  /// max-content width (capped by the cell's `max-w-[220px]`), and any width
-  /// the container has beyond their sum is shared in proportion to them.
   static Map<int, TableColumnWidth> _columnWidths(
     BuildContext context,
     DocumentAttachmentRecipe recipe,
@@ -221,7 +194,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
     };
   }
 
-  /// A long text file: a lazy list of lines inside the usual bordered box.
   Widget _lazyText(
     BuildContext context,
     DocumentAttachmentRecipe recipe,
@@ -280,9 +252,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
     ),
   );
 
-  /// A long CSV: fixed-height rows in a lazy list under a pinned header row.
-  /// Column widths come from the first rows (the widest cell of the sample,
-  /// capped like the table's), so the grid does not shift while scrolling.
   Widget _lazyCsv(
     BuildContext context,
     DocumentAttachmentRecipe recipe,
@@ -447,8 +416,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
   Widget build(BuildContext context) {
     final data = widget.data;
     final kind = data['kind'];
-    // Web `data-anchor-line` / `data-anchor-row`: a comment session can anchor
-    // to (and jump to) the numbered lines and rows of text, CSV and XLSX.
     final sheets = (data['sheets'] as List? ?? []).whereType<Map>().toList();
     final selected = sheets.isEmpty
         ? data
@@ -458,8 +425,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
         ? 0
         : linesOf('${data['text'] ?? ''}').length;
     final rowCount = tabular ? (selected['rows'] as List? ?? []).length : 0;
-    // Each format owns one jump handler. Nesting the numbered-row host
-    // under Markdown would lose that handler when switching back to CSV.
     if (kind == 'markdown') {
       return RaftMarkdownCommentAnchorHost(
         outline: outlineOf('${data['markdown'] ?? ''}'),
@@ -476,8 +441,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
     );
   }
 
-  /// A jump to a row the lazy list has not built: scroll close to it (the
-  /// host then finds the row and refines).
   void scrollLazyNear(String kind, int number) {
     final controller = kind == 'lines' ? lazyTextScroll : lazyCsvScroll;
     if (!controller.hasClients) return;
@@ -519,7 +482,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
       fontWeight: FontWeight.w700,
       color: t.muted,
     );
-    // `shadow-raft-sm`
     final shadow = t.themeShadows.sm.outer;
     Widget pane(Widget child) => ColoredBox(
       color: kind == 'markdown' ? recipe.background : recipe.background,
@@ -629,7 +591,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
       }
     }
     if (!tabular) {
-      // `TextPreviewPane`: label row, then a bordered `<pre>` of per-line rows.
       final lines = '${data['text'] ?? ''}'.split(RegExp(r'\r?\n'));
       return pane(
         Column(
@@ -656,8 +617,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
               ),
               child: Padding(
                 padding: recipe.textInset,
-                // Comment mode numbers the lines (Web `data-anchor-line`
-                // rows); otherwise the text is one selectable block.
                 child:
                     RaftAttachmentCommentScope.maybeOf(context)?.commentMode ==
                         true
@@ -693,7 +652,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
         ),
       );
     }
-    // CSV / XLSX: label row, optional sheet tabs, bordered table, footer.
     final isXlsx = kind == 'xlsx';
     final rowCount = (selected['rowCount'] as num?)?.toInt() ?? rows.length;
     final columnCount =
@@ -807,8 +765,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
                         minWidth: bounds.maxWidth - recipe.border.width * 2,
                       ),
                       child: DecoratedBox(
-                        // The collapsed table's own outer border sits just
-                        // inside the box's border.
                         decoration: BoxDecoration(
                           border: Border.fromBorderSide(recipe.cellBorder),
                         ),
@@ -864,7 +820,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
                             )
                               if (headers.isNotEmpty)
                                 TableRow(
-                                  // `odd:bg-black/[0.03]`: the 1st, 3rd, ... row.
                                   decoration: BoxDecoration(
                                     color: rowIndex.isEven
                                         ? recipe.rowStripe
@@ -919,9 +874,6 @@ class _RaftDocumentPreviewState extends State<RaftDocumentPreview> {
   }
 }
 
-/// A preview pane. The Raft card clips to its rounded corners and insets its
-/// content by the border (like the Web box); the recipe panes stay a plain
-/// [DecoratedBox], which paints the border over the content.
 class _PaneBox extends StatelessWidget {
   const _PaneBox({
     required this.clipBehavior,

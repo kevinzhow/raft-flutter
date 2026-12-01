@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:web/web.dart' as web;
+
 import 'dart:js_interop';
 
 import 'package:flutter/cupertino.dart';
@@ -9,7 +10,6 @@ import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 
 import 'src/web_drop_item.dart';
 
-/// A web implementation of the DesktopDrop plugin.
 class DesktopDropWeb {
   final MethodChannel channel;
 
@@ -27,19 +27,17 @@ class DesktopDropWeb {
     pluginInstance._registerEvents();
   }
 
-  // The FileSystemDirectoryReader.readEntries() Web API returns at most 100
-  // entries per call by spec. To retrieve all children of a directory, the
-  // caller must call readEntries() repeatedly until it returns an empty batch.
-  // Calling it only once silently truncates directories with >100 files.
-  // See: https://wicg.github.io/entries-api/#dom-filesystemdirectoryreader-readentries
   Future<List<dynamic>> _readAllEntries(
-      web.FileSystemDirectoryReader reader) async {
+    web.FileSystemDirectoryReader reader,
+  ) async {
     final allEntries = <dynamic>[];
     while (true) {
       final completer = Completer<List<dynamic>>();
-      reader.readEntries((JSArray<web.FileSystemEntry> batch) {
-        completer.complete(batch.toDart);
-      }.toJS);
+      reader.readEntries(
+        (JSArray<web.FileSystemEntry> batch) {
+          completer.complete(batch.toDart);
+        }.toJS,
+      );
       final batch = await completer.future;
       if (batch.isEmpty) break;
       allEntries.addAll(batch);
@@ -54,11 +52,11 @@ class DesktopDropWeb {
 
       final List<dynamic> entries = await _readAllEntries(reader);
 
-      final children = await Future.wait(
-        entries.map((e) => _entryToWebDropItem(e)),
-      )
-        ..removeWhere(
-            (element) => element.name == '.DS_Store' && element.type == '');
+      final children =
+          await Future.wait(entries.map((e) => _entryToWebDropItem(e)))
+            ..removeWhere(
+              (element) => element.name == '.DS_Store' && element.type == '',
+            );
 
       return WebDropItem(
         uri: web.URL.createObjectURL(web.Blob().slice(0, 0, 'directory')),
@@ -100,18 +98,22 @@ class DesktopDropWeb {
 
       final items = event.dataTransfer!.items;
 
-      Future.wait(List.generate(items.length, (index) {
-        final item = items[index];
-        final entry = item.webkitGetAsEntry()!;
-        return _entryToWebDropItem(entry);
-      })).then((webItems) {
-        channel.invokeMethod(
-          "performOperation_web",
-          webItems.map((e) => e.toJson()).toList(),
-        );
-      }).catchError((e, s) {
-        debugPrint('desktop_drop_web: $e $s');
-      });
+      Future.wait(
+            List.generate(items.length, (index) {
+              final item = items[index];
+              final entry = item.webkitGetAsEntry()!;
+              return _entryToWebDropItem(entry);
+            }),
+          )
+          .then((webItems) {
+            channel.invokeMethod(
+              "performOperation_web",
+              webItems.map((e) => e.toJson()).toList(),
+            );
+          })
+          .catchError((e, s) {
+            debugPrint('desktop_drop_web: $e $s');
+          });
     }.toJS);
 
     web.window.ondragenter = ((web.DragEvent event) {

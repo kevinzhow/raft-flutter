@@ -1,4 +1,3 @@
-/// System / manual HTTP proxy support for dart:io networking (not for web).
 library;
 
 export 'src/proxy/linux_proxy.dart';

@@ -37,8 +37,6 @@ class ThreadOutlineItem {
   final int attachmentCount;
 }
 
-/// Web's outline is a separate, memory-only index. The chat window still
-/// owns reply bodies and navigation.
 class ThreadOutline extends ChangeNotifier {
   ThreadOutline({
     required this.channelId,
@@ -101,7 +99,6 @@ class ThreadOutline extends ChangeNotifier {
           });
 
   Future<void> _loadToVisibleTop() async {
-    // The Web outline caps a single catch-up at ten pages.
     for (
       var page = 0;
       page < 10 && current && _hasMore && items.isNotEmpty;
@@ -145,9 +142,7 @@ class ThreadOutline extends ChangeNotifier {
       );
       _hasMore = response['hasMore'] == true;
       notifyListeners();
-    } catch (_) {
-      // Web keeps the previously accepted outline on a failed request.
-    }
+    } catch (_) {}
   }
 
   @override

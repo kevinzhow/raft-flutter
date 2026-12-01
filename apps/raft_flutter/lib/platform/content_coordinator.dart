@@ -37,8 +37,6 @@ import 'notification_reconciler.dart';
 import 'native_sharing.dart';
 import 'windows_tray.dart';
 
-/// Binds platform links and notification clicks to the currently signed-in
-/// principal. Every navigation rechecks server membership and visible context.
 class NativeContentCoordinator with WidgetsBindingObserver {
   NativeContentCoordinator({
     NativeNotificationService? notifications,
@@ -57,7 +55,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
            );
   final NativeNotificationService notifications;
 
-  /// This build accepts allowlisted HTTPS entries; OS association is separate.
   final bool appLinks;
   final bool ownsSystemIntegration;
   final MacOSDockUnread? _providedDockUnread;
@@ -67,8 +64,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   late final dockUnread =
       _providedDockUnread ?? MacOSDockUnread(platform: notifications.platform);
 
-  /// Keeps the shade equal to the Activity unread state (cancel on read,
-  /// counts, Android backlog); see [NotificationReconciler].
   late final reconciler = NotificationReconciler(
     notifications: notifications,
     accountUnread: dockUnread.counts,
@@ -77,11 +72,8 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   void Function()? onIncomingShare;
   final background = BackgroundNotificationScheduler();
 
-  /// Raft Desktop's only notification source: the server's
-  /// `notification:desktop` stream (Web desktopNotificationConsumer).
   DesktopServerNotifications? desktop;
 
-  /// `presence:activity` for this device (Web presenceReport.ts).
   late final presence = PresenceReporter(mobile: !_isDesktop);
   bool _inputHooked = false;
   bool? _appForeground;
@@ -92,11 +84,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     TargetPlatform.linux,
   }.contains(notifications.platform);
 
-  /// Whether the app is active.
-  ///
-  /// Unknown mobile state preserves foreground read receipts. Desktop startup
-  /// resolves native activation, defaulting to background if unavailable.
-  /// The root also checks workspace visibility, such as the server chooser.
   bool get appForeground => _appForeground ?? !_isDesktop;
   void Function()? onForegroundChanged;
   WorkspaceController? _workspace;
@@ -111,8 +98,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   Uri? _pendingPrivateAppInvite;
   Future<void> Function(Uri)? _onPrivateAppInvite;
 
-  /// The root owns invite presentation and active-coordinator validation. One
-  /// bounded entry can arrive before it attaches, including a signed-out launch.
   set onPrivateAppInvite(Future<void> Function(Uri)? handler) {
     if (_closed) return;
     _onPrivateAppInvite = handler;
@@ -125,7 +110,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
   }
 
-  /// The content link kept until the account is restored.
   @visibleForTesting
   Uri? get pendingLink => _pendingLink;
   String? _pendingTap;
@@ -151,8 +135,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     dockUnread.bind(_workspace);
     reconciler.bind(_workspace);
     notifications.onTap = _tap;
-    // Desktop startup waits for native activation; unknown mobile lifecycle
-    // retains the workspace visibility fallback for incoming notifications.
     notifications.deliveryAllowed = () =>
         !_closed &&
         (!_isDesktop || _appForeground != null) &&
@@ -175,7 +157,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (_appForeground == null && _isDesktop) {
       final active = await isAppWindowActive(platform: notifications.platform);
       if (_closed) return;
-      // A lifecycle event received during the native read is newer evidence.
       if (_appForeground == null) _setAppForeground(active);
     }
     await notifications.initialize();
@@ -199,10 +180,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
   }
 
-  /// Manual check on a notification server (docs/linux-desktop.md): with
-  /// `--linux-notification-test` the app posts a test alert at start, then
-  /// tries the same message alerts on every focus change. They go through
-  /// the production delivery gate, so only an unfocused window shows them.
   bool _linuxProbe = false;
   Future<void> _linuxProbeSend() async {
     await notifications.bind('linux-notification-test');
@@ -287,10 +264,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
   String? _seededLevels;
   bool _seedQueued = false;
 
-  /// Channel payloads carry their explicit `notificationLevel` (Web
-  /// NotificationRuntime seeds the store from the channel lists). Compared
-  /// by content, not list identity, and applied after the current listener
-  /// pass, so a store change never re-enters the workspace's notification.
   void _seedLevels() {
     final w = _workspace, server = w?.server?.id;
     if (w == null || server == null || w.client.user == null) return;
@@ -372,7 +345,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     return BackgroundInboxPoller(
       client: w.client,
       store: background.store,
-      // Levels decide in the poller (BackgroundNotificationPolicy).
       authorize: (target, _) async => authorize(w, target, valid),
       suppress: (_) => w.foreground,
       deliver: (alert, selected) async {
@@ -396,7 +368,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       return;
     }
     if (notifications.receiveWindowsActivation(uri)) return;
-    // raft://v1/join/<token>: an invite opens the invite page, signed in or not.
     final owner = _workspace;
     final appLink = RaftAppLinks.accepts(
       uri,
@@ -441,7 +412,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
     final w = _workspace;
     if (w == null || w.client.user == null) {
-      // Only a bounded content URI can wait for normal account restoration.
       if ((uri.scheme == 'raft' && uri.host == 'v1' || appLink) &&
           uri.toString().length <= 2048) {
         _pendingLink = uri;
@@ -455,8 +425,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (target != null) unawaited(navigate(target, externalLink: true));
   }
 
-  /// Raises the window with the focus token the desktop sent for the click,
-  /// which Wayland compositors and KWin need before they let it take focus.
   Future<void> _presentLinuxWindow() async {
     try {
       final token = await notifications.takeActivationToken();
@@ -464,9 +432,7 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       await const MethodChannel(
         'app.raft/window',
       ).invokeMethod<void>('present', token == null ? null : {'token': token});
-    } catch (_) {
-      // A window that cannot be raised still opens the conversation.
-    }
+    } catch (_) {}
   }
 
   void _tap(String payload, {bool replaceInitial = false}) {
@@ -483,7 +449,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     if (_workspace == null) {
       if (payload.length <= 4096) {
         _pendingTap = payload;
-        // The first restored surface is startup state, not a visited Back entry.
         _pendingTapInitial = !_workspaceBindingResolved;
       }
       return;
@@ -505,12 +470,9 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if (target != null && target.serverId == c.serverId) {
         unawaited(navigate(target, replaceEntry: replaceInitial));
       }
-    } catch (_) {
-      /* Untrusted platform payloads cannot navigate. */
-    }
+    } catch (_) {}
   }
 
-  /// The longest an alert waits for the Activity window to list its message.
   static const freshCap = Duration(milliseconds: 1500);
 
   Future<void> _event(RaftEvent event) async {
@@ -523,8 +485,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     final w = _workspace, scope = _scope, epoch = _epoch;
     if (w == null || scope == null) return;
     final p = event.payload as Map;
-    // The device plan (contract §1.3): while a computer is in use, or the
-    // alert is held for "Phone alerts", the phone only updates its state.
     if (p['phoneAlert'] == false) return;
     final target = ContentTarget.fromNotification(p);
     if (target == null ||
@@ -544,16 +504,11 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if (_closed || _workspace != w || _scope != scope || epoch != _epoch) {
         return;
       }
-      // The server lists a new message in the inbox about a second after it
-      // announces it. Read the Activity window now (in parallel with the
-      // checks below) so that opening the app from this alert finds the
-      // conversation current; the alert itself never waits past the cap.
       final fresh = w.services.activityUnreadIfBound?.reach(
         channelId: target.conversationId,
         messageId: target.messageId!,
         timeout: freshCap,
       );
-      // Socket room delivery is an eligibility decision, not lasting authority.
       await authorize(
         w,
         target,
@@ -568,16 +523,11 @@ class NativeContentCoordinator with WidgetsBindingObserver {
           return;
         }
       }
-      // The server applied the levels, mutes, pause and quiet hours.
       if (w.foreground || notifications.deliveryAllowed?.call() == false) {
         return;
       }
       _delivered.add(key);
       if (_delivered.length > 1000) _delivered.remove(_delivered.first);
-      // The conversation's Activity count after the window reached this
-      // message: the number the in-app badge and the launcher badge show.
-      // The fixed phrases in the display language (contract §1.5): `title`
-      // is `title · subtitle`, so a translated title joins the subtitle.
       final subtitle = p['subtitle'] is String ? p['subtitle'] as String : null;
       final localized = localizeNotificationText(
         (
@@ -619,18 +569,11 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         await background.store.mark(scope, target.messageId!);
       }
     } catch (_) {
-      /* Revocation, stale requests or offline context suppress alerts. */
     } finally {
       if (epoch == _epoch) _inFlight.remove(key);
     }
   }
 
-  /// Opens [target] without waiting for the network. The destination is
-  /// published from what the device already knows (the selected workspace's
-  /// cached channel list, or just its URL, which the workspace view renders as
-  /// a loading channel), and membership, channel and message authority are
-  /// verified concurrently. A denial reverts the optimistic entry and reports
-  /// the failure; nothing is sent or written on the strength of the cache.
   Future<void> navigate(
     ContentTarget target, {
     bool replaceEntry = false,
@@ -665,7 +608,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     final previous = w.location;
     final previousIndex = w.navigation.index;
     var published = false, replacedEntry = replaceEntry;
-    // Verification starts first so it overlaps the page opening below.
     RaftChannel? backChannel;
     final authorization = _authorizeContent(
       w.client,
@@ -690,10 +632,8 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if (target.task == null && known != null && known.type != 'task') {
         published = true;
         opening = _open(w, target, known, replaceEntry: replaceEntry);
-        // Its failure is reported once, below, after verification settles.
         unawaited(opening.then<void>((_) {}, onError: (Object _) {}));
       } else if (target.task == null && known == null && ownWorkspace) {
-        // Unknown to the device: show the destination's loading shell now.
         published = true;
         w.navigation.navigate(
           _destination(w, target, target.kind == 'dm'),
@@ -706,8 +646,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       }
       final (server, channel, resolved) = await authorization;
       if (!valid()) return;
-      // Content links never switch the signed-in account or coordinator origin.
-      // Cross-server links require an explicit server selection in the app first.
       if (server.id != w.client.serverId) {
         throw const RaftApiException('Unavailable server.');
       }
@@ -802,8 +740,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         : base;
   }
 
-  /// Publishes [channel]'s destination and loads it. Everything before the
-  /// first await runs synchronously, so the page opens on the next frame.
   Future<void> _open(
     WorkspaceController w,
     ContentTarget target,
@@ -814,8 +750,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
       if (!w.can('viewChannel', resource: channel)) {
         throw const RaftApiException('Unavailable channel.');
       }
-      // Publish the complete destination once. The parent channel tail and
-      // reply window then load independently, without an intermediate page.
       w.navigation.navigate(
         _destination(w, target, channel.type == 'dm'),
         kind: replaceEntry
@@ -843,9 +777,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
     }
   }
 
-  /// A denied optimistic entry leaves as Back would: the history entry it
-  /// added is dropped (or, for a replaced start page, restored) and the
-  /// workspace follows the location again.
   void _revert(
     WorkspaceController w,
     RaftLocation previous,
@@ -989,9 +920,6 @@ class NativeContentCoordinator with WidgetsBindingObserver {
         workspace != null && workspace.servers.any((s) => s.id == id),
   );
 
-  /// Desktop presence counts what a person does in the window: a press, a
-  /// key, a wheel turn (Web WEB_PRESENCE_INPUT_EVENTS; not pointer moves or
-  /// scrolls the timeline makes by itself).
   void _hookInput() {
     if (_inputHooked) return;
     _inputHooked = true;

@@ -1,10 +1,3 @@
-// Delete Account's agent rows (Web features/settings/account/
-// accountDeletionAgentGroups.ts, v7): the person's agents, one row per
-// computer of theirs they run on, then one row per server for the rest
-// (hosted, or on someone else's computer). Built from GET's `agents` (what
-// becomes of each) and `computers` (the person's own computers and the agents
-// bound to each). Agents that close with their server are not rows here: the
-// closing server's row says so.
 import 'package:raft_client/raft_client.dart';
 
 typedef AccountDeletionNamed = ({String id, String name});
@@ -21,26 +14,18 @@ class AccountDeletionAgentGroup {
     required this.othersAgents,
   });
 
-  /// `computer:<id>` or `server:<id>`.
   final String key;
   final AccountDeletionServer server;
 
-  /// The person's computer these agents run on; null for the server's others.
   final AccountDeletionNamed? computer;
 
-  /// The person's agents in the row: handed to the server's owner, or (the
-  /// personal assistant) archived.
   final List<AccountDeletionAgent> agents;
 
-  /// Who the handed-over agents go to; null while the person is still the
-  /// server's only owner.
   final AccountDeletionNamed? owner;
 
-  /// How many of [agents] are handed over (the rest is the personal assistant).
   final int handedOver;
   final bool hasAssistant;
 
-  /// Other members' agents on this computer (they are Needs action rows).
   final List<AccountDeletionNamed> othersAgents;
 
   AccountDeletionAgentGroup withOwner(AccountDeletionNamed named) =>
@@ -94,10 +79,6 @@ AccountDeletionAgentGroup _group(
   );
 }
 
-/// Null while GET has not listed the agents (an older server): the page then
-/// says it in general terms. [newOwners] names who the person just made an
-/// Owner here, by server: GET's `toUser` stays empty until the cleanup picks
-/// the owner, so the row says that name instead of "the new Owner".
 List<AccountDeletionAgentGroup>? accountDeletionAgentGroups(
   AccountDeletionChecklist? checklist, [
   Map<String, String> newOwners = const {},

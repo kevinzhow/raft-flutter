@@ -1,7 +1,3 @@
-// Web SameAdminJointNotice (components/channel/SameAdminJointNotice.tsx): the
-// info Banner shown when the inviter invites themselves on a server they
-// administer. The connection is made directly, so the checkbox must be ticked
-// before the invite is submitted (RFC 075 section 4.5).
 import 'raft/checkbox.dart' show RaftCheckbox;
 
 import 'package:flutter/material.dart';
@@ -22,7 +18,6 @@ class RaftSameAdminJointNotice extends StatelessWidget {
   final String sourceServerName, targetServerName;
   final bool confirmed;
 
-  /// Null while the form is submitting (Web `disabled`).
   final ValueChanged<bool>? onConfirmedChange;
 
   @override
@@ -41,7 +36,6 @@ class RaftSameAdminJointNotice extends StatelessWidget {
         "You're an admin of both {source} and {target}. The connection will be made directly as admin of both, and no email will be sent.",
         {'source': sourceServerName, 'target': targetServerName},
       ),
-      // `<label className="flex items-start gap-2 text-callout font-semibold">`
       footer: Padding(
         padding: const EdgeInsets.only(top: 8),
         child: GestureDetector(

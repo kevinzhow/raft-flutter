@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// A suggestion is supplied by the application after current server/channel
-/// authority checks. The pure composer does not fetch directories.
 class RaftComposerSuggestion {
   const RaftComposerSuggestion({
     required this.type,
@@ -22,26 +20,15 @@ class RaftComposerSuggestion {
   final String type, id, name;
   final String? title, detail, referenceText;
 
-  /// Web `getMentionCandidateServerLabel`: the source server of a person who
-  /// participates through another server (`serverName || serverSlug`). Shown
-  /// as a second meta with the "Source server: {server}" tooltip and matched
-  /// by the query.
   final String? serverLabel;
   final List<String> originServers;
   final bool guest;
 
-  /// Web MentionCandidateAvatar (`AvatarSlot context="compact-list"`),
-  /// supplied by the authority-checked adapter; [mutedAvatar] is the
-  /// not-in-channel treatment (`!border-black/40 opacity-60`).
   final Widget? avatar, mutedAvatar;
   final bool inChannel;
 
-  /// Thread composers only (Web `buildRecentParticipantRanks`): 0 is the most
-  /// recent speaker of the thread; null never spoke. Ranked before the match
-  /// order inside each group.
   final int? threadRank;
 
-  /// An archived channel option (Web `ch.archivedAt`): the `archived` Badge.
   final bool archived;
   bool get isMention => type == 'user' || type == 'agent' || type == 'external';
   String get insertion =>
@@ -49,9 +36,6 @@ class RaftComposerSuggestion {
   Map<String, dynamic> get mention => {'type': type, 'id': id, 'name': name};
 }
 
-/// Selected identities remain bound to exact visible handles, including a
-/// handle inserted next to Chinese text. Code and resource labels do not send
-/// notifications, matching the source structured-mention contract.
 bool raftStructuredMentionAppears(String text, String name) {
   if (!RegExp(r'^[\p{L}\p{N}_-]+$', unicode: true).hasMatch(name)) return false;
   final prose = text.replaceAll(
@@ -76,7 +60,6 @@ class RaftComposerTrigger {
 RaftComposerTrigger? raftComposerTrigger(String text, int cursor) {
   if (cursor < 0 || cursor > text.length) return null;
   final before = text.substring(0, cursor);
-  // Preserve IME/editor code surfaces: completions never rewrite a code span.
   if (RegExp(r'```|~~~').allMatches(before).length.isOdd) return null;
   if ('`'.allMatches(before.replaceAll('```', '')).length.isOdd) return null;
   final match = RegExp(

@@ -1,13 +1,3 @@
-// What an attachment was saved as, and saving one.
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactAttachment.tsx,
-// artifactAttachmentSaves.ts} and components/message/
-// artifactAttachmentSaved.ts at v1.24.0-source.1: messages carry nothing
-// about Artifacts, so the attachments on screen are asked together
-// (`attachmentSaves`, up to 50 a request, requests of one tick batched); the
-// saver's own answer bridges the round trip; `artifact:attachment-saved`
-// (channelId, messageId, attachmentId; no Artifact, who may see it differs
-// per person) asks again for that attachment.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -15,21 +5,16 @@ import 'package:raft_client/raft_client.dart';
 
 import 'artifact_api.dart';
 
-/// Web `ARTIFACT_SAVE_MAX_TEXT_BYTES` / `ARTIFACT_SAVE_MAX_BINARY_BYTES`.
 const artifactSaveMaxTextBytes = 16 * 1024 * 1024;
 const artifactSaveMaxBinaryBytes = 15 * 1024 * 1024;
 
-/// Web `ARTIFACT_ATTACHMENT_SAVES_MAX_IDS`.
 const artifactAttachmentSavesMaxIds = 50;
 
-/// Extensions served as UTF-8 text (shared `artifactFileType(...).text`).
 const _textExtensions = {
   'html', 'htm', 'md', 'markdown', 'txt', 'csv', 'tsv', 'css', 'js', 'mjs', //
   'json', 'xml', 'yaml', 'yml', 'svg',
 };
 
-/// Web `canSaveAsArtifact`: any type, except one still uploading or larger
-/// than an Artifact file may be (the server answers 422 ATTACHMENT_NOT_SAVABLE).
 bool canSaveAsArtifact({
   required String id,
   required String filename,
@@ -45,24 +30,19 @@ bool canSaveAsArtifact({
       (text ? artifactSaveMaxTextBytes : artifactSaveMaxBinaryBytes);
 }
 
-/// Why a save failed (the i18n id of Web's `SaveFailureReason`).
 enum ArtifactSaveFailure { uploading, tooLarge, notFound, quota, failed }
 
-/// A save under way, or the last one that failed.
 class ArtifactSaveAttempt {
   const ArtifactSaveAttempt.saving() : failure = null;
   const ArtifactSaveAttempt.failed(ArtifactSaveFailure this.failure);
   final ArtifactSaveFailure? failure;
   bool get saving => failure == null;
 
-  /// Trying again can help (Web `retry`): not for one too large, gone, or out
-  /// of quota.
   bool get retryable =>
       failure == ArtifactSaveFailure.uploading ||
       failure == ArtifactSaveFailure.failed;
 }
 
-/// What happened to one [AttachmentSaves.save].
 enum ArtifactSaveOutcome { created, existing, hidden, failed, ignored }
 
 class AttachmentSaves extends ChangeNotifier {
@@ -79,20 +59,15 @@ class AttachmentSaves extends ChangeNotifier {
   bool _ended = false;
   int _generation = 0;
 
-  /// The line under [id]: the server's answer wins (it may be newer: deleted,
-  /// moved out of reach); absent or null means not known (yet).
   ArtifactAttachmentSave? savedAs(String id) => _fetched[id] ?? _savedHere[id];
 
   ArtifactSaveAttempt? attempt(String id) => _attempts[id];
 
-  /// Whether [id] was ever asked of the server (or saved here).
   bool knows(String id) =>
       _fetched.containsKey(id) ||
       _inFlight.contains(id) ||
       _pending.contains(id);
 
-  /// Ask what these attachments were saved as; [again] asks even for ones
-  /// already known. Requests of one tick go out together.
   void request(Iterable<String> ids, {bool again = false}) {
     for (final id in ids) {
       if (!again && (_fetched.containsKey(id) || _inFlight.contains(id))) {
@@ -124,7 +99,6 @@ class AttachmentSaves extends ChangeNotifier {
           }
           notifyListeners();
         } catch (_) {
-          // A failed lookup shows no line; the next mount asks again.
         } finally {
           if (asked == _generation) _inFlight.removeAll(chunk);
         }
@@ -132,8 +106,6 @@ class AttachmentSaves extends ChangeNotifier {
     }
   }
 
-  /// Save [id] as an Artifact, no dialog: named after the file, at home where
-  /// the attachment is. One save per attachment at a time.
   Future<({ArtifactSaveOutcome outcome, String? title})> save(String id) async {
     if (_attempts[id]?.saving == true) {
       return (outcome: ArtifactSaveOutcome.ignored, title: null);
@@ -146,11 +118,9 @@ class AttachmentSaves extends ChangeNotifier {
       if (generation != _generation || _ended) {
         return (outcome: ArtifactSaveOutcome.ignored, title: null);
       }
-      // One batch: the saving line becomes the saved line in the same frame.
       _savedHere[id] = ArtifactAttachmentSave(card: saved.card);
       _attempts.remove(id);
       notifyListeners();
-      // No event tells this client: ask the server's answer for the line.
       request([id], again: true);
       return (
         outcome: saved.created
@@ -164,12 +134,10 @@ class AttachmentSaves extends ChangeNotifier {
       }
       final code = error is RaftApiException ? error.code : null;
       if (code == 'ALREADY_SAVED') {
-        // Saved, as one this person can't see: nothing to show under it.
         _attempts.remove(id);
         notifyListeners();
         return (outcome: ArtifactSaveOutcome.hidden, title: null);
       }
-      // ATTACHMENT_NOT_SAVABLE {details: {reason: 'uploading' | 'too_large'}}.
       final details = error is RaftApiException
           ? error.details['details']
           : null;
@@ -190,13 +158,10 @@ class AttachmentSaves extends ChangeNotifier {
     }
   }
 
-  /// `artifact:attachment-saved`: ask again for an attachment this client
-  /// shows (one nobody here showed is read when it is first shown).
   void saved(String attachmentId) {
     if (knows(attachmentId)) request([attachmentId], again: true);
   }
 
-  /// A server or person switch: every answer belongs to the last one.
   void clear() {
     _generation++;
     _fetched.clear();

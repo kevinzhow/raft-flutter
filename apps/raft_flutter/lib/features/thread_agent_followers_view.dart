@@ -11,8 +11,6 @@ import 'agent_metadata_projection.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 import 'create_channel_dialog.dart' show ChannelMemberCandidate;
 
-/// Web `followerAgentStatus`: the follower endpoint's transport-ish statuses
-/// ("online") map onto the shared agent status union.
 String followerAgentStatus(String? status) =>
     status == 'active' || status == 'online'
     ? 'active'
@@ -20,8 +18,6 @@ String followerAgentStatus(String? status) =>
     ? 'stopped'
     : 'inactive';
 
-/// Web ThreadAgentFollowers (header variant) in the thread header: the
-/// "N Agents following" trigger and the follower popover (remove with undo).
 class ThreadAgentFollowersView extends StatefulWidget {
   const ThreadAgentFollowersView({
     super.key,
@@ -36,7 +32,6 @@ class ThreadAgentFollowersView extends StatefulWidget {
   final bool folded;
   final int openRequest;
 
-  /// Opens the agent's profile (Web `openProfile("agent", id)`).
   final void Function(String agentId)? onOpenAgent;
 
   @override
@@ -102,7 +97,6 @@ class _ThreadAgentFollowersViewState extends State<ThreadAgentFollowersView> {
     if (old.controller != w || old.threadChannelId != widget.threadChannelId) {
       removingId = null;
       final scope = authority, thread = widget.threadChannelId;
-      // The toast overlay is outside this subtree; retire it after this build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && current(scope, thread)) toast.clear();
       });
@@ -123,7 +117,6 @@ class _ThreadAgentFollowersViewState extends State<ThreadAgentFollowersView> {
 
   void onEvent(RaftEvent event) {
     final payload = event.payload;
-    // Web: `message:new` in this thread refreshes the roster.
     if (event.name == 'message:new' &&
         payload is Map &&
         payload['channelId'] == widget.threadChannelId) {
@@ -197,8 +190,6 @@ class _ThreadAgentFollowersViewState extends State<ThreadAgentFollowersView> {
     presence: presence,
   );
 
-  /// Web `AgentActivityInfo`: `formatAgentDisplayStateText` of the agent's
-  /// display state (live directory row, else the follower's status).
   (RaftAvatarPresence, String) activity(ThreadAgentFollower agent) {
     final live = w.services.entityDirectory.agent(agent.id);
     final status = followerAgentStatus(agent.status);
@@ -234,8 +225,6 @@ class _ThreadAgentFollowersViewState extends State<ThreadAgentFollowersView> {
   @override
   Widget build(BuildContext context) {
     final roster = store.roster(widget.threadChannelId);
-    // No zero-count affordance and nothing actionable while the count is
-    // unknown; a failed load keeps an error-only trigger with Retry.
     final visible = roster != null && store.visible(widget.threadChannelId);
     final agents = roster?.agents ?? const <ThreadAgentFollower>[];
     final label = roster?.error == true

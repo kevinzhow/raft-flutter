@@ -4,10 +4,6 @@ import 'search_ranking.dart';
 
 const quickSwitcherRecentRowLimit = 10;
 
-/// Destinations of one workspace snapshot: channels, computers, agents and
-/// people, built once and ranked per keystroke. Source: searchEntities.ts and
-/// recentConversations.ts. The catalog is a pure projection of data the
-/// workspace already holds, so the switcher paints results at its first frame.
 class QuickSwitcherCatalog {
   QuickSwitcherCatalog({
     required List<Map<String, dynamic>> channels,
@@ -46,11 +42,8 @@ class QuickSwitcherCatalog {
   final Map<String, String> _dmByPeer;
   final Map<String, DateTime> _lastActivity;
 
-  /// Ranked destinations for [query] (`#` channels only, `@` people only).
   List<SearchEntity> rank(String query) => rankSearchEntities(query, entries);
 
-  /// The channel or DM a destination opens without a request, or null when a
-  /// person or agent has no DM yet.
   String? conversationIdOf(SearchEntity entity) => switch (entity.kind) {
     'channel' => entity.id,
     'agent' => _dmByPeer['agent:${entity.id}'],
@@ -58,10 +51,6 @@ class QuickSwitcherCatalog {
     _ => null,
   };
 
-  /// Source `selectRecentConversationEntities`: the visit history first, then
-  /// (when the history is short) the most recently active conversations, so the
-  /// list is never empty on a live server. The conversation the switcher sits
-  /// over is never listed.
   List<SearchEntity> recent({
     required List<String> visited,
     String? excludeChannelId,
@@ -113,10 +102,6 @@ class QuickSwitcherCatalog {
   }
 }
 
-/// Source `findExactDestination`: the query names a destination outright, by
-/// its title or its handle, ignoring a leading `#` / `@`, case and whitespace
-/// runs. Deliberately stricter than the ranking so Return never enters the
-/// wrong conversation; it is searched over the whole ranked list.
 SearchEntity? findExactDestination(
   String query,
   Iterable<SearchEntity> entities,
@@ -136,8 +121,6 @@ SearchEntity? findExactDestination(
   return null;
 }
 
-/// Subtitle that carries real data (a handle or description) rather than a
-/// localized fallback label.
 String? _handleText(SearchEntity entity) {
   final text = entity.subtitle;
   if (text.isEmpty) return null;
@@ -148,9 +131,6 @@ String? _handleText(SearchEntity entity) {
   };
 }
 
-/// Source `senderOptions`: every member, the signed-in user (first, even when
-/// the member list omits them) and each live agent, self first and then by
-/// label.
 List<ResourceSender> quickSwitcherSenders({
   required List<Map<String, dynamic>> members,
   required List<Map<String, dynamic>> agents,

@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-/// Host-only evaluation derived from the pinned preview reporter's bounded
-/// describe/locate routines. No postMessage, channel, URL or app object exists.
 String attachmentHtmlGeometryScript(Map<String, dynamic> command) =>
     '(() => {\nconst command = ${jsonEncode(command)};\n$_geometry\n})()';
 

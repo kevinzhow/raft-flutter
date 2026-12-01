@@ -17,15 +17,7 @@ import 'management_support.dart'
         rememberServerFlag,
         writePageSnapshot;
 
-/// Settings > Server Profile: SettingsPanel.tsx PublicVisibilitySection.
-/// Owner only, behind `public_server_v0`. GET/PATCH
 /// /servers/:id/public-visibility and PATCH /servers/:id/public-search (Allow
-/// search engines). The Guest-join switch is gone: server v1.24.0 removed
-/// PATCH /servers/:id/public-guest-join and Web 1.24 no longer offers it.
-/// Turning public on asks for confirmation with the exposed channel
-/// list. The server list carries `publicPageLive` (the globe after the server
-/// name and on public channels), so it is reloaded after the visibility
-/// changes: the owner who just flipped it should not wait.
 class PublicVisibilitySection extends StatefulWidget {
   const PublicVisibilitySection({
     super.key,
@@ -34,7 +26,6 @@ class PublicVisibilitySection extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// `shareableWebOrigin()` for the public page URL.
   final String webOrigin;
   @override
   State<PublicVisibilitySection> createState() =>
@@ -60,8 +51,6 @@ class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
     super.initState();
     readback =
         readPageSnapshot(w, snapshotKey)?['readback'] as Map<String, dynamic>?;
-    // The remembered flag shows the card at once; without a readback it
-    // renders its loading state instead of a wrong "off" first frame.
     loading = owner && publicEnabled && readback == null;
     if (owner) unawaited(start());
   }
@@ -94,7 +83,6 @@ class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
         publicEnabled = public;
       });
     } catch (_) {
-      // An unresolved flag keeps the section hidden.
       if (mounted && loading) setState(() => loading = false);
       return;
     }
@@ -152,7 +140,6 @@ class _PublicVisibilitySectionState extends State<PublicVisibilitySection> {
     }
   }
 
-  /// PATCH public-visibility, then the globe's source of truth.
   Future<void> setVisibility(bool visible) async {
     await patch('$base/public-visibility', {
       'publiclyVisible': visible,

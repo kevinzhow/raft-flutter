@@ -18,11 +18,8 @@ import 'theme.dart';
 import 'raft/ui_tokens.dart';
 import 'raft/css_box.dart';
 
-/// Local outcome of a pending mention action (Web
-/// `PendingMentionActionLocalState`).
 enum RaftPendingMentionState { notified, added }
 
-/// One `PendingMentionAction` returned by the send receipt.
 @immutable
 class RaftPendingMention {
   const RaftPendingMention({
@@ -37,7 +34,6 @@ class RaftPendingMention {
   final List<String> availableActions;
   final bool readOnlyInLounge;
 
-  /// Authorized target artwork (agent/user avatar); null → app initial.
   final Widget? avatar;
 
   bool get canNotify =>
@@ -47,7 +43,6 @@ class RaftPendingMention {
       !readOnlyInLounge &&
       availableActions.any((a) => a == 'add' || a == 'invite');
 
-  /// `pendingMentionTargetLabel`.
   String get label {
     final handle = targetHandle.isNotEmpty ? targetHandle : targetType;
     if ((targetType == 'user' || targetType == 'agent') &&
@@ -59,10 +54,6 @@ class RaftPendingMention {
   }
 }
 
-/// Web `PendingMentionActionStrip.tsx`: shown above the composer after a
-/// send mentioned someone outside the channel — UserX, target avatar,
-/// "@x was not notified because they are not in #channel", then Add /
-/// Notify / Ignore (plus "Add all" when several can be added).
 class RaftPendingMentionActionStrip extends StatelessWidget {
   const RaftPendingMentionActionStrip({
     super.key,
@@ -174,7 +165,6 @@ class RaftPendingMentionActionStrip extends StatelessWidget {
       ),
     };
     Widget done(String label) => Container(
-      // `rounded-md border bg-fill-muted px-2 py-0.5 text-[12px] font-bold`.
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: t.colors['fill-muted'],
@@ -311,7 +301,6 @@ class RaftPendingMentionActionStrip extends StatelessWidget {
   }
 }
 
-/// The strip uses raft-ui's standard medium buttons.
 class _StripButton extends StatelessWidget {
   const _StripButton({
     required this.variant,
@@ -335,8 +324,6 @@ class _StripButton extends StatelessWidget {
   );
 }
 
-/// MessageInput slot above the composer: the mention-action notice, then the
-/// strip with its `mb-2` (inside the composer's `flex-col gap-2`).
 class RaftPendingMentionSlot extends StatelessWidget {
   const RaftPendingMentionSlot({super.key, required this.strip, this.notice});
   final Widget strip;
@@ -351,9 +338,6 @@ class RaftPendingMentionSlot extends StatelessWidget {
         if (notice != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            // Web `mentionActionNotice`: `rounded-md border border-line-muted
-            // bg-fill-muted/50 px-2 py-1 text-[11px] font-bold leading-4
-            // text-foreground-muted`.
             child: Semantics(
               liveRegion: true,
               child: Container(
@@ -385,9 +369,6 @@ class RaftPendingMentionSlot extends StatelessWidget {
   }
 }
 
-/// Web MessageInput `<Banner intent="warning" density="sm">` above the
-/// composer (attachment-limit and send errors). raft-ui banner recipe; the
-/// `group-data-[size=sm]` description is `text-xs leading-4`.
 class RaftComposerNotice extends StatelessWidget {
   const RaftComposerNotice({
     super.key,
@@ -397,8 +378,6 @@ class RaftComposerNotice extends StatelessWidget {
   });
   final String message;
 
-  /// Web `Banner actions`: the trailing `Button ghost icon-xs` with an X
-  /// (delivery-warning and unresolved-mention banners).
   final VoidCallback? onDismiss;
   final String? dismissLabel;
   @override
@@ -455,16 +434,12 @@ class RaftComposerNotice extends StatelessWidget {
       );
     }
     if (onDismiss != null) {
-      // Banner with `actions`: the public composition (grid action cell, the
-      // `@max-[24rem]` drop below the copy, status colours).
       return DefaultTextStyle.merge(
         style: TextStyle(fontFamily: t.headingFont),
         child: RaftBanner(
           description: message,
           descriptionWeight: FontWeight.w700,
           size: RaftBannerRecipeSize.sm,
-          // Measured on Web: the `icon-xs` button is 16px (the recipe resolves
-          // 24); its 12px glyph stays.
           action: SizedBox.square(
             dimension: 16,
             child: RaftRecipeButton(
@@ -533,7 +508,6 @@ class RaftComposerNotice extends StatelessWidget {
   }
 }
 
-/// MessageInput `flex-col gap-2` between stacked composer notices.
 class RaftComposerGap extends StatelessWidget {
   const RaftComposerGap({super.key});
   @override

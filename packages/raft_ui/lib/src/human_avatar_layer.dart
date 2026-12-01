@@ -1,20 +1,13 @@
 import 'dart:typed_data';
 
-/// One layer option of the human pixel-avatar art (humanAvatarLayers.json): a
-/// `raftHumanAvatarSize` square of role indices. [runs] is the run-length text
-/// tool/gen_human_avatar_data.py writes: rows joined with `/`, each a sequence
-/// of `<role letter><count>` where the letter is `A` + the role index.
 class RaftHumanAvatarLayer {
   const RaftHumanAvatarLayer(this.layer, this.option, this.z, this.runs);
 
-  /// `base`, `hair`, `expression` or `accessory`.
   final String layer, option;
 
-  /// Draw order among accessories (ascending).
   final int z;
   final String runs;
 
-  /// `size * size` role indices, row-major; 0 is transparent.
   Uint8List grid(int size) {
     final out = Uint8List(size * size);
     var at = 0;

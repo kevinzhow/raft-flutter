@@ -1,7 +1,3 @@
-// raft-ui `Checkbox` / `CheckboxIndicator`, painted in the Raft look from the generated `checkbox` and
-// `checkboxIndicator` recipes (raft_theme recipes/checkbox.g.dart, checkbox_indicator.g.dart): box size, border,
-// radius, fill, mark colour and size, the focus ring and the disabled colours are whatever the recipe resolves for
-// the control's state.
 import 'package:flutter/material.dart';
 
 import '../control_typography.dart';
@@ -19,14 +15,10 @@ import '../space.dart';
 import '../tokens/tokens.dart' show RaftTypeScale;
 import 'ui_tokens.dart';
 
-/// `mark` of `CheckboxIndicator`.
 enum RaftCheckboxMark { check, minus }
 
-/// `shape` of `Checkbox` / `CheckboxIndicator`.
 enum RaftCheckboxShape { square, circle }
 
-/// Authored inline variants of the shared indicator. Null fields keep the
-/// standard CheckboxIndicator appearance; this never adds another control.
 @immutable
 class RaftCheckboxIndicatorStyle {
   const RaftCheckboxIndicatorStyle({
@@ -42,9 +34,6 @@ class RaftCheckboxIndicatorStyle {
   final double? borderWidth, radius, markSize, markStrokeWidth;
 }
 
-/// The presentational graphic (`data-slot="checkbox-indicator-graphic"`, aria-hidden).
-///
-/// [size] is 20 in raft-ui (`size-5`); the lucide mark is 14 (`size-3.5`) at that size and keeps its 0.7 ratio.
 class RaftCheckboxIndicator extends StatelessWidget {
   const RaftCheckboxIndicator({
     super.key,
@@ -60,13 +49,11 @@ class RaftCheckboxIndicator extends StatelessWidget {
 
   final bool checked, disabled, previewOnHover;
 
-  /// The parent `group` is hovered (what `group-hover:text-foreground/20` reads).
   final bool hovered;
   final RaftCheckboxMark mark;
   final RaftCheckboxShape shape;
   final double size;
 
-  /// An authored inline variant, without changing the default checkbox.
   final RaftCheckboxIndicatorStyle? style;
 
   @override
@@ -80,7 +67,6 @@ class RaftCheckboxIndicator extends StatelessWidget {
       checked: checked,
       disabled: disabled,
       previewOnHover: previewOnHover,
-      // `group-hover:text-foreground/20`: the parent row is hovered.
       states: t.recipeStates(
         responsive: true,
         extra: [if (hovered) 'group:hover'],
@@ -90,7 +76,6 @@ class RaftCheckboxIndicator extends StatelessWidget {
     final showMark = checked || previewOnHover;
     final svg = root.target("& svg:not([class*='size-'])");
     final stroke = root.target('& svg')?['stroke-width'];
-    // The recipe sizes the mark for its own 20px box; another [size] keeps that ratio.
     final markScale = size / (root.width ?? size);
     final inline = style;
     return ExcludeSemantics(
@@ -102,7 +87,6 @@ class RaftCheckboxIndicator extends StatelessWidget {
         alignment: Alignment.center,
         applyText: false,
         applyOpacity: false,
-        // Blink floors the recipe's `border-[1.5px]` to device pixels.
         decorationOverride: (d) {
           d = raftSnapBorder(context, d);
           if (inline == null) return d;
@@ -137,8 +121,6 @@ class RaftCheckboxIndicator extends StatelessWidget {
   }
 }
 
-/// raft-ui `Checkbox`: controlled, with the `indeterminate` mixed state. A null [onChanged] is `disabled`. The
-/// canonical checkbox of the client; [RaftCheckboxIndicator] is its graphic for rows that own the tap.
 class RaftCheckbox extends StatelessWidget {
   const RaftCheckbox({
     super.key,
@@ -204,8 +186,6 @@ class RaftCheckbox extends StatelessWidget {
   }
 }
 
-/// A checkbox with its title and optional description on one row (`<label><Checkbox /> title <span>description</span>
-/// </label>`): the whole row toggles.
 class RaftCheckboxRow extends StatelessWidget {
   const RaftCheckboxRow({
     super.key,
@@ -237,15 +217,12 @@ class RaftCheckboxRow extends StatelessWidget {
        _formField = false,
        _caption = true;
 
-  /// Already localised by the caller (it may be a member's name).
   final String title;
   final String? description;
   final bool value;
 
-  /// Null disables the row.
   final ValueChanged<bool>? onChanged;
 
-  /// The compact row of the action card.
   final bool dense;
   final bool _formField;
   final bool _caption;
@@ -280,7 +257,6 @@ class RaftCheckboxRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: field?.item.columnGap ?? RaftSpace.x3,
           children: [
-            // The 20px box centres on the first 20px title line.
             Padding(
               padding: EdgeInsets.only(top: _caption ? RaftSpace.half : 0),
               child: RaftRecipeBox(

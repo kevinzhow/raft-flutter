@@ -5,8 +5,6 @@ export 'package:raft_ui/raft_ui.dart'
         RaftConversationCard,
         RaftConversationTimestamp;
 
-/// Source relativeTime.ts unit selection and numeric:auto words. The injected
-/// clock keeps public visual fixtures reproducible without changing live time.
 String resourceRelativeTime(
   String? value, {
   DateTime? now,
@@ -26,7 +24,6 @@ String resourceRelativeTime(
       : unit == 'hour'
       ? 3600000
       : 86400000;
-  // JavaScript Math.round rounds negative half values toward positive infinity.
   final count = (delta / divisor + .5).floor();
   if (chinese) {
     if (count == 0) {

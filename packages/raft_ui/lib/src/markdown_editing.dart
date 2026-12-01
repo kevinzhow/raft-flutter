@@ -5,18 +5,11 @@ import 'composer_composing_text.dart' show RaftComposerEditingController;
 import 'message_content_tokens.dart' show MessageContentSemantic;
 import 'theme.dart';
 
-// Markdown editing operations (pure functions over a TextEditingValue).
-// Wire format stays Markdown text; every operation only inserts or removes
-// Markdown characters, so the draft is identical in both views.
-// ---------------------------------------------------------------------------
-
 abstract final class RaftMarkdownFormat {
   static TextSelection _selection(TextEditingValue v) => v.selection.isValid
       ? v.selection
       : TextSelection.collapsed(offset: v.text.length);
 
-  /// Length of the run of [ch] ending just before [at] (scanning left) or
-  /// starting at [at] (scanning right).
   static int _run(String text, int at, String ch, {required bool left}) {
     var n = 0;
     while (left
@@ -27,9 +20,6 @@ abstract final class RaftMarkdownFormat {
     return n;
   }
 
-  /// Toggles an inline [mark] (`**`, `*`, `~~`, `` ` ``) around the selection.
-  /// A selection already wrapped in exactly this mark is unwrapped; `*` inside
-  /// `**` adds italic, and `**` inside `***` removes only the bold.
   static TextEditingValue wrap(
     TextEditingValue v,
     String mark, {
@@ -70,8 +60,6 @@ abstract final class RaftMarkdownFormat {
     );
   }
 
-  /// Adds or removes a line prefix on every selected line. [ordered] numbers
-  /// the lines `1.`, `2.`, ...
   static TextEditingValue linePrefix(
     TextEditingValue v,
     String prefix, {
@@ -81,7 +69,6 @@ abstract final class RaftMarkdownFormat {
     final lineStart = sel.start == 0
         ? 0
         : text.lastIndexOf('\n', sel.start - 1) + 1;
-    // A selection that ends right after a newline does not include the next line.
     final last = !sel.isCollapsed && text[sel.end - 1] == '\n'
         ? sel.end - 1
         : sel.end;
@@ -107,7 +94,6 @@ abstract final class RaftMarkdownFormat {
     );
   }
 
-  /// Cycles the heading level of the caret line: none -> ## -> ### -> none.
   static TextEditingValue heading(TextEditingValue v) {
     final text = v.text, sel = _selection(v);
     final lineStart = sel.start == 0
@@ -165,9 +151,6 @@ abstract final class RaftMarkdownFormat {
     );
   }
 
-  /// Inserts the trigger character [mark] (`@`, `#`) so the composer's
-  /// suggestion list opens: a space goes before it unless the caret already
-  /// follows whitespace or the start of the draft.
   static TextEditingValue trigger(TextEditingValue v, String mark) {
     final sel = _selection(v);
     final lead = sel.start == 0 || RegExp(r'\s').hasMatch(v.text[sel.start - 1])
@@ -180,18 +163,9 @@ abstract final class RaftMarkdownFormat {
   static const table = '\n| Column | Column |\n| --- | --- |\n|  |  |\n';
 }
 
-// ---------------------------------------------------------------------------
-// Live-styled Markdown source. The text stays the source (markers visible and
-// dimmed); only TextSpan styles change, never the characters or their count.
-// Styling is skipped while an IME composition is active, so the composing
-// range and its underline are exactly the platform's.
-// ---------------------------------------------------------------------------
-
 class RaftMarkdownEditingController extends RaftComposerEditingController {
   RaftMarkdownEditingController({super.text});
 
-  /// Styling is on only while the expanded editor shows the draft; the inline
-  /// composer keeps today's plain text.
   bool get styled => _styled;
   bool _styled = false;
   set styled(bool value) {
@@ -361,8 +335,6 @@ List<InlineSpan> _markdownSpans(String text, TextStyle base, RaftTokens t) {
   return spans;
 }
 
-/// Format shortcuts of the expanded editor: Ctrl/Cmd+B bold, I italic, K link,
-/// Shift+X strikethrough. [apply] receives the operation to run on the draft.
 Map<ShortcutActivator, VoidCallback> raftMarkdownShortcuts(
   void Function(TextEditingValue Function(TextEditingValue)) apply,
 ) => {

@@ -6,8 +6,6 @@ import 'recipes/recipe_runtime.dart';
 import 'tap_slop.dart';
 import 'theme.dart';
 
-/// Projects the shared dialog's measured slots onto its existing recipe.
-/// The original decorations, semantic colors and text family remain intact.
 RaftSlotStyle raftDialogSlot(RaftTokens t, RaftSlotStyle source, String slot) {
   final overrides = t.themeOverrides;
   if (overrides == null) return source;
@@ -60,8 +58,6 @@ RaftSlotStyle raftDialogSlot(RaftTokens t, RaftSlotStyle source, String slot) {
       final ring = t.size('stroke.dialogRing', fallback: 0);
       if (overrides.geometry.containsKey('stroke.dialogRing') ||
           overrides.colors.containsKey('line-dialog')) {
-        // Replace the source ring in place; floating shadow layers keep their
-        // source order, and reapplying a content binding remains idempotent.
         final shadows = source['box-shadow'];
         final layers = shadows is CssList
             ? shadows.items
@@ -134,8 +130,6 @@ RaftSlotStyle raftDialogSlot(RaftTokens t, RaftSlotStyle source, String slot) {
   );
 }
 
-/// CSS DialogClose has negative block/end margins. Its paint and full touch
-/// target extend past the smaller flex slot; the host routes those touches.
 class RaftDialogCloseOutset extends StatelessWidget {
   const RaftDialogCloseOutset({
     super.key,
@@ -148,8 +142,6 @@ class RaftDialogCloseOutset extends StatelessWidget {
   final double? verticalOutset;
   final double? endOutset;
 
-  /// The button's side; defaults to the `size.dialogClose` token. The Raft
-  /// look passes the Button recipe's `icon-md` (32, 28 with a mouse at >=768).
   final double? extent;
   @override
   Widget build(BuildContext context) {

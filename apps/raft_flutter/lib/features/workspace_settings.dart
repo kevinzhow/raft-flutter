@@ -58,12 +58,6 @@ import 'settings_sub_pages.dart';
 import 'workspace_settings_shell.dart';
 import 'source_feedback_view.dart';
 
-/// The Settings tab: Sidebar.tsx `settingsSidebarGroups` (desktop Settings
-/// rail, and the mobileInline Settings root) and the SettingsPanel tab each
-/// row opens. Groups and gates follow settingsNavigation.ts
-/// `canOpenSettingsTab` and the flag gates Sidebar.tsx applies to those rows
-/// (Web v1.21.12 removed WorkspaceSettingsModal / SettingsNavList; the nav is
-/// the sidebar group list only).
 class WorkspaceSettings extends StatefulWidget {
   const WorkspaceSettings({
     super.key,
@@ -91,19 +85,14 @@ class WorkspaceSettings extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Native update check: the red dot on About and the update row inside it.
-  /// Null (tests, previews) shows neither.
   final AppUpdateService? appUpdate;
 
-  /// Clock for date-dependent copy (the billing trial notice); tests and the
-  /// parity harness freeze it.
   final DateTime Function()? now;
   final RaftAppearance appearance;
   final ValueChanged<RaftAppearance> onAppearance;
   final PersonalPresentationStore presentation;
   final NativeNotificationService? notifications;
 
-  /// The device's rail side choice; without it Appearance does not offer one.
   final RailSideStore? railSide;
   final Future<void> Function()? onLogout;
   final String initialTab;
@@ -112,23 +101,14 @@ class WorkspaceSettings extends StatefulWidget {
   final ValueChanged<bool>? onMobileDetailChanged;
   final ValueChanged<String?>? onMobileLocationChanged;
 
-  /// The level-2 page open over [initialTab] and the `#<id>` section the tab
-  /// opens scrolled to (`/settings/account/delete`, `/settings/account#two-step`).
   final SettingsLink link;
 
-  /// Pushes a location from inside Settings (a sub-page, a search result, the
-  /// global search); the host checks it still owns the page.
   final void Function(RaftLocation location)? openLocation;
 
-  /// Server feature flags (provider connections / Slack bridge / Labs UI).
   final bool providerEnabled, bridgeEnabled, labsEnabled;
 
-  /// The running app version shown by About (Web: WEB_APP_VERSION); defaults
-  /// to the `RAFT_APP_VERSION` define.
   final String? appVersion;
 
-  /// Web origin for the mobile download QR (defaults to the content-link
-  /// origin of the signed-in coordinator).
   final Uri? frontendOrigin;
 
   static const documentationUrl = 'https://docs.raft.build';
@@ -142,8 +122,6 @@ class WorkspaceSettings extends StatefulWidget {
 class _WorkspaceSettingsState extends State<WorkspaceSettings> {
   late int feedbackUnread = cachedFeedbackUnread(widget.controller);
 
-  /// The navigation revision of the jump Enter in Search settings started:
-  /// only that jump moves focus to the setting (the location can't say).
   int keyboardJumpRevision = -1;
 
   void openLocation(RaftLocation next, {bool fromKeyboard = false}) {
@@ -153,9 +131,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
     }
   }
 
-  /// Account › Delete account (the only sub-page). `?move=<agent>` opens the
-  /// move dialog once; Move on another server's computer and "Open server
-  /// settings" lead to that server.
   Widget deletionPage(WorkspaceController w) {
     final page = settingsSubPageById('account/delete')!;
     RaftLocation on(String slug, [Map<String, String> query = const {}]) =>
@@ -190,8 +165,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
     if (mounted) setState(() {});
   }
 
-  /// `raftbench_overview_v0` for this identity: the Settings row follows it
-  /// (Sidebar.tsx `raftBenchEnabled && canUseRaftBench(role)`).
   late final RaftbenchFlagController raftbench = RaftbenchFlagController(
     request: widget.controller.client.request,
     identity: () => pageIdentity(widget.controller),
@@ -248,7 +221,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
     return RaftSettingsPage(
       initialTab: widget.initialTab,
       mobileRoot: widget.mobileRoot,
-      // Pushed from the server tab (Web v1.24): Back, no bottom bar.
       onBack: pushedServerPageBack(context, w),
       mobileResetRevision: widget.mobileResetRevision,
       onMobileDetailChanged: widget.onMobileDetailChanged,
@@ -263,7 +235,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
           query: query,
         ),
       ),
-      // Back from a level-2 page is the page before it, as from a tab.
       onSubPageBack: () => widget.onMobileLocationChanged?.call(null),
       search: workspaceSettingsSearchHost(context, w, open: openLocation),
       anchor: widget.link.anchor,
@@ -321,8 +292,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               ],
             ),
           ),
-        // Web useSidebarRoute "On {serverName}": the member's own settings in
-        // this server (its level and customized channels).
         if (w.server != null)
           RaftSettingsDestination(
             'server-notifications',
@@ -332,8 +301,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
             group: raftFormat(context, 'On {serverName}', {
               'serverName': w.server!.name,
             }),
-            // The row says it is the server's, and when it is muted (Web
-            // useSidebarRoute `ariaLabel` and `trailing`).
             semanticLabel: raftFormat(
               context,
               'Notifications on {serverName}',
@@ -351,8 +318,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
             scroll: false,
           ),
 
-          // Sidebar.tsx shows the row for an owner / admin on an enrolled
-          // server; the /raftbench URL itself still opens its own notice.
           if ((raftbench.navEnabled &&
                   canUseRaftBench(w.server?.string('role'))) ||
               widget.initialTab == 'raftbench')
@@ -368,8 +333,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               group: WorkspaceSettings.workspace,
               scroll: false,
               attached: false,
-              // Web mounts the page in `Panel edge="inset"` on the canvas, its
-              // PanelHeader on the same surface.
               ownHeader: true,
               headerIcon: true,
               contentColor: (t) => t.canvas,
@@ -442,9 +405,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
               group: WorkspaceSettings.workspace,
               scroll: false,
             ),
-          // Desktop has a dedicated Computers rail mode; the Settings
-          // sub-nav lists it on mobile only (Sidebar.tsx mobileInline); the
-          // server tab opens it as well.
           if (!guest)
             RaftSettingsDestination.action(
               'computers',
@@ -474,7 +434,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
           attention: widget.appUpdate?.hasUnseen ?? false,
           attentionDanger: true,
         ),
-        // Native-only (no Web counterpart): Web uses the browser's proxy.
         if (!kIsWeb)
           RaftSettingsDestination(
             'network',
@@ -483,7 +442,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
             (_) => NetworkSettingsPage(origin: w.client.origin),
             group: WorkspaceSettings.resources,
           ),
-        // Native-only (no Web counterpart): Web leaves caching to the browser.
         if (!kIsWeb)
           RaftSettingsDestination(
             'storage',
@@ -530,9 +488,7 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
             installedVersion: widget.appUpdate?.currentVersion,
           ),
           group: WorkspaceSettings.resources,
-          // /release-notes renders outside SettingsPanel's attached Panel.
           attached: false,
-          // The view scrolls itself so a pull can refresh it.
           scroll: false,
         ),
       ],
@@ -540,8 +496,6 @@ class _WorkspaceSettingsState extends State<WorkspaceSettings> {
   }
 }
 
-/// SettingsPanel.tsx AboutSection: Version, Mobile app (download buttons +
-/// the /download QR), and the current Workspace.
 class WorkspaceAboutSection extends StatefulWidget {
   const WorkspaceAboutSection({
     super.key,
@@ -554,19 +508,12 @@ class WorkspaceAboutSection extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Performs the update behind the card's button on macOS and Windows (where
-  /// [AppUpdater.available]); defaults to [AppUpdater.instance]. Whether the
-  /// card appears at all stays decided by [appUpdate].
   final AppUpdater? updater;
 
-  /// Native-only: shows the newer release (if any) and, once this page is
-  /// open, marks it as seen so the red dots clear.
   final AppUpdateService? appUpdate;
   final String? appVersion;
   final Uri? frontendOrigin;
 
-  /// Defaults to shown everywhere, phones too (Web AboutSection: the section
-  /// is unconditional).
   final bool? showMobileApp;
 
   static const _version = String.fromEnvironment(
@@ -575,9 +522,6 @@ class WorkspaceAboutSection extends StatefulWidget {
   );
   static const _build = String.fromEnvironment('RAFT_BUILD_NUMBER');
 
-  /// What About shows as the running version: `0.1.0 (41)` for a CI build,
-  /// the bare version when this build has no CI build number. Same
-  /// `version (build)` shape as the Updates card's "New version available".
   static String versionLabel({
     String version = _version,
     String build = _build,
@@ -591,8 +535,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
   UpdateReleaseNotes? _notes;
   ClientReleaseNotes? _notesSource;
 
-  /// The notes of the offered [release] for the Updates card, read once per
-  /// offered release; null where this build has no notes source.
   RaftAboutUpdateNotes? _updateNotes(
     AppUpdateService service,
     AppRelease release,
@@ -637,8 +579,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
   @override
   void initState() {
     super.initState();
-    // Opening About is what marks the release as seen. Deferred: the dots
-    // listen to the service and must not rebuild during this build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.appUpdate?.markSeen();
     });
@@ -646,17 +586,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
 
   AppUpdater get _updater => widget.updater ?? AppUpdater.instance;
 
-  /// The Updates card under the Version card; null only where the build has
-  /// no update service (Web, public pages).
-  ///
-  /// macOS and Windows: "Check for updates" runs the same manifest check as
-  /// everywhere else and never calls Sparkle / WinSparkle. Their
-  /// user-initiated check opens its own dialog ("You're up to date" or the
-  /// update flow), which next to this card would answer the same question
-  /// twice and, when a release exists, offer the install twice. So the card
-  /// answers "is there a newer release?" itself, and "Update now" (shown only
-  /// when there is one) hands over to the native updater for the download,
-  /// verification, install and relaunch.
   RaftAboutUpdate? update(BuildContext context) {
     final service = widget.appUpdate;
     if (service == null || kIsWeb) return null;
@@ -720,8 +649,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
         final appImage = platform == TargetPlatform.linux
             ? _updater.appImage
             : null;
-        // Sparkle / WinSparkle run their own download and install dialogs;
-        // this button only starts them. Only a build that can update in place.
         final inPlace =
             (platform == TargetPlatform.macOS ||
                 platform == TargetPlatform.windows) &&
@@ -758,7 +685,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
               ? openReleasePage
               : () async {
                   final outcome = await _updater.checkAndInstall();
-                  // openedReleasePage: the plugin already opened the page.
                   if (outcome == AppUpdateOutcome.failed) {
                     await openReleasePage();
                   }
@@ -770,9 +696,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
 
   bool _restartFailed = false;
 
-  /// Linux AppImage: the card itself runs the delta update and shows its
-  /// progress, the restart offer and, on failure, the specific reason with the
-  /// release page as the fallback.
   RaftAboutUpdate _appImageUpdate(
     BuildContext context,
     AppUpdateService service,
@@ -796,8 +719,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
           notes: _updateNotes(service, release),
           actionLabel: 'Update Now',
           onAction: () => unawaited(() async {
-            // A release remembered by an older app version has no checksum or
-            // signature yet.
             var target = release;
             if (target.sha256.isEmpty || target.edSignature.isEmpty) {
               await service.checkNow();
@@ -903,7 +824,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
     return RaftSettingsAbout(
       version: appVersion ?? WorkspaceAboutSection.versionLabel(),
       update: update(context),
-      // Web AboutSection: the Mobile app section is always there.
       mobileApp: showMobileApp ?? true
           ? RaftAboutMobileApp(
               onAndroid: () => open('android'),
@@ -926,11 +846,6 @@ class _WorkspaceAboutSectionState extends State<WorkspaceAboutSection> {
   }
 }
 
-/// ReleaseNotesPanel.tsx body over the client's own release notes (the
-/// `release-notes.json` asset of the latest GitHub release, in the shape of a
-/// Web `GET /release-notes` page and validated like `parseReleaseNotesPage`);
-/// the first published release is Current. Intended difference from Web,
-/// which lists the server's release notes.
 class ReleaseNotesView extends StatefulWidget {
   const ReleaseNotesView({
     super.key,
@@ -941,13 +856,8 @@ class ReleaseNotesView extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The running build's release tag and app version: that release is marked
-  /// Current and newer ones New. Unknown (null/empty): the newest release
-  /// stays Current.
   final String? installedTag, installedVersion;
 
-  /// Where the notes come from: the client's own release notes (GitHub
-  /// release asset). Null (tests, previews) shows the unavailable state.
   final ClientReleaseNotes? source;
   @override
   State<ReleaseNotesView> createState() => _ReleaseNotesViewState();
@@ -957,21 +867,16 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView>
     with WidgetsBindingObserver {
   List<RaftReleaseNote>? releases;
 
-  /// The last refresh failed (with [releases] shown, a quiet retry; without,
-  /// the unavailable banner).
   bool failed = false;
   int attempt = 0;
   static const snapshotKey = 'release-notes';
 
-  /// Coming back to the app refreshes, but not twice in quick succession.
   static const resumeAge = Duration(seconds: 30);
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Revisit: the accepted list renders at once; otherwise the stored copy
-    // does. Either way the page then refreshes in the background.
     releases =
         readPageSnapshot(widget.controller, snapshotKey)?['releases']
             as List<RaftReleaseNote>?;
@@ -999,8 +904,6 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView>
     }
   }
 
-  /// Downloads the notes. A failure keeps what is shown; it only marks the
-  /// page so the quiet retry (or, with nothing to show, the banner) appears.
   Future<void> refresh({Duration minAge = Duration.zero}) async {
     final w = widget.controller;
     final identity = pageIdentity(w);
@@ -1054,7 +957,6 @@ class _ReleaseNotesViewState extends State<ReleaseNotesView>
   );
 }
 
-/// `settings/feedback/ticket/<id>` -> `<id>`.
 String? _feedbackTicketId(List<String> path) =>
     path.length == 3 && path[0] == 'feedback' && path[1] == 'ticket'
     ? path[2]

@@ -15,8 +15,6 @@ import 'flex_shrink_row.dart';
 import 'raft/ui_tokens.dart';
 import 'tokens/tokens.dart';
 
-/// Filter chips laid out like MessageSearchPage's `flex flex-wrap items-center
-/// gap-2` row; the Search page and the quick switcher both use it.
 class RaftSearchFilterWrap extends StatelessWidget {
   const RaftSearchFilterWrap({super.key, required this.children});
   final List<Widget> children;
@@ -29,8 +27,6 @@ class RaftSearchFilterWrap extends StatelessWidget {
   );
 }
 
-/// `SearchShellFilters` strip of the overlay (`px-3 py-2`): the recipe's
-/// border and background with the overlay's own padding.
 class RaftQuickSwitcherFilterRow extends StatelessWidget {
   const RaftQuickSwitcherFilterRow({super.key, required this.child});
   final Widget child;
@@ -51,7 +47,6 @@ class RaftQuickSwitcherFilterRow extends StatelessWidget {
   }
 }
 
-/// `SearchSkeleton`: five placeholder cards (three meta bars, two text bars).
 class RaftQuickSwitcherSkeleton extends StatelessWidget {
   const RaftQuickSwitcherSkeleton({super.key});
   @override
@@ -94,7 +89,6 @@ class RaftQuickSwitcherSkeleton extends StatelessWidget {
   }
 }
 
-/// The search failure card: title, one line of advice and an optional action.
 class RaftQuickSwitcherErrorCard extends StatelessWidget {
   const RaftQuickSwitcherErrorCard({
     super.key,
@@ -151,8 +145,6 @@ class RaftQuickSwitcherErrorCard extends StatelessWidget {
   }
 }
 
-/// A message hit (`renderMessageHit`): source, thread marker, badges, sender
-/// with avatar and time over the highlighted snippet.
 class RaftQuickSwitcherHit extends StatelessWidget {
   const RaftQuickSwitcherHit({
     super.key,
@@ -172,7 +164,6 @@ class RaftQuickSwitcherHit extends StatelessWidget {
   final String where, sender, time;
   final String? threadLabel;
 
-  /// Warning badges (archived, beyond history), already localized.
   final List<String> warnings;
   final Widget? avatar;
   final Widget snippet;
@@ -199,8 +190,6 @@ class RaftQuickSwitcherHit extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          // Nested hits drop the header padding and keep `mb-1`
-          // (`group-data-[nested=true]` variants).
           padding: plain
               ? const EdgeInsets.only(bottom: 2)
               : nested
@@ -351,7 +340,6 @@ class RaftQuickSwitcherHit extends StatelessWidget {
     );
   }
 
-  /// Style of the highlighted snippet.
   static TextStyle snippetStyle(RaftTokens t, {bool selected = false}) {
     if (t.option('listGroup.frame', or: 'framed') == 'plain') {
       final ink = t.ui.foregroundMuted;
@@ -378,8 +366,6 @@ class RaftQuickSwitcherHit extends StatelessWidget {
   }
 }
 
-/// A thread's hits under one card (`SearchThreadResult`): marker badge,
-/// source, hit count and time over the thread title, then the nested hits.
 class RaftQuickSwitcherThreadGroup extends StatelessWidget {
   const RaftQuickSwitcherThreadGroup({
     super.key,
@@ -405,7 +391,6 @@ class RaftQuickSwitcherThreadGroup extends StatelessWidget {
     TextStyle text(RaftSlotStyle slot) => slot
         .textStyle(rt)
         .copyWith(fontFamily: slot.textStyle(rt).fontFamily ?? t.bodyFont);
-    // `text-[11px] font-bold text-foreground-muted` (decision 0002: no caps).
     final metaStyle = RaftTypography.body(
       t,
       size: 11,
@@ -468,7 +453,6 @@ class RaftQuickSwitcherThreadGroup extends StatelessWidget {
   }
 }
 
-/// `centeredEmptyState`: the faint search glyph over a title and a hint.
 class RaftQuickSwitcherEmpty extends StatelessWidget {
   const RaftQuickSwitcherEmpty({
     super.key,
@@ -478,7 +462,6 @@ class RaftQuickSwitcherEmpty extends StatelessWidget {
   });
   final String title, detail;
 
-  /// The overlay's glyph is 32; the full results page uses 48.
   final double iconSize;
   @override
   Widget build(BuildContext context) {
@@ -521,9 +504,6 @@ class RaftQuickSwitcherEmpty extends StatelessWidget {
   }
 }
 
-/// `ENTITY_RESULTS_SCROLL_CLASS` (`-m-1.5 max-h-[24rem] overflow-y-auto p-1.5`):
-/// the destination list scrolls inside a 24rem box whose scroll port reaches
-/// 6px past the rows, so a selection ring is not clipped.
 class RaftQuickSwitcherEntityScroll extends StatelessWidget {
   const RaftQuickSwitcherEntityScroll({super.key, required this.children});
   final List<Widget> children;

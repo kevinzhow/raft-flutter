@@ -1,19 +1,11 @@
-// A CSS-like box for the raft-ui 0.7.1 controls: fill, border, an inset ring, and outer rings (`ring-*`, the
-// focus ring) that are painted outside the border box only. Flutter's BoxShadow paints under the whole box, so a
-// translucent ring or a ring around a transparent button would tint the inside; this clips the rings out.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Whether captures come from a browser with an emulated device scale factor (the parity reference, Playwright
-/// `deviceScaleFactor: 3`): Blink then does not zoom layout by the DPR, so a CSS border width floors to whole CSS
-/// pixels (`border-[1.5px]` paints 1px). Only the parity harness sets it.
 abstract final class RaftBorderSnap {
   static bool emulatedDeviceScaleFactor = false;
 }
 
-/// A CSS border width as Blink paints it: floored to whole device pixels (a real browser at 3x draws 1.5px as
-/// 4 device px), or to whole CSS pixels under [RaftBorderSnap.emulatedDeviceScaleFactor]. Never below one device pixel.
 double raftControlBorderPx(
   BuildContext context,
   double css, {
@@ -26,7 +18,6 @@ double raftControlBorderPx(
   return math.max(1.0, (css * dpr).floorToDouble()) / dpr;
 }
 
-/// [decoration] with every border side floored the way [raftControlBorderPx] floors a CSS width, for the
 /// generated recipes' `border-[1.5px]` (a recipe box paints the CSS number as it is).
 BoxDecoration raftSnapBorder(
   BuildContext context,
@@ -55,7 +46,6 @@ BoxDecoration raftSnapBorder(
   );
 }
 
-/// One outer ring, `0 0 0 <spread>px <color>`.
 @immutable
 class RaftRing {
   const RaftRing(this.spread, this.color);
@@ -70,7 +60,6 @@ class RaftRing {
   int get hashCode => Object.hash(spread, color);
 }
 
-/// Rings in CSS box-shadow order (first = on top), as `ring-*` and `shadow-focus` compose them.
 class RaftCssBox extends StatelessWidget {
   const RaftCssBox({
     super.key,
@@ -90,25 +79,19 @@ class RaftCssBox extends StatelessWidget {
     this.child,
   });
 
-  /// `rounded-*` of the border box.
   final double radius;
   final Color? fill;
 
-  /// CSS `border` (layout: reduces the content box). Zero for none.
   final double borderWidth;
   final Color? borderColor;
 
-  /// `inset-ring-*` / an inset box-shadow: painted inside the padding edge, no layout.
   final double insetRingWidth;
   final Color? insetRingColor;
   final List<RaftRing> rings;
 
-  /// The fill and the box fill is opaque: paint each ring as a whole rounded rect under the fill, as Blink
-  /// does for an opaque box (no AA seam where the fill edge meets the ring). Translucent rings need the cut-out.
   final bool opaqueRings;
   final double? width, height;
 
-  /// `min-h-*`: the box grows past it with its content (large text scales).
   final double? minHeight;
   final EdgeInsetsGeometry? padding;
   final AlignmentGeometry? alignment;
@@ -156,7 +139,6 @@ class RaftCssBox extends StatelessWidget {
         child: box,
       );
     }
-    // Always a CustomPaint: a ring appearing (focus) must not re-parent, and so rebuild, the child's state.
     return CustomPaint(
       painter: _RingsPainter(radius, rings, opaque: opaqueRings),
       child: box,
@@ -226,7 +208,6 @@ class _RingsPainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(radius),
     );
-    // CSS paints the first shadow on top: draw the last (largest) ring first.
     for (final ring in rings.reversed) {
       final outer = box.inflate(ring.spread);
       if (opaque) {
@@ -250,8 +231,6 @@ class _RingsPainter extends CustomPainter {
   }
 }
 
-/// Outer rings (`ring-*`, the focus ring) around an arbitrary child whose own box has the given corner [radius]:
-/// painted outside the child's bounds only, so the child keeps its own fill and layout.
 class RaftOuterRings extends StatelessWidget {
   const RaftOuterRings({
     super.key,
@@ -266,6 +245,5 @@ class RaftOuterRings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      // Always a CustomPaint: toggling the ring must not re-parent (and so rebuild the state of) the child.
       CustomPaint(painter: _RingsPainter(radius, rings), child: child);
 }

@@ -1,7 +1,3 @@
-// Web `AttachmentCommentRefChip`: a comment on an attachment is a message of
-// the attachment's thread; above its body a muted "re: filename · anchor" chip
-// says what it is about (a link back to the attachment's message when the
-// server resolved it), and the anchor's quote follows in a left-ruled block.
 import 'package:flutter/material.dart';
 
 import 'localization.dart';
@@ -20,15 +16,11 @@ class RaftAttachmentCommentRef extends StatelessWidget {
   });
   final String filename;
 
-  /// `L12-14`, `Row 3`, `1:23`, ... (the server's `commentRef.anchorLabel`).
   final String? anchorLabel;
   final String? anchorQuote;
 
-  /// Opens the attachment's message; null when the host could not be
-  /// resolved (the chip is then a plain span, never a wrong jump).
   final VoidCallback? onJump;
 
-  /// The message body's font size (the chip scales with it).
   final double fontSize;
 
   @override

@@ -4,8 +4,6 @@ import 'message_window_snapshot.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// Compatibility snapshot adapter. Durable rows/ranges are owned separately;
-/// this keeps the previous version's rollback format and window boundaries.
 class MessageHistorySnapshots {
   static Future<void> flush(WorkspaceMessageHost host) {
     var w = host.messageDomain;
@@ -55,8 +53,6 @@ class MessageHistorySnapshots {
     );
     w.messageWindows.setDiskOnly(request, id, true);
     w.messageWindows.setContextMode(request, id, null);
-    // This accepted local window is ready to present. Background validation
-    // must not leave the chat adapter waiting for a writer or the network.
     w.state.channelLoading = false;
     return true;
   }

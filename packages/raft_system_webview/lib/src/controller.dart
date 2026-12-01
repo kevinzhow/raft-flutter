@@ -5,8 +5,6 @@ import 'package:flutter/services.dart';
 import 'geometry.dart';
 import 'snapshot.dart';
 
-/// The host owns all methods. Uploaded HTML receives no message channel or
-/// callable application object. Browser events contain no credentials.
 class SystemWebViewController {
   SystemWebViewController._(this._channel, this.supportsSnapshots);
   final bool supportsSnapshots;
@@ -31,9 +29,7 @@ class SystemWebViewController {
         try {
           await MethodChannel('app.raft/system_webview/$id')
               .invokeMethod<void>('dispose');
-        } catch (_) {
-          /* Refuse the renderer even if its cleanup also failed. */
-        }
+        } catch (_) {}
       }
       throw StateError('The system renderer could not isolate this preview.');
     }
@@ -56,8 +52,6 @@ class SystemWebViewController {
     return value;
   }
 
-  /// An accepted host scroll/jump changed document pixels without a GTK event.
-  /// Uploaded pages receive no reference to this host controller.
   void markSnapshotDirty() {
     if (!_closed) _events.add({'type': 'snapshotDirty'});
   }
@@ -81,9 +75,6 @@ class SystemWebViewController {
         _viewportHeight <= 0) {
       return null;
     }
-    // A method reply can carry the new sequence while WebKit still captured
-    // its preceding allocation. Bind its explicit native viewport and scale;
-    // a proportional resize must not mistake old pixels for a HiDPI image.
     final scale = frame['scale'];
     return frame['viewportWidth'] is int &&
             frame['viewportHeight'] is int &&
@@ -104,7 +95,6 @@ class SystemWebViewController {
       Uri.tryParse(await _invoke<String>('currentUri') ?? '');
   Future<void> layout(SystemWebViewLayout value) {
     if (value.frame.isFinite && !value.frame.isEmpty) {
-      // Match NativeView::Rect's inward rounding of the two edges.
       _viewportWidth = value.frame.right.floor() - value.frame.left.ceil();
       _viewportHeight = value.frame.bottom.floor() - value.frame.top.ceil();
     }

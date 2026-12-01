@@ -82,7 +82,6 @@ class SearchPageQuery extends TextEditingController {
   }
 }
 
-/// Source searchEntities identity: channel, durable computer, live agent, human.
 class SearchEntity {
   const SearchEntity(this.kind, this.id, this.title, this.subtitle, this.row);
   final String kind, id, title, subtitle;
@@ -112,8 +111,6 @@ List<SearchEntity> searchEntities(
   );
 }
 
-/// The searchable destination universe in source order (type, then title).
-/// Callers that rank on every keystroke build it once and reuse it.
 List<SearchRankEntry<SearchEntity>> searchEntityEntries({
   required List<Map<String, dynamic>> channels,
   required List<Map<String, dynamic>> computers,
@@ -210,7 +207,6 @@ List<SearchRankEntry<SearchEntity>> searchEntityEntries({
   return entries;
 }
 
-/// Source `filterSearchEntityEntriesForQuery` + ranking over [entries].
 List<SearchEntity> rankSearchEntities(
   String query,
   List<SearchRankEntry<SearchEntity>> entries,
@@ -231,8 +227,6 @@ List<SearchEntity> rankSearchEntities(
   );
 }
 
-/// Warning mirrors source effective free-plan limits. It never authorizes a hit;
-/// the context endpoint continues to enforce history/membership admission.
 bool searchBeyondHistory(String? createdAt, String plan, DateTime now) {
   final created = createdAt == null ? null : DateTime.tryParse(createdAt);
   final days = searchHistoryWindow(plan, now);
@@ -241,7 +235,6 @@ bool searchBeyondHistory(String? createdAt, String plan, DateTime now) {
       created.isBefore(now.subtract(Duration(days: days)));
 }
 
-/// The compact-row sender avatar shared by the Search page and quick switcher.
 Widget searchHitSenderAvatar({
   required Map<String, dynamic> row,
   required String sender,
@@ -289,15 +282,12 @@ Widget searchHitSenderAvatar({
   );
 }
 
-/// Source `truncateThreadTitle` over the parent message: whitespace collapsed,
-/// clipped to 80 characters, "Thread discussion" when empty.
 String searchThreadTitle(BuildContext context, Object? parentContent) {
   final title = '${parentContent ?? ''}'.replaceAll(RegExp(r'\s+'), ' ').trim();
   if (title.isEmpty) return raftText(context, 'Thread discussion');
   return title.length > 80 ? '${title.substring(0, 77)}...' : title;
 }
 
-/// Relative time of a thread group's latest hit (Source `latestCreatedAt`).
 String searchThreadTime(
   BuildContext context,
   List<Map<String, dynamic>> hits,
@@ -319,14 +309,11 @@ String searchThreadTime(
         );
 }
 
-/// Web `search.resultsCount`: "1 result" / "# results"; Chinese has no plural.
 String searchResultCount(BuildContext context, int count) =>
     count == 1 && Localizations.localeOf(context).languageCode != 'zh'
     ? '1 result'
     : '$count ${raftText(context, 'results')}';
 
-/// Source getSourceLabel: `#channel` or `@peer`, a DM named by its peer's
-/// display name (falling back to the raw channel name).
 String searchSourceLabel(
   Map<String, dynamic> row,
   Iterable<Map<String, dynamic>> dms,
@@ -361,8 +348,6 @@ String searchSourceLabel(
   return '${dm ? '@' : '#'}$name';
 }
 
-/// Page composition of source SearchResultsSection/EntityResult/MessageResult.
-/// Transport, keyboard selection and authority are owned by ResourceView.
 class ResourceSearchResults extends StatelessWidget {
   const ResourceSearchResults({
     super.key,
@@ -415,28 +400,19 @@ class ResourceSearchResults extends StatelessWidget {
   final Widget Function(String key, Widget child)? wrapResult;
   final bool hasMore;
 
-  /// Reads the next page; completes when it is accepted or has failed.
   final FutureOr<void> Function() onMore;
 
-  /// The page's request state and the view [rows] belong to: where an
-  /// incomplete search stopped ("Continue searching") and the sort the "too
-  /// broad" guidance can switch to.
   final ResourceFilters? filters;
   final String? view;
 
-  /// The first read is in flight: "Searching…" summary and a messages skeleton.
   final bool loading;
 
-  /// The read failed and no result is on screen: the failure card replaces the
-  /// empty state; "too broad" offers the sort by recent (gone once sorted).
   final QuickSwitcherFailure? failure;
   final VoidCallback? onRetry;
 
   SearchContinuation get continuation =>
       filters?.searchContinuations.of(view) ?? SearchContinuation.none;
 
-  /// The "too broad" escape: sort by recent and search again; null once the
-  /// results are sorted that way.
   VoidCallback? get onSortRecent =>
       filters == null || filters!.searchSort == 'recent'
       ? null
@@ -468,9 +444,6 @@ class ResourceSearchResults extends StatelessWidget {
         ? ('Sort by Newest', onSortRecent)
         : (null, null);
     final t = RaftTokens.of(context);
-    // v1.21.23 MessageSearchPage: a warning AppBanner (`mx-4`, icon, title,
-    // body and an outline sm button); the plain card shared with the quick
-    // switcher is the `search.failure` alternative.
     if (t.option('search.failure', or: 'banner') == 'banner') {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x4),
@@ -525,8 +498,6 @@ class ResourceSearchResults extends StatelessWidget {
           RaftLayoutMetrics.desktopBreakpoint,
     );
     final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
-    // raft-ui search recipe: SearchResultsSummary / SearchResultsSection /
-    // SearchResultsSectionHeading / SearchResultsList (MessageSearchPage.tsx).
     final rt = rui.RaftRecipeTokens(t);
     final slots = rui.RaftSearchRecipe.resolve(
       states: rui.RaftRecipeStates({
@@ -548,7 +519,6 @@ class ResourceSearchResults extends StatelessWidget {
       return RaftCssText(
         text,
         style: base.copyWith(
-          // Unset family/line-height inherit the page (font-sans, 1.5).
           fontFamily: base.fontFamily ?? t.bodyFont,
           height: base.height ?? RaftResourceMetrics.documentLineHeight,
         ),
@@ -630,8 +600,6 @@ class ResourceSearchResults extends StatelessWidget {
       return wrapResult?.call(key, row) ?? row;
     }
 
-    // Source groupMessageSearchResults: hits of one thread share a card, placed
-    // where its first hit appears; every other hit is its own card.
     final grouped = <String, List<Map<String, dynamic>>>{};
     for (final row in rows) {
       final thread = row['threadId'], parent = row['parentMessageId'];
@@ -724,7 +692,6 @@ class ResourceSearchResults extends StatelessWidget {
 
     return CustomScrollView(
       controller: controller,
-      // SearchViewport padding plus the results `<div class="p-4">`.
       slivers: [
         SliverPadding(
           padding: raftScrollPadding(
@@ -737,8 +704,6 @@ class ResourceSearchResults extends StatelessWidget {
           ),
           sliver: SliverMainAxisGroup(
             slivers: [
-              // `<div class="mb-3 px-1"><SearchResultsSummary>`; the summary's own
-              // mb-3 collapses into the wrapper's.
               SliverToBoxAdapter(
                 child: Padding(
                   padding: plain
@@ -787,7 +752,6 @@ class ResourceSearchResults extends StatelessWidget {
                               width: plain ? 27 : 32,
                               height: plain ? 27 : 32,
                               alignment: Alignment.center,
-                              // SearchEntityResultIcon (searchEntity entityIcon).
                               decoration: plain
                                   ? recipe.flatEntityIconSurface
                                   : rui.RaftSearchEntityRecipe.resolve(
@@ -887,10 +851,6 @@ class ResourceSearchResults extends StatelessWidget {
                     pageLayout: true,
                   ),
                 ),
-              // `showInitialSkeleton` needs no entity match; with one the
-              // heading shows alone until the messages arrive. An incomplete
-              // search with nothing found keeps its own empty state (and the
-              // button) while the next page is read or fails.
               if (rows.isEmpty &&
                   entities.isEmpty &&
                   appCount == 0 &&
@@ -926,7 +886,6 @@ class ResourceSearchResults extends StatelessWidget {
                   !loading &&
                   failure == null &&
                   !continuation.pending)
-                // `py-20` centred glyph, title and hint (MessageSearchPage).
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 80),

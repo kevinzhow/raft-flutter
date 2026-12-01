@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 bool _high(int value) => value >= 0xd800 && value <= 0xdbff;
 bool _low(int value) => value >= 0xdc00 && value <= 0xdfff;
 
-/// Programmatic offsets use UTF-16, but must not separate a surrogate pair.
 int raftSafeEditingOffset(String text, int offset, {bool forward = false}) {
   var value = offset.clamp(0, text.length);
   if (value > 0 &&
@@ -15,7 +14,6 @@ int raftSafeEditingOffset(String text, int offset, {bool forward = false}) {
   return value;
 }
 
-/// Normalizes only app-supplied drafts, never an in-progress platform edit.
 String raftProgrammaticEditingText(String text) {
   final units = text.codeUnits;
   List<int>? fixed;
@@ -56,9 +54,6 @@ String raftProgrammaticEditingText(String text) {
   return (start: start, end: oldEnd, insertion: after.substring(start, newEnd));
 }
 
-/// A deferred external draft rebases onto text that the IME keeps editing.
-/// Ordinary shared captions append; failed sends prepend. For overlapping
-/// replacements, preserve both texts instead of discarding live input.
 class RaftDeferredComposerDraft {
   RaftDeferredComposerDraft(
     this.base,
@@ -127,7 +122,6 @@ class RaftDeferredComposerDraft {
   }
 }
 
-/// Maps the caret through one programmatic edit without splitting UTF-16 pairs.
 TextSelection raftProgrammaticSelection(
   TextEditingValue old,
   String next, {

@@ -1,24 +1,10 @@
-// The composer's accept / reject decision for a batch of picked files (Web
-// v1.24 utils/messageAttachmentLimits.ts `decideMessageAttachmentSelection`,
-// utils/attachmentUploadLimit.ts `AttachmentUploadLimits`,
-// utils/attachmentLimitPresentation.ts `attachmentRejectionPlan`, and
-// utils/monthlyUploadQuota.ts `readMonthlyUploadQuota`).
-//
-// The ceiling is server-owned: nothing here computes a limit. An unknown
-// ceiling refuses the batch (`unchecked`) instead of falling back to a guess.
-
-/// Web `MAX_MESSAGE_ATTACHMENTS`.
 const maxMessageAttachments = 10;
 
-/// `@botiverse/raft-shared` Free / Pro single-file ceilings.
 const freeSingleFileUploadLimitBytes = 50 * 1024 * 1024;
 const proSingleFileUploadLimitBytes = 200 * 1024 * 1024;
 
-/// Web `MONTHLY_UPLOAD_USED_UP_BELOW_BYTES`: less left than this is "used up".
 const monthlyUploadUsedUpBelowBytes = 1024 * 1024;
 
-/// What is left of a limited server's monthly upload quota, as
-/// `GET /attachments/upload-capabilities` reports it (`monthlyUpload`).
 class MonthlyUploadQuota {
   const MonthlyUploadQuota({
     required this.month,
@@ -27,13 +13,10 @@ class MonthlyUploadQuota {
     this.appsumo = false,
   });
 
-  /// The UTC month it counts, `YYYY-MM`.
   final String month;
   final int limitBytes, remainingBytes;
   final bool appsumo;
 
-  /// Web `readMonthlyUploadQuota`: null when the value is not a quota (an
-  /// older server, ordinary Pro).
   static MonthlyUploadQuota? read(Object? value) {
     if (value is! Map) return null;
     final month = value['month'], limit = value['limitBytes'];
@@ -54,7 +37,6 @@ class MonthlyUploadQuota {
     );
   }
 
-  /// Web `monthlyUploadResetsAt`: the first moment of the next UTC month.
   DateTime get resetsAt {
     final parts = month.split('-').map(int.parse).toList();
     return DateTime.utc(parts[0], parts[1] + 1, 1);
@@ -72,15 +54,11 @@ class MonthlyUploadQuota {
   int get hashCode => Object.hash(month, limitBytes, remainingBytes, appsumo);
 }
 
-/// What a selection is checked against: the single-file ceiling and what is
-/// left of a Free server's monthly quota (null where none applies).
 class AttachmentUploadLimits {
   const AttachmentUploadLimits({required this.maxBytes, this.monthlyUpload});
   final int maxBytes;
   final MonthlyUploadQuota? monthlyUpload;
 
-  /// Web `resolveAttachmentUploadLimits`: null when the body is not a usable
-  /// rule (a non-positive or non-finite ceiling reads as unknown).
   static AttachmentUploadLimits? parse(Object? value) {
     final max = value is Map ? value['maxBytes'] : null;
     if (max is! num || !max.isFinite || max <= 0) return null;
@@ -91,23 +69,8 @@ class AttachmentUploadLimits {
   }
 }
 
-/// Why a picked file was not attached (Web `AttachmentRejectionReason`).
-enum AttachmentRejectionReason {
-  /// Over the server's single-file ceiling.
-  size,
+enum AttachmentRejectionReason { size, count, empty, quota, unchecked }
 
-  /// Over the per-message attachment count.
-  count,
-  empty,
-
-  /// More than the monthly upload quota has left.
-  quota,
-
-  /// The ceiling could not be checked, so nothing was attached.
-  unchecked,
-}
-
-/// A reason no plan changes: the file stays in the row, failed, saying why.
 enum NotAttachedReason { size, count, empty, unchecked }
 
 class RejectedAttachment<T> {
@@ -120,16 +83,11 @@ class AttachmentSelectionDecision<T> {
   const AttachmentSelectionDecision(this.accepted, this.rejected, this.limits);
   final List<T> accepted;
 
-  /// In the order the files were picked.
   final List<RejectedAttachment<T>> rejected;
 
-  /// What the files were checked against; null when it was unknown.
   final AttachmentUploadLimits? limits;
 }
 
-/// Web `decideMessageAttachmentSelection` / `applyMessageAttachmentLimits`.
-/// [existingCount] counts the files already in the row; [sizeOf] is a file's
-/// size in bytes. `limits == null` refuses the whole batch (`unchecked`).
 AttachmentSelectionDecision<T> decideAttachmentSelection<T>({
   required int existingCount,
   required List<T> candidates,
@@ -158,8 +116,6 @@ AttachmentSelectionDecision<T> decideAttachmentSelection<T>({
     } else if (slots <= 0) {
       reason = AttachmentRejectionReason.count;
     } else if (quota != null && size > quota) {
-      // A file the month has no room for doesn't use the room a later,
-      // smaller one fits in.
       reason = AttachmentRejectionReason.quota;
     }
     if (reason != null) {
@@ -173,14 +129,10 @@ AttachmentSelectionDecision<T> decideAttachmentSelection<T>({
   return AttachmentSelectionDecision<T>(accepted, rejected, limits);
 }
 
-/// Which upgrade gate (`WebBillingGate`) an upload limit opens.
 enum AttachmentUpgradeGate { fileSize, monthlyQuota }
 
-/// A file the upgrade notice names.
 typedef LimitFile = ({String name, int size});
 
-/// Web `UploadLimitContext`: what an upload limit was hit with, so the notice
-/// says it.
 class UploadLimitContext {
   const UploadLimitContext.fileSize(this.files) : quota = null;
   const UploadLimitContext.monthlyQuota(
@@ -192,9 +144,6 @@ class UploadLimitContext {
   bool get isQuota => quota != null;
 }
 
-/// Web `AttachmentRejectionPlan`: Pro would take the recoverable files, so the
-/// limit notice opens and they don't stay; what no plan changes stays in the
-/// row as a failed file that says why, until it is removed.
 class AttachmentRejectionPlan<T> {
   const AttachmentRejectionPlan(
     this.upgradeGate,
@@ -204,12 +153,9 @@ class AttachmentRejectionPlan<T> {
   final AttachmentUpgradeGate? upgradeGate;
   final UploadLimitContext? upgradeContext;
 
-  /// The files that stay in the row, failed.
   final List<({T file, NotAttachedReason reason})> keep;
 }
 
-/// Web `attachmentRejectionPlan`. [freePlan] is the current server's plan
-/// being Free (`plan == 'free'`).
 AttachmentRejectionPlan<T> planAttachmentRejection<T>({
   required List<RejectedAttachment<T>> rejected,
   required AttachmentUploadLimits? limits,
@@ -217,8 +163,6 @@ AttachmentRejectionPlan<T> planAttachmentRejection<T>({
   required String Function(T) nameOf,
   required int Function(T) sizeOf,
 }) {
-  // Pro takes a file over Free's ceiling but within its own, and has no
-  // monthly quota.
   bool proTakes(RejectedAttachment<T> entry) =>
       freePlan &&
       (entry.reason == AttachmentRejectionReason.quota ||
@@ -271,12 +215,9 @@ AttachmentRejectionPlan<T> planAttachmentRejection<T>({
   return AttachmentRejectionPlan<T>(gate, context, keep);
 }
 
-/// Why a file stays in the row: the data behind its failed cover (the copy is
-/// built where a BuildContext is at hand: `notAttachedCopy`).
 class NotAttached {
   const NotAttached(this.reason, this.maxBytes);
   final NotAttachedReason reason;
 
-  /// The ceiling the file was checked against; null when it was unknown.
   final int? maxBytes;
 }

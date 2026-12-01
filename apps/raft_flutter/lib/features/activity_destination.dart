@@ -1,8 +1,5 @@
 import '../data/raft_location.dart';
 
-/// Pinned ThreadsInbox1036–1075 canonical and1111–1184 single-open contracts.
-/// This owns DTO identity selection only; the mounted workspace owns history,
-/// request authority and content presentation.
 class ActivityDestination {
   const ActivityDestination({
     required this.channelId,
@@ -49,8 +46,6 @@ class ActivityDestination {
     if (row['kind'] == 'mention_action') {
       return ActivityDestination(
         channelId: channel,
-        // Source's single-open mention action uses channel, even on mobile;
-        // double activation chooses the actual channelType.
         dm: canonical && row['channelType'] == 'dm',
         messageId: _id(row['messageId']),
       );

@@ -5,8 +5,6 @@ import '../data/history_retention_policy.dart';
 import '../data/message_history.dart';
 import '../data/workspace_cache_codec.dart';
 
-/// Persistent automatic holds are read in the same transaction as eviction.
-/// No body is scanned and no network or authorization is inferred here.
 class HistoryRetention {
   HistoryRetention(this.db, this.now);
   final GeneratedDatabase db;
@@ -26,8 +24,6 @@ class HistoryRetention {
       );
 
   Future<void> migrateNow() async {
-    // The old flag becomes a seven-day grace visit exactly once. Keep the
-    // marker until its replacement is committed; restart cannot reset grace.
     await db.transaction(() async {
       await db.customStatement(
         "INSERT OR IGNORE INTO workspace_cache(origin,principal,server,kind,id,payload) SELECT origin,principal,server,'history-visited',id,? FROM workspace_cache WHERE kind='history-kept'",
@@ -61,8 +57,6 @@ class HistoryRetention {
         case 'history-kept':
           held.add((server, id));
         case 'history-visited':
-          // A clock moved backwards must never make recently opened data
-          // eligible. Sequence ordering and verification do not use this time.
           if (value is int && stamp - value <= grace.inMilliseconds) {
             held.add((server, id));
           }
@@ -120,7 +114,6 @@ class HistoryRetention {
         held.add(draft);
       }
     }
-    // Parent holds protect its saved thread conversations too.
     for (final entry in threads.entries) {
       if (held.contains((entry.key.$1, entry.value.$1))) held.add(entry.key);
     }

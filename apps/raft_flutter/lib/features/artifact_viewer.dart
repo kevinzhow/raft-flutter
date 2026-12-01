@@ -18,10 +18,6 @@ import 'human_login_scope.dart';
 import 'human_login_sheet.dart';
 import 'private_app_invite.dart';
 
-/// Opens an artifact link inside the app: a full-screen page on narrow
-/// windows, a full-bleed dialog on wide ones (the same split as attachment
-/// previews). Private artifacts offer "Login with Raft", which needs the
-/// Raft session only the app holds; the viewer takes that step over natively.
 Future<void> openArtifactLink(
   BuildContext context,
   Uri uri, {
@@ -59,7 +55,6 @@ Future<void> openArtifactLink(
   );
 }
 
-/// Builds the platform WebView for [controller]. Tests replace it.
 typedef ArtifactWebViewBuilder = Widget Function(
   BuildContext context,
   WebViewController controller,
@@ -68,13 +63,6 @@ typedef ArtifactWebViewBuilder = Widget Function(
 Widget _platformWebView(BuildContext context, WebViewController controller) =>
     WebViewWidget(controller: controller);
 
-/// The in-app artifact browser.
-///
-/// The WebView has no JavaScript channel, no file or content access, and stays
-/// on artifact pages: a link to any other site opens in the system browser.
-/// Main-frame navigation to the Raft Web app's Login with Raft setup page is
-/// cancelled and answered natively (see [HumanLoginSheet]); after the person
-/// confirms, the WebView loads the callback with the issued code.
 class ArtifactViewer extends StatefulWidget {
   const ArtifactViewer({
     super.key,
@@ -90,17 +78,13 @@ class ArtifactViewer extends StatefulWidget {
   });
   final Uri uri;
 
-  /// The signed-in app's side of Login with Raft; null signed out, which
-  /// leaves the sign-in page to the system browser.
   final HumanLoginApi? api;
   final VoidCallback onClose;
 
-  /// Native page (narrow windows) or full-bleed dialog.
   final bool page;
   final ArtifactWebViewBuilder? webViewBuilder;
   final Future<bool> Function(Uri)? openExternal;
 
-  /// Test seam: receives the controller before the first load.
   final void Function(WebViewController controller)? configure;
   final ArtifactDownloadBinder? bindDownloads;
   final AttachmentFiles Function(Dio)? downloadFiles;
@@ -115,7 +99,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   ArtifactDownloadBinding? downloadBinding;
   late Uri current = widget.uri;
 
-  /// The last page that finished loading: where cancel returns to.
   Uri? lastPage;
   int progress = 0;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared by Retry and by the next page that loads.
@@ -124,8 +107,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   bool canGoBack = false, goingBack = false;
   int historyRevision = 0;
 
-  /// Origins the WebView may show: the artifact hosts, plus the callback of a
-  /// Login with Raft the person confirmed.
   final trusted = <Uri>[...ArtifactLinks.origins()];
   static const privacyChannel = MethodChannel('app.raft/html-preview-privacy');
 
@@ -178,11 +159,7 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   }
 
   Future<void> start(Future<void> navigationReady) async {
-    // The plugin installs its own DownloadListener with the delegate. Bind
-    // ours afterwards so a real download response reaches the native saver.
     await navigationReady;
-    // The HTML preview switches the process-wide cookie jar off (its documents
-    // run isolated). A signed-in artifact needs its session cookie.
     if (defaultTargetPlatform == TargetPlatform.android) {
       try {
         await privacyChannel.invokeMethod<void>('enableCookies');
@@ -234,8 +211,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
       );
       return callback != null && isArtifactCallback(callback);
     } on FormatException {
-      // Query parameters are untrusted navigation input. Invalid UTF-8 must
-      // stay outside native consent and the WebView delegate's error path.
       return false;
     }
   }
@@ -264,8 +239,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
   FutureOr<NavigationDecision> onNavigationRequest(NavigationRequest request) {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
-    // The blank page that unloads the document on close must pass: WKWebView
-    // asks the delegate about programmatic loads too.
     if (closed) {
       return request.url == 'about:blank'
           ? NavigationDecision.navigate
@@ -279,16 +252,12 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
       unawaited(takeOver(uri));
       return NavigationDecision.prevent;
     }
-    // Any other site: the system browser, as before. Other schemes (intent:,
-    // javascript:, file:) are not links at all.
     if (uri.scheme == 'https' || uri.scheme == 'http') {
       unawaited(launch(uri));
     }
     return NavigationDecision.prevent;
   }
 
-  /// Backup for a platform that reports a redirect to the setup page only
-  /// after it started loading: stop it and take the page over all the same.
   void onUrl(Uri? uri) {
     if (uri == null || !isTakeover(uri) || takingOver) return;
     unawaited(takeOver(uri));
@@ -298,16 +267,12 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
       ? widget.openExternal!(uri)
       : launchUrl(uri, mode: LaunchMode.externalApplication);
 
-  /// Web `HumanLoginSetupPage`, natively: confirm, authorize with the app's
-  /// own session, then load the callback with the code in the WebView.
   Future<void> takeOver(Uri setup) async {
     final api = widget.api;
     if (api == null || takingOver) return;
     takingOver = true;
     try {
       final request = HumanLoginRequest.fromSetupUri(setup);
-      // "Find a server admin" leaves the sign-in for that server's Members
-      // page in the app, as Web leaves the setup page for it.
       final openInApp = PrivateAppInviteScope.opener(context);
       Uri? leaveFor;
       final location = await showHumanLoginSheet(
@@ -326,13 +291,9 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
       if (location == null) {
         await returnToSignIn();
       } else if (!isArtifactCallback(location)) {
-        // A malformed authorization response must not send its code to a
-        // different site. Retry returns to the original artifact page.
         setState(() => loadError = 'The sign-in callback could not be loaded.');
         await returnToSignIn();
       } else {
-        // The person approved this artifact callback: it may stay in the
-        // WebView, including an extra origin from a local test stack.
         trusted.add(Uri.parse(location.origin));
         setState(() => loadError = null);
         await controller.loadRequest(location);
@@ -342,8 +303,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     }
   }
 
-  /// Cancel and failure end on the artifact's sign-in page. A cancelled
-  /// navigation leaves it showing; a page already replaced is loaded again.
   Future<void> returnToSignIn() async {
     final back = lastPage;
     if (back == null) return;
@@ -373,15 +332,12 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
     try {
       available = current != widget.uri && await controller.canGoBack();
     } on PlatformException {
-      // The platform may have already detached while a load finishes.
       return;
     }
     if (!mounted || closed || revision != historyRevision) return;
     if (canGoBack != available) setState(() => canGoBack = available);
   }
 
-  /// A report's child page is still inside this viewer. Back follows its
-  /// browser history before returning to the conversation that opened it.
   Future<void> back() async {
     if (closed || goingBack) return;
     goingBack = true;
@@ -580,13 +536,9 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
         ),
       ),
     );
-    // The header sits below the status bar; the page runs to the screen bottom.
     final safe = SafeArea(bottom: false, child: scoped);
     return widget.page
         ? PopScope(
-            // Query native history even while a child page is still loading.
-            // Closing explicitly pops the route above; maybePop would re-enter
-            // this guard instead of completing the person's Back action.
             canPop: false,
             onPopInvokedWithResult: (didPop, _) {
               if (!didPop) unawaited(back());
@@ -599,7 +551,6 @@ class _ArtifactViewerState extends State<ArtifactViewer> {
 
   @override
   void dispose() {
-    // Unload the page so its scripts and network stop with the viewer.
     closed = true;
     downloads.removeListener(downloadChanged);
     downloads.dispose();

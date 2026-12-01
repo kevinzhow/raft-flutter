@@ -6,8 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'attachment_html_geometry.dart';
 
-/// Only adapts SDK values to the host protocol. The SDK owns capture state,
-/// theme recipes, hint pixels and animation; the native host owns GTK events.
 class LinuxAttachmentHtmlGeometryController
     extends AttachmentHtmlGeometryController
     implements RaftHtmlNativeRegionController {

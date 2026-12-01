@@ -8,8 +8,6 @@ import 'reaction_toggle.dart';
 import 'workspace_domain_ports.dart';
 import 'workspace_session_context.dart';
 
-/// Optimistic reaction writes and private viewer state for one receiver.
-/// Canonical message mutation and existing public dispatch use explicit ports.
 class ReactionRepository {
   ReactionRepository({
     required this.context,
@@ -56,9 +54,7 @@ class ReactionRepository {
         if (reactionViewer.accept(snapshot, serverId: serverId) == 'accepted') {
           context.changed();
         }
-      } catch (_) {
-        /* A click retries explicitly and reports an actionable error. */
-      }
+      } catch (_) {}
     }
 
     final pending = load();
@@ -72,11 +68,8 @@ class ReactionRepository {
     }
   }
 
-  /// Reaction toggles in flight per message, so a presented row shows the
-  /// viewer's own state at once (Web `pendingReactionTargetsRef`).
   final Map<String, Map<String, PendingReaction>> _pendingReactions = {};
 
-  /// The state each pending toggle is heading for (null when none).
   Map<String, bool>? pendingReactionTargets(String messageId) {
     if (source != null) {
       return source!.pendingReactionTargets(messageId);
@@ -95,8 +88,6 @@ class ReactionRepository {
             message.json)['reactions'],
       );
 
-  /// Socket rows carry server state that may predate a pending write: lay the
-  /// pending toggles back over the row's reactions.
   void overlayMessageReactions(Map<String, dynamic> row) {
     final id = row['id'], channelId = row['channelId'];
     final pending = _pendingReactions[id];
@@ -119,10 +110,6 @@ class ReactionRepository {
     if (!identical(next, held)) rows.setMessageReactions(channelId, id, next);
   }
 
-  /// Web MessageItem `handleToggleReaction`: the chip and the viewer's own
-  /// state change at once, the write follows, the server row reconciles and a
-  /// failure puts the previous reaction back. A second toggle of the same
-  /// emoji while one is in flight is ignored (Web `pendingReactionEmojisRef`).
   Future<void> toggleReaction(RaftMessage message, String emoji) {
     if (source != null) {
       return source!.toggleReaction(message, emoji);
@@ -139,7 +126,6 @@ class ReactionRepository {
           reactionViewer.reacted(message.id)?.contains(emoji) ??
           ownReactionFromRow(_heldReactions(message), emoji, viewerId);
       if (reacted == null) {
-        // Canonical chip without a private snapshot: read it first.
         final viewer = await client.get(
           '/messages/${message.id}/reactions/viewer',
         );
@@ -186,13 +172,11 @@ class ReactionRepository {
           final row = Map<String, dynamic>.from(value)
             ..remove('reactionViewer');
           rows.acceptReactionResponse(row, generation: generation);
-          // Other emojis still in flight keep their optimistic state.
           overlayMessageReactions(row);
           final snapshot = reactionViewer.reacted(message.id);
           if (accepted != 'accepted' &&
               snapshot != null &&
               snapshot.contains(emoji) != target) {
-            // A snapshot older than the write would show the old state.
             reactionViewer.remove(message.id);
             unawaited(hydration.hydrateReactionViewer(message));
           }

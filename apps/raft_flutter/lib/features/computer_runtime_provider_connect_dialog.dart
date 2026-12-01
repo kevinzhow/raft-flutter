@@ -1,12 +1,3 @@
-// Web v1.24 features/computer/RuntimeProviderConnectDialog.tsx
-// (+ providerConnectFailure.ts): Qwen Code has no sign-in: the person
-// connects it to a model provider with an API key, saved in Qwen's own
-// settings on the Computer. The key lives in the dialog's password field
-// until it is sent, and is dropped once saved or when the dialog closes; it
-// is never shown again, logged or traced.
-//
-// Steps: read the providers the Computer's Qwen offers, choose one, give its
-// API key (and its endpoint or model where it needs them), done.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,17 +8,13 @@ import '../data/workspace_controller.dart';
 import 'computer_runtime_sign_out_dialog.dart' show runtimeComputerName;
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 
-/// How a provider list or connect that did not complete is worded: only the
-/// request's status and code, or the Computer's result, are read.
 class ProviderFailure {
   const ProviderFailure(this.source, {required this.retryable});
 
-  /// The catalog's English text (`{runtime}` and `{computer}` filled later).
   final String source;
   final bool retryable;
 }
 
-/// A field the server refused, by the code it answered with.
 enum ProviderField { apiKey, baseUrl, model }
 
 const _fieldByCode = {
@@ -46,8 +33,6 @@ const _tooOldSource = 'Upgrade this Computer to connect a provider from here';
 const _notAttachedSource =
     "This Computer has no owner, so its runtimes can't be connected from here";
 
-/// providerRequestFailure: a request the server refused or could not relay
-/// (a [ProviderFailure] or the [ProviderField] it refused).
 Object providerRequestFailure(Object error, {required bool connect}) {
   final (:status, :code) = runtimeAuthRequestError(error);
   final field = code == null ? null : _fieldByCode[code];
@@ -102,7 +87,6 @@ Object providerRequestFailure(Object error, {required bool connect}) {
   );
 }
 
-/// providerResultFailure: the Computer answered, but without a list or a save.
 ProviderFailure providerResultFailure(
   Map<String, dynamic> result, {
   required bool connect,
@@ -144,8 +128,6 @@ ProviderFailure providerResultFailure(
       "{runtime} answered in a way this page can't read. Update {runtime} on the Computer, then try again.",
       retryable: false,
     ),
-    // The server could not hand the connect to the Computer's own
-    // connection: nothing was saved.
     _ => const ProviderFailure(
       "Couldn't reach the Computer. Try again.",
       retryable: true,
@@ -153,10 +135,6 @@ ProviderFailure providerResultFailure(
   };
 }
 
-/// Opens the provider connect dialog for [runtime] (a runtime-auth id, Qwen)
-/// on the Computer [machineId]; [runtimeId] is the Raft runtime id it is
-/// shown for. A sheet on a phone, a dialog from 768; Esc and the X close it,
-/// a press outside does not (Web `disablePointerDismissal`).
 Future<void> showComputerRuntimeProviderConnectDialog(
   BuildContext context, {
   required WorkspaceController controller,
@@ -169,7 +147,6 @@ Future<void> showComputerRuntimeProviderConnectDialog(
   context,
   dismissible: false,
   dragDismissible: false,
-  // Web has no discard question here; the key is dropped with the dialog.
   guardUnsaved: false,
   builder: (dialog) => RuntimeProviderConnectForm(
     client: client,
@@ -183,7 +160,6 @@ Future<void> showComputerRuntimeProviderConnectDialog(
   ),
 );
 
-/// ChoiceList's `max-h-70` scroll area.
 const _listMaxHeight = 280.0;
 
 enum _Step { choose, details, done }
@@ -208,7 +184,6 @@ class RuntimeProviderConnectForm extends StatefulWidget {
 
 class _RuntimeProviderConnectFormState
     extends State<RuntimeProviderConnectForm> {
-  // loading | failed | listed
   String listKind = 'loading';
   ProviderFailure? listFailure;
   List<Map<String, dynamic>> providers = const [];
@@ -216,8 +191,6 @@ class _RuntimeProviderConnectFormState
   String? chosenId, detailsFor, endpointId;
   final baseUrl = TextEditingController();
   final model = TextEditingController();
-  // The API key, only while the form is open and unsent. Never logged, never
-  // shown back.
   final apiKey = TextEditingController();
   final search = TextEditingController();
   final searchFocus = FocusNode();
@@ -235,8 +208,6 @@ class _RuntimeProviderConnectFormState
   @override
   void initState() {
     super.initState();
-    // Read once on open and again from Try again (each read starts Qwen on
-    // the Computer).
     loadProviders();
   }
 
@@ -381,8 +352,6 @@ class _RuntimeProviderConnectFormState
         )
         .then(
           (result) {
-            // A save, or one that may have happened: the card reads the new
-            // status.
             if (result['kind'] == 'connected' ||
                 (result['kind'] == 'failed' &&
                     result['reason'] == 'timed_out')) {
@@ -608,8 +577,6 @@ class _RuntimeProviderConnectFormState
     final needsBaseUrl = endpoint['kind'] == 'custom';
     final needsModel = c['needsModelIds'] == true;
     final fine = !RaftInteraction.of(context).touch;
-    // The first empty field takes the cursor on a pointer; a finger gets no
-    // keyboard it did not ask for.
     final first = needsBaseUrl
         ? 'baseUrl'
         : needsModel
@@ -720,7 +687,6 @@ class _RuntimeProviderConnectFormState
             enabled: !connecting,
             invalid: fieldError == ProviderField.apiKey,
             autofocus: fine && first == 'apiKey',
-            // Not a sign-in to this site: no password manager.
             autofillHints: const [],
             onChanged: (_) => setState(() {
               if (fieldError == ProviderField.apiKey) fieldError = null;
@@ -752,8 +718,6 @@ class _RuntimeProviderConnectFormState
   }
 }
 
-/// ChoiceList: a searchable, grouped single choice of the Computer's
-/// providers, each with its description and "Already configured" note.
 class _ProviderChoices extends StatefulWidget {
   const _ProviderChoices({
     required this.providers,

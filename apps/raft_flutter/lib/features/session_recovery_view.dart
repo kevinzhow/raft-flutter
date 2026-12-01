@@ -6,10 +6,6 @@ import '../platform/app_services.dart';
 import '../platform/local_network_access.dart';
 import '../platform/system_bars.dart';
 
-/// Shown at startup when stored credentials exist but the session could not be
-/// confirmed (secure storage unavailable, server unreachable, an unexpected
-/// reply). The credentials stay on the device and the app keeps retrying; the
-/// login form is only offered as an explicit choice, never as the fallback.
 class SessionRecoveryView extends StatelessWidget {
   const SessionRecoveryView({
     super.key,
@@ -59,8 +55,6 @@ class SessionRecoveryView extends StatelessWidget {
         gapBeforeButton: 4,
         buttonKey: const Key('session-recovery-retry'),
         buttonLabel: tr(network ? 'Allow local network access' : 'Try again'),
-        // The system prompt (or, once it stops asking, the app's settings),
-        // then the same retry the resume path runs.
         onButton: busy
             ? null
             : network

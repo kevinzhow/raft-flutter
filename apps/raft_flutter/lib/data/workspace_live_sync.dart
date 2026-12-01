@@ -1,20 +1,3 @@
-// The session side of Web store/socketBridge.ts at v1.24.0-source.1 that
-// server v1.24 added: incremental sync through GET /sync/changes and the new
-// socket events this layer applies itself. Surfaces that show a new event
-// (the typing line, a theme, Activity objects) read it with
-// `LiveEvent.read` (raft_sync) from the client's event stream.
-//
-// Sync (Web reconnectSnapshot / recoverLiveSession / handleSyncChanged):
-// - The first connect of a server takes no cursor: it reuses the lists the
-//   selection read moments ago.
-// - A reconnect with a cursor pulls what changed after a 0-2 s delay instead
-//   of reading the sidebar order and the channel list again; without one it
-//   takes a cursor first, then reads every list after it (a server with
-//   `sync_changes_api` off answers 404 and the old reloads run).
-// - Returning to the foreground with a cursor pulls too; `sync:changed` (the
-//   person's own read / Done / follow changed elsewhere) pulls at once.
-// - A dropped cursor reads every list again; the next reconnect takes a new
-//   one.
 import 'dart:async';
 import 'dart:math';
 
@@ -33,15 +16,12 @@ class WorkspaceLiveSync {
 
   static final _of = Expando<WorkspaceLiveSync>('workspace live sync');
 
-  /// The live sync of the session that owns [client].
   static WorkspaceLiveSync of(RaftClient client) =>
       _of[client] ??= WorkspaceLiveSync._(client);
 
-  /// Web SYNC_PULL_JITTER_MS: reconnects reach many clients at once.
   static const pullJitter = Duration(seconds: 2);
   static Random random = Random();
 
-  /// The followed-thread list's reload (its owner registers it).
   Future<void> Function()? refreshFollowedThreads;
 
   SyncChangesSession? _sync;
@@ -49,8 +29,6 @@ class WorkspaceLiveSync {
   final _connected = <String>{};
   Timer? _pullTimer;
 
-  /// This reconnect (or resume) is served by sync: the sidebar order and the
-  /// channel list come through GET /sync/changes, not a full read.
   bool bySync = false;
 
   SyncChangesSession? get syncSession => _sync;
@@ -68,7 +46,6 @@ class WorkspaceLiveSync {
     _scope = scope;
     _disposeSync();
     bySync = false;
-    // A server switch or sign-out: holes of the old server fill nothing.
     LiveGapFill.of(s.ledger).clear();
   }
 
@@ -79,7 +56,6 @@ class WorkspaceLiveSync {
     _sync = null;
   }
 
-  /// Every frame of the owning session, before its own handling.
   void receive(WorkspaceSession s, RaftEvent event) {
     _synchronize(s);
     final scope = _scope;
@@ -88,7 +64,6 @@ class WorkspaceLiveSync {
       case 'connected':
         _onConnected(s, scope);
       case 'channel:updated':
-        // Web channelRealtimeSync: re-added to a channel it had lost.
         final p = event.payload;
         final row = p is Map && p.containsKey('channel') ? p['channel'] : p;
         if (row is Map &&
@@ -105,8 +80,6 @@ class WorkspaceLiveSync {
       case ActorUpdatedEvent update:
         ActorDirectory.of(client).applyUpdated(update);
       case UserProfileUpdatedEvent update:
-        // The member row is the entity directory's; the signed-in person's
-        // own record follows here, so their other devices update.
         final user = client.user;
         if (user != null &&
             user.id == update.userId &&
@@ -140,8 +113,6 @@ class WorkspaceLiveSync {
         if (ok) {
           sync.resnapshotAll(SyncFetchReason.reconnect);
         } else {
-          // No cursor (e.g. `sync_changes_api` off): the two reads this
-          // reconnect skipped run as before; the rest already did.
           if (s.due('sidebar')) s.directory.loadSidebar();
           if (s.due('channels')) {
             unawaited(s.directory.refreshChannels(quietErrors: true));
@@ -151,8 +122,6 @@ class WorkspaceLiveSync {
     );
   }
 
-  /// Returning to the foreground: true when a sync pull stands in for the
-  /// sidebar order read.
   bool resumed(WorkspaceSession s) {
     _synchronize(s);
     final sync = _sync;
@@ -170,7 +139,6 @@ class WorkspaceLiveSync {
     });
   }
 
-  /// Web onCursorDropped: read every list again.
   void _reloadAll(WorkspaceSession s) {
     s.directory.loadSidebar();
     unawaited(s.directory.refreshChannels(quietErrors: true));
@@ -195,8 +163,6 @@ class WorkspaceLiveSync {
         SyncListSnapshot.channels: SyncSnapshotLoader(
           load: (_) => s.directory.refreshChannels(quietErrors: true),
         ),
-        // The rows carry the member count; open rosters re-read on their
-        // own `channel:members-updated`.
         SyncListSnapshot.channelMembers: SyncSnapshotLoader(
           load: (_) => s.directory.refreshChannels(quietErrors: true),
         ),
@@ -233,8 +199,6 @@ class WorkspaceLiveSync {
         });
         ChannelRosterInvalidations.of(client).invalidate(id);
       },
-      // RFC 082 §4.4: a message changed in place while away; same path as
-      // its live `message:updated`.
       applyMessage: (row) {
         if (s.messages.consumeMessageEvent(RaftEvent('message:updated', row))) {
           s.context.changed();
@@ -247,9 +211,6 @@ class WorkspaceLiveSync {
   }
 }
 
-/// The contract's transient pull failures: no answer (network, the 5 s
-/// timeout), 5xx, 408, 429. A malformed answer or any other status drops the
-/// cursor.
 bool isTransientSyncError(Object error) {
   if (error is TimeoutException) return true;
   if (error is FormatException) return false;

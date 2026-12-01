@@ -14,11 +14,6 @@ import 'management_support.dart';
 import 'settings_anchor.dart';
 import 'translation_language_options.dart';
 
-/// Web `LanguageRegionSection`: every choice applies the moment it is made.
-/// One request per change, nothing said once it is stored, and a failure
-/// shows under its row while the control goes back to the stored value.
-/// Delayed acknowledgements never apply a previous principal's values to the
-/// next account's controls.
 class LocaleSettingsPage extends StatefulWidget {
   const LocaleSettingsPage({super.key, required this.controller});
   final WorkspaceController controller;
@@ -38,7 +33,6 @@ class _LocaleSettingsPageState extends ManagementState<LocaleSettingsPage> {
     _initializeTimezones();
     startManagement();
     translations.addListener(translationChanged);
-    // Web LanguageRegionSection `loadSettings` on mount (retries a failure).
     translations.ensureSettings(force: translations.settingsError != null);
   }
 
@@ -98,14 +92,11 @@ class _LocaleSettingsPageState extends ManagementState<LocaleSettingsPage> {
   String get savedTimezone =>
       w.client.user?.string('preferredTimezone').trim() ?? '';
 
-  /// `effectiveTimeFormat = preferred ?? detectBrowserTimeFormat()`
-  /// (translationStore.ts:271): a null / `auto` preference follows the device.
   String get savedTimeFormat => effectiveTimeFormat(
     w.client.user?.json['preferredTimeFormat'],
     device24Hour: device24Hour,
   );
 
-  /// The device's 24-hour clock setting; refreshed with the MediaQuery.
   bool device24Hour = false;
 
   @override
@@ -114,14 +105,9 @@ class _LocaleSettingsPageState extends ManagementState<LocaleSettingsPage> {
     device24Hour = MediaQuery.alwaysUse24HourFormatOf(context);
   }
 
-  /// The live UI locale in Web's `Locale` ids.
   String liveLocale(BuildContext context) =>
       Localizations.localeOf(context).languageCode == 'zh' ? 'zh-cn' : 'en';
 
-  /// One `PATCH /auth/me`, then the answer joins the signed-in user (Web
-  /// `useAuthStore.setState({ user: { ...user, ...data } })`): no second read.
-  /// What was sent holds where the answer does not name it. An answer for a
-  /// previous account is dropped.
   Future<void> _store(Map<String, Object?> fields) async {
     final scope = authority;
     final data = await w.client.patch('/auth/me', data: fields);
@@ -148,8 +134,6 @@ class _LocaleSettingsPageState extends ManagementState<LocaleSettingsPage> {
 
   void changeDisplayLanguage(String next) {
     if (next == liveLocale(context)) return;
-    // Web persistDisplayLanguage: whatever went wrong, the select says the
-    // setting's own message, not the server's.
     unawaited(
       displayLanguageSave.run(
         next,
@@ -242,8 +226,6 @@ class _LocaleSettingsPageState extends ManagementState<LocaleSettingsPage> {
   }
 }
 
-/// Web `effectiveTimeFormat`: an explicit `12h` / `24h` preference, else the
-/// device default (`normalizeTimeFormatPreference` drops anything else).
 String effectiveTimeFormat(Object? preferred, {required bool device24Hour}) =>
     switch (preferred) {
       '12h' => '12h',
@@ -251,9 +233,6 @@ String effectiveTimeFormat(Object? preferred, {required bool device24Hour}) =>
       _ => device24Hour ? '24h' : '12h',
     };
 
-// ------------------------------------------------------------- timezones
-
-/// Web `COMMON_TIMEZONE_IDS` (translationStore.ts).
 const _commonTimezones = [
   'UTC',
   'America/Anchorage',
@@ -300,9 +279,6 @@ int _offsetMinutes(String zone, DateTime now) {
   return tz.TZDateTime.from(now, tz.getLocation(zone)).timeZoneOffset.inMinutes;
 }
 
-/// Web `formatTimezoneLabel`: `UTC+08:00 Shanghai`, the offset then the
-/// zone's city with spaces (Jasper, #triage:c95a5e53); a zone without a
-/// region (UTC) keeps its id.
 String _timezoneLabel(String zone, DateTime now) {
   final minutes = _offsetMinutes(zone, now);
   final abs = minutes.abs();
@@ -311,8 +287,6 @@ String _timezoneLabel(String zone, DateTime now) {
   return 'UTC$sign${(abs ~/ 60).toString().padLeft(2, '0')}:${(abs % 60).toString().padLeft(2, '0')} $city';
 }
 
-/// The browser's IANA zone: `TZ` when it names one (Linux hosts, tests), else
-/// the first common zone sharing the device's current UTC offset.
 String _detectTimezone(DateTime now) {
   final env = Platform.environment['TZ'];
   if (env != null && env.isNotEmpty) {
@@ -335,9 +309,6 @@ void _initializeTimezones() {
   _timezonesReady = true;
 }
 
-/// The timezone choices of Language & Region for a [preferred] zone ('' = the
-/// device's) and the values the open list leaves out (`hiddenTimezoneOptionValues`:
-/// the empty choice and, with no preference, the device zone it stands for).
 ({List<RaftLanguageOption> options, Set<String> unlisted}) _timezoneChoices(
   String preferred,
 ) {
@@ -357,14 +328,11 @@ void _initializeTimezones() {
   );
 }
 
-/// The timezone choices of Language & Region for a [preferred] zone, and the
-/// values its open list leaves out; also for the signed-out public page.
 ({List<RaftLanguageOption> options, Set<String> unlisted})
 localeTimezoneChoices(String preferred) {
   _initializeTimezones();
   return _timezoneChoices(preferred);
 }
 
-/// The timezone options of [localeTimezoneChoices].
 List<RaftLanguageOption> localeTimezoneOptions(String preferred) =>
     localeTimezoneChoices(preferred).options;

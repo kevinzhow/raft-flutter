@@ -5,9 +5,6 @@ import 'raft/css_box.dart';
 import 'raft/ui_tokens.dart';
 import 'theme.dart';
 
-/// The fill a [RaftMessageRow] paints right now (`--mi-row-fill`): rest,
-/// hover, popup, highlighted. Parts that must melt into the row (the
-/// delegated face's ring) read it; transparent outside a row.
 class RaftMessageRowFillScope extends InheritedWidget {
   const RaftMessageRowFillScope({
     super.key,
@@ -27,10 +24,6 @@ class RaftMessageRowFillScope extends InheritedWidget {
   bool updateShouldNotify(RaftMessageRowFillScope old) => color != old.color;
 }
 
-/// raft-ui `MessageItemDelegatedAvatar` (RFC 077): the assistant's face on
-/// the owner's avatar, 19px, `rounded-sticker`, a ring in the row's fill over
-/// `layer-canvas` (1.5px, 3px in dark). A deleted assistant is grayed and
-/// faded. Decoration only: the words say who sent it.
 class RaftDelegatedFace extends StatelessWidget {
   const RaftDelegatedFace({
     super.key,
@@ -52,7 +45,6 @@ class RaftDelegatedFace extends StatelessWidget {
     Widget face = RaftCssBox(
       radius: radius,
       fill: canvas,
-      // CSS lists the row fill first (on top), then the canvas.
       rings: [
         RaftRing(ring, RaftMessageRowFillScope.of(context)),
         RaftRing(ring, canvas),
@@ -82,9 +74,6 @@ class RaftDelegatedFace extends StatelessWidget {
   }
 }
 
-/// `AvatarSlot corner`: [corner] pinned over the avatar's bottom-right like
-/// an `AvatarBadge` of the avatar's size class (`-right-1 -bottom-1` of the
-/// padding box for md).
 class RaftAvatarCorner extends StatelessWidget {
   const RaftAvatarCorner({
     super.key,

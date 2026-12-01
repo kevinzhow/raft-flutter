@@ -5,21 +5,12 @@ import '../data/workspace_controller.dart';
 import '../platform/content_links.dart';
 import 'create_joint_channel_dialog.dart';
 
-/// `GET /announcements/images/:id`: public, served without credentials.
 String announcementImageUrl(String origin, String assetId) =>
     Uri.parse(origin)
         .resolve('/api/announcements/images/${Uri.encodeComponent(assetId)}')
         .toString();
 
-/// The Web CTA `navigate(href)` for an internal href (`/...` or `?...`).
-///
 /// * `?dialog=create-joint-channel` is the feature-owned link intent of
-///   `JointChannelLinkIntent`: it opens the Create joint channel dialog when
-///   this server may federate channels.
-/// * A path inside the current server (`/s/<slug>/...`) navigates there.
-/// * Any other path belongs to a Web route the app does not host (another
-///   server, `/servers`, ...): it opens in the browser on the Web origin.
-/// * Any other query only changes the Web URL: nothing to do here.
 void openAnnouncementInternalLink(
   BuildContext context,
   WorkspaceController w,

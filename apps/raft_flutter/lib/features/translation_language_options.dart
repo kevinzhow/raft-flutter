@@ -3,11 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/message_translation_store.dart';
 
-/// Web translationStore `getTranslationLanguageOptions`: "Same as display
-/// language" first, then every translation language named in the UI language
-/// (CLDR names, as `Intl.DisplayNames` gives them) in the order that language
-/// sorts them. The app has two display languages, so the two lists are the
-/// data: English sorts by name, Chinese by pinyin.
 const _namesEn = <String, String>{
   'en': 'English',
   'fr': 'French',
@@ -36,7 +31,6 @@ const _namesZh = <String, String>{
   'en': '英语',
 };
 
-/// The translation-target choices for the UI language of [context].
 List<RaftLanguageOption> translationTargetOptions(BuildContext context) {
   final zh = Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
   final names = zh ? _namesZh : _namesEn;

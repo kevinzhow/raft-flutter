@@ -1,11 +1,3 @@
-// Web utils/activityTrajectoryRecovery.ts: the Activity overview and the
-// profile's Recent activity reload their turns the way the raw log does. A
-// status frame without trajectory entries (a turn finished, the state moved)
-// reloads after 250 ms; a reconnect reloads after 500 ms, because the live
-// stream only appends while the socket stays healthy. Heartbeat and probe
-// refresh frames only restate the status, and frames with entries are already
-// appended elsewhere. One reload runs at a time; one more follows if another
-// was asked for meanwhile.
 import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';

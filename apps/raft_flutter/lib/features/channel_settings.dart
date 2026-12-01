@@ -39,8 +39,6 @@ import 'management_support.dart'
         writePageSnapshot;
 import '../data/feature_flag_client_facts.dart';
 
-/// Web `canToggleActivityMute` (channelDomain.ts): channel / private / joint
-/// rows the member joined. The wire flag `activityMuteSupported` is not read.
 bool channelCanToggleActivityMute(RaftChannel channel) =>
     channel.joined &&
     const {'channel', 'private', 'joint'}.contains(channel.type);
@@ -63,11 +61,8 @@ class ChannelSettings extends StatefulWidget {
   final WorkspaceController controller;
   final RaftChannel channel;
 
-  /// A DM's sheet title: the peer's plain name (ChatPanel `displayName`).
   final String? dmName;
 
-  /// Standalone drawer used by legacy parity fixtures. The workspace mounts
-  /// Details in ChannelDetailsHost on wide layouts and in a page on phones.
   static Future<void> show(
     BuildContext context, {
     required WorkspaceController controller,
@@ -75,7 +70,6 @@ class ChannelSettings extends StatefulWidget {
     String? dmName,
   }) => showRaftOverflowSheet<void>(
     context,
-    // Dismissal goes through the unsaved-draft guard inside the drawer.
     builder: (_) => ChannelSettings(
       controller: controller,
       channel: channel,
@@ -85,11 +79,8 @@ class ChannelSettings extends StatefulWidget {
   );
 
   /// Web `onLeaveChannel` / `collapseLongMessages` props: hosts that do not
-  /// offer Leave or the collapse preference in this sheet pass false.
   final bool leave, collapseLongMessages;
 
-  /// Source ChannelPreferencesSection: activity mute is a panel-only preference,
-  /// omitted in standalone EditChannelDialog and for one-to-one DMs.
   final bool isPanel;
   final bool page;
   final bool details;
@@ -109,13 +100,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       widget.channel;
   List<Map<String, dynamic>> members = [];
 
-  /// Slack bridge participants (`externalMembers`): display-only, counted in
-  /// the members strip beside the humans and agents.
   List<Map<String, dynamic>> externalMembers = [];
   Map<String, dynamic> sidebar = {}, notification = {}, display = {};
 
-  /// Parts of [load] accepted for this channel (from its snapshot or a
-  /// response). A row whose part is unknown reserves its final geometry.
   final known = <String>{};
   bool busy = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when an action starts, a load succeeds, the draft is reset or the name or description is edited; the drawer state is dropped on close.
@@ -127,8 +114,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   static const _parts = {'members', 'sidebar', 'display', 'notification'};
   late final activity = ChannelActivitySession.of(w);
 
-  /// The Slack channel this channel is paired with (Web
-  /// `useChannelSlackBridgeEditor`): a section only while the bridge is ready.
   late final SlackChannelPairing slack = SlackChannelPairing(
     w,
     channelId: widget.channel.id,
@@ -137,15 +122,11 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (mounted) setState(() {});
   }
 
-  /// Server flags that decide which sections exist. Unknown only on the
-  /// first settings visit under this server identity (true cold load).
   bool flagsKnown = false;
 
   @override
   void initState() {
     super.initState();
-    // Revisit: this channel's accepted preferences render at once and
-    // revalidate quietly. The pin state is also on the workspace sidebar.
     final snapshot = readPageSnapshot(w, snapshotKey);
     if (snapshot != null) {
       sidebar = snapshot['sidebar'] as Map<String, dynamic>;
@@ -156,8 +137,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       sidebar = w.sidebarOrder;
       known.add('sidebar');
     }
-    // The channel roster the composer read on opening shows at the first
-    // frame (Source ChatPanel prefetches it); the load below revalidates it.
     final roster = drawer ? cachedChannelRoster(w, widget.channel.id) : null;
     if (roster != null) {
       members = rosterRows(roster.humans, roster.agents);
@@ -174,7 +153,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     loadFlags();
     ChannelRosterInvalidations.of(w.client).addListener(rosterInvalidated);
     events = w.client.events.listen((event) {
-      // Each event refreshes only the part it can change, in place.
       final part = switch (event.name) {
         'channel:members-updated' => 'members',
         'notification_prefs:updated' => 'notification',
@@ -236,8 +214,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
 
   String? _draftName, _draftDescription;
 
-  /// EditChannelDialog: typing in the name or description drops the error and
-  /// the "Changes saved" label, which both describe the text as it was.
   void draftChanged() {
     if (!mounted) return;
     final edited =
@@ -253,9 +229,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     });
   }
 
-  /// Fetch [parts] (all by default) and replace them in place. Older
-  /// responses for a part never overwrite a newer one; failures keep the
-  /// accepted values.
   Future<void> load([Set<String> parts = _parts]) async {
     final generation = w.client.generation,
         serverId = w.server?.id,
@@ -270,7 +243,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                     channel.type == 'dm' &&
                     (channel.flag('activityMuteSupported') ||
                         channel.flag('activityMuted'))) &&
-            // A 1:1 DM sheet has no members section (ChatPanel #1281).
             !(part == 'members' && drawer && channel.type == 'dm'))
           part,
     ];
@@ -284,9 +256,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       _ => w.query('/channels/$id/notification-settings'),
     };
     try {
-      // Each part settles on its own: one failed read never holds the others
-      // back (a failed roster shows the accepted or empty roster, as
-      // useChannelMembers does; a failed preference keeps its accepted value).
       Object? failure;
       final failed = <String>{};
       final values = await Future.wait([
@@ -342,7 +311,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             ? null
             : failText(failure!, raftGenericErrorText);
       });
-      // The member roster is not shown here and is never cached.
       writePageSnapshot(w, snapshotKey, identity, {
         'sidebar': sidebar,
         'display': display,
@@ -356,8 +324,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     }
   }
 
-  /// The channel's Notifications select (Web NotificationLevelSelect with
-  /// the Activity mute as its third choice).
   RaftSheetSwitchRow notificationLevelRow(
     RaftChannel c,
     String serverId,
@@ -551,8 +517,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   );
   bool visitorShown = false;
 
-  /// The Slack and joint-conversion flags in one evaluation, remembered for
-  /// this server identity so later visits render their sections at once.
   Future<void> loadFlags() async {
     final serverId = w.server?.id, identity = pageIdentity(w);
     if (serverId == null) return;
@@ -588,7 +552,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         );
       }
     } catch (_) {
-      // Unknown flags never enable a section; the page still opens.
       if (mounted) setState(() => flagsKnown = true);
     }
   }
@@ -642,7 +605,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   });
   bool cap(String name) => w.can(name, resource: channel);
 
-  /// Web `canEditChannel`: any management capability the edit form needs.
   bool get canEditChannel =>
       cap('editChannelMetadata') ||
       cap('changeChannelVisibility') ||
@@ -722,7 +684,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (mounted && identity == pageIdentity(w)) setState(() {});
   }
 
-  /// Page and drawer hosts share the mounted product's settings content.
   bool get drawer => widget.isPanel;
 
   @override
@@ -749,9 +710,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       (p) => p is Map && p['kind'] == 'channel' && p['id'] == c.id,
     );
     final info = !dm && canEdit;
-    // Web ChatPanel `onStopAllAgents={joined && canManageAgents}` inside the
-    // settings sheet (`joined && (canManageChannels || canLeaveChannel)`),
-    // hidden for archived channels (EditChannelDialog `!isArchived`).
     final showStopAgents =
         !dm &&
         c.type != 'thread' &&
@@ -776,12 +734,9 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       onMembers: widget.page ? widget.onMembers : null,
       title: dm ? 'Conversation Settings' : 'Settings',
       onClose: widget.onClose ?? () => Navigator.of(context).maybePop(),
-      // Only a true cold load (no flags for this server yet) waits; otherwise
-      // the panel opens final, reserving rows whose values are in flight.
       loading: !flagsKnown,
       busy: busy,
       error: error,
-      // ChannelConversionSection hides itself unless conversion applies.
       lead: info
           ? ChannelConversionSection(
               key: ValueKey('conversion-${w.server?.id}-${c.id}'),
@@ -806,8 +761,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             pending: !known.contains('sidebar'),
             onChanged: pin,
           ),
-          // ChannelPreferencesSection: the channel's level and its mute are
-          // one choice (All / Only what involves me / Mute).
           if (widget.isPanel && !dm && c.joined && serverId != null)
             notificationLevelRow(c, serverId, generation),
           if (widget.collapseLongMessages &&
@@ -899,8 +852,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             !archived &&
             cap('deleteChannels') &&
             !jointHostExternal(w, c))
-          // A joint channel cannot be deleted (the server answers 400): the
-          // action is Disconnect (Web `showCompletedJointSettings`).
           if (joint)
             RaftSheetAction(
               'Disconnect channel',
@@ -921,13 +872,8 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     );
   }
 
-  // ---------------------------------------------------------------------
-  // The drawer panel (Web ChannelOverflowMenu + EditChannelDialog panel).
-  // ---------------------------------------------------------------------
-
   static final _nameRegex = RegExp(r'^\p{L}[\p{L}\p{N}_-]*$', unicode: true);
 
-  /// `validateNameReason` + `formatNameValidationError` for the channel name.
   String? nameError(BuildContext context, String value) {
     final label = raftText(context, 'Channel name');
     final trimmed = value.trim();
@@ -957,7 +903,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   bool get nameDescDirty =>
       name.text != channel.name || description.text != channel.description;
 
-  /// Mirrors `isDirty`: the host drawer guards every dismissal while true.
   bool get dirty =>
       ((!widget.details || metadataEditing) && nameDescDirty) ||
       (!widget.details && slack.dirty) ||
@@ -1047,8 +992,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     ],
   );
 
-  /// An invitation typed into the joint section and not sent (Web
-  /// `hasInviteDraft`): it blocks Save and close, whose save cannot send it.
   bool jointDraft = false;
   final jointKey = GlobalKey<ChannelJointSectionState>();
 
@@ -1069,9 +1012,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (savedLabel != null) savedLabel = null;
   }
 
-  /// EditChannelDialog `saveChanges`: validates, PATCHes only the changed
-  /// fields and reports `true` when the draft is clean afterwards. Never
-  /// closes; callers decide what happens next.
   Future<bool> saveChanges() async {
     final c = channel;
     final canEdit =
@@ -1106,8 +1046,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           await w.refreshChannels();
         }
       }
-      // The Slack pairing is applied with the channel; its failure leaves the
-      // channel saved and says so (Web `channel.bridge.partialFailure`).
       try {
         if (!widget.details) await slack.apply(c.id);
       } catch (_) {
@@ -1147,13 +1085,10 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     }
   }
 
-  /// Enter in the name field submits the form: save, then close the drawer.
   Future<void> saveAndClose() async {
     if (await saveChanges() && mounted) closeSheet();
   }
 
-  /// Pops the drawer route itself: every caller has already decided to close
-  /// (a clean draft, a discard, a finished action), so PopScope must not ask.
   void closeSheet() {
     if (widget.onClose != null) {
       widget.onClose!();
@@ -1163,8 +1098,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     if (navigator.canPop()) navigator.pop();
   }
 
-  /// OverflowSheet `closeGuardRef`: with an unsaved name / description draft
-  /// every dismissal (back, outside press, Escape) asks first.
   Future<void> guardedClose() => guardedTransition(closeSheet);
 
   Future<void> guardedTransition(VoidCallback transition) async {
@@ -1174,7 +1107,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       context: context,
       modal: true,
       builder: (dialogContext) => StatefulBuilder(
-        // Web `Modal onClose`: Escape does nothing while the save runs.
         builder: (dialogContext, setDialog) => PopScope(
           canPop: !busy,
           child: RaftUnsavedChangesPrompt(
@@ -1206,8 +1138,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     );
   }
 
-  /// ConfirmDialog: the dialog owns the in-flight state and shows a thrown
-  /// error under the copy; [action] returns normally to close it.
   Future<bool> confirmAction({
     required String title,
     required String message,
@@ -1239,7 +1169,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     ...w.channels.where((c) => c.id != channel.id),
   ].firstOrNull;
 
-  /// Web `err.response?.data?.error || formatMessage(fallback)`, localized.
   String failText(Object e, String fallback) => raftText(
     context,
     userErrorText(e, fallback: fallback, where: 'channel settings'),
@@ -1268,7 +1197,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           await w.command('POST', '/channels/${c.id}/archive');
           await w.refreshChannels();
         } catch (e) {
-          // The drawer, not the dialog, reports an archive failure.
           failed = true;
           await failWith(e, 'Failed to archive channel');
         }
@@ -1325,7 +1253,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           error = null;
         });
         try {
-          // #all travels through its dedicated, id-free endpoints.
           if (all) {
             await w.command(
               'POST',
@@ -1438,9 +1365,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
 
   bool get joint => channel.type == 'joint';
 
-  /// A joint channel is never deleted (`DELETE` answers 400 "Joint channels
-  /// cannot be deleted; disconnect this server instead"): Web's delete row
-  /// becomes Disconnect, which removes this server from it.
   Future<void> disconnectFromPanel() async {
     final c = channel;
     final ok = await confirmAction(
@@ -1586,9 +1510,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     }
   }
 
-  /// Web `view: "root" | "members"` of the desktop drawer: the members page
-  /// replaces the drawer content (`OverflowSheet bare`) while the root view
-  /// stays mounted underneath, so an unsaved name/description draft survives.
   bool membersOpen = false, membersAdd = false;
 
   void closeMembers() {
@@ -1693,14 +1614,11 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         cap('archiveChannels') ||
         cap('deleteChannels') ||
         cap('federateChannels');
-    // ChatPanel `canManageChannels`: every management capability, including
-    // the member ones the edit form itself does not need.
     final canManage =
         canEdit ||
         cap('addChannelMembers') ||
         cap('removeChannelMembers') ||
         cap('changeChannelMemberRoles');
-    // ChatPanel `settings`: joined && (canManageChannels || canLeaveChannel).
     final settingsPresent = !dm && c.joined && (canManage || !all);
     final showManage = canEdit && !archived;
     final showLeave = settingsPresent && widget.leave && !all && !archived;
@@ -2051,16 +1969,11 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             channel: c,
             details: true,
           ),
-        // Without the settings panel (a DM, a left channel) the failure of a
-        // preference write still has to be visible.
         if (error != null && (dm || !settingsPresent || !flagsKnown))
           RaftOverflowNotice(error!),
         body,
       ],
     );
-    // The barrier is the area outside the drawer: a press there is a close
-    // attempt like any other (Escape goes through RaftDismissScope, back
-    // through PopScope).
     final root = (widget.page || widget.details)
         ? sheet
         : Stack(
@@ -2072,8 +1985,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                   onTap: guardedClose,
                 ),
               ),
-              // Web OverflowSheet `swipeDirection="right"`: a fling to the right
-              // dismisses the drawer (through the same unsaved-draft guard).
               GestureDetector(
                 key: const ValueKey('channel-overflow-swipe'),
                 behavior: HitTestBehavior.translucent,
@@ -2085,8 +1996,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             ],
           );
     return RaftDismissScope(
-      // Web OverflowSheet: Escape closes the drawer through the same
-      // unsaved-draft guard as the scrim and the X.
       enabled: widget.details || !widget.page,
       onDismiss: () {
         if (widget.details && metadataEditing && !dirty && !saving) {
@@ -2096,8 +2005,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         }
       },
       child: PopScope(
-        // The members page owns back while it is open (it returns to the root
-        // view, or from its add view to the roster).
         canPop: !dirty && !membersOpen,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && !membersOpen) guardedClose();

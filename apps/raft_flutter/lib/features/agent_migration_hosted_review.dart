@@ -1,8 +1,3 @@
-// Web components/agentMigration/HostedMigrationReview.tsx: what a move to the
-// cloud brings over and what it leaves behind, with the final Confirm
-// (`POST /agents/:id/migration/confirm-hosted`). The revision the review was
-// shown at goes with the confirm; a stale one re-reads the status so the user
-// confirms what is current.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,7 +12,6 @@ import 'agent_migration_presentation.dart';
 import 'computer_detail_view.dart' show computerFileSize;
 import 'private_route_guard.dart' show workspaceAuthority;
 
-/// How many of a reason's largest skipped paths the review names.
 const hostedReviewPathsPerReason = 5;
 
 String hostedConfirmPath(String agentId) =>
@@ -38,10 +32,8 @@ class AgentMigrationHostedReview extends StatefulWidget {
   final WorkspaceController controller;
   final Map<String, dynamic> migration, summary;
 
-  /// The source computer's name.
   final String source;
 
-  /// The formatted transfer deadline, when the status carries one.
   final String? deadline;
   final VoidCallback onShowCancel;
   final Future<void> Function() onRefresh;
@@ -85,7 +77,6 @@ class _AgentMigrationHostedReviewState
           context: MigrationErrorContext.status,
         ),
       );
-      // Stale or no longer waiting: show what the migration is now.
       await widget.onRefresh();
     } finally {
       if (mounted) setState(() => _submitting = false);

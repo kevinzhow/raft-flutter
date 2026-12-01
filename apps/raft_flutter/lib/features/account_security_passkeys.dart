@@ -1,16 +1,3 @@
-// Web v1.24.0 Settings › Account › Passkeys (components/settings/
-// PasskeysSection.tsx): list, rename and delete the person's passkeys. Sits
-// before Two-step verification.
-//
-// Adding a passkey needs a native passkey provider and an app origin the
-// server trusts; this client has neither yet (2654e77c), so Add is disabled
-// with Web's "can't create passkeys" line, as in a browser without WebAuthn.
-// WP-PASSKEY connects it.
-//
-// Deleting is confirmed first; with two-step verification on, the server
-// also asks for a second-factor answer in the same request (403
-// `step_up_required` with `methods`), and never takes the last way to verify
-// (the menu item is disabled and the reason sits under the list).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -26,7 +13,6 @@ import 'settings_anchor.dart';
 
 const _nameMaxLength = 64;
 
-/// Web `settings.passkeys.lastFactor`.
 const _lastFactor =
     "This is your only passkey or authenticator app, so it can't be deleted while two-step verification is on. Add another passkey first, or <turnOff>turn off two-step verification</turnOff>.";
 
@@ -112,8 +98,6 @@ class _PasskeysState extends State<PasskeysSection> {
     String refused(Object error) {
       final code = SecondFactorFailure.of(error).code;
       if (code == 'passkey_not_found') gone = true;
-      // Here the reason is plain text: the dialog is the delete step, not
-      // the place to turn it off.
       return code == 'last_factor'
           ? raftText(context, _lastFactor).replaceAll(RegExp('</?turnOff>'), '')
           : raftText(context, 'Something went wrong');
@@ -178,13 +162,10 @@ class _PasskeysState extends State<PasskeysSection> {
     if (absent) return const SizedBox.shrink();
     final rows = passkeys, s = status;
     if (rows == null && !loadFailed) return const SizedBox.shrink();
-    // With two-step verification on, the only passkey goes only while an
-    // authenticator app stays.
     final lastFactor = s != null && s.enabled && !s.totp && rows?.length == 1;
     return Padding(
       key: const ValueKey('passkeys-section'),
       padding: const EdgeInsets.only(bottom: RaftSpace.x6),
-      // `#passkeys` (settings search index; PasskeysSection.tsx `id`).
       child: RaftSettingsAnchor(
         id: 'passkeys',
         child: Column(
@@ -248,7 +229,6 @@ class _PasskeysState extends State<PasskeysSection> {
       label: raftText(context, 'Add passkey'),
       tone: RaftButtonRecipeVariant.outline,
       size: RaftButtonRecipeSize.md,
-      // WP-PASSKEY: needs a native passkey provider.
       onPressed: null,
     );
     return RaftListRow(
@@ -364,7 +344,6 @@ class _PasskeyRow extends StatelessWidget {
   }
 }
 
-/// Web `settings.passkeys.lastFactor` with its `<turnOff>` link.
 class _LastFactorNote extends StatelessWidget {
   const _LastFactorNote({required this.onTurnOff});
   final VoidCallback onTurnOff;

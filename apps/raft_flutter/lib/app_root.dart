@@ -84,7 +84,6 @@ class RaftApp extends StatefulWidget {
     this.ownsAppUpdate = false,
   });
 
-  /// Explicit service capability; tests/previews must declare disabled updates.
   final AppServices services;
   final bool ownsAppUpdate;
   final List<String> initialArguments;
@@ -124,29 +123,17 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a directory load, server choice or create starts, when the selector is reopened; set only for the current rootRequest.
   String? selectorError;
 
-  /// Public server page (Web PublicServerPage): `/s/<slug>[/channel/<id>]`
-  /// shown to a signed-out visitor, or to a signed-in account that has no
-  /// such server. Dismissed by Sign in / Create account or when the server is
-  /// not public (or unknown / forbidden); a signed-in account then sees the
-  /// server-not-found page, a signed-out visitor the auth page in [authMode].
   bool publicDismissed = false;
   ({String slug, String? channelId})? publicNonmember;
   RaftClient? anonymousClient;
 
-  /// `/s/<slug>` of a server this account does not have: App.tsx
-  /// ServerResolver shows ServerAccessDeniedPage, then redirects.
   String? deniedSlug;
   RaftRecord? deniedFallback;
   Timer? deniedTimer;
 
-  /// `/s/community` for an account that has not joined it: the app joins on
-  /// arrival ("Joining community…"); an agreement to accept opens the dialog
-  /// over the not-found page (App.tsx ServerResolver + useJoinCommunityFlow).
   String? joiningCommunitySlug, communityAttempt;
   bool communityDialogOpen = false;
 
-  /// The invite link being answered (App.tsx `inviteToken`), the Raft server a
-  /// full link names, and the anonymous client that reads it while signed out.
   InviteLink? invite;
   String? inviteOrigin, authMode;
   RaftClient? inviteClient;
@@ -173,9 +160,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   WorkspaceCache? cache;
   DesktopWindows? get desktopWindows => widget.services.desktopWindows;
 
-  /// Set when stored credentials may exist but the session could not be
-  /// confirmed. The app shows a recovery state (never the login form) and
-  /// retries; [signInInstead] is the user's explicit choice to give up.
   SessionRestoreException? restoreFailure;
   bool restoreRetrying = false, signInInstead = false;
   Timer? restoreRetry;
@@ -188,8 +172,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     Duration(seconds: 60),
   ];
   StreamSubscription<RaftEvent>? sessionEvents;
-  // Known before the first build: the deferred first frame is not the only
-  // guard against painting the default mode before the stored one.
   final appearance = DeviceDisplayPreferences();
   bool restoring = true;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a new sign-in succeeds (new client installed).
@@ -235,21 +217,17 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     appearance.addListener(rebuildRoot);
     removeShareReceiver = sharing.registerReceiver(receiveSharedContent);
     content.onPrivateAppInvite = (location) async {
-      // Queued native entries land after the Router consumes its initial route.
       await WidgetsBinding.instance.endOfFrame;
       if (mounted) await receiveAppLocation(location);
     };
     content.onIncomingShare = () => unawaited(sharing.resume());
     content.onForegroundChanged = syncWorkspaceForeground;
-    // Notifications follow the member's display language.
     content.notifications.localize = (source) =>
         appearance.localeFor(client?.user).languageCode == 'zh'
         ? raftChinese[source] ?? source
         : source;
     unawaited(sharing.init());
     unawaited(content.init(initialArguments: widget.initialArguments));
-    // An AppImage installs nothing, so xdg-open cannot find it: after the
-    // first frame, claim raft:// for it (never over another handler).
     if (LinuxUriSchemeRegistration.instance.supported) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => unawaited(LinuxUriSchemeRegistration.instance.ensure()),
@@ -258,9 +236,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     restore();
   }
 
-  /// The picker appears at once; the attachments are copied into the private
-  /// inbox in the background ([IncomingShareStaging]) and the hand-off waits
-  /// for that copy only when the user continues.
   void receiveSharedContent(IncomingShare raw) {
     final epoch = shareEpoch, owner = client, principal = client?.user?.id;
     if (raw.text != null && unsafeSharedText(raw.text!)) {
@@ -299,14 +274,9 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   ) async {
     try {
       await sharing.inbox.clearAccount(accountOrigin, principal);
-    } catch (_) {
-      // Retiring credentials and the workspace cache must still finish when a
-      // platform directory is unavailable. Old file references remain owned by
-      // their original account and cannot be restored into another account.
-    }
+    } catch (_) {}
   }
 
-  /// A new account scope invalidates queued and copying shares.
   void retireShares() {
     shareEpoch++;
     for (final pending in pendingShares) {
@@ -331,14 +301,11 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         restoring ||
         client?.user == null ||
         workspace == null ||
-        // Only a device with no saved directory has nothing to show yet.
         directoryLoading && workspace!.servers.isEmpty) {
       return;
     }
     shareDrainScheduled = true;
     if (WidgetsBinding.instance.schedulerPhase == SchedulerPhase.idle) {
-      // Outside a frame the route can be pushed now, so the picker is built by
-      // the very next frame instead of one frame later.
       // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot deferral out of a build or notification; the callback does not schedule another microtask itself.
       scheduleMicrotask(() {
         shareDrainScheduled = false;
@@ -378,8 +345,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     sharePickerOpen = true;
     var handedOff = false;
     try {
-      // Bind the copied files to this account as soon as they are staged, in
-      // the background, so Continue finds the claim already done.
       final owned = staging.result.then((share) async {
         if (!await sharing.inbox.claim(share.token!, c.origin, principal)) {
           throw const RaftApiException('The conversation changed.');
@@ -387,9 +352,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         return share;
       });
       unawaited(owned.then<void>((_) {}, onError: (Object _) {}));
-      // Present immediately from the accepted on-device directory; the picker
-      // revalidates servers and destinations in place and the hand-off below
-      // re-reads authority before anything is added.
       await navigator.push<bool>(
         AccountScopedRoute<bool>(
           valid: valid,
@@ -401,19 +363,11 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
             staging: staging,
             cachedTargets: (server) => cachedShareTargets(w, server),
             onContinue: (server, target) async {
-              // Cancel (or leaving the page) ends the hand-off: nothing below
-              // changes the workspace once the user has backed out.
               bool live() => valid() && !staging.cancelled;
-              // Continue never waits for the network. Only the copy is
-              // awaited (on this device, and long finished unless the provider
-              // is slow); the server, the conversation and its saved draft come
-              // from the device. Membership, the destination row, a join or a
-              // new DM are checked afterwards: [verifySharedDestination].
               final share = await owned;
               if (!live()) {
                 throw const RaftApiException('The conversation changed.');
               }
-              // The queued files are opened while the workspace switches.
               final restoring = Future.wait([
                 for (final source in share.files)
                   sharing.inbox.restore(
@@ -443,8 +397,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
                           w.channel?.id == targetChannelId &&
                           w.channel?.joined == true);
               final cachedRow = target.channel;
-              // A public channel the account has not joined: the joined row is
-              // shown at once and the join runs in the background.
               final opened = cachedRow == null
                   ? WorkspaceMessages.pendingDm(
                       key: target.key,
@@ -460,8 +412,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
                 );
               }
               final id = opened.id;
-              // Send is off until the destination is checked; set before the
-              // selection so no list refresh can drop the opened row.
               w.holdShared(id);
               try {
                 if (target.requiresJoin) w.putSharedChannelRow(opened);
@@ -483,7 +433,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
                 if (!destinationCurrent() || w.channel?.id != id) {
                   throw const RaftApiException('The conversation changed.');
                 }
-                // No setSection('chat'): it would retire selectChannel's read.
                 w.closeThread();
                 final files = <SharedDraftAttachment>[];
                 for (final file in await restoring) {
@@ -530,7 +479,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       if (valid()) showShareError();
     } finally {
       if (!handedOff) {
-        // Dismissed or failed: stop a copy still running and drop its files.
         staging.cancel();
         final staged = await staging.settled;
         if (staged?.token != null && valid()) {
@@ -542,12 +490,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     }
   }
 
-  /// The checks the share hand-off no longer waits for. The composer is open
-  /// on device data with Send held; this confirms membership and the
-  /// destination row, joins a public channel, or creates a new DM, then
-  /// releases Send. A refusal (the server says no) keeps the draft and the
-  /// staged files and puts a notice on the composer; a transient failure
-  /// releases, because the server still decides on every send.
   Future<void> verifySharedDestination({
     required RaftClient c,
     required WorkspaceController w,
@@ -591,8 +533,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         try {
           await c.post('/channels/$scope/join');
         } on RaftApiException {
-          // Not joined after all: the original row (and its Join button)
-          // returns; the draft and files stay with the conversation.
           if (stillHere()) {
             w.putSharedChannelRow(target.channel!);
             w.releaseShared(scope);
@@ -635,8 +575,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   }
 
   Future<void> restore() async {
-    // The foreground owns the session from its first instruction: this is
-    // synchronous and never waits for or fails because of a background guest.
     final guestSettled = sessionOwner.claim();
     restoreRetry?.cancel();
     restoreRetry = null;
@@ -647,7 +585,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       origin = desktopWindows?.origin ?? p.getString('raft.origin') ?? origin;
       appearance.adopt(p);
       unawaited(retireStoredAppearanceTheme(p));
-      // Heals the native splash theme (app update, restored preferences).
       unawaited(NativeLaunchTheme.instance.set(appearance.value));
       try {
         cache ??=
@@ -656,8 +593,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
                     ? Future<WorkspaceCache?>.value(desktopWindows?.draftCache)
                     : DriftWorkspaceCache.open()));
       } catch (e) {
-        // The on-device cache is an accelerator; losing it must never look
-        // like losing the session.
         AuthAuditLog.shared.note(
           'restore_failed',
           'cache_unavailable',
@@ -678,8 +613,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       if (previous != null && !identical(previous, created)) {
         unawaited(previous.dispose());
       }
-      // Cache-first: a stored account record paints the workspace at once;
-      // the session is revalidated in the background (events end it below).
       await widget.services.localNetwork.gateRestore(created);
       restored = await created.restore(
         cachedFirst: true,
@@ -695,13 +628,9 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       restoreFailure = null;
       restoreAttempt = 0;
       if (!restored) {
-        // Either nothing is stored, or the server said the credentials are
-        // dead (already recorded by the client). Only these show the form.
         final ended = created.lastEndReason;
         if (ended != null) {
           bootError = 'Your session has expired. Sign in again.';
-          // No account is known here to purge; the artifact browser's web
-          // data must not outlive the session either.
           unawaited(clearArtifactWebData());
         }
         client = null;
@@ -743,8 +672,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     }
   }
 
-  /// Credentials may exist but the session is unconfirmed: keep them, show the
-  /// recovery state, retry with backoff and on resume.
   void enterRestoreRecovery(SessionRestoreException failure) {
     final failed = client;
     client = null;
@@ -807,8 +734,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
           clientKind: kind,
           auditSink: AuthAuditLog.shared,
           timezoneProbe: readDeviceTimezone,
-          // One limiter view for the API and the attachment transfers: the
-          // server counts both against the same per-user bucket.
           governor: AttachmentHttp.governor,
         );
   }
@@ -932,9 +857,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         discardSharedScope: (origin, principal, server, channel) async {
           try {
             await sharing.inbox.clearScope(origin, principal, server, channel);
-          } catch (_) {
-            // Provider/storage failures cannot interrupt authority revocation.
-          }
+          } catch (_) {}
         },
         mobileNavigation: logicalWidth < RaftLayoutMetrics.desktopBreakpoint,
       ))
@@ -1041,9 +964,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         );
       } else {
         showServerSelector = true;
-        // A slug this account has no server for opens its public page first;
-        // when that is unavailable (unknown or private) the public page is
-        // dismissed and the server-not-found page takes over.
         final nonmember = explicit && slug != null && !publicDismissed
             ? publicRoute(requestedLocation)
             : null;
@@ -1073,7 +993,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     }
   }
 
-  /// The surface last used in [server]: this run's, else the stored one.
   Future<Uri?> serverSurfaceMemory(RaftRecord server) async {
     final live = serverSurfaces[server.id];
     if (live != null) return live;
@@ -1090,9 +1009,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         : null;
   }
 
-  /// ServerAccessDeniedPage: names the server the redirect goes to (the
-  /// current one, else the last used, else the first) and goes there after
-  /// 3 seconds, or when the button is pressed.
   Future<void> showAccessDenied(String slug, [bool Function()? current]) async {
     final w = workspace;
     if (w == null || w.servers.isEmpty) return;
@@ -1113,7 +1029,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   }
 
   void clearAccessDenied() {
-    // The agreement dialog belongs to the not-found page: leaving it closes it.
     if (communityDialogOpen) {
       communityDialogOpen = false;
       appRouter.navigatorKey.currentState?.pop();
@@ -1124,7 +1039,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     deniedFallback = null;
   }
 
-  /// Joins the community the URL names, then opens it.
   Future<void> joinCommunityFromRoute(
     String slug, [
     bool Function()? current,
@@ -1175,8 +1089,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       communityDialogOpen = false;
       logUserError(e, where: 'community join from the route');
       if (!live()) return;
-      // Web re-arms the attempt on an error; the not-found page or the
-      // server list shows meanwhile.
       communityAttempt = null;
       selectorError = userErrorText(
         e,
@@ -1211,8 +1123,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     rebuildRoot();
   }
 
-  /// `takePendingInviteRedirectPath`: an invite left for sign-in resumes once
-  /// the account is ready (verified, identity set up).
   Future<void> resumePendingInvite() async {
     final request = rootRequest;
     final token = await PendingInvite.take();
@@ -1225,8 +1135,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     }
   }
 
-  /// The invite is read and accepted with this client: the signed-in account,
-  /// else an anonymous client of the server the link names.
   RaftClient inviteApi() {
     final c = client;
     if (c?.user != null) return c!;
@@ -1247,14 +1155,12 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     onClose: clearInvite,
   );
 
-  /// storePendingInvite + clearInviteUrl + switch to the auth form.
   void leaveInviteFor(String mode) {
     final token = invite?.token;
     if (token != null) unawaited(PendingInvite.store(token));
     final link = invite;
     setState(() {
       authMode = mode;
-      // The sign-in form targets the server the link named.
       if (link?.origin != null) origin = link!.origin!;
     });
     clearInvite();
@@ -1295,8 +1201,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     if (rootChanged) unawaited(shareSession.publish());
     workspaceRootInputs = rootInputs;
     if (serverSwitchLocation != null && w.server != null) {
-      // The app-root URI already owns the accepted switch. Controller
-      // hydration notifications cannot publish its temporary default channel.
       if (rootChanged) {
         setState(() {});
         appRouter.refresh();
@@ -1350,8 +1254,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         );
       }
     }
-    // WorkspaceView and the retained pages already subscribe to data. A
-    // message/read-state update is not an app-root route configuration change.
     if (rootChanged) {
       setState(() {});
       appRouter.refresh();
@@ -1406,8 +1308,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       selectingServer = false;
       serverSwitchLocation = serverSwitchReturn = null;
       joiningCommunitySlug = communityAttempt = null;
-      // An HTTPS invite keeps its coordinator binding while session restore
-      // may still replace the default API origin with the saved one.
       requestedLocation =
           appInvite != null &&
               (!location.hasScheme || location.scheme == 'raft')
@@ -1422,7 +1322,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     }
     final link = InviteLink.fromLocation(location);
     if (link != null) {
-      // An invite link opens the invite page; the URL itself is consumed.
       requestedLocation = Uri(path: '/');
       appRouter.publish(requestedLocation, replace: true);
       showInvite(link);
@@ -1456,9 +1355,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         return;
       }
       openServerSelector();
-      // A signed-in account without this server sees its public page first;
-      // an unavailable one falls through to the server-not-found page
-      // (dismissPublic -> discoverServers -> showAccessDenied).
       final route = publicRoute(location);
       if (route != null) {
         requestedLocation = location;
@@ -1482,7 +1378,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       }
     }
     if (invite != null) {
-      // Back leaves the invite page (the Web "Go to Raft" action).
       clearInvite();
       return true;
     }
@@ -1506,8 +1401,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     return true;
   }
 
-  /// ServerSwitcherMenu.tsx310–324 publishes one accepted route before the
-  /// server resolver changes context; mobile explicitly discards old memory.
   Future<void> switchServerFromMenu(
     RaftRecord selected,
     bool replaceWithHome,
@@ -1547,7 +1440,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         try {
           uri = RaftLocation.fromUri(candidate).uri;
         } on ArgumentError {
-          /* Invalid persisted surfaces fall back to the server root. */
+          // Ignore malformed candidate URI and keep default server URI.
         }
       }
     }
@@ -1558,9 +1451,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     content.bindWorkspace(null);
     appRouter.publish(uri, replace: replaceWithHome);
     setState(() {});
-    // Browser history changes synchronously before resolver effects. Flutter
-    // reports through the engine after a frame; retain this first PUSH even
-    // when cached hydration immediately redirects the server root with REPLACE.
     await WidgetsBinding.instance.endOfFrame;
     if (!current()) return;
     await chooseServer(
@@ -1573,10 +1463,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     );
   }
 
-  /// [cacheOnly]: return once the on-device workspace of [selected] is painted
-  /// (or known to be absent), never after a network read: the fresh channels
-  /// and page arrive behind the screen like any server opening. Used by the
-  /// share hand-off, which must not wait for the network.
   Future<void> chooseServer(
     RaftRecord selected, {
     Uri? location,
@@ -1608,8 +1494,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       if (w.server?.id != selected.id) {
         await desktopWindows?.selectServer(selected.id);
         if (!current()) return;
-        // A server with an on-device workspace opens as soon as that cache
-        // is painted; its fresh channels and page revalidate in place.
         final hydrated = Completer<void>();
         final selecting = w.selectServer(
           selected,
@@ -1646,8 +1530,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       }
       if (!current() || w.server?.id != selected.id) return;
       var uri = location ?? serverSurfaces[selected.id];
-      // MainLayout DefaultRoute914–947 redirects a desktop server root to the
-      // first actual channel with REPLACE. Mobile deliberately stays Home.
       if (resolveDesktopRoot && w.channels.isNotEmpty) {
         uri = RaftLocation.at(
           serverSlug: selected.string('slug'),
@@ -1773,7 +1655,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         busy: restoreRetrying,
         onRetry: retryRestore,
         onSignInAgain: () {
-          // The stored credentials stay until a new sign-in replaces them.
           restoreRetry?.cancel();
           setState(() => signInInstead = true);
         },
@@ -1936,8 +1817,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     sessionEvents = c.events.listen((e) {
       if (e.name == 'account:updated' && mounted && identical(c, client)) {
         if (c.user?.id != principal) {
-          // An account record cannot transfer the old workspace's private
-          // projections to another principal, even on the same client object.
           unawaited(
             logout(
               previousPrincipal: principal,
@@ -1959,8 +1838,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
               e.name == 'server:member-updated' &&
                   e.payload is Map &&
                   e.payload['userId'] == principal)) {
-        // The workspace reducer owns the actual authority projection. The app
-        // root only retires its pending directory/create/selection completion.
         rootRequest++;
         if (selectingServer) {
           selectingServer = false;
@@ -1978,7 +1855,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         setState(() {});
       }
       if (e.name == 'session:ended' && mounted && identical(c, client)) {
-        // Say why the form appeared when the server (not the user) ended it.
         final reason = c.lastEndReason;
         if (reason != null && reason != SessionEndReason.userRequested) {
           bootError = 'Your session has expired. Sign in again.';
@@ -1990,7 +1866,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         if (!widget.services.isSecondaryWindow) {
           unawaited(clearSharesForAccount(c.origin, principal));
         }
-        // Nothing more is written for this account once its data is cleared.
         final flushed = retireDesktopDrafts(
           desktopWindows,
           workspace?.retireCache(),
@@ -2046,15 +1921,11 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     appRouter.publish(Uri(path: '/'));
     client = null;
     sessionEvents?.cancel();
-    // Retire requests and socket authentication synchronously, even while a
-    // background owner is still finishing the credential record to revoke.
     final loggingOut = c?.logout(
       revocationSession: clearSession,
       reason: reason,
     );
     rebuildRoot();
-    // Late writes (debounced directory saves, socket-driven windows) must not
-    // land after the account's device data is cleared.
     await retireDesktopDrafts(desktopWindows, oldWorkspace?.retireCache());
     if (c != null && principal != null) {
       final shareCleanup = widget.services.isSecondaryWindow
@@ -2062,8 +1933,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
           : clearSharesForAccount(c.origin, principal);
       await cache?.clearAccount(c.origin, principal);
       await shareCleanup;
-      // Cached attachments and videos of this account go with its other
-      // cached data.
       await purgeAccountCaches(c.origin, principal);
     }
     await loggingOut;
@@ -2071,8 +1940,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     if (oldWorkspace == null) await c?.dispose();
   }
 
-  /// Cancel Deletion went through: the session starts over as after a full
-  /// reload, in Settings > Account of the server the person was in.
   Future<void> reopenAfterCancel() async {
     final old = workspace;
     final to = await accountSettingsAfterCancel(old, '$serverMemoryKey.last');
@@ -2091,8 +1958,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   Future<void> setAppearance(RaftAppearance value) =>
       appearance.save(value).then((_) => NativeLaunchTheme.instance.set(value));
 
-  /// The workspace may run in the foreground: not behind the server selector,
-  /// a server switch or the pending-deletion page.
   bool get workspaceShown =>
       client?.accountDeletion.active != true &&
       !showServerSelector &&
@@ -2109,17 +1974,13 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       state == AppLifecycleState.resumed && workspaceShown,
     );
     if (state == AppLifecycleState.resumed) {
-      // A session the server could not confirm is asked again at once; the
-      // network is often back exactly when the app returns to the foreground.
       if (restoreFailure != null) retryRestore();
       final held = client;
       if (held != null && (held.sessionDegraded || held.restoredOffline)) {
         unawaited(held.retrySession());
       }
       unawaited(sharing.resume());
-      // The network (and its proxy) often changed while the app was away.
       unawaited(SystemProxy.instance.refresh());
-      // At most once per 6 h; a no-op for dev builds and in tests.
       unawaited(widget.services.appUpdate?.checkIfDue());
       unawaited(content.notifications.refreshPermission());
       final w = workspace;
@@ -2135,8 +1996,6 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   @override
   void didChangeLocales(List<Locale>? locales) => rebuildRoot();
 
-  /// The engine waits for this before it tears the background isolate down.
-  /// Unacknowledged child drafts veto normal exit; old cache failures do not.
   @override
   Future<AppExitResponse> didRequestAppExit() =>
       desktopExitResponse(desktopWindows, cache?.close);

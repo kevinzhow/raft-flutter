@@ -1,7 +1,3 @@
-// raft-ui CopyableCode (`copyableCode` recipe): CopyableCodeRoot +
-// CopyableCode + CopyableCodeAction, as composed by the Web Computer surfaces
-// (MachineDetailPanel, ComputerCommandGuide): `<CopyableCode className="min-w-0
-// flex-1 px-3 py-2 font-mono text-xs break-all">` beside a copy button.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,15 +23,11 @@ class RaftCopyableCode extends StatefulWidget {
 
   final String command;
 
-  /// Tooltip / accessible name of the copy action.
   final String copyLabel;
 
-  /// Key of the code box (Web `data-testid` on CopyableCode).
   final Key? codeKey;
   final VoidCallback? onCopied;
 
-  /// The callsite `text-title tracking-widest` on the code (a short code a
-  /// person reads and types): title size, bold, spaced out.
   final bool large;
 
   @override
@@ -50,15 +42,11 @@ class _RaftCopyableCodeState extends State<RaftCopyableCode> {
     if (!mounted) return;
     setState(() => copied = true);
     widget.onCopied?.call();
-    // CopyableCodeRoot useCopyToClipboard({timeout: 1400}).
     Future<void>.delayed(const Duration(milliseconds: 1400), () {
       if (mounted) setState(() => copied = false);
     });
   }
 
-  /// raft-ui 0.7 `CopyableCode`: the recipe's code box (13/20 Space Mono, 9 x 12
-  /// padding, 40px high, `layer-code` with a hairline and radius 8) and a ghost
-  /// `icon-md` action holding the 16px copy mark (the recipe's `iconSwap`) that becomes a check.
   Widget _raft(
     RaftTokens t,
     RaftTokenResolver rt,
@@ -113,6 +101,4 @@ class _RaftCopyableCodeState extends State<RaftCopyableCode> {
   }
 }
 
-/// CSS `break-all`: a line may break between any two characters. The copy
-/// action still copies [RaftCopyableCode.command] verbatim.
 String _breakAll(String value) => value.characters.join('\u200B');

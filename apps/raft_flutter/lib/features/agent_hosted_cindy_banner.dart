@@ -1,11 +1,3 @@
-// Web components/agent/HostedCindyFailedBanner.tsx: in a hosted Cindy's DM,
-// once she could not start (the server's 3-minute timeout and its one
-// automatic retry are both behind her), say so and offer the computer path.
-// The button opens the onboarding Create Cindy dialog, which connects a
-// computer first when there is none; its create converts her in place into a
-// computer Cindy. `GET /agents/:id/hosted-runtime` carries `onboardingSetup`
-// (`usable` | `failed` | null); the server flips it to `failed` after its
-// timeout, so the state is read again every minute.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -20,8 +12,6 @@ const hostedCindyRecheck = Duration(seconds: 60);
 String hostedRuntimeStatePath(String agentId) =>
     '/agents/${Uri.encodeComponent(agentId)}/hosted-runtime';
 
-/// The server's onboarding agent that is an external agent without a
-/// computer: Cindy running in the cloud.
 bool isHostedCindyCandidate(
   WorkspaceController w,
   Map<String, dynamic>? agent,
@@ -63,7 +53,6 @@ class _HostedCindyFailedBannerState extends State<HostedCindyFailedBanner> {
       hostedCindyRecheck,
       () => unawaited(_recheck()),
     );
-    // Web startVisiblePoll: one recheck when the page shows again.
     _shown = AppLifecycleListener(onResume: () => unawaited(_recheck()));
     unawaited(_recheck());
   }
@@ -94,7 +83,6 @@ class _HostedCindyFailedBannerState extends State<HostedCindyFailedBanner> {
       final data = await w.client.get(hostedRuntimeStatePath(id));
       failed = data is Map && data['onboardingSetup'] == 'failed';
     } catch (_) {
-      // Not a manager of this agent, or the status is unavailable: no banner.
       failed = false;
     }
     if (_disposed ||
@@ -119,7 +107,6 @@ class _HostedCindyFailedBannerState extends State<HostedCindyFailedBanner> {
     } finally {
       if (mounted) {
         setState(() => _dialogOpen = false);
-        // The create converted her in place: read the agents and the state.
         w.services.entityDirectory.reloadAgents();
         unawaited(_recheck());
       }

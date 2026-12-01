@@ -1,9 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// Invalidation pulse for open roster consumers of a single client.
-/// Consumers unregister when they unmount. The client owns the signal's
-/// lifetime, including when a presentation borrows the same client.
 class ChannelRosterInvalidations implements ValueListenable<(int, String?)> {
   ChannelRosterInvalidations._();
 

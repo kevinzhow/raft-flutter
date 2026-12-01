@@ -1,7 +1,3 @@
-// raft-ui `Select`: trigger (`Button` outline md merged with the `select`
-// recipe `trigger` slot), value / chevron icon, and the popup (`content`,
-// `list`, `item`, `itemIndicator` slots) in an overlay anchored below the
-// trigger.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -26,8 +22,6 @@ import 'form_controls.dart' show RaftField;
 import 'theme.dart';
 import 'raft/css_box.dart' show raftSnapBorder;
 
-/// `cn(a, b)` for two resolved slots: later declarations win (the class
-/// list order raft-ui passes to tailwind-merge).
 RaftSlotStyle raftMergeSlots(RaftSlotStyle a, RaftSlotStyle b) {
   final targets = <String, Map<String, CssValue>>{
     for (final e in a.targets.entries) e.key: {...e.value},
@@ -43,13 +37,6 @@ RaftSlotStyle raftMergeSlots(RaftSlotStyle a, RaftSlotStyle b) {
   );
 }
 
-/// One option of a [RaftSelectField] (`SelectItem` with its `SelectItemText`): the [value] it selects, the
-/// [label] shown in the trigger and in the list, and whether it can be picked.
-///
-/// The optional parts are opt-in and change nothing for an item that sets none of them: a [group] heading
-/// (`SelectGroup` + `SelectGroupLabel`), a [description] line (`SelectItemDescription`), a [badge] after the
-/// label, a [suffix] after the label and badge, and the non-value action row ([RaftSelectItem.action],
-/// `SelectActionItem`).
 @immutable
 class RaftSelectItem<T> {
   const RaftSelectItem({
@@ -67,10 +54,6 @@ class RaftSelectItem<T> {
     this.listed = true,
   }) : onAction = null;
 
-  /// A row at the end of the list that changes what the list shows ("Show all supported"). It is reached by
-  /// the arrow keys and by typeahead like an option, but it never becomes the value, never reaches
-  /// `onChanged` and leaves the list open. [value] only identifies the row (a sentinel the owner never uses
-  /// as a real value).
   const RaftSelectItem.action({
     required this.value,
     required this.label,
@@ -88,38 +71,25 @@ class RaftSelectItem<T> {
 
   final T value;
 
-  /// False leaves the row out of the open list while the closed field still
-  /// resolves its label (Web `getSelectMenuOptions` `hideSelectedOption`: the
-  /// chosen language is not offered again; `items` stays the full collection).
   final bool listed;
 
-  /// The text, already localised by the caller.
   final String label;
   final bool enabled;
 
-  /// Paint the label with the baseline-snapped [RaftCssText] (the settings forms) instead of a plain [Text].
   final bool cssText;
 
-  /// Key of the label text (tests find a choice by it, in the trigger and in the list).
   final Key? labelKey;
 
-  /// Heading of the group this row belongs to. Contiguous rows with the same group share one heading; a
-  /// hairline separates groups. Null rows list without a heading.
   final String? group;
 
-  /// A second line under the label: what the row means, not its name again.
   final String? description;
 
-  /// Text of an inline badge after the label (Web `Badge.Experimental`), in the list and in the closed field.
   final String? badge;
 
-  /// What follows the label and badge (" · Update required"). Always in the closed field; in the list unless
-  /// [suffixInList] is false (the group heading already says it).
   final String? suffix;
   final bool suffixInList;
   final Widget? listTrailing;
 
-  /// Set for the action row ([RaftSelectItem.action]).
   final VoidCallback? onAction;
   bool get isAction => onAction != null;
 
@@ -155,18 +125,14 @@ class RaftSelectItem<T> {
     );
   }
 
-  /// The label widget the closed trigger shows: name, badge and every suffix.
   Widget get child => _build(false);
 
-  /// The label widget the list shows.
   Widget get listChild => _build(true);
 
-  /// The label as announced: name, badge and suffix in the closed field.
   String get semanticLabel =>
       '$label${badge == null ? '' : ' $badge'}${suffix ?? ''}';
 }
 
-/// A [RaftSelectField] under its label (`Field` + `FieldLabel` + `Select`): the canonical field and select.
 class RaftLabeledSelect<T> extends StatelessWidget {
   const RaftLabeledSelect({
     super.key,
@@ -181,7 +147,6 @@ class RaftLabeledSelect<T> extends StatelessWidget {
   final List<RaftSelectItem<T>> items;
   final ValueChanged<T?>? onChanged;
 
-  /// Key of the select.
   final Key? fieldKey;
 
   @override
@@ -218,25 +183,20 @@ class RaftSelectField<T> extends StatefulWidget {
     this.triggerBuilder,
   });
 
-  /// Callsite trigger height (`SelectTrigger className="h-10"`).
   final double? height;
   final T? value;
 
   final List<RaftSelectItem<T>> items;
   final ValueChanged<T?>? onChanged;
 
-  /// Accessible name (aria-label).
   final String? label;
 
-  /// `SelectValue placeholder`.
   final String placeholder;
 
-  /// Label for a current value absent from the option catalog.
   final String? unmatchedLabel;
   final bool invalid;
   final RaftSelectRecipeChrome chrome;
 
-  /// Kept for source compatibility; the trigger is the Button md box.
   final double visualHeight;
   final double? minimumTargetHeight;
   final bool toolbarPicker;
@@ -270,8 +230,6 @@ class _RaftSelectFieldState<T> extends State<RaftSelectField<T>> {
   @override
   void didUpdateWidget(RaftSelectField<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The owner can revoke a choice while its menu is open. A disabled
-    // trigger must not leave an independently interactive list behind.
     if (open && (widget.onChanged == null || widget.items.isEmpty)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted &&
@@ -350,9 +308,6 @@ class _RaftSelectFieldState<T> extends State<RaftSelectField<T>> {
     );
   }
 
-  /// Raft look: `SelectTrigger` is the `Button` outline md box merged with the `select` recipe `trigger` slot; the
-  /// value is the `SelectValue` text (`text-foreground-hint` while it shows the placeholder) and the chevron is the
-  /// `SelectIcon`.
   Widget _raftTrigger(
     BuildContext context,
     RaftTokens t,
@@ -428,9 +383,6 @@ class _RaftSelectFieldState<T> extends State<RaftSelectField<T>> {
     final preferredItem = widget.items.indexWhere(
       (item) => !item.isAction && item.enabled && item.value == widget.value,
     );
-    // Group headings, separators and the action row come from the items; the
-    // backend only sees entries. `itemOf[i]` is the item behind entry i (null
-    // for a heading or separator). Plain selects produce one entry per item.
     final entries = <RaftMenuPopupEntry>[];
     final itemOf = <int?>[];
     final structured = widget.items.any(
@@ -518,16 +470,12 @@ class _RaftSelectFieldState<T> extends State<RaftSelectField<T>> {
                         if (state.lastChild) 'last-child',
                       ],
                     );
-                    // The backend resolves its surface/list with index -1.
-                    // Row state is already a complete recipe input, so no
-                    // option lookup (including a sentinel lookup) is needed.
                     final sel = RaftSelectRecipe.resolve(
                       chrome: widget.chrome,
                       states: states,
                       tokens: rt,
                     );
                     final listInsets = sel.list.padding + sel.listFrame.margin;
-                    // The slots of the grouped / described / action rows.
                     final more = !needsExtras
                         ? null
                         : raft_select.RaftSelectRecipe.resolve(
@@ -557,15 +505,11 @@ class _RaftSelectFieldState<T> extends State<RaftSelectField<T>> {
                     );
                   },
                   onActivate: (index) {
-                    // Typed values and current activation authority remain
-                    // with Select; the backend only returns an index.
                     if (index < 0 || index >= itemOf.length) return;
                     final at = itemOf[index];
                     if (at == null) return;
                     final item = widget.items[at];
                     if (!item.enabled) return;
-                    // An action row changes what the list shows and leaves
-                    // it open; it is never the value.
                     if (item.onAction case final action?) {
                       action();
                       return;
@@ -585,8 +529,6 @@ class _RaftSelectFieldState<T> extends State<RaftSelectField<T>> {
   }
 
   Widget _popup(BuildContext context, RaftTokens t) {
-    // Revoke interaction in the current frame; the portal controller is hidden
-    // after build, since OverlayPortal forbids hide during persistent callbacks.
     if (widget.onChanged == null || widget.items.isEmpty)
       return const SizedBox.shrink();
     return _raftPopup(context, t);

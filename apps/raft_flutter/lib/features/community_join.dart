@@ -7,16 +7,12 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/server_error_code.dart';
 import 'private_route_guard.dart';
 
-/// The default community server (utils/communityServers.ts).
 const communityServerSlug = 'community';
 
-/// Web's Chinese community landing page; it never starts the join flow.
 const chineseCommunityServerSlug = 'community-cn';
 
 bool isChineseCommunitySlug(String? slug) => slug == chineseCommunityServerSlug;
 
-/// `/s/<slug>` of a community server the app joins on arrival (Web
-/// ServerResolver: `community`; `community-cn` opens a separate page there).
 bool isAutoJoinCommunitySlug(String? slug) => slug == communityServerSlug;
 
 /// What `POST /servers/join-community` answered.
@@ -28,7 +24,6 @@ class CommunityJoined extends CommunityJoinOutcome {
   const CommunityJoined();
 }
 
-/// `agreement_required` / `agreement_changed`: the agreement to accept first.
 class CommunityAgreementRequired extends CommunityJoinOutcome {
   const CommunityAgreementRequired(this.agreement);
   final Map<String, dynamic> agreement;
@@ -41,13 +36,9 @@ class CommunityAgreementRequired extends CommunityJoinOutcome {
 class CommunityJoinFailed extends CommunityJoinOutcome {
   const CommunityJoinFailed(this.error);
 
-  /// The failure as caught; display it through `userErrorText` (Web:
-  /// `response.data.error || "Failed to join community server"`).
   final Object error;
 }
 
-/// useJoinCommunityFlow.joinCommunity / the agreement dialog's join: one
-/// request, classified.
 Future<CommunityJoinOutcome> requestCommunityJoin(
   RaftClient client,
   String slug, {
@@ -70,8 +61,6 @@ Future<CommunityJoinOutcome> requestCommunityJoin(
   }
 }
 
-/// The dialog's error line: a changed agreement asks the member to reopen
-/// the join action, anything else is the generic failure.
 String communityAgreementError(BuildContext context, Object error) =>
     serverErrorIs(error, 'agreement_changed')
     ? raftText(
@@ -80,8 +69,6 @@ String communityAgreementError(BuildContext context, Object error) =>
       )
     : raftText(context, 'Failed to join community server');
 
-/// Shows the community agreement over [context]'s navigator. Resolves true
-/// after [onAgree] succeeded, false when the member cancelled or closed it.
 Future<bool> showCommunityAgreementDialog(
   BuildContext context, {
   required CommunityAgreementRequired agreement,
@@ -106,10 +93,6 @@ Future<bool> showCommunityAgreementDialog(
   return joined == true;
 }
 
-/// Joins [slug]. An agreement that must be accepted first is shown in the
-/// dialog ([beforeDialog] runs just before it opens). Resolves true once
-/// joined, false when the member declined the agreement; a failed request
-/// rethrows the [RaftApiException] (show it with `userErrorText`).
 Future<bool> joinCommunity(
   BuildContext Function() dialogContext,
   RaftClient client,

@@ -5,22 +5,13 @@ import 'package:raft_sync/raft_sync.dart';
 import 'message_history_summaries.dart';
 import 'workspace_messages.dart';
 
-/// Existing replies operations on the receiver-local message domain.
 class WorkspaceMessageReplies {
   WorkspaceMessageReplies(this.m);
   final WorkspaceMessages m;
 
-  /// Authority token for data owned by [channelId] (its message window, its
-  /// thread windows and reply summaries).
   String replyToken(String? channelId) =>
       m.state.replyAuthority.token(m.context.syncIdentity(), channelId);
 
-  /// Retires one channel's reply authority (Source refreshes only the
-  /// affected channel row on a membership event). Its reply scopes and
-  /// thread windows go now; its message window is dropped on next use by the
-  /// token mismatch. The open channel keeps its displayed summaries until its
-  /// own refresh replaces them; a real revocation clears them in
-  /// [_revokeChannel].
   void invalidateChannelReplies(String id) {
     m.state.replyAuthority.invalidateChannel(id);
     m.state.threadRepliesSync.revokeChannel(id);
@@ -82,7 +73,6 @@ class WorkspaceMessageReplies {
   Future<void> rebaselineThread(ThreadRebaselineRequest request) async {
     final token = m.replyToken(request.parentChannelId);
     try {
-      // Exact mounted compatibility snapshot used by threadRepliesSyncDomain.
       final values = await Future.wait([
         m.transport.client.get(
           '/messages/channel/${request.threadChannelId}',
@@ -123,8 +113,6 @@ class WorkspaceMessageReplies {
       }
       m.context.changed();
     } catch (_) {
-      // No guessed transport or fabricated completion. The next eligible
-      // producer frame can retry its authorized compatibility snapshot.
     } finally {
       m.state.threadRepliesSync.release(request);
     }
@@ -171,8 +159,6 @@ class WorkspaceMessageReplies {
     if (result.request != null) unawaited(m.rebaselineThread(result.request!));
   }
 
-  /// The parent channel whose reply rows a `thread:updated` summary belongs
-  /// to: the wire anchor first, else the channel already holding the parent.
   String? summaryOwner(Map<String, dynamic> payload, String parentId) {
     final latest = payload['latestReply'];
     final anchor = latest is Map ? latest['conversationContext'] : null;
@@ -203,7 +189,6 @@ class WorkspaceMessageReplies {
   Map<String, Map<String, dynamic>> get summariesByChannel =>
       m.source?.summariesByChannel ?? m.state.pageSummariesByChannel;
 
-  /// Summaries of the selected channel's messages.
   Map<String, dynamic> get threadSummaries {
     final id = m.presentation.channel?.id;
     return id == null
@@ -216,7 +201,6 @@ class WorkspaceMessageReplies {
     if (id != null) m.summariesByChannel[id] = value;
   }
 
-  /// Summaries held for [channelId] (selected or not).
   Map<String, dynamic> threadSummariesFor(String channelId) =>
       Map.unmodifiable(m.summariesByChannel[channelId] ?? const {});
 }

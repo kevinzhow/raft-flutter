@@ -15,24 +15,8 @@ export '../data/attachment_limit_decision.dart'
     show UploadLimitContext, MonthlyUploadQuota;
 export 'limit_notice_history_copy.dart' show HistoryLimitScope;
 
-// The Free-plan limit notice (WP-BILL part C). Where Web opens its upgrade
-// dialog for a limit, the app shows this: the same title and line as the
-// dialog's header for that paywall (Web components/billing/upgradeGateCopy.ts
-// and UpgradeDialog.tsx), one "Upgrade to Pro" that opens the Web's upgrade
-// for that paywall (`WorkspaceWebBilling.openWebBilling(gate:)`), and Close.
-// The upgrade dialog itself, requests to an owner and checkout are not built
-// (Kevin 2654e77c: every paid action opens the Web).
-//
-// Callers (attachments, history, external channels, agent action cards):
-//
-//   final copy = limitNoticeCopy(context, w, gate: WebBillingGate.history, ...);
-//   showLimitNotice(context, w, gate: gate, title: copy.title, hint: copy.hint);
-
-/// The words of one notice.
 typedef LimitNoticeCopy = ({String title, String hint});
 
-/// Web `HistoryLimitContext`: what the history window hid where the paywall
-/// was met.
 class HistoryLimitNotice {
   const HistoryLimitNotice.counted({
     required this.scope,
@@ -41,8 +25,6 @@ class HistoryLimitNotice {
     this.channel = '',
   }) : date = null;
 
-  /// A message a link opened, sent on [date] (formatted by the caller as the
-  /// paywall card writes it: month and day, with the year when not this year).
   const HistoryLimitNotice.target({required String this.date})
     : scope = null,
       count = null,
@@ -53,20 +35,14 @@ class HistoryLimitNotice {
   final int? count;
   final bool capped;
 
-  /// A named channel as people read it (`#roadmap`); empty elsewhere.
   final String channel;
   final String? date;
 }
 
-/// Web `ExternalLimitContext`: where the Free plan's one external channel
-/// was met.
 class ExternalLimitNotice {
-  /// This server's one external channel is in use, by [channel] (or held by an
-  /// open invite to it); without a channel the gate's own words.
   const ExternalLimitNotice.slot({this.channel, this.openInvite = false})
     : connect = false;
 
-  /// Upgrading this server to connect it to another server's [channel].
   const ExternalLimitNotice.connect({required String this.channel})
     : connect = true,
       openInvite = false;
@@ -75,7 +51,6 @@ class ExternalLimitNotice {
   final bool openInvite, connect;
 }
 
-/// Web `gateValues`: the numbers the copy names, from the shared plan config.
 ({String single, String proSingle, String monthly, int days}) _gateValues() => (
   single: '${freeSingleFileUploadLimitBytes ~/ (1024 * 1024)} MB',
   proSingle: '${proSingleFileUploadLimitBytes ~/ (1024 * 1024)} MB',
@@ -84,8 +59,6 @@ class ExternalLimitNotice {
   days: RaftBillingPlans.freeMessageHistoryDays,
 );
 
-/// Web `formatUploadSize`: "63 MB", "2.4 MB"; whole megabytes without a
-/// trailing ".0", as limits are written.
 String formatUploadSize(BuildContext context, int bytes) {
   const mib = 1024 * 1024;
   if (bytes <= 0) return raftText(context, '0 B');
@@ -103,10 +76,6 @@ String formatUploadSize(BuildContext context, int bytes) {
   });
 }
 
-/// The title and line of the notice for [gate] (Web `upgradeGateCopy` with the
-/// per-context lines of UpgradeDialog.tsx `uploadLimitHint`,
-/// `historyLimitHint` and `externalLimitCopy`). A gate without copy here reads
-/// as the general one.
 LimitNoticeCopy limitNoticeCopy(
   BuildContext context,
   WorkspaceController w, {
@@ -125,7 +94,6 @@ LimitNoticeCopy limitNoticeCopy(
   agentTries: agentTries,
 );
 
-/// [limitNoticeCopy] for a server name instead of a controller.
 LimitNoticeCopy limitNoticeCopyFor(
   BuildContext context, {
   required String serverName,
@@ -189,13 +157,10 @@ LimitNoticeCopy limitNoticeCopyFor(
         final values = <String, Object?>{
           'monthly': formatUploadSize(context, quota.limitBytes),
           'remaining': formatUploadSize(context, quota.remainingBytes),
-          // The quota counts UTC months, so its reset is a UTC date.
           'date': DateFormat.MMMd(
             Localizations.maybeLocaleOf(context)?.toLanguageTag(),
           ).format(quota.resetsAt),
         };
-        // Some of the month is left, just not enough for the file: "used up"
-        // would be wrong.
         final title = quota.remainingBytes >= monthlyUploadUsedUpBelowBytes
             ? fmt('Not enough uploads left this month')
             : fmt("This month's uploads are used up");
@@ -297,10 +262,6 @@ LimitNoticeCopy limitNoticeCopyFor(
   }
 }
 
-/// Shows the limit notice: [title] and [hint] (from [limitNoticeCopy]), one
-/// "Upgrade to Pro" that opens the Web's Plan & Billing page for [gate]
-/// (Web reopens its upgrade dialog for that paywall there) and Close.
-/// Completes once the notice is closed.
 Future<void> showLimitNotice(
   BuildContext context,
   WorkspaceController w, {
@@ -319,16 +280,11 @@ Future<void> showLimitNotice(
       cancelLabel: raftText(context, 'Close'),
       confirmVariant: RaftButtonRecipeVariant.primary,
       initialFocusCancel: true,
-      // No request before the browser opens (Kevin 2654e77c). A browser that
-      // cannot open is a visible toast, not a silent close.
       onConfirm: () => openWebBillingOrToast(context, w, gate: gate),
     ),
   );
 }
 
-/// Shows the limit notices the data layer queued (`LimitNoticeQueue`), one at
-/// a time, over the workspace it wraps. A notice for another server than the
-/// current one is dropped.
 class LimitNoticeHost extends StatefulWidget {
   const LimitNoticeHost({
     super.key,

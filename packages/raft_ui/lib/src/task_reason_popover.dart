@@ -1,10 +1,3 @@
-// Task v2 steps that ask a reason before they write (Web v1.24
-// TaskBacklogReasonPopover and TaskHandoffReasonPanel). Backlog is a popover
-// anchored to the task's status chip; a hand-off is the step after choosing
-// someone in the assignee picker, shown inside the picker. The app owns the
-// request: [RaftTaskReasonPanel] collects the optional reason and runs
-// `onSubmit`, which resolves false when the write failed (the panel stays
-// with the failure under the field).
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_theme/recipes/popover.g.dart' as raft_popover;
@@ -22,18 +15,8 @@ import 'space.dart';
 import 'task_surface.dart' show taskAssigneeSurface;
 import 'theme.dart';
 
-/// Which reason a [RaftTaskReasonPanel] asks for.
-enum RaftTaskReasonKind {
-  /// Moving a task into Backlog: what would bring it back.
-  backlog,
+enum RaftTaskReasonKind { backlog, handoff }
 
-  /// Handing a task to someone else: what it waits on them for.
-  handoff,
-}
-
-/// The reason form: a field, the failure under it, Cancel and the confirm.
-/// Enter confirms (the hand-off field is one line high-wise two rows but
-/// Enter still hands over); Escape or Cancel go back without writing.
 class RaftTaskReasonPanel extends StatefulWidget {
   const RaftTaskReasonPanel({
     super.key,
@@ -44,11 +27,9 @@ class RaftTaskReasonPanel extends StatefulWidget {
   });
   final RaftTaskReasonKind kind;
 
-  /// Runs the write with the trimmed reason (blank is no reason).
   final Future<bool> Function(String reason) onSubmit;
   final VoidCallback onCancel;
 
-  /// Hand-off: the chosen assignee as the list names them.
   final String? name;
 
   @override
@@ -83,7 +64,6 @@ class RaftTaskReasonPanelState extends State<RaftTaskReasonPanel> {
     });
   }
 
-  /// The write is on its way: going back now would say nothing changed.
   void cancel() {
     if (!busy) widget.onCancel();
   }
@@ -119,7 +99,6 @@ class RaftTaskReasonPanelState extends State<RaftTaskReasonPanel> {
             onSubmitted: (_) => submit(),
           )
         : CallbackShortcuts(
-            // Enter hands it over.
             bindings: {const SingleActivator(LogicalKeyboardKey.enter): submit},
             child: RaftTextarea(
               controller: reason,
@@ -171,9 +150,6 @@ class RaftTaskReasonPanelState extends State<RaftTaskReasonPanel> {
     );
   }
 
-  /// Raft look: raft-ui `PopoverBody` (`px-4 pt-4 pb-3 gap-1.5`) then
-  /// `PopoverActions` (`px-4 pb-3 last:pb-4 gap-2 justify-end`), read from
-  /// the popover recipe. The frozen looks keep one 12px padded column.
   Widget _panel({
     required Key key,
     required BuildContext context,
@@ -187,7 +163,6 @@ class RaftTaskReasonPanelState extends State<RaftTaskReasonPanel> {
           tokens: t.recipeTokens,
         );
     final slots = resolve(t.recipeStates());
-    // `last:pb-4`: the actions are the popover's last child.
     final actionsSlot = resolve(t.recipeStates(extra: const ['last-child']))
         .actions;
     return Column(
@@ -219,8 +194,6 @@ class RaftTaskReasonPanelState extends State<RaftTaskReasonPanel> {
   }
 }
 
-/// The popover shell of a hand-off reason inside the assignee picker (the
-/// picker's own surface and width).
 class RaftTaskReasonSurface extends StatelessWidget {
   const RaftTaskReasonSurface({
     super.key,
@@ -240,10 +213,6 @@ class RaftTaskReasonSurface extends StatelessWidget {
   );
 }
 
-/// Web `TaskBacklogReasonPopover`: the Backlog reason as a popover under the
-/// status chip ([anchorKey], 8px below, 300 wide). A press outside, Escape and
-/// Android Back go back without writing ([onDismiss]); [panelKey] lets that
-/// wait while a write is on its way.
 class RaftTaskReasonPopover extends StatefulWidget {
   const RaftTaskReasonPopover({
     super.key,
@@ -260,7 +229,6 @@ class RaftTaskReasonPopover extends StatefulWidget {
   final Future<bool> Function(String reason) onSubmit;
   final VoidCallback onDismiss;
 
-  /// The status chip the popover hangs from.
   final Widget child;
 
   @override

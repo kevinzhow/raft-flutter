@@ -16,9 +16,6 @@ import 'agent_read_badge.dart';
 import 'agent_read_progress.dart';
 import 'system_message_grouping.dart';
 
-/// Mounted timeline keys and the revision of local row-affecting UI state.
-/// Workspace notifications can repaint chrome without invalidating message
-/// subtrees; actual message versions are compared by their lazy row elements.
 class ChatTimelinePresentation {
   ChannelActivityPresentation? activity;
   final progress = AgentReadProgressPresentation();
@@ -94,8 +91,6 @@ class ChatTimelinePresentation {
     );
   }
 
-  // These facts live outside the immutable message ledger. Capture their
-  // values, not mutable collection identities, when a mounted row is checked.
   Object messageState(
     WorkspaceController w,
     String id, {

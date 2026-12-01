@@ -5,8 +5,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// Projects only the selected account's access credential to its own signed
-/// extensions. Refresh credentials remain exclusively with NativeSessionOwner.
 class IOSShareSession {
   IOSShareSession({MethodChannel? channel, bool? supported})
     : channel = channel ?? const MethodChannel('app.raft/sharing'),
@@ -116,9 +114,7 @@ class IOSShareSession {
         'expiresAt': expiry,
         if (client.serverId != null) 'preferredServerId': client.serverId!,
       }, signature: signature);
-    } catch (_) {
-      // Native sharing is optional; it must not interrupt auth or requests.
-    }
+    } catch (_) {}
   }
 
   void _enqueue(Map<String, Object>? record, {Object? signature}) {

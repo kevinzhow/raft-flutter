@@ -8,13 +8,6 @@ import 'local_error_diagnostics.dart';
 import 'workspace_cache_reads.dart';
 import 'workspace_entity_directory.dart';
 
-/// Serializes one workspace controller's device-cache operations.
-///
-/// Accepted writes retain their captured account/server identity. Retirement
-/// stops new work and drains the existing queue before the app clears account
-/// data. The app owns both [cache] and [client]; this service never closes them.
-/// Presentation and authorization facts are supplied by the workspace, and
-/// failures are reported back without owning UI notices.
 class WorkspaceDeviceStore {
   WorkspaceDeviceStore(
     this.client, {
@@ -47,11 +40,6 @@ class WorkspaceDeviceStore {
     return _writes;
   }
 
-  /// Device records of the server-scoped entity directory: kind `entities`,
-  /// id = [WorkspaceEntityKind.name], under the scope's origin, principal and
-  /// server (so logout, account and server revocation clear them with the
-  /// rest of the account/server data). The directory checks role and
-  /// capabilities before painting one.
   Future<dynamic> readEntities(
     WorkspaceEntityScope scope,
     WorkspaceEntityKind kind,
@@ -90,14 +78,10 @@ class WorkspaceDeviceStore {
           kind.name,
           record,
         );
-      } catch (_) {
-        // Best effort: the directory is revalidated on every start anyway.
-      }
+      } catch (_) {}
     });
   }
 
-  /// Saved message translations of [serverId] under the current account
-  /// (see [MessageTranslationStore.restore]); empty without a device cache.
   Future<List<Map<String, dynamic>>> readDeviceTranslations(
     String serverId,
   ) async {
@@ -111,14 +95,10 @@ class WorkspaceDeviceStore {
     try {
       return await store.readTranslations(origin, principal, serverId);
     } catch (_) {
-      // Best effort: missing entries are requested again.
       return const [];
     }
   }
 
-  /// Queues a device write of translation [entries] of [serverId] under the
-  /// current account. Nothing is written once the cache is retired, for a
-  /// revoked server, or for a channel revoked since the entry was made.
   void writeDeviceTranslations(
     String serverId,
     List<Map<String, dynamic>> entries,
@@ -142,19 +122,14 @@ class WorkspaceDeviceStore {
       if (_retired) return;
       try {
         await store.writeTranslations(origin, principal, serverId, rows);
-      } catch (_) {
-        // Best effort: unsaved translations are requested again.
-      }
+      } catch (_) {}
     });
   }
 
-  /// The server translation gate saved for [serverId] (kind
-  /// `translation-settings`), or null.
   Future<dynamic> readTranslationGate(String serverId) => _retired
       ? Future.value()
       : read('translation-settings', '', server: serverId);
 
-  /// Saves (or with null deletes) the translation gate of [serverId].
   void saveTranslationGate(String serverId, Map<String, dynamic>? gate) {
     if (gate != null && _isServerRevoked(serverId)) return;
     unawaited(write('translation-settings', '', gate, server: serverId));
@@ -218,7 +193,6 @@ class WorkspaceDeviceStore {
     await writing;
   }
 
-  /// Queues an authoritative server purge after already accepted writes.
   void revokeServer(String origin, String principal, String serverId) {
     _writes = _writes.then((_) async {
       try {
@@ -229,7 +203,6 @@ class WorkspaceDeviceStore {
     });
   }
 
-  /// Removes private channel data while retaining the caller's authored drafts.
   void revokeChannel({
     required String origin,
     required String principal,

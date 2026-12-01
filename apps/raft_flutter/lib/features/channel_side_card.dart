@@ -1,24 +1,10 @@
-// The shell of a section beside the conversation: Tasks (Web v1.24
-// `ChannelSideCard.tsx`). The column head every panel has (56px, a seam under
-// it), then the body; the area (ChannelSideArea) says where the card stands and
-// the card draws what that needs:
-//   - covering the conversation on a phone: no X, the header's Back closes it;
-//   - covering it on a narrow desktop panel: its own Back (there is no header
-//     Back there), no X;
-//   - stacked with another section: a chevron folds it to its head, the body
-//     stays mounted;
-//   - otherwise: X.
-// Escape does not close it (Web passes no `closeOnEscape` for these two).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'channel_side_layout.dart';
 
-/// Where a card sits; the area decides, the card reads it.
 enum ChannelSideMode { beside, float, overlay }
 
-/// What the drag agent wraps around a card's head (the handle that moves the
-/// section among the columns). Receives the section and the finished head.
 typedef ChannelSideHeadWrapper = Widget Function(
   BuildContext context,
   ChannelSideSection section,
@@ -48,20 +34,15 @@ class ChannelSideCardView extends StatelessWidget {
   final ChannelSideSection section;
   final String title;
 
-  /// "Close Tasks": the X's tooltip, and a covering card's Back label.
   final String closeLabel;
   final VoidCallback onClose;
   final ChannelSideMode mode;
 
-  /// A phone: the channel header's Back closes the covering card, so the card
-  /// draws no Back and no X of its own.
   final bool phone;
 
-  /// The Tasks header’s own action, also reachable from its overflow menu.
   final VoidCallback? onCreateTask;
   final List<RaftMenuEntry> moves;
 
-  /// Set where the card shares its column and may fold.
   final ValueChanged<bool>? onCollapsedChanged;
   final VoidCallback? onExpand;
   final bool expanded;
@@ -85,9 +66,6 @@ class ChannelSideCardView extends StatelessWidget {
     final head = LayoutBuilder(
       builder: (context, box) {
         final leadingInset = foldable && !phone ? RaftSpace.x3 : null;
-        // Web headFit reserves room for the title and surface controls before
-        // adding the card's own action. A clipped column uses the small icons
-        // so its essential actions stay operable at the 160px column floor.
         final leadingWidth = foldable ? 40.0 : 0.0;
         final controls = (onExpand == null ? 0 : 1) + (covering ? 0 : 1);
         final actions = controls + (moves.isEmpty ? 0 : 1) + 1;
@@ -210,8 +188,6 @@ class ChannelSideCardView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             head,
-            // Folded, the body stays mounted (its scroll, its folded lanes)
-            // and only hides.
             Expanded(
               child: Offstage(offstage: collapsed, child: child),
             ),

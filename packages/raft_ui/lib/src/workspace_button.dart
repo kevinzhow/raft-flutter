@@ -14,10 +14,6 @@ import 'raft/ui_tokens.dart' show raftChromeBlend;
 import 'text_scaling.dart' show RaftChrome;
 import 'theme.dart';
 
-/// raft-ui `WorkspaceButton` (0.95.3): an `on-frame` `md` Button holding the
-/// server's avatar, its name (`WorkspaceButtonName`, `max-w-[200px]`
-/// truncated), the public-page globe and a `ChevronDown` 16 pulled in by 4.
-/// Web's phone Home puts it in the tab-root band with `-ml-[11px]` ([hang]).
 class RaftWorkspaceButton extends StatelessWidget {
   const RaftWorkspaceButton({
     super.key,
@@ -31,24 +27,17 @@ class RaftWorkspaceButton extends StatelessWidget {
     this.onPressed,
   });
 
-  /// The server's name; empty shows the avatar alone.
   final String name;
   final String? avatarUrl;
 
-  /// Other servers have unread messages: the attention pixel on the avatar's
-  /// corner, labelled [attentionLabel] for assistive tech.
   final bool attention;
   final String? attentionLabel;
   final bool publicPageLive;
 
-  /// Its menu is open: Web `data-popup-open` keeps the on-frame pressed fill.
   final bool open;
   final FocusNode? focusNode;
   final VoidCallback? onPressed;
 
-  /// Web `-ml-[11px]` (the button's 1px border and 10px padding): the host
-  /// band takes this off its start padding so the avatar sits on the band's
-  /// 16px edge.
   static const hang = 11.0;
 
   @override
@@ -58,7 +47,6 @@ class RaftWorkspaceButton extends StatelessWidget {
       child: Text(
         name.trim().isEmpty ? 'R' : name.trim().characters.first.toUpperCase(),
         textScaler: RaftChrome.boundedScalerOf(context),
-        // Web AvatarSlot `compact-row` server fallback: 13/700 on the ink tile.
         style: RaftTypography.body(
           t,
           size: 13,
@@ -68,8 +56,6 @@ class RaftWorkspaceButton extends StatelessWidget {
         ),
       ),
     );
-    // The server tile (ink fill, sticker-yellow initial), the same one the
-    // bar's server tab shows, at AvatarSlot `compact-row` size 27.
     final tile = RaftAvatarSlot(
       name: name,
       slot: RaftAvatarSlotContext.compactList,
@@ -108,13 +94,11 @@ class RaftWorkspaceButton extends StatelessWidget {
           const SizedBox(width: 8),
           const RaftPublicPageGlobe(live: true, size: 14),
         ],
-        // `gap-2` then `-ml-1`: 4px between the last item and the chevron.
         const SizedBox(width: 4),
         const RaftIcon(RaftGlyph.chevronDown, size: 16),
       ],
     );
     final Widget button = DecoratedBox(
-      // The top bar's workspace button paints the same pressed fill.
       decoration: BoxDecoration(
         color: open
             ? raftChromeBlend(
@@ -126,8 +110,6 @@ class RaftWorkspaceButton extends StatelessWidget {
       ),
       child: RaftButton(
         label: '',
-        // The dot's label joins the button's name, as the dot's aria-label does
-        // inside the Web button.
         semanticLabel: attention && attentionLabel != null
             ? '$name, $attentionLabel'
             : name,

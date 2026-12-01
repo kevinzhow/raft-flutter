@@ -1,12 +1,7 @@
-// The profile's inline navigation targets (Web AgentDetailPanel Info rows): the
-// Computer name and the creator are buttons that underline on hover.
 import 'package:flutter/material.dart';
 
 import 'hover_region.dart';
 
-/// A text-like button: the [child] underlines while the pointer is over it or
-/// it has keyboard focus (`hover:underline`), taps and Enter / Space run
-/// [onPressed], and it reads as a button to assistive technology.
 class RaftProfileLink extends StatefulWidget {
   const RaftProfileLink({
     super.key,

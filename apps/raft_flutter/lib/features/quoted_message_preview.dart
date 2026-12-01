@@ -11,9 +11,6 @@ import '../data/raft_permalink.dart';
 import '../data/workspace_controller.dart';
 import 'quoted_permalink_cache.dart';
 
-/// Opens a Raft message permalink of this server (Web `handleOpenPermalink` /
-/// `handleOpenQuotedPermalink`): a thread link opens its thread focused on the
-/// message, any other link jumps to the message in its channel or DM.
 Future<void> openRaftPermalink(
   WorkspaceController w,
   RaftPermalink permalink, {
@@ -50,9 +47,6 @@ Future<void> openRaftPermalink(
   await w.jumpToMessage(permalink.channelId, permalink.messageId);
 }
 
-/// Web QuotedMessagePermalinkPreview: loads the linked message's context and
-/// shows it as a quoted card (a skeleton while loading, nothing when the
-/// target cannot be read).
 class QuotedMessagePermalinkPreview extends StatefulWidget {
   const QuotedMessagePermalinkPreview({
     super.key,
@@ -67,11 +61,9 @@ class QuotedMessagePermalinkPreview extends StatefulWidget {
   final WorkspaceController controller;
   final RaftPermalink permalink;
 
-  /// Compact-list avatar and subtitle of the quoted message's sender.
   final Widget Function(RaftMessage target) avatar;
   final String? Function(RaftMessage target) subtitle;
 
-  /// Web `formatShortDateTime`.
   final String Function(DateTime) formatTimestamp;
   final void Function(RaftPermalink permalink) onOpen;
   final VoidCallback onUnavailable;
@@ -86,7 +78,6 @@ class _QuotedMessagePermalinkPreviewState
   WorkspaceController get w => widget.controller;
   RaftMessage? target;
 
-  /// Behind the plan's history window: who sent it and when, not what.
   HiddenHistoryMessage? older;
   bool archived = false, unavailable = false;
   int ticket = 0;
@@ -109,8 +100,6 @@ class _QuotedMessagePermalinkPreviewState
     super.dispose();
   }
 
-  /// A link that resolved before shows its last result at once (no
-  /// skeleton); the cache refreshes it in the background.
   Future<void> load() async {
     final mine = ++ticket;
     final link = widget.permalink;
@@ -130,8 +119,6 @@ class _QuotedMessagePermalinkPreviewState
       if (result != null && mounted && mine == ticket) show(result);
     } catch (e) {
       if (!mounted || mine != ticket) return;
-      // Older than the plan's history window: the quote keeps its header and
-      // says so, with the upgrade (Web readHistoryLimitedError).
       final hidden = HiddenTarget.fromError(e)?.target;
       if (hidden == null) {
         show((target: null, archived: false));

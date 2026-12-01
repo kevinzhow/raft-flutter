@@ -12,14 +12,11 @@ import 'workspace_message_windows.dart';
 import 'user_error.dart';
 import 'workspace_messages.dart';
 
-/// Existing selection operations on the receiver-local message domain.
 class WorkspaceMessageSelection {
   WorkspaceMessageSelection(this.m);
   final WorkspaceMessages m;
 
   void adoptAcceptedChannelSelection(Set<String> accessible) {
-    // A held share's destination (and a DM that is not on the server yet)
-    // stays open when the lists do not carry it: the composer says why.
     if (m.presentation.channel != null &&
         !WorkspaceMessages.isPendingDm(m.presentation.channel) &&
         !(m.drafts.composer.uploads.holds.containsKey(
@@ -83,7 +80,6 @@ class WorkspaceMessageSelection {
     }
     m.state.hasMore = compatible && priorWindow.hasMore;
     m.state.historyLimited = compatible && priorWindow.historyLimited;
-    // Keep the accepted context kind until its replacement tail is accepted.
     if (!retainContextUntilAccepted &&
         m.messageWindows.setContextMode(liveWindowWrite, next.id, null)) {
       m.messageWindows.hideWindow(next.id);
@@ -97,7 +93,6 @@ class WorkspaceMessageSelection {
     m.state.loadingOlder = false;
     m.state.channelLoading = true;
     m.presentation.assignError(null);
-    // Opening clears the unread at once; the receipt follows the first page.
     final optimisticRead =
         autoRead &&
         navigate &&
@@ -118,8 +113,6 @@ class WorkspaceMessageSelection {
     );
     m.context.changed();
     if (WorkspaceMessages.isPendingDm(next)) {
-      // A DM that is not on the server yet has nothing to read: only its
-      // saved draft, then the composer.
       await m.drafts.restoreDraft(next.id);
       onDraftRestored?.call();
       if (request.current) {
@@ -128,12 +121,8 @@ class WorkspaceMessageSelection {
       }
       return;
     }
-    // Source ChatPanel loads the channel's tasks with its messages: start the
-    // bucket read now so the chips are cached when the rows first render.
     unawaited(MessageTaskCache.of(m.transport.client).warm(m, next.id));
     await m.drafts.restoreDraft(next.id);
-    // The composer can take staged content from here on; the message page
-    // below is still loading.
     onDraftRestored?.call();
     if (!request.current) return;
     try {
@@ -204,10 +193,6 @@ class WorkspaceMessageSelection {
     }
   }
 
-  /// Reconciles a freshly read first page into the open channel's window: the
-  /// page is authoritative over its own range, older retained rows stay, and
-  /// nothing outside the page range is dropped. Shared by the open and by the
-  /// silent revalidation of a retained window.
   void acceptFreshTail(
     String id,
     Map<String, dynamic> fresh, {
@@ -236,11 +221,6 @@ class WorkspaceMessageSelection {
             : rows.length >= 50);
   }
 
-  /// Source ChatPanel shows a retained bucket at once and re-reads the tail
-  /// behind it. Used where a held window is shown without [selectChannel]
-  /// (a jump to a message the window holds, a live seq gap): the first page is
-  /// merged into the open window by [_acceptFreshTail], so rows already shown
-  /// keep their place and only the missing newer rows are added.
   Future<void> revalidateTail(String id) async {
     if (m.presentation.channel?.id != id ||
         !m.messageWindows.beginTailRevalidation(id)) {
@@ -275,14 +255,11 @@ class WorkspaceMessageSelection {
           (e.status == 403 || e.status == 404)) {
         m.context.transitions.revokeChannel(id);
       }
-      // Any other failure leaves the shown window as it was.
     } finally {
       m.messageWindows.endTailRevalidation(id);
     }
   }
 
-  /// Web ChatPanel `joinChannel(channel.id)`: join the open channel, then
-  /// re-read the channel list so the sidebar and composer see the membership.
   Future<void> joinOpenChannel() async {
     try {
       final c = m.presentation.channel!;
@@ -302,8 +279,6 @@ class WorkspaceMessageSelection {
     m.presentation.setError(userErrorText(e, where: where));
   }
 
-  /// Web ThreadPanel `handleJoinParentChannel`: join the thread's parent
-  /// channel (the CTA that replaces the composer for a non-member).
   Future<void> joinThreadParentChannel() async {
     final id = m.threadParentChannelId;
     if (id == null) return;

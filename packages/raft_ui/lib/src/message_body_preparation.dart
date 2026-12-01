@@ -1,7 +1,5 @@
 part of 'message_body.dart';
 
-/// Sendable inputs for the same parser and code spans used by a message row.
-/// Task callbacks are resolved here; a worker never receives workspace state.
 class RaftMessageBodyRequest {
   RaftMessageBodyRequest({
     required this.content,
@@ -132,9 +130,6 @@ List<_PreparedMessageBody> _prepareMessageBodies(
     }(),
 ];
 
-/// One bounded worker batch, plus its newest replacement, per visible pane.
-/// Parsing never delays message publication. Unprepared rows render normally.
-/// Cancellation drops stale results without starting concurrent isolates.
 class RaftMessageBodyWorker {
   List<RaftMessageBodyRequest? Function()> _pending = [];
   bool Function() _current = () => false;
@@ -159,8 +154,6 @@ class RaftMessageBodyWorker {
     current: current,
   );
 
-  /// Resolves references in small steps after publication, including while
-  /// scrolling. Only pure requests cross the isolate boundary.
   void prepare(
     Iterable<RaftMessageBodyRequest? Function()> requests, {
     required bool Function() current,
@@ -212,10 +205,7 @@ class RaftMessageBodyWorker {
             if (!valid()) break;
             result[i].adopt();
           }
-        } catch (_) {
-          // Optional cache warming: the mounted row remains the synchronous
-          // source of truth, including on platforms without isolate support.
-        }
+        } catch (_) {}
       }
     } finally {
       _running = false;

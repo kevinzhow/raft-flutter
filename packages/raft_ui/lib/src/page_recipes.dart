@@ -10,9 +10,6 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart' show RaftTooltip;
 
-/// Component layer, traced to raft-ui 0.5.52 search recipe (dist/index.mjs) and
-/// pinned SettingsProfileCard.tsx. Components consume shared semantic roles;
-/// individual pages do not own a second color or typography palette.
 class RaftSearchRecipe {
   const RaftSearchRecipe(this.t, {required this.mobile});
   final RaftTokens t;
@@ -41,8 +38,6 @@ class RaftSearchRecipe {
         ? pageBorder
         : Border(bottom: BorderSide(color: t.ui.lineSeam)),
   );
-  // Current search results use flat groups (Web px-4 headings and summary),
-  // while the generated framed recipe remains available to the older packs.
   EdgeInsets get flatSectionHeadingInset =>
       EdgeInsets.fromLTRB(pageInset, 12, pageInset, 8);
   EdgeInsets get flatSectionListEndInset => const EdgeInsets.only(bottom: 8);
@@ -163,15 +158,9 @@ class RaftSettingsProfileRecipe {
   const RaftSettingsProfileRecipe(this.t);
   final RaftTokens t;
   static const double avatarSize = 64, gap = 16, fieldGap = 12;
-  // `border-t border-line-muted`
   static const double dividerWidth = 1;
   static const inset = EdgeInsets.all(16);
-  // SettingsProfileCard.tsx: the shared settings card surface. v1.24 spells the
-  // card's `space-y-4` and the field stack's `space-y-3` as `stack-y-4` /
-  // `stack-y-3` (raft-ui: `:where(& > * + *)` margin, the same 16 / 12px
-  // between siblings; no layout change, only WebKit's style-recalc cost).
   BoxDecoration get surface => RaftSettingsCard.decoration(t);
-  // `text-lg font-bold leading-tight text-foreground-strong theme-brutal:text-black`
   TextStyle get title => RaftTypography.body(
     t,
     size: t.size('type.settingsCardTitle.size', fallback: 18),
@@ -179,14 +168,12 @@ class RaftSettingsProfileRecipe {
     weight: FontWeight.w700,
     color: RaftSettingsText(t).strong,
   );
-  // `font-mono text-sm text-foreground-muted theme-brutal:text-black/50`
   TextStyle get subtitle => RaftTypography.mono(
     t,
     size: t.size('type.settingsCardMeta.size', fallback: 14),
     line: t.size('type.settingsCardMeta.line', fallback: 20),
     color: RaftSettingsText(t).faint,
   );
-  // `border-t border-line-muted`
   Color get divider => t.colors['line-muted']!;
   TextStyle get label => RaftTypography.body(
     t,
@@ -272,11 +259,9 @@ class RaftSettingsProfileCard extends StatelessWidget {
   }
 }
 
-/// Product SettingsNavList / SettingsPanel / AppearanceThemePicker metrics.
 class RaftSettingsLayoutRecipe {
   const RaftSettingsLayoutRecipe(this.t);
   final RaftTokens t;
-  // Sidebar slot width (AdaptiveWorkspace sidebarWidth default 240).
   static const navigationWidth = 240.0;
   static const navigationHeaderInset = EdgeInsets.symmetric(
     horizontal: RaftSpace.x5,
@@ -334,8 +319,6 @@ class RaftAppearanceCardRecipe {
   List<BoxShadow> get shadow => const [];
 }
 
-/// Component tokens: pinned MessageSearchPage.tsx Search-home p-4, gap-2,
-/// SectionEyebrow and history-tag recipe; semantic roles come from raft_ui.
 class RaftSearchHomeRecipe {
   const RaftSearchHomeRecipe(this.tokens);
   final RaftTokens tokens;
@@ -344,11 +327,6 @@ class RaftSearchHomeRecipe {
   static const tagGap = 8.0;
   static const headingInset = EdgeInsets.fromLTRB(4, 0, 4, 8);
 
-  /// Web `py-1.5 pl-2.5 pr-1` around a 16px line. The 28px [tagHeight] is a
-  /// minimum (CSS min-height) that centres the line; the vertical inset is the
-  /// breathing room that makes the tag grow once the line is taller than 16px
-  /// (larger text, the Android Chinese profile), not part of the 28px: with the
-  /// control's own border it would squeeze the line into a box shorter than it.
   static const tagInset = EdgeInsets.fromLTRB(10, 2, 4, 2);
   static const tagHeight = 28.0;
   static const desktopColumnsBreakpoint = 640.0;

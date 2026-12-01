@@ -19,7 +19,6 @@ import 'package:raft_ui/raft_ui.dart'
         RaftbenchServiceAgent,
         raftbenchHistoryDays;
 
-/// One HTTP call of the signed-in session (`RaftClient.request`).
 typedef RaftbenchRequest = Future<dynamic> Function(
   String method,
   String path, {
@@ -27,15 +26,6 @@ typedef RaftbenchRequest = Future<dynamic> Function(
   Map<String, dynamic>? query,
 });
 
-/// The conversation-insights panel (Web `HostedAnalysis.tsx`): reads the
-/// server-owned dashboard every 5 seconds while the page is open, and writes
-/// settings with the dashboard's revision.
-///
-/// Every result is fenced by [identity] (account, server, role) and by the
-/// request order: a response that arrives after the identity changed, after a
-/// newer load or while a save is running is dropped. A failure to load or save
-/// is one generic state, as on the Web; the page never shows a partial result
-/// as if it were current.
 class RaftbenchHostedController extends ChangeNotifier
     implements RaftbenchHostedPanel {
   RaftbenchHostedController({
@@ -54,20 +44,15 @@ class RaftbenchHostedController extends ChangeNotifier
     );
   }
 
-  /// The channel the page is scoped to; null reads the whole workspace.
   final String? channelId;
 
   final RaftbenchRequest request;
 
-  /// Account generation, principal, server and role; a different value means
-  /// every pending result belongs to someone else.
   final String Function() identity;
   final bool Function() roleAllowed;
 
-  /// The server flag is confirmed on right now (not merely remembered).
   final bool Function() analysisAllowed;
 
-  /// Whether the analysis is enabled, as the last dashboard said.
   final void Function(bool enabled) onEnabled;
   @override
   final DateTime Function() now;
@@ -107,8 +92,6 @@ class RaftbenchHostedController extends ChangeNotifier
   int _loadSeq = 0, _mutationSeq = 0, _modelSeq = 0;
   bool _reading = false, _disposed = false;
 
-  /// A write is in flight (Web `saving` ref): loads wait for it, while
-  /// [saving] (the button state) stays on until the follow-up read ends.
   bool _writing = false;
   RaftForegroundPeriodic? _poll, _modelPoll;
   String? _polledAgent;
@@ -136,8 +119,6 @@ class RaftbenchHostedController extends ChangeNotifier
     }
   }
 
-  /// The channels the page offers. An input synced while the page builds, so
-  /// it never notifies; the panel reads it in the same build.
   void setOptions(List<RaftbenchOption> next) {
     if (!_sameOptions(next)) _options = next;
   }
@@ -157,10 +138,6 @@ class RaftbenchHostedController extends ChangeNotifier
     if (!_disposed) notifyListeners();
   }
 
-  // Derived state the view shows (HostedAnalysis.tsx locals).
-
-  /// The channels to analyze: the user's choice, else the saved ones, else
-  /// the first 50 visible.
   @override
   List<String> get selected {
     final chosen = _selection;
@@ -174,7 +151,6 @@ class RaftbenchHostedController extends ChangeNotifier
   String _day(DateTime value) =>
       value.toUtc().toIso8601String().substring(0, 10);
 
-  /// The analysis start date (UTC `yyyy-MM-dd`) the field shows.
   @override
   String get dateValue =>
       _historyDate ??
@@ -193,7 +169,6 @@ class RaftbenchHostedController extends ChangeNotifier
         !parsed.isBefore(now().toUtc());
   }
 
-  /// Settings were edited and not applied yet.
   @override
   bool get changed => _selection != null || _historyDate != null;
 
@@ -230,7 +205,6 @@ class RaftbenchHostedController extends ChangeNotifier
         run.failureReason == null;
   }
 
-  /// The analysis is on and a run is queued, reading or not yet created.
   @override
   bool get busy {
     final data = this.data;
@@ -241,8 +215,6 @@ class RaftbenchHostedController extends ChangeNotifier
     return run == null || run.status == 'queued' || run.status == 'running';
   }
 
-  /// A service-agent DM or assignment must not be offered while the settings
-  /// are being edited on a configured analysis (Web `assignAgent` guard).
   @override
   bool get assignmentBlocked =>
       saving ||
@@ -250,8 +222,6 @@ class RaftbenchHostedController extends ChangeNotifier
       invalidHistory ||
       ((data?.revision ?? 0) > 0 && changed);
 
-  /// A diagnostic code safe to show: the HTTP status or the transport failure,
-  /// never the response body (Web `errorCode`).
   static String errorCode(Object error) {
     if (error is RaftApiException && error.status != null) {
       return 'HTTP ${error.status}';
@@ -267,8 +237,6 @@ class RaftbenchHostedController extends ChangeNotifier
     'kind': ?kindFilter,
     'channelId': ?channelId,
   };
-
-  // Loading.
 
   Future<void> load() async {
     if (!_current() || _writing || _reading) return;
@@ -295,8 +263,6 @@ class RaftbenchHostedController extends ChangeNotifier
           parsed.enabled &&
           counts != null &&
           kinds.isNotEmpty) {
-        // A failed group fetch falls back to the flat paged list instead of
-        // failing the whole page.
         try {
           final pages = await Future.wait([
             for (final value in kinds)
@@ -401,8 +367,6 @@ class RaftbenchHostedController extends ChangeNotifier
     _changed();
   }
 
-  // Settings.
-
   @override
   void toggleChannel(String id) {
     final current = selected;
@@ -421,7 +385,6 @@ class RaftbenchHostedController extends ChangeNotifier
     _changed();
   }
 
-  /// The "Past N days" shortcut: [days] before now, as a UTC date.
   @override
   void chooseHistoryDays(int days) {
     if (!raftbenchHistoryDays.contains(days)) return;
@@ -440,8 +403,6 @@ class RaftbenchHostedController extends ChangeNotifier
       DateTime.tryParse('${day}T00:00:00Z')?.toUtc().toIso8601String() ??
       '${day}T00:00:00.000Z';
 
-  /// Enable or disable (`PUT /raftbench`). Enabling sends the chosen range;
-  /// success clears the run and re-reads the dashboard.
   Future<void> save(
     bool enabled, {
     String? startDate,
@@ -498,11 +459,9 @@ class RaftbenchHostedController extends ChangeNotifier
     if (snapshot != null) await save(!snapshot.enabled);
   }
 
-  /// Apply edited sources / range and restart (enabled stays on).
   @override
   Future<void> applySettings() => save(true);
 
-  /// Restart from the newest source day (the "outside window" shortcut).
   @override
   Future<void> analyzeAvailableHistory() async {
     final day = availableHistory;
@@ -537,8 +496,6 @@ class RaftbenchHostedController extends ChangeNotifier
     }
   }
 
-  /// Bind a ready service agent (`PUT /raftbench/assignment`). The first
-  /// assignment also carries the sources and the start date.
   @override
   Future<void> assignAgent(String agentId) async {
     final snapshot = data;
@@ -577,8 +534,6 @@ class RaftbenchHostedController extends ChangeNotifier
     }
   }
 
-  /// Switch the evidence period (Web `choosePeriod`): the view empties and
-  /// reloads from page 1.
   @override
   void choosePeriod(String value) {
     if (value == period) return;
@@ -588,7 +543,6 @@ class RaftbenchHostedController extends ChangeNotifier
     _reload();
   }
 
-  /// Filter by pattern kind (Web `filterKind`); null is "All patterns".
   @override
   void filterKind(String? value) {
     if (value == kind) return;
@@ -598,8 +552,6 @@ class RaftbenchHostedController extends ChangeNotifier
     _reload();
   }
 
-  /// A changed input restarts the read (Web: the `load` callback changes, so
-  /// its effect aborts the one in flight and reads again at once).
   void _reload() {
     _loadSeq++;
     _reading = false;
@@ -616,7 +568,6 @@ class RaftbenchHostedController extends ChangeNotifier
     loading = true;
   }
 
-  /// "Show N more" of one group: one more server page of that kind.
   @override
   void expandGroup(String value) {
     if (!raftbenchPatternKinds.contains(value)) return;
@@ -624,8 +575,6 @@ class RaftbenchHostedController extends ChangeNotifier
     _reload();
   }
 
-  /// Vote on a finding (`PUT /raftbench/findings/:id/feedback`); voting the
-  /// selected value again clears it. The dashboard is re-read on success.
   @override
   Future<void> reviewFinding(RaftbenchFeedback feedback, String vote) async {
     final snapshot = data;

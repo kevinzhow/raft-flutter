@@ -3,8 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'desktop_windows_caption_surface.dart';
 
-/// GTK-style left:right ordering. Ignore unknown and repeated controls; an
-/// invalid value falls back to a usable close/minimize/maximize group.
 @immutable
 class DesktopCaptionLayout {
   const DesktopCaptionLayout(this.leading, this.trailing);
@@ -34,8 +32,6 @@ class DesktopCaptionLayout {
       : group.length * (windows ? 46 : 37) + (windows ? 0 : 4);
 }
 
-/// Caption targets overlay the shared toolbar; the toolbar separately reserves
-/// their insets. Only buttons take pointer events, leaving the empty row draggable.
 class DesktopCaptionControls extends StatefulWidget {
   const DesktopCaptionControls({
     super.key,
@@ -162,7 +158,6 @@ class _CaptionButton extends StatelessWidget {
       semanticLabel: label,
       tooltip: windows ? null : label,
       builder: (context, state) {
-        // Native caption geometry is fixed; all colours follow the theme.
         final highlighted =
             nativeHovered || state.hovered || state.focusVisible;
         final surface = foreground.withValues(
@@ -185,9 +180,6 @@ class _CaptionButton extends StatelessWidget {
         }
         return Align(
           alignment: Alignment.centerRight,
-          // Electron's Linux targets have a 36px visual allocation and a 1px
-          // leading gap. Keep the 37px hit region while snapping its circle
-          // and one-pixel symbols to the same physical grid at 1x.
           // ds-allow: native caption visual allocation inside its 37px hit region.
           child: SizedBox(
             width: 36, // ds-allow: measured native caption visual allocation.
@@ -236,7 +228,6 @@ class _CaptionGlyph extends CustomPainter {
         p,
       );
     } else if (name == 'close') {
-      // The reference GTK symbolic X is 1.25px wide with extended ends.
       // ds-allow: native symbolic icon geometry measured from Desktop 1.21.33.
       p.strokeWidth = 1.25;
       final cross = rect.inflate(.15);

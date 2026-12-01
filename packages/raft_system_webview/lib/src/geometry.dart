@@ -1,8 +1,5 @@
 import 'package:flutter/rendering.dart';
 
-/// GTK logical coordinates, rather than document CSS or physical pixels.
-/// Unsupported transforms and clips hide the native view instead of letting
-/// native painting or pointer input escape the Flutter content rectangle.
 class SystemWebViewLayout {
   const SystemWebViewLayout(
     this.frame,
@@ -13,11 +10,8 @@ class SystemWebViewLayout {
   static const hidden = SystemWebViewLayout(Rect.zero, Rect.zero);
   final Rect frame, clip;
 
-  /// Original Flutter view coordinates for SDK queries; never sent to GTK.
   final Rect viewFrame;
 
-  /// Keep the mapped GTK input surface while Flutter paints a passive overlay
-  /// over the private report snapshot. Interactive overlays still hide it.
   final bool paintOccluded;
   bool get visible => !frame.isEmpty && !clip.isEmpty;
   Map<String, Object> get data => {
@@ -26,9 +20,6 @@ class SystemWebViewLayout {
     'paintOccluded': paintOccluded,
   };
 
-  /// A rectangular GTK child may sit below a rounded Flutter ancestor only
-  /// when its entire original frame fits the actual RRect's safe inner box.
-  /// This accepts no curved edge, custom shape, rotation or perspective.
   static Rect? roundedClipForFrame({
     required Rect frameInClip,
     required RRect clip,
@@ -80,8 +71,6 @@ class SystemWebViewLayout {
     if (!local.isFinite || local.isEmpty || !scale.isFinite || scale <= 0) {
       return hidden;
     }
-    // The native GTK widget can represent translations. A bounding box is not
-    // sufficient for rotations, perspective, mirroring, or Flutter scaling.
     const identity = <double>[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     for (var i = 0; i < 16; i++) {
       final value = transform.storage[i];

@@ -1,24 +1,11 @@
-// Web v1.24 components/agent/useFollowNewest.ts: following the newest for a
-// timeline with the newest at the bottom. It opens at the newest entry and
-// keeps it in view while the end is in view; once the reader scrolls up, the
-// row they read stays where it is (entries dropped off the top at a limit, or
-// loaded above, do not move it) and the number of entries that arrived below
-// is counted for the Back to bottom pill. It follows the newest entry
-// changing, not the count: at a limit the count stays the same while entries
-// keep arriving.
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'localization.dart';
 import 'timeline_bottom_button.dart';
 
-/// How close to the end still counts as reading the newest (and follows it).
 const double raftFollowNewestEndSlack = 24;
 
-/// A scrolling list of keyed rows, newest last, that follows the newest like
-/// Web's `useFollowNewest`. [rowKeys] are the rows' stable keys in order (an
-/// entry keeps its key across live appends, reloads and dropping off the top);
-/// [itemBuilder] builds row `i`.
 class RaftFollowNewestList extends StatefulWidget {
   const RaftFollowNewestList({
     super.key,
@@ -32,12 +19,9 @@ class RaftFollowNewestList extends StatefulWidget {
   final List<String> rowKeys;
   final Widget Function(BuildContext context, int index) itemBuilder;
 
-  /// The pill's text for [count] arrivals ("3 new steps"); the plain "Back to
-  /// bottom" when null or when nothing arrived.
   final String Function(int count)? newStepsLabel;
   final EdgeInsets padding;
 
-  /// The scroll region's name (Web `role="region"` + `aria-label`).
   final String? semanticLabel;
 
   @override
@@ -54,10 +38,8 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
   bool _atEnd = true;
   int _newCount = 0;
 
-  /// Whether the end is in view (the pill is hidden).
   bool get atEnd => _atEnd;
 
-  /// How many entries arrived below since the reader left the end.
   int get newCount => _newCount;
 
   @override
@@ -83,7 +65,6 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
     final newest = keys.isEmpty ? null : keys.last;
     _newestKey = newest;
     if (newest == null) {
-      // Cleared (a reset): the next entries open at the newest again.
       _following = true;
       _reading = null;
       _atEnd = true;
@@ -100,16 +81,11 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
       for (var i = keys.length - 1; i >= 0 && keys[i] != previousNewest; i--) {
         arrived++;
       }
-      // The newest the reader saw is gone (replaced by another copy): one
-      // entry.
       if (arrived == keys.length) arrived = 1;
       _newCount += arrived;
     }
   }
 
-  /// A built row's place in the list's own coordinates: where the sliver laid
-  /// it out (independent of how far the list is scrolled, so it is exact even
-  /// between a scroll and the next layout) and how tall it is.
   ({double offset, double extent})? _place(BuildContext? context) {
     RenderObject? node = context?.findRenderObject();
     while (node != null &&
@@ -126,8 +102,6 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
     return offset == null ? null : (offset: offset, extent: node.size.height);
   }
 
-  /// Rows build lazily, so the extent can still grow after the first jump:
-  /// jump again once it settles. A reader at the end stays there.
   void _pinToEnd({int again = 2}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_following || !scroll.hasClients) return;
@@ -137,9 +111,6 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
     });
   }
 
-  /// The row the reader reads stays where it is: after the frame that changed
-  /// the rows, move by the distance its place in the list shifted (entries
-  /// dropped off the top, or loaded above, move everything below them).
   void _keepReading() {
     final reading = _reading;
     if (reading == null) return;
@@ -179,8 +150,6 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
     _reading = _readingRow();
   }
 
-  /// The row at the top of the view: the first, in order, whose bottom is
-  /// below the view's top.
   ({String key, double offset})? _readingRow() {
     final pixels = scroll.position.pixels;
     final order = {
@@ -227,7 +196,6 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
               controller: scroll,
               padding: widget.padding,
               itemCount: keys.length,
-              // The reader's rows keep their state when entries shift.
               findChildIndexCallback: (key) {
                 if (key is! ValueKey<String>) return null;
                 final index = keys.indexOf(key.value);
@@ -249,7 +217,6 @@ class RaftFollowNewestListState extends State<RaftFollowNewestList> {
   }
 }
 
-/// Registers a built row with the list, so the reading row can be found.
 class _RowAnchor extends StatefulWidget {
   const _RowAnchor({
     super.key,

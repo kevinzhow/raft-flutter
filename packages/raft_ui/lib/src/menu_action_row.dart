@@ -9,11 +9,6 @@ import 'recipes/recipe_runtime.dart';
 import 'text_scaling.dart' show RaftScaled;
 import 'theme.dart';
 
-/// Paint part for the current Web product `MenuItem` action row.
-///
-/// The compatibility widgets own activation, focus, semantics and touch targets.
-/// This part only consumes the generated product recipe; it has no selection
-/// state, since SelectionPopover rows are a separate contract.
 class RaftMenuActionRow extends StatelessWidget {
   const RaftMenuActionRow({
     super.key,
@@ -51,8 +46,6 @@ class RaftMenuActionRow extends StatelessWidget {
       states: states,
       tokens: rt,
     ).root;
-    // Preserve the compatibility API's product separator without copying the
-    // action recipe's class list or drawing a second action-row surface.
     final root = topDivider
         ? resolveRecipeClasses(
             [...action.classes, 'border-t', 'border-line-hairline'],
@@ -70,11 +63,6 @@ class RaftMenuActionRow extends StatelessWidget {
   }
 }
 
-/// The shared slot-painted row for action menus and choice popup backends.
-///
-/// Recipe callers supply their own resolved slots and indicator contents. This
-/// renderer owns neither input nor selection; the root's minimum height and
-/// padding, including compact viewport rules, remain the generated geometry.
 class RaftMenuSlotRow extends StatelessWidget {
   const RaftMenuSlotRow({
     super.key,
@@ -98,8 +86,6 @@ class RaftMenuSlotRow extends StatelessWidget {
   final Widget? labelChild, leading, trailing, indicator;
   final RaftSlotStyle? itemLeading, itemText, itemIndicator;
 
-  /// A second line under the row (`SelectItemDescription`): it takes the whole
-  /// width under the label, and the row grows to hold it.
   final String? description;
   final RaftSlotStyle? descriptionStyle;
 
@@ -193,8 +179,6 @@ class RaftMenuSlotRow extends StatelessWidget {
   }
 }
 
-/// The one recipe-painted menu-item surface, also used by rich compositions.
-/// Content, input and selection remain owned by each source role adapter.
 class RaftMenuItemSurface extends StatelessWidget {
   const RaftMenuItemSurface({
     super.key,
@@ -215,9 +199,6 @@ class RaftMenuItemSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backdrop = RaftSurfaceBackgroundScope.of(context);
-    // Only uncalibrated foundation-token fills over a surface that owns its
-    // actual opaque paint need Blink's 8-bit composition. Literal paint fits,
-    // background images and unknown/faded surfaces keep their existing raster.
     final background = style['background-color'];
     final tokenFill =
         background is CssVar &&
@@ -233,9 +214,6 @@ class RaftMenuItemSurface extends StatelessWidget {
         (style.opacity ?? 1) == 1 &&
         backdrop != null &&
         backdrop.a == 1;
-    // Borders may use the same unfitted foundation ink as fills. Only an
-    // otherwise unpainted slot can borrow its parent's opaque surface; its own
-    // fill or another paint layer would change the colour under that border.
     final current = style
         .text(tokens, base: DefaultTextStyle.of(context).style)
         .color;

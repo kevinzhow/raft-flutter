@@ -4,12 +4,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// Local transport metadata: Source thread Done owns its awaited inbox refresh,
-/// so its successful read-all must not publish another persisted-read refresh.
 const sourceDoneOwnsReadRefresh = 'raftSourceDoneOwnsReadRefresh';
 
-/// Human-self read-all identity. Activity profile overlays are presentation and
-/// never become an agent receiver or add a guessed sequence to this write.
 class SourceReadAllIdentity {
   SourceReadAllIdentity.capture(RaftClient client)
     : origin = client.origin,
@@ -36,9 +32,6 @@ class SourceReadAllIdentity {
   ]);
 }
 
-/// Source inboxTransport's same-identity/scope in-flight coalescing. The first
-/// caller owns the raw promise; a detached handler retires it on either result.
-/// The owner is per real client, shared by borrowed Activity page consumers.
 class SourceReadAllTransport {
   SourceReadAllTransport._(this.client) {
     client.http.interceptors.add(
@@ -72,9 +65,6 @@ class SourceReadAllTransport {
     required SourceReadAllIdentity identity,
   }) => _post(channelId, identity, doneOwnsRefresh: true);
 
-  /// Source inboxStore.markRead: opening an Activity row persists a human-self
-  /// read-all for its scope. Unlike thread Done, the persisted read publishes
-  /// the normal read-write refresh to the Activity attention owner.
   Future<dynamic> readAll(
     String channelId, {
     required SourceReadAllIdentity identity,
@@ -100,8 +90,6 @@ class SourceReadAllTransport {
       doneOwnsRefresh,
     );
     _inFlight[key] = flight;
-    // Zone ownership reaches Dio's asynchronous request interceptors without
-    // an invented wire header/body or a second authenticated transport path.
     final response = flight.response = runZoned(
       () => client.request('POST', flight.path),
       zoneValues: {_writeZone: flight},

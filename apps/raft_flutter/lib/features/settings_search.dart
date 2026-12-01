@@ -7,12 +7,6 @@ import 'resource_search.dart' show SearchHighlight;
 import 'settings_search_index.dart';
 import 'settings_search_match.dart';
 
-/// Settings search (Web features/settings/search/SettingsSearch.tsx and
-/// useSettingsSearchSettings.ts; raft-design settings.md#searching-settings):
-/// the field pinned above the list of pages, the results that replace the list
-/// while there is text, and the settings those results are drawn from.
-
-/// What Settings search needs from the surface that hosts it.
 class SettingsSearchHost {
   const SettingsSearchHost({
     required this.open,
@@ -24,45 +18,28 @@ class SettingsSearchHost {
 
   static bool _everything(String id) => true;
 
-  /// Opens the page of a result at its setting (`/settings/<page>#<id>`).
-  /// [fromKeyboard]: Enter or Space started the jump, so focus follows it.
   final void Function(String page, String id, {required bool fromKeyboard})
   open;
 
-  /// The "Search everywhere" button of an empty result: the global search with
-  /// the typed query.
   final void Function(String query) searchEverywhere;
 
-  /// Whether this person sees the setting `id` on its page: what a page
-  /// leaves out for them (a flag that is off, a role that can't, SSO that
-  /// isn't set up) is not searched (useSettingsSearchSettings `shown`).
   final bool Function(String id) shown;
 
-  /// The current server's name, for the pages named after it.
   final String serverName;
 
-  /// This is the desktop app: its notifications card is Desktop notifications.
   final bool desktopApp;
 }
 
-/// One page of the list the search reads: its row id (the settings slug) in
-/// the list's order, and the title the list shows for it.
 class SettingsSearchPage {
   const SettingsSearchPage(this.id, this.label);
   final String id, label;
 }
 
-/// The pages on the server, named after it as the list's rows are for a
-/// screen reader (`SERVER_PAGE_TITLE_ID`).
 const _serverPageTitle = {
   'theme': 'Theme on {serverName}',
   'server-notifications': 'Notifications on {serverName}',
 };
 
-/// The settings this person can find, in the words of the display language
-/// and in the list's order: those on the pages the list shows them
-/// ([pages]), less the ones a page leaves out for them
-/// ([SettingsSearchHost.shown]).
 List<SearchableSetting> searchableSettings(
   BuildContext context,
   SettingsSearchHost host,
@@ -92,7 +69,6 @@ List<SearchableSetting> searchableSettings(
       ),
     );
   }
-  // The list's order: by page as the list shows them, then the index's.
   final indexed = [for (var i = 0; i < settings.length; i++) (settings[i], i)]
     ..sort((a, b) {
       final byPage = order[a.$1.page]!.compareTo(order[b.$1.page]!);
@@ -101,15 +77,9 @@ List<SearchableSetting> searchableSettings(
   return [for (final (setting, _) in indexed) setting];
 }
 
-/// Whether [query] has anything to search for: the results then take the
-/// list's place.
 bool settingsSearching(String query) =>
     normalizeSettingsSearchText(query).isNotEmpty;
 
-/// The search field, pinned above the list (`sticky top-0`, 8px above and 4px
-/// below). Field keys (SettingsSearch.tsx handleFieldKeyDown): Down moves into
-/// the results, Enter opens the first result as a keyboard jump, Escape clears
-/// the query and, on an empty field, leaves it.
 class SettingsSearchField extends StatelessWidget {
   const SettingsSearchField({
     super.key,
@@ -123,16 +93,12 @@ class SettingsSearchField extends StatelessWidget {
   final FocusNode focusNode;
   final ValueChanged<String> onChanged;
 
-  /// Enter in the field: open the first result (a keyboard jump).
   final VoidCallback onEnter;
 
-  /// Down in the field: focus the first result; true when there is one.
   final bool Function() onDown;
 
-  /// The field itself (Web `settings-search-input`).
   static const fieldKey = Key('settings-search-input');
 
-  /// The inline-end clear button (Web `settings-search-clear`).
   static const clearKey = Key('settings-search-clear');
 
   void _clear() {
@@ -148,8 +114,6 @@ class SettingsSearchField extends StatelessWidget {
     if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
       return onDown() ? KeyEventResult.handled : KeyEventResult.ignored;
     }
-    // Escape on a field with text is the input group's own (it clears and
-    // stops); on an empty one the field is left.
     if (event.logicalKey == LogicalKeyboardKey.escape &&
         controller.text.isEmpty) {
       focusNode.unfocus();
@@ -190,10 +154,6 @@ class SettingsSearchField extends StatelessWidget {
   }
 }
 
-/// The results of the query, a list of cells like the pages' rows. Up and
-/// Down move through them, Up from the first and Escape return to the field
-/// (handleResultsKeyDown). With nothing found it says so, and offers the
-/// global search with the same words.
 class SettingsSearchResults extends StatefulWidget {
   const SettingsSearchResults({
     super.key,
@@ -207,11 +167,8 @@ class SettingsSearchResults extends StatefulWidget {
   final List<SettingsSearchResult> results;
   final String query;
 
-  /// The search field's focus node: Up from the first row goes back to it.
   final FocusNode field;
 
-  /// Whether the setting is the one open (page and anchor): the open one
-  /// stays selected, so the next can be opened from here.
   final bool Function(SearchableSetting setting) isOpen;
   final void Function(SearchableSetting setting, {required bool fromKeyboard})
   onOpen;
@@ -234,7 +191,6 @@ class SettingsSearchResultsState extends State<SettingsSearchResults> {
     () => FocusNode(debugLabel: 'settings-search-$id'),
   );
 
-  /// Focuses the first result; false when there is none.
   bool focusFirst() {
     final first = widget.results.firstOrNull;
     if (first == null) return false;
@@ -303,8 +259,6 @@ class SettingsSearchResultsState extends State<SettingsSearchResults> {
         ),
       );
     }
-    // Marks compare case-insensitively; NFKC makes a full-width query mark
-    // half-width words.
     final markQuery = unorm.nfkc(widget.query);
     return Focus(
       canRequestFocus: false,

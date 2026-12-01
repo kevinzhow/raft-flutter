@@ -4,9 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import 'search_memory.dart';
 
-/// Source layout/mobileAppBadge.ts: a per-human, per-device "until seen" flag.
-/// Origin is the browser localStorage boundary; workspace switches preserve it.
-/// This stores one local boolean, never server data or authentication material.
 class SourceMobileAppBadge extends ChangeNotifier {
   SourceMobileAppBadge({SearchMemoryStorage? storage})
     : storage = storage ?? PreferencesSearchMemoryStorage();
@@ -33,15 +30,12 @@ class SourceMobileAppBadge extends ChangeNotifier {
     String? seen;
     try {
       seen = await storage.read(next);
-    } catch (_) {
-      // Source optional localStorage failures fall back to unseen.
-    }
+    } catch (_) {}
     if (closed || ticket != revision || next != key) return;
     hasAttention = seen != '1';
     notifyListeners();
   }
 
-  /// Only opening the actual Mobile App resource consumes its announcement.
   bool markSeen(String? captured) {
     if (closed || captured == null || captured != key) return false;
     revision++;
@@ -50,9 +44,7 @@ class SourceMobileAppBadge extends ChangeNotifier {
     writes = writes.then((_) async {
       try {
         await storage.write(captured, '1');
-      } catch (_) {
-        // The current session still remembers the actual open.
-      }
+      } catch (_) {}
     });
     return true;
   }

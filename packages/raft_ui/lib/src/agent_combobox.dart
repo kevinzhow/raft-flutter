@@ -1,7 +1,3 @@
-// The runtime form's searchable select, like Web's `RuntimeChoiceCombobox`:
-// the field itself is the search input (type to filter, the selected choice is
-// shown while closed), and the list opens under it. The rows are a
-// [RaftComboboxPanel] without its own header or search box.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -29,18 +25,14 @@ class RaftAgentCombobox extends StatefulWidget {
     this.emptyLabel = 'No results',
   });
 
-  /// The catalog text shown when no row matches what was typed.
   final String emptyLabel;
 
-  /// Names the list for assistive technology.
   final String label;
   final List<RaftComboboxItem> items;
 
-  /// The stored value (an item id, or text the list does not offer); empty for none.
   final String value;
   final ValueChanged<String> onSelected;
 
-  /// With [customLabel]: typed text that matches no row can be used as is.
   final ValueChanged<String>? onCustom;
   final String Function(String typed)? customLabel;
   final String? placeholder, semanticLabel;
@@ -53,7 +45,6 @@ class RaftAgentCombobox extends StatefulWidget {
 class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
   final panel = RaftComboboxController();
   final focus = FocusNode();
-  // Rows are not focusable: choosing one never takes focus from the input.
   final popupScope = FocusScopeNode(
     debugLabel: 'RaftAgentCombobox popup',
     canRequestFocus: false,
@@ -64,7 +55,6 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
   bool open = false;
   double width = 0;
 
-  /// What the field shows while closed: the chosen row's name, else the value.
   String get selectedLabel {
     if (widget.value.isEmpty) return '';
     for (final item in widget.items) {
@@ -104,7 +94,6 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
       openList();
       return;
     }
-    // Focus moving into the list (a tap on a row) keeps it open.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && open && !focus.hasFocus && !popupScope.hasFocus) close();
     });
@@ -113,7 +102,6 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
   void openList() {
     if (open || !widget.enabled) return;
     setState(() => open = true);
-    // Typing filters; the chosen name stays visible as the placeholder.
     panel.query.clear();
     portal.show();
   }
@@ -156,7 +144,6 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
                   width: width,
                   child: TapRegion(
                     groupId: group,
-                    // Rows are part of the input for tap-outside purposes.
                     child: TextFieldTapRegion(
                       child: FocusScope(
                         node: popupScope,
@@ -209,7 +196,6 @@ class _RaftAgentComboboxState extends State<RaftAgentCombobox> {
                 controller: panel.query,
                 focusNode: focus,
                 semanticLabel: widget.semanticLabel ?? widget.label,
-                // The chosen name stays readable while the list is open.
                 placeholder: open && label.isNotEmpty
                     ? label
                     : widget.placeholder,

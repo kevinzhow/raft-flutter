@@ -1,7 +1,5 @@
 import 'dart:math' as math;
 
-/// Actual useSystemNotifications append order. These records live in scoped
-/// memory; dismissal storage persists fingerprints rather than private copy.
 enum SystemNoticeKind { error, warning, info }
 
 enum SystemNoticeDestination {
@@ -12,10 +10,8 @@ enum SystemNoticeDestination {
   jointInvite,
   appPermissionUpdates,
 
-  /// Web useSecondFactorRecoveryNotification: its action is Cancel reset.
   secondFactorRecovery,
 
-  /// Web useSeatJoinBlocks (section 0b): its action opens the Web billing page.
   seatJoin,
 }
 
@@ -37,12 +33,8 @@ class SystemNotice {
   final SystemNoticeDestination destination;
   final String? targetId, fingerprint;
 
-  /// Server-backed unread state. Null keeps the legacy behavior of counting as
-  /// unread while visible (Web `NotificationEntry.unread`).
   final bool? unread;
 
-  /// Set for server-backed attention: seen and dismiss are receiver-scoped
-  /// receipts on the server, not local fingerprints.
   final String? incidentId;
   final Map<String, Object?> parameters;
 }
@@ -60,8 +52,6 @@ List<SystemNotice> projectSystemNotifications({
 }) {
   if (server == null) return const [];
   final notices = <SystemNotice>[];
-  // Only Free plans use this date. Empty inputs otherwise throw and catch a
-  // FormatException on every notification-bell rebuild.
   final downgradedAt = server['plan'] == 'free'
       ? '${server['planDowngradedAt'] ?? ''}'
       : '';
@@ -74,8 +64,6 @@ List<SystemNotice> projectSystemNotifications({
     final days =
         (deadline.difference(now).inMilliseconds / Duration.millisecondsPerDay)
             .ceil();
-    // Pinned shared PLAN_CONFIG.free and trial limits are unlimited for all
-    // three resource types. Never invent obsolete 1/1/10 admission limits.
     notices.add(
       SystemNotice(
         id: 'plan-downgrade',
@@ -261,7 +249,6 @@ List<SystemNotice> projectSystemNotifications({
       );
     }
   }
-  // Browser-only deferred PWA install prompt has no installed-native analogue.
   if (feedbackUnread > 0) {
     notices.add(
       SystemNotice(

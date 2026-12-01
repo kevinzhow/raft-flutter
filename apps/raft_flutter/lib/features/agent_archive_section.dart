@@ -1,7 +1,3 @@
-// Web components/agentArchive/AgentArchiveSection.tsx: the "Archive" section of
-// an archived agent's profile: when and where it was archived, where its
-// workspace is now, and (for people who may manage it) deleting the workspace.
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,8 +9,6 @@ import 'agent_archive_requests.dart';
 import '../data/workspace_controller.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 
-/// `archive` is null while loading or when the agent has no archive record;
-/// [failed] is set when the last read failed.
 class AgentArchiveSection extends StatefulWidget {
   const AgentArchiveSection({
     super.key,
@@ -25,7 +19,6 @@ class AgentArchiveSection extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
 
-  /// `canArchiveAgent`: deleteAgents or the human creator.
   final bool canManage;
 
   @override
@@ -58,8 +51,6 @@ class _AgentArchiveSectionState extends State<AgentArchiveSection> {
     }
   }
 
-  /// The event carries only the agent id; details are re-read with a
-  /// permission check.
   void _follow() {
     _events?.cancel();
     final id = widget.agentId;

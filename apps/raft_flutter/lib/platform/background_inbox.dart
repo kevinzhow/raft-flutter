@@ -22,13 +22,9 @@ int messageNotificationId(String scope, String messageId) {
       0x7fffffff;
 }
 
-/// One notification per conversation (Activity scope id: a thread's own
-/// channel for a thread), so a later message replaces it and reading the
-/// conversation removes it.
 int conversationNotificationId(String scope, String conversation) =>
     messageNotificationId(scope, 'conversation:$conversation');
 
-/// Persist only scope, IDs and activation time; never message text or tokens.
 class BackgroundInboxStore {
   Future<void> _writes = Future.value();
   Future<SharedPreferences> _fresh() async {
@@ -122,7 +118,6 @@ class BackgroundInboxAlert {
   final ContentTarget target;
   final String title, body;
 
-  /// The conversation's Activity unread count when the alert was read.
   final int unread;
   static BackgroundInboxAlert? fromRow(
     Map row,
@@ -139,10 +134,6 @@ class BackgroundInboxAlert {
     );
     final message = row[child ? 'latestActivityMessageId' : 'lastMessageId'];
     final channel = row[child ? 'parentChannelId' : 'channelId'];
-    // The server only keeps unread mentions in `hasMention`; its
-    // firstMentionMessageId is the OLDEST unread mention (null on the
-    // RisingWave path), so it never gates the newest message. The unread
-    // count check below completes the `hasMention && unreadCount > 0` rule.
     if (mentionsOnly && row['hasMention'] != true) return null;
     if (row['doneAt'] != null ||
         row['unreadCount'] is! num ||
@@ -221,10 +212,6 @@ class BackgroundInboxAlert {
   }
 }
 
-/// The server's unread Activity projection owns eligibility, mute and Done.
-/// A poll never changes read cursors. Each alert rechecks visible context.
-/// The account settings and one server's levels a background poll applies
-/// (Web v1.24 `resolveEffectiveLevel`, `isNotificationQuiet`).
 class BackgroundNotificationPolicy {
   const BackgroundNotificationPolicy({
     required this.server,
@@ -235,8 +222,6 @@ class BackgroundNotificationPolicy {
   final Map<String, NotificationLevel> channels;
   final NotificationAccountSettings? account;
 
-  /// GET /me/notification-settings and /notification-levels; null when the
-  /// server answers neither (an older server keeps its own serverPushMode).
   static Future<BackgroundNotificationPolicy?> read(
     RaftClient client,
     RaftRecord server,
@@ -246,7 +231,6 @@ class BackgroundNotificationPolicy {
         .fetchServerLevels(server.id)
         .catchError((Object _) => null);
     if (levels == null) {
-      // A server before the unified notifications: its server-wide mode.
       final legacy = await client
           .get('/servers/${server.id}/notification-settings')
           .catchError((Object _) => null);
@@ -278,7 +262,6 @@ class BackgroundNotificationPolicy {
       server == NotificationLevel.mentions ||
       channels.values.contains(NotificationLevel.mentions);
 
-  /// Thread and task conversations use their parent channel's level.
   NotificationLevel levelOf(Map row) {
     final child =
         row['kind'] == 'thread' ||
@@ -309,8 +292,6 @@ class BackgroundInboxPoller {
   authorize;
   final bool Function(ContentTarget target)? suppress;
 
-  /// The account's membership sum. A missing summary leaves the OS badge
-  /// unchanged; a selected-server subtotal cannot replace it.
   int? totalUnread;
   Future<bool> run() async {
     final scope = await store.scope();
@@ -335,10 +316,6 @@ class BackgroundInboxPoller {
     if (!await current()) return true;
     final server = servers.where((s) => s.id == client.serverId).firstOrNull;
     if (server == null) return true;
-    // Server v1.24 decides who is notified from the account settings and the
-    // levels (docs/contracts/notifications.md §1); a poll that stands in for
-    // push applies the same rules: nothing while paused or in quiet hours,
-    // then each conversation's effective level.
     final policy = await BackgroundNotificationPolicy.read(client, server);
     if (!await current() || policy == null || policy.quiet(clock())) {
       return true;
@@ -349,7 +326,6 @@ class BackgroundInboxPoller {
         ? 'mentions'
         : null;
     if (mode == null) return true;
-    // Bounded fetch: latest 100 conversations, at most five alerts per wake.
     final page = await client.get(
       '/channels/inbox',
       query: {
@@ -386,7 +362,6 @@ class BackgroundInboxPoller {
       }
       await authorize(alert.target, valid);
       if (!await current()) return true;
-      // Done, mute or unfollow may have changed during the authority checks.
       final latest = await client.get(
         '/channels/inbox',
         query: {

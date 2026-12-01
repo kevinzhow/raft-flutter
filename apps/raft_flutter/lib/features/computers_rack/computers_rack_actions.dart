@@ -1,7 +1,3 @@
-// A rack row's next step and … menu (Web v1.24 features/computer/
-// RackRowAction.tsx, RackRowMenu.tsx, components/machine/
-// ComputerActionConfirms.tsx, useComputerUpgradeCard.ts): only for whoever may
-// manage the computer.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -21,7 +17,6 @@ import '../managed_agent_launcher.dart';
 import 'computers_rack_glyphs.dart';
 import 'rack_upgrade_popovers.dart';
 
-/// utils/canManageMachine.ts (the Computer page's own rule).
 bool canManageComputer(WorkspaceController w, Map m) {
   final me = w.client.user?.id;
   final creator = m['creator'];
@@ -37,35 +32,28 @@ bool canManageComputer(WorkspaceController w, Map m) {
       ].any(w.can);
 }
 
-/// The rack row's next step, from useComputerUpgradeCard's states it uses.
 sealed class RackNextStep {
   const RackNextStep();
 }
 
-/// Offline: the recovery restart command.
 class RackRecover extends RackNextStep {
   const RackRecover(this.command);
   final String command;
 }
 
-/// Online, an upgrade in flight (waiting on [waitingAgents] agents first).
 class RackUpgrading extends RackNextStep {
   const RackUpgrading(this.waitingAgents);
   final int waitingAgents;
 }
 
-/// Online, one click upgrades to [version].
 class RackOneClick extends RackNextStep {
   const RackOneClick(this.version, {this.hint, this.installLines = const []});
   final String version;
 
-  /// Beside Upgrade, why the web upgrade may fail (a warning icon).
   final RackUpgradeHint? hint;
   final List<RaftComputerInstallLine> installLines;
 }
 
-/// Online, newer [version] but the web can't upgrade it: the install command
-/// on that machine, in the row's popover.
 class RackManualUpgrade extends RackNextStep {
   const RackManualUpgrade(this.version, this.installLines);
   final String version;
@@ -128,8 +116,6 @@ RackNextStep? rackNextStep(
       policy is Map &&
       policy['eligibility'] == 'eligible' &&
       target is String) {
-    // One set of steps: the failure's when both apply (they include running
-    // the install command, which is also the repair).
     final failure = computerUpgradeFailureHint(m);
     return RackOneClick(
       target,
@@ -144,8 +130,6 @@ RackNextStep? rackNextStep(
   return null;
 }
 
-/// ComputerActionConfirms' Upgrade: "{name} restarts into v{version}, which
-/// disconnects it and its # agents until it reconnects." Then the POST.
 Future<void> confirmComputerUpgrade(
   BuildContext context,
   WorkspaceController w,
@@ -174,8 +158,6 @@ Future<void> confirmComputerUpgrade(
   ),
 );
 
-/// POST …/computer/upgrade; the accepted request says "upgrading" until a
-/// refresh carries the server's row.
 Future<void> startComputerUpgrade(
   WorkspaceController w,
   Map<String, dynamic> m,
@@ -213,7 +195,6 @@ Future<void> startComputerUpgrade(
   }
 }
 
-/// ComputerActionConfirms' Restart, then POST …/computer/restart.
 Future<void> confirmComputerRestart(
   BuildContext context,
   WorkspaceController w,
@@ -237,12 +218,10 @@ Future<void> confirmComputerRestart(
     confirmLabel: raftText(dialog, 'Restart'),
     confirmVariant: RaftButtonRecipeVariant.warning,
     confirmGlyph: RaftGlyph.alertTriangle,
-    // Web closes the question at once; the progress shows in the row / page.
     onConfirm: () async => unawaited(requestComputerRestart(w, '${m['id']}')),
   ),
 );
 
-/// RackRowAction: the row's one next step.
 class RackRowAction extends StatelessWidget {
   const RackRowAction({
     super.key,
@@ -254,8 +233,6 @@ class RackRowAction extends StatelessWidget {
     this.restart,
   });
 
-  /// The shared restart progress; while it runs it replaces the next step
-  /// (RackRowAction `if (progress)`, after the offline recovery).
   final ComputerRestartProgress? restart;
   final RackNextStep? step;
   final bool desktop;
@@ -331,8 +308,6 @@ class RackRowAction extends StatelessWidget {
   }
 }
 
-/// RackRowMenu: Create agent (online), Restart (online, no upgrade or restart
-/// running) and Delete Computer; an empty box for whoever may do none.
 class RackRowMenu extends StatelessWidget {
   const RackRowMenu({
     super.key,
@@ -416,8 +391,6 @@ class RackRowMenu extends StatelessWidget {
   }
 }
 
-/// ComputerActionConfirms' Upgrade / Restart as a question only (the Computer
-/// page runs its own request and progress after the answer). True = confirmed.
 Future<bool> askComputerUpgrade(
   BuildContext context,
   Map<String, dynamic> m, {

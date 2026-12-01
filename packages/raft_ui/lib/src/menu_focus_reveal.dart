@@ -1,8 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Reveals one menu row only in the explicitly supplied local scroll position.
-/// Popup adapters retain focus, scheduling, lifecycle and placement ownership.
 void revealRaftMenuRow({
   required RenderObject target,
   required ScrollPosition position,

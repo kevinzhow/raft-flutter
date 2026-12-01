@@ -1,6 +1,3 @@
-// Editing a task's title and description in its head (Web v1.24
-// TaskHeadEditor.tsx, #wg-task-v2:#22). The app owns the write (PATCH
-// /tasks/:id) and is the authority on who may edit; this owns the draft.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,32 +11,25 @@ import 'localization.dart';
 import 'raft/button.dart';
 import 'tooltip.dart' show RaftTooltip;
 
-/// Which field of the task head is edited.
 enum RaftTaskHeadField { title, description }
 
-/// What a save came to.
 sealed class RaftTaskAmendOutcome {
   const RaftTaskAmendOutcome();
 }
 
-/// Written.
 class RaftTaskAmendSaved extends RaftTaskAmendOutcome {
   const RaftTaskAmendSaved();
 }
 
-/// Someone else got there first (a 409 carrying `currentRevision`).
 class RaftTaskAmendStale extends RaftTaskAmendOutcome {
   const RaftTaskAmendStale();
 }
 
-/// Refused or lost; [message] is the server's word, if any.
 class RaftTaskAmendFailed extends RaftTaskAmendOutcome {
   const RaftTaskAmendFailed([this.message]);
   final String? message;
 }
 
-/// The pencil beside the title or the description: an icon button named by
-/// its tooltip (Web TaskHeadEditButton).
 class RaftTaskHeadEditButton extends StatelessWidget {
   const RaftTaskHeadEditButton({
     super.key,
@@ -64,16 +54,6 @@ class RaftTaskHeadEditButton extends StatelessWidget {
   );
 }
 
-/// The title (one line) or the description (a text area) being edited, in
-/// place. Enter saves either; in the description Shift+Enter is a new line.
-/// Leaving the field saves too; Esc cancels, putting the text back. There
-/// are no Save / Cancel buttons: refusals and the stale warning show under
-/// the field, which stays in edit mode with the draft, so nothing typed is
-/// lost to a race or a dropped connection.
-///
-/// Someone else's edit is caught by the field itself: the field's text when
-/// editing opened is the base, and a save finding [value] no longer the base
-/// says so and sends nothing. Saving again after that replaces their text.
 class RaftTaskHeadFieldEditor extends StatefulWidget {
   const RaftTaskHeadFieldEditor({
     super.key,
@@ -84,10 +64,8 @@ class RaftTaskHeadFieldEditor extends StatefulWidget {
   });
   final RaftTaskHeadField field;
 
-  /// The field's text as the task has it now.
   final String value;
 
-  /// Writes [text] (blank description: remove it).
   final Future<RaftTaskAmendOutcome> Function(String text) onSave;
   final VoidCallback onClose;
 
@@ -102,8 +80,6 @@ class _RaftTaskHeadFieldEditorState extends State<RaftTaskHeadFieldEditor> {
   late final draft = TextEditingController(text: widget.value);
   final focus = FocusNode();
 
-  /// The text this edit started from. Null after a lost race: the next save
-  /// takes whatever the task has then as the base.
   String? base;
   bool busy = false, closed = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next save starts, the text changes or the editor closes; the state is dropped with the field.
@@ -118,9 +94,6 @@ class _RaftTaskHeadFieldEditorState extends State<RaftTaskHeadFieldEditor> {
     super.initState();
     base = widget.value.trim();
     focus.addListener(() {
-      // Leaving the field saves. Enter on the one-line title also gives up
-      // focus before it submits; that save keeps the field focused, so the
-      // blur's save waits a frame and stands down.
       if (focus.hasFocus) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !focus.hasFocus && !closed && !busy) save();
@@ -159,14 +132,11 @@ class _RaftTaskHeadFieldEditorState extends State<RaftTaskHeadFieldEditor> {
       return;
     }
     final from = base ?? current;
-    // Nothing of ours to write: unchanged, or already what the task says.
     if (value == from || value == current) {
       close();
       return;
     }
     if (current != from) {
-      // Someone else changed this field since the edit opened: say so and let
-      // the person decide. The next save is against their text.
       setState(() {
         base = current;
         problem = _Problem.stale;
@@ -181,7 +151,6 @@ class _RaftTaskHeadFieldEditorState extends State<RaftTaskHeadFieldEditor> {
     });
     final outcome = await widget.onSave(value);
     if (!mounted) return;
-    // Enter on a one-line field gives up focus; a refused save keeps editing.
     if (outcome is! RaftTaskAmendSaved) focus.requestFocus();
     switch (outcome) {
       case RaftTaskAmendSaved():
@@ -203,7 +172,6 @@ class _RaftTaskHeadFieldEditorState extends State<RaftTaskHeadFieldEditor> {
   }
 
   void cancel() {
-    // The write is on its way: closing now would say nothing changed.
     if (!busy) close();
   }
 
@@ -239,7 +207,6 @@ class _RaftTaskHeadFieldEditorState extends State<RaftTaskHeadFieldEditor> {
           );
     return CallbackShortcuts(
       bindings: {
-        // Esc cancels the edit and stops there: the dialog stays open.
         const SingleActivator(LogicalKeyboardKey.escape): cancel,
         if (!title) const SingleActivator(LogicalKeyboardKey.enter): save,
       },

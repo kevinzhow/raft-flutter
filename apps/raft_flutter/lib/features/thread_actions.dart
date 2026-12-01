@@ -13,7 +13,6 @@ import 'private_route_guard.dart';
 import 'thread_outline_list.dart';
 import 'thread_outline_scope.dart';
 
-/// Notification membership for the current thread, separate from read/Done.
 class ThreadActions extends StatefulWidget {
   const ThreadActions({
     super.key,
@@ -27,8 +26,6 @@ class ThreadActions extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The open thread's parent message identity. The menu does not wait for
-  /// the parent message body: the header is final at the first frame.
   final String parentMessageId;
   final bool menuMode;
   final VoidCallback? onSearch, onViewChannel, onFollowers;
@@ -43,10 +40,6 @@ class _ThreadActionsState extends State<ThreadActions> {
   FollowedThreadsStore get store => w.services.followedThreads;
   late final int generation;
   late final StreamSubscription<RaftEvent> subscription;
-  // The failed write. Bound to the thread it was for (this State can be
-  // reused for another parent) and to the membership it failed to change, so
-  // a refresh that shows a different membership retires it. Retry or a new
-  // toggle clears it.
   late final CauseNotice errorNotice = CauseNotice(
     scope: () => (widget.parentMessageId, workspaceAuthority(w)),
   );
@@ -62,8 +55,6 @@ class _ThreadActionsState extends State<ThreadActions> {
     super.initState();
     generation = w.client.generation;
     authority = workspaceAuthority(w);
-    // Another device may change this principal's membership of the open
-    // thread; revalidate the shared list in place (no loading state).
     subscription = w.client.events.listen((event) {
       if (current) {
         if (event.name == 'connected') unawaited(outline?.load());
@@ -80,7 +71,6 @@ class _ThreadActionsState extends State<ThreadActions> {
     });
     w.addListener(authorityChanged);
     store.addListener(membershipChanged);
-    // Normally started at server selection; a no-op once settled.
     store.ensure();
     bindOutline();
   }
@@ -110,19 +100,14 @@ class _ThreadActionsState extends State<ThreadActions> {
       authority == workspaceAuthority(w) &&
       widget.parentMessageId == w.messageDomain.threadParentMessageId;
 
-  /// Membership from the server-scoped followed list; null before its first
-  /// accepted read for this identity.
   bool? get following =>
       store.loaded ? store.isFollowing(widget.parentMessageId) : null;
   bool get busy => store.isPending(widget.parentMessageId);
 
-  /// Shown only when the list never loaded for this identity.
   String? get loadError => store.loaded || store.error == null
       ? null
       : 'Thread notification settings could not be loaded.';
 
-  // OverlayEntry lives outside this State's subtree. Async membership and
-  // busy changes must rebuild both the trigger and an already open menu.
   void rebuild(VoidCallback change) {
     setState(change);
     menu?.markNeedsBuild();
@@ -141,7 +126,6 @@ class _ThreadActionsState extends State<ThreadActions> {
     if (wasFollowing && threadId == null) return;
     rebuild(errorNotice.clear);
     try {
-      // Optimistic in the shared store; it reverts if the write fails.
       wasFollowing
           ? await store.unfollow(
               widget.parentMessageId,
@@ -182,8 +166,6 @@ class _ThreadActionsState extends State<ThreadActions> {
       closeMenu();
       return;
     }
-    // The desktop Web menu gives pointer opens to the list, so the first
-    // arrow starts at an edge. Keyboard opens already focus Search.
     final pointerOpen = RaftThreadOverflowAction.opensFromPointer(context);
     final overlay = Overlay.of(context);
     menu = OverlayEntry(

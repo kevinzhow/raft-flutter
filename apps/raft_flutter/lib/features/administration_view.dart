@@ -17,25 +17,12 @@ import 'member_removal_impact.dart';
 import 'management_support.dart'
     show managementMap, managementRows, pageIdentity;
 
-/// Settings > Workspace > Administration: SettingsPanel.tsx
-/// AdministrationTabContent. Each section owns its data and requests like the
-/// Web component it ports, under the same permission gate:
-///
-/// | section | gate | data |
-/// | --- | --- | --- |
 /// | Owners & Admins | changeMemberRoles | entity directory members + agents |
-/// | System Channels | changeChannelVisibility | #all in the channel list |
 /// | Pending Invites | inviteMembers | GET /servers/:id/invites |
 /// | Invite Links | inviteMembers | GET /servers/:id/join-links |
 /// | Pre-join Agreement | editServerSettings | GET /servers/:id/agreement |
-/// | Onboarding | editServerSettings | GET /servers/:id/settings + setup-projection |
-/// | Translation | (server) | translation store gate |
 /// | Product analytics | editServerSettings | GET .../product-analytics-settings |
 /// | Member Permissions | (server); edit needs editServerSettings | server `hideHumansFromMembers` |
-/// | Context access | owner/admin + `agent_context_view_v0` | GET .../agent-context-view-grants |
-///
-/// Revisits paint each section's last accepted reads (in-memory page
-/// snapshots under [pageIdentity]) and revalidate in place.
 class AdministrationView extends StatelessWidget {
   const AdministrationView({
     super.key,
@@ -45,11 +32,8 @@ class AdministrationView extends StatelessWidget {
   });
   final WorkspaceController controller;
 
-  /// Mounted as its own route (not inside the Settings page's scrolling
-  /// panel): scrolls with the panel content inset itself.
   final bool standalone;
 
-  /// Web origin for invite-link URLs (`shareableWebOrigin()`).
   final Uri? frontendOrigin;
 
   @override
@@ -57,7 +41,6 @@ class AdministrationView extends StatelessWidget {
     final w = controller;
     if (w.server == null) return const SizedBox.shrink();
     final origin = frontendOrigin ?? ContentLinks.originFor(w.client.origin);
-    // Sections rebuild with the server identity (account, server, role).
     final sections = KeyedSubtree(
       key: ValueKey((identityHashCode(w), pageIdentity(w))),
       child: Column(
@@ -91,7 +74,6 @@ class AdministrationView extends StatelessWidget {
   }
 }
 
-/// The `saved` flag Web clears after a delay (1.5 s / 2 s).
 mixin _SavedFlash<T extends StatefulWidget> on State<T> {
   bool saved = false;
   Timer? _savedTimer;
@@ -142,8 +124,6 @@ class _AdminsSectionState extends State<_AdminsSection> {
   void initState() {
     super.initState();
     directory.addListener(_changed);
-    // Web loadMembers() + loadAgents() on mount (store-coalesced reads that
-    // replace the accepted lists in place).
     unawaited(directory.refresh(WorkspaceEntityKind.members));
     unawaited(directory.refresh(WorkspaceEntityKind.agents));
   }
@@ -221,7 +201,6 @@ class _AdminsSectionState extends State<_AdminsSection> {
     final options = selected == null
         ? const <String>[]
         : adminRoleOptions(role, selected);
-    // List-dependent narrowing of the chosen role.
     final effectiveRole = selected == null
         ? 'admin'
         : options.contains(selectedRole)
@@ -235,14 +214,10 @@ class _AdminsSectionState extends State<_AdminsSection> {
       subtitle: p.subtitle,
       optionLabel: p.optionLabel,
       avatarUrl: p.avatarUrl,
-      // Web filters on `label identity`: a human's `email name`, an agent's
-      // `@name`.
       searchText: p.agent
           ? '@${p.name}'
           : [p.email, p.name].where((v) => v != null && v.isNotEmpty).join(' '),
     );
-    // An owner about to make someone else owner: what becomes of the Computers
-    // they attached here, from their own removal impact.
     final grantsOwner =
         role == 'owner' &&
         effectiveRole == 'owner' &&
@@ -326,13 +301,10 @@ class _InvitesState extends State<_InvitesSection>
     reload();
   }
 
-  /// Revalidates in place: the rows stay (and a restored empty list keeps its
-  /// "No pending invites" line); only a cold first read shows the blank state.
   Future<void> reload() {
     return load(
       () => w.query('/servers/${w.server!.id}/invites'),
       (value) => invites = managementRows(value),
-      // Web ignores a failed read and keeps the current rows.
       done: () => loading = false,
     );
   }
@@ -355,9 +327,7 @@ class _InvitesState extends State<_InvitesSection>
           '/servers/${w.server!.id}/invites/${invite['id']}',
         );
         await reload();
-      } catch (_) {
-        // Web ignores revoke failures.
-      }
+      } catch (_) {}
     },
   );
 
@@ -384,8 +354,6 @@ class _InvitesState extends State<_InvitesSection>
     );
   }
 }
-
-// ------------------------------------------------------------ Invite Links
 
 class _JoinLinksSection extends StatefulWidget {
   const _JoinLinksSection({required this.w, required this.origin});
@@ -498,9 +466,7 @@ class _JoinLinksState extends State<_JoinLinksSection>
           ],
         );
         saveSnapshot();
-      } catch (_) {
-        // Web ignores revoke failures.
-      }
+      } catch (_) {}
     },
   );
 
@@ -548,8 +514,6 @@ class _JoinLinksState extends State<_JoinLinksSection>
     );
   }
 }
-
-// ------------------------------------------------------------ Agreement
 
 class _AgreementSection extends StatefulWidget {
   const _AgreementSection({required this.w});
@@ -625,7 +589,6 @@ class _AgreementState extends State<_AgreementSection>
 
   String _seenTitle = '', _seenBody = '';
 
-  /// Typing clears `saved`; selection/composing changes (focus moves) do not.
   void _edited() {
     if (!mounted) return;
     if (title.text == _seenTitle && body.text == _seenBody) return;
@@ -703,8 +666,6 @@ class _AgreementState extends State<_AgreementSection>
     );
   }
 }
-
-// ------------------------------------------------------------ Product analytics
 
 class _ProductAnalyticsSection extends StatefulWidget {
   const _ProductAnalyticsSection({required this.w});

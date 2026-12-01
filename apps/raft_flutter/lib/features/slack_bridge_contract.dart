@@ -1,4 +1,3 @@
-/// Versioned Slack bridge projection. Invalid or newer contracts fail closed.
 class SlackBridgeProjection {
   SlackBridgeProjection._(this.snapshot, this.oauthAuthority);
   final Map<String, dynamic> snapshot;
@@ -31,11 +30,6 @@ class SlackBridgeProjection {
         : null;
   }
 
-  /// The `agentMentionSync` hint: Raft members Slack's @ menu could not list.
-  /// Mention sync is an enhancement, never a delivery problem (a typed unique
-  /// @name still reaches the member), so the hint shows only when an admin can
-  /// act on it. A free Slack plan and transient failures (no Slack error; the
-  /// next tick retries) show nothing.
   ({String source, int count, String code})? get mentionSyncHint {
     final sync = health['agentMentionSync'] as Map<String, dynamic>?;
     if (sync == null || sync['state'] != 'degraded') return null;
@@ -57,7 +51,6 @@ class SlackBridgeProjection {
     );
   }
 
-  /// Exact precedence from the enabled Web health projection.
   String get healthReason {
     final install = health['install'] as Map<String, dynamic>?;
     if (install == null) return 'install_missing';

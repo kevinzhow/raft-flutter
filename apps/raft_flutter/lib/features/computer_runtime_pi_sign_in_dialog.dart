@@ -1,18 +1,3 @@
-// Web v1.24 features/computer/PiSignInDialog.tsx: sign a per-provider
-// runtime (Pi, OpenCode) in, one provider at a time (an account or a key)
-// from its own provider list. The login runs on the Computer.
-//
-// The list is every provider the runtime's own login offers, read from the
-// Computer, in two groups: "Sign in with an account" (OAuth) and "Use an API
-// key". An account goes on to the sign-in view (the same login push flow as
-// RuntimeSignInDialog, named after the provider); a key is typed here and
-// saved on the Computer. A provider that cannot be added from here (a flow
-// that needs a browser on the Computer itself, a key login that asks more
-// than the key) is listed, unselectable, with why.
-//
-// The key lives in the password field until it is sent, and is dropped once
-// saved, on Back, or when the dialog closes; it is never shown again, logged
-// or traced.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -22,11 +7,8 @@ import 'agent_runtime_labels.dart';
 import 'computer_runtime_sign_in_dialog.dart';
 import 'computer_runtime_sign_in_parts.dart';
 
-/// PiSignInDialog `max-h-[420px] overflow-y-auto` provider list.
 const _listMaxHeight = 420.0;
 
-/// Opens the sign-in dialog for [runtime] (a runtime-auth id) on the
-/// Computer [machineId]; [runtimeId] is the Raft runtime id it is shown for.
 Future<void> showComputerRuntimePiSignInDialog(
   BuildContext context, {
   required WorkspaceController controller,
@@ -48,13 +30,11 @@ Future<void> showComputerRuntimePiSignInDialog(
   ),
 );
 
-/// One OAuth sign-in of a provider: Pi's one, or each of OpenCode's.
 class _OAuthMethod {
   const _OAuthMethod(this.label, this.flow);
   final String label, flow;
 }
 
-/// runtimeAuthProviderSchema, the parts the list reads.
 class _Provider {
   const _Provider({
     required this.id,
@@ -108,8 +88,6 @@ class _Provider {
   }
 }
 
-/// A row the person chooses: an account sign-in (one provider's method) or a
-/// key.
 class _Choice {
   const _Choice(this.account, this.provider, this.method);
   final bool account;
@@ -145,7 +123,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
   final search = TextEditingController();
   final searchFocus = FocusNode();
 
-  /// null while loading; a failure or the listed providers.
   bool loading = true;
   SignInFailure? listFailure;
   List<_Provider> providers = const [];
@@ -155,7 +132,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
   SignInFailure? failure;
   bool keyRefusedByServer = false;
 
-  /// The key the server refused, to tell when it was edited.
   String refusedKey = '';
   int listAttempt = 0;
 
@@ -165,10 +141,8 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
   @override
   void initState() {
     super.initState();
-    // Read once on open and again from Try again, never by a rebuild.
     loadProviders();
     apiKey.addListener(() {
-      // A changed key is a new key: the server's refusal of the old one goes.
       if (keyRefusedByServer && apiKey.text != refusedKey) {
         setState(() => keyRefusedByServer = false);
       }
@@ -228,7 +202,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
         );
   }
 
-  /// Every row of the list, in its two groups.
   List<_Choice> get accountRows => [
     for (final p in providers)
       for (final m in p.methods) _Choice(true, p, m),
@@ -279,9 +252,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
 
   String get trimmedKey => apiKey.text.trim();
 
-  /// Pi would run a key starting with ! as a command and fill in a $ name;
-  /// OpenCode is not given an {env:} or {file:} reference: said at once,
-  /// never sent.
   bool get keyRefusedHere =>
       trimmedKey.isNotEmpty &&
       !runtimeAuthLiteralApiKeyFits(widget.runtime, trimmedKey);
@@ -302,8 +272,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
         })
         .then<void>(
           (result) {
-            // A save, or one that may have happened: the card reads the new
-            // status.
             if (result['kind'] == 'connected' ||
                 (result['kind'] == 'failed' &&
                     result['reason'] == 'timed_out')) {
@@ -317,8 +285,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
                 step = _Step.done;
                 return;
               }
-              // OpenCode's key save waits for no sign-in: one running or
-              // waiting on that Computer makes it busy.
               failure = result['kind'] == 'busy' && opencode
                   ? const SignInFailure(
                       'A sign-in is in progress on this Computer. Finish or cancel it, then try again.',
@@ -350,8 +316,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
         computerNameOf(widget.controller, widget.machineId) ??
         raftText(context, 'this Computer');
     final row = chosen;
-    // An account: the sign-in view takes over, named after the provider's
-    // sign-in.
     if (step == _Step.account && row != null && row.account) {
       final method = row.method!;
       return ComputerRuntimeSignInView(
@@ -363,8 +327,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
         runtime: widget.runtime,
         provider: SignInProvider(
           id: row.provider.id,
-          // Pi's sign-in names its provider ("Anthropic (Claude Pro/Max)");
-          // OpenCode's method does not.
           label: choosesMethod ? row.provider.label : method.label,
           paste: switch (method.flow) {
             'paste_address' => SignInPaste.address,
@@ -531,8 +493,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
     final provider = row.provider;
     final String label, how;
     if (row.account) {
-      // A sign-in that ended as loopback_required on this Computer: greyed
-      // out for the session.
       final computerOnly = needsComputer(row);
       how = computerOnly
           ? raftText(
@@ -546,8 +506,6 @@ class _PiSignInState extends State<ComputerRuntimePiSignInView> {
               'link' => "Sign in on the provider's page",
               _ => 'Needs a browser on the Computer itself: sign in there',
             });
-      // OpenCode's method labels ("Login with GitHub (device)") do not name
-      // the provider.
       label = choosesMethod
           ? raftFormat(context, '{provider} · {method}', {
               'provider': provider.label,

@@ -14,13 +14,6 @@ class SecureSessionStore implements SessionStore {
            !kIsWeb &&
            defaultTargetPlatform == TargetPlatform.macOS,
        storage = FlutterSecureStorage(
-         // flutter_secure_storage defaults resetOnError to true: any exception
-         // while reading or writing (a Keystore that is momentarily
-         // unavailable, a background engine racing the foreground, a key that
-         // cannot unwrap) makes the plugin delete EVERY stored value and
-         // answer "Data has been reset". For credentials that turns one
-         // transient error into a permanent sign-out. Errors must surface to
-         // the caller, which keeps the record and retries.
          aOptions: const AndroidOptions(resetOnError: false),
          mOptions: MacOsOptions(
            usesDataProtectionKeychain: useDataProtectionKeychain,
@@ -30,9 +23,6 @@ class SecureSessionStore implements SessionStore {
          ),
        );
 
-  // Enable only in macOS builds with an authorized provisioning profile.
-  // Credentials remain private to this app; unprovisioned builds keep the
-  // legacy backend. Serialize migration with logout to avoid restoring it.
   final FlutterSecureStorage storage;
   final bool _migrateLegacy;
   static const _legacyOptions = MacOsOptions(usesDataProtectionKeychain: false);
@@ -53,8 +43,6 @@ class SecureSessionStore implements SessionStore {
     if (value == null && _migrateLegacy) {
       value = await storage.read(key: item, mOptions: _legacyOptions);
       if (value != null) {
-        // Validate before copying; never discard the old item until the new
-        // keychain has confirmed the exact value was stored.
         final session = _decode(value);
         await storage.write(key: item, value: value);
         if (await storage.read(key: item) != value) {
@@ -67,10 +55,6 @@ class SecureSessionStore implements SessionStore {
     return value == null ? null : _decode(value);
   });
 
-  /// Every saved session by origin (the keys carry the origin, so the list
-  /// needs no other index). Throws when the store cannot be read or a record
-  /// is damaged: callers that delete data on the strength of this list must
-  /// then delete nothing.
   Future<Map<String, Session>> readAll() => _serialized(() async {
     final result = <String, Session>{};
     Future<void> collect(Map<String, String> items) async {
@@ -98,7 +82,6 @@ class SecureSessionStore implements SessionStore {
   @override
   Future<void> write(String origin, Session? session) => _serialized(() async {
     if (session == null) {
-      // Clear the fallback first so a later read cannot resurrect a logout.
       if (_migrateLegacy) {
         await storage.delete(key: key(origin), mOptions: _legacyOptions);
       }

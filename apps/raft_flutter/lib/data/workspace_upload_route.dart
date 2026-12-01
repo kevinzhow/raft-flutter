@@ -7,14 +7,8 @@ import 'upload_mime.dart';
 import 'upload_failure.dart';
 import 'workspace_uploads.dart';
 
-// The transfer of one composer draft: the direct (presigned) route for a file
-// at or above the server's threshold, else the multipart route, with Web's
-// `uploadLegacyAttachmentWithIdleTimeout` guarding the latter.
-
-/// Web `LEGACY_ATTACHMENT_UPLOAD_IDLE_TIMEOUT_MS`.
 const legacyUploadIdleTimeout = Duration(seconds: 60);
 
-/// Uploads [draft] into [channelId] and returns the accepted record(s).
 Future<List<Map<String, dynamic>>> uploadDraft(
   RaftClient client,
   String channelId,
@@ -72,7 +66,6 @@ Future<List<Map<String, dynamic>>> uploadDraft(
         onProgress: progress,
         onSession: (uploadId) {
           directUploadOf(draft).uploadId = uploadId;
-          // Removing the chip abandons the session (Web `removeFile`).
           directUploadOf(draft).discard = () async {
             await uploader.cancel(uploadId);
             UploadSessionEvents.notify(uploadId, canceled: true);
@@ -80,8 +73,6 @@ Future<List<Map<String, dynamic>>> uploadDraft(
         },
       )
       .then((files) {
-        // The session is done: the chip stops owning it (Web clears
-        // `directUploadSession`) and the unfinished-uploads lists refresh.
         final finished = directUploadOf(draft).uploadId ?? ownedSession;
         directUploadOf(draft).uploadId = null;
         directUploadOf(draft).discard = null;
@@ -92,9 +83,6 @@ Future<List<Map<String, dynamic>>> uploadDraft(
       });
 }
 
-/// Web `uploadLegacyAttachmentWithIdleTimeout`: a transfer that stops moving
-/// for [idle] is cancelled and reported as `UPLOAD_STALLED`; once every byte
-/// is sent the deadline stops (the server may still be saving the file).
 Future<T> withIdleDeadline<T>(
   UploadCancellation caller,
   Duration idle,

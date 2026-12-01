@@ -9,10 +9,6 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 
-/// ArchivedChannelsSection.tsx: the Server settings list of archived channels
-/// (public, private and joint) with Unarchive. Rendered only for members who
-/// may archive channels, once the channel list has loaded and while at least
-/// one channel is archived. The newest archive comes first.
 class ArchivedChannelsSection extends StatefulWidget {
   const ArchivedChannelsSection({super.key, required this.controller});
   final WorkspaceController controller;
@@ -26,20 +22,12 @@ class _ArchivedChannelsSectionState extends State<ArchivedChannelsSection> {
   WorkspaceController get w => widget.controller;
   String? busyId;
 
-  /// The unarchive failure of one channel: it describes that row, so it ends
-  /// when the channel is no longer listed as archived (restored elsewhere,
-  /// another server, or no archived channel left).
   final _failure = CauseNotice();
   String? get error => _failure.message;
 
-  /// `isArchivedChannel`: archived and a channel, private channel or joint
-  /// channel (direct messages never list).
   static bool _archived(RaftChannel c) =>
       c.archived && const {'channel', 'private', 'joint'}.contains(c.type);
 
-  /// `isSidebarExternalSectionChannel`: a joint channel, or a public or private
-  /// one with a Guest or an open external invite (`hasExternalRelation`).
-  /// External comes first in the type label (Q12 A), as the header tags it.
   static bool _external(RaftChannel c) =>
       c.type == 'joint' ||
       c.hasExternalRelation == true &&

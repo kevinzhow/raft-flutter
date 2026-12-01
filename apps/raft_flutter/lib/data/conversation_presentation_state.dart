@@ -1,5 +1,3 @@
-/// Synchronous layout ownership for one workspace receiver. Source forwarding
-/// and read admission stay in the controller; this state has no side effects.
 class ConversationPresentationState {
   Object? _owner, _tabOwner;
   bool _main = true, _thread = true, _chat = true;

@@ -4,7 +4,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/history_gap_recovery.dart';
 import '../data/workspace_controller.dart';
 
-/// Owns automatic checks only while this chat presentation is mounted.
 class MessageHistoryGapMonitor extends StatefulWidget {
   const MessageHistoryGapMonitor({
     super.key,
@@ -51,7 +50,6 @@ class _MessageHistoryGapMonitorState extends State<MessageHistoryGapMonitor> {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-/// Anchors status at the missing interval, immediately before its newer row.
 class HistoryGapPlaceholder extends StatelessWidget {
   const HistoryGapPlaceholder({
     super.key,
@@ -88,7 +86,6 @@ class HistoryGapPlaceholder extends StatelessWidget {
   }
 }
 
-/// Quiet loading at the missing interval; only actionable errors have copy.
 class HistoryGapNotice extends StatelessWidget {
   const HistoryGapNotice({
     super.key,

@@ -21,7 +21,6 @@ class _LinuxDependenciesSettingsState extends State<LinuxDependenciesSettings> {
   @override
   void initState() {
     super.initState();
-    // The first view reads known status only; it does not load feature plugins.
     unawaited(service.inspect());
   }
 

@@ -1,31 +1,18 @@
-// The frame of the pages that stand in for the app while an account deletion
-// is requested or pending (Web pages/AccountDeletionFrame.tsx: the sign-in
-// page's frame, and `AccountDeletionHeading`, their top: a yellow sticker with
-// the page's icon, the title, and a line under it), and how the deletion pages
-// write the deletion date and the days left (features/settings/account/
-// deleteAccountFlow.ts).
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Web metrics (Tailwind steps) that [RaftSpace] has no step for.
 abstract final class AccountDeletionMetrics {
-  /// `gap-2.5`.
   static const double gap10 = 10;
 
-  /// `py-3.5`, a checklist row.
   static const double rowPadding = 14;
 
-  /// `size-14`, the heading sticker.
   static const double sticker = 56;
 
-  /// `size-[9px]`, the attention dot.
   static const double dot = 9;
 
-  /// `border-[1.5px]`.
   static const double edge = 1.5;
 
-  /// The Make owner select, `min-w-40` and `sm:max-w-60`.
   static const double selectMin = 160, selectMax = 240;
 }
 
@@ -37,8 +24,6 @@ class AccountDeletionFrame extends StatelessWidget {
   Widget build(BuildContext context) => RaftAuthShell(child: child);
 }
 
-/// Web `AccountDeletionHeading`: `size-14` sticker (rounded, ink edge, the
-/// `you` yellow) holding a 28px icon, then the balanced title and a line.
 class AccountDeletionHeading extends StatelessWidget {
   const AccountDeletionHeading({
     super.key,
@@ -51,7 +36,6 @@ class AccountDeletionHeading extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// The line under the title with a styled run (the date in bold).
   final InlineSpan? subtitleSpan;
 
   @override
@@ -81,7 +65,6 @@ class AccountDeletionHeading extends StatelessWidget {
                 color: ink,
                 width: AccountDeletionMetrics.edge,
               ),
-              // `shadow-sticker` (--elevation-sticker), the only shadow.
               boxShadow:
                   (t.dark
                           ? RaftDark.elevationSticker
@@ -119,10 +102,6 @@ class AccountDeletionHeading extends StatelessWidget {
   }
 }
 
-/// The deletion date as v7 writes it, the day alone ("November 9"), in the
-/// person's time zone; "" for none. The date always comes from the server's
-/// `scheduledFor`, never from a grace period counted here (Web
-/// `useDeletionDate`).
 String accountDeletionDate(BuildContext context, String? scheduledFor) {
   final at = scheduledFor == null ? null : DateTime.tryParse(scheduledFor);
   if (at == null) return '';
@@ -132,8 +111,6 @@ String accountDeletionDate(BuildContext context, String? scheduledFor) {
 
 const _day = Duration(days: 1);
 
-/// Whole days until [scheduledFor], rounded up (a deletion later today is 1
-/// day away); null for none (Web `daysUntilDeletion`).
 int? daysUntilDeletion(String? scheduledFor, DateTime now) {
   final at = scheduledFor == null ? null : DateTime.tryParse(scheduledFor);
   if (at == null) return null;
@@ -142,8 +119,6 @@ int? daysUntilDeletion(String? scheduledFor, DateTime now) {
   return days < 0 ? 0 : days;
 }
 
-/// One plural-aware catalog line: the English source of each variant is its
-/// own key (the catalog does not interpret ICU), the Chinese is the same.
 String accountDeletionCount(
   BuildContext context,
   int count,
@@ -153,7 +128,6 @@ String accountDeletionCount(
 ]) =>
     raftFormat(context, count == 1 ? one : other, {'count': count, ...values});
 
-/// [template] with `{date}` set in [style] (bold on the confirmation).
 TextSpan accountDeletionDateSpan(
   String template,
   String date,
@@ -170,7 +144,6 @@ TextSpan accountDeletionDateSpan(
   );
 }
 
-/// `Intl.ListFormat` conjunction for the server names.
 String accountDeletionList(BuildContext context, List<String> names) {
   if (Localizations.localeOf(context).languageCode == 'zh') {
     return names.join('、');

@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// ComputerUpgradeFailureHintText: stop the unit, run the install command
-/// once, start the unit again; names the unit and its commands (InlineCode,
-/// the same in every language) when the failure did.
 class RaftUpgradeFailureHintText extends StatelessWidget {
   const RaftUpgradeFailureHintText({
     super.key,
@@ -14,8 +11,6 @@ class RaftUpgradeFailureHintText extends StatelessWidget {
   final RaftUpgradeFailureHint hint;
   final TextStyle style;
 
-  // InlineCode follows the text it sits in (the footnote), not whatever
-  // DefaultTextStyle happens to enclose the hint (a popover's larger default).
   @override
   Widget build(BuildContext context) => DefaultTextStyle.merge(
     style: style,
@@ -42,8 +37,6 @@ class RaftUpgradeFailureHintText extends StatelessWidget {
       'system' => 'systemctl',
       _ => 'systemctl [--user]',
     };
-    // The message is localized as one string; its placeholders are then
-    // filled with plain text and inline code.
     final template = raftText(
       context,
       hint.unsafeKillMode

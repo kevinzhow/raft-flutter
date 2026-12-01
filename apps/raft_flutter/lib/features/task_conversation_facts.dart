@@ -1,6 +1,3 @@
-// The task dialog's own facts and ways out (Web v1.24 TaskConversationDialog
-// TaskSourceProperty, TaskCreatedAtProperty, TaskEarlierDiscussionProperty
-// and the bar's View in channel).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -45,9 +42,6 @@ taskAssigneeAvatarProjection(
   );
 }
 
-/// Reads the two facts a task dialog shows that its task row does not carry:
-/// the source message (who said it, its first line, when) and the size of a
-/// pre-v2 task's earlier discussion (its host message's replies).
 class TaskConversationFacts extends ChangeNotifier {
   TaskConversationFacts(this.w);
   final WorkspaceController w;
@@ -58,7 +52,6 @@ class TaskConversationFacts extends ChangeNotifier {
   ({String hostId, int replyCount, String? threadChannelId})? _earlier;
   String? _earlierLoading;
 
-  /// The source message, from the channel's loaded window or one read.
   RaftMessage? source(Map<String, dynamic> task, String id) {
     final cached = w.messageDomain.messages
         .where((m) => m.id == id && m.channelId == task['channelId'])
@@ -84,18 +77,13 @@ class TaskConversationFacts extends ChangeNotifier {
           }
         }
       }
-    } catch (_) {
-      // Not loaded: the row says so.
-    }
+    } catch (_) {}
     _sourceLoading.remove(id);
     if (_disposed) return;
     _source = (id: id, message: found);
     notifyListeners();
   }
 
-  /// A pre-v2 task's earlier discussion: the host's reply count, or the
-  /// task's served count while it has no conversation of its own; null when
-  /// not known yet. Zero hides the row.
   ({int? replyCount, String? threadChannelId}) earlier(
     Map<String, dynamic> task,
     String hostId,
@@ -128,9 +116,7 @@ class TaskConversationFacts extends ChangeNotifier {
         final id = data['threadChannelId'];
         thread = id is String ? id : null;
       }
-    } catch (_) {
-      // No thread (404) or not visible: nothing earlier to show.
-    }
+    } catch (_) {}
     if (_disposed) return;
     _earlier = (hostId: hostId, replyCount: count, threadChannelId: thread);
     notifyListeners();
@@ -143,9 +129,6 @@ class TaskConversationFacts extends ChangeNotifier {
   }
 }
 
-/// The Source property's value: the sender's avatar and name, the message's
-/// first line and its time, leading to the message; "Not recorded" for a task
-/// without one. Null: no row.
 Widget? taskSourceValue(
   BuildContext context,
   WorkspaceController w,
@@ -231,7 +214,6 @@ Widget? taskSourceValue(
   }
 }
 
-/// Web `formatMediumDateTime24`: the medium date and a 24-hour clock.
 String taskCreatedAtText(SourceTimeFormatter formatter, Object? value) {
   final date = DateTime.tryParse('$value');
   if (date == null) return '';
@@ -240,10 +222,6 @@ String taskCreatedAtText(SourceTimeFormatter formatter, Object? value) {
       '${DateFormat('HH:mm', formatter.locale).format(wall)}';
 }
 
-/// Web TaskConversationBar `viewInChannel`: leave the dialog for the task's
-/// place in its channel, the message it hangs under (its source, or a
-/// pre-v2 task's host), or the channel itself for a task created without
-/// one. [messageId] overrides the anchor (the Source property).
 Future<void> viewTaskInChannel(
   WorkspaceController w,
   Map<String, dynamic> task, {
@@ -280,8 +258,6 @@ Future<void> viewTaskInChannel(
   await w.selectChannel(channel, navigate: false);
 }
 
-/// Earlier discussion: a pre-v2 task talked in its host message's replies
-/// before it had its own conversation; open that thread.
 Future<void> openTaskEarlierDiscussion(
   WorkspaceController w,
   Map<String, dynamic> task,

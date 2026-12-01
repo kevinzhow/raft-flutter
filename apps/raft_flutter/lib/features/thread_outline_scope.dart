@@ -51,9 +51,6 @@ ThreadOutline? threadOutlineFor(WorkspaceController workspace) {
   );
 }
 
-/// Samples the mounted outline even at the live end, where no resume anchor
-/// is written. A visible parent can drive the outline but is outside the
-/// persisted replies window.
 void saveTimelineReadingAnchor(
   WorkspaceController workspace,
   BuildContext context, {
@@ -65,7 +62,6 @@ void saveTimelineReadingAnchor(
   final id = thread ? workspace.threadChannelId : workspace.channel?.id;
   if (id == null || id != scope) return;
   final messages = workspace.messageDomain;
-  // A restored context can fit in the viewport while newer rows remain.
   final latest =
       atBottom &&
       !(thread

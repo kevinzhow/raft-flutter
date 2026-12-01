@@ -1,10 +1,3 @@
-// Whether cloud agents can be offered on this server, and the models a new
-// cloud agent may start on. Web `useAgentRuntimeProvider` (the server's
-// `antiproton_hosted_runtime` flag, then the availability probe
-// `GET /agent-runtime-providers/:kind`) and `useHostedRuntimeModels`
-// (`GET /agent-runtime-providers/:kind/models`). Both answer once per mount
-// of the surface that asks (the create dialog, the migration start dialog,
-// the retry panel); a failure shows nothing, like Web.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -14,36 +7,25 @@ import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
 import 'private_route_guard.dart' show workspaceAuthority;
 
-/// `AgentRuntimeProviderAvailabilityView` for the viewer's server, behind the
-/// hosted-runtime flag. [load] reads the flag and the probe; [migration] also
-/// reads the hosted-migration flag in the same call.
 class HostedRuntimeAvailability extends ChangeNotifier {
   HostedRuntimeAvailability(this.controller, {this.migration = false});
 
   final WorkspaceController controller;
 
-  /// Also evaluate `agent_migration_hosted_v0` (the migration target).
   final bool migration;
 
   bool _available = false, _migrationFlag = false, _resolved = false;
   bool _disposed = false;
   int _request = 0;
 
-  /// The flag is on and the deployment has the provider configured.
   bool get available => _available;
 
-  /// `agent_migration_hosted_v0` is on (only read when [migration]).
   bool get migrationFlag => _migrationFlag;
 
-  /// The migration start dialog may offer the cloud as a target.
   bool get migrationAvailable => _available && _migrationFlag;
 
-  /// A first answer arrived (the surface may stop treating "no" as unknown).
   bool get resolved => _resolved;
 
-  /// The last answer per workspace session, so reopening a profile or a dialog
-  /// does not ask again within [cacheFor]. Web keeps the flag in its store for
-  /// the session.
   static final _answers = Expando<_Answer>('hosted availability');
   static const cacheFor = Duration(seconds: 60);
 
@@ -89,7 +71,6 @@ class HostedRuntimeAvailability extends ChangeNotifier {
         available = probe is Map && probe['available'] == true;
       }
     } catch (_) {
-      // Unknown means not offered (Web `setAvailable(false)`).
       if (stale()) return;
       available = false;
     }
@@ -127,8 +108,6 @@ class _Answer {
 
 enum HostedModelsStatus { loading, error, ready }
 
-/// `useHostedRuntimeModels`: the offered models, fetched once per mount while
-/// [enabled] and again on [reload].
 class HostedModelsLoader extends ChangeNotifier {
   HostedModelsLoader(this.controller, {this.kind = hostedRuntimeProviderKind});
 
@@ -143,8 +122,6 @@ class HostedModelsLoader extends ChangeNotifier {
   HostedModelsStatus get status => _status;
   HostedModelsList? get view => _view;
 
-  /// Reads the list the first time [enabled] turns on; a later call is a
-  /// no-op until [reload].
   void ensure(bool enabled) {
     if (!enabled || _started) return;
     _started = true;

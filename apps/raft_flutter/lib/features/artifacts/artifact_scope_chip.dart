@@ -32,7 +32,6 @@ class ArtifactScopeChip extends StatelessWidget {
     final badge = RaftBadge(
       label: iconOnly ? '' : label,
       glyph: iconOnly ? null : glyph,
-      // ArtifactScopeLabel's header badge uses `[&_svg]:size-3`.
       glyphSize: viewerHeader ? RaftSpace.x3 : null,
       leading: iconOnly ? RaftIcon(glyph, size: RaftSpace.x3) : null,
       appearance: RaftBadgeRecipeAppearance.outline,

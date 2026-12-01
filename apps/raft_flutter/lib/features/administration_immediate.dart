@@ -1,23 +1,14 @@
-// Settings that apply the moment they are chosen (Web v1.24.0
-// components/settings/ImmediateSetting.tsx `useImmediateSave`, and
-// features/settings/administration/showUndoToast.ts).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 
-/// `useImmediateSave`: runs one save for one setting and tracks its result.
-/// Only the latest save reports: a slower earlier request cannot overwrite what
-/// the latest one said. [run] resolves to whether the save went through, so the
-/// caller can put the control back when it did not.
 class ImmediateSave {
   ImmediateSave(this._changed);
 
-  /// Rebuilds the owner (a `setState` that ignores an unmounted state).
   final VoidCallback _changed;
   int _sequence = 0;
 
-  /// The failure line under the control; null when there is none.
   // ignore: raft_lints/avoid_imperative_notice_state -- Web useImmediateSave: cleared when the next save of the same setting starts, and only the latest save may set it; the section is remounted on server/account change.
   String? failure;
   bool saving = false;
@@ -48,10 +39,6 @@ class ImmediateSave {
   }
 }
 
-/// `showUndoToast`: a server setting that affects others, applied at once; the
-/// toast offers Undo, which puts the previous value back through the same save.
-/// Undo works once, and only on the server it was changed on; after a switch to
-/// another server it says so instead.
 void showUndoToast(
   BuildContext context,
   WorkspaceController w, {

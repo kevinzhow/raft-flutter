@@ -8,9 +8,6 @@ typedef FeedbackGet = Future<dynamic> Function(
   Map<String, dynamic>? query,
 });
 
-/// Web handsFeedbackTransport writes: a JSON body ([json]) or a multipart
-/// form ([form]: fields + `attachments` files), upload progress 0..1, and an
-/// abort handle (Web's AbortController signal).
 typedef FeedbackPost = Future<dynamic> Function(
   String path, {
   Map<String, dynamic>? json,
@@ -19,9 +16,6 @@ typedef FeedbackPost = Future<dynamic> Function(
   SourceFeedbackAbort? abort,
 });
 
-/// In-memory, account-owned projection (Web keeps no feedback cache either).
-/// Errors are the closed hands-feedback FeedbackTransportError set; no
-/// server text is ever rendered.
 enum SourceFeedbackError {
   unavailable,
   unauthorized,
@@ -31,8 +25,6 @@ enum SourceFeedbackError {
   invalid,
 }
 
-/// Web handsFeedbackTransport.feedbackTransportError: response code first,
-/// then 401/403, otherwise unavailable.
 SourceFeedbackError sourceFeedbackErrorFor(String? code, int? status) =>
     switch (code) {
       'feedback_submission_conflict' ||
@@ -50,8 +42,6 @@ SourceFeedbackError sourceFeedbackErrorFor(String? code, int? status) =>
             : SourceFeedbackError.unavailable,
     };
 
-/// hands-feedback components.tsx: MAX_FEEDBACK_ATTACHMENTS,
-/// MAX_FEEDBACK_ATTACHMENT_BYTES, FEEDBACK_ATTACHMENT_TYPES.
 const sourceFeedbackMaxAttachments = 3;
 const sourceFeedbackMaxAttachmentBytes = 10 * 1024 * 1024;
 const sourceFeedbackAttachmentTypes = [
@@ -61,7 +51,6 @@ const sourceFeedbackAttachmentTypes = [
   'image/webp',
 ];
 
-/// A locally picked file (the File the Web input yields).
 @immutable
 class SourceFeedbackFile {
   const SourceFeedbackFile({
@@ -72,10 +61,8 @@ class SourceFeedbackFile {
   });
   final String name, contentType;
 
-  /// Empty for a file rejected by size before it was read.
   final Uint8List bytes;
 
-  /// The picker's file length when [bytes] were not read.
   final int? declaredSize;
   int get size => declaredSize ?? bytes.length;
 }
@@ -87,7 +74,6 @@ class SourceFeedbackForm {
   final List<SourceFeedbackFile> attachments;
 }
 
-/// Abort handle for an in-flight write (AbortController).
 class SourceFeedbackAbort {
   final _listeners = <VoidCallback>[];
   bool aborted = false;
@@ -105,7 +91,6 @@ class SourceFeedbackAbort {
 
 enum SourceFeedbackUploadState { ready, uploading, failed }
 
-/// PendingAttachment: a picked file in a composer with its upload state.
 @immutable
 class SourceFeedbackPending {
   const SourceFeedbackPending(
@@ -131,8 +116,6 @@ class SourceFeedbackPending {
 
 enum SourceFeedbackAttachmentIssue { tooMany, unsupported, tooLarge }
 
-/// What a composer banner shows: a transport error or an attachment check
-/// (`attachmentTooMany` / `attachmentUnsupported` / `attachmentTooLarge`).
 @immutable
 class SourceFeedbackProblem {
   const SourceFeedbackProblem.transport(SourceFeedbackError this.error)
@@ -147,7 +130,6 @@ class SourceFeedbackProblem {
   final String? name;
 }
 
-/// validateFeedbackAttachments + localizedAttachmentError.
 SourceFeedbackProblem? sourceFeedbackAttachmentProblem(
   List<SourceFeedbackFile> files,
 ) {
@@ -175,7 +157,6 @@ SourceFeedbackProblem? sourceFeedbackAttachmentProblem(
   return null;
 }
 
-/// Reporter close reasons (ReporterClosureReason).
 enum SourceFeedbackCloseReason {
   completed('completed'),
   noLongerNeeded('no_longer_needed');
@@ -183,26 +164,21 @@ enum SourceFeedbackCloseReason {
   const SourceFeedbackCloseReason(this.wire);
   final String wire;
 
-  /// defaultReporterClosureReason: resolved -> completed.
   static SourceFeedbackCloseReason defaultFor(String status) =>
       status == 'resolved' ? completed : noLongerNeeded;
 }
 
-/// The pending Close ticket confirmation (FeedbackCloseDialog).
 @immutable
 class SourceFeedbackCloseRequest {
   const SourceFeedbackCloseRequest(this.ticketId, this.reason, this.detail);
   final String ticketId;
   final SourceFeedbackCloseReason reason;
 
-  /// Opened from the ticket conversation (else from an inbox row).
   final bool detail;
 }
 
 enum SourceFeedbackRoute { inbox, create, ticket }
 
-/// Live-region announcements (`feedbackCreated`, `replySent`,
-/// `ticketClosed`, `uploadCanceled`).
 enum SourceFeedbackAnnouncement { created, replySent, closed, uploadCanceled }
 
 class SourceFeedbackFailure implements Exception {
@@ -212,9 +188,6 @@ class SourceFeedbackFailure implements Exception {
 
 enum SourceFeedbackFilter { all, open, resolved }
 
-/// A degraded first page is retried starting at the server's
-/// `retry_after_seconds` (5 when it is missing or garbled), doubling up to this
-/// cap (productFeedbackListContract.ts, createHandsFeedbackTransport.ts).
 const _degradedRetryMaxMs = 60000;
 
 int _degradedRetryMs(Map<String, dynamic> page) {
@@ -305,10 +278,8 @@ class SourceFeedbackTicket {
   final bool unread;
   final String? closureReason;
 
-  /// Source components.js419: title and open aria-label use only the first line.
   String get title => message.split('\n').first;
 
-  /// An unread flag always renders a badge, even with a zero projected count.
   int get badgeCount => unreadCount < 1 ? 1 : unreadCount;
   String get badgeLabel => unreadCount > 99 ? '99+' : '$badgeCount';
   SourceFeedbackTicket read() => SourceFeedbackTicket(
@@ -369,8 +340,6 @@ class SourceFeedbackAttachment {
           : 'application/octet-stream',
     );
   }
-  // Metadata and the attachment's id; the bytes are read on demand through the
-  // account-authenticated route, never from a stored URL or capability.
   final String filename, contentType, id;
   final int size;
 }
@@ -415,13 +384,6 @@ List<SourceFeedbackComment> _sortedComments(
     return time != 0 ? time : a.id.compareTo(b.id);
   });
 
-/// Authority must include origin/principal/server/role/session and view windows.
-/// Host calls syncAuthority immediately on every authority notification.
-///
-/// Writes follow hands-feedback FeedbackWorkspace: create, reply and close
-/// are confirmed (never optimistic). Each POST is followed by the detail GET
-/// the Web transport performs, and only that authoritative detail updates
-/// the conversation, the inbox row and the unread total.
 class SourceFeedbackStore extends ChangeNotifier {
   SourceFeedbackStore({
     required this.get,
@@ -433,7 +395,6 @@ class SourceFeedbackStore extends ChangeNotifier {
   final FeedbackGet get;
   final FeedbackPost? post;
 
-  /// `crypto.randomUUID()` for submission ids and pending attachment ids.
   final String Function()? newId;
   final String? Function() authority;
   final ValueChanged<int>? onUnreadChanged;
@@ -449,15 +410,10 @@ class SourceFeedbackStore extends ChangeNotifier {
   int? unreadTotal;
   bool listLoading = false, detailLoading = false;
 
-  /// The inbox's first page is waiting out a degraded answer (Hands briefly
-  /// unavailable, server #12566) and is being retried: [listLoading] stays
-  /// true, so the inbox is neither empty nor errored, and the host shows
-  /// "Feedback can't load right now. Retrying…".
   bool listDegraded = false;
   SourceFeedbackError? listError, detailError;
   SourceFeedbackFilter filter = SourceFeedbackFilter.all;
 
-  // New feedback (NewFeedbackForm state; fresh on every open).
   bool _creating = false;
   String newKind = 'feedback', newMessage = '';
   List<SourceFeedbackPending> newAttachments = const [];
@@ -466,7 +422,6 @@ class SourceFeedbackStore extends ChangeNotifier {
   ({String fingerprint, String id})? _createSubmission;
   SourceFeedbackAbort? _createAbort;
 
-  // Ticket conversation (FeedbackTicket state; drafts survive per ticket).
   final Map<String, String> _replyDrafts = {};
   List<SourceFeedbackPending> replyAttachments = const [];
   bool replySending = false;
@@ -474,7 +429,6 @@ class SourceFeedbackStore extends ChangeNotifier {
   ({String fingerprint, String id})? _commentSubmission;
   SourceFeedbackAbort? _actionAbort;
 
-  // Close ticket confirmation, from the conversation or an inbox row.
   SourceFeedbackCloseRequest? closeRequest;
   bool closing = false;
   SourceFeedbackError? _inboxCloseError;
@@ -499,8 +453,6 @@ class SourceFeedbackStore extends ChangeNotifier {
       : SourceFeedbackRoute.inbox;
   String get reply => _replyDrafts[_selectedId] ?? '';
 
-  /// FeedbackCloseDialog `error`: the conversation's action error (only
-  /// while the dialog is open) or the inbox close error.
   SourceFeedbackError? get closeError => closeRequest == null
       ? null
       : closeRequest!.detail
@@ -604,7 +556,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     announcementRevision++;
   }
 
-  /// limit20 and cursor are the mounted inbox contract; filtering is local.
   Future<void> loadList({bool more = false, bool retry = false}) async {
     syncAuthority();
     if (!authorized || listLoading) return;
@@ -625,9 +576,6 @@ class SourceFeedbackStore extends ChangeNotifier {
       return;
     }
     try {
-      // Only the first page can degrade (it opts in with `degraded_ok`); a
-      // degraded answer is retried, never shown, until a real page arrives or
-      // a newer load / another account supersedes this read.
       var retryMs = 0;
       Map<String, dynamic> raw;
       while (true) {
@@ -660,8 +608,6 @@ class SourceFeedbackStore extends ChangeNotifier {
         throw const FormatException('Repeated feedback cursor');
       }
       if (!_accepts(scope) || request != _listRequest) return;
-      // Detail GET advanced the read-through cursor after this list began.
-      // Its old total and ticket unread flags cannot overwrite that receipt.
       if (readRevision != _readRevision) return;
       final merged = <String, SourceFeedbackTicket>{
         if (cursor != null)
@@ -693,8 +639,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     }
   }
 
-  /// FeedbackInbox onSelectTicket: the row summary is the first frame
-  /// (previewTicketDetail) until the detail GET answers.
   Future<void> openTicket(String id) async {
     syncAuthority();
     if (!authorized || !_uuid.hasMatch(id)) return;
@@ -728,7 +672,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     _nextCommentCursor = result.next;
   }
 
-  /// Every detail GET, including comment pages, advances the source read cursor.
   Future<void> loadDetail({bool more = false, bool retry = false}) async {
     syncAuthority();
     final id = _selectedId;
@@ -791,7 +734,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     }
   }
 
-  /// onReadSuccess: the inbox row reads as read once a detail GET commits.
   void _markRead(String id, SourceFeedbackTicket ticket) {
     _tickets = _tickets
         .map((t) => t.id == id ? ticket.read() : t)
@@ -799,8 +741,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     _readRevision++;
   }
 
-  /// FeedbackInbox `upsertTicket`: a created or closed ticket moves to the
-  /// top of the inbox without a list refetch.
   void _upsert(SourceFeedbackTicket ticket) {
     _tickets = [ticket, ..._tickets.where((t) => t.id != ticket.id)];
   }
@@ -822,7 +762,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The authoritative read every write ends with (comment_limit 100).
   Future<_Detail> _readAfterWrite(String id) async => _Detail.parse(
     await get(
       '/product-feedback/tickets/${Uri.encodeComponent(id)}',
@@ -862,8 +801,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     double value,
   ) => [for (final item in items) item.copyWith(progress: value.clamp(0, 1))];
 
-  /// Shared chooser check: the combined list must pass, else nothing is
-  /// added and the banner explains why.
   (List<SourceFeedbackPending>, SourceFeedbackProblem?) _choose(
     List<SourceFeedbackPending> current,
     List<SourceFeedbackFile> selected,
@@ -882,9 +819,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     );
   }
 
-  // ------------------------------------------------------------ create
-
-  /// FeedbackInbox "New feedback": a fresh NewFeedbackForm.
   void startNew() {
     syncAuthority();
     if (!authorized || !canWrite) return;
@@ -930,8 +864,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Cancel: aborts an in-flight submit (attachments back to ready, the
-  /// form stays), otherwise returns to the inbox.
   void cancelNew() {
     if (route != SourceFeedbackRoute.create) return;
     if (newSending) {
@@ -951,8 +883,6 @@ class SourceFeedbackStore extends ChangeNotifier {
 
   bool get canSubmitNew => newMessage.trim().isNotEmpty && !newSending;
 
-  /// NewFeedbackForm.submit: POST /product-feedback (multipart), then the
-  /// detail GET; the created ticket opens and joins the top of the inbox.
   Future<void> submitNew() async {
     syncAuthority();
     final message = newMessage.trim();
@@ -1010,8 +940,6 @@ class SourceFeedbackStore extends ChangeNotifier {
       _applyDetail(result);
       _announce(SourceFeedbackAnnouncement.created);
       notifyListeners();
-      // FeedbackTicket mounts and reads the ticket again (its read receipt
-      // marks the row read); the created detail stays on screen meanwhile.
       await loadDetail();
     } catch (e) {
       if (!live()) return;
@@ -1021,8 +949,6 @@ class SourceFeedbackStore extends ChangeNotifier {
       notifyListeners();
     }
   }
-
-  // ------------------------------------------------------------ reply
 
   void setReply(String value) {
     final id = _selectedId;
@@ -1054,7 +980,6 @@ class SourceFeedbackStore extends ChangeNotifier {
       (_detail?.status ?? 'closed') != 'closed';
 
   /// FeedbackTicket.send: POST .../comments (multipart), then the detail
-  /// GET replaces the conversation and clears the draft.
   Future<bool> sendReply() async {
     syncAuthority();
     final id = _selectedId, body = reply.trim();
@@ -1123,9 +1048,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     }
   }
 
-  // ------------------------------------------------------------ close
-
-  /// ReporterCloseSplitButton onChoose: opens the confirmation.
   void requestClose(String ticketId, SourceFeedbackCloseReason reason) {
     syncAuthority();
     if (!authorized || !canWrite || closing) return;
@@ -1139,7 +1061,6 @@ class SourceFeedbackStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// FeedbackCloseDialog onOpenChange(false): ignored while closing.
   void dismissClose() {
     if (closing || closeRequest == null) return;
     if (!closeRequest!.detail) _inboxCloseError = null;
@@ -1148,8 +1069,6 @@ class SourceFeedbackStore extends ChangeNotifier {
   }
 
   /// POST .../close {reason}, then the detail GET. From the conversation the
-  /// ticket also moves to the top of the inbox (onTicketUpdated); from a row
-  /// it is replaced in place.
   Future<void> confirmClose() async {
     syncAuthority();
     final request = closeRequest;

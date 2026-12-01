@@ -1,25 +1,17 @@
-// Web v1.24.0 components/settings/secondFactorAnswer.ts: the failure wording
-// every second-step and re-verification dialog shares (Two-step
-// verification, Passkeys, "Verify it's you").
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/source_time_formatter.dart';
 
-/// What the person answered with.
 enum SecondFactorAnswerKind { totp, backupCode, password }
 
-/// Web `useFailureCopy` placement: a wrong or used code or a wrong password
-/// goes under the field, anything else in a banner.
 bool secondFactorFailureUnderField(Object error) => const {
   'second_factor_code_invalid',
   'backup_code_used',
   'password_incorrect',
 }.contains(SecondFactorFailure.of(error).code);
 
-/// A failed call's text for [kind] (Web `useFailureCopy`), already localized;
-/// where it goes: [secondFactorFailureUnderField].
 String secondFactorFailureText(
   BuildContext context,
   RaftClient client,
@@ -65,22 +57,18 @@ String secondFactorFailureText(
   };
 }
 
-/// Web `formatClock` with the account's time preferences.
 String secondFactorClock(
   BuildContext context,
   RaftClient client,
   DateTime value,
 ) => _formatter(context, client).clock(value);
 
-/// Web `formatMediumDateTime` with the account's time preferences.
 String secondFactorDateTime(
   BuildContext context,
   RaftClient client,
   DateTime value,
 ) => _formatter(context, client).mediumDateTime(value);
 
-/// Web `formatCompactDate`: the clock today, "Jun 10" this year, else
-/// "2025-06-10".
 String secondFactorCompactDate(
   BuildContext context,
   RaftClient client,

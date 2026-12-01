@@ -1,7 +1,5 @@
 import 'package:raft_client/raft_client.dart';
 
-/// A display projection of the server's sidebar preferences. Activity values
-/// come from channel projections or retained server messages, never local time.
 class SidebarEntry {
   const SidebarEntry({
     required this.key,
@@ -134,7 +132,6 @@ List<SidebarGroup> projectSidebar({
             : projected;
       }
 
-      // Retain manual order for unavailable/equal activity projections.
       final manual = {
         for (var i = 0; i < entries.length; i++) entries[i].key: i,
       };
@@ -227,8 +224,6 @@ List<SidebarGroup> projectSidebar({
     regular.where((c) => !sidebarExternalSectionChannel(c)).map(channel),
     'channelOrder',
   );
-  // Sidebar.tsx `closedDmUnreadSet`: a closed DM with unread messages stays
-  // listed (it reappears on a new message) without leaving the closed set.
   final hidden = (preferences['hiddenDmIds'] as List? ?? []).toSet();
   bool closed(RaftChannel c) =>
       hidden.contains(c.id) && (unread[c.id] ?? 0) <= 0;

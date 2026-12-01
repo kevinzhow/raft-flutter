@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-/// Key ordering matches the mounted TypeScript provider-probe request contract.
 String providerProbeCanonicalJson(Object? value) {
   if (value is List)
     return '[${value.map(providerProbeCanonicalJson).join(',')}]';

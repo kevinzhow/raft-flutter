@@ -1,10 +1,6 @@
-// Web BillingTabContent's permission card and PlanBillingLoadingSection: the
-// two cards every plan shows, built from their parts, so what loads in below
-// them moves nothing above it.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// BillingTabContent without `viewBilling`: the Billing header over a card.
 class BillingRestricted extends StatelessWidget {
   const BillingRestricted({super.key});
 
@@ -40,8 +36,6 @@ class BillingRestricted extends StatelessWidget {
   }
 }
 
-/// A `SkeletonTextBar`: a line 0.75em of the text it stands in for, in a row
-/// as tall as that text's line, so the card is the loaded card's size.
 class _Bar extends StatelessWidget {
   const _Bar(this.width, this.textSize, this.line);
   final double width, textSize, line;
@@ -59,9 +53,6 @@ class _Bar extends StatelessWidget {
   );
 }
 
-/// Plan & billing while it loads: the plan card (its headline title and the
-/// lines of its summary) and the usage card (its title, one meter and one line
-/// of facts under it).
 class BillingOverviewLoading extends StatelessWidget {
   const BillingOverviewLoading({super.key});
 

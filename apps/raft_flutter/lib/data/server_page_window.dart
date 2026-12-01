@@ -4,10 +4,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'resource_snapshot_cache.dart';
 
-/// Attach, detach, revalidation, and release for one workspace page.
-///
-/// [onSessionEvent] runs only while that page is detached and the identity
-/// still matches. The page classifies its own events.
 abstract class ServerPageWindow implements ServerPageSlot {
   ServerPageWindow({
     required this.client,
@@ -33,7 +29,6 @@ abstract class ServerPageWindow implements ServerPageSlot {
   bool get disposed => _disposed;
   bool get sameIdentity => identity() == snapshot.identity;
 
-  /// Copies session bindings. Does not change [attached].
   void adoptWindow(ServerPageWindow fresh) {
     snapshot = fresh.snapshot;
     serverId = fresh.serverId;
@@ -81,7 +76,6 @@ abstract class ServerPageWindow implements ServerPageSlot {
   }
 }
 
-/// Reuses the page at [key] when [fresh] has the same account and client.
 T holdServerPage<T extends ServerPageWindow>(
   ResourceSnapshotCache cache,
   String key,
@@ -106,7 +100,6 @@ T holdServerPage<T extends ServerPageWindow>(
   return fresh;
 }
 
-/// Borrows [key] and drops that snapshot slot. Rejected windows are released.
 S? takeServerPage<S extends PageSnapshot>(
   ResourceSnapshotCache cache,
   String key,

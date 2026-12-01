@@ -1,17 +1,3 @@
-// The Tasks page with task v2 (the approved design): the server's tasks, in a
-// list (我的: 分配给你 and 你发起的; 全部: one list) or on a board, with the
-// toolbar over it (scope, search, filters, sort, view, New task), a selection
-// that acts on many tasks at once, and every number the server's count.
-//
-// - Head: "Tasks", its number (`N / total` once a filter or the search
-//   narrows it).
-// - Selection: a row's box (on hover), Cmd/Ctrl-click, Shift-click for a run,
-//   Cmd/Ctrl+A for everything under the filters, a long press by touch; Esc
-//   ends it. The bar at the bottom (TasksSelectionBar) acts on it.
-// - A task opens in the page's own slot (beside the list on a desktop, a
-//   pushed page on a phone); this page stays mounted under it.
-//
-// Source: Web v1.24 components/task/tasksPage/TasksPage.tsx.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -37,16 +23,10 @@ import 'tasks_selection.dart';
 import 'tasks_selection_bar.dart';
 import 'tasks_selection_escape.dart';
 
-/// The page's window onto the socket, kept for the session: the store takes
-/// live task changes whether or not the page is on screen (leaving Tasks and
-/// coming back finds it current).
 final _live = Expando<({RaftClient client, StreamSubscription<RaftEvent> sub})>(
   'tasks page live',
 );
 
-/// Feeds [store] the task events of [controller]'s client, once per client.
-/// A task the event names is merged; one it doesn't, or a reconnect, starts
-/// every read over.
 void bindTasksPageLive(WorkspaceController controller, TasksPageStore store) {
   final client = controller.client;
   final held = _live[store];
@@ -68,7 +48,6 @@ void bindTasksPageLive(WorkspaceController controller, TasksPageStore store) {
           store.applyLive(patches);
       }
     },
-    // The client is gone (its session ended): so is what the store read.
     onDone: () {
       if (identical(_live[store]?.client, client)) store.dispose();
     },
@@ -89,22 +68,14 @@ class TasksPage extends StatefulWidget {
 
   final WorkspaceController controller;
 
-  /// A row or card was opened: the task row, from the list (it opens beside
-  /// it where the shell has the slot).
   final void Function(Map<String, dynamic> task) onOpenTask;
 
-  /// The task open beside the list, read when the page builds (the host
-  /// rebuilds it as the location changes).
   final String? currentTaskId;
 
-  /// The list's scroll position, kept by the host across navigation and
-  /// scrolled up by a re-tap of the tab.
   final ScrollController? scroll;
 
-  /// Whether the page is on screen (false on a phone while a task covers it).
   final bool shown;
 
-  /// Tests: the store to read through.
   final TasksPageStore? store;
 
   @override
@@ -139,7 +110,6 @@ class _TasksPageState extends State<TasksPage> {
     scope = params.scope;
     selection = TaskSelection(scope: scope);
     history = TasksPageRecentHistory(store, visit)..watch(shown: widget.shown);
-    // The people and agents the filters and the assignee picker list.
     w.services.entityDirectory
       ..ensureAuthors()
       ..addListener(_changed);
@@ -193,15 +163,12 @@ class _TasksPageState extends State<TasksPage> {
       final departed = history.settle();
       if (departed == null) return;
       setState(() {});
-      // The displayed lanes may still have end-of-frame reads queued.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         store.evictCompletedSince(departed);
       });
     });
   }
 
-  /// What the page shows changed: the selection ends, 你发起的 keeps what was
-  /// done in the last day from now, and the reads it dropped go.
   void _paramsChanged() {
     final next = params.scope;
     if (next != scope) {
@@ -223,8 +190,6 @@ class _TasksPageState extends State<TasksPage> {
     store.collapsed,
   );
 
-  /// The ids on screen, top to bottom (board columns left to right): a
-  /// Shift-click's run goes from one to the other.
   List<String> _order() {
     final seen = <String>{};
     final groups = params.view == TasksPageView.board
@@ -246,9 +211,6 @@ class _TasksPageState extends State<TasksPage> {
     ];
   }
 
-  /// What the bar counts and acts on: the selected tasks still in the lists
-  /// (a task deleted, or changed out of the filters, since it was picked has
-  /// left them).
   List<Map<String, dynamic>> _selectedTasks(List<LaneSpec> lanes) {
     if (!selection.selecting) return const [];
     final viewer = w.client.user?.id;
@@ -260,10 +222,6 @@ class _TasksPageState extends State<TasksPage> {
     ];
   }
 
-  // ------------------------------------------------------------ keyboard
-
-  /// An Esc or Cmd/Ctrl+A the page leaves alone: a field's, one a menu,
-  /// popover or dialog takes, or while the page is not on screen.
   bool _othersKey() {
     if (!mounted || !widget.shown) return true;
     if (ModalRoute.of(context)?.isCurrent == false) return true;
@@ -276,8 +234,6 @@ class _TasksPageState extends State<TasksPage> {
     }
     var inMenu = false;
     focused.visitAncestorElements((element) {
-      // A menu or popover's own layer (Web: a [role=menu] / [role=dialog]
-      // in the document takes the key).
       if (element.widget is RawMenuAnchor || element.widget is OverlayPortal) {
         inMenu = true;
       }
@@ -303,17 +259,11 @@ class _TasksPageState extends State<TasksPage> {
     if (_othersKey()) return false;
     if (isEscape) {
       if (!selection.selecting) return false;
-      // Before the page's own Esc (closing the open task), which sees it
-      // taken ([TasksSelectionEscape], until the key goes up).
       TasksSelectionEscape.consumed = true;
       selection.clear();
       return true;
     }
-    // The list's Select all, not the open task's: only from the list or from
-    // nowhere.
     final focus = FocusManager.instance.primaryFocus;
-    // Nothing focused is a scope holding the focus (the route's), not a
-    // control.
     final inPage =
         focus == null ||
         focus is FocusScopeNode ||
@@ -334,8 +284,6 @@ class _TasksPageState extends State<TasksPage> {
 
   Future<void> _selectAll() async {
     final at = scope;
-    // What is on screen at once; then everything under the filters, read to
-    // its end.
     selection.setAll(_order());
     final read = await readAllLaneTaskIds(store, _lanes);
     if (!mounted || scope != at) return;
@@ -363,11 +311,6 @@ class _TasksPageState extends State<TasksPage> {
     }
   }
 
-  // --------------------------------------------------------- batch actions
-
-  /// One batch at a time, however fast the clicks: the bar's and a board
-  /// drop's. What the server refused stays selected, to try again; what was
-  /// done or skipped leaves the selection.
   Future<BatchOutcome?> _runBatch(BatchAction action) async {
     final tasks = _selectedTasks(_lanes);
     if (_batchBusy || tasks.isEmpty) return null;
@@ -392,7 +335,6 @@ class _TasksPageState extends State<TasksPage> {
     }
   }
 
-  /// A drop of a selected card while several are selected moves them all.
   void _moveSelected(String status) {
     final label = raftText(context, raftTaskStatusLabel(status));
     unawaited(
@@ -413,8 +355,6 @@ class _TasksPageState extends State<TasksPage> {
     );
   }
 
-  /// The bar gone (Esc, x, an action done) with focus in it: focus goes back
-  /// to the row picked last.
   void _returnFocus() {
     final id = selection.lastPicked;
     if (id == null) return;
@@ -442,8 +382,6 @@ class _TasksPageState extends State<TasksPage> {
     });
   }
 
-  // ---------------------------------------------------------------- create
-
   Future<void> _newTask() async {
     if (_creating) return;
     _creating = true;
@@ -455,7 +393,6 @@ class _TasksPageState extends State<TasksPage> {
           controller: w,
           defaultChannelId: channels.length == 1 ? channels.first : null,
           onCreatedTasks: (created) {
-            // Exactly one made: it opens (beside the list).
             if (created.length == 1 && mounted) widget.onOpenTask(created[0]);
           },
         ),
@@ -465,10 +402,6 @@ class _TasksPageState extends State<TasksPage> {
     }
   }
 
-  // ----------------------------------------------------------------- build
-
-  /// The hits a search's list has read: every lane of the view read to its
-  /// end, else null (not known yet).
   int? _searchHits(List<LaneSpec> lanes) {
     if (params.view != TasksPageView.list) return null;
     final ids = <String>{};
@@ -494,9 +427,6 @@ class _TasksPageState extends State<TasksPage> {
     final tab = params.tab;
     final tabTotal = counts.tabs[tab];
     final hits = counts.searching ? _searchHits(lanes) : null;
-    // A search is not counted (the counts take no `q`): its N is the hits
-    // the list has read, once it has read them all; until then, and on the
-    // board, the tab's total alone.
     final number = counts.searching
         ? tabTotal == null
               ? null
@@ -509,7 +439,6 @@ class _TasksPageState extends State<TasksPage> {
         ? '${counts.shown} / $tabTotal'
         : '${counts.shown}';
 
-    // The panel's inset: 16, or the surface inset from 28rem of page.
     final surfaceInset = t.desktop ? 16.0 : 20.0;
     final inset = width >= raftTaskPageNarrowWidth ? surfaceInset : 16.0;
     final board = params.view == TasksPageView.board;
@@ -535,7 +464,6 @@ class _TasksPageState extends State<TasksPage> {
       sideInset: inset,
     );
 
-    // The body: counts failed / loading / empty / no match / list / board.
     final Widget? message;
     Widget? scrollBody;
     final searchEmpty = counts.searching && hits == 0;
@@ -587,7 +515,6 @@ class _TasksPageState extends State<TasksPage> {
 
     Widget content;
     if (board && message == null && scrollBody == null) {
-      // Searching, the columns are not counted: each shows what it has read.
       content = counts.columns != null || counts.searching
           ? TasksBoardView(
               controller: w,
@@ -667,8 +594,6 @@ class _TasksPageState extends State<TasksPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                // Web row rule 2: the header takes the column width. Its
-                // body keeps the readable minimum and fades at the cut.
                 final clipped =
                     !mobile && constraints.maxWidth < taskSlotListMin;
                 final fade = t.size('css.fade-edge', fallback: RaftSpace.x6);
@@ -731,8 +656,6 @@ class _TasksPageState extends State<TasksPage> {
   }
 }
 
-/// The totals could not be read, after the store's retries: said so in place
-/// of the groups or the board, with Try again (not an endless skeleton).
 class _CountsFailed extends StatelessWidget {
   const _CountsFailed({required this.onRetry});
   final VoidCallback onRetry;
@@ -755,7 +678,6 @@ class _CountsFailed extends StatelessWidget {
   );
 }
 
-/// The board while the counts load: a few cards.
 class _BoardSkeleton extends StatelessWidget {
   const _BoardSkeleton();
 

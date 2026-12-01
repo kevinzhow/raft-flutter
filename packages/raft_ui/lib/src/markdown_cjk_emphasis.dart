@@ -2,19 +2,6 @@ import 'package:markdown/markdown.dart' as md;
 
 import 'markdown_cjk_ranges.dart';
 
-// remark-cjk-friendly (Web v1.24 message, document, card and announcement
-// Markdown): `**` next to CJK punctuation opens and closes emphasis
-// (`中文**“重点”**中文`), which strict CommonMark refuses when the `**` sits
-// between a CJK letter and punctuation.
-//
-// Source: micromark-extension-cjk-friendly 2.0.2 `ext/attention.js` and
-// micromark-extension-cjk-friendly-util 3.0.1 (`classifyCharacter`,
-// `classifyPrecedingCharacter`), as installed with Raft Web v1.24.0-source.1.
-// botiverse/mobile ports the same rule (third_party/markdown-parser
-// CjkFriendlyEmphasis.kt at 81fa32d) but treats characters outside the BMP as
-// neither CJK nor punctuation; this port reads them as the Web does.
-
-// micromark character groups (classifyCharacter.js `constantsEx`).
 const _whitespace = 1;
 const _punctuation = 2;
 const _cjk = 4096;
@@ -26,8 +13,6 @@ const _nonEmojiGeneralUseVs = 16384;
 final _unicodePunctuation = RegExp(r'^[\p{P}\p{S}]$', unicode: true);
 final _unicodeWhitespace = RegExp(r'^\s$');
 
-/// Whether code point [c] is CJK (East Asian Wide but not emoji, Fullwidth,
-/// Halfwidth, or Hangul).
 bool raftIsCjkCodePoint(int c) {
   if (c < 0x1100) return false;
   var low = 0;
@@ -45,7 +30,6 @@ bool raftIsCjkCodePoint(int c) {
   return false;
 }
 
-/// classifyCharacter: [c] null is the start or end of the text (whitespace).
 int _classify(int? c) {
   if (c == null) return _whitespace;
   final s = String.fromCharCode(c);
@@ -66,7 +50,6 @@ bool _isSpaceOrPunctuation(int category) =>
     category & (_whitespace | _punctuation) != 0;
 bool _isUnicodeWhitespace(int category) => category & _whitespace != 0;
 
-/// The code point that ends just before [index], or null at the start.
 (int, int)? _codePointBefore(String s, int index) {
   if (index <= 0) return null;
   final low = s.codeUnitAt(index - 1);
@@ -79,7 +62,6 @@ bool _isUnicodeWhitespace(int category) => category & _whitespace != 0;
   return (low, 1);
 }
 
-/// The code point that starts at [index], or null at the end.
 int? _codePointAt(String s, int index) {
   if (index >= s.length) return null;
   final high = s.codeUnitAt(index);
@@ -92,8 +74,6 @@ int? _codePointAt(String s, int index) {
   return high;
 }
 
-/// classifyPrecedingCharacter: a general-use variation selector is looked
-/// through to the character it modifies.
 int _classifyPreceding(String s, int runStart) {
   final previous = _codePointBefore(s, runStart);
   final before = _classify(previous?.$1);
@@ -102,7 +82,6 @@ int _classifyPreceding(String s, int runStart) {
   final twoBefore = _classify(twoPrevious?.$1);
   if (twoPrevious == null || _isUnicodeWhitespace(twoBefore)) return before;
   final main = twoPrevious.$1;
-  // A quote with U+FE01 is the CJK (full-width) form of that quote.
   if (previous.$1 == 0xFE01 &&
       (main == 0x2018 || main == 0x2019 || main == 0x201C || main == 0x201D)) {
     return _cjkPunctuation;
@@ -112,8 +91,6 @@ int _classifyPreceding(String s, int runStart) {
 
 bool _isCoreMarker(int? c) => c == 0x2a || c == 0x5f;
 
-/// Whether the run of [marker] (`*` or `_`) from [runStart] to [runEnd] in
-/// [source] can open and close emphasis under the CJK-friendly rule.
 (bool, bool) raftCjkFriendlyFlanking(
   String source,
   int runStart,
@@ -136,7 +113,6 @@ bool _isCoreMarker(int? c) => c == 0x2a || c == 0x5f;
       _isCoreMarker(next);
   final beforeCjkOrIvs = beforePrimary & _cjkOrIvs != 0;
   final afterCjk = after & _cjk != 0;
-  // Other attention markers (GFM's `~`) next to the run count as text.
   final open =
       !afterSpaceOrNonCjkPunctuation ||
       afterNonCjkPunctuation &&
@@ -153,8 +129,6 @@ bool _isCoreMarker(int? c) => c == 0x2a || c == 0x5f;
   );
 }
 
-/// `*` / `**` and `_` / `__` emphasis with the CJK-friendly rule. Put it
-/// before the default syntaxes (custom inline syntaxes are tried first).
 class RaftCjkEmphasisSyntax extends md.DelimiterSyntax {
   RaftCjkEmphasisSyntax.asterisk()
     : super(
@@ -203,14 +177,11 @@ class RaftCjkEmphasisSyntax extends md.DelimiterSyntax {
   }
 }
 
-/// The two emphasis syntaxes, for a Markdown document's inline syntaxes.
 List<md.InlineSyntax> raftCjkEmphasisSyntaxes() => [
   RaftCjkEmphasisSyntax.asterisk(),
   RaftCjkEmphasisSyntax.underscore(),
 ];
 
-/// A delimiter run whose open/close was decided by [raftCjkFriendlyFlanking]
-/// (the inline parser only resolves emphasis between [md.DelimiterRun]s).
 class _CjkDelimiterRun implements md.DelimiterRun {
   _CjkDelimiterRun({
     required this.node,

@@ -31,8 +31,6 @@ import 'external_mentions.dart';
 import 'agent_read_badge.dart';
 import 'forwarded_source.dart';
 
-/// Full MessageDTO uses `user`; legacy/native human rows use `human`.
-/// Presentation consumers use one identity kind without altering transport data.
 String? messageSenderIdentityKind(RaftMessage message) =>
     switch (message.string('senderType')) {
       'user' || 'human' => 'human',
@@ -40,9 +38,6 @@ String? messageSenderIdentityKind(RaftMessage message) =>
       _ => null,
     };
 
-/// Web `message.externalAuthor?.provider ?? null` for an
-/// `external_projection` sender (MessageItem.tsx senderSubtitle); null for any
-/// other sender or a missing/blank provider.
 String? externalSenderSubtitle(RaftMessage message) {
   if (message.string('senderType') != 'external_projection') return null;
   final author = message.json['externalAuthor'];
@@ -68,8 +63,6 @@ final _referencesMemo = RaftLruCache<_ReferenceInputs, List<RaftTextReference>>(
   1024,
 );
 
-// The authority projection replaces its lists on change. Weak indexes avoid
-// retaining a retired server's directory beyond the existing bounded memo.
 final _directoryTextIndexes = Expando<_ReferenceTextIndex>();
 final _channelTextIndexes = Expando<_ReferenceTextIndex>();
 
@@ -78,9 +71,6 @@ class _ReferenceTextNode {
   final terminals = <int>[];
 }
 
-// A prefix tree searches only at a possible reference start, instead of
-// scanning a long message once for every person/channel in the directory.
-// Every terminal is retained, including overlapping names and duplicate text.
 class _ReferenceTextIndex {
   _ReferenceTextIndex(this.sourceLength, this.references) {
     for (var i = 0; i < references.length; i++) {
@@ -111,16 +101,12 @@ class _ReferenceTextIndex {
         offset = content.indexOf(start, offset + 1);
       }
     }
-    // Keep projection order: later duplicate entries win as before.
     for (final i in found.toList()..sort()) {
       yield references[i];
     }
   }
 }
 
-/// Everything [MessagePresentation.references] reads. Lists compare by
-/// identity (the controller and directory replace them on change) and by
-/// length, which also catches an in-place removal.
 @immutable
 class _ReferenceInputs {
   _ReferenceInputs(MessagePresentation p)
@@ -169,8 +155,6 @@ class _ReferenceInputs {
   );
 }
 
-/// Resolves message references only in the current authority. Structured
-/// mention IDs survive renamed handles; unknown references preserve raw text.
 class MessagePresentation extends StatelessWidget {
   const MessagePresentation({
     super.key,
@@ -192,31 +176,18 @@ class MessagePresentation extends StatelessWidget {
   });
 
   /// Web `onOpenTaskRef`: an in-body `#N` / `task #N` reference opens the task
-  /// slot (the same surface as the footer task chip). A host with no task slot
-  /// (the exported image, previews) falls back to a read-only summary dialog.
   final ValueChanged<Map<String, dynamic>>? onOpenTask;
 
-  /// The raw URL of the message permalink whose preview could not be read
-  /// (Web `unavailableQuotedPermalinkUrl`): its chip reads "Unavailable linked
-  /// message" and is inert.
   final String? unavailablePermalink;
 
-  /// Web `threadSearchHighlightQuery`: the in-thread search query marked in
-  /// the active match's text.
   final String? searchHighlight;
 
-  /// Markdown shown instead of the message's own content (a translation, or
-  /// the bilingual view's original under it).
   final String? content;
   final Color? foregroundColor;
   String get text => content ?? message.content;
 
-  /// Loaded task for an in-body `#N` reference (Web `taskByNumber`); null
-  /// when unknown.
   final Map<String, dynamic>? Function(int number)? taskByNumber;
 
-  /// A linked task can supply a status without entering Web's known bare-task
-  /// directory. Explicit `task #N` still resolves through [taskByNumber].
   final bool Function(int number)? knownTaskNumber;
   final WorkspaceController controller;
   final ChatNavigation? navigation;
@@ -231,17 +202,12 @@ class MessagePresentation extends StatelessWidget {
       (message.json['sourceServerId'] == null ||
           message.json['sourceServerId'] == controller.server?.id);
 
-  /// Memoised per message text and the identity of every projection it
-  /// reads, so scrolling a row back into view or rebuilding it for an
-  /// unrelated change does not rescan the directories.
   List<RaftTextReference> get references =>
       _referencesMemo.putIfAbsent(_ReferenceInputs(this), () => _references);
 
   List<RaftTextReference> get _references {
     if (!localAuthority) return [];
     final content = text;
-    // Only references whose text occurs in this message can match; building
-    // one per channel/member for every row made each new row cost ~1ms.
     var directoryIndex = _directoryTextIndexes[directoryReferences];
     if (directoryIndex == null ||
         directoryIndex.sourceLength != directoryReferences.length) {
@@ -367,7 +333,6 @@ class MessagePresentation extends StatelessWidget {
   Map<String, dynamic>? externalMember(String id) =>
       externalMembers.where((member) => member['id'] == id).firstOrNull;
 
-  /// Prepares this message's text using only accepted local projections.
   void prepareCache(RaftTokens tokens) => RaftMessageBody.prepareCache(
     content: text,
     tokens: tokens,
@@ -386,7 +351,6 @@ class MessagePresentation extends StatelessWidget {
         (taskByNumber == null ? null : (n) => taskByNumber!(n) != null),
   );
 
-  /// Resolves local references before sending pure parser inputs to a worker.
   RaftMessageBodyRequest bodyRequest(RaftTokens tokens) =>
       RaftMessageBodyRequest(
         content: text,
@@ -405,8 +369,6 @@ class MessagePresentation extends StatelessWidget {
             (taskByNumber == null ? null : (n) => taskByNumber!(n) != null),
       );
 
-  /// [plain]: a card button that isn't `beside` (Web: a plain new tab), which
-  /// the web-link choice (Settings › How web links open) doesn't apply to.
   Future<void> open(
     BuildContext context,
     String href, {
@@ -415,8 +377,6 @@ class MessagePresentation extends StatelessWidget {
     if (navigation?.current() == false) return;
     final uri = Uri.tryParse(href);
     if (uri?.scheme != 'raft-ref') {
-      // Web handleOpenPermalink: a message link of this server opens in the
-      // app, any other link opens externally.
       final link = parseRaftPermalink(href, hostnames: [permalinkHostname]);
       if (link != null &&
           localAuthority &&
@@ -429,8 +389,6 @@ class MessagePresentation extends StatelessWidget {
           )) {
         return;
       }
-      // Web openArtifactOnPlainClick: an Artifact of this server opens in
-      // the viewer (workspace_artifacts_v0).
       if (localAuthority &&
           !exportMode &&
           context.mounted &&
@@ -492,7 +450,6 @@ class MessagePresentation extends StatelessWidget {
         }
         return;
       }
-      // Web MentionLink: the mention opens the member / agent profile panel.
       if (uri.host == 'mention' &&
           parts.length == 2 &&
           ['agent', 'user'].contains(parts[0])) {
@@ -503,8 +460,6 @@ class MessagePresentation extends StatelessWidget {
         return;
       }
       if (uri.host == 'thread' && parts.length == 2) {
-        // A message this device already holds in that channel is its own
-        // canonical target: jump at once instead of resolving it first.
         if (w.messageDomain.visibleIds[parts[0]]?.contains(parts[1]) == true &&
             w.messageDomain.ledger
                 .messages(parts[0])
@@ -544,8 +499,6 @@ class MessagePresentation extends StatelessWidget {
       if (number == null) return;
       final carrier = messageParentChannelId(message.json) ?? w.channel?.id;
       if (carrier == null) return;
-      // The loaded channel tasks already know this task: open it from them
-      // (the task surface revalidates its own copy).
       final local = taskByNumber?.call(number);
       if (local != null && onOpenTask != null) {
         onOpenTask!(Map<String, dynamic>.from(local));
@@ -557,13 +510,10 @@ class MessagePresentation extends StatelessWidget {
       }
 
       if (onOpenTask != null) {
-        // No task row to open the task surface with yet.
         final task = await fetch();
         if (context.mounted && current()) onOpenTask!(task);
         return;
       }
-      // The dialog opens at once with what is loaded (or a skeleton) and fills
-      // in when the task arrives.
       final data = ValueNotifier<Map<String, dynamic>?>(
         local == null ? null : Map<String, dynamic>.from(local),
       );
@@ -608,7 +558,6 @@ class MessagePresentation extends StatelessWidget {
       await shown;
       data.dispose();
     } catch (e) {
-      // Web MessageItem `showThreadRefNotice`: `toast.error(threadUnavailable)`.
       if (current() && context.mounted) {
         showRaftToast(
           context,
@@ -759,8 +708,6 @@ class MessagePresentation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // RFC 077: a retracted message keeps its place; its body is the muted
-    // placeholder, never body text.
     if (message.retracted) {
       final t = RaftTokens.of(context);
       return Text(
@@ -787,8 +734,6 @@ class MessagePresentation extends StatelessWidget {
         key: ValueKey('forwarded-${message.id}'),
         metadata: Map<String, dynamic>.from(message.json['actionMetadata']),
         exportMode: exportMode,
-        // Web ForwardedBundleCard: useTimeFormatter().formatShortDateTime
-        // ("Jun 22, 10:30 AM") in the account's zone and hour cycle.
         formatTimestamp: forwardedTimestamp(context),
         canOpenSource: (item) => ForwardedSource.read(host, item) != null,
         onOpenSource: exportMode || !localAuthority
@@ -817,7 +762,6 @@ class MessagePresentation extends StatelessWidget {
       );
       final note = forwardedNote(message.json['actionMetadata'], text);
       if (note.isEmpty) return card;
-      // Web MessageItem: the forwarding note is the message body, above the card.
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -829,7 +773,6 @@ class MessagePresentation extends StatelessWidget {
     return body(context);
   }
 
-  /// A card message (RFC 082): the card instead of its fallback text.
   Widget messageCard(BuildContext context, ReadMessageCard card) {
     final chinese = Localizations.localeOf(context).languageCode == 'zh';
     String relative(DateTime at) =>
@@ -875,7 +818,6 @@ class MessagePresentation extends StatelessWidget {
             },
       besideEnabled: besideEnabled,
     );
-    // The panel icon of a `beside` button follows the flag and the platform.
     if (exportMode ||
         !localAuthority ||
         !raftCardButtons(card.root).any((b) => b.beside)) {
@@ -907,8 +849,6 @@ class MessagePresentation extends StatelessWidget {
             ),
           )
         : _body(context, content: content);
-    // Web ArtifactMessageRefs in the embedded slot: the cards for the
-    // Artifacts the text links to.
     if (exportMode || !localAuthority || !mayLinkArtifacts(shown)) return body;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -930,7 +870,6 @@ class MessagePresentation extends StatelessWidget {
     return RaftMessageBody(
       mountedMessage: true,
       messagePipeline: true,
-      // A compact timeline row already announces this text in its label.
       compactSemantics: RaftMessageSemanticsScope.maybeOf(context) != null,
       content: content ?? text,
       foregroundColor: foregroundColor,
@@ -961,7 +900,6 @@ class MessagePresentation extends StatelessWidget {
         unavailablePermalink,
         controller.channels.length,
         controller.dms.length,
-        // The read markers on agent mentions follow the channel's frontiers.
         controller.readReceipts.scope(message.channelId),
       ),
     );
@@ -970,8 +908,6 @@ class MessagePresentation extends StatelessWidget {
   String get permalinkHostname =>
       ContentLinks.originFor(controller.client.origin).host;
 
-  /// Web MessageItem markdown `a` renderer for Raft permalinks: a Link chip
-  /// labelled with the channel (or "linked message"), inert once unavailable.
   RaftReferenceAppearance? permalinkAppearance(
     BuildContext context,
     String href,
@@ -1008,7 +944,6 @@ class MessagePresentation extends StatelessWidget {
     );
   }
 
-  /// Web MessageItem markdown `a` renderer → reference treatment.
   RaftReferenceAppearance? appearance(String href) {
     final uri = Uri.tryParse(href);
     if (uri == null || uri.scheme != 'raft-ref') return null;
@@ -1016,8 +951,6 @@ class MessagePresentation extends StatelessWidget {
     switch (uri.host) {
       case 'mention' when parts.length == 2:
         if (parts[0] == 'external') {
-          // Web MentionLink: a mention renders styled before the roster
-          // loads (and for guests); the hover card falls back to the handle.
           final member =
               externalMember(parts[1]) ??
               externalMentionFallback(message, parts[1]);
@@ -1046,7 +979,6 @@ class MessagePresentation extends StatelessWidget {
               ? RaftReferenceKind.selfMention
               : RaftReferenceKind.mention,
           agentRead: agentRead,
-          // Web MentionLink PreviewCard; export renders no popups.
           hoverCard: exportMode
               ? null
               : (_) => ProfilePreviewContent(
@@ -1073,7 +1005,6 @@ class MessagePresentation extends StatelessWidget {
       case 'task' when parts.length == 1:
         final task = taskByNumber?.call(int.tryParse(parts[0]) ?? 0);
         final status = switch (task?['status']) {
-          // Web v1.24 taskStatusUi: backlog is a status of its own.
           'backlog' => RaftMessageTaskStatus.backlog,
           'todo' => RaftMessageTaskStatus.todo,
           'in_progress' => RaftMessageTaskStatus.inProgress,

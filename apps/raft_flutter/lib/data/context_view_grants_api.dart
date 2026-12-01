@@ -1,10 +1,5 @@
-// View Context grants (Web v1.24.0 features/settings/administration/
-// contextViewGrantsApi.ts, shared agentContextViewGrant.ts): the owner/admin
-// list, grant and revoke. Every route is behind `agent_context_view_v0`.
 import 'package:raft_client/raft_client.dart';
 
-/// The workspace's fenced reads and writes (`WorkspaceController.query` /
-/// `.command`), passed in so this layer has no root dependency.
 class ContextViewGrantsApi {
   const ContextViewGrantsApi({required this.query, required this.command});
   final Future<dynamic> Function(String path) query;
@@ -12,7 +7,6 @@ class ContextViewGrantsApi {
   command;
 }
 
-/// One active grant as the list shows it.
 class ContextViewGrant {
   const ContextViewGrant({
     required this.id,
@@ -23,7 +17,6 @@ class ContextViewGrant {
   });
   final String id, agentId, agentName;
 
-  /// Null for a former member (the server sends `granter: null`).
   final String? granterName;
   final String grantedAt;
 
@@ -56,8 +49,6 @@ Future<List<ContextViewGrant>> listContextViewGrants(
   return [for (final g in grants) ?ContextViewGrant.parse(g)];
 }
 
-/// POST {agentId}: the active grant (an agent that already had one gets the
-/// same grant back).
 Future<ContextViewGrant> grantContextView(
   ContextViewGrantsApi api,
   String serverId,
@@ -73,10 +64,6 @@ Future<ContextViewGrant> grantContextView(
   return grant;
 }
 
-/// Revoke: `false` ("gone") when the server no longer has the grant (404
-/// `context_view_grant_not_found`: already revoked by someone else, or one the
-/// caller may not revoke, which reads the same) or says `revoked: false`. Any
-/// other failure throws.
 Future<bool> revokeContextViewGrant(
   ContextViewGrantsApi api,
   String serverId,

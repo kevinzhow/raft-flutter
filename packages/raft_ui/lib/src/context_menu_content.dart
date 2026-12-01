@@ -12,8 +12,6 @@ import 'recipes/context_menu.g.dart';
 import 'recipes/token_binding.dart';
 import 'theme.dart';
 
-/// One entry of a raft-ui `ContextMenuContent`: a `ContextMenuItem` row or a
-/// `ContextMenuSeparator`.
 @immutable
 sealed class RaftContextMenuContentEntry {
   const RaftContextMenuContentEntry();
@@ -28,7 +26,6 @@ class RaftContextMenuContentItem extends RaftContextMenuContentEntry {
   });
   final String label;
 
-  /// `<Icon size={14} />` before the label.
   final RaftGlyph? glyph;
   final VoidCallback? onPressed;
   final Key? itemKey;
@@ -38,9 +35,6 @@ class RaftContextMenuContentSeparator extends RaftContextMenuContentEntry {
   const RaftContextMenuContentSeparator();
 }
 
-/// raft-ui `ContextMenuContent` / `ContextMenuItem` / `ContextMenuSeparator`
-/// (the base-ui context menu recipe: `rounded-md p-1`). The
-/// width is the recipe's `min-w-48` or the widest row.
 class RaftContextMenuContent extends StatelessWidget {
   const RaftContextMenuContent({
     super.key,
@@ -124,8 +118,6 @@ class _Separator extends StatelessWidget {
       states: t.recipeStates(responsive: true),
       tokens: resolver,
     ).separator;
-    // `-mx-1 my-1 h-px bg-line-hairline`: the rule bleeds through the popup's
-    // `p-1` inset to both edges (a recipe box would keep the margin inside).
     final margin = style.margin;
     return Padding(
       padding: EdgeInsets.only(top: margin.top, bottom: margin.bottom),
@@ -198,7 +190,6 @@ class _Item extends StatelessWidget {
             tokens: resolver,
             leading: item.glyph == null
                 ? null
-                // context-menu.mjs: `size-4`.
                 : RaftIcon(item.glyph!, size: 16),
           );
         },

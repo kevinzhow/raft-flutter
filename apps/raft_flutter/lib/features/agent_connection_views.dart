@@ -1,8 +1,3 @@
-// The parts of Web's GitHub connection card (components/agent/
-// AgentConnections.tsx, GithubConnectionDetails.tsx, GithubRevokeHint.tsx,
-// GithubConnectAccountDialog.tsx) that only draw: the state chip, the access
-// line, the reconnect detail, the actions menu, the revoke hint and the access
-// choice of the connect dialog. The section owns every decision.
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -12,7 +7,6 @@ import 'resource_cards.dart' show resourceRelativeTime;
 
 enum AgentConnectionState { connected, notConnected, needsReconnect }
 
-/// `ConnectionStateChip`: Connected / Not connected / Needs reconnecting.
 class AgentConnectionStateChip extends StatelessWidget {
   const AgentConnectionStateChip({super.key, required this.state});
   final AgentConnectionState state;
@@ -41,7 +35,6 @@ class AgentConnectionStateChip extends StatelessWidget {
   );
 }
 
-/// The words for what a connection can do ("Can use public repos only").
 String? agentConnectionAccessSummary(BuildContext context, GithubAccess a) =>
     switch (a.access) {
       'private' => raftText(context, 'Can use public and private repos'),
@@ -49,8 +42,6 @@ String? agentConnectionAccessSummary(BuildContext context, GithubAccess a) =>
       _ => null,
     };
 
-/// `AccessLine`: what the connection can do, in words; the raw GitHub scopes
-/// only in its tooltip. Nothing when not recorded or when it is short.
 class AgentConnectionAccessLine extends StatelessWidget {
   const AgentConnectionAccessLine({super.key, required this.access});
   final GithubAccess access;
@@ -77,8 +68,6 @@ class AgentConnectionAccessLine extends StatelessWidget {
   }
 }
 
-/// `HealthDetail`: why a connection needs reconnecting. The sentence, the
-/// provider's reason (muted) and when it last checked (hint).
 class AgentConnectionHealthDetail extends StatelessWidget {
   const AgentConnectionHealthDetail({
     super.key,
@@ -119,7 +108,6 @@ class AgentConnectionHealthDetail extends StatelessWidget {
   }
 }
 
-/// `ConnectionActionsMenu`: the ⋯ of a connected card.
 class AgentConnectionActionsMenu extends StatelessWidget {
   const AgentConnectionActionsMenu({
     super.key,
@@ -133,7 +121,6 @@ class AgentConnectionActionsMenu extends StatelessWidget {
   final String agentName;
   final bool canDisconnect, removing;
 
-  /// Null when the caller is not the agent's owner.
   final VoidCallback? onConnectNew;
   final VoidCallback onDetach, onDisconnect;
 
@@ -182,8 +169,6 @@ class AgentConnectionActionsMenu extends StatelessWidget {
   }
 }
 
-/// `GithubRevokeHint`: after a removal the provider could not finish, where
-/// the authorization is revoked. Shown only on the server's word.
 class AgentConnectionRevokeHint extends StatefulWidget {
   const AgentConnectionRevokeHint({
     super.key,
@@ -262,8 +247,6 @@ class _AgentConnectionRevokeHintState extends State<AgentConnectionRevokeHint> {
   }
 }
 
-/// `AccessOption`: one repository-access choice of the connect dialog, named
-/// by its title and described by its scope line.
 class AgentConnectionAccessOption extends StatelessWidget {
   const AgentConnectionAccessOption({
     super.key,

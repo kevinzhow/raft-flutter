@@ -10,12 +10,10 @@ import 'panel_layout.dart' show RaftCssText;
 import 'theme.dart';
 import 'viewport_breakpoints.dart';
 
-/// Mounted Sidebar.tsx335/342 geometry, distinct from generic RUI sections.
 abstract final class RaftSidebarSectionMetrics {
   static const headerHeight = 24.0, actionSize = 24.0;
   static const marginTop = 12.0, marginBottom = 4.0, horizontalInset = 8.0;
   static const inlineGap = 4.0, disclosureGlyph = 12.0, actionGlyph = 14.0;
-  // Tailwind theme.css492–493 defaults used by transition-transform.
   static const disclosureDuration = Duration(milliseconds: 150);
   static const disclosureCurve = Cubic(.4, 0, .2, 1);
 }
@@ -26,9 +24,6 @@ class RaftSidebarSectionRecipe {
   final RaftTokens tokens;
   final RaftDensity density;
 
-  /// The title line and action face are distinct boxes in Sidebar.tsx.
-  /// The host preserves their CSS centers without shrinking the action hit box.
-  /// The last conversation keeps the section's trailing CSS margin.
   static EdgeInsets listEndInset(BuildContext context) => EdgeInsets.only(
     bottom: raftBreakpointWidth(context) < RaftLayoutMetrics.desktopBreakpoint
         ? 0
@@ -45,8 +40,6 @@ class RaftSidebarSectionRecipe {
   Color get foreground =>
       tokens.colors['foreground-sidebar-section'] ?? tokens.strong;
   Color get hoverForeground => tokens.muted;
-  // The row inherits the host's heading face (Inter in Elegant, Hanken in
-  // Brutal): `button { font: inherit }` under `main.font-display`.
   TextStyle get title =>
       RaftTypography.heading(
         tokens,
@@ -88,12 +81,9 @@ class RaftSidebarSectionAction {
   final VoidCallback? onPressed;
   final Key? key;
 
-  /// Stable lookup key (the anchor [key] may be a GlobalKey).
   final Key? testKey;
 }
 
-/// Controlled presentation. The caller owns count projection, collapse scope,
-/// sort persistence, permissions and dialog authority. Labels are already localized.
 class RaftSidebarSectionHeader extends StatelessWidget {
   const RaftSidebarSectionHeader({
     super.key,
@@ -111,17 +101,11 @@ class RaftSidebarSectionHeader extends StatelessWidget {
     this.topInset,
   });
 
-  /// Sidebar.tsx `SidebarSectionHeader onContextMenu`: right click / long press
-  /// anywhere on the header row, at the global pointer position.
   final ValueChanged<Offset>? onContextMenu;
 
-  /// False when a long press belongs to the host instead (a draggable header
-  /// lifts on long press); right click still opens [onContextMenu].
   final bool contextMenuOnLongPress;
   final String label;
 
-  /// Overrides the `mt-3` top inset when the row's margin collapses with the
-  /// previous sibling's bottom margin (the sibling's box already holds it).
   final double? topInset;
   final bool expanded;
   final ValueChanged<bool>? onExpandedChanged;
@@ -178,9 +162,6 @@ class RaftSidebarSectionHeader extends StatelessWidget {
         ],
       ],
     );
-    // CSS gives the larger action faces negative vertical margins. Allocate
-    // their full hit boxes inside the header instead: reduce the surrounding
-    // padding by the same amount, keeping both centers and the total height.
     final actionSize = t.size('size.sidebarSectionAction', fallback: 24);
     final overhang = actions.isEmpty
         ? 0.0
@@ -239,8 +220,6 @@ class RaftSidebarSectionHeader extends StatelessWidget {
     if (onContextMenu == null) return header;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      // Sidebar.tsx SidebarSectionHeader `onContextMenu`: right click, and on
-      // touch the browser's long-press `contextmenu`.
       onSecondaryTapDown: (d) => onContextMenu!(d.globalPosition),
       onLongPressStart: contextMenuOnLongPress
           ? (d) => onContextMenu!(d.globalPosition)
@@ -283,7 +262,6 @@ class _DisclosureRecipe extends RaftControlRecipe {
   }) => focused ? [BoxShadow(color: tokens.line, spreadRadius: 2)] : const [];
 }
 
-/// Product btn-flat-sm: no border, shadow or transform; visible keyboard focus.
 class RaftSidebarSectionActionRecipe extends _DisclosureRecipe {
   const RaftSidebarSectionActionRecipe(
     super.tokens, {
@@ -367,7 +345,6 @@ class _SectionActionState extends State<_SectionAction> {
   );
 }
 
-/// SidebarSectionDescription under an empty custom section.
 class RaftSidebarSectionEmptyHint extends StatelessWidget {
   const RaftSidebarSectionEmptyHint(this.label, {super.key});
   final String label;

@@ -10,24 +10,8 @@ import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'private_route_guard.dart' show channelAuthorityReduced;
 import 'task_v2_mode.dart';
 
-/// How a message's footer task chip is presented.
-enum MessageTaskPresence {
-  /// The accepted channel task row.
-  accepted,
+enum MessageTaskPresence { accepted, provisional, reserved }
 
-  /// Built from the message's own task fields until the channel's task rows
-  /// are known; the chip is in place from the first frame.
-  provisional,
-
-  /// The message says it is a task but its details are not known yet; the
-  /// chip's space is reserved so the row never grows later.
-  reserved,
-}
-
-/// A task row built from the message's own live task projection
-/// (messageTaskProjection.ts): `taskNumber`, `taskStatus`, `taskAssigneeName`
-/// (the assignee handle) and `taskCurrentProjection.title`. The message wire
-/// has no task id, title or claimant-name key besides these.
 Map<String, dynamic>? provisionalMessageTask(RaftMessage message) {
   final json = message.json;
   final number = json['taskNumber'], status = json['taskStatus'];
@@ -46,10 +30,6 @@ Map<String, dynamic>? provisionalMessageTask(RaftMessage message) {
   };
 }
 
-/// Channel task references for one mounted chat. Reads the client-level
-/// [MessageTaskCache], so a revisited channel or an opened thread shows its
-/// chips on the first frame; a stale channel is revalidated in the
-/// background. This is presentation data, never an authorization.
 class MessageTaskProjection extends ChangeNotifier {
   MessageTaskProjection(this.w)
     : cache = MessageTaskCache.of(w.client),
@@ -62,8 +42,6 @@ class MessageTaskProjection extends ChangeNotifier {
   final WorkspaceController w;
   final MessageTaskCache cache;
 
-  /// `task_v2_conversations_v0` of the selected server: with it on every
-  /// message's tasks hang under it as a list (Web TaskChipList).
   final TaskV2ConversationsFlag taskV2;
   String? scope;
   RaftChannel? channelRecord;
@@ -76,12 +54,9 @@ class MessageTaskProjection extends ChangeNotifier {
       w.channel!.json['readOnlyReason'] == null &&
       w.can('viewChannel', resource: w.channel);
 
-  /// The accepted tasks of the current channel by message id (empty when
-  /// not permitted or not yet loaded).
   Map<String, Map<String, dynamic>> get byMessage =>
       permitted ? cache.tasks(w, w.channel!.id) ?? const {} : const {};
 
-  /// Whether the current channel's task rows have been accepted.
   bool get loaded => permitted && cache.tasks(w, w.channel!.id) != null;
 
   void changed() {
@@ -105,12 +80,10 @@ class MessageTaskProjection extends ChangeNotifier {
         channel.type != 'thread' &&
         (!permitted ||
             sameChannel && channelAuthorityReduced(prior.json, channel.json))) {
-      // Reduced authority drops the channel's facts, not just the view.
       cache.evict(channel.id);
     } else if (permitted &&
         sameChannel &&
         jsonEncode(prior.json) != jsonEncode(channel!.json)) {
-      // Same channel, other authority: keep what is shown, revalidate.
       cache.markStale(channel.id);
     }
     revalidateIfStale();
@@ -120,7 +93,6 @@ class MessageTaskProjection extends ChangeNotifier {
 
   void cacheChanged() {
     if (ended) return;
-    // A reconnect or an unrecognised task event marks buckets stale.
     revalidateIfStale();
     notifyListeners();
   }
@@ -131,14 +103,11 @@ class MessageTaskProjection extends ChangeNotifier {
     if (cache.needsRevalidation(w, id)) unawaited(cache.revalidate(w, id));
   }
 
-  /// Background revalidation (e.g. after the task surface closes). What is
-  /// shown stays until the response is accepted.
   void refresh() {
     if (!permitted) return;
     unawaited(cache.revalidate(w, w.channel!.id));
   }
 
-  /// Web MessageItem `taskByNumber` over the loaded channel tasks.
   Map<String, dynamic>? taskByNumber(int number) {
     for (final task in byMessage.values) {
       if (task['taskNumber'] == number) return task;
@@ -150,10 +119,6 @@ class MessageTaskProjection extends ChangeNotifier {
   bool? _listedFlag;
   Map<String, List<Map<String, dynamic>>> _lists = const {};
 
-  /// Web ChatPanel `taskListsByMessageId`: the tasks hanging under each
-  /// message (its source, or a pre-v2 task's host), by task number. With the
-  /// flag on every message's tasks are listed; off, only where a task made
-  /// the v2 way hangs, so a pre-v2 task keeps its single footer chip.
   Map<String, List<Map<String, dynamic>>> get taskLists {
     final rows = byMessage, flag = taskV2.enabled;
     if (identical(rows, _listedFrom) && flag == _listedFlag) return _lists;
@@ -173,8 +138,6 @@ class MessageTaskProjection extends ChangeNotifier {
     return _lists = lists;
   }
 
-  /// The task list under [message] (task v2), or null when it has none and
-  /// keeps the single footer chip.
   List<Map<String, dynamic>>? taskListFor(RaftMessage message) =>
       owns(message) ? taskLists[message.id] : null;
 
@@ -186,21 +149,15 @@ class MessageTaskProjection extends ChangeNotifier {
   Map<String, dynamic>? taskFor(RaftMessage message) =>
       owns(message) ? byMessage[message.id] : null;
 
-  /// The footer chip to present for [message], from the first frame: the
-  /// accepted task, else (until the channel's rows are accepted) one built
-  /// from the message's own task fields, else reserved space when the
-  /// message is known to be a task.
   ({MessageTaskPresence presence, Map<String, dynamic>? task})? presentFor(
     RaftMessage message,
   ) {
     if (!owns(message)) return null;
-    // [owns] implies [permitted]: one cache read answers byMessage and loaded.
     final channelId = w.channel!.id;
     final tasks = cache.tasks(w, channelId);
     final loaded = tasks != null;
     final accepted = tasks?[message.id];
     if (accepted != null) {
-      // The footer chip gives way to the task list under the message.
       if (taskLists.containsKey(message.id)) return null;
       return (presence: MessageTaskPresence.accepted, task: accepted);
     }

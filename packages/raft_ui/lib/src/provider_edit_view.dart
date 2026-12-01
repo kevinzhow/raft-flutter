@@ -1,11 +1,5 @@
 import 'overlays/dialog.dart' show RaftDialog;
 
-// Presentation of the Web EditProviderConnectionModal
-// (packages/web/src/components/settings/EditProviderConnectionModal.tsx):
-// DialogCard `Edit {name}` over a `space-y-4` form: Connection name, (gateway)
-// Base URL, API key with the write-only hint, (gateway) the image-input
-// checkbox, an error line and Cancel / Save changes. The app adapter owns the
-// controllers and the PATCH.
 import 'raft/checkbox.dart' show RaftCheckbox;
 
 import 'package:flutter/material.dart';

@@ -1,10 +1,3 @@
-// Web components/layout/sidebarMachineOrder.ts and features/agent/
-// pickFallbackMachine.ts: the one order every list or picker of computers
-// uses, and the rules for which computer a new agent defaults to.
-
-/// `isMyComputer`: one the viewer attached (`computerAttachedByCurrentUser`,
-/// server-derived) or one Raft records them as the owner of (`ownerUserId`;
-/// null is a Public Computer, nobody's).
 bool isMyComputer(Map<String, dynamic> machine, String? userId) {
   if (machine['computerAttachedByCurrentUser'] == true) return true;
   return userId != null &&
@@ -12,9 +5,6 @@ bool isMyComputer(Map<String, dynamic> machine, String? userId) {
       machine['ownerUserId'] == userId;
 }
 
-/// `orderMachinesLikeSidebar`: this device (the machine the app runs on; none
-/// in a browser or on a phone), then the viewer's own computers, then the
-/// rest, each group keeping the server's relative order.
 List<Map<String, dynamic>> orderMachinesLikeSidebar(
   Iterable<Map<String, dynamic>> machines, {
   String? pinnedMachineId,
@@ -41,7 +31,6 @@ List<int>? _triple(String? version) {
       : [for (var i = 1; i <= 3; i++) int.parse(match.group(i)!)];
 }
 
-/// `bothComputerVersionsKnown(a, b) && !isDaemonOutdated(a, b)`.
 bool _atLeast(String? version, String minimum) {
   final current = _triple(version), wanted = _triple(minimum);
   if (current == null || wanted == null) return false;
@@ -51,8 +40,6 @@ bool _atLeast(String? version, String minimum) {
   return true;
 }
 
-/// `machineMeetsDaemonRequirement`: with a minimum, the computer's daemon
-/// version must be known and at least that.
 bool machineMeetsDaemonRequirement(
   Map<String, dynamic>? machine,
   String? minimumDaemonVersion,
@@ -62,8 +49,6 @@ bool machineMeetsDaemonRequirement(
         minimumDaemonVersion.isEmpty ||
         _atLeast(machine['daemonVersion'] as String?, minimumDaemonVersion));
 
-/// `pickFallbackMachine`: an online computer of the viewer's own comes before
-/// any other online one.
 Map<String, dynamic>? pickFallbackMachine(
   List<Map<String, dynamic>> machines,
   String? minimumDaemonVersion,

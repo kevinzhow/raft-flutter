@@ -1,11 +1,3 @@
-// The kinds the app draws itself, as Raft's shell does: text, csv and
-// images; anything else that isn't framed has no preview, only a download.
-//
-// Source: packages/web/src/apps/artifacts/ArtifactContent.tsx at
-// v1.24.0-source.1 (`ArtifactDrawnContent`, `parseCsv`, `linesOf`,
-// `NoPreview`). Shared ARTIFACT_INLINE_IMAGE_TYPES: an SVG is drawn only as
-// an image, never inlined, so its scripts never run; Flutter's codecs draw
-// no SVG at all, so one shows "can't be previewed" with its download.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -16,19 +8,16 @@ import 'package:raft_ui/raft_ui.dart';
 import 'artifact_models.dart';
 import 'artifact_viewer_parts.dart';
 
-/// Whether the app draws [kind] itself (Web `isArtifactDrawnKind`).
 bool artifactDrawnKind(ArtifactKind kind) =>
     kind == ArtifactKind.text ||
     kind == ArtifactKind.csv ||
     kind == ArtifactKind.image;
 
-/// Web `parseCsv`: lines, then commas (no quoting, as Web).
 List<List<String>> artifactCsvRows(String text) => [
   for (final line in text.split(RegExp(r'\r?\n')))
     if (line.isNotEmpty) line.split(','),
 ];
 
-/// Web `linesOf`: a trailing newline adds no empty last line.
 List<String> artifactTextLines(String text) {
   final lines = text.split(RegExp(r'\r?\n'));
   if (lines.length > 1 && lines.last.isEmpty) lines.removeLast();
@@ -47,7 +36,6 @@ class ArtifactDrawnContent extends StatefulWidget {
   final ArtifactKind kind;
   final String path;
 
-  /// The file's bytes (`GET /api/artifacts/:id/files/:path?version=`).
   final Future<Uint8List> Function() read;
   final VoidCallback? onDownload;
 
@@ -184,7 +172,6 @@ class _ArtifactDrawnContentState extends State<ArtifactDrawnContent> {
   }
 }
 
-/// "This file can't be previewed here yet." with Download (Web `NoPreview`).
 class ArtifactNoPreview extends StatelessWidget {
   const ArtifactNoPreview({super.key, this.onDownload});
   final VoidCallback? onDownload;

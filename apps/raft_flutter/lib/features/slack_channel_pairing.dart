@@ -1,10 +1,3 @@
-// Web `useChannelSlackBridgeEditor` + `applyChannelSlackBridgeSelection`
-// (components/channel/ChannelSlackBridgeField.tsx): pairing one Raft channel
-// with one Slack channel from the channel's own create / edit form. The field
-// exists only while the Slack bridge flag is on and the bridge is ready (stage
-// `health`); a failed read hides it. The choice is applied together with the
-// channel: remove the old pair by its binding epoch, then save the pairs,
-// verify, and enable.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -16,7 +9,6 @@ class SlackChannelPairing extends ChangeNotifier {
   SlackChannelPairing(this.w, {this.channelId});
   final WorkspaceController w;
 
-  /// The channel being edited; null while creating one.
   final String? channelId;
 
   static const flag = 'slack_bridge_v0';
@@ -27,7 +19,6 @@ class SlackChannelPairing extends ChangeNotifier {
   bool launchEnabled = false, _closed = false;
   int _ticket = 0;
 
-  /// `launchEnabled && stage === "health"`.
   bool get available => launchEnabled && snapshot?.stage == 'health';
 
   Map<String, dynamic>? _pairFor(SlackBridgeProjection p) => channelId == null
@@ -37,7 +28,6 @@ class SlackChannelPairing extends ChangeNotifier {
             .where((pair) => pair['raftChannelId'] == channelId)
             .firstOrNull;
 
-  /// The Slack channel this one is paired with now ('' = none).
   String get current {
     final p = snapshot;
     return p == null ? '' : '${_pairFor(p)?['slackChannelId'] ?? ''}';
@@ -50,7 +40,6 @@ class SlackChannelPairing extends ChangeNotifier {
               .firstOrNull?['name']
           as String?;
 
-  /// `isBridgeDirty`: the pick differs from the saved pairing.
   bool get dirty => available && selected != current;
 
   void select(String slackChannelId) {
@@ -58,14 +47,8 @@ class SlackChannelPairing extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Back to the saved pairing (Cancel).
   void reset() => select(current);
 
-  /// Reads the flag and the provisioning snapshot. A failure or a bridge that
-  /// is not ready leaves the field hidden, like Web's swallowed rejection.
-  ///
-  /// [flagEnabled] is the bridge flag when the host evaluated it already (the
-  /// settings drawer reads its flags in one request); null evaluates it here.
   Future<void> load({required bool canManage, bool? flagEnabled}) async {
     final ticket = ++_ticket, serverId = w.server?.id;
     snapshot = null;
@@ -105,10 +88,6 @@ class SlackChannelPairing extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// `applyChannelSlackBridgeSelection` for [channel]: nothing to do while the
-  /// field is hidden or the pick equals the saved pairing. Throws when the
-  /// binding cannot be removed, the preflight fails, or a request is refused;
-  /// the caller says the channel was saved but the bridge was not enabled.
   Future<void> apply(String channel) async {
     if (!available) return;
     var latest = SlackBridgeProjection.parse(await w.client.get(base));
@@ -179,9 +158,6 @@ class SlackChannelPairing extends ChangeNotifier {
     if (ticket == _ticket) _adopt(next);
   }
 
-  /// `options` of the Select: "Do not connect to Slack", then the Slack
-  /// channels of the same privacy class as the channel (Web filters by
-  /// `privacyClass`), each marked paired / needing the Raft app.
   List<RaftSlackChannelOption> options(BuildContext context, String? privacy) {
     final p = snapshot;
     final paired = {
@@ -234,7 +210,6 @@ class SlackChannelPairing extends ChangeNotifier {
   }
 }
 
-/// The Slack channel field for [pairing]; nothing while it is unavailable.
 class SlackChannelPairingField extends StatelessWidget {
   const SlackChannelPairingField({
     super.key,
@@ -245,7 +220,6 @@ class SlackChannelPairingField extends StatelessWidget {
   });
   final SlackChannelPairing pairing;
 
-  /// `public` or `private`: which Slack channels can be paired.
   final String privacy;
   final bool enabled, compact;
 

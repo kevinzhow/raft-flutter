@@ -7,39 +7,19 @@ import 'package:raft_client/raft_client.dart';
 
 const sessionOwnerName = 'raft.native.session-owner.v1';
 
-/// How long a foreground refresh waits for a guest to confirm that it has
-/// stopped. Only credential rotation ever waits; rendering and cached reads
-/// never do. A guest in a dead isolate never answers, so this also bounds the
-/// cost of reclaiming a stale registration.
 const guestSettleTimeout = Duration(seconds: 1);
 
-/// How long a guest waits for an existing registration to answer a probe
-/// before it is treated as stale and reclaimed.
 const ownerProbeTimeout = Duration(milliseconds: 1500);
 
-/// What a guest found when it looked for the session owner.
 enum OwnerProbe { none, delegated, busy }
 
-/// Process-wide ownership of the rotating session credentials across Flutter
-/// engines. See docs/session-ownership.md.
-///
-/// The foreground (UI engine) is the owner: [claim] is synchronous, never
-/// fails and never waits, and replaces whatever registration exists. Background
-/// workers are guests (iOS only: Android runs no background worker, so there
-/// is never a second engine to own the session there): they register only when
-/// nobody else is registered,
-/// delegate to a live foreground, are told to [onPreempt] the instant a
-/// foreground claims the session, and must not write credentials after that.
 class NativeSessionOwner {
   NativeSessionOwner({this.poll, this.onPreempt, bool? supported})
     : supported = supported ?? Platform.isIOS;
   final bool supported;
 
-  /// Foreground: poll the inbox with the UI's own client for a worker.
   final Future<bool> Function()? poll;
 
-  /// Guest: stop now. Close transports, fence credential writes and complete
-  /// once no credential write of this guest can still land.
   final Future<void> Function()? onPreempt;
   ReceivePort? _port;
   bool _foreground = false;
@@ -49,13 +29,8 @@ class NativeSessionOwner {
 
   bool get claimed => _port != null && _foreground;
 
-  /// Completes when every guest registered at [claim] time confirmed that it
-  /// stopped (or did not answer within [guestSettleTimeout]). Never throws.
-  /// Await it only before rotating credentials or writing a stored session.
   Future<void> get guestSettled => _guestSettled;
 
-  /// Foreground: take the session now. Synchronous; a registered guest is
-  /// preempted, a stale registration is replaced. Idempotent.
   Future<void> claim() {
     if (!supported) return _guestSettled;
     final currentPort = _port;
@@ -119,7 +94,6 @@ class NativeSessionOwner {
       case 'ping':
         reply.send('foreground');
       case 'preempt':
-        // A newer foreground took over; this one holds no guest writes.
         reply.send('settled');
       case 'poll':
         reply.send('accepted');
@@ -139,9 +113,6 @@ class NativeSessionOwner {
     }
   }
 
-  /// Guest: ask the registered owner to poll for us. [OwnerProbe.none] means
-  /// nobody (live) is registered, and any dead registration has been removed.
-  /// A guest never waits for a foreground, and never takes the session from one.
   static Future<(OwnerProbe, bool)> probe({
     Duration timeout = ownerProbeTimeout,
     Duration pollTimeout = const Duration(seconds: 25),
@@ -157,8 +128,6 @@ class NativeSessionOwner {
         first = messages.current;
       }
       if (first == null) {
-        // Nobody answered: the registering isolate is gone (an OS-stopped
-        // worker destroys its engine without running any cleanup).
         if (IsolateNameServer.lookupPortByName(sessionOwnerName) == existing) {
           IsolateNameServer.removePortNameMapping(sessionOwnerName);
         }
@@ -178,8 +147,6 @@ class NativeSessionOwner {
     }
   }
 
-  /// Guest: register only if nobody is. Synchronous; false means someone else
-  /// registered first (probe again).
   bool registerGuest() {
     if (!supported || _port != null) return _port != null && !_foreground;
     final port = ReceivePort();
@@ -207,7 +174,6 @@ class NativeSessionOwner {
             try {
               await (_preempting ??= onPreempt?.call() ?? Future<void>.value());
             } catch (_) {}
-            // The registration now belongs to the new owner; keep it.
             reply.send('settled');
           }());
       }
@@ -215,8 +181,6 @@ class NativeSessionOwner {
     return true;
   }
 
-  /// Drops this isolate's registration (only if it is still the registered
-  /// one) and closes the port. Never waits.
   void release() {
     final port = _port;
     if (port == null) return;
@@ -229,10 +193,6 @@ class NativeSessionOwner {
   }
 }
 
-/// A guest's credential store. Once the guest is preempted, or when the stored
-/// session is no longer the one the guest last read or wrote, a write is
-/// dropped: a guest can never overwrite credentials the foreground has since
-/// rotated, replaced or cleared.
 class GuestSessionStore implements SessionStore {
   GuestSessionStore(this.delegate);
   final SessionStore delegate;
@@ -242,7 +202,6 @@ class GuestSessionStore implements SessionStore {
   final _writes = <Future<void>>{};
   bool get preempted => _preempted;
 
-  /// Fence further writes; completes when in-flight writes have finished.
   Future<void> preempt() {
     _preempted = true;
     return Future.wait(_writes.toList())

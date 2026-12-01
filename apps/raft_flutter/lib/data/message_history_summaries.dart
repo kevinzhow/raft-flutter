@@ -3,13 +3,7 @@ import 'package:raft_sync/raft_sync.dart' show ThreadRebaselineRequest;
 import 'message_history_pages.dart';
 import 'workspace_message_host.dart';
 
-/// Reply previews are stored with the history rows of their parents (same
-/// store, retention and revocation). This is the controller-side adapter:
-/// what a local page brings is merged without displacing newer held state,
-/// and live changes are written through.
 class MessageHistorySummaries {
-  /// Summaries of a page served from the device, for parents the window does
-  /// not already hold. A held summary is at least as new as the stored one.
   static dynamic unheld(
     WorkspaceMessageHost host,
     String channelId,
@@ -24,7 +18,6 @@ class MessageHistorySummaries {
     };
   }
 
-  /// Presents the previews that came with a local page.
   static void restore(
     WorkspaceMessageHost host,
     String channelId,
@@ -41,8 +34,6 @@ class MessageHistorySummaries {
     }
   }
 
-  /// Persists live summary changes (a reply arrived, a count was rebaselined)
-  /// without waiting for the next window save.
   static void store(
     WorkspaceMessageHost host,
     String channelId,
@@ -62,7 +53,6 @@ class MessageHistorySummaries {
     device.saveSummaries(scope, summaries).ignore();
   }
 
-  /// A rebaselined thread summary, persisted like a live reply.
   static void rebaselined(
     WorkspaceMessageHost host,
     ThreadRebaselineRequest request,
@@ -73,10 +63,6 @@ class MessageHistorySummaries {
     store(w, request.parentChannelId, {request.parentMessageId: summary});
   }
 
-  /// The open channel's summaries after a fresh first page: held ones for
-  /// retained rows, except where the page decides for its own parents (a
-  /// page without the field, from an older server, decides nothing), plus
-  /// the page's own.
   static void accept(
     WorkspaceMessageHost host,
     String channelId,

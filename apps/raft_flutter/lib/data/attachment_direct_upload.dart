@@ -7,17 +7,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_client/system_proxy.dart';
 
-// Web `utils/directAttachmentUpload.ts` (v1.21.23): a file at or above the
-// server's advertised threshold goes straight to object storage through a
-// short-lived presigned PUT, bracketed by an upload session
 // (`POST /attachments/upload-sessions`, `.../complete`). The server owns every
-// number: when the capability probe fails or says "not enabled" the upload
-// degrades to the multipart route that always works, and a cancelled upload
-// never degrades.
 
-/// A failure Web's `AttachmentUploadClientError` carries: the contract `code`
-/// ([uploadErrorText] maps it to catalog copy), whether a retry can help, and
-/// the wait the server asked for.
 class AttachmentUploadClientError implements Exception {
   const AttachmentUploadClientError(
     this.code,
@@ -30,13 +21,11 @@ class AttachmentUploadClientError implements Exception {
   final bool retryable;
   final int? retryAfterMs;
 
-  /// `UPLOAD_OBJECT_PUT_FAILED`: the storage host's HTTP status.
   final int? status;
   @override
   String toString() => message;
 }
 
-/// `GET /attachments/upload-capabilities`.
 class AttachmentUploadCapabilities {
   const AttachmentUploadCapabilities({
     required this.directUploadEnabled,
@@ -47,7 +36,6 @@ class AttachmentUploadCapabilities {
   final int? directUploadThresholdBytes;
   final int maxBytes;
 
-  /// Null when the body is not a usable rule.
   static AttachmentUploadCapabilities? parse(dynamic value) {
     if (value is! Map) return null;
     final max = value['maxBytes'],
@@ -62,15 +50,12 @@ class AttachmentUploadCapabilities {
     );
   }
 
-  /// Web: the direct route only when the server says so, and only for a file
-  /// at or above its threshold.
   bool takesDirectRoute(int sizeBytes) =>
       directUploadEnabled &&
       directUploadThresholdBytes != null &&
       sizeBytes >= directUploadThresholdBytes!;
 }
 
-/// One unfinished upload of the viewer in a channel
 /// (`GET /attachments/upload-sessions/:channelId/active`).
 class RecoverableUpload {
   const RecoverableUpload({
@@ -80,7 +65,6 @@ class RecoverableUpload {
   });
   final String uploadId, filename, state;
 
-  /// Null for a row Web's schema would refuse.
   static RecoverableUpload? parse(dynamic value) {
     if (value is! Map) return null;
     final id = value['uploadId'],
@@ -96,8 +80,6 @@ class RecoverableUpload {
   }
 }
 
-/// Web `store/attachmentUploadEvents.ts`: a direct upload finished or was
-/// cancelled, so every unfinished-uploads list refreshes.
 class UploadSessionChange {
   const UploadSessionChange(this.uploadId, {required this.canceled});
   final String uploadId;
@@ -113,7 +95,6 @@ class UploadSessionEvents {
       _changes.add(UploadSessionChange(uploadId, canceled: canceled));
 }
 
-/// The API calls the upload needs. [RaftClient] by default; tests substitute.
 abstract interface class AttachmentUploadApi {
   Future<dynamic> get(String path, {UploadCancellation? cancellation});
   Future<dynamic> post(
@@ -127,7 +108,6 @@ abstract interface class AttachmentUploadApi {
 class ClientAttachmentUploadApi implements AttachmentUploadApi {
   const ClientAttachmentUploadApi(this.client);
   final RaftClient client;
-  // Reads carry no cancellation: the caller checks it after the answer.
   @override
   Future<dynamic> get(String path, {UploadCancellation? cancellation}) =>
       client.get(path);
@@ -141,8 +121,6 @@ class ClientAttachmentUploadApi implements AttachmentUploadApi {
   Future<dynamic> delete(String path) => client.delete(path);
 }
 
-/// Sends one PUT of a presigned upload. Returns the HTTP status; a transport
-/// failure throws (a cancellation throws [DioException] of type cancel).
 typedef PresignedPut = Future<int> Function({
   required String url,
   required Map<String, String> headers,
@@ -152,7 +130,6 @@ typedef PresignedPut = Future<int> Function({
   required void Function(int sent, int total)? onProgress,
 });
 
-/// Slices [bytes] into stream chunks so a PUT reports byte-level progress.
 Stream<List<int>> chunkedBytes(
   Uint8List bytes, {
   int chunk = 256 * 1024,
@@ -174,7 +151,6 @@ class DirectAttachmentUploader {
   }) : _put = put ?? debugPut ?? presignedStoragePut,
        _sleep = sleep ?? ((d) => Future<void>.delayed(d));
 
-  /// Tests replace the storage PUT.
   @visibleForTesting
   static PresignedPut? debugPut;
 
@@ -185,7 +161,6 @@ class DirectAttachmentUploader {
   static String sessionPath(String uploadId) =>
       '/attachments/upload-sessions/${Uri.encodeComponent(uploadId)}';
 
-  /// Web `listActiveAttachmentUploads`.
   Future<List<RecoverableUpload>> listActive(
     String channelId, {
     UploadCancellation? cancellation,
@@ -201,13 +176,10 @@ class DirectAttachmentUploader {
     ];
   }
 
-  /// Web `cancelAttachmentUploadSession`.
   Future<void> cancel(String uploadId) async {
     await api.delete(sessionPath(uploadId));
   }
 
-  /// Web `uploadAttachmentFile`. Returns the accepted attachment record(s) the
-  /// way `POST /attachments/upload` does, so callers treat both routes alike.
   Future<List<Map<String, dynamic>>> upload({
     required String channelId,
     required String filename,
@@ -233,9 +205,6 @@ class DirectAttachmentUploader {
       if (parsed == null) throw const FormatException('capabilities');
       capability = parsed;
     } catch (error) {
-      // Task #187: fail SAFE. An unanswered probe says nothing about direct
-      // upload, so it resolves to the path that always works; the one
-      // exception is the user's own cancel.
       if (_cancelled(error, cancellation)) rethrow;
       return legacyUpload();
     }
@@ -267,7 +236,6 @@ class DirectAttachmentUploader {
     final uploadId = session.uploadId;
     onSession?.call(uploadId);
     if (cancellation?.cancelled ?? false) {
-      // Removed while the session was being created: nothing may linger.
       unawaited(cancel(uploadId).catchError((Object _) {}));
       throw _cancelError();
     }
@@ -366,8 +334,6 @@ class DirectAttachmentUploader {
       );
     } catch (error) {
       if (_cancelled(error, cancellation)) rethrow;
-      // A lost response is not replayed blindly; the caller checks the
-      // session before asking the user to retry.
       return _PutOutcome.objectMayExist;
     }
     if (status >= 200 && status < 300) return _PutOutcome.uploaded;
@@ -429,8 +395,6 @@ class DirectAttachmentUploader {
         );
   }
 
-  /// Web `recoverExistingSession`: the attachment when the session already
-  /// finished or its object is there, null when the object never arrived.
   Future<Map<String, dynamic>?> _recover(
     String uploadId,
     UploadCancellation? cancellation,
@@ -486,14 +450,11 @@ class DirectAttachmentUploader {
         'The upload was canceled.',
       );
 
-  /// Did the caller cancel, rather than something fail?
   static bool _cancelled(Object error, UploadCancellation? cancellation) =>
       (cancellation?.cancelled ?? false) ||
       (error is DioException && error.type == DioExceptionType.cancel) ||
       (error is AttachmentUploadClientError && error.code == 'UPLOAD_CANCELED');
 
-  /// Web `contractError`: the server's `{code, message, retryable}`, else the
-  /// call site's fallback. A cancel stays a cancel.
   static Object _contractError(
     Object error,
     UploadCancellation? cancellation,
@@ -531,19 +492,15 @@ class _Session {
 
 Dio? _storageDio;
 
-/// The storage host is a different origin from the API: its own client, no
-/// interceptors and no API credentials, following the system proxy.
 Dio _storageClient() => _storageDio ??= createProxiedDio(
   BaseOptions(
     connectTimeout: const Duration(seconds: 15),
-    // The verification pass after the last byte can take a while.
     receiveTimeout: const Duration(minutes: 2),
     validateStatus: (_) => true,
     responseType: ResponseType.plain,
   ),
 );
 
-/// The default [PresignedPut]: a plain PUT of the signed headers and the body.
 Future<int> presignedStoragePut({
   required String url,
   required Map<String, String> headers,

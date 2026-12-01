@@ -2,10 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import 'pointer_intent.dart';
 
-/// Retires hover overlays when their navigation context changes. Only
-/// active hover triggers and pending/open popups subscribe; idle rows do not listen to navigation.
-/// Install this observer on the root Navigator and [RaftHoverDismissScope]
-/// above it. Menus and dialogs retain their own dismissal contracts.
 class RaftHoverDismissController extends NavigatorObserver
     implements Listenable {
   final Set<VoidCallback> _listeners = {};
@@ -20,8 +16,6 @@ class RaftHoverDismissController extends NavigatorObserver
   @override
   void removeListener(VoidCallback listener) => _listeners.remove(listener);
 
-  /// Closes hover overlays, including pending opens, and requires fresh
-  /// pointer movement before a retained or newly exposed trigger can open.
   void dismiss() {
     if (_disposed) return;
     RaftPointerIntent.requireMovement();
@@ -42,17 +36,12 @@ class RaftHoverDismissController extends NavigatorObserver
     Route<dynamic>? previousRoute,
   ) => dismiss();
 
-  /// Releases a controller owned by a scope or by an explicit caller.
   void dispose() {
     _disposed = true;
     _listeners.clear();
   }
 }
 
-/// Shares hover dismissal across route pushes/pops and a router's logical
-/// location (panels and page selections can change without pushing a route).
-/// [location] must return an immutable value with value equality. Data-only
-/// [navigation] notifications do not close a popup when that value is equal.
 class RaftHoverDismissScope extends StatefulWidget {
   const RaftHoverDismissScope({
     super.key,
@@ -62,8 +51,6 @@ class RaftHoverDismissScope extends StatefulWidget {
     required this.child,
   });
 
-  /// An explicit controller remains owned by the caller. Otherwise this scope
-  /// owns one for its lifetime; attach [maybeOf] below the scope to a Navigator.
   final RaftHoverDismissController? controller;
   final Listenable navigation;
   final Object? Function() location;

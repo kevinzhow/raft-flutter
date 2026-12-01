@@ -17,11 +17,7 @@ class _MobileWorkspaceHeader extends StatelessWidget {
         child: Container(
           height: recipe.height,
           padding: EdgeInsets.only(
-            // The workspace button hangs 11px outward (`-ml-[11px]`), so its
-            // avatar sits on the band's 20px content edge.
             left: 20 - RaftWorkspaceButton.hang,
-            // Web v1.24 measured: the bell's 44px box ends 9px from the edge (the
-            // band's 20 less the same 11).
             right: 20 - RaftWorkspaceButton.hang,
           ),
           decoration: BoxDecoration(
@@ -33,8 +29,6 @@ class _MobileWorkspaceHeader extends StatelessWidget {
               Expanded(
                 child: Align(alignment: Alignment.centerLeft, child: leading),
               ),
-              // TabRootBar puts a flexible spacer between the workspace and
-              // the actions, with one gap on each side of that spacer.
               const SizedBox(width: RaftSpace.x2 * 2),
               ...actions,
             ],
@@ -45,7 +39,6 @@ class _MobileWorkspaceHeader extends StatelessWidget {
   );
 }
 
-/// NotificationTrigger's frame button in the phone navbar and desktop top bar.
 class _FrameBellRecipe extends _MobileNotificationRecipe {
   const _FrameBellRecipe(
     super.tokens, {

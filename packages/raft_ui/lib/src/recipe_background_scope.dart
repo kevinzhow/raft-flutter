@@ -4,8 +4,6 @@ import 'recipe_surface.dart';
 import 'recipes/recipe_runtime.dart';
 import 'surface_background_scope.dart';
 
-/// Paint context used only by owners that paint this exact recipe surface.
-/// Unknown, translucent or nonuniform fills explicitly block outer scopes.
 class RaftRecipeBackgroundScope extends StatelessWidget {
   const RaftRecipeBackgroundScope({
     super.key,
@@ -19,8 +17,6 @@ class RaftRecipeBackgroundScope extends StatelessWidget {
   final RaftTokenResolver tokens;
   final Widget child;
 
-  /// An intermediate list with no paint may preserve its surface owner's fill.
-  /// A translucent, nonuniform or faded list still blocks the declaration.
   final bool inheritUnpainted;
 
   @override

@@ -1,9 +1,5 @@
 import 'overlays/dialog.dart' show RaftDialog;
 
-// Presentation of the Web channel SOS dialog
-// (packages/web/src/components/message/SOSDialog.tsx). The app adapter owns
-// the `stop-all-agents` / `resume-all-agents` commands and passes them in as
-// callbacks; this widget owns only the confirm → stopped → resuming phases.
 import 'package:flutter/material.dart';
 
 import 'banner.dart';
@@ -13,29 +9,15 @@ import 'localization.dart';
 import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 
-/// Web `Phase`: `confirm` until the stop is accepted, then `stopped` (with
-/// `resuming` as the busy sub-state of the guidance form).
 enum RaftSosPhase { confirm, stopped }
 
-/// Web `ResumeShortfall`: agents the resume did not reach, either still
-/// starting (try again shortly) or failed. A resume that resolves to one keeps
-/// the guidance and shows the counts in a warning banner.
 class RaftSosShortfall {
   const RaftSosShortfall({required this.starting, required this.failed});
   final int starting, failed;
 }
 
-/// What a stop or resume that failed resolves to: Web changes nothing and
-/// shows no message (a failed stop stays on the confirmation, a failed resume
-/// keeps the guidance).
 enum RaftSosOutcome { retained }
 
-/// Web SOSDialog in a `DialogCard maxWidthClass="max-w-sm"`.
-///
-/// [onStop] and [onResume] resolve to null on success. A failure resolves to
-/// [RaftSosOutcome.retained]: a failed stop stays on the confirm phase and a
-/// failed resume keeps the guidance, with no message, exactly as Web.
-/// [onResume] may also resolve to a [RaftSosShortfall].
 class RaftSosDialog extends StatefulWidget {
   const RaftSosDialog({
     super.key,
@@ -49,7 +31,6 @@ class RaftSosDialog extends StatefulWidget {
   final Future<RaftSosOutcome?> Function() onStop;
   final Future<Object?> Function(String guidance) onResume;
 
-  /// Cancel, Keep Stopped, the close button, and a successful resume.
   final VoidCallback onClose;
   final RaftSosPhase initialPhase;
   @override
@@ -125,14 +106,12 @@ class _RaftSosDialogState extends State<RaftSosDialog> {
       runSpacing: 8,
       children: children,
     );
-    // Raft dialog routes carry no Material; the guidance editor needs one.
     return Material(
       type: MaterialType.transparency,
       child: RaftDialog.card(
         title: phase == RaftSosPhase.confirm ? 'Stop agents' : 'Agents stopped',
         onClose: widget.onClose,
         maxWidth: 384, // max-w-sm
-        // Pinned under the scrolling body at large text sizes.
         actions: phase == RaftSosPhase.confirm
             ? actions([
                 RaftButton(

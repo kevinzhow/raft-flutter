@@ -10,24 +10,8 @@ import '../data/workspace_controller.dart';
 import 'window_title.dart';
 import 'desktop_caption_controls.dart';
 
-/// Who paints the desktop title bar.
-enum DesktopTitleBarMode {
-  /// Not a desktop window with a title bar the app can colour.
-  none,
+enum DesktopTitleBarMode { none, strip, native, nativeWithRule }
 
-  /// macOS: the content view runs under a transparent title bar, so the app
-  /// draws the strip itself in the space the native bar leaves and reports.
-  strip,
-
-  /// Linux: GTK draws both the bar and its rule in the supplied colours.
-  native,
-
-  /// Windows: DWM draws the caption; Flutter supplies its missing bottom rule
-  /// at the top of the client area, using the same strip recipe as macOS.
-  nativeWithRule,
-}
-
-/// What the native window reports about its title bar.
 @immutable
 class DesktopTitleBarState {
   const DesktopTitleBarState({
@@ -42,19 +26,14 @@ class DesktopTitleBarState {
     this.buttonLayout = ':minimize,maximize,close',
   });
 
-  /// The title bar's height in logical pixels; zero when the window has none.
   final double height;
 
-  /// Whether the window is fullscreen. macOS hides its title bar then.
   final bool fullscreen;
 
-  /// Space reserved for the native traffic lights in an integrated row.
   final double leadingInset;
 
-  /// The native host owns the shared frame even during a zero-height layout.
   final bool integrated;
 
-  /// Capability flag: older runners retain their system decoration.
   final bool customControls, maximized, active;
   final bool maximizeHovered;
   final String buttonLayout;
@@ -86,7 +65,6 @@ class DesktopTitleBarState {
   );
 }
 
-/// The colours the title bar wears, from the rail recipe of the current theme.
 @immutable
 class DesktopTitleBarStyle {
   const DesktopTitleBarStyle({
@@ -112,8 +90,6 @@ class DesktopTitleBarStyle {
   Map<String, Object> toArguments() => {
     'background': background.toARGB32(),
     'foreground': foreground.toARGB32(),
-    // The system paints the rule opaque: resolve a translucent divider
-    // over the strip, the way the Flutter strip shows it.
     'rule': Color.alphaBlend(rule, background).toARGB32(),
     'ruleWidth': ruleWidth,
     'dark': background.computeLuminance() < .5,
@@ -136,12 +112,6 @@ class _HeaderPointerCancellation {
   PointerRoute? route;
 }
 
-/// The Dart side of the runner's `app.raft/titlebar` channel.
-///
-/// Dart to native: `status` (reads the state), `setStyle` (colours), and on
-/// macOS `startDragging` / `doubleClick`. Native to Dart: `state`, whenever the
-/// title bar's height or the window's fullscreen state changes, and
-/// `cancelHeaderPointer`, before the runner retires an interrupted mouse stream.
 class DesktopTitleBarController {
   DesktopTitleBarController({
     MethodChannel? channel,
@@ -152,11 +122,8 @@ class DesktopTitleBarController {
 
   static const channelName = 'app.raft/titlebar';
 
-  /// macOS's standard title bar, until the window says otherwise. The first
-  /// frame is drawn before the runner's answer arrives.
   static const macosDefaultHeight = 48.0;
 
-  /// Reference desktop traffic lights end at x=76; content starts at x=80.
   static const macosControlsInset = 80.0;
 
   static final DesktopTitleBarController platform = DesktopTitleBarController();
@@ -238,9 +205,6 @@ class DesktopTitleBarController {
     if (down?.downTimestampMicros == stamp) {
       _cancelObservedPointer(stamp, down!.pointer);
     }
-    // A platform message can reach Dart before its pointer packet. Keep the
-    // request until this Listener observes that down, rather than acknowledging
-    // a pointer that has not entered the gesture binding yet.
     return pending.completion.future;
   }
 
@@ -256,9 +220,6 @@ class DesktopTitleBarController {
     pending.route = observed;
     GestureBinding.instance.pointerRouter.addGlobalRoute(observed);
     if (_primaryMouseDown?.pointer == pointer) _primaryMouseDown = null;
-    // A queued cancel can remain pending while the binding locks input. The
-    // global route runs after this pointer's recognizers and acknowledges its
-    // actual cancellation, rather than merely waiting one microtask.
     GestureBinding.instance.cancelPointer(pointer);
   }
 
@@ -272,8 +233,6 @@ class DesktopTitleBarController {
     pending.completion.complete(cancelled);
   }
 
-  /// Listen for the runner's reports and read the first one. Safe to call
-  /// again; an older bundle without the channel keeps the defaults.
   Future<void> start() => _starting ??= _start();
 
   Future<void> _start() async {
@@ -332,8 +291,6 @@ class DesktopTitleBarController {
 
   (bool, double)? _integrated;
 
-  /// Let the shared global row occupy the native titlebar's content area.
-  /// Window controls remain native; the row reserves [state]'s leading inset.
   Future<void> setIntegrated(bool enabled, {double height = 48}) async {
     await start();
     if (mode == DesktopTitleBarMode.none || _integrated == (enabled, height)) {
@@ -352,7 +309,6 @@ class DesktopTitleBarController {
     }
   }
 
-  /// Tell the runner the colours; repeated identical styles are dropped.
   Future<void> setStyle(DesktopTitleBarStyle style) async {
     if (mode == DesktopTitleBarMode.none || style == _sent) return;
     _sent = style;
@@ -365,8 +321,6 @@ class DesktopTitleBarController {
 
   String? _title;
 
-  /// Names the OS window (task switcher, window list, screen readers). The
-  /// strip itself stays text-free; repeated identical titles are dropped.
   Future<void> setTitle(String title) async {
     if (mode == DesktopTitleBarMode.none || title == _title) return;
     _title = title;
@@ -415,9 +369,6 @@ class DesktopTitleBarController {
   }
 }
 
-/// Gives macOS its title strip, Linux its native bar colours, and Windows its
-/// native caption colours plus a Flutter rule above [child]. Sits below the
-/// theme so it follows every theme change.
 class DesktopTitleBar extends StatefulWidget {
   const DesktopTitleBar({
     super.key,
@@ -430,12 +381,8 @@ class DesktopTitleBar extends StatefulWidget {
 
   final DesktopTitleBarController? controller;
 
-  /// The open workspace: the window is titled after its conversation (Web
-  /// `useBrowserDocumentTitle`), and plainly "Raft" without one.
   final WorkspaceController? workspace;
 
-  /// True while the shared global toolbar occupies the top of the window.
-  /// It replaces the macOS empty strip, including in fullscreen.
   final bool integrated;
   final double? _integratedHeight;
   double get integratedHeight =>
@@ -447,8 +394,6 @@ class DesktopTitleBar extends StatefulWidget {
 }
 
 class _DesktopTitleBarState extends State<DesktopTitleBar> {
-  // Native chrome changes the wrappers above the router. Keep its state and
-  // accepted workspace page when entering integrated mode or fullscreen.
   final _contentKey = GlobalKey();
 
   DesktopTitleBarController get _controller =>
@@ -494,8 +439,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
 
   void _syncLayout() {
     final mac = _controller.mode == DesktopTitleBarMode.strip;
-    // The workspace row owns the Mac hit band. Preview clearance and the
-    // standalone strip still use the configured chrome height.
     final height =
         widget._integratedHeight ??
         (mac && widget.integrated
@@ -510,7 +453,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncLayout();
-    // Runs again whenever the theme changes, so a live switch is sent at once.
     unawaited(
       _controller.setStyle(DesktopTitleBarStyle.of(RaftTokens.of(context))),
     );
@@ -595,9 +537,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
             children: [
               body,
               Positioned.fill(
-                // The title bar sits above the Router, so its tooltips need
-                // their own full-window overlay. Only caption targets hit-test;
-                // empty space continues through to the toolbar and body.
                 child: Overlay.wrap(
                   child: Align(
                     alignment: Alignment.topCenter,
@@ -627,12 +566,9 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
           return content;
         }
         return RaftDesktopTitleBar(
-          // A strip only as tall as its border paints just the rule. DWM keeps
-          // the actual caption height and all native window interactions.
           height: nativeCaption
               ? RaftTitleBarRecipe(RaftTokens.of(context)).ruleWidth
               : widget.integratedHeight,
-          // Non-workspace Mac pages retain the same branded row in fullscreen.
           fullscreen: nativeCaption && state.fullscreen,
           title: nativeCaption
               ? null
@@ -668,8 +604,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> {
   }
 }
 
-/// Native window geometry and actions for the shared global toolbar. Only its
-/// empty areas use these callbacks; buttons keep their own gesture handling.
 class DesktopTitleBarScope extends InheritedWidget {
   const DesktopTitleBarScope({
     super.key,

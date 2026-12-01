@@ -1,33 +1,19 @@
-// The places a dragged section can land (Web v1.24 `sideSectionDrag.tsx`
-// `sideDropTargets` and `targetAt`), computed from the boxes the side area
-// shows: before each section of each visible column and at its bottom, and a
-// new column at each visible column's left edge and right of the last. Pure
-// geometry: no widgets, so the rules are easy to read and test.
-//
-// Left out against Web: the column making room for the place (a gap opening
-// with the neighbours giving it height) and the glide of the other sections on
-// the drop; the place is drawn over the column instead.
 import 'dart:math' as math;
 
 import 'package:flutter/painting.dart';
 
 import 'channel_side_layout.dart';
 
-/// The pointer is on a new column's edge within this many px (Web `EDGE_ZONE`).
 const channelSideEdgeZone = 24.0;
 
-/// A new column's strip on its edge is this wide (Web `EDGE_STRIP`).
 const channelSideEdgeStrip = 24.0;
 
-/// One visible column as the area shows it: its layout [index], its [rect] and
-/// the [boxes] of its shown sections, in the area's coordinates.
 typedef ChannelSideColumnBox = ({
   int index,
   Rect rect,
   List<({ChannelSideSection section, Rect rect})> boxes,
 });
 
-/// How a place reads to a screen reader (Web `description`).
 enum ChannelSidePlace { above, bottom, newLeft, newRight }
 
 class ChannelSideDropTarget {
@@ -46,39 +32,24 @@ class ChannelSideDropTarget {
   final ChannelSideDrop drop;
   final ChannelSidePlace place;
 
-  /// The section it lands above ([ChannelSidePlace.above]).
   final ChannelSideSection? above;
 
-  /// The sections the place is by (the column it is the bottom of or beside),
-  /// without the one being moved.
   final List<ChannelSideSection> sections;
 
-  /// What the pointer is matched against: a column's edge (vertical, 2px) or a
-  /// place in a column (horizontal).
   final Rect line;
 
-  /// A new column's edge the pointer must be near.
   final double? edge;
 
-  /// Anywhere in it is this place too: the chat, for the new column left of
-  /// the first.
   final Rect? zone;
 
-  /// Where the section will stand: the dashed area.
   final Rect area;
 
-  /// False: the place is refused (a new column the window can't hold).
   final bool fits;
 
   bool get newColumn => drop is ChannelSideDropNewColumn;
   bool get vertical => newColumn;
 }
 
-/// Every place [section] can land. [chat] is the conversation's box (a drop on
-/// it is a new column left of the first); [head] the card head's height;
-/// [fits] says whether the row can hold the layout a new column would make.
-/// Places where the section already is are left out; a new column the layout
-/// can't have (a fifth) or the window can't hold is [fits] false.
 List<ChannelSideDropTarget> channelSideDropTargets({
   required ChannelSideLayout layout,
   required ChannelSideSection section,
@@ -100,8 +71,6 @@ List<ChannelSideDropTarget> channelSideDropTargets({
   void keep(ChannelSideDropTarget target) {
     final moved = layout.move(section, target.drop);
     if (identical(moved, layout)) {
-      // Where it already is: no place. A new column the layout refuses (a
-      // fifth) is a place that says no.
       if (target.newColumn) {
         targets.add(_refused(target));
       }
@@ -115,8 +84,6 @@ List<ChannelSideDropTarget> channelSideDropTargets({
       if (b.section != section) b.section,
   ];
 
-  // A new column at the left edge of the column at [position]; past the last
-  // one, at the row's last edge.
   void newColumn(int position) {
     if (alone && (position == ownAt || position == ownAt + 1)) return;
     final column = position < cols.length ? cols[position] : null;
@@ -150,7 +117,6 @@ List<ChannelSideDropTarget> channelSideDropTargets({
   for (var position = 0; position < cols.length; position++) {
     final column = cols[position];
     final rect = column.rect;
-    // The place's band straddles its seam, a head high, inside the column.
     Rect band(double seam) => Rect.fromLTWH(
       rect.left,
       (seam - head / 2).clamp(rect.top, math.max(rect.top, rect.bottom - head)),
@@ -186,8 +152,6 @@ List<ChannelSideDropTarget> channelSideDropTargets({
   }
   newColumn(cols.length);
 
-  // The conversation doesn't move: dropped anywhere on it, a section makes a
-  // new column left of the first.
   if (chat != null) {
     final at = cols.first.index;
     final i = targets.indexWhere(
@@ -224,8 +188,6 @@ ChannelSideDropTarget _withZone(ChannelSideDropTarget t, Rect zone) =>
       fits: t.fits,
     );
 
-/// The place under the pointer: a column's edge zone first, else the chat, else
-/// the nearest place in the column it is over.
 ChannelSideDropTarget? channelSideTargetAt(
   List<ChannelSideDropTarget> targets,
   Offset p,

@@ -7,8 +7,6 @@ import 'input_group_size.dart';
 import 'raft/css_box.dart';
 import 'space.dart';
 
-/// MessageSearchPage's search field: a [RaftInputGroup] with the search icon at its start and an inline-end clear
-/// button and (on desktop) `Esc` hint. The consumer retains query composition, focus and routing.
 class RaftSearchInput extends StatelessWidget {
   const RaftSearchInput({
     super.key,
@@ -30,8 +28,6 @@ class RaftSearchInput extends StatelessWidget {
   final ValueChanged<String>? onChanged, onSubmitted;
   final bool showEscape, matchCssBorderScale;
 
-  /// The phone TabRootBar uses the 44px recipe and snaps its half-pixel
-  /// vertical origin the same way as Blink.
   final bool phoneTabRoot;
   static const phoneTabInset = RaftSpace.x5;
 
@@ -52,7 +48,6 @@ class RaftSearchInput extends StatelessWidget {
       onClear: onClear,
       kbd: showEscape ? 'Esc' : null,
     );
-    // The phone field already snaps its own paint origin.
     if (phoneTabRoot) return field;
     return RaftCssPixelSnap(
       devicePixelRatio:

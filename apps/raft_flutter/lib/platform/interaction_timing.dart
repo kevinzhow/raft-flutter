@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
-/// Reads the macOS mouse setting without gating input or opening any window.
 Future<Duration> platformDoubleClickInterval() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.macOS) {
     return kDoubleTapTimeout;

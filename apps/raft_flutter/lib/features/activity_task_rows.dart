@@ -1,14 +1,9 @@
-/// Thread-row task label `#N @claimant` (ThreadsInbox.tsx task badge).
 String activityTaskLabel(Map<String, dynamic> row) {
   final claimant = row['taskClaimedByName'];
   return '#${row['taskNumber']}'
       '${claimant is String && claimant.isNotEmpty ? ' @$claimant' : ''}';
 }
 
-/// Source applyTaskToInboxItems / normalizeTaskMetadataUpdate: overlay
-/// `taskNumber`, `taskStatus`, `taskClaimedByName` (null when unclaimed) on
-/// thread rows whose `parentMessageId` is the task's `messageId`. Returns
-/// [rows] itself when nothing changed.
 List<Map<String, dynamic>> applyTaskToActivityRows(
   List<Map<String, dynamic>> rows,
   Map task,

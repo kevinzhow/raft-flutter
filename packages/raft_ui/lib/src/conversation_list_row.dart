@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'icons.dart';
 import 'theme.dart';
 
-/// Retired legacy row retained only as a type token for `tool/performance/activity_bounce.dart`.
 class RaftConversationListRow extends StatelessWidget {
   const RaftConversationListRow({super.key});
   @override
@@ -121,7 +120,6 @@ class _SenderFaceBaseline extends SingleChildRenderObjectWidget {
 }
 
 class _RenderSenderFaceBaseline extends RenderProxyBox {
-  // Web centers this inline-flex face on the preview with vertical-align: -2px.
   @override
   double computeDistanceToActualBaseline(TextBaseline baseline) =>
       size.height - 2;

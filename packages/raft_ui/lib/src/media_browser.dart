@@ -19,50 +19,33 @@ import 'tokens/tokens.dart' show RaftTypeScale;
 import 'video_controls.dart' show raftMediaChromeFade;
 import 'window_chrome.dart';
 
-// Unified media browser visuals (phone immersive stage, strip, drag-to-dismiss,
-// Hero route). Pure presentation: the host owns items, loading, sessions and
-// sharing (docs/media-playback.md "Media browser").
-
-/// Command-key helper of the media browser's keyboard map: Cmd on Apple
-/// platforms, Ctrl elsewhere (Esc, Ctrl+W and Cmd+W stay bound on both, Web).
 abstract final class RaftPlatformKeys {
   static bool get apple =>
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
-  /// `Cmd+key` on macOS / iOS, `Ctrl+key` on every other platform.
   static SingleActivator command(LogicalKeyboardKey key) =>
       SingleActivator(key, meta: apple, control: !apple);
 }
 
-/// Distance the stage follows the finger for a full scrim fade / 0.82 scale.
 const raftMediaDismissDistance = 260.0;
 
-/// Release past this offset (dp) or velocity (dp/s) closes the browser.
 const raftMediaDismissOffset = 120.0;
 const raftMediaDismissVelocity = 700.0;
 
-/// Final scale of the stage at [raftMediaDismissDistance].
 const raftMediaDismissScale = 0.82;
 
-/// Height of the phone top bar below the status bar, and its touch targets.
 const raftMediaTopBarRow = 56.0;
 const raftMediaChromeTarget = 44.0;
 
-/// Phone strip: 44 dp thumbnails in a [raftMediaStripBand] tall band.
 const raftMediaPhoneThumb = 44.0;
 const raftMediaStripBand = 56.0;
 
-/// Desktop strip (`size-12` thumbnails, `bottom-4`, room above): the band the
-/// stage keeps free above and below its centre line.
 const raftMediaDesktopThumb = 48.0;
 const raftMediaDesktopStripBand = 48.0 + 16 + 8;
 
-/// Two caption lines (13 / 1.35) plus the shell's padding.
 const raftMediaCaptionHeight = 62.0;
 
-/// The collapsed caption band: two lines at the current text size (capped at
-/// a third of the screen so the picture keeps most of it).
 double _captionHeight(BuildContext context) => math.min(
   RaftScaled.extent(context, raftMediaCaptionHeight - 12, fontSize: 13) + 12,
   math.max(raftMediaCaptionHeight, MediaQuery.sizeOf(context).height / 3),
@@ -75,21 +58,6 @@ String raftMediaDuration(Duration value) {
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '$m:${two(s)}';
 }
 
-// ---------------------------------------------------------------- route
-
-/// Route of the media browser: transparent (the shell paints its own scrim,
-/// the Hero flies the picture), so the page below shows through while the
-/// scrim is not yet black and while a drag-to-dismiss fades it. Once the open
-/// transition ends it turns opaque (the page below stops painting); a drag
-/// makes it see-through again ([setTranslucent]). Desktop hosts retain the
-/// existing window toolbar, so their underlying route remains painted.
-///
-/// Timing comes from [RaftMediaMotionTokens]: [transitionDuration] open,
-/// [reverseTransitionDuration] close. [scrim] is the picture's own progress
-/// (the Hero flies on exactly this curve), so scrim and picture stay in step.
-/// A [staged] route (the phone shell) paints nothing itself: the shell reads
-/// [scrim] and [stage] and brings the chrome in after the flight. Otherwise
-/// the whole page fades with [scrim].
 class RaftMediaBrowserRoute<T> extends PageRoute<T>
     implements RaftPreviewRoute {
   RaftMediaBrowserRoute({
@@ -100,10 +68,8 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
   });
   final WidgetBuilder builder;
 
-  /// Reduced motion: an 80 ms cross-fade, no Hero (the host leaves it out).
   final bool reducedMotion;
 
-  /// The shell stages the transition (scrim, stage and chrome) itself.
   final bool staged;
 
   bool _keepWindowChrome = false;
@@ -114,10 +80,8 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
     super.install();
   }
 
-  /// Whether the shell stages this route's transition.
   bool get stagedTransition => staged && !reducedMotion;
 
-  /// The browser route enclosing [context], if there is one.
   static RaftMediaBrowserRoute<dynamic>? maybeOf(BuildContext context) {
     final route = ModalRoute.of(context);
     return route is RaftMediaBrowserRoute ? route : null;
@@ -125,17 +89,12 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
 
   CurvedAnimation? _scrim, _stage;
 
-  /// 0 at the card, 1 at the stage: the picture's progress. The Hero of the
-  /// route flies on the same curves (see [RaftMediaHero]).
   Animation<double> get scrim => _scrim ??= CurvedAnimation(
     parent: animation!,
     curve: RaftMediaMotionTokens.openCurve,
     reverseCurve: RaftMediaMotionTokens.closeCurve.flipped,
   );
 
-  /// The stage's own fade, over the first [RaftMediaMotionTokens.stageFadeUntil]
-  /// of the open and the last of the close. The picture flies over it; it shows
-  /// when there is no card to fly from.
   Animation<double> get stage => _stage ??= CurvedAnimation(
     parent: animation!,
     curve: const Interval(0, RaftMediaMotionTokens.stageFadeUntil),
@@ -174,9 +133,6 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
   @override
   bool get maintainState => true;
 
-  /// While true the page below is built and painted even at rest (the scrim
-  /// of a drag-to-dismiss fades over it). A desktop host keeps its existing
-  /// window toolbar painted after the drag ends as well.
   void setTranslucent(bool value) {
     final entries = overlayEntries;
     if (entries.isEmpty) return;
@@ -192,7 +148,6 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
   ) => Semantics(
     scopesRoute: true,
     explicitChildNodes: true,
-    // Text outside a Material falls back to the debug underline style.
     child: RaftWindowChromePadding(
       child: Material(type: MaterialType.transparency, child: builder(context)),
     ),
@@ -213,12 +168,6 @@ class RaftMediaBrowserRoute<T> extends PageRoute<T>
   }
 }
 
-// ----------------------------------------------------------------- hero
-
-/// A straight-line rect tween (Flutter's default under a `MaterialApp` is an
-/// arc) whose end follows the destination's live bounds: whatever the layout
-/// does during the flight (a bar measured after the first frame, the decoded
-/// size, a list that scrolls), the picture lands on the box that is there.
 class _StraightRectTween extends RectTween {
   _StraightRectTween({super.begin, super.end, this.live});
   final Rect? Function()? live;
@@ -239,19 +188,6 @@ class _StraightRectTween extends RectTween {
   static double _lerp(double a, double b, double t) => a + (b - a) * t;
 }
 
-/// The picture that flies between a message card and the browser stage.
-///
-/// The flight is a straight line on the curves of [RaftMediaMotionTokens]. The
-/// shuttle shows [image] in the interpolated rect and animates the CROP, not
-/// the picture's shape: it starts as exactly what the card paints (the card's
-/// [fit], bitmap size from the resolved image, never server metadata), ends
-/// as exactly what the stage paints, and the corners round from [radius] to
-/// square on the same progress. Telegram's clip animation, not a stretch.
-///
-/// Put it on both ends of the flight. The card end stays mounted and is
-/// switched on with [enabled] (a [HeroMode], so the card's picture is never
-/// rebuilt for the flight); the stage end is ONE element from the thumbnail
-/// stand-in to the loaded original.
 class RaftMediaHero extends StatefulWidget {
   const RaftMediaHero({
     super.key,
@@ -265,18 +201,12 @@ class RaftMediaHero extends StatefulWidget {
   final Object tag;
   final Widget child;
 
-  /// The bitmap of the shuttle; without it the hero child is used as is.
   final ImageProvider? image;
 
-  /// The corner radius of this end of the flight (the card's; the stage is
-  /// square).
   final BorderRadius radius;
 
-  /// How this end paints [image] in its box: the card's fit (cover for a tile,
-  /// contain for a lone picture), contain on the stage.
   final BoxFit fit;
 
-  /// Whether this end takes part in flights.
   final bool enabled;
 
   @override
@@ -292,7 +222,6 @@ class _RaftMediaHeroState extends State<RaftMediaHero> {
     _route = ModalRoute.of(context);
   }
 
-  /// This end's bounds as Flutter measures a hero (in the route's space).
   Rect? _liveBounds() {
     if (!mounted) return null;
     final box = context.findRenderObject();
@@ -330,8 +259,6 @@ class _RaftMediaHeroState extends State<RaftMediaHero> {
       tag: widget.tag,
       createRectTween: _rectTween,
       curve: RaftMediaMotionTokens.openCurve,
-      // Closing runs `closeCurve` forward in time: Flutter plays the reverse
-      // of a route animation through the flipped curve.
       reverseCurve: RaftMediaMotionTokens.closeCurve.flipped,
       flightShuttleBuilder: widget.image == null ? null : _shuttle,
       child: widget.child,
@@ -339,8 +266,6 @@ class _RaftMediaHeroState extends State<RaftMediaHero> {
   );
 }
 
-/// The flying picture. [animation] is 0 at the card and 1 at the stage in
-/// both directions.
 class _MediaHeroShuttle extends StatefulWidget {
   const _MediaHeroShuttle({
     required this.image,
@@ -351,7 +276,6 @@ class _MediaHeroShuttle extends StatefulWidget {
   final ImageProvider image;
   final Animation<double> animation;
 
-  /// The hero contexts of the card end and of the stage end.
   final BuildContext card, stage;
 
   @override
@@ -363,7 +287,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
   ImageStreamListener? _listener;
   Size? _bitmap;
 
-  /// The card's end settings, read once: the card can be rebuilt meanwhile.
   late final RaftMediaHero? _cardEnd = widget.card.mounted
       ? widget.card.findAncestorWidgetOfExactType<RaftMediaHero>()
       : null;
@@ -382,7 +305,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
         info.image.width.toDouble(),
         info.image.height.toDouble(),
       );
-      // The stream hands every listener its own clone; only the size is kept.
       info.dispose();
       if (_bitmap == size) return;
       _bitmap = size;
@@ -406,7 +328,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
     super.dispose();
   }
 
-  /// What an end paints its bitmap at inside [box].
   static double _scale(Size bitmap, Size box, BoxFit fit) {
     final w = box.width / bitmap.width, h = box.height / bitmap.height;
     return fit == BoxFit.contain || fit == BoxFit.scaleDown
@@ -414,8 +335,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
         : math.max(w, h);
   }
 
-  /// The end's box as it looks on screen (the stage end may be zoomed or
-  /// dragged: its layout size is not what the finger sees).
   static Size? _visibleSize(BuildContext hero) {
     if (!hero.mounted) return null;
     final box = hero.findRenderObject();
@@ -435,7 +354,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
     animation: widget.animation,
     builder: (context, _) {
       final t = widget.animation.value;
-      // The card never changes size during a flight; the stage end can.
       _cardBox ??= _visibleSize(widget.card);
       _stageBox = _visibleSize(widget.stage) ?? _stageBox;
       final cardBox = _cardBox, stageBox = _stageBox, bitmap = _bitmap;
@@ -449,7 +367,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
                 bitmap.isEmpty ||
                 cardBox == null ||
                 stageBox == null) {
-              // The bitmap or a box is not known yet: fill the flight rect.
               return _picture(null, constraints.biggest);
             }
             final fromCard = _scale(
@@ -473,7 +390,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
     },
   );
 
-  /// The picture at [size] centred in the clip ([clip] when null: cover).
   Widget _picture(Size? size, Size clip) {
     // ignore: raft_lints/avoid_raw_image_decode -- The shuttle paints the host's already decoded card / stage bitmap.
     final image = Image(
@@ -495,10 +411,6 @@ class _MediaHeroShuttleState extends State<_MediaHeroShuttle> {
   }
 }
 
-// ---------------------------------------------------------------- strip
-
-/// One thumbnail of [RaftMediaStrip]. Videos carry a play badge with their
-/// duration so they are recognisable at 44 dp.
 @immutable
 class RaftMediaStripItem {
   const RaftMediaStripItem({
@@ -508,16 +420,12 @@ class RaftMediaStripItem {
     this.duration,
   });
 
-  /// Semantics label, already localized ("Image 3 of 9").
   final String label;
   final ImageProvider? thumbnail;
   final bool video;
   final Duration? duration;
 }
 
-/// The scrollable thumbnail strip: drag or wheel scrolls it, the active item
-/// is centred and ringed, a few items stay centred as a group. Thumbnails are
-/// built lazily.
 class RaftMediaStrip extends StatefulWidget {
   const RaftMediaStrip({
     super.key,
@@ -530,8 +438,6 @@ class RaftMediaStrip extends StatefulWidget {
   final int index;
   final ValueChanged<int> onSelect;
 
-  /// Phone strip: 44 dp thumbnails filling a [raftMediaStripBand] band.
-  /// Otherwise the Web strip: `size-12` thumbnails, 16 dp above the bottom.
   final bool compact;
 
   @override
@@ -546,12 +452,10 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
   double get _thumb =>
       widget.compact ? raftMediaPhoneThumb : raftMediaDesktopThumb;
 
-  /// Room around the thumbnails for the active one's shadow.
   double get _pad => widget.compact ? 6 : 8;
   double get _pitch => _thumb + _gap;
   double get _total => widget.items.length * _pitch - _gap;
 
-  /// Offset that centres item [i] in a [viewport] wide strip.
   double _offsetFor(int i, double viewport) {
     final target = _pad + i * _pitch + _thumb / 2 - viewport / 2;
     final max = math.max(0.0, _total + 2 * _pad - viewport);
@@ -590,8 +494,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
     });
   }
 
-  /// Mouse wheel over the strip scrolls it sideways (a plain vertical wheel
-  /// included) instead of reaching the stage underneath.
   void _wheel(PointerSignalEvent event) {
     final scroll = _scroll;
     if (event is! PointerScrollEvent || scroll == null || !scroll.hasClients) {
@@ -612,7 +514,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // Fixed-size thumbnails are chrome: their labels stay within the bound.
     return RaftChrome(child: _strip(context, t));
   }
 
@@ -647,7 +548,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
                   itemBuilder: (context, i) => _thumbAt(context, t, i),
                 );
                 if (!scrolls) return list;
-                // The edge fade says "there is more".
                 return ShaderMask(
                   blendMode: BlendMode.dstIn,
                   shaderCallback: (r) => const LinearGradient(
@@ -672,8 +572,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
   Widget _thumbAt(BuildContext context, RaftTokens t, int i) {
     final item = widget.items[i];
     final active = i == widget.index;
-    // The desktop strip is Web's `rounded-sticker border-[1.5px]` button
-    // (ImageLightbox.tsx); the phone strip keeps its own thumbnails.
     final sticker = !widget.compact;
     final onHud = t.ui['foreground-on-hud'];
     final border = active
@@ -692,7 +590,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
         boxShadow: !active
             ? null
             : sticker
-            // `ring-[1.5px] ring-sticker-ink`.
             ? [BoxShadow(color: t.colors['sticker-ink']!, spreadRadius: 1.5)]
             : t.themeShadows.sm.outer,
       ),
@@ -709,7 +606,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
                 child: Text(
                   '${i + 1}',
                   style: sticker
-                      // `font-mono text-mono-meta text-foreground-on-hud/70`.
                       ? t.scale(
                           RaftTypeScale.monoMeta,
                           mono: true,
@@ -770,7 +666,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
       semanticLabel: item.label,
       selected: active,
       builder: (_, state) {
-        // `opacity-60 hover:opacity-100 hover:border-foreground-on-hud/60`.
         final lift = sticker && !active && state.hovered;
         final shown = box(lift ? onHud.withValues(alpha: .6) : border);
         return ExcludeSemantics(
@@ -786,10 +681,6 @@ class _RaftMediaStripState extends State<RaftMediaStrip> {
   }
 }
 
-// ------------------------------------------------------------ chrome bits
-
-/// A phone chrome action (Share, More, Download): glyph, semantics label and
-/// a press handler that receives the button's global rect (menus anchor to it).
 @immutable
 class RaftMediaAction {
   const RaftMediaAction({
@@ -804,8 +695,6 @@ class RaftMediaAction {
   final Key? id;
 }
 
-/// Round icon button of the immersive chrome;
-/// the touch target is 44 dp.
 class RaftMediaChromeButton extends StatelessWidget {
   const RaftMediaChromeButton({
     super.key,
@@ -829,7 +718,6 @@ class RaftMediaChromeButton extends StatelessWidget {
       );
     }
 
-    // Fixed chrome: at large text sizes a long press shows the action large.
     return RaftChrome(
       child: RaftLargeContentViewer(
         label: label,
@@ -865,13 +753,6 @@ class RaftMediaChromeButton extends StatelessWidget {
   }
 }
 
-// -------------------------------------------------------------- dismiss
-
-/// Drag-down-to-dismiss of the stage (touch only): the stage follows the
-/// finger and shrinks to 0.82 at 260 dp, [progress] (0..1) drives the scrim
-/// and chrome fade. Released past 120 dp or 700 dp/s it calls [onDismiss],
-/// otherwise it springs back in 200 ms. Disabled (zoomed, a video seek rail,
-/// desktop) the stage is left alone.
 class RaftMediaDismissible extends StatefulWidget {
   const RaftMediaDismissible({
     super.key,
@@ -885,8 +766,6 @@ class RaftMediaDismissible extends StatefulWidget {
   final VoidCallback onDismiss;
   final ValueNotifier<double> progress;
 
-  /// A drag began (true) or ended, sprung back or was handed to [onDismiss]
-  /// (false): a native video view gets out of the way while it runs.
   final ValueChanged<bool>? onDragChanged;
   final Widget child;
 
@@ -902,10 +781,8 @@ class _RaftMediaDismissibleState extends State<RaftMediaDismissible>
   );
   double _dy = 0;
 
-  /// Fingers down: a second one is a pinch, which never moves the stage.
   int _pointers = 0;
 
-  /// Offset the spring-back started from.
   double _from = 0;
 
   @override
@@ -1003,16 +880,6 @@ class _RaftMediaDismissibleState extends State<RaftMediaDismissible>
   }
 }
 
-// ---------------------------------------------------------------- shell
-
-/// Phone media browser (page route): a black stage edge to edge under the
-/// system bars, with two chrome layers that fade together on a tap (the host
-/// owns [chrome]): the top bar (back, title and sub-line, counter, actions)
-/// and the bottom band (optional caption, then the strip). Landscape drops the
-/// bottom band. The stage reports what the bars cover
-/// ([RaftMediaChromeInsets]): an image fits between the top bar and the bottom
-/// band while the chrome shows and fills the stage while it is hidden, gliding
-/// between the two.
 class RaftMediaImmersiveShell extends StatefulWidget {
   const RaftMediaImmersiveShell({
     super.key,
@@ -1033,7 +900,6 @@ class RaftMediaImmersiveShell extends StatefulWidget {
   final String title;
   final String? subtitle;
 
-  /// Chrome visibility; a screen reader keeps it on regardless.
   final ValueListenable<bool> chrome;
   final VoidCallback onClose;
   final Widget? counter;
@@ -1042,10 +908,8 @@ class RaftMediaImmersiveShell extends StatefulWidget {
   final String? caption;
   final Map<ShortcutActivator, VoidCallback> shortcuts;
 
-  /// Whether the drag-down gesture may start (off while zoomed).
   final bool dismissEnabled;
 
-  /// A drag-to-dismiss began or ended (see [RaftMediaDismissible.onDragChanged]).
   final ValueChanged<bool>? onDismissDrag;
   final String backLabel;
   final Widget child;
@@ -1056,15 +920,10 @@ class RaftMediaImmersiveShell extends StatefulWidget {
 }
 
 class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
-  /// Drag-to-dismiss progress (0..1): fades the scrim and the chrome.
   final progress = ValueNotifier<double>(0);
 
-  /// Where the route's open / close transition is: the chrome waits for the
-  /// picture to land and is gone when a close starts.
   late final phase = ValueNotifier<_Flight>(_Flight.settled);
 
-  /// The route when it leaves the transition to this shell; null otherwise
-  /// (a shell mounted without one, reduced motion, a wide layout).
   RaftMediaBrowserRoute<dynamic>? _route;
 
   @override
@@ -1092,8 +951,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
     final animation = _route?.animation;
     phase.value = animation == null
         ? _Flight.settled
-        // The route's first frame is built off stage while the Hero measures,
-        // and then reports a finished animation: that is the start, not the end.
         : _route!.offstage
         ? _Flight.entering
         : switch (animation.status) {
@@ -1107,8 +964,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
           };
   }
 
-  /// The top bar's and the bottom band's rendered extents (the bar grows with
-  /// wrapped text at large sizes); null until laid out.
   double? _barExtent, _contentExtent;
 
   void _measured({double? bar, double? content}) {
@@ -1116,7 +971,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
         (content == null || content == _contentExtent)) {
       return;
     }
-    // A layout change arrives during the frame: rebuild after it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() {
@@ -1142,11 +996,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
     final topBar = raftMediaTopBarRow + safe.top;
     final hasStrip = widget.strip != null && !landscape;
     final hasCaption = widget.caption != null && !landscape;
-    // Where the visible part of the bottom band starts: the caption and the
-    // strip stack above 8 dp and the system bar (the gradient above them is
-    // only a fade, the picture may run under it). The caption is two lines at
-    // the current text size; the rendered band replaces this estimate once laid
-    // out (an expanded caption, a wrapped line).
     final bottomBand = hasCaption || hasStrip
         ? safe.bottom +
               8 +
@@ -1200,14 +1049,12 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
       drag: progress,
       phase: phase,
       builder: (context, shown, drag, flight) {
-        // The bars wait for the picture to land and are gone as a close starts.
         final visible = (shown || alwaysShown) && flight == _Flight.settled;
         final fade = reduced
             ? Duration.zero
             : flight == _Flight.leaving
             ? RaftMediaMotionTokens.chromeFadeOut
             : raftMediaChromeFade;
-        // The chrome is gone within the first 40 dp of a drag.
         final dragFade = 1 - (drag * raftMediaDismissDistance / 40).clamp(0, 1);
         return IgnorePointer(
           ignoring: !visible,
@@ -1221,8 +1068,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
     );
 
     final top = layer((context) {
-      // The bar is fixed chrome (bounded text, Large Content Viewer); its
-      // title and sender line wrap and the bar grows above the default size.
       final grows = RaftScaled.grows(context);
       final barHeight = topBar + (0);
       final row = Container(
@@ -1290,7 +1135,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
           ],
         ),
       );
-      // The backdrop never takes a tap (see the bottom band).
       final bar = Stack(
         children: [
           Positioned.fill(
@@ -1327,9 +1171,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
             SizedBox(height: raftMediaStripBand, child: widget.strip!),
         ],
       );
-      // The band's backdrop (gradient / rule) never takes a tap: a tap on the
-      // picture under it still toggles the chrome; only the caption and the
-      // strip answer to their own taps.
       return Stack(
         children: [
           Positioned.fill(
@@ -1364,7 +1205,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
       );
     });
 
-    // The scrim follows the picture (the route's own progress) and the finger.
     final scrim = _route?.scrim;
     final stageFade = _route?.stage;
     Widget stage(Widget child) => stageFade == null
@@ -1400,9 +1240,7 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
               child: ValueListenableBuilder<bool>(
                 valueListenable: widget.chrome,
                 builder: (context, shown, child) {
-                  // A screen reader keeps the chrome on, and so the room for it.
                   final visible = shown || alwaysShown;
-                  // Measured when it has been laid out, the estimate before.
                   final bar = _barExtent ?? topBar;
                   final band = _contentExtent == null
                       ? bottomBand
@@ -1428,7 +1266,6 @@ class _RaftMediaImmersiveShellState extends State<RaftMediaImmersiveShell> {
   }
 }
 
-/// Reports the laid-out size of [child] (after the frame) whenever it changes.
 class _ReportSize extends StatefulWidget {
   const _ReportSize({required this.onSize, required this.child});
   final ValueChanged<Size> onSize;
@@ -1461,10 +1298,6 @@ class _ReportSizeState extends State<_ReportSize> {
   }
 }
 
-/// What the phone chrome covers at the stage's top and bottom edge right now:
-/// the bars while they show ([visible]), the system insets while they do not.
-/// An image page fits (and pans) in the room between them ([imageRoom]); a page
-/// that fills the whole stage (a video) keeps its own controls clear of it.
 class RaftMediaChromeInsets extends InheritedWidget {
   const RaftMediaChromeInsets({
     super.key,
@@ -1475,11 +1308,8 @@ class RaftMediaChromeInsets extends InheritedWidget {
   });
   final double top, bottom;
 
-  /// The top bar and the bottom band are on screen.
   final bool visible;
 
-  /// The edges an image keeps clear of: the bars while they show, the system
-  /// bars alone (the room between them) while the chrome is hidden.
   EdgeInsets get imageRoom => EdgeInsets.only(top: top, bottom: bottom);
 
   static RaftMediaChromeInsets? maybeOf(BuildContext context) =>
@@ -1490,20 +1320,8 @@ class RaftMediaChromeInsets extends InheritedWidget {
       top != old.top || bottom != old.bottom || visible != old.visible;
 }
 
-/// Where the route's open / close transition is, as far as the chrome cares.
-enum _Flight {
-  /// The picture is still leaving the card: the bars wait.
-  entering,
+enum _Flight { entering, settled, leaving }
 
-  /// The picture has (almost) landed, or there is no transition: bars as the
-  /// chrome flag says.
-  settled,
-
-  /// A close started: the bars are gone at once.
-  leaving,
-}
-
-/// Rebuilds from the chrome flag, the drag progress and the flight phase.
 class _ChromeBuilder extends StatelessWidget {
   const _ChromeBuilder({
     required this.chrome,
@@ -1558,8 +1376,6 @@ class _MediaCaptionState extends State<_MediaCaption> {
                 child: Text(
                   widget.text,
                   maxLines: expanded ? null : 2,
-                  // An ellipsis without a line limit lays out as ONE line
-                  // (the engine's rule): expanded text only clips (scrolls).
                   overflow: expanded
                       ? TextOverflow.clip
                       : TextOverflow.ellipsis,

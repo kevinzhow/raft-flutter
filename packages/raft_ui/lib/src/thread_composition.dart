@@ -22,11 +22,8 @@ import 'tooltip.dart';
 import 'raft/button.dart';
 import 'raft/ui_tokens.dart';
 
-/// Mounted Web ThreadPanel presentation, independent of the host OS.
-/// A folded desktop side panel uses the same <1024 back affordance as Web.
 enum RaftThreadPresentation { side, modal, mobileModal }
 
-/// Source history predicate: older pages take precedence over a cutoff flag.
 enum RaftThreadHistoryState { older, limited, beginning }
 
 RaftThreadHistoryState raftThreadHistoryState({
@@ -38,8 +35,6 @@ RaftThreadHistoryState raftThreadHistoryState({
     ? RaftThreadHistoryState.limited
     : RaftThreadHistoryState.beginning;
 
-/// Product ThreadPanel uses AppPanelHeader's titleSlot, not the generic RUI
-/// ThreadPanelTitle/OriginalMessage recipes. See the immutable source receipt.
 @immutable
 class RaftThreadCompositionRecipe {
   const RaftThreadCompositionRecipe(
@@ -60,16 +55,11 @@ class RaftThreadCompositionRecipe {
   double get headerHeight =>
       RaftLayoutMetrics.shellHeaderHeight(tokens, viewportHeight);
 
-  /// `PanelHeader` (raft-ui 0.5.52): padding 20/20 (right 14 below 768 in
-  /// elegant) and gap 12 (8 below 768 in elegant).
   EdgeInsetsDirectional get headerInset =>
       EdgeInsetsDirectional.only(start: 20, end: viewportWidth < 768 ? 14 : 20);
   double get headerGap => (viewportWidth >= 768) ? 12 : 8;
   double get actionGap => (viewportWidth >= 768) ? 6 : 2;
 
-  /// The thread column's header container adds
-  /// `in-data-[theme=elegant]:bg-layer-canvas-muted` at every width (Web
-  /// v1.21.12 `THREAD_HEADER_CONTAINER_CLASS_NAME`).
   Color get headerBackground =>
       tokens.colors[tokens.option('panelAction.surface', or: 'outline') ==
               'ghost'
@@ -96,10 +86,6 @@ class RaftThreadCompositionRecipe {
   Color get limitedBackground => tokens.panel;
 }
 
-/// Controlled chrome only. Navigation, follower data, menus, permissions,
-/// mobile history/back and any external header portal remain app-owned.
-/// [parentLabel] is an already authorized display label, including # or @;
-/// null omits the suffix while the identity is resolving.
 class RaftThreadHeader extends StatelessWidget {
   const RaftThreadHeader({
     super.key,
@@ -138,14 +124,11 @@ class RaftThreadHeader extends StatelessWidget {
   final VoidCallback? onJumpToStart, onBack, onClose;
   final Widget? followers;
 
-  /// False while the [followers] slot renders nothing (no followers yet): the
-  /// slot stays mounted so it can load, but takes no header gap.
   final bool followersVisible;
   final List<Widget> actions;
   final double? viewportWidth, viewportHeight;
   final Key? backKey, closeKey, jumpKey;
 
-  /// Source pending channel resolution has a plain PanelHeader title.
   final bool interactiveTitle;
 
   @override
@@ -303,8 +286,6 @@ class RaftThreadHeader extends StatelessWidget {
   }
 }
 
-/// Slot action for an app-owned command menu, not a second follow state store.
-/// EllipsisVertical is the exact installed Lucide 0.575.0 circle geometry.
 class RaftThreadOverflowAction extends StatelessWidget {
   const RaftThreadOverflowAction({
     super.key,
@@ -320,9 +301,6 @@ class RaftThreadOverflowAction extends StatelessWidget {
       RaftThreadHeader.usesDesktopBar(context) &&
       !RaftFocusVisible.shared.keyboard;
 
-  // ThreadOverflowMenu trigger: raft-ui PanelAction with EllipsisVertical
-  // (Web ThreadOverflowMenu.tsx); the pack's `panelAction.surface` picks the
-  // drawing (RaftPanelIconButton).
   @override
   Widget build(BuildContext context) => desktopBar
       ? RaftPanelAction(
@@ -338,9 +316,6 @@ class RaftThreadOverflowAction extends StatelessWidget {
         );
 }
 
-/// Web ThreadPanel `thread-search-bar`: a search icon, the query field, the
-/// "n/m" count, previous / next match steppers and a close control. The app
-/// owns the query, the matches and the scrolling; this is chrome only.
 class RaftThreadSearchBar extends StatelessWidget {
   const RaftThreadSearchBar({
     super.key,
@@ -357,12 +332,10 @@ class RaftThreadSearchBar extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
 
-  /// "1/2", "0/0", the loading label or empty (no query yet).
   final String countLabel;
   final bool canStep;
   final ValueChanged<String> onChanged;
 
-  /// `1` next, `-1` previous (Enter / Shift+Enter, the chevron buttons).
   final ValueChanged<int> onStep;
   final VoidCallback onClose;
 
@@ -595,10 +568,6 @@ class _ThreadBackRecipe extends RaftControlRecipe {
       : const [];
 }
 
-/// Parent + older-history hint + loaded reply count live in the SAME sliver
-/// viewport as the replies. Do not put this beside the list in a Column or a
-/// maxHeight180/nested-scroll parent. The caller retains authority and ledger
-/// identity; pass parentKey to support actual parent reveal/anchor admission.
 class RaftThreadTimelineTopSliver extends StatelessWidget {
   const RaftThreadTimelineTopSliver({
     super.key,
@@ -619,16 +588,10 @@ class RaftThreadTimelineTopSliver extends StatelessWidget {
   final bool hasMore, historyLimited, loadingOlder;
   final String loadingOlderLabel, historyLimitedLabel, beginningLabel;
 
-  /// What stands in for the one-line cutoff notice once the replies reach the
-  /// start of what the plan shows (Web's history paywall); null keeps the line.
   final Widget? historyLimitedChild;
 
-  /// Web ThreadPanel renders the history state and the reply count only in
-  /// its timeline header; a thread with no replies (not loading) shows the
-  /// parent and the empty state instead.
   final bool showSummary;
 
-  /// Source ThreadPanel uses loaded messages.length, not total folded count.
   final String replyCountLabel;
   final Widget? parent, parentSlot;
   final Key? parentKey;
@@ -700,8 +663,6 @@ class RaftThreadTimelineTopSliver extends StatelessWidget {
   }
 }
 
-/// Progress/read-cutoff copy only: pagination belongs to the list sentinel.
-/// Supply complete localized sentences; do not splice a translated noun.
 class RaftThreadHistoryTopState extends StatelessWidget {
   const RaftThreadHistoryTopState({
     super.key,

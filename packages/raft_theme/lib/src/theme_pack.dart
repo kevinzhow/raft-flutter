@@ -5,11 +5,8 @@ import 'color_value.dart';
 import 'contract_names.g.dart';
 import 'shadow_value.dart';
 
-/// The file format this parser reads.
 const String raftThemePackFormat = 'raft-theme/1';
 
-/// A theme file the app cannot use. Carries the JSON path of the offending
-/// entry, because "invalid theme" alone is not something a designer can fix.
 class RaftThemeException implements Exception {
   RaftThemeException(this.message, {this.where});
 
@@ -20,11 +17,8 @@ class RaftThemeException implements Exception {
   String toString() => where == null ? message : '$where: $message';
 }
 
-/// Text casing a theme may apply to a role. It changes display only — the
-/// strings themselves never change, so this does not override copy rules.
 enum RaftCaseTransform { none, uppercase, lowercase }
 
-/// One readable slot of the type scale.
 class RaftTypeStyleSpec {
   const RaftTypeStyleSpec({
     required this.size,
@@ -37,7 +31,6 @@ class RaftTypeStyleSpec {
   final double line;
   final double weight;
 
-  /// Letter spacing in em, as CSS writes it (`-0.01`).
   final double trackingEm;
 
   @override
@@ -52,8 +45,6 @@ class RaftTypeStyleSpec {
   int get hashCode => Object.hash(size, line, weight, trackingEm);
 }
 
-/// A font family a theme asks for. [asset] is set when the pack ships the
-/// font file itself; otherwise [family] must be a family the app bundles.
 class RaftFontSpec {
   const RaftFontSpec({required this.family, this.stack = const [], this.asset});
 
@@ -62,8 +53,6 @@ class RaftFontSpec {
   final String? asset;
 }
 
-/// Everything one mode (light or dark) resolves to. A pack may set any subset;
-/// [mergedWith] fills the rest from the theme it extends.
 class RaftModeValues {
   const RaftModeValues({
     this.colors = const {},
@@ -82,10 +71,8 @@ class RaftModeValues {
   final Map<String, double> geometry;
   final Map<String, RaftTypeStyleSpec> type;
 
-  /// Component font tokens reference existing font families per mode.
   final Map<String, String> fontRefs;
 
-  /// Optional per-mode overrides of the pack's existing font families.
   final Map<String, RaftFontSpec> fonts;
   final Map<String, RaftCaseTransform> caseTransforms;
   final Map<String, List<RaftShadowSpec>> shadows;
@@ -104,11 +91,6 @@ class RaftModeValues {
   );
 }
 
-/// The structural options a pack may choose from, and the values each accepts.
-///
-/// This is the single source of truth for §4 of `docs/theme-contract.md`: a
-/// pack that names an option the app does not implement, or a value that
-/// option does not have, fails to load instead of silently keeping a default.
 const Map<String, Set<String>> raftStructuralOptions = {
   'control.edge': {'inkBorder', 'ring', 'none'},
   'sticker.ring': {'none', 'dieCut'},
@@ -124,8 +106,6 @@ const Map<String, Set<String>> raftStructuralOptions = {
   'field.style': {'border', 'inset'},
   'tabs.selected': {'sticker', 'tint', 'underline'},
   'segmented.selected': {'sticker', 'tint'},
-  // Whether the segments sit inside a rounded, padded track (raft-ui 0.7.1) or
-  // are separate segments separated by a gap (the pre-theme app).
   'segmented.frame': {'framed', 'separate'},
   'sidebar.mobileSurface': {'canvas', 'sidebar'},
   'sidebarItem.sectionContent': {'uniform', 'sectionScoped'},
@@ -174,7 +154,6 @@ const Map<String, Set<String>> raftStructuralOptions = {
   'button.hoverSurface': {'overlay', 'variant'},
   'button.linkDecoration': {'underline', 'none'},
   'button.linkPadding': {'none', 'size'},
-  // Components lane (Web v1.21.23 shared components; tool/theme-adapters/components_lane.py).
   'toast.style': {'recipe', 'hud'},
   'button.surface': {'recipe', 'ported'},
   'banner.style': {'recipe', 'raft'},
@@ -193,7 +172,6 @@ const Map<String, Set<String>> raftStructuralOptions = {
   'messageToolbar.style': {'recipe', 'raft'},
   'avatar.humanFallback': {'initials', 'icon'},
   'skeleton.avatarShape': {'rounded', 'circle'},
-  // Page lane (Web v1.21.23 pages; tool/theme-adapters/pages_lane.py).
   'auth.links': {'underlined', 'hover'},
   'auth.fieldLabel': {'tokens', 'recipe'},
   'publicServer.sidebar': {'shared', 'legacy'},
@@ -215,7 +193,6 @@ const Map<String, Set<String>> raftStructuralOptions = {
   'agentActivity.look': {'web23', 'legacy'},
 };
 
-/// The type-scale slots a pack may fill (§3.4 of the contract).
 const Set<String> raftTypeSlots = {
   'hero',
   'display',
@@ -232,7 +209,6 @@ const Set<String> raftTypeSlots = {
   'mono-code',
 };
 
-/// A parsed `raft-theme/1` file.
 class RaftThemePack {
   RaftThemePack({
     required this.id,
@@ -247,9 +223,6 @@ class RaftThemePack {
     this.warnings = const [],
   });
 
-  /// Parse and validate one pack. Throws [RaftThemeException] for anything the
-  /// app cannot honour; returns the pack plus [warnings] for things it can
-  /// (unknown keys, which a newer pack version may add).
   static RaftThemePack parse(String source, {String origin = 'theme'}) {
     final Object? decoded;
     try {
@@ -282,8 +255,6 @@ class RaftThemePack {
       try {
         return _mode(raw, where);
       } on FormatException catch (error) {
-        // A value that will not parse is still the theme's fault, not the
-        // app's: report it as a theme error and keep the path it carries.
         throw RaftThemeException(error.message);
       }
     }
@@ -342,17 +313,13 @@ class RaftThemePack {
   final RaftModeValues dark;
   final List<String> warnings;
 
-  /// This pack's values for [dark], with everything it does not set taken from
-  /// [base] (the theme named by [extendsId]).
   RaftModeValues resolve({required bool dark, RaftThemePack? base}) {
     final selected = dark ? this.dark : light;
-    // A mode overrides the pack; omitted families continue through its base.
     final own = selected.mergedWith(RaftModeValues(fonts: fonts));
     if (base == null) return own;
     return own.mergedWith(base.resolve(dark: dark));
   }
 
-  /// Follow the `extends` chain through [byId] and resolve [dark].
   RaftModeValues resolveIn(
     Map<String, RaftThemePack> byId, {
     required bool dark,
@@ -423,7 +390,6 @@ RaftModeValues? _mode(Object? raw, String where) {
   final warnings = <String>[];
   _checkKeys(raw, _modeKeys, where, warnings);
 
-  // Palette first: a role may refer to one of its entries by name.
   final palette = <String, Color>{};
   final rawPalette = raw['palette'];
   if (rawPalette is! Map && rawPalette != null) {
@@ -624,15 +590,12 @@ RaftModeValues? _mode(Object? raw, String where) {
   );
 }
 
-/// A colour value, or a `{palette.x.y}` reference to one in [palette].
 Color _color(Object? value, String where, Map<String, Color> palette) {
   if (value is String) {
     final reference = RegExp(r'^\{\s*palette[.\-]([^}]+)\s*\}$')
         .firstMatch(value.trim());
     if (reference != null) {
       final body = reference.group(1)!.trim().replaceAll('.', '-');
-      // `{palette.cream.100}` and `{palette.palette-cream-100}` both name the
-      // same entry; a pack may write either.
       final name = body.startsWith('palette-') ? body : 'palette-$body';
       final color = palette[name];
       if (color == null) {

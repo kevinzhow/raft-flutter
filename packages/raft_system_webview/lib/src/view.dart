@@ -8,10 +8,6 @@ import 'controller.dart';
 import 'geometry.dart';
 import 'snapshot.dart';
 
-/// A Flutter layout placeholder for a native GTK widget. [visible] is a
-/// caller-owned fence: keep it false for loading/error surfaces. Interactive
-/// Flutter overlays hide native input. Passive overlays retain mapped input
-/// while Flutter paints the report snapshot beneath the overlay.
 class SystemWebView extends StatefulWidget {
   const SystemWebView({
     super.key,
@@ -88,9 +84,6 @@ class _SystemWebViewState extends State<SystemWebView>
         View.maybeOf(focusContext) != View.maybeOf(context)) {
       return;
     }
-    // GTK emits focus-out before forwarding a real Flutter-side press. Handle
-    // its notifications synchronously, without a second round-trip that can
-    // clear an editor the user has already clicked again.
     focus.unfocus();
   }
 
@@ -183,9 +176,7 @@ class _SystemWebViewState extends State<SystemWebView>
                 previous.paintOccluded != effective.paintOccluded)) {
           _refreshSnapshot();
         }
-      } catch (_) {
-        // Native disposal/layout failure cannot revive old input or images.
-      }
+      } catch (_) {}
     }());
   }
 
@@ -321,8 +312,6 @@ class _GeometryBox extends RenderProxyBox {
       }
       final clip = parent.describeApproximatePaintClip(child);
       if (clip != null) {
-        // First prototype accepts rectangular clips only. Unknown/rounded
-        // clipping must not accidentally expose native pixels or input.
         if (parent is RenderClipRRect && parent.clipper == null) {
           final rounded = parent.borderRadius
               .resolve(parent.textDirection)

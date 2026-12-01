@@ -7,7 +7,6 @@ import 'interaction.dart' show RaftInteraction;
 import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 import 'tokens/tokens.dart';
 
-/// The appearance setting: Light / Dark / System for the Raft look.
 class RaftAppearance {
   const RaftAppearance({this.mode = ThemeMode.system});
   final ThemeMode mode;
@@ -15,22 +14,14 @@ class RaftAppearance {
   RaftAppearance copyWith({ThemeMode? mode}) =>
       RaftAppearance(mode: mode ?? this.mode);
 
-  /// The pack this appearance paints with: the built-in Raft theme.
   RaftThemePack get pack => builtInRaftTheme;
 }
 
-/// The id of the built-in Raft pack.
 const String builtInRaftThemeId = raftThemePackId;
 
-/// The token set of a brightness.
 RaftThemeId raftThemeId({bool dark = false}) =>
     dark ? RaftThemeId.dark : RaftThemeId.light;
 
-// No cache keyed by theme id: two themes can both be "light", and a cached map
-// would hand the second one the first one's colours.
-
-/// The CJK part of the design stack (raft-ui `fonts.css`): PingFang on Apple platforms, YaHei on Windows,
-/// Noto Sans SC elsewhere. Families a platform does not have are skipped by the engine.
 const List<String> _raftCjkChain = [
   'PingFang SC',
   'Hiragino Sans GB',
@@ -38,10 +29,6 @@ const List<String> _raftCjkChain = [
   'Noto Sans SC',
 ];
 
-/// String-keyed compatibility view over the generated tokens, keyed by CSS
-/// custom-property name without `--`: primitives (`color-brutal-yellow-400`),
-/// semantic (`foreground-muted`, `ink-8`), product aliases (`color-brutal-cyan`)
-/// and component roles (`button-default-fill`). Prefer the typed tiers.
 Map<String, Color> raftColorMap(RaftTokenSet set) => Map.unmodifiable({
   for (final e in RaftPrimitiveColors.byCssName.entries)
     e.key.substring(2): e.value,
@@ -50,12 +37,10 @@ Map<String, Color> raftColorMap(RaftTokenSet set) => Map.unmodifiable({
   ...set.components.toCssMap(),
 });
 
-/// Offset and thickness of the shared underline (see [RaftUnderlines]).
 @immutable
 class RaftUnderlineMetrics {
   const RaftUnderlineMetrics({required this.offset, required this.thickness});
 
-  /// Gap between the alphabetic baseline and the stroke's top edge.
   final double offset;
   final double thickness;
 
@@ -73,8 +58,6 @@ class RaftUnderlineMetrics {
 }
 
 class RaftTokens extends ThemeExtension<RaftTokens> {
-  /// [colors] is the string-keyed view; [tokens] defaults to the Raft set for
-  /// [dark].
   const RaftTokens(
     this.dark,
     this.colors, {
@@ -87,20 +70,12 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
   }) : _tokens = tokens,
        _mode = mode;
 
-  /// The tokens of one mode of [pack] (the built-in Raft theme by default).
-  ///
-  /// Everything a theme can set is read from the pack: colours, shadows, the
-  /// six type metrics and the radii. The value has to equal what the generated
-  /// 0.7.1 statics resolve to for the Raft pack — `theme_pack_parity_test.dart`
-  /// proves it — so switching the source changes no pixel.
   factory RaftTokens.theme({
     bool dark = false,
     RaftThemePack? pack,
     Locale? textLocale,
   }) {
     final themePack = pack ?? builtInRaftTheme;
-    // A user pack extends the built-in one; resolve through that chain so the
-    // values it does not set come from Raft rather than from nothing.
     final mode = themePack.resolve(
       dark: dark,
       base: themePack.extendsId == builtInRaftTheme.id
@@ -108,15 +83,11 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
           : null,
     );
     final id = raftThemeId(dark: dark);
-    // The built-in theme is the canonical instance the rest of the app compares
-    // against; any other pack is resolved fresh from its values.
     final set = pack == null
         ? RaftTokenSet.of(id)
         : RaftTokenSet.fromPack(id, mode: mode, fonts: mode.fonts);
     return RaftTokens(
       dark,
-      // The pack's own names (0.7.1 roles, palette) sit on top of the legacy
-      // compatibility view, so a reader of either vocabulary finds its key.
       Map.unmodifiable({...raftColorMap(set), ...mode.colors, ...mode.palette}),
       tokens: set,
       mode: mode,
@@ -128,36 +99,20 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
   }
   final bool dark;
 
-  /// Desktop input: a window from 768dp wide driven by a mouse or trackpad, the
-  /// Web's `@media (width >= 48rem) and (pointer: fine)`. [RaftTokens.of] sets it
-  /// from the context, so [typeSlot], `scale` and the recipe states of the
-  /// families that opt in follow the window and the input without a call site
-  /// passing either. A touch screen and a phone width keep the base values at
-  /// every size.
   final bool desktop;
 
-  /// The breakpoint band of the window (see `raftBreakpointWidth`) when
-  /// [desktop]; recipes compare their `width >=` rules against it.
   final double? viewportWidth;
 
-  /// Locale for regional glyphs, independently of the UI translation locale.
   final Locale? textLocale;
   final Map<String, Color> colors;
   final RaftTokenSet? _tokens;
 
-  /// The resolved pack values for this mode; null when the tokens were built
-  /// the old way (tests that construct a bare [RaftTokenSet]).
   final RaftModeValues? _mode;
 
-  /// Resolved pack data supplied to the independent recipe engine.
   RaftModeValues? get themeValues => _mode;
 
-  /// Values explicitly declared by a user pack, before built-in defaults are
-  /// merged. Components apply these after source recipes: an explicit default
-  /// value must still win over structural selectors such as `:first-child`.
   final RaftModeValues? themeOverrides;
 
-  /// Every generated tier for this theme.
   RaftTokenSet get tokenSet =>
       _tokens ?? RaftTokenSet.of(raftThemeId(dark: dark));
   RaftSemanticColors get semantic => tokenSet.colors;
@@ -165,7 +120,6 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
   RaftComponentColors get components => tokenSet.components;
   RaftThemeShadows get themeShadows => tokenSet.shadows;
 
-  /// Named component shadow layers from the resolved pack, in CSS paint order.
   List<RaftCssShadow> shadowLayers(String role) => [
     for (final layer in _mode?.shadows[role] ?? const <RaftShadowSpec>[])
       RaftCssShadow(
@@ -227,14 +181,10 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
     ],
   };
 
-  /// Radii and stroke widths come from the theme's numeric tokens, so a theme
-  /// that squares the corners reaches every control. The fallbacks are the
-  /// Raft values for a [RaftTokens] built without a pack (tests).
   double get radius => _mode?.geometry['radius.control'] ?? 8;
   double get fieldRadius => _mode?.geometry['radius.field'] ?? 6;
   double get border => _mode?.geometry['stroke.container'] ?? 1;
 
-  /// Applies a theme's display casing without changing the authored string.
   String displayCase(String slot, String text) =>
       switch (_mode?.caseTransforms[slot]) {
         RaftCaseTransform.uppercase => text.toUpperCase(),
@@ -242,23 +192,12 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
         _ => text,
       };
 
-  /// Any other numeric token, by contract name. Components read control sizes
-  /// and stroke widths through this rather than repeating the Raft number as a
-  /// literal, which is what kept two of three themes stuck on Raft's geometry.
-  ///
-  /// [fallback] is the Raft value, used when a theme does not set the token (a
-  /// pack may override only what it cares about).
   double size(String token, {required double fallback}) =>
       _mode?.geometry[token] ?? fallback;
 
-  /// A named slot of the type scale (`hero` ... `mono-code`, [RaftTypeScale]) as
-  /// the active pack sets it. A pack that does not set the slot keeps the Raft
-  /// value.
   RaftTypeStyle typeSlot(String slot) {
     final spec = _mode?.type[slot];
     final base = RaftTypeScale.byName[slot]!;
-    // A pack's own slot wins; the built-in Raft pack's slots are the base scale
-    // and so give way to the desktop scale (`themeOverrides` is null for it).
     if (desktop && themeOverrides?.type[slot] == null) {
       final wide = RaftDesktopTypeScale.byName[slot];
       if (wide != null) return wide;
@@ -273,18 +212,9 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
           );
   }
 
-  /// A structural option, by contract name. A component asks how to draw
-  /// itself; it must never ask which theme is current.
-  ///
-  /// The named default is [or] rather than the obvious `fallback` on purpose:
-  /// that word is the app's convention for a user-visible string (as in
-  /// `userErrorText`), and the zh-catalog scanner treats every literal after it
-  /// as translation text. Reusing the name made a theme option value look like
-  /// UI copy and failed the catalog test.
   String option(String name, {required String or}) =>
       _mode?.options[name] ?? or;
 
-  /// Resolve a component font reference through the active mode.
   String fontFamily(String token, {String or = 'sans'}) =>
       switch (_mode?.fontRefs[token] ?? or) {
         'mono' => monoFont,
@@ -297,8 +227,6 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
       ? const ['monospace']
       : fontFallback;
 
-  /// The hyperlink underline every underlined run shares (Web `underline
-  /// decoration-2 underline-offset-2`; only the colour differs by recipe).
   RaftUnderlineMetrics get underline =>
       const RaftUnderlineMetrics(offset: 2, thickness: 2);
   TextStyle get fieldStyle => TextStyle(
@@ -312,14 +240,8 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
     color: ink,
   );
 
-  /// The control shadow: `theme-shadow-sm`, which the Raft look maps to nothing
-  /// (controls never cast a shadow, so the list is empty). Inset layers are
-  /// drawn separately by surfaces.
   List<BoxShadow> get shadows => themeShadows.sm.outer;
 
-  /// The keyboard focus ring (`shadow-focus`, the pack's `shadow.focusRing`
-  /// layers, CSS top-first so painted last-first). A pack that sets none keeps
-  /// the control shadow.
   List<BoxShadow> get focusShadows {
     final ring = shadowLayers('shadow.focusRing');
     if (ring.isEmpty) return shadows;
@@ -329,8 +251,6 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
     ];
   }
 
-  /// The tokens of [context]: the theme's, in their desktop variant when the
-  /// window is at least 768dp wide and the input is a pointer (see [desktop]).
   static RaftTokens of(BuildContext context) {
     final theme = Theme.of(context);
     final base =
@@ -346,9 +266,6 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
   static final Expando<Map<double, RaftTokens>> _desktopVariants =
       Expando<Map<double, RaftTokens>>('RaftTokens.desktop');
 
-  /// These tokens in their desktop variant for a window in breakpoint band
-  /// [band]. Made once per base instance and band, so identity comparisons
-  /// (`shouldRepaint`, caches keyed by the tokens) stay stable across rebuilds.
   RaftTokens withDesktop(double band) {
     if (desktop) return this;
     return (_desktopVariants[this] ??= {})[band] ??= RaftTokens(
@@ -385,8 +302,6 @@ class RaftTokens extends ThemeExtension<RaftTokens> {
       other == null || t < .5 ? this : other;
 }
 
-/// raft-ui 0.7.1 `Input` colours for the Material-hosted text fields (`RaftFieldSurface` + the input decoration
-/// theme): `bg-layer-card border-line-strong`, disabled `bg-fill-muted border-line-hairline`.
 @immutable
 class RaftFieldRecipe {
   const RaftFieldRecipe(this.tokens);
@@ -400,8 +315,6 @@ class RaftFieldRecipe {
       tokens.colors[disabled ? 'line-hairline' : 'line-strong']!;
 }
 
-/// Original dark Input's two inset shadows and outer bottom shadow.
-/// Source: raft-ui 0.5.52 input.recipe, after semantic role resolution.
 @immutable
 class RaftFieldInsetRecipe {
   const RaftFieldInsetRecipe(this.tokens);
@@ -415,12 +328,10 @@ class RaftFieldInsetRecipe {
   double get topBlurSigma => topBlurRadius / 2;
   double get bottomOffset => 1;
 
-  /// CSS inset shadows clip to the padding edge, inside even transparent borders.
   RRect paddingBox(Rect rect, BorderRadius radius, double borderWidth) =>
       radius.toRRect(rect).deflate(borderWidth);
 }
 
-/// CSS inset shadows use the padding box; the faint bottom shadow is exterior.
 class RaftFieldBorder extends OutlineInputBorder {
   const RaftFieldBorder({
     super.borderSide,
@@ -471,8 +382,6 @@ class RaftFieldBorder extends OutlineInputBorder {
     if (recipe != null) {
       final outer = borderRadius.toRRect(rect);
       final padding = recipe.paddingBox(rect, borderRadius, borderSide.width);
-      // The final CSS shadow is not inset. Draw its shifted silhouette outside
-      // the border box, before the inset layers and actual border.
       canvas.save();
       canvas.clipPath(
         Path.combine(
@@ -488,7 +397,6 @@ class RaftFieldBorder extends OutlineInputBorder {
       canvas.restore();
       canvas.save();
       canvas.clipRRect(padding);
-      // Keep Material floating-label gaps legible for existing API callers.
       if (gapStart != null && gapPercentage > 0) {
         final gap = Rect.fromLTWH(
           rect.left + gapStart - gapPadding,
@@ -516,8 +424,6 @@ class RaftFieldBorder extends OutlineInputBorder {
         canvas.drawPath(path, paint);
       }
 
-      // CSS lists paint first-on-top: the blurred top (first) overlays the
-      // 1px spread ring (second), both clipped to the padding edge.
       final ring = Path()
         ..fillType = PathFillType.evenOdd
         ..addRRect(padding)
@@ -537,24 +443,16 @@ class RaftFieldBorder extends OutlineInputBorder {
   }
 }
 
-/// CSS numeric font-weight → Flutter [FontWeight].
 FontWeight raftFontWeight(double weight) =>
     FontWeight.values[((weight / 100).round() - 1).clamp(0, 8)];
 
 ThemeData raftTheme({
   bool dark = false,
 
-  /// The theme to paint with. Defaults to the built-in Raft pack, which is
-  /// identical to the look the app had before themes became data.
   RaftThemePack? pack,
 
-  /// The UI locale. With [platform] it selects [RaftControlTypography] for the
-  /// Material control families (buttons, chips, segments, menus, nav labels);
-  /// without it the theme keeps the Web line boxes.
   Locale? locale,
 
-  /// Locale for font selection and CJK glyphs; the app supplies the device's
-  /// locale without changing [locale], which controls UI copy and line boxes.
   Locale? textLocale,
   TargetPlatform? platform,
 }) {
@@ -580,8 +478,6 @@ ThemeData raftTheme({
     onTertiary: t.colors['foreground-inverse']!,
     tertiaryContainer: t.colors['info-soft']!,
     onTertiaryContainer: t.colors['info-strong']!,
-    // The Raft solid `danger` is a salmon sticker; error text and borders use
-    // the readable `danger-strong`.
     error: t.colors['danger-strong']!,
     onError: t.colors['foreground-inverse']!,
     errorContainer: t.colors['danger-soft']!,
@@ -683,7 +579,6 @@ ThemeData raftTheme({
           : t.ink,
     ),
   );
-  // `rounded-control border-[1.5px]`: the 0.7.1 input outline, 8px radius.
   OutlineInputBorder fieldBorder(Color color, [double? width]) =>
       RaftFieldBorder(
         borderRadius: BorderRadius.circular(8),
@@ -724,7 +619,6 @@ ThemeData raftTheme({
                 .fill(disabled: states.contains(WidgetState.disabled)),
       ),
       isDense: true,
-      // CSS field outer height includes borders; Material outlines paint inside.
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       hintStyle: WidgetStateTextStyle.resolveWith(
         (states) => t.fieldStyle.copyWith(
@@ -909,7 +803,6 @@ ThemeData raftTheme({
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      // LocalizedToastProvider shows a ToastClose unless `hasClose` is false.
       showCloseIcon: true,
       closeIconColor: scheme.onInverseSurface,
       shape: shape(6),
@@ -922,8 +815,6 @@ ThemeData raftTheme({
   );
 }
 
-/// CSS line-height semantics: half-leading above and below the glyph box
-/// (Flutter's default distributes leading proportionally to ascent/descent).
 const raftCssTextHeightBehavior = TextHeightBehavior(
   leadingDistribution: TextLeadingDistribution.even,
 );

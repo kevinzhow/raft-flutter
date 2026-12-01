@@ -13,8 +13,6 @@ import 'message_history_verification.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// The receiver queue preserves socket order while a previously unseen thread
-/// resolves its parent through existing, authorized read routes.
 class MessageHistoryEvents {
   static void _saveFailed(
     WorkspaceMessageHost host,
@@ -30,8 +28,6 @@ class MessageHistoryEvents {
       trace: trace,
       operation: operation,
     );
-    // An unvisited conversation may need authorized HTTP reads. Keep a failed
-    // background lookup for replay without misreporting a device write error.
     if (cause is RaftApiException) return;
     if (w.presentation.error != null) return;
     w.presentation.assignError(message);
@@ -226,8 +222,6 @@ class MessageHistoryEvents {
     String? parent = saved?.parentChannel, parentMessage = saved?.parentMessage;
     if (!current()) return null;
     final anchor = row['conversationContext'];
-    // Shared threads carry the caller's local parent projection on the wire.
-    // The canonical parent message can belong to another workspace.
     if (!updateOnly &&
         parent == null &&
         anchor is Map &&
@@ -251,7 +245,6 @@ class MessageHistoryEvents {
       }
       parentMessage = raw['parentMessageId'] as String?;
       if (parentMessage == null) return null;
-      // The mounted context endpoint allows a zero-neighbour parent lookup.
       final context = await w.transport.client.get(
         '/messages/context/$parentMessage',
         query: {'before': 0, 'after': 0},
@@ -317,8 +310,6 @@ class MessageHistoryEvents {
           updateOnly: updateOnly,
         );
       } on RaftApiException {
-        // An empty later replay cannot prove these scopes were persisted or
-        // revoked. Retain their identities until they are resolved.
         unresolved?.call();
         rethrow;
       }
@@ -344,7 +335,6 @@ class MessageHistoryEvents {
         if (seq != null && seq > highest) highest = seq;
       }
     }
-    // Empty resume responses can still advance an existing receiver checkpoint.
     checkpointScope ??= _probe(w);
     written();
     if (!updateOnly && current()) {
@@ -356,8 +346,6 @@ class MessageHistoryEvents {
     return current();
   }
 
-  /// Resume uses committed progress, so a device write failure cannot cause a
-  /// later reconnect to skip messages that exist only in memory.
   static Future<void> resume(WorkspaceMessageHost host) async {
     final w = host.messageDomain;
     MessageHistoryVerification.reconnect(w);
@@ -382,8 +370,6 @@ class MessageHistoryEvents {
       if (!current()) return;
       final scope = _probe(w);
       final committed = await db.resumeSequence(scope);
-      // First-upgrade sessions can already hold accepted legacy rows without
-      // a durable cursor. Keep that reconnect path, bounded by pending writes.
       final seq = committed > BigInt.zero
           ? committed
           : db.receiver.checkpointLimit(scope, w.ledger.watermark);
@@ -433,7 +419,6 @@ class MessageHistoryEvents {
         row['id']: w.ledger.message('${row['channelId']}', '${row['id']}'),
     };
     final cursor = BigInt.tryParse('${payload['currentSeq']}');
-    // The next round's first resume starts from this round's horizon.
     SyncHorizon.accept(w.ledger, payload['horizon']);
     Future<void> apply() async {
       var committed = db == null, unresolved = false;
@@ -495,7 +480,6 @@ class MessageHistoryEvents {
         w.transport.client.resume(cursor);
       }
       refreshUnread();
-      // Too many messages committed late to send: re-read the visible scopes.
       if (payload['horizonReset'] == true) {
         unawaited(w.navigation.syncVisibleScopes());
       }

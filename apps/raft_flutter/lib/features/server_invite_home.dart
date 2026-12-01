@@ -4,8 +4,6 @@ import 'package:raft_client/raft_client.dart';
 import '../platform/local_network_access.dart';
 import 'invite_accept_view.dart';
 
-/// Binds the shared server-invite page to its existing API contract. The root
-/// keeps account ownership, sign-in and server navigation.
 Widget buildServerInviteHome({
   required InviteLink link,
   required bool signedIn,

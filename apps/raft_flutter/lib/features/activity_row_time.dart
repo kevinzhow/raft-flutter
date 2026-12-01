@@ -1,9 +1,3 @@
-// An Activity row's time (Web v1.24 `ActivityRowTime.tsx` and
-// `utils/timeFormatting.ts` `formatRowTime` / `rowTimeKey`): "now", "3m", "2h"
-// while the row is from today, the clock on any older row (shown on hover only,
-// never on touch), the time in words for the tooltip and the row's name. One
-// shared clock re-evaluates every row's time, and a row rebuilds only when what
-// it says changed.
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -11,7 +5,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/source_time_formatter.dart';
 import 'icu_message.dart';
 
-/// What a row's time says (`RowTime`).
 class RowTime {
   const RowTime({
     required this.shown,
@@ -19,18 +12,13 @@ class RowTime {
     required this.words,
   });
 
-  /// "now", "3m", "2h"; on an older row its clock.
   final String shown;
 
-  /// Revealed only by hover or keyboard focus (never on touch).
   final bool older;
 
-  /// "2 hours ago", "yesterday at 5:20 PM", "Tuesday at 9:05": the tooltip and
-  /// the row's accessible name, shown or not.
   final String words;
 }
 
-/// The words of `activity.list.time.*`, as the row's locale says them.
 class RowTimeCopy {
   const RowTimeCopy({
     required this.now,
@@ -47,7 +35,6 @@ class RowTimeCopy {
   final String Function(String time) yesterdayAt;
   final String Function(String day, String time) dayAt;
 
-  /// The copy of [context]'s language.
   factory RowTimeCopy.of(BuildContext context) => RowTimeCopy(
     now: raftText(context, 'now'),
     minutes: (count) => raftFormat(context, '{count}m', {'count': count}),
@@ -77,7 +64,6 @@ enum _Step { now, minutes, hours, older }
   SourceTimeFormatter formatter,
 ) {
   final elapsed = now.difference(at);
-  // A time a little ahead of this device's clock reads as now.
   if (elapsed < const Duration(minutes: 1)) return (step: _Step.now, count: 0);
   if (elapsed < const Duration(hours: 1)) {
     return (step: _Step.minutes, count: elapsed.inMinutes);
@@ -88,8 +74,6 @@ enum _Step { now, minutes, hours, older }
   return (step: _Step.hours, count: elapsed.inHours);
 }
 
-/// Web `rowTimeKey`: changes exactly when what [formatRowTime] says changes. An
-/// older row's words depend on the day ("yesterday at", then "Tuesday at").
 String rowTimeKey(Object? value, DateTime now, SourceTimeFormatter formatter) {
   final at = _parse(value);
   if (at == null) return '';
@@ -109,8 +93,6 @@ DateTime? _parse(Object? value) {
   return null;
 }
 
-/// The clock of a list row in the person's 12-hour or 24-hour choice, with no
-/// leading zero: "5:20 PM", "17:20", "9:05".
 String formatRowClock(DateTime at, SourceTimeFormatter formatter) {
   final wall = formatter.wallTime(at);
   if (formatter.effectiveTimeFormat == SourceTimeFormat.twelveHour) {
@@ -124,7 +106,6 @@ String formatRowClock(DateTime at, SourceTimeFormatter formatter) {
   return '${wall.hour}:${wall.minute.toString().padLeft(2, '0')}';
 }
 
-/// Web `formatRowTime`: null when [value] is not a time.
 RowTime? formatRowTime(
   Object? value, {
   required DateTime now,
@@ -166,8 +147,6 @@ RowTime? formatRowTime(
           .difference(DateTime.parse('${day}T12:00:00Z'))
           .inDays;
       final wall = formatter.wallTime(at);
-      // A weekday names a day only within the last week; past that the name
-      // needs its date.
       final name = daysAgo < 7
           ? DateFormat.EEEE(formatter.locale).format(wall)
           : (day.substring(0, 4) == today.substring(0, 4)
@@ -178,10 +157,6 @@ RowTime? formatRowTime(
   }
 }
 
-/// The one clock of every row's time. A tick re-evaluates each live row, which
-/// rebuilds only when its [rowTimeKey] changed. Every 15 seconds, since each
-/// row's minutes turn at their own second (Web `liveTimeClock`). It runs only
-/// while a row listens and the app is in the foreground.
 class ActivityRowClock {
   ActivityRowClock._();
   static final ActivityRowClock instance = ActivityRowClock._();
@@ -192,7 +167,6 @@ class ActivityRowClock {
 
   int get listenerCount => _listeners.length;
 
-  /// Whether the clock's one timer is armed (rows listen, app in foreground).
   bool get running => _periodic?.isRunning ?? false;
 
   void addListener(VoidCallback listener) {
@@ -215,7 +189,6 @@ class ActivityRowClock {
   }
 }
 
-/// The formatter of the row's person: their zone and 12 / 24-hour choice.
 SourceTimeFormatter activityRowFormatter(
   BuildContext context,
   Map<String, dynamic>? user,
@@ -232,8 +205,6 @@ SourceTimeFormatter activityRowFormatter(
 
 String? _text(Object? value) => value is String ? value : null;
 
-/// Builds a row's time and keeps it live: rebuilds [builder] only when the
-/// shared clock's tick changes what [at] says.
 class ActivityRowTimeBuilder extends StatefulWidget {
   const ActivityRowTimeBuilder({
     super.key,

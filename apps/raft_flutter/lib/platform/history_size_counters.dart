@@ -1,7 +1,5 @@
 import 'package:drift/drift.dart';
 
-/// Incremental retention accounting. Backfill releases the shared queue after
-/// each rowid chunk; trigger predicates cover only the already-counted prefix.
 class HistorySizeCounters {
   HistorySizeCounters(this.db);
   final GeneratedDatabase db;
@@ -52,8 +50,6 @@ class HistorySizeCounters {
     for (final op in ['insert', 'update', 'delete']) {
       final add = op != 'delete', subtract = op != 'insert';
       final ref = subtract ? 'OLD' : 'NEW';
-      // Read hits only touch LRU time. They must not subtract and re-add the
-      // same charge for every displayed row.
       final updatedColumns = op == 'update'
           ? ' OF origin,principal,server,channel,message_id,seq_key,byte_size,tombstone'
           : '';
@@ -96,9 +92,6 @@ class HistorySizeCounters {
         END''',
       );
     }
-    // The previous client uses REPLACE, whose implicit deletion does not fire
-    // DELETE triggers on its default connection. Its unguarded window writes
-    // therefore invalidate the shadow counters for a bounded rebuild.
     await db.customStatement(
       """CREATE TRIGGER IF NOT EXISTS raft_history_cache_old_writer
       AFTER INSERT ON workspace_cache WHEN NEW.kind IN ('window','thread-window')
@@ -111,8 +104,6 @@ class HistorySizeCounters {
     );
   }
 
-  /// Exactly one bounded transaction. Updates/deletes of counted rows remain
-  /// covered while inserts above the prefix are picked up by later chunks.
   Future<bool> backfillNow() async {
     final progress = await _query(
       'SELECT kind,cursor FROM raft_history_counter_progress WHERE complete=0 ORDER BY kind DESC LIMIT 1',

@@ -9,8 +9,6 @@ import '../data/raft_location.dart';
 import '../platform/native_notifications.dart';
 import 'channel_footer_states.dart';
 
-/// One app-session dismissal lives in the notification service, so changing
-/// channels, layouts or accounts cannot bring the reminder straight back.
 class NotificationActivationHost extends StatefulWidget {
   const NotificationActivationHost({
     super.key,
@@ -62,7 +60,6 @@ class _ActivationScope extends InheritedWidget {
       service != oldWidget.service;
 }
 
-/// Placed only beside the actual composer, after the footer/selection decision.
 class NotificationActivationComposer extends StatelessWidget {
   const NotificationActivationComposer({
     super.key,
@@ -113,8 +110,6 @@ class NotificationActivationComposer extends StatelessWidget {
   }
 }
 
-/// Web v1.21.12 NotificationActivationBanner: explicit opt-in, a session-only
-/// dismissal with a three-second confirmation, and OS settings reconciliation.
 class NotificationActivationBanner extends StatefulWidget {
   const NotificationActivationBanner({
     super.key,
@@ -160,7 +155,6 @@ class _ActivationBannerState extends State<NotificationActivationBanner> {
       confirming = true;
       error = null;
     });
-    // Functional, finite dismissal clock; no polling or recurring idle frames.
     confirmation = Timer(const Duration(seconds: 3), () {
       if (mounted) setState(() => confirming = false);
     });
@@ -209,8 +203,6 @@ class _ActivationBannerState extends State<NotificationActivationBanner> {
                   alignment: WrapAlignment.end,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: RaftSpace.x2,
-                  // Web v1.24: a banner with a button closes with a ghost
-                  // Dismiss just before it, never a × (DS › Banner).
                   children: [
                     RaftButton(
                       key: const ValueKey('notification-activation-dismiss'),

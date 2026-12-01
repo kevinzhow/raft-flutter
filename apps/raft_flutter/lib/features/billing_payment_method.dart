@@ -1,8 +1,4 @@
-// Web PlanSectionContent `PaymentMethodItem`: the Billing card's Payment
-// method row (owners): what Stripe charges, read when the card shows
 // (GET /billing/payment-method, an outside system). Left out when Stripe
-// can't say. The last answer is kept for a revisit and read again in the
-// background.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -12,8 +8,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
 
-/// Builds the Billing card's list with the payment-method row between
-/// [before] (billed, renews) and [after] (seats) entries.
 typedef BillingPaymentMethodBuilder = Widget Function(
   List<RaftDescriptionEntry> before,
   List<RaftDescriptionEntry> after,
@@ -75,7 +69,6 @@ class _PaymentMethodState extends State<BillingPaymentMethodList> {
       });
     } catch (_) {
       if (disposed || identity != pageIdentity(w)) return;
-      // Stripe can't say: no row (a kept answer would be stale).
       setState(() => read = _Read.failed);
     }
   }
@@ -111,7 +104,6 @@ class _PaymentMethodState extends State<BillingPaymentMethodList> {
     return tr('Saved in Stripe');
   }
 
-  /// The brand names of `planBilling.paymentMethod.card`'s select.
   String _brand(BuildContext context, String brand) => switch (brand) {
     'visa' => 'Visa',
     'mastercard' => 'Mastercard',

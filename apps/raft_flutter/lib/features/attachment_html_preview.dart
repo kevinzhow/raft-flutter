@@ -42,15 +42,11 @@ class HtmlAttachmentPreviewDialog extends StatefulWidget {
   final VoidCallback onClose;
   final Future<void> Function() onDownload;
 
-  /// The system share sheet; null where the platform has none.
   final Future<void> Function()? onShare;
   final bool page;
   final AttachmentHtmlLoader? loader;
   final Future<bool> Function(Uri)? openExternal;
 
-  /// Show the server's isolated preview URL in the platform WebView (Web
-  /// parity). Null selects the registered mobile or desktop renderer. The
-  /// static preview remains available only when no renderer is registered.
   final bool? useWebView;
   final AttachmentHtmlWebViewBuilder? webViewBuilder;
   @override
@@ -74,14 +70,11 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
   bool loading = true, opening = false, pageLoading = false;
   RaftHtmlRegionController? geometry;
 
-  /// What the loading stage draws: bytes of the static download, or the
-  /// WebView's page-load percent. Waiting (connecting) until the first update.
   final progress = ValueNotifier<RaftTransferProgress?>(
     RaftTransferProgress.connecting,
   );
   int lastReported = -1;
 
-  /// Failures that Retry cannot fix, and whether the browser can still help.
   bool retryable = true, browserOffered = true;
   LinuxDependencyMissing? dependency;
   bool get wantsWebView => widget.useWebView ?? attachmentHtmlWebViewSupported;
@@ -89,7 +82,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
   bool get current => mounted && source == identity && widget.authorized();
   bool accepts(int ticket) => current && ticket == request;
 
-  /// On for everyone since Web 1.24 (`attachment_comments_v0` is retired).
   bool get commentsEnabled => current;
   @override
   void initState() {
@@ -173,8 +165,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
         if (!accepts(ticket)) return;
       }
       if (!webView) {
-        // A document already opened on this device shows from the cache: no
-        // preview-URL request and no download.
         final stored = await storedSource();
         if (!accepts(ticket)) return;
         if (stored != null) {
@@ -185,9 +175,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
       final uri = await resolve();
       if (uri == null || !accepts(ticket)) return;
       if (webView) {
-        // The WebView cannot read response headers, so the pinned sandbox is
-        // verified on a fresh request first; the document's own CSP then
-        // applies again when the WebView loads it.
         final isolated = await loader.verify(
           uri,
           cancel: cancel,
@@ -221,15 +208,12 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
   }
 
   Future<void> showSource(String source, int ticket) async {
-    // Parsing a multi-megabyte document must not block frames.
     final text = source.length > 256 * 1024
         ? await sanitizeOffThread(source)
         : raftStaticHtml(source);
     if (accepts(ticket)) setState(() => html = text);
   }
 
-  /// Only a document that passed the sandbox check is ever stored, so a hit
-  /// needs no new request to be as safe as the first open.
   AttachmentImageStoreKey
   get sourceKey => widget.controller.attachmentMedia.cacheKey(
     widget.metadata,
@@ -257,13 +241,9 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
         sourceKey,
         Uint8List.fromList(utf8.encode(source)),
       );
-    } catch (_) {
-      // Caching is best effort.
-    }
+    } catch (_) {}
   }
 
-  /// Bytes of the static download, at most one repaint per percent point (or
-  /// per 32 KB while the length is unknown).
   void byteProgress(int received, int? total) {
     if (!current) return;
     final step = total == null
@@ -274,18 +254,15 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
     progress.value = RaftTransferProgress(received: received, total: total);
   }
 
-  /// WebView page-load percent; only whole-point changes repaint.
   void pageProgress(int percent) {
     if (!current || !pageLoading || percent == lastReported) return;
     lastReported = percent;
     progress.value = RaftTransferProgress.percent(percent);
   }
 
-  /// Static so the isolate closure cannot capture the State (not sendable).
   static Future<String> sanitizeOffThread(String source) =>
       Isolate.run(() => raftStaticHtml(source));
 
-  /// Says why the preview is unavailable and which actions can still help.
   void fail(Object e) {
     var retry = true, browser = true;
     final String message;
@@ -337,7 +314,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
     );
     switch (decision.action) {
       case AttachmentHtmlNavigationAction.allow:
-        // A page that loads again ends the previous link's failure.
         if (error != null) setState(() => error = null);
         return true;
       case AttachmentHtmlNavigationAction.external:
@@ -380,8 +356,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
 
   Future<void> link(String value) async {
     if (!current) return;
-    // A new attempt replaces the previous link's failure: it shows again only
-    // if this one fails too.
     if (error != null) setState(() => error = null);
     final uri = attachmentHtmlExternalLink(
       value,
@@ -527,8 +501,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
     );
   }
 
-  /// The same file transfer panel as the other previews, with Cancel closing
-  /// the preview. Opaque, so it also covers the WebView while the page loads.
   Widget transferStage(BuildContext context) {
     final name = '${widget.metadata['filename'] ?? 'HTML'}';
     final size = (widget.metadata['sizeBytes'] as num?)?.toInt();
@@ -545,9 +517,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
     );
   }
 
-  /// Web has no in-repo error state for the HTML preview; the failure reads
-  /// like Web's other page errors: a warning banner over a shown page, the
-  /// muted mono load-error message when there is no page to show.
   Widget errorLine(BuildContext context, {bool beside = false}) => beside
       ? RaftLoadError(error!, expand: false)
       : RaftErrorBanner(error!, small: true, bold: true);
@@ -559,7 +528,6 @@ class _HtmlPreviewState extends State<HtmlAttachmentPreviewDialog> {
   ) => AttachmentHtmlWebView(key: ValueKey(uri), uri: uri, events: events);
 }
 
-/// The platform WebView could not show the page itself.
 class _WebViewFailure implements Exception {
   const _WebViewFailure();
 }

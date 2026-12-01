@@ -1,7 +1,3 @@
-// Edit-provider-connection dialog: the Web EditProviderConnectionModal
-// (packages/web/src/components/settings/EditProviderConnectionModal.tsx).
-// Snapshots the selected row when it opens; a blank API key keeps the stored
-// credential; gateway connections also edit the Base URL and image input.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -18,7 +14,6 @@ class EditProviderConnectionDialog extends StatefulWidget {
   final WorkspaceController controller;
   final Map<String, dynamic> connection;
 
-  /// `providerOptions[connection.providerId].providerKind == 'gateway'`.
   final bool gateway;
   final Future<void> Function() onCompleted;
 
@@ -36,7 +31,8 @@ class _EditProviderConnectionDialogState
     text: '${widget.connection['endpointUrl'] ?? ''}',
   );
   final apiKey = TextEditingController();
-  late bool supportsImageInput = widget.connection['supportsImageInput'] == true;
+  late bool supportsImageInput =
+      widget.connection['supportsImageInput'] == true;
   bool submitting = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts; the dialog state is dropped when it closes.
   String? error;

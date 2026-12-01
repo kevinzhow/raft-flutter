@@ -4,14 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'panel_layout.dart' show RaftCssText, RaftInfoRow, RaftInlineIconButton;
 
-/// raft-ui `DescriptionList direction="horizontal"` as the agent profile's
-/// Info and Runtime config lists use it (Web v1.24 `features/agent/InfoRow.tsx`,
-/// `AgentProfileInfo.tsx` `<DescriptionList direction="horizontal">`): one term
-/// column per list, as wide as its widest term (88px at least, 160px at most),
-/// 16px before the details, 2px between the rows.
-///
-/// Rows are real [RaftInfoRow]s; any other child (a banner) ends one run of
-/// rows and starts the next, as Web's `col-span-full` item does.
 class RaftInfoList extends StatelessWidget {
   const RaftInfoList({super.key, required this.children});
   final List<Widget> children;
@@ -50,8 +42,6 @@ class RaftInfoList extends StatelessWidget {
   }
 }
 
-/// What a list tells its rows: the shared term column width and whether the
-/// row is the first of its run (no 2px gap above it).
 class RaftInfoColumnScope extends InheritedWidget {
   const RaftInfoColumnScope({
     super.key,
@@ -70,8 +60,6 @@ class RaftInfoColumnScope extends InheritedWidget {
       termWidth != old.termWidth || first != old.first;
 }
 
-/// The term column of [rows]: the widest label plus its action icons, clamped
-/// to 88..160 (the grid's `minmax(88px, max-content)` with a 160px cap).
 double raftInfoTermWidth(BuildContext context, List<RaftInfoRow> rows) {
   final style = RaftInfoRow.termStyleOf(context);
   final scaler = MediaQuery.textScalerOf(context);
@@ -94,8 +82,6 @@ double raftInfoTermWidth(BuildContext context, List<RaftInfoRow> rows) {
   return widest.clamp(88.0, 160.0);
 }
 
-/// One Raft-look row: term | 16px | details (callout, 32px at least, centred
-/// on the term's baseline).
 class RaftInfoRowBody extends StatelessWidget {
   const RaftInfoRowBody({super.key, required this.row});
   final RaftInfoRow row;

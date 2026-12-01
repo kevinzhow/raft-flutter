@@ -1,6 +1,3 @@
-// Web components/auth/InviteAcceptPage.tsx: the page an invite link opens
-// (signed out: sign in / create account; signed in: join). Presentation only:
-// the app loads the invite, joins and navigates.
 import 'package:flutter/material.dart';
 
 import 'auth_page.dart';
@@ -12,7 +9,6 @@ import 'recipes/button_variants.g.dart';
 import 'settings_administration.dart' show RaftAgreementBody;
 import 'theme.dart';
 
-/// `GET /auth/invite-info`.
 class RaftInviteInfo {
   const RaftInviteInfo({
     required this.serverName,
@@ -27,25 +23,19 @@ class RaftInviteInfo {
     this.agreementBody,
   });
 
-  /// `kind === "join_link"` (no inviter) instead of an email invite.
   final bool joinLink;
   final String serverName;
   final String? inviterName;
   final int memberCount, agentCount;
   final bool insideCountsHidden, humanSeatLimitReached;
 
-  /// The pre-join agreement the member accepts by joining.
   final String? agreementTitle, agreementBody;
   final int? agreementVersion;
   bool get hasAgreement => agreementTitle != null;
 }
 
-/// The page's screens, in the order the Web page tests them.
 enum RaftInviteStage { loading, accepted, ready }
 
-/// Loading ("Loading invite…"), accepted ("You're in" + Continue to Raft) or
-/// the invite itself: error banner, details, agreement, seat limit, and the
-/// signed-in Join button or the signed-out Sign In / Create Account pair.
 class RaftInviteAcceptPage extends StatelessWidget {
   const RaftInviteAcceptPage({
     super.key,
@@ -66,17 +56,14 @@ class RaftInviteAcceptPage extends StatelessWidget {
   final RaftInviteStage stage;
   final RaftInviteInfo? info;
 
-  /// The load, validation or accept failure (a Banner under "Invite error").
   final String errorText;
   final bool signedIn, accepting;
   final String acceptedServerName;
   final VoidCallback? onJoin, onContinue, onSignIn, onCreateAccount, onGoToRaft;
 
-  /// Native-only server origin control of the top bar.
   final String? server;
   final VoidCallback? onServer;
 
-  /// Splits a catalog sentence with `<tag></tag>` placeholders around bold runs.
   static InlineSpan rich(
     String template,
     Map<String, String> bold,
@@ -98,8 +85,6 @@ class RaftInviteAcceptPage extends StatelessWidget {
     return TextSpan(children: children);
   }
 
-  /// `renderInsideCount` / `renderInsidePreview`: one whole sentence per shape
-  /// (humans and agents, humans, agents, everyone); null when nothing to name.
   static InlineSpan? inside(
     BuildContext context,
     RaftInviteInfo info,
@@ -342,10 +327,6 @@ class RaftInviteAcceptPage extends StatelessWidget {
   );
 }
 
-/// `card-brutal mb-4 p-4 text-left`: agreement title and version over the
-/// scrollable body box (`max-h-56 rounded-md border border-line-muted
-/// bg-layer-canvas-muted p-3 text-sm`; brutal: square, `border-2
-/// border-black/30 bg-brutal-cream`).
 class _AgreementCard extends StatelessWidget {
   const _AgreementCard({required this.info});
   final RaftInviteInfo info;

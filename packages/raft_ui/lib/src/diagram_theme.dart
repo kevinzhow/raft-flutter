@@ -118,13 +118,11 @@ relationLabelBackground=2,13 relationLabelColor=4,5
 
 final _decoded = _decodeRoles();
 
-/// Primitive values resolved by the mounted pinned Web Mermaid renderer.
 abstract final class DiagramPrimitive {
   static final light = _decoded.$1;
   static final dark = _decoded.$2;
 }
 
-/// Diagram roles stay independent of the application Material color scheme.
 class DiagramSemantic {
   const DiagramSemantic({required this.dark});
   final bool dark;
@@ -132,8 +130,6 @@ class DiagramSemantic {
     final css = (dark ? DiagramPrimitive.dark : DiagramPrimitive.light)[role]!;
     final parsed = core.Color.tryParse(css);
     if (parsed != null) return parsed;
-    // The actual Web 11.16 base theme emits NaN lightness for this role.
-    // SVG discards it and inherits the renderer root foreground fill.
     if (role == 'quadrantPointFill' && css.contains('NaN%')) {
       return color('primaryTextColor');
     }
@@ -148,7 +144,6 @@ class DiagramSemantic {
   double get fontSize => 16;
 }
 
-/// Component mapping keeps every renderer-owned semantic role explicit.
 abstract final class DiagramComponentTheme {
   static core.MermaidTheme resolve(DiagramSemantic roles) => core.MermaidTheme(
     background: roles.color('background'),

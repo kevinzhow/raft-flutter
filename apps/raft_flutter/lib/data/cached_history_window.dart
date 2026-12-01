@@ -2,8 +2,6 @@ import 'dart:collection';
 
 import 'message_history.dart';
 
-/// A local snapshot can prove that no reading position needs restoring.
-/// This proof is process metadata and is never serialized into cached JSON.
 class CachedHistoryWindow extends MapView<String, dynamic> {
   CachedHistoryWindow(
     super.map, {

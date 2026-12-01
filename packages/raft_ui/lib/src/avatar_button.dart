@@ -5,10 +5,6 @@ import 'design_primitives.dart';
 import 'panel_layout.dart' show RaftCssFocusOutline;
 import 'theme.dart';
 
-/// Web SenderAvatar `<button>`: `transition-[filter,transform] duration-75
-/// hover:brightness-90`, scaled to .9 and darkened (`brightness-75`) while
-/// pressed. The artwork stays the caller's. The shared interaction primitive
-/// supplies keyboard activation, a visible focus outline and button semantics.
 class RaftAvatarButton extends StatelessWidget {
   const RaftAvatarButton({
     super.key,
@@ -21,12 +17,9 @@ class RaftAvatarButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   /// Web SenderAvatar `onLongPressMention`: a touch held 500ms (moving no more
-  /// than 10px) runs this instead of [onPressed], and swallows the tap. A
-  /// mouse click is never a long press.
   final VoidCallback? onLongPress;
   final String? semanticLabel;
 
-  /// CSS `brightness(x)`: scale the colour channels.
   static ColorFilter _brightness(double v) => ColorFilter.matrix([
     v, 0, 0, 0, 0, //
     0, v, 0, 0, 0, //

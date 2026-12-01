@@ -1,6 +1,3 @@
-// Web AttachmentCommentsPanel data path: GET/POST
-// /attachments/:id/comments, comments sorted by anchor order then time, the
-// pending anchor chip riding above the compact composer, viewer write gate.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -12,7 +9,6 @@ import 'management_support.dart'
 import 'private_route_guard.dart';
 import 'sender_avatar_projection.dart';
 
-/// `anchorLabel` (attachmentCommentAnchors.ts).
 String attachmentAnchorLabel(BuildContext context, Map anchor) {
   final data = anchor['data'] is Map ? anchor['data'] as Map : const {};
   switch (anchor['type']) {
@@ -49,7 +45,6 @@ String attachmentAnchorLabel(BuildContext context, Map anchor) {
   return '${anchor['type']}';
 }
 
-/// `anchorOrderKey`: section/line/row/time position, null when unanchored.
 num? _anchorOrder(Map? anchor, RaftAttachmentCommentState? session) {
   if (anchor == null) return null;
   final data = anchor['data'] is Map ? anchor['data'] as Map : const {};
@@ -80,12 +75,10 @@ class AttachmentCommentsView extends StatefulWidget {
   final WorkspaceController controller;
   final String attachmentId, filename;
 
-  /// Exact message that owns this attachment, supplied by its authorized opener.
   final String? hostMessageId;
   final Map<String, dynamic>? pendingAnchor;
   final bool Function()? authorized;
 
-  /// Mobile bottom sheet header controls (Web `sheetControls`).
   final RaftCommentsSheetControls? sheet;
   @override
   State<AttachmentCommentsView> createState() => _AttachmentCommentsViewState();
@@ -118,8 +111,6 @@ class _AttachmentCommentsViewState extends State<AttachmentCommentsView> {
     comments = null;
     viewer = null;
     threadChannelId = null;
-    // Comments this attachment showed before (same workspace authority) are
-    // on screen at once and revalidated in place.
     final known = readPageSnapshot(w, _snapshotKey(widget.attachmentId));
     if (known != null && known['authority'] == authority) {
       comments = known['comments'] as List<Map<String, dynamic>>?;
@@ -226,7 +217,6 @@ class _AttachmentCommentsViewState extends State<AttachmentCommentsView> {
         'threadChannelId': threadChannelId,
       });
     } catch (_) {
-      // A failed revalidation keeps the comments already on screen.
       if (accepts(owner, id, revision) &&
           ticket == request &&
           comments == null) {
@@ -237,8 +227,6 @@ class _AttachmentCommentsViewState extends State<AttachmentCommentsView> {
     }
   }
 
-  /// The anchor the next comment carries: the one the preview captured
-  /// (Web `pendingAnchor` of the shell), else the owner's.
   Map<String, dynamic>? get activeAnchor {
     final captured = RaftAttachmentCommentScope.read(context)?.pendingAnchor;
     return captured ?? (anchorCleared ? null : widget.pendingAnchor);
@@ -249,9 +237,6 @@ class _AttachmentCommentsViewState extends State<AttachmentCommentsView> {
     setState(() => anchorCleared = true);
   }
 
-  /// A comment's anchor card: show its location in the preview. On the phone
-  /// sheet the panel then folds away so the flash is visible (Web
-  /// `onAnchorJump`).
   Future<void> jump(Map anchor) async {
     final session = RaftAttachmentCommentScope.read(context);
     final owner = w, id = widget.attachmentId, revision = binding;
@@ -283,7 +268,6 @@ class _AttachmentCommentsViewState extends State<AttachmentCommentsView> {
         if (mentions.isNotEmpty) 'mentions': mentions,
       },
     );
-    // Do not refresh a newly adopted principal after an old mutation finishes.
     if (!accepts(owner, id, revision)) return false;
     await owner.refreshUnread();
     if (!accepts(owner, id, revision)) return false;
@@ -372,7 +356,6 @@ class _AttachmentCommentsViewState extends State<AttachmentCommentsView> {
             if (ka != kb) return ka.compareTo(kb);
             return '${a['createdAt']}'.compareTo('${b['createdAt']}');
           }));
-    // The comment session changes the anchor (a capture in the preview).
     RaftAttachmentCommentScope.maybeOf(context);
     final anchor = activeAnchor;
     return RaftAttachmentCommentsPanel(

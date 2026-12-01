@@ -1,8 +1,3 @@
-// What removing a member, or leaving, takes offline (Web v1.24.0
-// components/member/useMemberRemovalImpact.ts and MemberRemovalImpactNote.tsx):
-// read from `GET /servers/:id/members/:memberId/removal-impact`. Only the part
-// Administration's "Add owner/admin" row needs is here: the read and
-// OwnComputersTransferNote.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -13,8 +8,6 @@ import 'agent_activity_summaries.dart' show joinConjunction;
 import 'icu_message.dart';
 import 'management_support.dart' show managementMap, pageIdentity;
 
-/// `MemberRemovalImpact`: the Computers the member attached (the route names
-/// at most three) and the agents of other people on them.
 class MemberRemovalImpact {
   const MemberRemovalImpact({
     required this.computers,
@@ -40,23 +33,17 @@ class MemberRemovalImpact {
 
 enum MemberRemovalImpactKind { none, loading, ready, failed }
 
-/// `useMemberRemovalImpact`: one read per path; a path of null reads nothing,
-/// and the answer of an earlier path is never shown for a later one.
 class MemberRemovalImpactRead {
   MemberRemovalImpactRead(this.w, this.onChange);
   final WorkspaceController w;
   final VoidCallback onChange;
 
-  /// A read that hangs must not hold anything back: after this it counts as
-  /// failed (`IMPACT_READ_TIMEOUT_MS`).
   static const timeout = Duration(seconds: 10);
 
   String? _path;
   MemberRemovalImpactKind kind = MemberRemovalImpactKind.none;
   MemberRemovalImpact? impact;
 
-  /// Reads `/servers/:serverId/members/:memberId/removal-impact`; a null
-  /// [memberId] asks nothing.
   void sync(String? serverId, String? memberId) {
     final path = memberId == null || serverId == null
         ? null
@@ -87,9 +74,6 @@ class MemberRemovalImpactRead {
   }
 }
 
-/// `OwnComputersTransferNote`: the note under the "Add owner/admin" row when
-/// the viewer, an owner, makes someone else an owner and attached Computers
-/// here; nothing while the read runs, failed or finds none.
 Widget? ownComputersTransferNote(
   BuildContext context,
   MemberRemovalImpactRead read,

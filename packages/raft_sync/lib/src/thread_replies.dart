@@ -1,6 +1,3 @@
-/// Mounted 26f77ef threadRepliesSyncDomain.ts and threadRepliesReadModel.ts.
-/// The latest-three reply window is sparse. Canonical epoch changes require an
-/// authorized HTTP snapshot; legacy summaries keep their compatibility path.
 library;
 
 import 'dart:convert';
@@ -17,7 +14,6 @@ int? _safe(dynamic value) =>
 Map<String, dynamic>? _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : null;
 
-/// Contains only the source's public preview projection, never transport keys.
 Map<String, dynamic>? projectThreadReply(
   dynamic value, {
   bool snapshot = false,
@@ -43,18 +39,15 @@ Map<String, dynamic>? projectThreadReply(
     'senderDisplayName': m['senderDisplayName'] is String
         ? m['senderDisplayName']
         : (m['senderName'] is String ? m['senderName'] : ''),
-    // Kept in snapshots too: a cached preview paints its final avatar.
     'senderAvatarUrl': m['senderAvatarUrl'] is String
         ? m['senderAvatarUrl']
         : null,
     'createdAt': m['createdAt'] is String ? m['createdAt'] : '',
-    // Web ThreadReplyPreview v1.24: the content version of an edit in place.
     if (m['updatedAt'] is String) 'updatedAt': m['updatedAt'],
     'cardRevision': ?messageCardRevision(m['actionMetadata']),
   };
 }
 
-/// Web shared messageCard.ts: the card revision of a card message, else null.
 int? messageCardRevision(dynamic actionMetadata) {
   final m = _map(actionMetadata);
   final revision = m?['revision'];
@@ -160,9 +153,6 @@ class ThreadRepliesScope {
 }
 
 extension ThreadReplyUpdate on ThreadRepliesScope {
-  /// Web threadRepliesReadModel applyThreadReplyUpdate: edit a retained
-  /// reply (same id and seq) when [updatedAt] is newer and its card revision
-  /// is not older; never insert, reorder or change counts.
   ThreadRepliesScope applyUpdate({
     required String messageId,
     required int seq,
@@ -418,8 +408,6 @@ class ThreadRepliesSync {
     final reply = projectThreadReply(p['latestReply']);
     final id = scopeId(serverId, principalId, parent, thread);
     if (envelope?['producer'] != threadRepliesProducer) {
-      // Missing sequence cannot order a reply window, but must not remove a
-      // legacy server's count-only summary from the existing native surface.
       if (reply == null)
         return ThreadRepliesResult('legacy', summary: Map.of(p));
       final current = _legacy[id] ?? scope(id) ?? ThreadRepliesScope.empty();
@@ -478,11 +466,6 @@ class ThreadRepliesSync {
     return ThreadRepliesResult('rebaseline_requested', request: request);
   }
 
-  /// Web threadRepliesSyncDomain consumeThreadReplyUpdateWithSyncCore: a
-  /// thread reply's new copy (`thread:reply_updated`, `message:updated`, a
-  /// sync `message` change) edits its inline preview in place. Returns the
-  /// parent message id and the edited scope, or null when nothing held
-  /// changed.
   ({String parentMessageId, ThreadRepliesScope scope})? applyReplyUpdate(
     Map<String, dynamic> message, {
     required String serverId,

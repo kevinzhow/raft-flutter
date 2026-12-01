@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import '../recipe_surface.dart';
 import '../recipes/recipe_runtime.dart';
 
-/// Only the colour properties in Button's `transition-colors` declaration
-/// interpolate. Geometry, focus shadows and loading layout change atomically.
 class RaftButtonColorTransition extends StatelessWidget {
   const RaftButtonColorTransition({
     super.key,
@@ -41,8 +39,6 @@ class RaftButtonColorTransition extends StatelessWidget {
   }
 }
 
-// Equal computed colours must not start another 100ms animation merely because
-// a parent rebuilt an equivalent recipe object. Geometry never enters a tween.
 class _ButtonColors {
   const _ButtonColors(this.values);
   factory _ButtonColors.resolve(RaftSlotStyle style, RaftTokenResolver tokens) {

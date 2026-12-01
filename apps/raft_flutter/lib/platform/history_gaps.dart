@@ -4,7 +4,6 @@ import '../data/history_gaps.dart';
 import '../data/message_history.dart';
 import 'message_history.dart' show HistoryOperationOrder;
 
-/// Checks open intervals between saved rows with bounded indexed seeks.
 class SqliteHistoryGaps extends HistoryGapQueries {
   SqliteHistoryGaps(
     this.db,
@@ -48,7 +47,6 @@ class SqliteHistoryGaps extends HistoryGapQueries {
   ) async {
     if (_closed || visible.length < 2) return const [];
     final result = <HistoryGap>[];
-    // Five values per pair plus scope keys stay below SQLite's 999-bind limit.
     for (var offset = 0; offset < visible.length - 1; offset += 160) {
       final end = (offset + 160).clamp(0, visible.length - 1);
       final pairs = [
@@ -68,10 +66,6 @@ class SqliteHistoryGaps extends HistoryGapQueries {
         if (_closed || !await allowed(scope)) return <HistoryGap>[];
         final rows = await db
             .customSelect(
-              // Endpoints already exist. A before=N response proves through
-              // N-1 even when N came from a legacy window without its own proof.
-              // Completely unverified legacy pairs are unknown, not separate
-              // fetched fragments. They still cannot answer cached pagination.
               '''WITH pairs(older_key,newer_key,newer_id,first_key,last_key) AS (VALUES
           ${List.filled(pairs.length, '(?,?,?,?,?)').join(',')})
           SELECT newer_id,newer_key,older_key FROM pairs WHERE coalesce((
@@ -122,9 +116,6 @@ class SqliteHistoryGaps extends HistoryGapQueries {
     final points = await order(() async {
       await ready();
       if (_closed || !await allowed(scope)) return <(String, BigInt)>[];
-      // Proof edges and their nearest saved neighbors delimit possible gaps.
-      // This indexed metadata query does not read bodies or depend on the
-      // in-memory timeline retaining both endpoints.
       final rows = await db
           .customSelect(
             r'''WITH candidates(seq_key) AS (

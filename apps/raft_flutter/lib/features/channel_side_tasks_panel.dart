@@ -1,8 +1,3 @@
-// The body of a channel's Tasks card, beside the conversation (task v2, Web
-// v1.24 components/task/ChannelTasksPanel.tsx): the All / For me filter with
-// the number of active tasks, then the tasks in status lanes (the work that is
-// moving first) as one-line rows with their assignee. A row opens the task in
-// its own dialog; the card's head owns the title, "+ New task" and Close.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -17,8 +12,6 @@ import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'channel_side_store.dart' show ChannelTasksFilter;
 import 'message_task_list.dart' show messageTaskChipRow;
 
-/// Work that is moving first (In Progress, In Review), then what waits (Todo,
-/// Backlog), then what is over. Web STATUS_ORDER.
 const channelTasksStatusOrder = [
   'in_progress',
   'in_review',
@@ -28,25 +21,16 @@ const channelTasksStatusOrder = [
   'closed',
 ];
 
-/// The statuses the filter counts (Web ACTIVE_STATUSES).
 const channelTasksActiveStatuses = {'todo', 'in_progress', 'in_review'};
 
-/// Backlog, Done and Closed start folded (Web INITIALLY_COLLAPSED).
 const channelTasksInitiallyFolded = {'backlog', 'done', 'closed'};
 
-/// Web `isTaskOnViewer`: claimed by the reader as a person (an agent that
-/// happens to share the id is not them).
 bool channelTaskIsOnViewer(Map<String, dynamic> task, String? viewerId) =>
     viewerId != null &&
     viewerId.isNotEmpty &&
     task['claimedByType'] == 'user' &&
     task['claimedById'] == viewerId;
 
-/// "+ New task" (Web ChannelTasksPanel `openCreate`): with task v2, not
-/// [covering] the conversation and a composer of the channel mounted, "As
-/// task" turns on there; otherwise the New task dialog opens. No request is
-/// made here: the dialog's own submit creates the task, and the task event
-/// puts it in the card.
 void openChannelTaskCreate(
   BuildContext context, {
   required WorkspaceController controller,
@@ -66,11 +50,6 @@ void openChannelTaskCreate(
   );
 }
 
-/// The Tasks card's body. The tasks are the channel's task bucket the chat
-/// already loads (MessageTaskCache, Web `selectChannelTaskBucket`), kept live
-/// by task events; the panel reads it and, when nobody has yet, starts the one
-/// read of it ([MessageTaskCache.warm]: a fresh or in-flight bucket is not
-/// requested again).
 class ChannelSideTasksPanel extends StatefulWidget {
   const ChannelSideTasksPanel({
     super.key,
@@ -86,10 +65,8 @@ class ChannelSideTasksPanel extends StatefulWidget {
   final ChannelTasksFilter filter;
   final ValueChanged<ChannelTasksFilter> onFilterChanged;
 
-  /// Opens the task in its dialog (Web `useOpenTask`).
   final void Function(Map<String, dynamic> task) onOpenTask;
 
-  /// The card covers the conversation (a phone): "+" cannot reach a composer.
   final bool covering;
 
   @override
@@ -101,7 +78,6 @@ class _ChannelSideTasksPanelState extends State<ChannelSideTasksPanel> {
   late final MessageTaskCache cache = MessageTaskCache.of(w.client);
   late final Listenable changes = Listenable.merge([cache, w]);
 
-  /// Lanes the person folded or unfolded; the others keep their initial fold.
   final folded = {...channelTasksInitiallyFolded};
 
   @override
@@ -216,9 +192,6 @@ class _ChannelSideTasksPanelState extends State<ChannelSideTasksPanel> {
   );
 }
 
-/// Web `TasksPanelToolbar` with its one segmented control: 20px in (16 on a
-/// phone), 12px above and below by touch; with a mouse the tasks start 8px
-/// under it (the first lane heading supplies them).
 class _FilterBar extends StatelessWidget {
   const _FilterBar({
     required this.filter,
@@ -235,8 +208,6 @@ class _FilterBar extends StatelessWidget {
     final inset = RaftTaskCardList.insetOf(context);
     final touch = RaftInteraction.of(context).touch;
     return Padding(
-      // 12 above; 12 below by touch, none with a mouse (the lanes start
-      // right under the filter).
       padding: EdgeInsets.symmetric(horizontal: inset)
           .copyWith(top: RaftSpace.x3, bottom: touch ? RaftSpace.x3 : null),
       child: Align(
@@ -268,9 +239,6 @@ class _FilterBar extends StatelessWidget {
   }
 }
 
-/// Web `CompactStatusGroup`: the heading (the status's mark, its name, how
-/// many, a chevron) over the rows, unless folded. The heading is a label over
-/// its rows, not a row: hover darkens its words and lays no fill.
 class _Lane extends StatelessWidget {
   const _Lane({
     super.key,
@@ -287,7 +255,6 @@ class _Lane extends StatelessWidget {
   final bool folded;
   final VoidCallback onToggle;
 
-  /// The lane's tasks, and the same as rows (by index).
   final List<Map<String, dynamic>> tasks;
   final List<RaftTaskChipRow> rows;
   final void Function(Map<String, dynamic> task) onOpen;
@@ -314,9 +281,6 @@ class _Lane extends StatelessWidget {
             final ink = state.hovered ? t.ui.foreground : t.ui.foregroundMuted;
             return ExcludeSemantics(
               child: ConstrainedBox(
-                // A 40px box, the words 6px above its bottom: 16px of room
-                // above them; with a mouse the first heading is 7px under the
-                // filter. A minimum, so larger text grows it.
                 // ds-allow: Web ChannelTasksPanel CompactStatusGroup heading box h-10 (40px), no token
                 constraints: BoxConstraints(minHeight: first && fine ? 0 : 40),
                 child: Padding(

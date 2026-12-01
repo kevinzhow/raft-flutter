@@ -21,9 +21,6 @@ import 'member_profile_self_edit.dart';
 import 'feedback_attachment_preview.dart' show showFeedbackImage;
 import 'sender_avatar_projection.dart';
 
-/// Current-authority HumanRoute/ProfilePanel fallback contract. Entity payloads
-/// remain in this loader's memory and are cleared on role/principal/workspace
-/// changes; the shell stores only the selected user id.
 class MemberProfileView extends StatefulWidget {
   const MemberProfileView({
     super.key,
@@ -38,22 +35,14 @@ class MemberProfileView extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Tapping a created agent opens its profile (Web `CreatedAgentRow`
-  /// `nav.toAgent`). Without a host that presents profiles itself it opens in
-  /// the workspace's profile pane.
   final void Function(String agentId)? onOpenAgent;
 
-  /// Web HumanRoute renders no close control (only the overlay presentation
-  /// passes `onClose`); the desktop detail pane hides it.
   final bool showClose;
   final String userId;
 
-  /// The channel whose authorized joint membership names this person's servers.
   final String? channelId;
   final VoidCallback onClose;
 
-  /// Mobile route back (PanelHeader `onMobileBack`); without it the desktop
-  /// pane shows a close action instead.
   final VoidCallback? onBack;
   final Future<void> Function()? onMessage;
   @override
@@ -68,20 +57,14 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
   WorkspaceController get runtimeCatalogWorkspace => w;
   Map<String, dynamic> profile = {};
 
-  /// The profile read (description, created agents, join date) was accepted
-  /// or restored. Until then only the directory's membership row is shown, so
-  /// the detail sections do not appear empty and then fill in.
   bool detailLoaded = false;
 
-  /// The detail read settled (accepted, restored, or failed): a failed read
-  /// shows the empty sections it always showed rather than a shorter panel.
   bool get detailSettled => detailLoaded || !loading;
   bool get channelRevoked =>
       w.sessionScope.revokedChannels.contains(widget.channelId);
   @override
   String get authority =>
       '${super.authority}|${identityHashCode(w)}|${w.client.origin}|${widget.userId}|${widget.channelId}|$channelRevoked';
-  // A channel-scoped response is authorized anew on every open.
   @override
   String? get snapshotKey =>
       widget.channelId == null ? 'member-profile:${widget.userId}' : null;
@@ -96,7 +79,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
   @override
   bool restoreSnapshot(Map<String, Object?> fields) {
     detailLoaded = true;
-    // Accepted live membership still wins over the last detail projection.
     profile = {
       ...fields['profile'] as Map<String, dynamic>,
       ...?w.services.entityDirectory.member(widget.userId),
@@ -167,7 +149,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     detailLoaded = false;
     guestEnabled = false;
     guestFlagRequested = false;
-    // The role editor and its error belong to the member they were opened for.
     roleError = null;
     editingRole = rolePickerOpen = false;
     avatarSaving = false;
@@ -176,8 +157,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
 
   @override
   Future<void> loadData(int request, int generation) async {
-    // ProfilePanel.tsx:151-156 fetches without a capability gate: the server
-    // serves a guest a channel-scoped profile (servers.ts:2297-2304).
     if (w.server == null) {
       clearData();
       return;
@@ -201,8 +180,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
       if (failure is RaftApiException && [401, 403].contains(failure.status)) {
         throw failure;
       }
-      // resolveHumanProfile.ts:4–17: accepted live membership wins over a
-      // fallback detail projection; preserve detail-only fields.
       final merged = {
         ...Map<String, dynamic>.from(value),
         ...?w.services.entityDirectory.member(id),
@@ -211,10 +188,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
           ? withPrimedServers(w, merged, server, id)
           : {...merged, 'servers': value['servers']};
       detailLoaded = true;
-      // `useServerFeatureFlag(server_guest_v0)` feeds the role options
-      // (humanRoleTransitions.ts:11): a Guest target has no options while the
-      // flag is off, so it must be known before the editor can be offered.
-      // Other targets read it lazily when the editor opens.
       if (profile['role'] == 'guest' &&
           w.can('changeMemberRoles') &&
           !guestFlagRequested) {
@@ -224,7 +197,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     }
   }
 
-  /// HumanDetailPanel `ConfirmDialog` for removing the member.
   Future<void> remove() async {
     final server = w.server!.id, id = widget.userId;
     final name = humanDisplayName(profile);
@@ -254,7 +226,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears when a new upload starts and when the viewed member or server/account changes (clearData); a late result for another member is ignored.
   String? avatarError;
 
-  /// Your own picture (HumanDetailPanel `handleUploadAvatar`).
   Future<void> uploadAvatar() async {
     if (avatarSaving) return;
     final source = authority;
@@ -270,7 +241,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     });
   }
 
-  /// Your own description (HumanDetailPanel inline editor, as a form).
   Future<void> editDescription() => scopedDialog<void>(
     form: true,
     (context) => ownDescriptionDialog(
@@ -289,8 +259,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     ),
   );
 
-  /// `getEditableHumanServerRoles`: the roles the viewer may assign
-  /// (`canTransitionServerRole`; Guest only while guest invites are on).
   List<String> editableRoles({required bool self}) => editableHumanServerRoles(
     actorRole: w.server?.string('role'),
     targetRole: profile['role'] is String ? profile['role'] as String : null,
@@ -304,8 +272,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
       .where((m) => m['role'] == 'owner')
       .length;
 
-  /// `useServerFeatureFlag(server_guest_v0)`: Guest is only assignable while
-  /// guest invites are on (`getEditableHumanServerRoles` `serverGuestEnabled`).
   late bool guestEnabled = cachedServerFlag(w, 'server_guest_v0') ?? false;
   bool guestFlagRequested = false;
 
@@ -352,7 +318,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
       await reload();
       if (mounted) setState(() => editingRole = false);
     } catch (e) {
-      // A failure for a member the page no longer shows is not this page's.
       if (mounted && source == authority) {
         setState(
           () => roleError = raftText(
@@ -370,7 +335,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     }
   }
 
-  /// InlineBadgeEditor + Save / Cancel.
   Widget _roleEditor(BuildContext context, RaftTokens t, List<String> roles) {
     String name(String r) =>
         raftText(context, '${r[0].toUpperCase()}${r.substring(1)}');
@@ -403,8 +367,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     );
   }
 
-  /// HumanDetailPanel.tsx ROLE_CONFIG brutal backgrounds (`theme-brutal:bg-*`)
-  /// and elegant soft tokens.
   Color roleInk(RaftTokens t, String role) => switch (role) {
     'owner' => t.colors['warning-strong']!,
     'admin' => t.colors['accent-strong']!,
@@ -419,8 +381,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     _ => t.colors['fill-muted']!,
   };
 
-  /// Live agent activity (`agent:activity`) else the summary's status: the
-  /// created-agent row's StatusDot (`computeAgentDisplayState`).
   String? _createdActivity(Map a) {
     final row = w.services.entityDirectory.agent('${a['id']}');
     final activity = row?['activity'];
@@ -428,8 +388,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     return (row?['status'] ?? a['status']) == 'active' ? 'online' : 'offline';
   }
 
-  /// Departed members: the "Status" label with a Left / Removed badge in place
-  /// of the Role field (HumanDetailPanel.tsx:596-598, 634-639).
   Widget _statusField(BuildContext context, RaftTokens t, String departure) {
     final label = departure == 'Left'
         ? raftTextZh(context, 'Left', '已离开')
@@ -454,9 +412,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     );
   }
 
-  /// `humanAvatar.ts` / `projectSenderAvatar`: only an uploaded
-  /// `/(api/)avatars/users/<hex>.webp` is drawn, else the placeholder; legacy
-  /// provider URLs are ignored. Self uses the signed-in user's own record.
   SenderAvatarProjection _avatar() {
     final id = '${profile['userId'] ?? widget.userId}';
     final own = w.client.user;
@@ -469,8 +424,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
         {
           ...profile,
           'userId': id,
-          // Your own avatar is the signed-in user's: a photo or a built one
-          // you just saved shows before the profile is read again.
           if (own != null && own.id == id) 'avatarUrl': own.json['avatarUrl'],
         },
       ],
@@ -487,7 +440,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
         widget.userId == w.client.user?.id;
     final avatar = _avatar();
     final avatarUrl = avatar.uploadedUrl;
-    // What the avatar draws: the uploaded photo, else the avatar they built.
     final avatarDrawn = avatarUrl ?? avatar.pixelKey;
     final remoteJoint = isRemoteJointHuman(profile, w.server?.id);
     if (profile.isEmpty) {
@@ -587,8 +539,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     }
   }
 
-  /// Web `HumanDetailPanel` lightbox: an uploaded avatar opens large, titled
-  /// with the person's name.
   Future<void> viewAvatar() async {
     final url = _avatar().uploadedUrl;
     if (url == null) return;
@@ -629,8 +579,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
     final departure = humanDepartureLabel(status);
     final summaryOnly = remoteJoint || isChannelSummaryHuman(profile);
     final source = humanSourceServerLabel(profile, w.server?.id);
-    // HumanDetailPanel: your own picture and description, while you are an
-    // active member.
     final editOwn = self && status == 'active';
     final roles = w.can('changeMemberRoles')
         ? editableRoles(self: self)
@@ -676,9 +624,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
         agent: false,
         avatarUrl: avatarDrawn,
         youLabel: self ? raftText(context, '(you)') : null,
-        // Web: your own avatar is the way to change it (HumanAvatarEditMenu:
-        // Upload a photo / Build an avatar); anyone else's uploaded picture
-        // opens enlarged, a built one is just drawn.
         avatarWrap: editOwn
             ? (slot) => HumanAvatarEditMenu(
                 key: const ValueKey('human-detail-avatar-edit'),
@@ -747,8 +692,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
                 onHelp: () => showRaftRolePermissionHelp(context, agent: false),
                 onEdit: canRole
                     ? () {
-                        // `useServerFeatureFlag(server_guest_v0)`: read when the
-                        // role editor is first needed.
                         if (!guestFlagRequested) {
                           guestFlagRequested = true;
                           unawaited(loadGuestFlag());
@@ -804,7 +747,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
                         slot: RaftAvatarSlotContext.surfaceList,
                       ),
                       name: humanDisplayName(a),
-                      // CreatedAgentRow.tsx:47: the server's answer.
                       subtitle: runtimeLabelWithStatus(
                         context,
                         '${a['runtime'] ?? ''}',
@@ -824,8 +766,6 @@ class _MemberProfileViewState extends ManagementState<MemberProfileView>
         RaftPanelSection(
           children: [
             RaftSectionEyebrow(raftText(context, 'Actions')),
-            // `<Button size="sm" variant="danger" className="flex w-full
-            // items-center justify-center gap-2 px-4 py-2 text-sm font-bold">`.
             RaftRecipeTextButton(
               key: const ValueKey('member-remove'),
               label: raftText(context, 'Remove member'),

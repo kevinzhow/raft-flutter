@@ -1,8 +1,3 @@
-// Administration › Onboarding (Web v1.24.0
-// features/settings/administration/OnboardingAgentSection.tsx): the onboarding
-// agent's Select and the greeting's Switch each save when changed, roll back
-// on failure and say so under the control; no Save button. "Server setup"
-// appears when the server's setup projection asks for it.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -15,8 +10,6 @@ import 'administration_support.dart';
 import 'management_support.dart' show managementMap, pageIdentity;
 import 'server_setup_gate.dart' show refreshServerSetup;
 
-/// `isAgentInMemberLists` (store/agentStore.ts): not deleted, not an App Bot
-/// removed from its App, and never a personal assistant.
 bool isAgentInMemberLists(Map<String, dynamic> agent) =>
     agent['deletedAt'] == null &&
     agent['inMemberLists'] != false &&
@@ -106,8 +99,6 @@ class _OnboardingState extends State<AdminOnboardingSection>
     if (mounted) setState(() {});
   }
 
-  /// `saveOnboardingSettings`: the changed field alone, then the server's
-  /// settings again.
   Future<void> saveSettings(Map<String, Object?> patch) async {
     final identity = pageIdentity(w);
     await w.command('PATCH', '$base/onboarding-settings', data: patch);
@@ -161,7 +152,6 @@ class _OnboardingState extends State<AdminOnboardingSection>
       );
       if (!mounted) return;
       if (data is Map) projection = Map<String, dynamic>.from(data);
-      // Tell the setup gate: the reopened setup shows its modal.
       refreshServerSetup(w);
     } catch (e) {
       if (mounted) {
@@ -176,8 +166,6 @@ class _OnboardingState extends State<AdminOnboardingSection>
 
   @override
   Widget build(BuildContext context) {
-    // The server's greeter is one of its member agents: never a personal
-    // assistant (anyone's) or a removed App Bot.
     final agents = [
       for (final a in w.services.entityDirectory.authorAgents)
         if (isAgentInMemberLists(a) && a['id'] is String)
@@ -187,7 +175,6 @@ class _OnboardingState extends State<AdminOnboardingSection>
           ),
     ];
     final p = projection;
-    // The server's projection alone decides whether setup is offered.
     final showSetup =
         p != null && p['phase'] != 'complete' && p['surface'] != 'none';
     return RaftAdminSection(

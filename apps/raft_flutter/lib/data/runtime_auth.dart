@@ -1,18 +1,7 @@
-// Web v1.24 utils/runtimeAuthClient.ts (+ shared/src/runtimeAuth.ts): signing
-// a Computer's runtimes (Claude Code, Codex, Kimi, Qoder, Pi, OpenCode …) in
-// and out from the app, and spending their limit resets. One read per
-// (server, Computer), cached 30s and dropped when the server says the
-// Computer sent a new status (`machine:runtime_auth:updated`, content-free).
-// Login links and codes arrive on this person's own socket only
-// (`runtime_auth:login:event|result`), filtered by login id by the caller.
-//
-// Nothing here logs: a pasted code, and a provider's API key, go into one
-// request body each and nowhere else.
 import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
 
-/// RUNTIME_AUTH_RUNTIMES.
 const runtimeAuthRuntimes = [
   'claude',
   'codex',
@@ -26,13 +15,10 @@ const runtimeAuthRuntimes = [
   'codebuddy',
 ];
 
-/// RUNTIME_AUTH_V1_RUNTIMES: what a server that predates `runtimes` offers.
 const runtimeAuthV1Runtimes = ['claude', 'codex'];
 
-/// RUNTIME_AUTH_SERVER_GATED_RUNTIMES: offered only where the server lists it.
 const runtimeAuthServerGatedRuntimes = ['antigravity'];
 
-/// RUNTIME_AUTH_ACTIONS.
 const runtimeAuthActions = <String, List<String>>{
   'claude': ['login', 'logout'],
   'codex': ['login', 'logout'],
@@ -49,32 +35,22 @@ const runtimeAuthActions = <String, List<String>>{
 bool runtimeAuthSupports(String runtime, String action) =>
     runtimeAuthActions[runtime]?.contains(action) ?? false;
 
-/// runtimeAuthLogoutNeedsCapability: a logout that only a newer daemon has.
 bool runtimeAuthLogoutNeedsCapability(String runtime) =>
     runtime == 'antigravity';
 
-/// RUNTIME_AUTH_LOGIN_REGION_CHOICES: Kimi asks for a region first.
 const runtimeAuthLoginRegionChoices = <String, List<String>>{
   'kimi': ['mainland-cn', 'global'],
 };
 
-/// RUNTIME_AUTH_PER_PROVIDER_RUNTIMES (Pi, OpenCode: one sign-in per provider).
 bool runtimeAuthSignsInPerProvider(String runtime) =>
     runtime == 'pi' || runtime == 'opencode';
 
-/// RUNTIME_AUTH_OAUTH_METHOD_RUNTIMES (OpenCode names the chosen method).
 bool runtimeAuthChoosesOAuthMethod(String runtime) => runtime == 'opencode';
 
-/// runtimeProviderKey.ts hasProviderKey: a runtime signed in by a provider
-/// key only (Qwen Code); its status is presence ("Provider configured").
 bool runtimeAuthHasProviderKey(String runtime) => runtime == 'qwen';
 
-/// runtimeAuthRuntimeFor: the runtime-auth id of a Raft runtime id
-/// (`kimi-sdk` is Kimi's), or null when it has no sign-in from here.
 String? runtimeAuthRuntimeFor(String raftRuntimeId) {
   if (raftRuntimeId == 'kimi-sdk') return 'kimi';
-  // The deprecated Kimi CLI (`kimi`) has none: its agents run on
-  // `~/.kimi/config.toml`, which that sign-in does not touch.
   if (raftRuntimeId == 'kimi') return null;
   return runtimeAuthRuntimes.contains(raftRuntimeId) ? raftRuntimeId : null;
 }
@@ -82,7 +58,6 @@ String? runtimeAuthRuntimeFor(String raftRuntimeId) {
 Map<String, dynamic>? _map(Object? value) =>
     value is Map ? Map<String, dynamic>.from(value) : null;
 
-/// RuntimeAuthAccount: the masked email, plan and method, any of them absent.
 class RuntimeAuthAccount {
   const RuntimeAuthAccount({
     this.maskedLabel,
@@ -107,14 +82,12 @@ class RuntimeAuthAccount {
   final String? maskedLabel, planLabel, methodLabel;
 }
 
-/// accountText.ts: "masked email · plan" (whichever is known), or null.
 String? runtimeAuthAccountText(RuntimeAuthAccount? account) {
   if (account == null) return null;
   final parts = [?account.maskedLabel, ?account.planLabel];
   return parts.isEmpty ? null : parts.join(' · ');
 }
 
-/// RuntimeAuthSignedInProvider: a per-provider runtime's stored sign-in.
 class RuntimeAuthSignedInProvider {
   const RuntimeAuthSignedInProvider({
     required this.id,
@@ -138,14 +111,10 @@ class RuntimeAuthSignedInProvider {
 
   final String id, label;
 
-  /// `oauth` | `api_key`.
   final String method;
   final bool? subscription;
 }
 
-/// RuntimeAuthStatus: `logged_in` (account, providers) | `logged_out` |
-/// `unknown` | `unavailable` (reason not_installed | version_unsupported |
-/// unsupported_installation).
 class RuntimeAuthStatus {
   const RuntimeAuthStatus(
     this.kind, {
@@ -189,7 +158,6 @@ class RuntimeAuthStatus {
   bool get loggedOut => kind == 'logged_out';
 }
 
-/// RuntimeAuthView: what `GET …/runtime-auth` answers for one Computer.
 class RuntimeAuthView {
   const RuntimeAuthView({
     required this.statuses,
@@ -235,31 +203,22 @@ class RuntimeAuthView {
     );
   }
 
-  /// The runtimes' statuses the Computer reported (none before its first
-  /// report: `status` null on the wire).
   final Map<String, RuntimeAuthStatus> statuses;
 
-  /// `ok` | `computer_offline` | `computer_upgrade_required` |
-  /// `computer_not_attached`.
   final String availability;
   final bool canAct;
   final List<String>? runtimes, logoutRuntimes;
 
-  /// `ok` | `computer_upgrade_required` | null (nothing to show).
   final String? claudeLimitResets;
   final bool claudeLimitResetCanUse, claudeLimitResetCanConsent;
 
-  /// runtimeAuthStatusOf.
   RuntimeAuthStatus? statusOf(String runtime) => statuses[runtime];
 
-  /// The person may act on this Computer's runtimes now.
   bool get canActNow => canAct && availability == 'ok';
 
-  /// runtimeAuthComputerSupports.
   bool supports(String runtime) =>
       (runtimes ?? runtimeAuthV1Runtimes).contains(runtime);
 
-  /// runtimeAuthComputerSignsOut.
   bool signsOut(String runtime) {
     if (!runtimeAuthSupports(runtime, 'logout')) return false;
     if (logoutRuntimes != null) return logoutRuntimes!.contains(runtime);
@@ -267,9 +226,6 @@ class RuntimeAuthView {
   }
 }
 
-/// A login push (`runtime_auth:login:event` / `:result`) whose routing
-/// fields checked out. [payload] is the `event` or `result` object; its
-/// `kind` is one of the known kinds (others are dropped here).
 class RuntimeAuthLoginPush {
   const RuntimeAuthLoginPush({
     required this.serverId,
@@ -281,8 +237,6 @@ class RuntimeAuthLoginPush {
   });
   final String serverId, machineId, runtime, loginId;
 
-  /// false: an event (auth_url | device_code | info | code_prompt);
-  /// true: a result (logged_in | failed | cancelled | unsupported | busy).
   final bool isResult;
   final Map<String, dynamic> payload;
   String get kind => '${payload['kind']}';
@@ -297,19 +251,15 @@ const _loginResultKinds = {
   'busy',
 };
 
-/// asRuntimeAuthLoginId: a 1–128 char id of letters, digits, `_` and `-`.
 bool isRuntimeAuthLoginId(Object? value) =>
     value is String && RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(value);
 
-/// Thrown when the server's answer does not check out
-/// (RuntimeAuthMalformedResponseError).
 class RuntimeAuthMalformedResponse implements Exception {
   const RuntimeAuthMalformedResponse();
   @override
   String toString() => 'The server answered in a shape this page does not read';
 }
 
-/// runtimeAuthRequestError: the HTTP status and server `code` of a failure.
 ({int? status, String? code}) runtimeAuthRequestError(Object error) {
   if (error is RaftApiException) {
     return (status: error.status, code: error.code);
@@ -317,9 +267,6 @@ class RuntimeAuthMalformedResponse implements Exception {
   return (status: null, code: null);
 }
 
-/// The headers on the requests that answer with a usage snapshot (read,
-/// refresh, limit reset): this build reads a window's `scope`
-/// (RUNTIME_USAGE_REQUEST_HEADERS).
 const runtimeUsageRequestHeaders = <String, String>{
   'X-Raft-Client-Capabilities': 'runtime-usage-window-scope@2',
 };
@@ -345,8 +292,6 @@ class RuntimeAuthClient {
   final _cache = <String, (RuntimeAuthView, DateTime)>{};
   final _reads = <String, Future<RuntimeAuthView>>{};
   final _watchers = <String, Set<void Function()>>{};
-  // The socket is listened to once the first caller listens (the getter
-  // below runs before its `listen`, so it cannot know).
   late final _login = StreamController<RuntimeAuthLoginPush>.broadcast(
     onListen: _syncSocket,
   );
@@ -356,7 +301,6 @@ class RuntimeAuthClient {
       '/servers/${Uri.encodeComponent(server)}/machines/'
       '${Uri.encodeComponent(machine)}/runtime-auth';
 
-  /// The cached view for first paint, if still fresh.
   RuntimeAuthView? cached(String server, String machine) {
     final hit = _cache[_key(server, machine)];
     return hit != null && hit.$2.isAfter(now()) ? hit.$1 : null;
@@ -383,8 +327,6 @@ class RuntimeAuthClient {
     return _reads[key] = request;
   }
 
-  /// Drops the cached view so the next read asks the server, and tells
-  /// every watcher of that Computer.
   void invalidate(String server, String machine) {
     final key = _key(server, machine);
     _cache.remove(key);
@@ -392,8 +334,6 @@ class RuntimeAuthClient {
     _notify(machine);
   }
 
-  /// Calls [onChange] whenever this Computer's status may have changed (a
-  /// new report, a login or logout from here). The watcher re-reads.
   void Function() watch(String machine, void Function() onChange) {
     (_watchers[machine] ??= {}).add(onChange);
     _syncSocket();
@@ -405,16 +345,11 @@ class RuntimeAuthClient {
     };
   }
 
-  /// Login events and results on this person's socket, checked. Filter by
-  /// [RuntimeAuthLoginPush.loginId].
   Stream<RuntimeAuthLoginPush> get loginPushes {
     _syncSocket();
     return _login.stream;
   }
 
-  /// Starts a login on the Computer. [region]: Kimi's chosen region;
-  /// [providerId]: a per-provider runtime's provider (Pi, OpenCode);
-  /// [oauthMethod]: OpenCode's chosen sign-in, by its label.
   Future<String> startLogin(
     String server,
     String machine,
@@ -435,8 +370,6 @@ class RuntimeAuthClient {
     return loginId as String;
   }
 
-  /// Sends the one-time code (or the pasted page address) to that login.
-  /// Never log [code].
   Future<void> submitCode(
     String server,
     String machine,
@@ -458,9 +391,6 @@ class RuntimeAuthClient {
     const {},
   );
 
-  /// `{kind: logged_out}` | `{kind: failed, reason, detail?}` |
-  /// `{kind: unsupported, reason}`. [providerId]: the one provider to sign
-  /// out of a per-provider runtime (Pi).
   Future<Map<String, dynamic>> logout(
     String server,
     String machine,
@@ -473,8 +403,6 @@ class RuntimeAuthClient {
     return _result(answer, const {'logged_out', 'failed', 'unsupported'});
   }
 
-  /// `{kind: listed, providers: [...]}` | `{kind: failed, reason}` |
-  /// `{kind: unsupported, reason}` (runtimeAuthProviderSchema per provider).
   Future<Map<String, dynamic>> listProviders(
     String server,
     String machine,
@@ -488,9 +416,6 @@ class RuntimeAuthClient {
     return result;
   }
 
-  /// Saves a provider's API key on the Computer: `{providerId, apiKey,
-  /// baseUrl?, modelIds?}`. Never log [input]. `{kind: connected}` |
-  /// `{kind: failed, reason}` | `{kind: unsupported, reason}` | `{kind: busy}`.
   Future<Map<String, dynamic>> connectProvider(
     String server,
     String machine,
@@ -509,12 +434,6 @@ class RuntimeAuthClient {
     });
   }
 
-  /// Spends one limit reset of the runtime account (Codex; Claude names
-  /// [kind]). [idempotencyKey] names one confirmed click: retry an attempt
-  /// whose outcome was never learned with the same key. Answers the outcome
-  /// (`reset` | `nothing_to_reset` | `no_reset` | `already_redeemed` |
-  /// `reauth_required` | `unsupported` | `unknown`) and the usage the
-  /// Computer read right after (null when it could not).
   Future<({Map<String, dynamic> result, Map<String, dynamic>? snapshot})>
   redeemLimitReset(
     String server,
@@ -549,12 +468,6 @@ class RuntimeAuthClient {
     );
   }
 
-  /// Reads which limit resets the Claude account holds (opens Claude Code's
-  /// own command per kind). Only on a person's click. [consent]: the person
-  /// accepted that, at the 5-hour limit, this can use the older program's
-  /// 5-hour reset. `{kind: read, program?, fiveHourSpent?, resets: [...]}` |
-  /// `{kind: reauth_required, reason}` | `{kind: unsupported, reason}` |
-  /// `{kind: unknown}`.
   Future<Map<String, dynamic>> readLimitResets(
     String server,
     String machine, {
@@ -577,8 +490,6 @@ class RuntimeAuthClient {
     return result;
   }
 
-  /// The `{result: {...}}` envelope's result (or [answer] itself when it is
-  /// the result), checked against [kinds].
   static Map<String, dynamic> _result(Object? answer, Set<String> kinds) {
     var map = _map(answer);
     if (map != null && map['kind'] == null && map['result'] is Map) {
@@ -619,7 +530,6 @@ class RuntimeAuthClient {
       case updatedEvent:
         final machine = _map(event.payload)?['machineId'];
         if (machine is! String) return;
-        // The event names only the Computer: drop every server's view of it.
         for (final key in [..._cache.keys, ..._reads.keys]) {
           if (key.endsWith('\u0000$machine')) {
             _cache.remove(key);
@@ -647,7 +557,6 @@ class RuntimeAuthClient {
     final payload = _map(map[isResult ? 'result' : 'event']);
     final kinds = isResult ? _loginResultKinds : _loginEventKinds;
     if (payload == null || !kinds.contains(payload['kind'])) return null;
-    // An auth link or a device code's page is relayed only over https.
     for (final field in const ['url', 'verificationUri']) {
       final value = payload[field];
       if (value != null &&

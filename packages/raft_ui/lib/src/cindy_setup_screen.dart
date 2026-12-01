@@ -1,13 +1,9 @@
-// Mounted CreateAgentDialog.tsx onboarding branch (1383–1683), not DialogCard.
-// Product layout slots are controlled; admission and protocol-v2 fields remain app-owned.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// CreateAgentDialog onboarding form uses `space-y-3` (12px). The capacity
-/// banner uses `mb-4` (16px), so it adds 4px to that regular field spacing.
 const double raftCindyFieldGap = 12;
 const EdgeInsets raftCindyCapacityFieldInset = EdgeInsets.only(bottom: 4);
 
@@ -39,7 +35,6 @@ class RaftCindySetupScreen extends StatelessWidget {
       fontFamily: family ?? t.bodyFont,
       fontSize: font,
       height: line / font,
-      // CSS font-black keeps computed 900 but the served face stops at 700.
       fontWeight: weight == FontWeight.w900 ? RaftTypography.black(t) : weight,
       color: color ?? t.strong,
     );
@@ -150,8 +145,6 @@ class RaftCindySetupScreen extends StatelessWidget {
       size: RaftButtonRecipeSize.lg,
       expand: !wide,
       busy: busy,
-      // Source's onboarding footer groups the disabled surface differently
-      // from ordinary CreateAgent dialogs (original99 measured RGBA bytes).
       opacityCompositing: RaftOpacityCompositing.alphaFilter,
       onPressed: busy ? null : onCreate,
     );
@@ -228,7 +221,6 @@ class RaftCindySetupScreen extends StatelessWidget {
   }
 }
 
-/// SetupSessionFooter.tsx + the product muted TextLink (no button box).
 class RaftCindySessionLink extends StatelessWidget {
   const RaftCindySessionLink({
     super.key,
@@ -267,12 +259,6 @@ class RaftCindySessionLink extends StatelessWidget {
   }
 }
 
-/// SetupSessionFooter.tsx: `flex items-center gap-4 text-sm` with the muted
-/// "Switch server" link and, for the server's owner, "Delete this server".
-/// Setup may make you finish before chatting, but it must never lock the
-/// owner out of abandoning the server (Settings is covered by the blocking
-/// setup surface). [showDeleteServer] defaults to `onDeleteServer != null`; a
-/// busy step passes a null callback with it true so the link stays, dimmed.
 class RaftCindySessionFooter extends StatelessWidget {
   const RaftCindySessionFooter({
     super.key,
@@ -284,8 +270,6 @@ class RaftCindySessionFooter extends StatelessWidget {
   final bool? showDeleteServer;
   @override
   Widget build(BuildContext context) => Wrap(
-    // `gap-4`; the links wrap under each other when a narrow card or a large
-    // text size leaves no room for both.
     spacing: 16,
     runSpacing: 4,
     crossAxisAlignment: WrapCrossAlignment.center,

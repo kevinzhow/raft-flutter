@@ -8,8 +8,6 @@ import '../data/workspace_controller.dart';
 import 'management_support.dart'
     show pageIdentity, readPageSnapshot, writePageSnapshot;
 
-/// Whole-set scope updates. Default mode remains distinct from a custom set
-/// that happens to contain all currently known scopes.
 class AgentScopesView extends StatefulWidget {
   const AgentScopesView({
     super.key,
@@ -49,10 +47,8 @@ class _AgentScopesViewState extends State<AgentScopesView> {
   String mode = 'default';
   bool loading = true, busy = false;
 
-  /// Permissions have been accepted at least once (snapshot or a read).
   bool loaded = false;
 
-  /// Unsaved checkbox edits; a background revalidation never overwrites them.
   bool edited = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears on a successful read, on Retry and when a save starts; the page is a route per agent and is disposed on navigation.
   String? error;
@@ -62,7 +58,6 @@ class _AgentScopesViewState extends State<AgentScopesView> {
   void initState() {
     super.initState();
     generation = widget.controller.client.generation;
-    // Revisit: the accepted permissions render at once and revalidate quietly.
     final snapshot = readPageSnapshot(widget.controller, snapshotKey);
     if (snapshot != null) {
       scopes = Set.of(snapshot['scopes'] as Set<String>);

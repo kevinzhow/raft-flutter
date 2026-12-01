@@ -1,4 +1,3 @@
-// Web v1.21.12 BulkChangeModelDialog: choose -> review -> applying.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -35,9 +34,6 @@ Future<BulkModelReceipt?> showBulkAgentModelDialog(
   final navigator = Navigator.of(context, rootNavigator: true);
   final route = raftFormRoute<BulkModelReceipt>(
     context,
-    // Web DialogCard leaves closeOnBackdrop disabled (disablePointerDismissal)
-    // and its phone sheet has no drag: neither a scrim press nor a drag down
-    // closes it.
     dismissible: false,
     dragDismissible: false,
     guardUnsaved: false,
@@ -161,9 +157,7 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
               final result = await runtimeUsageClient(w)
                   .read(w.server!.id, widget.machine['id'] as String, provider);
               if (current) setState(() => usage[id] = result.snapshot);
-            } catch (_) {
-              // Optional usage never prevents a model change.
-            }
+            } catch (_) {}
           }());
         }
       }
@@ -187,8 +181,6 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
     final key = 'bulk-model:${widget.machine['id']}:$runtime:models';
     final cached = readPageSnapshot(w, key);
     final at = cached?['at'];
-    // Web `sharedRuntimeModelSource`: only a fresh live list is reused; a
-    // stale or unavailable answer asks again.
     if (cached?['source'] is RuntimeModelLive &&
         at is DateTime &&
         _now().difference(at).inSeconds < 60) {
@@ -246,8 +238,6 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
   List<RuntimeModelInfo> get models =>
       projectRuntimeModels(runtime, source).models;
 
-  /// `projectRuntimeModelSourcePresentation().unavailable`: the live list's
-  /// disabled entries that no usable model carries.
   List<RuntimeModelUnavailable> get unavailableModels {
     final src = source;
     if (src is! RuntimeModelLive) return const [];
@@ -294,7 +284,6 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
         restartNow: restartNow,
       );
 
-  /// "Restart running agents now": off, running agents switch when next idle.
   bool restartNow = false;
 
   Future<void> _review() async {
@@ -461,8 +450,6 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
               placeholder: 'Loading models…',
               options: [
                 for (final m in models) RaftAgentSelectOption(m.id, m.label),
-                // Models this Computer's runtime listed as disabled come last,
-                // greyed and not selectable.
                 for (final m in unavailableModels)
                   RaftAgentSelectOption(
                     m.id,
@@ -607,7 +594,6 @@ class _BulkAgentModelDialogState extends State<BulkAgentModelDialog> {
                 children: [
                   if (step == _Step.review)
                     RaftAgentDialogButton(
-                      // Web machine.detail.bulkModel.back: 上一步 (the shared 'Back' says 返回).
                       label: raftTextZh(context, 'Back', '上一步'),
                       size: RaftButtonRecipeSize.sm,
                       onPressed: () => setState(() {

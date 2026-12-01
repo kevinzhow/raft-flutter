@@ -1,4 +1,3 @@
-// One-field staged avatar editing, matching AgentProfileEditDialog.tsx.
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -28,7 +27,6 @@ Future<AgentAvatarUpload?> pickAgentAvatar() async {
     ),
   );
   if (f == null) return null;
-  // Reject before reading potentially large native files into memory.
   if (await f.length() > 5 * 1024 * 1024) {
     throw const RaftApiException('Image must be at most 5 MB.');
   }
@@ -118,7 +116,6 @@ class _AgentAvatarDialogState extends State<AgentAvatarDialog> {
       final next = await widget.pickUpload();
       if (!valid || own != ticket || next == null) return;
       if (next.bytes.length > 5 * 1024 * 1024) {
-        // Web `isAvatarFileTooLarge` -> `avatar.tooLarge`.
         setState(
           () => error = raftFormat(
             context,
@@ -213,8 +210,6 @@ class _AgentAvatarDialogState extends State<AgentAvatarDialog> {
       Navigator.pop(context);
     } catch (e) {
       if (valid && own == ticket) {
-        // Web: an upload falls back to `uploadAvatarFailed`, a preset change
-        // to `editProfile.saveFailed`.
         setState(
           () => error = userErrorText(
             e,
@@ -261,7 +256,6 @@ class _AgentAvatarDialogState extends State<AgentAvatarDialog> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) close();
       },
-      // Web `Dialog onOpenChange`: Escape runs the same guarded close.
       child: RaftDismissScope(
         onDismiss: close,
         child: RaftAgentAvatarPicker(

@@ -1,8 +1,3 @@
-// Per-session Artifacts state: the workspace_artifacts_v0 flag, the object
-// summaries the message cards read, and the deployment the frames load from.
-//
-// Source: packages/web/src/apps/artifacts/useWorkspaceArtifactsEnabled.ts and
-// packages/web/src/objects/objectSummaryLoader.ts at v1.24.0-source.1.
 import 'dart:async';
 import 'dart:convert';
 
@@ -17,10 +12,6 @@ import 'artifact_api.dart';
 import 'artifact_attachment_saves.dart';
 import 'artifact_models.dart';
 
-/// One presentation's Artifacts: created by the first surface that needs it
-/// (a message card, a link, the attachment menu), disposed with the session.
-/// A new principal, server or role drops every summary and the flag's value
-/// (Web: the loader clears on a server switch or a new access token).
 class ArtifactSession extends ChangeNotifier {
   ArtifactSession._(this.w) : api = ArtifactApi(w.client) {
     w.addListener(_changed);
@@ -34,7 +25,6 @@ class ArtifactSession extends ChangeNotifier {
   static ArtifactSession of(WorkspaceController w) =>
       _owners[w] ??= ArtifactSession._(w);
 
-  /// Tests install a session with a fake client.
   @visibleForTesting
   static ArtifactSession? peek(WorkspaceController w) => _owners[w];
 
@@ -48,11 +38,8 @@ class ArtifactSession extends ChangeNotifier {
   bool _ended = false;
   bool _enabled = false;
 
-  /// workspace_artifacts_v0 for this server (default off until evaluated;
-  /// the last accepted value is remembered on the device).
   bool get enabled => _enabled;
 
-  /// Bumped on every change of what a summary or save may answer.
   int generation = 0;
 
   final deletedArtifacts = ValueNotifier<int>(0);
@@ -140,7 +127,6 @@ class ArtifactSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Test seam: answer the flag without a server.
   @visibleForTesting
   void debugSetEnabled(bool enabled) {
     _enabled = enabled;
@@ -149,8 +135,6 @@ class ArtifactSession extends ChangeNotifier {
 
   void _event(RaftEvent event) {
     if (event.name == ArtifactAttachmentSavedEvent.name) {
-      // Web handleArtifactAttachmentSaved: only with the flag on, and only
-      // for an attachment shown here.
       final saved = ArtifactAttachmentSavedEvent.read(event.payload);
       if (saved != null && _enabled) attachments.saved(saved.attachmentId);
       return;
@@ -168,7 +152,6 @@ class ArtifactSession extends ChangeNotifier {
     }
   }
 
-  /// What the attachments on screen were saved as (and saves under way).
   late final attachments = AttachmentSaves(api: api);
 
   late final summaries = ObjectSummaryLoader(
@@ -179,7 +162,6 @@ class ArtifactSession extends ChangeNotifier {
   ArtifactDeployment? _deployment;
   Future<ArtifactDeployment>? _deploymentRead;
 
-  /// The deployment, once read (null before).
   ArtifactDeployment? get deployment => _deployment;
 
   Future<ArtifactDeployment> readDeployment() =>
@@ -189,8 +171,6 @@ class ArtifactSession extends ChangeNotifier {
         return value;
       });
 
-  /// The Artifact [href] names when Artifacts are on here, else null (with
-  /// the flag off a link to an Artifact is a plain link).
   ArtifactLinkTarget? linkTarget(String href) {
     if (!_enabled) return null;
     final deployment = _deployment;
@@ -218,15 +198,10 @@ class ArtifactSession extends ChangeNotifier {
   }
 }
 
-/// One answer of the object summaries for one reference.
 typedef ObjectSummaryPost = Future<List<Object?>> Function(
   List<ArtifactLinkTarget> refs,
 );
 
-/// Batches the Artifact references every visible message asks about into one
-/// `POST /api/objects/summaries` per 10 ms (at most 50 a request), keeps
-/// answers 60 s (unavailable and deleted ones 15 s), and holds the next
-/// request for a 429's Retry-After (Web `createObjectSummaryLoader`).
 class ObjectSummaryLoader {
   ObjectSummaryLoader({
     required this.post,
@@ -253,13 +228,10 @@ class ObjectSummaryLoader {
   int _generation = 0;
   bool _disposed = false;
 
-  /// Starts a read when the answer is missing or expired. A resolved card
-  /// stays visible until the refresh answers.
   ArtifactLinkState stateOf(ArtifactLinkTarget target) {
     final kept = _kept[target];
     if (kept != null) {
       final fresh = kept.until.isAfter(_now());
-      // Most recently used last (the oldest go first past maxEntries).
       _kept.remove(target);
       if (fresh || kept.state is ArtifactLinkOk) _kept[target] = kept;
       if (fresh) return kept.state;
@@ -268,7 +240,6 @@ class ObjectSummaryLoader {
     return kept?.state ?? ArtifactLinkLoading(target);
   }
 
-  /// Forgets [target]'s answer (an Artifact changed) and reads it again.
   void invalidate(String id) {
     _kept.removeWhere((target, _) => target.id == id);
     _inFlight.removeWhere((target, _) => target.id == id);
@@ -369,9 +340,6 @@ class ObjectSummaryLoader {
         );
         _heldUntil = _now().add(clamped);
       }
-      // The card shows nothing for a failed read. Web asks again when the
-      // message mounts again; this loader is asked on every paint, so it asks
-      // again after the hold or the unavailable answer's lifetime.
       final retry = _now().add(unavailableTtl);
       final held = _heldUntil;
       for (final target in chunk) {

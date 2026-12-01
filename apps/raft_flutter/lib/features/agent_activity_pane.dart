@@ -1,8 +1,3 @@
-// Web AgentActivityLog (default export): the Activity tab. It opens on the
-// per-turn Overview with the raw log one toggle away (Web 1.24
-// AgentActivityLog.tsx:647, 704; `activity_overview_web_v0` is retired) and,
-// once the agent has had a subagent, a Subagents view (Web
-// AgentActivityLog.tsx:656-712).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,7 +10,6 @@ import 'agent_raw_log.dart';
 import 'agent_subagent_stop.dart';
 import 'agent_subagents_view.dart';
 
-/// Web `ActivityView`.
 enum AgentActivityView { overview, raw, subagents }
 
 class AgentActivityPane extends StatefulWidget {
@@ -37,12 +31,8 @@ class AgentActivityPane extends StatefulWidget {
   final List<Map<String, dynamic>> initialEntries;
   final ValueChanged<String>? onOpenComputer;
 
-  /// Web `canStopSubagents`: the viewer may stop a running subagent (Stop
-  /// turn's authority, a runtime that can: `canStopSubagentsOf`).
   final bool canStopSubagents;
 
-  /// Web `useRefNavigation().openTask`: opens task N of a conversation for a
-  /// `#channel:#7` ref in the log. Absent: task refs read as plain text.
   final ActivityOpenTask? onOpenTask;
 
   @override
@@ -52,10 +42,8 @@ class AgentActivityPane extends StatefulWidget {
 class _AgentActivityPaneState extends State<AgentActivityPane> {
   WorkspaceController get w => widget.controller;
 
-  /// Web `view`: the Overview first.
   AgentActivityView view = AgentActivityView.overview;
 
-  /// Web `openSubagent`: the group key the Subagents view shows in detail.
   String? openSubagent;
 
   late AgentActivityLogSource source = _open();
@@ -90,13 +78,11 @@ class _AgentActivityPaneState extends State<AgentActivityPane> {
     super.dispose();
   }
 
-  /// Web `changeView`.
   void _changeView(AgentActivityView next) => setState(() {
     view = next;
     openSubagent = null;
   });
 
-  /// Web `subagentLink.open`: the raw log's way into one subagent.
   void _openSubagentFromLog(String key) => setState(() {
     openSubagent = key;
     view = AgentActivityView.subagents;
@@ -109,7 +95,6 @@ class _AgentActivityPaneState extends State<AgentActivityPane> {
       ListenableBuilder(
         listenable: source,
         builder: (context, _) {
-          // The Subagents segment appears once the agent has had one.
           final count = source.subagents.length;
           final showSubagents =
               count > 0 || view == AgentActivityView.subagents;

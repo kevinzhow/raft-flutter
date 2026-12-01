@@ -13,7 +13,6 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'tooltip.dart';
 
-/// One `<dt>/<dd>` pair of the agent card facts grid.
 @immutable
 class RaftProfilePreviewFact {
   const RaftProfilePreviewFact(
@@ -23,11 +22,9 @@ class RaftProfilePreviewFact {
   });
   final String label, value;
 
-  /// `capitalize` (reasoning effort).
   final bool capitalize;
 }
 
-/// One MentionHoverActivityPreview row: clock, status dot, text.
 @immutable
 class RaftProfilePreviewActivity {
   const RaftProfilePreviewActivity({
@@ -39,7 +36,6 @@ class RaftProfilePreviewActivity {
   final RaftActivityTone activity;
 }
 
-/// Agent presence line next to the name: StatusDot sm + mono activity text.
 @immutable
 class RaftProfilePreviewStatus {
   const RaftProfilePreviewStatus({
@@ -52,9 +48,6 @@ class RaftProfilePreviewStatus {
   final bool external;
 }
 
-/// Web ProfilePreviewCardContent.tsx (and ExternalIdentityPreviewCard's
-/// body): the hover card shown for an agent or member avatar / @mention.
-/// Presentation only; the adapter resolves identity, permissions and data.
 class RaftProfilePreviewCard extends StatelessWidget {
   const RaftProfilePreviewCard({
     super.key,
@@ -70,29 +63,19 @@ class RaftProfilePreviewCard extends StatelessWidget {
     this.avatarTopInset,
   });
 
-  /// `mt-0.5` on the avatar slot: 2 for a resolved profile (agent, member),
-  /// 0 for the unavailable / external bodies. Null keeps the facts rule
-  /// (agent cards with a facts grid).
   final double? avatarTopInset;
 
-  /// AvatarSlot `mention-card` (48px).
   final Widget avatar;
   final String name;
 
-  /// Mono line under the name: `@handle`, "Profile unavailable", or the
-  /// external provider/kind.
   final String? subtitle;
   final RaftProfilePreviewStatus? status;
 
-  /// Agent facts grid (Computer / Runtime / Model / Reasoning). Null hides
-  /// the grid (members, channel-summary agents).
   final List<RaftProfilePreviewFact>? facts;
   final String? description;
 
-  /// Plain `mt-1 text-xs` lines under the subtitle (external identity).
   final List<String> notes;
 
-  /// Recent activity rows; empty hides the section.
   final List<RaftProfilePreviewActivity> activity;
   final VoidCallback? onOpenActivity;
 
@@ -133,9 +116,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
           : label;
     }
 
-    // ProfilePreviewCardContent's type styles (`text-headline`,
-    // `text-callout`, `text-mono-meta`, `text-caption`, `text-footnote`) follow
-    // the desktop / touch scale.
     final hint = t.colors['foreground-hint']!;
     final nameStyle = t.scale(
       RaftTypeScale.headline,
@@ -148,8 +128,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
     final factStyle = monoMeta;
     final factLabel = t.scale(RaftTypeScale.caption, color: hint);
     final factMinHeight = factLabel.height! * factLabel.fontSize!;
-    // raft-ui `px-4 pt-4 pb-3 last:pb-4` (16 under the avatar row when
-    // nothing follows, 12 above a description or activity section).
     final last =
         (description == null || description!.isEmpty) && activity.isEmpty;
     final header = Padding(
@@ -169,8 +147,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // `flex items-center gap-1.5`: the truncating name and status
-                // text shrink in proportion to their width; the dot is fixed.
                 if (status == null)
                   line(name, nameStyle)
                 else
@@ -216,7 +192,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
                             children: [
                               Padding(
                                 padding: EdgeInsets.only(
-                                  // `gap-x-3`.
                                   right: 12,
                                   top: i == 0 ? 0 : 4,
                                 ),
@@ -264,7 +239,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
         if (description != null && description!.isNotEmpty)
           Container(
             key: const ValueKey('profile-preview-description'),
-            // `line-clamp-2 px-4 py-3 last:pb-4 text-callout`.
             padding: EdgeInsets.fromLTRB(
               16,
               12,
@@ -282,7 +256,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
         if (activity.isNotEmpty)
           Container(
             key: const ValueKey('profile-preview-activity'),
-            // `px-4 py-3 last:pb-4`, heading `mb-2`, rows `stack-y-1.5`.
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             decoration: BoxDecoration(border: Border(top: section)),
             child: Column(
@@ -318,8 +291,6 @@ class RaftProfilePreviewCard extends StatelessWidget {
   }
 }
 
-/// "Recent Activity" heading: a Title Case link when the surface can open
-/// the agent's activity, otherwise a static divider.
 class _ActivityHeading extends StatelessWidget {
   const _ActivityHeading({this.onPressed});
   final VoidCallback? onPressed;
@@ -327,7 +298,6 @@ class _ActivityHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final label = raftText(context, 'Recent activity');
-    // `text-footnote font-bold text-foreground-hint`.
     TextStyle style(bool hovered) => t.scale(
       RaftTypeScale.footnote,
       weight: FontWeight.w700,

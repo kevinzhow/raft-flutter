@@ -1,17 +1,9 @@
-// Web v1.24 components/agent/subagentGroups.ts and stopSubagent.ts: the
-// Activity tab's Subagents view, folded from the activity the page already
-// holds. A row belongs to a subagent only by its explicit lineage marker
-// (never by its text). Pure: no widgets, no network.
 library;
 
-/// `SubagentState`: `running` or a `SubagentOutcome`, or `ended` when the
-/// activity says only that it ended.
 enum SubagentState { running, done, failed, ceiling, stopped, ended }
 
-/// How a lineage row reads as a presence light (`subagentRowPresence`).
 enum SubagentPresence { busy, error, online }
 
-/// One run of a subagent: the call that started it and its own id.
 class SubagentGroup {
   SubagentGroup({
     required this.key,
@@ -19,35 +11,25 @@ class SubagentGroup {
     required this.lastAt,
   }) : state = SubagentState.ended;
 
-  /// The run: the call that started it and its `taskId` when known.
   final String key;
 
-  /// The call that started it: its title, and the raw log's link to it.
   String? parentToolUseId;
 
-  /// What it was asked: the spawn row's summary, without Codex's operation
-  /// prefix.
   String? title;
   String? subagentType;
 
-  /// Its own id (`SubagentLineage.taskId`), which a stop names.
   String? taskId;
   SubagentState state;
   num startedAt;
 
-  /// When it finished; null while it runs.
   num? endedAt;
 
-  /// Its latest row.
   num lastAt;
 
-  /// Its tool calls.
   int steps = 0;
 
-  /// The tool it called last.
   String? lastToolName;
 
-  /// Its own rows, oldest first, without the lineage marker.
   final List<Map<String, dynamic>> items = [];
 }
 
@@ -56,7 +38,6 @@ Map<String, dynamic>? _entryOf(Map row) {
   return entry is Map ? Map<String, dynamic>.from(entry) : null;
 }
 
-/// The row's `subagent` lineage marker, or null.
 Map<String, dynamic>? subagentLineageOf(Map row) {
   final entry = row['entry'];
   final lineage = entry is Map ? entry['subagent'] : null;
@@ -72,8 +53,6 @@ Map<String, dynamic> _withoutLineage(Map row) {
   return {...Map<String, dynamic>.from(row), 'entry': entry};
 }
 
-/// A Codex collab summary leads with its operation (`spawnAgent: ...`); the
-/// title is the task.
 String? subagentTitleFromSpawnSummary(String toolInput) {
   final text = toolInput
       .replaceFirst(RegExp(r'^spawnAgent(?::\s*|$)'), '')
@@ -81,10 +60,6 @@ String? subagentTitleFromSpawnSummary(String toolInput) {
   return text.isEmpty ? null : text;
 }
 
-/// Whether a row opens or closes its subagent. Only lifecycle rows count: the
-/// daemon's `subagent_activity` status rows and a hosted agent's system rows.
-/// Other rows that carry a phase (a hosted agent's tool end says `active`) are
-/// its steps, not its lifecycle.
 bool? _lifecycleOf(Map<String, dynamic> entry, Map<String, dynamic> lineage) {
   final lifecycleRow =
       (entry['kind'] == 'status' &&
@@ -98,14 +73,9 @@ bool? _lifecycleOf(Map<String, dynamic> entry, Map<String, dynamic> lineage) {
   };
 }
 
-/// The group key a row's lineage belongs to ([SubagentGroup.key]), as
-/// [groupSubagents] keys them, so a row can open exactly its own run.
 String? Function(Map<String, dynamic> lineage) subagentKeyResolver(
   List<Map<String, dynamic>> log,
 ) {
-  // One call can start several subagents (a Kimi AgentSwarm, a Codex spawn
-  // naming several threads). Claude's inner rows carry only the call; they
-  // belong to that call's one task.
   final tasksByCall = <String, Set<String>>{};
   for (final row in log) {
     final lineage = subagentLineageOf(row);
@@ -115,9 +85,6 @@ String? Function(Map<String, dynamic> lineage) subagentKeyResolver(
       (tasksByCall[call] ??= <String>{}).add(task);
     }
   }
-  // A run is one call and one task: a swarm's subagents share the call, a
-  // Kimi resume reuses the task under a new call, a Codex follow-up turn
-  // keeps both.
   return (lineage) {
     final call = _string(lineage['parentToolUseId']);
     final taskOwn = _string(lineage['taskId']);
@@ -129,8 +96,6 @@ String? Function(Map<String, dynamic> lineage) subagentKeyResolver(
   };
 }
 
-/// `groupSubagents`: the log's subagent runs, running first and then the most
-/// recent.
 List<SubagentGroup> groupSubagents(List<Map<String, dynamic>> log) {
   final groups = <String, SubagentGroup>{};
   final spawnSummaries = <String, ({String text, num at})>{};
@@ -158,14 +123,11 @@ List<SubagentGroup> groupSubagents(List<Map<String, dynamic>> log) {
     group.lastAt = at;
     final opens = _lifecycleOf(entry, lineage);
     if (opens == true) {
-      // A start (again, for a follow-up turn) opens it.
       group.state = SubagentState.running;
       group.endedAt = null;
       continue;
     }
     if (opens == false) {
-      // Without an outcome (an older daemon, or a notification that is only
-      // an update) it reads as ended; a later start reopens it.
       group.state = switch (lineage['outcome']) {
         'done' => SubagentState.done,
         'failed' => SubagentState.failed,
@@ -187,8 +149,6 @@ List<SubagentGroup> groupSubagents(List<Map<String, dynamic>> log) {
     group.items.add(_withoutLineage(row));
   }
   for (final group in groups.values) {
-    // Its start may have scrolled out of the loaded activity: what is left
-    // reads as ended at its last row, never as still running time.
     if (group.state != SubagentState.running && group.endedAt == null) {
       group.endedAt = group.lastAt;
     }
@@ -200,7 +160,6 @@ List<SubagentGroup> groupSubagents(List<Map<String, dynamic>> log) {
     }
   }
   final out = groups.values.toList();
-  // Running first, then the most recent (a stable sort, like JS).
   final indexed = out.indexed.toList()
     ..sort((a, b) {
       final running =
@@ -213,8 +172,6 @@ List<SubagentGroup> groupSubagents(List<Map<String, dynamic>> log) {
   return [for (final g in indexed) g.$2];
 }
 
-/// `subagentRowPresence`: a system row that is a subagent's lifecycle reads as
-/// that subagent's state, not as an error.
 SubagentPresence? subagentRowPresence(Map<String, dynamic>? lineage) =>
     switch (lineage?['phase']) {
       'started' || 'progress' => SubagentPresence.busy,

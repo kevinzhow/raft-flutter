@@ -1,16 +1,9 @@
-// Web utils/runtimeAccountUsageClient.ts: the private runtime-account usage
-// snapshot a Computer reports per provider. Reads are cached for 60s and
-// coalesced; refreshes share a 120s cooldown window per subject. v1.24: an
-// `unsupported` read (this Computer's daemon reads no usage for it), only
-// well-formed snapshots kept, a listener per landed read (the rack's meters
-// follow what a card just fetched), and a limit reset's snapshot stored.
 import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
 
 import 'runtime_auth.dart' show runtimeUsageRequestHeaders;
 
-/// RUNTIME_ACCOUNT_USAGE_PROVIDERS; `kimi-sdk` reads the `kimi` provider.
 String? runtimeUsageProvider(String runtimeId) => switch (runtimeId) {
   'claude' || 'codex' || 'grok' || 'antigravity' => runtimeId,
   'kimi' || 'kimi-sdk' => 'kimi',
@@ -25,14 +18,11 @@ String runtimeUsageProviderName(String provider) => switch (provider) {
   _ => 'Kimi',
 };
 
-/// A snapshot in the shape every usage view relies on (its `accounts` a
-/// list), or null (withValidSnapshot / readResultOf).
 Map<String, dynamic>? runtimeUsageSnapshotOf(Object? value) =>
     value is Map && value['accounts'] is List
     ? Map<String, dynamic>.from(value)
     : null;
 
-/// `{state: missing|unsupported|fresh|stale, snapshot}`.
 class RuntimeUsageRead {
   const RuntimeUsageRead(this.state, this.snapshot);
   factory RuntimeUsageRead.fromJson(dynamic value) {
@@ -50,11 +40,9 @@ class RuntimeUsageRead {
   final String state;
   final Map<String, dynamic>? snapshot;
 
-  /// No snapshot to show (missing, or `unsupported`).
   bool get missing => snapshot == null;
   bool get unsupported => state == 'unsupported';
 
-  /// isAttention: a stale snapshot, or an account / window not `ok`.
   bool get attention {
     if (missing) return false;
     if (state == 'stale') return true;
@@ -69,8 +57,6 @@ class RuntimeUsageRead {
   }
 }
 
-/// `{accepted, state: requested|cooldown|computer_offline|fresh|timeout|
-/// unsupported, snapshot?}` (FLD-117 RuntimeAccountUsageRefreshResult).
 class RuntimeUsageRefresh {
   const RuntimeUsageRefresh(this.accepted, this.state, [this.snapshot]);
   factory RuntimeUsageRefresh.fromJson(dynamic value) {
@@ -105,7 +91,6 @@ class RuntimeAccountUsageClient {
   final _refreshStartedAt = <String, DateTime>{};
   final _listeners = <void Function()>{};
 
-  /// Calls [listener] whenever a read result lands in the cache.
   void Function() subscribe(void Function() listener) {
     _listeners.add(listener);
     return () => _listeners.remove(listener);
@@ -118,8 +103,6 @@ class RuntimeAccountUsageClient {
     }
   }
 
-  /// Puts a snapshot the Computer just read (after a limit reset) into the
-  /// read cache, as a manual refresh does.
   void storeSnapshot(
     String server,
     String machine,
@@ -133,7 +116,6 @@ class RuntimeAccountUsageClient {
   static String _key(String server, String machine, String provider) =>
       '$server\u0000$machine\u0000$provider';
 
-  /// The cached value for first paint, if still fresh.
   RuntimeUsageRead? cached(String server, String machine, String provider) {
     final hit = _cache[_key(server, machine, provider)];
     return hit != null && hit.$2.isAfter(now()) ? hit.$1 : null;
@@ -204,7 +186,6 @@ class RuntimeAccountUsageClient {
     return _refreshes[key] = request;
   }
 
-  /// Time left before another refresh is allowed (zero when open).
   Duration cooldownRemaining(String server, String machine, String provider) {
     final last = _refreshStartedAt[_key(server, machine, provider)];
     if (last == null) return Duration.zero;

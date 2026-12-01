@@ -1,9 +1,3 @@
-// The Computers overview's parts (Web v1.24 features/computer/
-// ComputerRackRow.tsx, RackGroupTitle.tsx, RackListHeader.tsx,
-// RackResource.tsx, ComputersAttentionSummary.tsx, ComputersRackToolbar.tsx,
-// components/machine/rack/RackRowSkeleton.tsx; raft-design computers.md).
-// Presentation only: the app supplies the words, the computers' facts and
-// the callbacks; nothing here reads a server.
 import 'package:flutter/widgets.dart';
 
 import 'card.dart' show RaftCard;
@@ -23,20 +17,14 @@ import 'theme.dart';
 import 'tokens/raft_tokens.g.dart'
     show RaftRadius, RaftTypeScale, RaftTypeStyle;
 
-/// The list's three layouts: a desktop table row, a phone block, or a card.
 enum RaftRackLayout { list, phone, card }
 
-// computersRackLayout.ts: the desktop columns, the same on every row and
-// under the header (computer 252, agents the rest, Disk and Memory 80 each,
-// Other 40, the next step 184, the … menu), 12px apart.
 const double raftRackGap = 12;
 const double raftRackIdentityWidth = 252;
 const double raftRackCellWidth = 80;
 const double raftRackActionWidth = 184;
 const double raftRackMenuWidth = 32;
 
-/// The usage columns and Other with the gaps before them and the hairline
-/// ahead (computersRackLayout.ts metricsWidthPx beyond Disk and Memory).
 double raftRackRuntimeColumnsWidth(int usage, bool other) {
   if (usage == 0 && !other) return 0;
   return raftRackGap +
@@ -45,7 +33,6 @@ double raftRackRuntimeColumnsWidth(int usage, bool other) {
       (other ? raftRackOtherCellWidth + raftRackGap : 0);
 }
 
-/// Cards of at least 250px: four a row at 1440 wide, one on a phone.
 const double raftRackCardMinWidth = 250;
 
 TextStyle _type(
@@ -74,12 +61,8 @@ Color _hint(RaftTokens t) => t.colors['foreground-hint']!;
 Color _muted(RaftTokens t) => t.colors['foreground-muted']!;
 Color _warn(RaftTokens t) => t.colors['warning-strong']!;
 
-/// A computer's light on its device glyph's corner (ComputerRowStatusDot):
-/// an update waiting (available or required) is the orange error light;
-/// liveness is the fixed presence light.
 enum RaftRackDot { online, offline, upgrade, upgrading }
 
-/// One computer as the rack draws it.
 class RaftRackComputer {
   const RaftRackComputer({
     required this.id,
@@ -105,42 +88,30 @@ class RaftRackComputer {
     this.glyph = RaftGlyph.monitor,
   });
 
-  /// The device shape (Web ComputerDeviceIcon): laptop, monitor, server, cloud.
   final RaftGlyph glyph;
   final String id, name;
   final RaftRackDot dot;
 
-  /// Offline (no meters, the recovery line instead of the next step).
   final bool offline;
 
-  /// "Ubuntu 26.04 · v1.0.68", or "Offline · last seen 2 hours ago".
   final String facts;
 
-  /// "→ v1.0.69" after the version, orange; or "Update required".
   final String? availableVersion, factNote;
 
-  /// "Owner: Alice" or "Public (no owner)".
   final String owner;
 
-  /// The Low disk badge and its title ("12 GB free of 500 GB").
   final String? diskLowLabel, diskLowTitle, dotLabel;
 
-  /// Disk and Memory: label, share used (0..1, null = "—"), "x% used".
   final RaftRackMeter? disk, memory;
   final int agentCount;
 
-  /// The agents' slots (avatars), in order.
   final List<Widget> agents;
 
-  /// The runtimes that report no usage ("Other").
   final List<String> otherRuntimes;
 
-  /// The runtime usage columns, the same on every row (an absent one is an
-  /// empty widget); [otherCell] is the Other column's, null with no such column.
   final List<Widget> usageCells;
   final Widget? otherCell;
 
-  /// A card's usage lines, one per provider the computer has.
   final List<Widget> usageLines;
   final bool selected;
 }
@@ -159,7 +130,6 @@ class RaftRackMeter {
   final bool warn, emphasized;
 }
 
-/// The device glyph with the row's light on its corner.
 class RaftRackDeviceIcon extends StatelessWidget {
   const RaftRackDeviceIcon({
     super.key,
@@ -198,13 +168,10 @@ class RaftRackDeviceIcon extends StatelessWidget {
   }
 }
 
-/// RackResource.tsx: Disk or Memory as a meter with its share used; "—"
-/// with nothing to read.
 class RaftRackResource extends StatelessWidget {
   const RaftRackResource({super.key, required this.meter, this.line = false});
   final RaftRackMeter meter;
 
-  /// A card's line (label, bar, "x% used") instead of a list cell.
   final bool line;
   @override
   Widget build(BuildContext context) {
@@ -222,7 +189,6 @@ class RaftRackResource extends StatelessWidget {
         : RaftProgressBar(
             value: used.clamp(0, 1) * 100,
             size: RaftProgressRecipeSize.sm,
-            // Web RackResource `holdToneWhenFull`: a full disk is not "done".
             holdToneWhenFull: true,
             tone: meter.warn
                 ? RaftProgressRecipeVariant.warning
@@ -273,8 +239,6 @@ class RaftRackResource extends StatelessWidget {
   }
 }
 
-/// RackGroupTitle.tsx: a chevron that folds the group, its name and its
-/// count in machine type; the whole title is the fold's button.
 class RaftRackGroupTitle extends StatelessWidget {
   const RaftRackGroupTitle({
     super.key,
@@ -349,8 +313,6 @@ class RaftRackGroupTitle extends StatelessWidget {
   }
 }
 
-/// RackListHeader.tsx (desktop): the columns' headings; [onSort] makes the
-/// sortable ones buttons, [sortedKey] marks the sorted one with its arrow.
 class RaftRackListHeader extends StatelessWidget {
   const RaftRackListHeader({
     super.key,
@@ -367,10 +329,8 @@ class RaftRackListHeader extends StatelessWidget {
   final String computerLabel, agentsLabel, diskLabel, memoryLabel;
   final String? otherLabel;
 
-  /// The usage columns' headings, in column order; each sorts by its key.
   final List<RaftRackUsageHeading> usage;
 
-  /// 'name', 'disk' or 'memory'.
   final String? sortedKey;
   final bool descending;
   final ValueChanged<String>? onSort;
@@ -466,10 +426,6 @@ class RaftRackListHeader extends StatelessWidget {
   }
 }
 
-/// ComputerRackRow.tsx: one computer as a list row, a phone block or a card.
-/// A pointer press anywhere on it opens the computer (Web's stretched name
-/// link); the name button is the row's one tab stop and carries the focus
-/// ring around the whole row. Its slots, next step and … menu act on their own.
 class RaftRackRow extends StatefulWidget {
   const RaftRackRow({
     super.key,
@@ -485,7 +441,6 @@ class RaftRackRow extends StatefulWidget {
   final RaftRackLayout layout;
   final VoidCallback onOpen;
 
-  /// The row's one next step (Upgrade, the recovery command, …) and its menu.
   final Widget? action, menu;
   final String noAgentsLabel, otherRuntimesLabel;
 
@@ -516,8 +471,6 @@ class _RaftRackRowState extends State<RaftRackRow> {
     if (mounted && next != ring) setState(() => ring = next);
   }
 
-  /// The row's pointer surface: hover fill and a press that opens the
-  /// computer, without a tab stop or a semantics node of its own.
   Widget surface(double radius, Widget child) => RaftHoverRegion(
     key: ValueKey('rack-row-${widget.computer.id}'),
     cursor: SystemMouseCursors.click,
@@ -527,8 +480,6 @@ class _RaftRackRowState extends State<RaftRackRow> {
       behavior: HitTestBehavior.opaque,
       excludeFromSemantics: true,
       onTap: widget.onOpen,
-      // The stretched link's focus ring, `inset-ring-2 inset-ring-ink` over
-      // the whole row or card (paint only).
       child: Stack(
         fit: StackFit.passthrough,
         children: [
@@ -555,7 +506,6 @@ class _RaftRackRowState extends State<RaftRackRow> {
     final action = widget.action, menu = widget.menu;
     final hint = _type(t, RaftTypeScale.monoMeta, mono: true, color: _hint(t));
     final orange = hint.copyWith(color: _warn(t), fontWeight: FontWeight.w700);
-    // The stretched link's button: the name, the row's tab stop.
     final name = RaftInteractive(
       key: ValueKey('rack-row-name-${c.id}'),
       focusNode: nameFocus,
@@ -626,9 +576,6 @@ class _RaftRackRowState extends State<RaftRackRow> {
                   excludeSemantics: true,
                   child: Text('—', style: hint),
                 ))
-        // RackSlotStrip: one 27px line of compact-row slots. Its 4px inset
-        // (taken back by a negative margin on Web) keeps the activity light
-        // inside the scroll box; each slot keeps its own square size.
         : SizedBox(
             key: ValueKey('rack-slots-${c.id}'),
             height: RaftAvatarSize.sm.extent,
@@ -845,8 +792,6 @@ class _RaftRackRowState extends State<RaftRackRow> {
                         ),
                       )
                     else ...[
-                      // Top-aligned: every cell's first line on one line; a
-                      // two-line usage cell grows the row.
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -899,7 +844,6 @@ class _RaftRackRowState extends State<RaftRackRow> {
   }
 }
 
-/// RackRowSkeleton.tsx: a placeholder in a loaded row's shape.
 class RaftRackRowSkeleton extends StatelessWidget {
   const RaftRackRowSkeleton({super.key, required this.layout});
   final RaftRackLayout layout;
@@ -927,12 +871,9 @@ class RaftRackRowSkeleton extends StatelessWidget {
   }
 }
 
-/// ComputersAttentionSummary.tsx: the lines above the list (what needs a
-/// person, what is waiting), each made of parts joined by a middle dot.
 class RaftRackAttentionSummary extends StatelessWidget {
   const RaftRackAttentionSummary({super.key, required this.lines});
 
-  /// Each line's parts (text or a [RaftTextLink]).
   final List<List<Widget>> lines;
   @override
   Widget build(BuildContext context) {
@@ -971,7 +912,6 @@ class RaftRackAttentionSummary extends StatelessWidget {
   }
 }
 
-/// A line of the summary while the computers load: a bar per line.
 class RaftRackAttentionSummarySkeleton extends StatelessWidget {
   const RaftRackAttentionSummarySkeleton({super.key, required this.lines});
   final int lines;
@@ -994,10 +934,6 @@ class RaftRackAttentionSummarySkeleton extends StatelessWidget {
   );
 }
 
-/// The toolbar over the list (Raft DS › Patterns › The toolbar over a
-/// list): the search filling the line, the filters, Clear all at their end,
-/// then Group, Sort, the view switch and Add computer last. Narrow, the
-/// filters and display controls move to their own scrolling line.
 class RaftRackToolbar extends StatelessWidget {
   const RaftRackToolbar({
     super.key,
@@ -1029,9 +965,6 @@ class RaftRackToolbar extends StatelessWidget {
             ];
             final wide = box.maxWidth >= 900;
             if (wide) {
-              // Web: the search is a fixed-width field (322 px) at the start;
-              // the controls follow at the end, scrolling sideways only when
-              // the window is too narrow for them.
               return Row(
                 children: [
                   SizedBox(width: 322, child: search),
@@ -1089,7 +1022,6 @@ class RaftRackToolbar extends StatelessWidget {
   }
 }
 
-/// The counts beside the page title: "15 computers · 13 online · 54 agents".
 class RaftRackCounts extends StatelessWidget {
   const RaftRackCounts(this.text, {super.key});
   final String text;
@@ -1106,8 +1038,6 @@ class RaftRackCounts extends StatelessWidget {
   }
 }
 
-/// ForceUnbindAgentsDialog.tsx's body: the consequence in a danger banner,
-/// then every agent it unbinds with its owner and computer.
 class RaftForceUnbindAgentList extends StatelessWidget {
   const RaftForceUnbindAgentList({
     super.key,
@@ -1189,9 +1119,6 @@ class RaftForceUnbindAgentList extends StatelessWidget {
   }
 }
 
-/// RackRowAction's offline step: "Bring this computer back online" (desktop
-/// only) beside the restart command; the command takes its own line where
-/// the label leaves it too little room.
 class RaftRackRecovery extends StatelessWidget {
   const RaftRackRecovery({super.key, this.label, required this.command});
   final String? label;
@@ -1218,7 +1145,6 @@ class RaftRackRecovery extends StatelessWidget {
   }
 }
 
-/// The … menu's box, held empty for whoever may not manage the computer.
 class RaftRackMenuSpace extends StatelessWidget {
   const RaftRackMenuSpace({super.key});
   @override
@@ -1226,9 +1152,6 @@ class RaftRackMenuSpace extends StatelessWidget {
       const SizedBox.square(dimension: raftRackMenuWidth);
 }
 
-/// The rack's one scroller: rows top to bottom (the desktop list under its
-/// header, scrolling sideways below its fixed columns' width), or cards in
-/// rows of at least [raftRackCardMinWidth] with group titles across the row.
 class RaftRackScroller extends StatelessWidget {
   const RaftRackScroller({
     super.key,
@@ -1241,10 +1164,8 @@ class RaftRackScroller extends StatelessWidget {
   final List<Widget> children;
   final Widget? header;
 
-  /// The usage columns' and Other's width ([raftRackRuntimeColumnsWidth]).
   final double extraWidth;
 
-  /// computersRackLayout.ts listMinWidthPx without usage columns.
   static const double listMinWidth =
       raftRackIdentityWidth +
       96 +
@@ -1349,10 +1270,6 @@ class RaftRackScroller extends StatelessWidget {
   }
 }
 
-/// The rack beside the open computer's panel (Raft DS › Navigation,
-/// "Opening an item"): the panel at [width] on the right, a hairline between.
-/// With [onResize] its left edge is a drag handle (Web `ColumnResizeHandle
-/// column="detail"`, the profile panel's 300 to 600 range), kept by the host.
 class RaftRackSidePanelLayout extends StatelessWidget {
   const RaftRackSidePanelLayout({
     super.key,
@@ -1367,7 +1284,6 @@ class RaftRackSidePanelLayout extends StatelessWidget {
     this.resizeDefault = 380,
   });
 
-  /// The profile panel's bounds (Web `COLUMN_BOUNDS.detail`) and default.
   final double resizeMin, resizeMax, resizeDefault;
   final Widget rack;
   final Widget? panel;
@@ -1383,9 +1299,6 @@ class RaftRackSidePanelLayout extends StatelessWidget {
       children: [
         Expanded(child: rack),
         if (panel != null)
-          // Web ProfilePanel `edge="attached"`: the panel's own 1px seam,
-          // painted over its content (the computer page is an opaque
-          // Scaffold, which covered a background border).
           Container(
             key: const ValueKey('computers-rack-side-panel'),
             width: width,
@@ -1402,7 +1315,6 @@ class RaftRackSidePanelLayout extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         row,
-        // The handle overlays the seam; its hit strip takes no layout width.
         Positioned(
           right: width - RaftPanelResizeHandle.seamOffset,
           top: 0,
@@ -1426,9 +1338,6 @@ class RaftRackSidePanelLayout extends StatelessWidget {
   }
 }
 
-/// A rack row or card that takes a dragged agent (Web ComputerRackRow
-/// `data-drop-target`): `bg-info-soft` while a valid drag is over it. [accepts]
-/// decides per dragged value; [onDrop] gets it.
 class RaftRackDropTarget<T extends Object> extends StatelessWidget {
   const RaftRackDropTarget({
     super.key,

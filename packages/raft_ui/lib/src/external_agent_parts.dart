@@ -1,9 +1,3 @@
-// The parts the external agent setup is made of (Web v1.24
-// features/agent/ExternalSetupCopy.tsx, ExternalAgentConnectionCard.tsx,
-// ExternalAgentCredentialList.tsx): a copy field and a copy block, the status
-// card, the setup steps for an existing agent or the SDK, and the credential
-// list. The create dialog and the agent page's connection card compose them;
-// the app owns every request and passes values and callbacks in.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -28,13 +22,10 @@ import 'theme.dart';
 import 'tokens/tokens.dart';
 import 'tooltip.dart';
 
-/// How the external agent connects: Web `ExternalSetupMethod`.
 enum RaftExternalMethod { existingAgent, sdk }
 
 const double _controlRadius = 10;
 
-/// `rounded-control border border-line bg-layer-sunken` as it renders: the
-/// default (line-strong) 1px border over the dialog's own fill.
 BoxDecoration _boxDecoration(BuildContext context) {
   final t = RaftTokens.of(context);
   return BoxDecoration(
@@ -61,7 +52,6 @@ TextStyle _footnote(RaftTokens t, {Color? color, bool mono = false}) => t.scale(
   color: color ?? t.ui.foregroundMuted,
 );
 
-/// A step heading (`text-body font-semibold`).
 class RaftExternalHeading extends StatelessWidget {
   const RaftExternalHeading(this.text, {super.key});
   final String text;
@@ -72,7 +62,6 @@ class RaftExternalHeading extends StatelessWidget {
   );
 }
 
-/// Quiet explanatory text (`text-callout text-foreground-muted`).
 class RaftExternalNote extends StatelessWidget {
   const RaftExternalNote(
     this.text, {
@@ -81,13 +70,10 @@ class RaftExternalNote extends StatelessWidget {
     this.topGap = 0,
   });
 
-  /// Space above the note.
   final double topGap;
 
-  /// Already localized.
   final String text;
 
-  /// `text-footnote`.
   final bool small;
   @override
   Widget build(BuildContext context) {
@@ -102,8 +88,6 @@ class RaftExternalNote extends StatelessWidget {
   }
 }
 
-/// A failure line under the credentials (`text-footnote font-semibold
-/// text-warning-strong`); [text] is an English source.
 class RaftExternalWarning extends StatelessWidget {
   const RaftExternalWarning(this.text, {super.key});
   final String text;
@@ -123,12 +107,10 @@ class RaftExternalWarning extends StatelessWidget {
 
 Future<void> _copy(String text) => Clipboard.setData(ClipboardData(text: text));
 
-/// Web `CopyField`: a value with its copy button at the field's end.
 class RaftExternalCopyField extends StatefulWidget {
   const RaftExternalCopyField({super.key, required this.text, this.copyKey});
   final String text;
 
-  /// Key of the copy button.
   final Key? copyKey;
   @override
   State<RaftExternalCopyField> createState() => _RaftExternalCopyFieldState();
@@ -162,7 +144,6 @@ class _RaftExternalCopyFieldState extends State<RaftExternalCopyField> {
       spacing: 8,
       children: [
         Expanded(
-          // `min-h-11 px-3 py-2`, `md:pointer-fine:min-h-[34px] py-1.5`.
           child: Container(
             constraints: BoxConstraints(minHeight: touch ? 44 : 34),
             padding: EdgeInsets.symmetric(
@@ -192,9 +173,6 @@ class _RaftExternalCopyFieldState extends State<RaftExternalCopyField> {
   }
 }
 
-/// Web `CopyBlock`: a longer block (a prompt) with its own copy button under
-/// it; [collapsed] shows the first lines and a Show full prompt / Show less
-/// link.
 class RaftExternalCopyBlock extends StatefulWidget {
   const RaftExternalCopyBlock({
     super.key,
@@ -207,7 +185,6 @@ class RaftExternalCopyBlock extends StatefulWidget {
   });
   final String text;
 
-  /// The copy button's English source ("Copy prompt").
   final String label;
   final bool primary, collapsed;
   final Key? copyKey, toggleKey;
@@ -242,7 +219,6 @@ class _RaftExternalCopyBlockState extends State<RaftExternalCopyBlock> {
       style: _footnote(t, color: t.ui.foreground, mono: true),
     );
     if (!open) {
-      // `max-h-24 overflow-hidden`
       text = ClipRect(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 96),
@@ -291,13 +267,8 @@ class _RaftExternalCopyBlockState extends State<RaftExternalCopyBlock> {
   }
 }
 
-/// The presence the status card shows: a person must act (orange), online
-/// (green), offline (stone).
 enum RaftExternalLight { attention, online, offline }
 
-/// The external agent's status line (Web `StatusLine`, and the create
-/// dialog's status card): a light, a title, a hint and, once connected, the
-/// How it connects toggle.
 class RaftExternalStatusCard extends StatelessWidget {
   const RaftExternalStatusCard({
     super.key,
@@ -313,13 +284,10 @@ class RaftExternalStatusCard extends StatelessWidget {
   });
   final RaftExternalLight light;
 
-  /// Already localized.
   final String title, hint;
 
-  /// The exact time of "Offline · last seen 3 hours ago".
   final String? titleTooltip;
 
-  /// English source of the toggle ("How it connects"); null: no toggle.
   final String? toggleLabel;
   final bool expanded;
   final VoidCallback? onToggle;
@@ -337,14 +305,12 @@ class RaftExternalStatusCard extends StatelessWidget {
       heading = RaftTooltip(message: titleTooltip!, child: heading);
     }
     return Container(
-      // `rounded-control border border-line px-4 py-3`
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: _boxDecoration(context),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 12,
         children: [
-          // `mt-1.5`
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: RaftStatusDot(
@@ -383,8 +349,6 @@ class RaftExternalStatusCard extends StatelessWidget {
   }
 }
 
-/// The link that switches how the agent connects (Web: "Build it with the SDK
-/// instead" / "Use an existing agent instead"), quiet under the status card.
 class RaftExternalSwitchLink extends StatelessWidget {
   const RaftExternalSwitchLink({
     super.key,
@@ -392,15 +356,12 @@ class RaftExternalSwitchLink extends StatelessWidget {
     required this.onPressed,
   });
 
-  /// English source.
   final String label;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // A text link is one line; in a window too narrow for it, it shrinks
-    // to fit instead of overflowing.
     return LayoutBuilder(
       builder: (context, box) => Align(
         alignment: AlignmentDirectional.centerStart,
@@ -422,10 +383,6 @@ class RaftExternalSwitchLink extends StatelessWidget {
   }
 }
 
-/// The setup steps for [method] (Web: the dialog's step 2 and the page's
-/// steps). [credentialStep] is the credential block (the shown-once secret,
-/// the create button, who to ask); without one the headings lose their
-/// numbers and the credential section is left out.
 class RaftExternalSetupSteps extends StatelessWidget {
   const RaftExternalSetupSteps({
     super.key,
@@ -440,13 +397,11 @@ class RaftExternalSetupSteps extends StatelessWidget {
   });
   final RaftExternalMethod method;
 
-  /// The agent's name (already localized text, not a catalog source).
   final String name;
   final String promptText, installCommand, starterCode;
   final Widget? credentialStep;
   final VoidCallback onOpenSdkGuide;
 
-  /// Prefix of the keys of the steps' parts (`-prompt`, `-install`, `-code`).
   final String keyPrefix;
 
   @override
@@ -499,9 +454,6 @@ class RaftExternalSetupSteps extends StatelessWidget {
               text: starterCode,
               copyKey: ValueKey('$keyPrefix-code-copy'),
             ),
-            // `{name} shows as online after the first call.` and the guide
-            // link, in one paragraph: the link follows the sentence and drops
-            // to the next line where it does not fit.
             Wrap(
               spacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -523,7 +475,6 @@ class RaftExternalSetupSteps extends StatelessWidget {
                     weight: FontWeight.w600,
                     color: t.ui.foreground,
                   ),
-                  // Web `TextLinkExternalIcon`: the link leaves Raft.
                   external: true,
                   onPressed: onOpenSdkGuide,
                 ),
@@ -542,7 +493,6 @@ class RaftExternalSetupSteps extends StatelessWidget {
   }
 }
 
-/// One credential of the list.
 @immutable
 class RaftExternalCredentialRow {
   const RaftExternalCredentialRow({
@@ -553,19 +503,13 @@ class RaftExternalCredentialRow {
   });
   final String id;
 
-  /// Already localized: "Created on this page", its name or "Agent credential".
   final String title;
 
-  /// Already localized: "Created {date} · last used {time}" or "not used yet".
   final String subtitle;
 
-  /// The page's own credential: Create new credential is offered.
   final bool canReplace;
 }
 
-/// Web `ExternalAgentCredentialList`: each credential by where it came from
-/// and when it was last used; the row menu has Create new credential (the
-/// page's own credential only) and Revoke.
 class RaftExternalCredentialList extends StatelessWidget {
   const RaftExternalCredentialList({
     super.key,
@@ -659,7 +603,6 @@ class _CredentialItem extends StatelessWidget {
       'credential': c.title,
     });
     return Padding(
-      // `px-3 py-2.5`
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         spacing: 8,
@@ -716,8 +659,6 @@ class _CredentialItem extends StatelessWidget {
   }
 }
 
-/// Step 2 of the create dialog: the failure line, the status card, the method
-/// switch and the steps (Web `CreateExternalAgentDialog` setup body).
 class RaftExternalSetupBody extends StatelessWidget {
   const RaftExternalSetupBody({
     super.key,
@@ -762,8 +703,6 @@ class RaftExternalSetupBody extends StatelessWidget {
   }
 }
 
-/// The setup footer: the "finish later" note at the start, the buttons at the
-/// end.
 class RaftExternalSetupFooter extends StatelessWidget {
   const RaftExternalSetupFooter({super.key, this.note, required this.children});
   final String? note;

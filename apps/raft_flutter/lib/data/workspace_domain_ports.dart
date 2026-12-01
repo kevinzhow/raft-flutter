@@ -5,7 +5,6 @@ import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/data/thread_search.dart';
 import 'package:raft_flutter/data/user_activity.dart';
 
-/// Preserve raw-client calls and overridable query/command calls separately.
 abstract interface class WorkspaceTransportPort {
   RaftClient get client;
   Future<dynamic> query(String path, {Map<String, dynamic>? query});
@@ -25,7 +24,6 @@ abstract interface class WorkspaceDevicePort {
   });
 }
 
-/// D2. Channel rows keep the existing accepted object identity.
 abstract interface class WorkspaceChannelDirectoryPort {
   List<RaftChannel> get channels;
   List<RaftChannel> get dms;
@@ -36,7 +34,6 @@ abstract interface class WorkspaceChannelDirectoryPort {
   void putRow(RaftChannel row);
 }
 
-/// D3. Live getters: callers do not retain this page's facts across awaits.
 abstract interface class WorkspacePresentationReadPort {
   bool get loading;
   RaftChannel? get channel;
@@ -54,8 +51,6 @@ abstract interface class WorkspacePresentationReadPort {
   String? get sourceNavigationAuthority;
 }
 
-/// D3 writes initiated by an already admitted coordinator. Each operation has
-/// only the old assignment's side effects; notification stays at its old site.
 abstract interface class WorkspacePresentationWritePort {
   void setSelectedChannel(RaftChannel? channel);
   void patchSelectedChannel(RaftChannel Function(RaftChannel) patch);
@@ -66,14 +61,11 @@ abstract interface class WorkspacePresentationWritePort {
   void assignMissingConversationChannelId(String? id);
 }
 
-/// D3 public commands retain their old source delegation and notification.
-/// These are distinct from the assignment-only port above.
 abstract interface class WorkspacePresentationCommandsPort {
   void setError(String? value);
   void setSection(String section);
 }
 
-/// D4. Canonical rows; ownership and mutation remain with the message domain.
 abstract interface class WorkspaceMessageRowsPort {
   BigInt get watermark;
   int get generation;
@@ -86,7 +78,6 @@ abstract interface class WorkspaceMessageRowsPort {
   bool hasAcceptedWindow(String channelId);
 }
 
-/// D4. Thread/page facts are not included in the common session context.
 abstract interface class WorkspaceWindowFactsPort {
   int windowGeneration(bool thread);
   bool get hasNewer;
@@ -99,8 +90,6 @@ abstract interface class WorkspaceWindowFactsPort {
   Object historyTicket(String channelId);
 }
 
-/// D4, consumed by D6. Optimistic reactions remain memory-only and include the
-/// open thread-parent copy. D6 retains its existing async admission checks.
 abstract interface class WorkspaceReactionWritePort {
   bool setMessageReactions(
     String channelId,
@@ -109,8 +98,6 @@ abstract interface class WorkspaceReactionWritePort {
   );
 }
 
-/// D4 complete commands. Routing to a source is an explicit binding chosen
-/// per entrypoint; it is never inferred from sharing a RaftClient instance.
 abstract interface class WorkspaceConversationCommandsPort {
   Future<void> selectChannel(
     RaftChannel next, {
@@ -148,8 +135,6 @@ abstract interface class WorkspaceThreadCreationPort {
   Future<String?> ensureThread();
 }
 
-/// D2. Local snapshot state and the source-effective cursor are distinct.
-/// Non-D2 consumers only read these objects. Reset is ordered by SessionScope.
 abstract interface class WorkspaceReadStatePort {
   ReadStateLedger get localReadState;
   ReadStateLedger get effectiveReadState;
@@ -159,7 +144,6 @@ abstract interface class WorkspaceReadStatePort {
   RaftTimelineBottoms get scrolledAway;
 }
 
-/// D2. Receipt I/O retains the current visibility and disk-only guards.
 abstract interface class WorkspaceReadCommandsPort {
   Future<void> markRead(String id);
   Future<void> refreshUnread();
@@ -170,11 +154,8 @@ abstract interface class WorkspaceReadCommandsPort {
     required String principalId,
   });
 
-  /// Exactly the old selectChannel block: capture readPosts, reset the bottom
-  /// flag, and optionally clear unread/mention then persist, in that order.
   int beginOpenRead(String id, {required bool optimistic});
 
-  /// The old finally condition; no extra await or additional notification.
   void reconcileOpenRead(
     String id,
     int readPostsBefore, {
@@ -182,22 +163,15 @@ abstract interface class WorkspaceReadCommandsPort {
   });
 }
 
-/// D1 owns feature evaluation and identity-reset ordering. D2 owns the prefs
-/// reducer. Patches are applied to servers then selected server, with no notify.
 abstract interface class WorkspaceSessionEffectsPort {
   void ensureSyncIdentity();
   void patchServerRows(RaftRecord Function(RaftRecord) patch);
 }
 
-/// Existing task warming, explicitly separate from the common context.
 abstract interface class WorkspaceTaskMetadataPort {
   Future<void> warm(String channelId);
 }
 
-/// D2 chooses candidates and adds the per-session prefetched mark before this
-/// call. D4 captures authority/reply, constructs the request, starts task warm,
-/// reads/records the page, then remembers the tail and summaries in old order.
-/// It does not select, join, mark read, or publish another notification.
 abstract interface class WorkspaceMessagePrefetchPort {
   Future<void> prefetchAcceptedTail(
     RaftChannel candidate, {
@@ -205,15 +179,12 @@ abstract interface class WorkspaceMessagePrefetchPort {
   });
 }
 
-/// D2 receiver-local projections used at the old SessionScope stage positions.
-/// No method here delegates to a borrowed source or publishes on its own.
 abstract interface class WorkspaceReadProjectionPort {
   void assignSidebarOrder(Map<String, dynamic> value);
   void resetDirectoryAndUnreadProjection();
   void resetNotificationPrefsIdentity();
 }
 
-/// D1 connection progress. Preserve the existing generation/watermark pair.
 abstract interface class WorkspaceConnectionProgressPort {
   (int, BigInt)? get gapSyncedThrough;
   void assignGapSyncedThrough((int, BigInt)? value);

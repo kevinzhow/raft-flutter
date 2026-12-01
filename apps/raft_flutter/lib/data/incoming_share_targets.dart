@@ -7,8 +7,6 @@ import 'workspace_share_targets.dart';
 
 export 'workspace_share_targets.dart';
 
-/// Compatibility composition adapter. The D5 reader owns the projection;
-/// caller migration removes this remaining controller edge in the final round.
 FutureOr<List<IncomingShareTarget>?> cachedShareTargets(
   WorkspaceController w,
   RaftRecord server,

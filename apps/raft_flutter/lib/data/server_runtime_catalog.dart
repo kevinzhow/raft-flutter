@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../features/agent_runtime_catalog.dart' show runtimeInfos;
 
-/// One runtime this server offers (`ServerRuntimeCatalogEntry` of
-/// packages/shared): after the server's runtime switches, not machine-specific.
 @immutable
 class ServerRuntimeCatalogEntry {
   const ServerRuntimeCatalogEntry({
@@ -17,14 +15,11 @@ class ServerRuntimeCatalogEntry {
   final bool experimental, oarOnly;
 }
 
-/// `GET /servers/:id/runtimes` (docs/contracts/server-runtime-catalog.md).
 @immutable
 class ServerRuntimeCatalog {
   const ServerRuntimeCatalog(this.runtimes);
   final List<ServerRuntimeCatalogEntry> runtimes;
 
-  /// Web `Array.isArray(data?.runtimes) ? data : null`: anything else is "no
-  /// catalog" (a server too old to serve one).
   static ServerRuntimeCatalog? parse(Object? body) {
     final rows = body is Map ? body['runtimes'] : null;
     if (rows is! List) return null;
@@ -43,8 +38,6 @@ class ServerRuntimeCatalog {
   }
 }
 
-/// Web `isRuntimeDeprecatedOnServer`: the catalog's answer, else (no catalog,
-/// or a runtime it does not list) the bundled one.
 bool isRuntimeDeprecatedOnServer(
   String runtimeId,
   ServerRuntimeCatalog? catalog,

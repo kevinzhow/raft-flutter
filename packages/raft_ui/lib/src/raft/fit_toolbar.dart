@@ -1,17 +1,3 @@
-// raft-ui `FitToolbar` (0.95.3), the parts the Computers rack toolbar needs: a
-// toolbar whose items give way, in steps and an order they declare, as the
-// region it sits in narrows. Declarative: [RaftFitToolbar] takes
-// [RaftFitGroup]s and a [RaftFitSearch]; a group takes [RaftFitItem]s
-// ([RaftFitButton], [RaftFitPicker], [RaftFitMore], [RaftFitChild]).
-//
-// How it fits (fit_toolbar_plan.dart is the pure part): every form of every
-// item (full, label gone, +) is built once off screen and measured in the same
-// layout pass; [raftFit] chooses the steps for the width; only the chosen form
-// of each item is built on screen. There is no state to settle, so nothing
-// flickers and nothing runs while idle.
-//
-// Left out on purpose (nothing Flutter mounts needs them): SplitButton,
-// `wrapLine`, a collapsing group (`collapseOrder` + `collapsed`).
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -31,15 +17,10 @@ import '../theme.dart';
 import 'button.dart';
 import 'fit_toolbar_plan.dart';
 
-/// `FIT_SEARCH_MAX_LEAST`: the most the search keeps before the other steps
-/// are taken, in px (its icon and "Search…", the same at every width).
 const double raftFitSearchMaxLeast = 120;
 
-/// The look an item shows: all of it, its label gone (an icon square), or a +.
 enum RaftFitForm { full, label, plus }
 
-/// What a group holds. Not a widget: the toolbar builds only the form it
-/// chose, and measures the others off screen.
 abstract class RaftFitItem {
   const RaftFitItem({
     this.labelOrder,
@@ -48,8 +29,6 @@ abstract class RaftFitItem {
     this.moreItem,
   });
 
-  /// `labelOrder`, `plusOrder`, `moreOrder`: where in the toolbar's one order
-  /// the item takes that step. [moreItem] is what it shows in More.
   final int? labelOrder, plusOrder, moreOrder;
   final List<RaftMenuEntry>? moreItem;
 
@@ -57,11 +36,8 @@ abstract class RaftFitItem {
   bool get hasPlusForm => false;
   bool get active => false;
 
-  /// The toolbar's More button: shown only while an item is in More.
   bool get isMore => false;
 
-  /// One form of the item. [probe] builds it for measuring only (no keys,
-  /// focus nodes, tooltips or menus). [moreEntries] is what More lists.
   Widget buildForm(
     BuildContext context,
     RaftFitForm form, {
@@ -87,10 +63,6 @@ RaftFitToolbarRecipeStyle _fitStyle(
   );
 }
 
-/// `FitToolbarButton`: a button (ghost unless said) with an icon and a label;
-/// from [labelOrder] an icon square (34px with a mouse from 768px, else 32) and
-/// from [plusOrder] a + square, its label kept as the accessible name and the
-/// tooltip. [collapsedGlyph] shows only once the label has gone.
 class RaftFitButton extends RaftFitItem {
   const RaftFitButton({
     this.key,
@@ -174,11 +146,6 @@ class RaftFitButton extends RaftFitItem {
   }
 }
 
-/// `FitToolbarPicker`: a filter trigger with an icon, a label, what is chosen
-/// ([value]; a count is mono) and a chevron, filled once a value is chosen.
-/// From [labelOrder] its label gives way and stays its accessible name ("Assignee
-/// 1") and tooltip. [menuEntries] make it open a dropdown menu; else
-/// [onPressed] is called.
 class RaftFitPicker extends RaftFitItem {
   const RaftFitPicker({
     this.key,
@@ -321,8 +288,6 @@ class RaftFitSelect<T> extends RaftFitPicker {
   );
 }
 
-/// `FitToolbarMore`: a ghost ellipsis button, shown only while some item took
-/// `more`; its menu lists each such item's `moreItem` in order.
 class RaftFitMore extends RaftFitItem {
   const RaftFitMore({this.key, this.label = 'More'});
   final Key? key;
@@ -358,8 +323,6 @@ class RaftFitMore extends RaftFitItem {
   }
 }
 
-/// Any other control in a group (a segmented view switch): it has one form.
-/// It can go to More with its group's `moreOrder`, or with its own.
 class RaftFitChild extends RaftFitItem {
   const RaftFitChild({
     required this.child,
@@ -380,15 +343,10 @@ class RaftFitChild extends RaftFitItem {
   }) => child;
 }
 
-/// What a [RaftFitToolbar] holds: [RaftFitGroup] or [RaftFitSearch].
 abstract class RaftFitNode {
   const RaftFitNode();
 }
 
-/// `FitToolbarGroup`: a row of items. [firstLine] never wraps; otherwise it
-/// takes the `wrap` step at [wrapOrder] (default 0, as in the Web). [moreOrder]
-/// puts the whole group in More, showing [moreItem]. [scroll] makes it take
-/// the rest of its line and scroll sideways, [end] pinned after the scroll.
 class RaftFitGroup extends RaftFitNode {
   const RaftFitGroup({
     required this.items,
@@ -408,11 +366,6 @@ class RaftFitGroup extends RaftFitNode {
   final Widget? end;
 }
 
-/// `FitToolbarSearch`: fills the rest of its line (at least
-/// [raftFitSearchMaxLeast] px, or [minWidth]). From [collapseOrder] on it is a
-/// search icon button that opens the field in place; the field closes when it
-/// is empty and loses focus, or on Esc. A search holding text never
-/// collapses. Put it first in the toolbar.
 class RaftFitSearch extends RaftFitNode {
   const RaftFitSearch({
     required this.semanticLabel,
@@ -433,9 +386,6 @@ class RaftFitSearch extends RaftFitNode {
   final Key? fieldKey;
 }
 
-/// `FitToolbar`: one Tab stop, Left/Right (RTL aware) between the controls in
-/// reading order, looping. [wrap] lets groups take the `wrap` step; each
-/// wrapped group takes a line of its own below. [gap] is the page's `gap-2`.
 class RaftFitToolbar extends StatefulWidget {
   const RaftFitToolbar({
     super.key,
@@ -448,9 +398,6 @@ class RaftFitToolbar extends StatefulWidget {
   final List<RaftFitNode> children;
   final bool wrap;
 
-  /// Each line is as wide as its content (a floating bar sized by what it
-  /// holds, raft-ui `SelectionToolbar` `w-fit`) instead of the width it is
-  /// measured in. The steps are still chosen for that width.
   final bool shrinkWrap;
   final String? semanticLabel;
   final double gap;
@@ -495,8 +442,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
     super.dispose();
   }
 
-  /// When the focused control moves into More (it leaves the tree), focus goes
-  /// to the More button.
   void _focusChanged() {
     final primary = FocusManager.instance.primaryFocus;
     final inside =
@@ -533,8 +478,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
 
   ScrollController _scrollOf(String id) =>
       _scrolls.putIfAbsent(id, ScrollController.new);
-
-  // -- reading order -------------------------------------------------------
 
   List<FocusNode> _stops() {
     final scope = _root.nearestScope;
@@ -589,7 +532,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
     if (focused == null || ctx == null) return KeyEventResult.ignored;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final forward = (key == LogicalKeyboardKey.arrowRight) != rtl;
-    // A text field keeps the arrow while its caret has somewhere to go.
     final field = ctx.findAncestorStateOfType<EditableTextState>();
     if (field != null) {
       final selection = field.widget.controller.selection;
@@ -619,7 +561,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
   @override
   Widget build(BuildContext context) {
     final nodes = widget.children;
-    // Ids by position; the probes list every form of every item.
     final probes = <Widget>[];
     void probe(String key, Widget child) {
       probes.add(
@@ -670,8 +611,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
         if (node.end != null) probe('n$i|end', node.end!);
       }
     }
-    // The text each search holds decides whether it may collapse; a field
-    // that empties or fills changes the fit, so those rebuild the toolbar.
     for (var i = 0; i < nodes.length; i++) {
       final node = nodes[i];
       if (node is RaftFitSearch) {
@@ -716,9 +655,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
 
   bool _refitQueued = false;
 
-  /// A form measured differently from the last time (a font arrived, a count
-  /// changed inside an item): the live layout was fitted to the old widths,
-  /// so it is fitted again, as if the toolbar had been built with these.
   void _refit() {
     if (_refitQueued) return;
     _refitQueued = true;
@@ -813,7 +749,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
     );
     final plan = result.plan;
 
-    // What More lists: each taken item's moreItem, in DOM order.
     final moreEntries = <RaftMenuEntry>[];
     void addMore(List<RaftMenuEntry>? entries) {
       if (entries == null || entries.isEmpty) return;
@@ -927,7 +862,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
         final slot = line[s];
         if (slot.kind == RaftFitSlotKind.spacer) continue;
         if (slot.kind == RaftFitSlotKind.searchButton) {
-          // The button and the spacer after it are one: the field opens over both.
           final spacer = line.firstWhere(
             (e) => e.id == slot.id && e.kind == RaftFitSlotKind.spacer,
             orElse: () => const RaftFitSlot('', RaftFitSlotKind.spacer, 0),
@@ -963,7 +897,6 @@ class _RaftFitToolbarState extends State<RaftFitToolbar> {
   }
 }
 
-/// Marks the subtree of the More button, so the toolbar can find its focus node.
 class _MoreMarker extends StatelessWidget {
   const _MoreMarker({required this.child});
   final Widget child;
@@ -971,8 +904,6 @@ class _MoreMarker extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
-/// Tab enters the toolbar at its first control, and the next Tab leaves it:
-/// the whole toolbar is one stop; the arrow keys do the rest.
 class _SingleStopPolicy extends ReadingOrderTraversalPolicy {
   @override
   Iterable<FocusNode> sortDescendants(
@@ -985,9 +916,6 @@ class _SingleStopPolicy extends ReadingOrderTraversalPolicy {
     return [sorted.first];
   }
 }
-
-// ---------------------------------------------------------------------------
-// Search
 
 class _FitSearchSlot extends StatefulWidget {
   const _FitSearchSlot({
@@ -1118,9 +1046,6 @@ class _FitSearchSlotState extends State<_FitSearchSlot> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Scroll group
-
 class _FitScrollGroup extends StatefulWidget {
   const _FitScrollGroup({
     super.key,
@@ -1223,7 +1148,6 @@ class _FitScrollGroupState extends State<_FitScrollGroup> {
 
   @override
   Widget build(BuildContext context) {
-    // `scroll-px-6` and the `mask-fade-x` edge: 24px.
     final fade = _fade;
     final scroller = NotificationListener<ScrollMetricsNotification>(
       onNotification: (notification) {
@@ -1290,9 +1214,6 @@ class _FitScrollGroupState extends State<_FitScrollGroup> {
         ? widget.gap.clamp(0.0, widget.width)
         : widget.gap;
     final pinnedWidth = (widget.width - pinnedGap).clamp(0.0, double.infinity);
-    // One Row whether or not [end] is shown: when it appears (Clear All after
-    // the first filter), the chips keep their elements and the chip that had
-    // focus keeps it, instead of the scroller being re-parented.
     return SizedBox(
       width: widget.width,
       child: Row(
@@ -1310,7 +1231,6 @@ class _FitScrollGroupState extends State<_FitScrollGroup> {
   }
 }
 
-/// The `mask-fade-x` paint for a toolbar's horizontal scroll viewport.
 class RaftHorizontalScrollFade extends StatefulWidget {
   const RaftHorizontalScrollFade({
     super.key,
@@ -1375,10 +1295,6 @@ class _RaftHorizontalScrollFadeState extends State<RaftHorizontalScrollFade> {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Probes: every form of every item, laid out unconstrained under an Offstage
-// (tests and finders skip it, nothing paints) and measured in the same pass.
 
 class _MeasureProbe extends SingleChildRenderObjectWidget {
   const _MeasureProbe({

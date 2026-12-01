@@ -1,6 +1,3 @@
-// The parts of one turn of the Activity overview that are not its heading and
-// action line (Web components/agent/AgentActivityOverview.tsx): the agent's
-// own last text, the app events it received, and the messages it sent.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,11 +8,6 @@ import 'agent_activity_summaries.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'icu_message.dart';
 
-/// Web `TurnOutput`: the last text the runtime output in the turn (`lastText`),
-/// the agent's own account of what it did, which went to no one. It must never
-/// read as a message: no card, a dashed message icon, the muted tier, two lines
-/// until clicked (the cut text is the button that shows the rest). Plain text,
-/// line breaks kept.
 class TurnOutput extends StatefulWidget {
   const TurnOutput({super.key, required this.text});
   final String text;
@@ -39,7 +31,6 @@ class _TurnOutputState extends State<TurnOutput> {
       spacing: 6,
       children: [
         Padding(
-          // `mt-[calc((1lh-14px)/2)]`: the icon is centred on the first line.
           // ds-allow: Web icon offset `mt-[calc((1lh-14px)/2)]`
           padding: EdgeInsets.only(
             top: (style.fontSize! * (style.height ?? 1.4) - 14) / 2,
@@ -86,8 +77,6 @@ class _TurnOutputState extends State<TurnOutput> {
   }
 }
 
-/// A message fetched by id under its own permissions
-/// (`GET /messages/context/:id`): the loaded row, or why there is none.
 class _FetchedMessage {
   Map<String, dynamic>? message;
   bool unavailable = false;
@@ -115,7 +104,6 @@ Future<_FetchedMessage> _fetchMessage(WorkspaceController w, String id) async {
   return out;
 }
 
-/// The turn's last reply, fetched by id under the message's own permissions.
 class TurnLastReply extends StatefulWidget {
   const TurnLastReply({
     super.key,
@@ -190,12 +178,8 @@ class _TurnLastReplyState extends State<TurnLastReply> {
   }
 }
 
-/// How many sent messages show before "Show N more".
 const sentMessagesShown = 3;
 
-/// Web `SentMessageRow`: one message the turn sent, fetched by id under its
-/// own permissions: the time, then the message cut to two lines; the whole row
-/// opens the message.
 class _SentMessageRow extends StatefulWidget {
   const _SentMessageRow({required this.controller, required this.messageId});
   final WorkspaceController controller;
@@ -274,8 +258,6 @@ class _SentMessageRowState extends State<_SentMessageRow> {
   }
 }
 
-/// Web `SentMessages`: every message the turn sent, the first few shown and
-/// the rest a click away.
 class TurnSentMessages extends StatefulWidget {
   const TurnSentMessages({
     super.key,
@@ -287,10 +269,8 @@ class TurnSentMessages extends StatefulWidget {
   final WorkspaceController controller;
   final List<String> ids;
 
-  /// How many the viewer can see (the id list is capped).
   final int visible;
 
-  /// Sent where the viewer cannot see: counted, never named.
   final int hidden;
 
   @override
@@ -349,11 +329,8 @@ class _TurnSentMessagesState extends State<TurnSentMessages> {
   }
 }
 
-/// How many app events show before "Show N more".
 const appEventsShown = 5;
 
-/// Web `AppEvents`: the app events delivered in the turn, oldest first, the
-/// first few shown and the rest a click away.
 class TurnAppEvents extends StatefulWidget {
   const TurnAppEvents({
     super.key,

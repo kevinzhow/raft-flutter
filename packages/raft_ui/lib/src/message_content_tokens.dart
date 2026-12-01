@@ -8,10 +8,7 @@ import 'raft/ui_tokens.dart' show RaftTokensUi;
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// Pinned BASE/DOCUMENT_MARKDOWN_COMPONENTS and ShowMoreToggle primitives.
-/// Source: Web 26f77ef, MarkdownContent.tsx and ui/ShowMoreToggle.tsx.
 abstract final class MessageContentPrimitive {
-  // Tailwind 4 `text-blue-700` / `dark:text-blue-300` (oklch, sRGB-clamped).
   static const linkLight = Color(0xff1447e6), linkDark = Color(0xff8ec5ff);
   static const compactGap = 4.0, documentGap = 12.0;
   static const compactListIndent = 20.0, documentListIndent = 24.0;
@@ -24,8 +21,6 @@ abstract final class MessageContentPrimitive {
 class MessageContentSemantic {
   const MessageContentSemantic(this.tokens);
   final RaftTokens tokens;
-  // WP-DS3: product tokens (raft-ui `MarkdownLink` `text-foreground-link`,
-  // blockquote `border-line-seam`, ShowMoreToggle `TextLink` muted).
   Color get link => tokens.colors['foreground-link']!;
   Color get quote => tokens.muted;
   Color get quoteEdge => tokens.colors['line-seam']!;
@@ -49,13 +44,11 @@ class MessageContentRecipe {
                : 14),
        semantic = MessageContentSemantic(tokens);
 
-  /// Caller line-height override (e.g. `leading-relaxed` comment bodies).
   final double? lineHeight;
   final RaftTokens tokens;
   final double fontSize;
   final bool document;
 
-  /// MessageItem's inherited compact prose tracking; document prose is separate.
   final bool mountedMessage;
   final Color? foreground;
   final MessageContentSemantic semantic;
@@ -74,7 +67,6 @@ class MessageContentRecipe {
                       )?.bodyLineFor(tokens) ??
                       fontSize * 20 / 14
                 : fontSize * 20 / 14),
-        // raft-ui messageItem `body`: brutal `text-sm text-black`.
         color:
             foreground ??
             (mountedMessage && !document
@@ -87,7 +79,6 @@ class MessageContentRecipe {
                   tokens.size('type.messageBody.tracking', fallback: -.01)
             : 0,
       );
-  // Web ShowMoreToggle: raft-ui `TextLink` muted, `text-footnote font-medium`.
   TextStyle get toggle => tokens.scale(
     RaftTypeScale.footnote,
     weight: FontWeight.w500,
@@ -108,7 +99,6 @@ class MessageContentRecipe {
                 3 => 1.071,
                 _ => 1.0,
               };
-    // Markdown headings inherit the prose face, unlike Text.Heading.
     return RaftTypography.body(
       tokens,
       size: size,
@@ -128,9 +118,6 @@ class MessageContentRecipe {
     );
   }
 
-  /// The Markdown builder adds blockSpacing before each non-first block.
-  /// Remove that contribution from heading top margins and avoid adding the
-  /// source bottom margin a second time. The first heading has no prior gap.
   Map<String, MarkdownPaddingBuilder> headingPadding(String source) {
     final first = RegExp(r'^#{1,6}\s').firstMatch(source.trimLeft());
     final firstLevel = first == null ? 0 : first.group(0)!.trim().length;
@@ -155,8 +142,6 @@ class MessageContentRecipe {
                 },
           precedingGap: gap,
         ),
-      // Web markdown `hr`: `my-2`, collapsing with the neighbours' `mb-1`
-      // (flutter_markdown already inserts blockSpacing between blocks).
       'hr': _RulePadding(
         first: source.trimLeft().startsWith(
           RegExp(r'(-{3,}|\*{3,}|_{3,})\s*(\n|$)'),
@@ -167,11 +152,6 @@ class MessageContentRecipe {
     };
   }
 
-  // Elegant's th/td/table all have the same 1px collapsed stroke. Flutter
-  // TableBorder paints about grid lines without allocating layout space. Split
-  // each shared stroke across neighboring cells and contain outer paint with
-  // half-stroke padding. Brutal's mixed header/body strokes require a separate
-  // per-row renderer; do not pretend uniform allocation is correct there.
   double get collapsedTableHalfStroke => tokens.border / 2;
   EdgeInsets get tableCellInset =>
       MessageContentPrimitive.tableInset +
@@ -183,7 +163,6 @@ class MessageContentRecipe {
     BuildContext context,
   ) => MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
     p: body,
-    // `border-t border-line-muted`; brutal `border-t-2 border-black`.
     horizontalRuleDecoration: BoxDecoration(
       border: Border(top: BorderSide(color: tokens.colors['line-muted']!)),
     ),
@@ -211,7 +190,6 @@ class MessageContentRecipe {
       color: semantic.quote,
       fontStyle: FontStyle.normal,
     ),
-    // Web `border-l-2 border-line-seam pl-2.5 not-italic`.
     blockquotePadding: const EdgeInsets.only(left: 10),
     blockquoteDecoration: BoxDecoration(
       border: Border(left: BorderSide(color: semantic.quoteEdge, width: 2)),
@@ -228,10 +206,7 @@ class MessageContentRecipe {
       color: tokens.colors['line-muted']!,
       width: tokens.border,
     ),
-    // The link underline is painted by RaftUnderlines (message_body).
     a: body.copyWith(color: semantic.link),
-    // raft-ui InlineCode appearance="message": brutal `bg-black/5
-    // text-black`, elegant `bg-fill-muted text-foreground-strong`.
     code: RaftTypography.mono(
       tokens,
       size: fontSize * MessageContentPrimitive.inlineCodeScale,
@@ -241,7 +216,6 @@ class MessageContentRecipe {
   );
 }
 
-/// AttachmentPreviewSurfaces table/text reader component recipe.
 class DocumentAttachmentRecipe {
   const DocumentAttachmentRecipe(this.tokens);
   final RaftTokens tokens;
@@ -287,7 +261,6 @@ class DocumentAttachmentRecipe {
       BorderSide(color: tokens.colors['line-hairline']!, width: 1);
 }
 
-/// Per-build heading padding, never cached across account/content changes.
 class _RulePadding extends MarkdownPaddingBuilder {
   _RulePadding({
     required this.first,

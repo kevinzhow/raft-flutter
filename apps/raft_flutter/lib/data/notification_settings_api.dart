@@ -1,7 +1,3 @@
-// Source: packages/web/src/notifications/notificationApi.ts at
-// v1.24.0-source.1 (1d689caf). The unified notification HTTP API
-// (docs/contracts/notifications.md §2, §6): thin typed wrappers so the wire
-// shapes live in one place.
 import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
@@ -24,7 +20,6 @@ class PatchAccountOk extends PatchAccountSettingsResult {
   final NotificationAccountSettings settings;
 }
 
-/// 409: another device saved first; [settings] is the server's current value.
 class PatchAccountConflict extends PatchAccountSettingsResult {
   const PatchAccountConflict(this.settings);
   final NotificationAccountSettings? settings;
@@ -51,7 +46,6 @@ typedef ServerExplicitLevels = ({
   Map<String, NotificationLevel> threads,
 });
 
-/// The test notification outcomes the settings card shows (contract §6).
 enum TestNotificationState { shown, notShown, unconfirmed, failed }
 
 typedef TestNotificationOutcome = ({
@@ -59,8 +53,6 @@ typedef TestNotificationOutcome = ({
   String? reason,
 });
 
-/// The requests, bound to one [RaftClient]. Account routes need no server;
-/// a server-scoped call names its server in `X-Server-Id`.
 class NotificationSettingsApi {
   const NotificationSettingsApi(this.client);
   final RaftClient client;
@@ -105,8 +97,6 @@ class NotificationSettingsApi {
           ? const PatchAccountError()
           : PatchAccountOk(settings);
     } on RaftApiException catch (error) {
-      // The 409 body's current settings are not among the client's
-      // allow-listed error details: the store reloads them instead.
       if (error.status == 409) return const PatchAccountConflict(null);
       return const PatchAccountError();
     } catch (_) {
@@ -123,7 +113,6 @@ class NotificationSettingsApi {
     final data = await client.request(
       'PUT',
       '/notification-levels',
-      // The id names the scope; the route needs no server header.
       data: {'scope': scope, 'id': id, 'level': levelSettingWire(level)},
     );
     final record = data is Map ? data : const {};
@@ -169,15 +158,9 @@ class NotificationSettingsApi {
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Test notifications (§6)
-  // -------------------------------------------------------------------------
-
   static const testWait = Duration(seconds: 15);
   static const testPoll = Duration(seconds: 1);
 
-  /// `{sent, testId, reason}` of POST /notifications/test for this desktop
-  /// socket. Never throws.
   Future<({bool sent, String? testId, String reason})> startDesktopTest(
     String socketId,
   ) async {
@@ -204,14 +187,12 @@ class NotificationSettingsApi {
             : 'error',
       );
     } on RaftApiException catch (error) {
-      // The server's machine-readable reason (no_device, ...); never text.
       return (sent: false, testId: null, reason: error.code ?? 'error');
     } catch (_) {
       return (sent: false, testId: null, reason: 'error');
     }
   }
 
-  /// The client displayed (or failed to display) a test notification.
   Future<void> ackTest(String testId, bool shown) async {
     try {
       await client.request(
@@ -219,9 +200,7 @@ class NotificationSettingsApi {
         '/notifications/test/${Uri.encodeComponent(testId)}/ack',
         data: {'shown': shown},
       );
-    } catch (_) {
-      // The settings card times out to "not shown" on its own.
-    }
+    } catch (_) {}
   }
 
   Future<({String status, String? reason})?> testStatus(String testId) async {
@@ -244,8 +223,6 @@ class NotificationSettingsApi {
     }
   }
 
-  /// `runTestNotification` for this desktop: sends, then waits up to 15 s
-  /// for this device's ack. `no_socket` without a live connection.
   Future<TestNotificationOutcome> runDesktopTest({
     bool Function(String testId)? isUnconfirmed,
     Future<void> Function(Duration)? sleep,

@@ -2,11 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import '../platform/system_gesture_exclusion.dart';
 
-/// Keeps the system back gesture off a rail on the window's right edge: while
-/// [enabled], the rail's item area (to the window edge, at most 200 dp tall)
-/// is reported as a gesture exclusion rect while this page is the visible one;
-/// otherwise nothing is excluded.
-/// Measured after each frame, so rotation and resizing follow.
 class RailGestureExclusion extends StatefulWidget {
   const RailGestureExclusion({
     super.key,
@@ -25,8 +20,6 @@ class RailGestureExclusion extends StatefulWidget {
 class _RailGestureExclusionState extends State<RailGestureExclusion> {
   bool queued = false;
 
-  /// False while a page covers this one (its tickers stop): the covered page
-  /// keeps its rail mounted but must not keep the gesture off the page above.
   bool active = true;
   late final SystemGestureExclusion exclusion = SystemGestureExclusion.instance;
 
@@ -49,7 +42,6 @@ class _RailGestureExclusionState extends State<RailGestureExclusion> {
       final width =
           View.of(context).physicalSize.width /
           View.of(context).devicePixelRatio;
-      // The strip runs from the item area to the right window edge.
       exclusion.set([
         SystemGestureExclusion.clip(
           Rect.fromLTRB(area.left, area.top, width, area.bottom),

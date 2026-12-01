@@ -1,7 +1,5 @@
 import 'package:flutter/rendering.dart';
 
-/// Paints outer box-shadows clipped to the outside of the border box (CSS
-/// semantics); use behind a translucent box.
 class RaftOuterShadowPainter extends CustomPainter {
   const RaftOuterShadowPainter(
     this.shadows,
@@ -17,12 +15,8 @@ class RaftOuterShadowPainter extends CustomPainter {
   final BorderRadius radius;
   final bool circle;
 
-  /// Draw sharp ring layers as one shape-minus-box path (the Raft look).
   final bool cssGeometry;
 
-  /// Optional CSS byte composition for foundation sharp rings over a known
-  /// opaque surface. The component supplies its existing compositor; this
-  /// geometry layer does not define color arithmetic or choose theme tokens.
   final Color? opaqueBackdrop;
   final Color Function(Color, Color)? compositeOnOpaque;
   final double devicePixelRatio;
@@ -43,10 +37,6 @@ class RaftOuterShadowPainter extends CustomPainter {
     for (final s in shadows) {
       final shape = box.shift(s.offset).inflate(s.spreadRadius);
       if (cssGeometry && s.blurRadius <= 0) {
-        // A sharp layer (`ring-1`, the focus ring) is the shape minus the box,
-        // drawn as one anti-aliased path. Clipping it to the outside of the
-        // box as well anti-aliases the curve twice and thins the stroke along
-        // the corner arcs.
         canvas.drawPath(
           Path.combine(
             PathOperation.difference,
@@ -88,8 +78,6 @@ class RaftOuterShadowPainter extends CustomPainter {
               s.spreadRadius <= 0,
         ))
       return;
-    // A transformed/fractionally placed surface has a different coverage
-    // problem. Keep the original complete vector path for those surfaces.
     final matrix = canvas.getTransform();
     for (var i = 0; i < 16; i++) {
       if (i == 12 || i == 13) continue;
@@ -110,10 +98,6 @@ class RaftOuterShadowPainter extends CustomPainter {
     double floorPixel(double v) => (v * dpr).floor() / dpr;
     for (var band = 0; band < extent; band++) {
       var color = backdrop!;
-      // Each long straight physical pixel has exact area coverage from the
-      // specified spread: 1.5 CSS px gives [1,.5] at DPR1, [1,1,1] at DPR2.
-      // Blink's mask scales the 8-bit source alpha with truncation. Compose
-      // every covering layer in its existing back-to-front paint order.
       for (final s in visible) {
         final coverage = (s.spreadRadius * dpr - band).clamp(0.0, 1.0);
         final alpha = ((s.color.a * 255).round() * coverage).floor();
@@ -123,8 +107,6 @@ class RaftOuterShadowPainter extends CustomPainter {
         ..color = color
         ..isAntiAlias = false;
       final inner = band / dpr, outer = (band + 1) / dpr;
-      // Rounded arcs retain the original vector coverage. Only complete
-      // straight pixel bands between their tangent points are recomposited.
       canvas.drawRect(
         Rect.fromLTRB(
           ceilPixel(box.left + box.tlRadiusX),

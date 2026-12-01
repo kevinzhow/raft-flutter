@@ -1,11 +1,7 @@
 import 'system_notification_projection.dart';
 
-/// `SERVER_SYSTEM_ATTENTION_CONTRACT_VERSION`: a snapshot with any other
-/// version is dropped, never partly read.
 const serverSystemAttentionContract = 'server-system-attention-v1';
 
-/// Display name of a provider (Web `useSystemNotifications` section 0): the
-/// three named ones, and "Grok" for everything else, exactly as Web does.
 String usageLimitProviderName(String provider) => switch (provider) {
   'claude' => 'Claude',
   'codex' => 'Codex',
@@ -13,8 +9,6 @@ String usageLimitProviderName(String provider) => switch (provider) {
   _ => 'Grok',
 };
 
-/// One active usage-limit incident for the current receiver
-/// (`UsageLimitAttentionNotification`).
 class UsageLimitIncident {
   const UsageLimitIncident({
     required this.id,
@@ -41,12 +35,10 @@ class UsageLimitIncident {
   );
 }
 
-/// A replace-snapshot of `GET /servers/:id/system-notifications-v2`.
 class UsageLimitSnapshot {
   const UsageLimitSnapshot(this.incidents);
   final List<UsageLimitIncident> incidents;
 
-  /// Incidents this receiver has not seen yet (`unseenCount`).
   int get unseenCount => incidents.where((i) => !i.seen).length;
 
   UsageLimitSnapshot markSeen(String id, String at) => UsageLimitSnapshot([
@@ -58,9 +50,6 @@ class UsageLimitSnapshot {
   ]);
 }
 
-/// Parses a snapshot; null when [raw] is not a current-contract response.
-/// Rows the client cannot present (no id, machine or provider) are
-/// skipped rather than invented.
 UsageLimitSnapshot? parseUsageLimitSnapshot(dynamic raw) {
   if (raw is! Map || raw['contractVersion'] != serverSystemAttentionContract) {
     return null;
@@ -96,7 +85,6 @@ UsageLimitSnapshot? parseUsageLimitSnapshot(dynamic raw) {
   return UsageLimitSnapshot(List.unmodifiable(incidents));
 }
 
-/// Notification entries for [snapshot], newest first as the server orders them.
 List<SystemNotice> usageLimitNotices(UsageLimitSnapshot? snapshot) => [
   for (final i in snapshot?.incidents ?? const <UsageLimitIncident>[])
     SystemNotice(

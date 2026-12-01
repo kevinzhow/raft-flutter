@@ -1,4 +1,3 @@
-// Mounted AgentProfileEditDialog.tsx avatar branch. The dialog chrome uses
 // generated Dialog slots; the 40px preset tiles are product JSX overrides.
 import 'dart:math' as math;
 
@@ -8,13 +7,10 @@ import '../raft_ui.dart';
 import '../recipes.dart';
 import 'avatar_pixel_data.dart' show raftPixelAvatarSeries;
 
-/// The avatars a picker offers, in picker order (every series of the shared
-/// pixelAvatars.json, reserved keys excluded).
 final raftAgentAvatarChoices = <String>[
   for (final series in raftPixelAvatarSeries) ...series.$2,
 ];
 
-/// Heading of each avatar series (`agent.avatar.series.*`).
 String raftAvatarSeriesTitle(String key) => switch (key) {
   'bots' => 'Bot family',
   'critters' => 'Critters',
@@ -28,10 +24,6 @@ String raftAvatarSeriesTitle(String key) => switch (key) {
   _ => key,
 };
 
-/// AgentProfileEditDialog.tsx, avatar field: the preview and the upload tile
-/// on one row, then one group per series (eight tiles, or two rows of four
-/// when the body is narrower than eight tiles). The card is the Dialog family
-/// card, so a narrow window presents it as the sheet.
 class RaftAgentAvatarPicker extends StatelessWidget {
   const RaftAgentAvatarPicker({
     super.key,
@@ -54,8 +46,6 @@ class RaftAgentAvatarPicker extends StatelessWidget {
   final VoidCallback? onUpload, onClose, onSave;
   final bool busy, dirty, uploadSelected;
 
-  /// A body narrower than this wraps each series into two rows of four
-  /// (`@min-[408px]:grid-cols-8`: eight 44px tiles and seven 8px gaps).
   static const wideBodyWidth = 408.0;
 
   @override
@@ -169,7 +159,6 @@ class RaftAgentAvatarPicker extends StatelessWidget {
           ),
           if (error != null) ...[
             const SizedBox(height: 20),
-            // Web `<Banner status="warning" size="sm" role="alert">`.
             RaftErrorBanner(error!, small: true),
           ],
         ],
@@ -177,7 +166,6 @@ class RaftAgentAvatarPicker extends StatelessWidget {
     );
     return Material(
       type: MaterialType.transparency,
-      // A presented window (sheet or dialog route) centres its own card.
       child: RaftFormFrame.framedOf(context) ? card : Center(child: card),
     );
   }
@@ -205,8 +193,6 @@ class _AvatarChoiceState extends State<_AvatarChoice> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // `presetButtonClass`: a selected tile has the sticker ink border on the
-    // selected fill; the upload tile is dashed; the rest have no border.
     final color = widget.selected
         ? t.ui.stickerInk
         : widget.upload

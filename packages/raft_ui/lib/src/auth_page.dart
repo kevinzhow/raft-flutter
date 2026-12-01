@@ -1,6 +1,3 @@
-// Web auth/onboarding page pieces (packages/web/src/components/brand/
-// AuthBrandShell.tsx, components/auth/*). Presentation only: the app owns
-// state, validation and requests and passes fields/callbacks in.
 import 'raft/checkbox.dart' show RaftCheckbox;
 import 'form_controls.dart' show RaftField, RaftInputGroup, RaftInputGroupAddon;
 import 'recipes/input_group.g.dart' show RaftInputGroupRecipeVariant;
@@ -30,8 +27,6 @@ import 'tokens/tokens.dart' show RaftTypeScale;
 import 'theme.dart' hide RaftFieldRecipe;
 import 'recipe_surface.dart' show RaftCssBoxDecoration;
 
-/// An enclosing desktop frame already provides the page's brand header.
-/// The shell retains its native-only server action in the page footer.
 class RaftAuthHeaderScope extends InheritedWidget {
   const RaftAuthHeaderScope({
     super.key,
@@ -52,12 +47,6 @@ class RaftAuthHeaderScope extends InheritedWidget {
       external != oldWidget.external;
 }
 
-/// RaftAuthShell (packages/web/src/components/brand/RaftAuthShell.tsx):
-/// `bg-layer-canvas font-display safe-top safe-bottom`, brand top bar, then
-/// `flex min-h-0 flex-1 items-center justify-center px-5 pb-10 pt-10`, content
-/// `w-full max-w-md`. With a bounded height the stack is `min-h-full` (content
-/// centred); in an unbounded host it shrink-wraps like CSS `min-h-full` of an
-/// auto-height parent.
 class RaftAuthShell extends StatelessWidget {
   const RaftAuthShell({
     super.key,
@@ -69,19 +58,13 @@ class RaftAuthShell extends StatelessWidget {
     this.overlayLink,
   });
 
-  /// OnboardingCreateShell's narrow form panel: `px-6 py-10 sm:px-10`.
   final bool formPanel;
   final Widget child;
 
-  /// Native-only affordance pinned over the bottom of the page without taking
-  /// part in the layout, so the centred Web composition keeps its geometry.
   final Widget? overlayLink;
   final String? server;
   final VoidCallback? onServer;
 
-  /// `px-5 pb-10 pt-10 sm:px-8 sm:pb-14 sm:pt-14` (AUTH_BRAND_CONTENT_CLASS,
-  /// the default); OnboardingCreateShell's form panel is `px-6 py-10
-  /// sm:px-10`.
   final EdgeInsets? padding;
 
   @override
@@ -115,12 +98,6 @@ class RaftAuthShell extends StatelessWidget {
           color: t.semantic.foreground,
         ),
         child: Padding(
-          // `safe-top`; `safe-bottom` = inset + 1rem (index.css .safe-bottom).
-          // The page is the window (no resizing Scaffold above it): it spends
-          // the keyboard inset itself, so the viewport ends at the keyboard and
-          // the form scrolls (RaftKeyboardScrollView reveals the focused field
-          // and the submit button). The padding the system bar needed is the
-          // keyboard's while it is up (`padding` is already 0 then).
           padding: EdgeInsets.only(
             top: safe.top,
             bottom: keyboard > 0 ? keyboard : safe.bottom + 16,
@@ -143,7 +120,6 @@ class RaftAuthShell extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (!externalHeader) bar,
-                    // `flex-1 items-center justify-center` under `min-h-full`.
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         minHeight: (box.maxHeight - barHeight).clamp(
@@ -161,7 +137,6 @@ class RaftAuthShell extends StatelessWidget {
         ),
       ),
     );
-    // The status bar shows the brand bar's colour, not the page canvas.
     final footerServer = externalHeader && server != null;
     if (overlayLink == null && !footerServer) {
       return RaftStatusBarHost(fallback: t.canvas, child: page);
@@ -194,8 +169,6 @@ class RaftAuthShell extends StatelessWidget {
                   label: server!,
                   onTap: onServer,
                   small: true,
-                  // Native only: the origin control keeps the underline that
-                  // says it can be changed (Web text links lost it in v1.24).
                   inline: true,
                 ),
               ),
@@ -206,19 +179,12 @@ class RaftAuthShell extends StatelessWidget {
   }
 }
 
-/// AUTH_BRAND_TOP_BAR_CLASS: `h-panel-header border-b border-line-seam
-/// bg-layer-frame text-foreground-on-frame px-4`, RaftBrandLockup `h-5 w-auto`.
 class RaftAuthTopBar extends StatelessWidget {
   const RaftAuthTopBar({super.key, this.server, this.onServer});
 
-  /// Native-only server origin control; null hides it (onboarding pages).
   final String? server;
   final VoidCallback? onServer;
 
-  /// `h-panel-header` outside the app shell: `--shell-header-height` is only
-  /// set on `[data-slot="app-shell-root"]`, so the pre-theme auth pages fell
-  /// back to 62px; the Raft look uses the 56px panel header (`size.authBar`,
-  /// border-box).
   static double heightFor(RaftTokens t) => t.size('size.authBar', fallback: 56);
 
   @override
@@ -229,7 +195,6 @@ class RaftAuthTopBar extends StatelessWidget {
       color: t.colors['layer-auth-header'] ?? t.panel,
       child: Container(
         height: heightFor(t),
-        // `px-4 sm:px-6 md:px-8`.
         padding: EdgeInsets.symmetric(
           horizontal: width >= 768 ? 32 : (width >= 640 ? 24 : 16),
         ),
@@ -243,7 +208,6 @@ class RaftAuthTopBar extends StatelessWidget {
           children: [
             const RaftBrandMark(RaftBrandMarkKind.logo, height: 20),
             const Spacer(),
-            // Native-only server origin control (see _AuthState.editServer).
             if (server != null)
               Semantics(
                 button: true,
@@ -253,8 +217,6 @@ class RaftAuthTopBar extends StatelessWidget {
                   label: server!,
                   onTap: onServer,
                   small: true,
-                  // Native only: the origin control keeps the underline that
-                  // says it can be changed (Web text links lost it in v1.24).
                   inline: true,
                 ),
               ),
@@ -265,8 +227,6 @@ class RaftAuthTopBar extends StatelessWidget {
   }
 }
 
-/// AuthBrandIntro: `mb-5 text-center`; icon `mx-auto mb-4 size-9`; h1
-/// `text-xl font-bold`; description `mt-2 text-sm text-foreground-muted`.
 class RaftAuthIntro extends StatelessWidget {
   const RaftAuthIntro({
     super.key,
@@ -278,10 +238,8 @@ class RaftAuthIntro extends StatelessWidget {
   final String title;
   final String? description;
 
-  /// Rich description (`<strong>` runs); wins over [description].
   final InlineSpan? descriptionSpan;
 
-  /// AuthBrandIntro `children`: rendered after the description.
   final List<Widget> children;
 
   @override
@@ -335,7 +293,6 @@ class RaftAuthIntro extends StatelessWidget {
   }
 }
 
-/// FormField over raft-ui Field in the sign-in pages: the shared [RaftField] with a `labelAction` and a helper.
 class RaftAuthField extends StatelessWidget {
   const RaftAuthField({
     super.key,
@@ -351,19 +308,14 @@ class RaftAuthField extends StatelessWidget {
   final String label;
   final Widget child;
 
-  /// FormField `labelAction` (Web v1.21.12): a secondary action pushed to the far end of the label row.
   final Widget? labelAction;
 
-  /// The help text after the control. [helperHint], [helperRecipe] and
-  /// [surface] no longer change how it is drawn.
   final String? helper;
   final bool helperHint;
   final bool helperRecipe;
 
-  /// FieldError `mt-1` (field recipe error slot).
   final String? error;
 
-  /// Wrap [child] in the shared field frame (false when the child draws its own frame).
   final bool surface;
 
   @override
@@ -376,9 +328,6 @@ class RaftAuthField extends StatelessWidget {
   );
 }
 
-/// Native-only secondary line under a waiting browser sign-in: "Browser didn't
-/// open? Copy sign-in link", with "Open again". Centred muted text and two
-/// text links; the copy link confirms with "Link copied".
 class RaftAuthBrowserHelp extends StatefulWidget {
   const RaftAuthBrowserHelp({
     super.key,
@@ -439,9 +388,6 @@ class _RaftAuthBrowserHelpState extends State<RaftAuthBrowserHelp> {
   }
 }
 
-/// Web v1.24 `LegalAcceptanceUsageDataNotice`: `text-center text-footnote
-/// text-foreground-muted`, a notice under the sign-up Continue (privacy
-/// 2026-10-14), not something to agree to.
 class RaftAuthUsageDataNotice extends StatelessWidget {
   const RaftAuthUsageDataNotice({super.key});
 
@@ -466,7 +412,6 @@ class RaftAuthUsageDataNotice extends StatelessWidget {
   }
 }
 
-/// `<Button type="submit" size="lg" variant="accent" className="w-full">`.
 class RaftAuthSubmit extends StatelessWidget {
   const RaftAuthSubmit({super.key, required this.label, this.onPressed});
   final String label;
@@ -480,9 +425,6 @@ class RaftAuthSubmit extends StatelessWidget {
   );
 }
 
-/// `size="lg" className="w-full"` raft-ui Button. The layout box is the CSS
-/// box (lg height), as on Web; the loading state is the disabled label
-/// ("Signing in…"), not a spinner.
 class RaftAuthWideButton extends StatelessWidget {
   const RaftAuthWideButton({
     super.key,
@@ -503,7 +445,6 @@ class RaftAuthWideButton extends StatelessWidget {
     final button = RaftButton(
       label: label,
       variant: variant,
-      // The submit has its own component metrics; secondary actions keep lg.
       size: RaftButtonRecipeSize.lg,
       metricsKey: variant == RaftControlVariant.accent ? 'authSubmit' : null,
       expand: true,
@@ -511,16 +452,12 @@ class RaftAuthWideButton extends StatelessWidget {
       leading: leading,
       gap: gap,
     );
-    // The accent button of a form is its submit: kept above the keyboard.
     return variant == RaftControlVariant.accent
         ? RaftPrimaryAction(child: button)
         : button;
   }
 }
 
-/// `my-4 flex items-center gap-3`; rules `h-0.5 flex-1 bg-line-strong
-/// theme-brutal:bg-black`; label `text-xs font-bold
-/// text-foreground-muted theme-brutal:text-black/45`.
 class RaftAuthOrDivider extends StatelessWidget {
   const RaftAuthOrDivider({super.key, required this.label});
   final String label;
@@ -553,8 +490,6 @@ class RaftAuthOrDivider extends StatelessWidget {
   }
 }
 
-/// SocialProviderButton: `<Button variant="outline" size="lg" className="w-full
-/// gap-3">` with the provider logo (`size-5`) and "Continue with {provider}".
 class RaftAuthSocialButton extends StatelessWidget {
   const RaftAuthSocialButton({
     super.key,
@@ -588,9 +523,6 @@ class RaftAuthSocialButton extends StatelessWidget {
   }
 }
 
-/// LegalAcceptanceCheckbox: `flex items-start gap-2.5 text-sm`, Checkbox
-/// size md `mt-0.5`, copy `leading-5 text-foreground-muted`, links `font-bold
-/// text-foreground-strong underline`.
 class RaftAuthLegalCheckbox extends StatefulWidget {
   const RaftAuthLegalCheckbox({
     super.key,
@@ -620,9 +552,6 @@ class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // Web v1.24: `<label className="flex items-start gap-2 text-callout
-    // font-semibold text-foreground">`, the links MarkdownLink + ↗; the whole
-    // label toggles the box.
     final web124 = t.textLinksUnderlined;
     final callout = t.typeSlot('callout');
     final base = web124
@@ -692,11 +621,6 @@ class _RaftAuthLegalCheckboxState extends State<RaftAuthLegalCheckbox> {
   }
 }
 
-/// A link to the terms or the privacy policy. Web v1.24: raft-ui MarkdownLink
-/// (`underline decoration-2 underline-offset-2 text-foreground-link
-/// decoration-foreground-link/40`) with TextLinkExternalIcon after it (the ↗,
-/// `ml-0.5`, 0.857em, in its own box so the underline stops at the text; its
-/// label "(opens in a new tab)" is read with the link).
 InlineSpan _legalLink(
   BuildContext context,
   String text,
@@ -742,10 +666,6 @@ InlineSpan _legalLink(
   );
 }
 
-/// pages.login.legalAgreement (Web v1.21.12): `TextSans size="caption"
-/// className="mt-6 text-center leading-5 theme-brutal:text-black/60"`, i.e.
-/// the sans family at 12px with a 20px line, muted; links `underline`. The
-/// 24px gap above is the caller's.
 class RaftAuthLegalNotice extends StatefulWidget {
   const RaftAuthLegalNotice({
     super.key,
@@ -795,13 +715,6 @@ class _RaftAuthLegalNoticeState extends State<RaftAuthLegalNotice> {
   }
 }
 
-/// TextLink (packages/web/src/components/ui/TextLink.tsx, v1.21.12): `muted` =
-/// `text-foreground-muted hover:text-foreground-strong`, `primary` =
-/// `font-medium text-accent-strong theme-brutal:text-brutal-pink`; neither is
-/// underlined at rest, the underline appears on hover and keyboard focus
-/// (`hover:underline focus-visible:underline`) unless the link is `inline`
-/// (a link inside a sentence of its own colour keeps it); `disabled:opacity-50`.
-/// Used in `text-sm` paragraphs.
 class RaftAuthTextLink extends StatelessWidget {
   const RaftAuthTextLink({
     super.key,
@@ -817,34 +730,23 @@ class RaftAuthTextLink extends StatelessWidget {
   });
   final String label;
 
-  /// TextLink `inline`: keep the underline at rest.
   final bool inline;
 
-  /// The link sits in a `TextSans` paragraph and inherits `font-sans` instead
-  /// of the page's display family.
   final bool sans;
 
-  /// `<div className="text-center">` / `Center`: the link centred in its row.
   final bool centered;
 
-  /// `<div className="text-center"><button …>` in a `text-base` block: the
-  /// link is centred in a 24px line box.
   final bool centeredLine;
   final VoidCallback? onTap;
   final bool small;
 
-  /// Muted link with `font-bold` (ServerSelector "Sign out": `text-sm
-  /// font-bold` over the muted variant).
   final bool bold;
 
-  /// `font-medium text-accent-strong theme-brutal:text-brutal-pink`.
   final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // RaftInteractive: hover / pressed / focus-visible states and, on touch
-    // density, a 48dp hit area around the unchanged Web text box.
     final link = RaftInteractive(
       onPressed: onTap,
       semanticLabel: label,
@@ -856,14 +758,9 @@ class RaftAuthTextLink extends StatelessWidget {
           primary: primary,
           bold: bold,
           sans: sans,
-          // `text-footnote` (13/18) in v1.21.23, `text-xs` before.
           size: small ? (underlined ? 13 : 12) : 14,
           underlined: underlined,
         );
-        // raft-ui 0.95.3 TextLink: `primary` is the strong variant
-        // (foreground), the rest muted (foreground-muted, foreground on hover
-        // and, Flutter-only for touch, while pressed); disabled is the
-        // `foreground-disabled` colour, never an opacity.
         final ui = t.ui;
         final color = !underlined
             ? (strong ? t.strong : style.color)
@@ -891,8 +788,6 @@ class RaftAuthTextLink extends StatelessWidget {
           child: RaftUnderlinedText(
             label,
             style: style.copyWith(color: color),
-            // raft-ui 0.95.3 TextLink (Web v1.24): no underline at rest,
-            // `decoration-[1.5px] underline-offset-[3px]` on hover / focus.
             underline: inline || state.hovered || state.focusVisible,
             underlineOffset: underlined ? 3 : null,
             underlineThickness: underlined ? 1.5 : null,
@@ -913,10 +808,6 @@ class RaftAuthTextLink extends StatelessWidget {
   }
 }
 
-/// A one-line row of text links keeps the Web geometry, yet on touch density
-/// a tap up to 24dp above or below the line reaches the link under it (a 48dp
-/// target). The expansion must sit outside every shrink-wrapped parent, which
-/// would otherwise reject a pointer outside its own box.
 Widget _touchLine(BuildContext context, Widget row) =>
     RaftDensityScope.of(context) == RaftDensity.touch
     ? RaftTouchTarget(
@@ -951,12 +842,6 @@ TextStyle _linkStyle(
   );
 }
 
-/// `TextSans size="small" className="mt-4 text-center
-/// theme-brutal:text-black/60"` prompt (Web v1.21.12: sans family, muted)
-/// holding a primary TextLink. [template] is the Web message with one
-/// `<tag>link</tag>` (`pages.login.noAccountPrompt`,
-/// `pages.register.haveAccountPrompt`); the text before and after the link is
-/// localized with it, so the zh wording and spacing follow the Web catalog.
 class RaftAuthPrompt extends StatelessWidget {
   const RaftAuthPrompt({
     super.key,
@@ -980,7 +865,6 @@ class RaftAuthPrompt extends StatelessWidget {
       size: RaftSansSize.small,
       color: t.muted,
     );
-    // Wrap measures a trailing/leading space as nothing: keep it as NBSP.
     Widget run(String value) => Text(
       value
           .replaceFirst(RegExp(r' $'), '\u00A0')
@@ -1008,7 +892,6 @@ class RaftAuthPrompt extends StatelessWidget {
   }
 }
 
-/// `<Banner intent="warning" className="mb-4 font-bold">` (raft-ui banner).
 class RaftAuthBanner extends StatelessWidget {
   const RaftAuthBanner({
     super.key,
@@ -1037,7 +920,6 @@ List<Widget> _gap16(List<Widget> children) => [
   ],
 ];
 
-/// `mt-1 text-xs` helper paragraph.
 TextStyle _helper(RaftTokens t, Color color) => RaftTypography.heading(
   t,
   size: 12,
@@ -1045,10 +927,6 @@ TextStyle _helper(RaftTokens t, Color color) => RaftTypography.heading(
   weight: FontWeight.w400,
 ).copyWith(color: color);
 
-/// "Profile picture" block: label `mb-1 text-sm font-bold
-/// text-foreground-strong`; `flex items-center gap-3` with the 56px avatar
-/// tile (`theme-brutal:shadow-brutal-sm`) and an sm outline "Upload" button
-/// (Camera 15, `gap-1.5`) over `mt-1 text-xs text-foreground-hint` helper.
 class RaftAuthAvatarField extends StatelessWidget {
   const RaftAuthAvatarField({
     super.key,
@@ -1061,10 +939,6 @@ class RaftAuthAvatarField extends StatelessWidget {
   final String? imageUrl;
   final VoidCallback? onUpload;
 
-  /// The avatar as the way to change it (Web v1.24 `HumanAvatarEditMenu`:
-  /// a pencil veil over the avatar, a menu of Upload a photo / Build an
-  /// avatar). It replaces the avatar tile and the Upload button, which v1.24
-  /// no longer has.
   final Widget? avatar;
 
   @override
@@ -1095,7 +969,6 @@ class RaftAuthAvatarField extends StatelessWidget {
                   if (avatar == null) ...[
                     RaftTextButton(
                       label: tr('Upload'),
-                      // AccountIdentitySetupPage: <Camera size={15} />.
                       glyph: RaftGlyph.camera,
                       visualHeight: RaftMetrics.buttonSm,
                       minimumTargetSize: RaftMetrics.buttonSm,
@@ -1117,8 +990,6 @@ class RaftAuthAvatarField extends StatelessWidget {
   }
 }
 
-/// OnboardingSessionFooter: `text-center text-sm text-foreground-muted`,
-/// "Signed in as {name}. " + muted TextLink "Sign out".
 class RaftAuthSessionFooter extends StatelessWidget {
   const RaftAuthSessionFooter({super.key, required this.name, this.onSignOut});
   final String name;
@@ -1141,8 +1012,6 @@ class RaftAuthSessionFooter extends StatelessWidget {
               weight: FontWeight.w400,
             ).copyWith(color: t.muted),
           ),
-          // `<TextLink variant="muted" inline>`: the underline stays at rest in
-          // a sentence of the same colour.
           RaftAuthTextLink(
             label: raftText(context, 'Sign out'),
             inline: true,
@@ -1154,20 +1023,14 @@ class RaftAuthSessionFooter extends StatelessWidget {
   }
 }
 
-/// Signed-out page modes (LoginPage, RegisterPage, ForgotPasswordPage,
-/// ResetPasswordPage).
 enum RaftAuthMode { login, register, forgot, reset }
 
-/// One enabled social provider (`/auth/providers`).
 @immutable
 class RaftAuthProviderEntry {
   const RaftAuthProviderEntry(this.id, this.label);
   final String id, label;
 }
 
-/// The Web sign-in/register/forgot/reset page composition inside
-/// [RaftAuthShell]. Fields are passed in so the app keeps controllers; the
-/// per-field `*Error` strings are the FormField error slot under each control.
 class RaftAuthPage extends StatelessWidget {
   const RaftAuthPage({
     super.key,
@@ -1201,12 +1064,8 @@ class RaftAuthPage extends StatelessWidget {
     this.reservedProviders = 0,
   });
 
-  /// Web v1.24 SocialProviderSection `loading`: while the server's providers
-  /// are on their way, the space of this many buttons (and the "or") is kept
-  /// empty so the form does not move when they arrive. 0 reserves nothing.
   final int reservedProviders;
 
-  /// Login only: the page continues a pending "sign in and connect".
   final RaftAuthAccountLink? accountLink;
   final RaftAuthMode mode;
   final bool busy, accepted;
@@ -1220,15 +1079,12 @@ class RaftAuthPage extends StatelessWidget {
   final ValueChanged<String>? onProvider;
   final VoidCallback? onCancelBrowser;
 
-  /// Both set: the browser sign-in is waiting and the browser may not have
-  /// opened (native only): "Browser didn't open? Copy sign-in link / Open again".
   final VoidCallback? onCopyLink, onOpenAgain;
   final ValueChanged<RaftAuthMode> onMode;
   final VoidCallback onTerms, onPrivacy;
   final String? server;
   final VoidCallback? onServer;
 
-  // Web copy (en.ts pages.login/register/forgotPassword/resetPassword).
   String get _title => switch (mode) {
     RaftAuthMode.register => 'Create your account',
     RaftAuthMode.forgot => 'Reset password',
@@ -1248,11 +1104,7 @@ class RaftAuthPage extends StatelessWidget {
     String tr(String s) => raftText(context, s);
     final social = mode == RaftAuthMode.login || mode == RaftAuthMode.register;
     final link = accountLink;
-    // An account-link page without a usable password form is only the social
-    // buttons and the way out (expired / conflict, or a provider-only account).
     final form = link == null || (!link.terminal && link.passwordSignIn);
-    // Web v1.24 forms: `stack-y-4 md:pointer-fine:stack-y-3`, 12px between
-    // the rows with a mouse on a window at least 768 wide.
     final gap =
         RaftTokens.of(context).textLinksUnderlined &&
             RaftInteraction.of(context).pointer &&
@@ -1296,8 +1148,6 @@ class RaftAuthPage extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 16),
               child: RaftAuthBanner(text: tr(notice!), info: true),
             ),
-          // Web v1.24 ResetPasswordPage: `<Banner intent="info"
-          // className="mb-4">` above the form.
           if (mode == RaftAuthMode.reset)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -1309,7 +1159,6 @@ class RaftAuthPage extends StatelessWidget {
                 info: true,
               ),
             ),
-          // <form className="space-y-4">
           if (emailField != null && form)
             RaftAuthField(
               label: tr('Email'),
@@ -1332,8 +1181,6 @@ class RaftAuthPage extends StatelessWidget {
               ),
               surface: false,
               error: passwordError,
-              // Web v1.21.12: the sign-in form's "Forgot password?" sits at the
-              // far end of the password label row.
               labelAction: mode == RaftAuthMode.login
                   ? RaftAuthTextLink(
                       key: const Key('login-forgot-password'),
@@ -1381,16 +1228,11 @@ class RaftAuthPage extends StatelessWidget {
               onTap: () => onMode(RaftAuthMode.forgot),
             ),
           ],
-          // Web v1.24 RegisterPage: LegalAcceptanceUsageDataNotice sits
-          // directly under Continue (form `space-y-4`); it replaced the
-          // v1.21 "agree to continue" hint.
           if (mode == RaftAuthMode.register) ...[
             SizedBox(height: gap),
             const RaftAuthUsageDataNotice(),
           ],
           if (reserving)
-            // `<div aria-hidden inert className="invisible">`: the reserved
-            // space, not a control.
             ExcludeSemantics(
               key: const ValueKey('auth-social-reserved'),
               child: Visibility.maintain(
@@ -1426,7 +1268,6 @@ class RaftAuthPage extends StatelessWidget {
                     label: raftFormat(context, 'Continue with {provider}', {
                       'provider': provider.label,
                     }),
-                    // Web only disables the submit button while loading.
                     onPressed: onProvider == null
                         ? null
                         : () => onProvider!(provider.id),
@@ -1454,9 +1295,6 @@ class RaftAuthPage extends StatelessWidget {
           ],
           if (link != null) RaftAuthAccountLinkActions(link: link),
           if (mode == RaftAuthMode.login) ...[
-            // Web v1.21.12 LoginPage: the "Forgot password?" link moved into
-            // the password label row; the no-account prompt (mt-4) now comes
-            // before the legal notice (mt-6).
             if (link == null) ...[
               const SizedBox(height: 16), // mt-4
               RaftAuthPrompt(
@@ -1475,12 +1313,7 @@ class RaftAuthPage extends StatelessWidget {
               onTap: () => onMode(RaftAuthMode.login),
             ),
           ] else ...[
-            // `<TextSans size="small" className="mt-4 text-center
-            // theme-brutal:text-black/60"><TextLink variant="primary">Back to
-            // sign in</TextLink></TextSans>`
             const SizedBox(height: 16),
-            // Web v1.24 Forgot/ResetPasswordPage: the default (muted)
-            // raft-ui TextLink.
             RaftAuthTextLink(
               key: const Key('auth-back-to-sign-in'),
               label: tr('Back to sign in'),
@@ -1496,10 +1329,6 @@ class RaftAuthPage extends StatelessWidget {
   }
 }
 
-/// The result pages of the auth flow (forgot "Check your email", reset
-/// "Password reset", email "Email verified"): [RaftAuthIntro] followed by one
-/// full-width accent button, optionally led by an icon (`<ArrowLeft size=16/>`,
-/// `gap-2`).
 class RaftAuthResultPage extends StatelessWidget {
   const RaftAuthResultPage({
     super.key,
@@ -1521,11 +1350,9 @@ class RaftAuthResultPage extends StatelessWidget {
   final RaftGlyph? buttonIcon;
   final VoidCallback? onButton;
 
-  /// `<div className="mb-6" />` between the intro and the button.
   final double gapBeforeButton;
   final List<Widget> below;
 
-  /// See [RaftAuthShell.overlayLink].
   final Widget? overlayLink;
   final Key? buttonKey;
 
@@ -1556,9 +1383,6 @@ class RaftAuthResultPage extends StatelessWidget {
   );
 }
 
-/// EmailVerificationPage (CenteredCardFrame): "Check your email" intro with
-/// the address, banners, then the `space-y-3` action column (Resend accent,
-/// "Enter code manually" toggle, optional code form, outline Log out).
 class RaftAuthVerifyPage extends StatelessWidget {
   const RaftAuthVerifyPage({
     super.key,
@@ -1613,7 +1437,6 @@ class RaftAuthVerifyPage extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(email, textAlign: TextAlign.center, style: mono14),
-              // Web v1.24: `mt-2 text-footnote text-foreground-muted`.
               const SizedBox(height: 8),
               Text(
                 tr("Can't find it? Check your spam folder."),
@@ -1660,15 +1483,11 @@ class RaftAuthVerifyPage extends StatelessWidget {
             onPressed: resending ? null : onResend,
           ),
           const SizedBox(height: 12), // space-y-3
-          // `<div className="text-center"><button …>`: the inline button sits
-          // in a 24px line (the block's `text-base` strut).
           _touchLine(
             context,
             SizedBox(
               height: 24,
               child: Center(
-                // Web v1.24: raft-ui TextLink (`inline-flex items-center
-                // gap-1 text-footnote`); the link mark only while closed.
                 child: RaftInteractive(
                   key: const Key('verify-manual-toggle'),
                   onPressed: onToggleManual,
@@ -1702,7 +1521,6 @@ class RaftAuthVerifyPage extends StatelessWidget {
           ),
           if (manualOpen) ...[
             const SizedBox(height: 12),
-            // `mb-1.5 flex gap-2`.
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1725,7 +1543,6 @@ class RaftAuthVerifyPage extends StatelessWidget {
             key: const Key('verify-logout'),
             label: tr('Sign out'),
             glyph: RaftGlyph.logOut,
-            // Web v1.24: `variant="default"` (was ghost / outline).
             variant: RaftControlVariant.surface,
             size: RaftButtonRecipeSize.lg,
             expand: true,
@@ -1737,9 +1554,6 @@ class RaftAuthVerifyPage extends StatelessWidget {
   }
 }
 
-/// ServerSelector first-server heading: `font-mono text-[10px] font-bold`
-/// eyebrow, `mt-2 text-2xl font-bold
-/// leading-tight` title, `mt-2 text-sm leading-5` description.
 class RaftOnboardingHeading extends StatelessWidget {
   const RaftOnboardingHeading({
     super.key,
@@ -1785,10 +1599,6 @@ class RaftOnboardingHeading extends StatelessWidget {
   }
 }
 
-/// OnboardingCreateShell: below the `lg` breakpoint (1024) the narrow layout (brand bar, form panel
-/// `px-6 py-10` in [RaftAuthShell]); from `lg` up a `[minmax(320px,2fr) 3fr]` grid with the form panel
-/// (brand mark top-left, content `max-w-md` centred) beside the dot pane holding
-/// [preview]. Without a [preview] it is always the narrow layout.
 class RaftOnboardingShell extends StatelessWidget {
   const RaftOnboardingShell({
     super.key,
@@ -1799,10 +1609,8 @@ class RaftOnboardingShell extends StatelessWidget {
   final Widget child;
   final Widget? preview;
 
-  /// Padding of the narrow form panel (null: [RaftAuthShell]'s `formPanel` default).
   final EdgeInsets? narrowPadding;
 
-  /// Tailwind `lg`.
   static const breakpoint = 1024.0;
 
   @override
@@ -1828,7 +1636,6 @@ class RaftOnboardingShell extends StatelessWidget {
           color: t.semantic.foreground,
         ),
         child: Padding(
-          // `safe-top`; `safe-bottom` = inset + 1rem (the keyboard's while up).
           padding: EdgeInsets.only(
             top: safe.top,
             bottom: keyboard > 0 ? keyboard : safe.bottom + 16,
@@ -1838,7 +1645,6 @@ class RaftOnboardingShell extends StatelessWidget {
             children: [
               Expanded(
                 flex: 2,
-                // Container (not DecoratedBox): the border-box `border-r` narrows the content box.
                 child: Container(
                   decoration: BoxDecoration(
                     color: t.canvas,
@@ -1858,8 +1664,6 @@ class RaftOnboardingShell extends StatelessWidget {
                                 constraints: const BoxConstraints(
                                   maxWidth: 448,
                                 ),
-                                // The centred column lands on a half pixel (`justify-center`); Blink
-                                // snaps its box edges when painting.
                                 child: RaftCssPixelSnap(child: child),
                               ),
                             ),
@@ -1888,8 +1692,6 @@ class RaftOnboardingShell extends StatelessWidget {
   }
 }
 
-/// OnboardingCreateShell form column: `AuthPageIntro`, banners and the form rows in a `max-w-md flex-col
-/// gap-4` column, optional session footer (see [RaftOnboardingShell] for the layouts).
 class RaftOnboardingPage extends StatelessWidget {
   const RaftOnboardingPage({
     super.key,
@@ -1905,7 +1707,6 @@ class RaftOnboardingPage extends StatelessWidget {
   final List<Widget> children;
   final Widget? footer;
 
-  /// The desktop dot-pane preview (null: narrow layout at every width).
   final Widget? preview;
 
   @override
@@ -1925,7 +1726,6 @@ class RaftOnboardingPage extends StatelessWidget {
   );
 }
 
-/// A `gap-4` column of onboarding form rows.
 class RaftAuthFormColumn extends StatelessWidget {
   const RaftAuthFormColumn({super.key, required this.children});
   final List<Widget> children;
@@ -1936,7 +1736,6 @@ class RaftAuthFormColumn extends StatelessWidget {
   );
 }
 
-/// Muted body paragraph (`text-sm text-foreground-muted`).
 class RaftAuthNote extends StatelessWidget {
   const RaftAuthNote(this.text, {super.key});
   final String text;
@@ -1955,7 +1754,6 @@ class RaftAuthNote extends StatelessWidget {
   }
 }
 
-/// AccountIdentitySetupPage's username: an [RaftInputGroup] with the fixed `@` as a container addon.
 class RaftAuthHandleInput extends StatelessWidget {
   const RaftAuthHandleInput({
     super.key,
@@ -1983,8 +1781,6 @@ class RaftAuthHandleInput extends StatelessWidget {
   );
 }
 
-/// SignedInAs: `{prefix} <strong>{email}</strong>` (the description of the
-/// choose-server page).
 InlineSpan raftAuthSignedInAsSpan(BuildContext context, String email) =>
     TextSpan(
       children: [
@@ -1996,8 +1792,6 @@ InlineSpan raftAuthSignedInAsSpan(BuildContext context, String email) =>
       ],
     );
 
-/// `<strong className="font-mono text-sm">{text}</strong>` inside a muted
-/// description (the address of "Check your email").
 InlineSpan raftAuthMonoStrongSpan(BuildContext context, String text) =>
     TextSpan(
       text: text,

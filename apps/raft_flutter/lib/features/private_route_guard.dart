@@ -4,12 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/workspace_controller.dart';
 
-/// All application overlays belong to the account/workspace authority in which
-/// they opened. Remove them directly on revocation, including busy PopScopes.
 class PrivateRouteGuard extends NavigatorObserver {
-  /// Settings name of an overlay the app root itself owns (not a workspace):
-  /// a scope change does not remove it; the root closes it when its own
-  /// condition ends (the community agreement over the not-found page).
   static const rootOwnedRoute = 'raft-root-owned';
 
   final List<Route<dynamic>> _routes = [];
@@ -66,11 +61,6 @@ String workspaceAuthority(WorkspaceController w) => jsonEncode([
   w.channel?.json['channelCapabilities'],
 ]);
 
-/// Account, server, and role for a channel search page.
-///
-/// Unlike [workspaceAuthority] this omits the current channel. Opening another
-/// channel must not revoke that search. Losing the channel or `viewChannel`
-/// still revokes it at the call site.
 String channelSearchPageAuthority(WorkspaceController w) => jsonEncode([
   w.client.generation,
   w.client.user?.id,
@@ -78,9 +68,6 @@ String channelSearchPageAuthority(WorkspaceController w) => jsonEncode([
   w.server?.string('role'),
 ]);
 
-/// Server-level identity of the shared agent/member directory. Unlike
-/// [workspaceAuthority] it excludes the channel: switching channels, opening a
-/// thread or refreshing channel capabilities keeps the accepted directory.
 String directoryAuthority(WorkspaceController w) => jsonEncode([
   w.client.generation,
   w.client.user?.id,
@@ -90,8 +77,6 @@ String directoryAuthority(WorkspaceController w) => jsonEncode([
   w.can('viewMembers'),
 ]);
 
-/// A newly loaded projection or an archive flag does not revoke visibility.
-/// Only an explicit membership/permission reduction closes channel overlays.
 bool channelAuthorityReduced(
   Map<String, dynamic>? before,
   Map<String, dynamic>? after,
@@ -109,8 +94,6 @@ bool channelAuthorityReduced(
   return false;
 }
 
-/// An incoming share chooses its server inside the route, but remains owned by
-/// the authenticated account that admitted it.
 class AccountScopedRoute<T> extends MaterialPageRoute<T> {
   AccountScopedRoute({required super.builder, required this.valid});
   final bool Function() valid;

@@ -12,24 +12,6 @@ import 'message_history_settings.dart';
 import 'local_error_diagnostics.dart';
 import 'computer_detail_view.dart' show computerFileSize;
 
-/// Settings > Resources > Storage (native only; Web leaves caching to the
-/// browser).
-///
-/// Shows how much this device keeps so that attachments, previews, profile
-/// pictures and icons open again without downloading (the total, then
-/// "Attachments and previews" and "Profile pictures and icons"), and offers
-/// "Clear cache", and lets the user choose how large the cache may grow
-/// ([attachmentCacheBudgetTiers], remembered by [CacheBudget]; choosing a lower
-/// one evicts the least recently used attachments at once, the profile
-/// pictures keep their own small limit). Clearing goes through [CacheClear]: the page knows none of
-/// the layers. Only rebuildable data goes; the sign-in, drafts, settings, the
-/// workspace database, files the user saved and files received from other apps
-/// are stored elsewhere and are never touched.
-///
-/// Below it, "Video cache" shows how much video this account keeps (live, as
-/// videos are watched) and has its own "Clear" (no confirmation: a video is
-/// downloaded again on demand and nothing of the user's is in it). It is the
-/// signed-in account's folder only (`VideoCache`).
 class StorageSettingsPage extends StatefulWidget {
   const StorageSettingsPage({
     super.key,
@@ -40,14 +22,10 @@ class StorageSettingsPage extends StatefulWidget {
   });
   final WorkspaceController? workspace;
 
-  /// Whose video cache is shown; the workspace's signed-in account by
-  /// default. Without one the video block is not shown.
   final VideoCacheAccount? videoAccount;
 
-  /// The cache whose size is shown; the app's installed cache by default.
   final AttachmentDiskCache? cache;
 
-  /// What "Clear cache" runs; the app's coordinator by default.
   final CacheClear? coordinator;
 
   @override
@@ -60,7 +38,6 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
 
   late final CacheClear coordinator = widget.coordinator ?? CacheClear.instance;
 
-  /// The chosen cap of the whole cache.
   late int budget = CacheBudget.stored();
 
   late final VideoCacheAccount? videoAccount =
@@ -73,7 +50,6 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     return VideoCacheAccount(workspace.client.origin, user);
   }
 
-  /// Null while the sizes are being measured.
   int? attachmentBytes, publicBytes;
   int? get bytes => switch ((attachmentBytes, publicBytes)) {
     (final a?, final b?) => a + b,
@@ -86,8 +62,6 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     unawaited(measure());
   }
 
-  /// The index is built and read with asynchronous file I/O, so a large cache
-  /// never blocks a frame.
   Future<void> measure() async {
     final attachments =
         await cache?.sizeBytes(
@@ -103,8 +77,6 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     });
   }
 
-  /// Applies [value] to the cache at once (evicting down to it when lower),
-  /// remembers it for the next start, and shows the resulting size.
   Future<void> chooseBudget(int? value) async {
     if (value == null || value == budget) return;
     setState(() => budget = value);
@@ -113,8 +85,6 @@ class _StorageSettingsPageState extends State<StorageSettingsPage> {
     if (mounted) await measure();
   }
 
-  /// Empties this account's video cache and says how it went. The size line
-  /// follows the cache on its own (it is live).
   Future<void> clearVideos(VideoCacheAccount account) async {
     setState(() => clearingVideos = true);
     var left = 0;

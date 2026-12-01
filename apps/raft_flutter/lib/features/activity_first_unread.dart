@@ -11,19 +11,12 @@ import 'desktop_navigation_policy.dart';
 import 'resource_list_updates.dart';
 import 'stale_counts_notice.dart';
 
-/// Web `focusFirstUnreadActivity` / `focusFirstUnreadInboxItem`: a double-click
-/// on the Activity entry lands in the Activity surface and marks the first
-/// unread row (scrolled into view, highlighted) without opening its
-/// conversation. The intent is stored rather than resolved on the spot, so it
-/// does not matter when the rows arrive; it stays pending while none is unread.
 class ActivityFirstUnread {
   ActivityFirstUnread._();
   static final _owners = Expando<ActivityFirstUnread>();
   static ActivityFirstUnread of(WorkspaceController w) =>
       _owners[w] ??= ActivityFirstUnread._();
 
-  /// Bumped when the located row (or the pending jump) changes, so the Activity
-  /// page rebuilds on its own.
   final _changeListeners = <VoidCallback>[];
   void addChangeListener(VoidCallback f) => _changeListeners.add(f);
   void removeChangeListener(VoidCallback f) => _changeListeners.remove(f);
@@ -39,11 +32,8 @@ class ActivityFirstUnread {
   @visibleForTesting
   bool get pending => _pending;
 
-  /// Arms the intent and has the Activity page build again.
   void request(WorkspaceController w) => _arm(w, null);
 
-  /// ThreadsInbox `focusNextUnread` (double-click on the header title): the
-  /// unread row after the marked one, wrapping round to the first.
   void requestNext(WorkspaceController w) => _arm(w, _focused);
 
   void _arm(WorkspaceController w, String? after) {
@@ -56,8 +46,6 @@ class ActivityFirstUnread {
 
   Timer? _locatedTimer;
 
-  /// Web `setRetapTarget`: the row the phone re-tap went to is lit as
-  /// located for [locatedDuration], then retired.
   void locate(WorkspaceController w, String key) {
     _focused = key;
     _locatedTimer?.cancel();
@@ -72,14 +60,10 @@ class ActivityFirstUnread {
     w.notifyListeners();
   }
 
-  /// Web raft-ui `LOCATED_MS`.
   static const locatedDuration = Duration(milliseconds: 2000);
 
-  /// A row open in the preview supersedes the marker, as a click moves Web's
-  /// focused row.
   bool highlights(String? key) => key != null && key == _focused;
 
-  /// Called while the Activity page builds its rows.
   void observe(
     WorkspaceController w,
     List<Map<String, dynamic>> rows,
@@ -110,7 +94,6 @@ class ActivityFirstUnread {
     if (scroll != null) _reveal(context, scroll, ResourceRowListKey(key), 0);
   }
 
-  // The list builds lazily: page towards the row until its element exists.
   void _reveal(BuildContext context, ScrollController scroll, Key key, int n) {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted ||
@@ -151,9 +134,6 @@ class ActivityFirstUnread {
   }
 }
 
-/// Whether [row] is the item open in the Activity preview. Identity is the
-/// task, thread channel, or channel ID. A mention action additionally matches
-/// its own message ID.
 bool activityRowOpen(DesktopContentTarget target, Map<String, dynamic> row) {
   final kind = row['kind'];
   if (kind == 'thread') {
@@ -170,8 +150,6 @@ bool activityRowOpen(DesktopContentTarget target, Map<String, dynamic> row) {
   return kind != 'mention_action' || target.messageId == row['messageId'];
 }
 
-/// The Activity page header as ThreadsInbox makes it: its tooltip says that a
-/// double-click jumps to the next unread item (a mouse double-click does).
 Widget activityHeaderJump(
   BuildContext context,
   WorkspaceController w,
@@ -195,8 +173,6 @@ Widget activityHeaderJump(
         ),
       );
 
-/// The phone Activity tab root's header (Web TabRootBar: the name and the
-/// counts line), with the task #164 notice under it.
 Widget activityRootHeader(
   WorkspaceController w,
   String subtitle, {
@@ -204,7 +180,6 @@ Widget activityRootHeader(
 }) => activityStaleNotice(
   w,
   loadFailed: loadFailed,
-  // Web `headerContainerProps.onClick = goToNextUnread` on a phone.
   GestureDetector(
     key: const ValueKey('activity-header-retap'),
     behavior: HitTestBehavior.opaque,
@@ -217,7 +192,6 @@ Widget activityRootHeader(
   ),
 );
 
-/// ThreadsInbox: the Activity notice of task #164 sits under the head.
 Widget activityStaleNotice(
   WorkspaceController w,
   Widget header, {
@@ -225,6 +199,5 @@ Widget activityStaleNotice(
 }) => Column(
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
-  // Not with the failed state: that already says the list did not load.
   children: [header, if (!loadFailed) StaleCountsNotice.activity(w)],
 );

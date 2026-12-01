@@ -1,15 +1,3 @@
-// Source: packages/web/src/features/settings/notifications/NotificationsTabContent.tsx,
-// components/settings/notifications/NotificationSettingsSection.tsx,
-// ThisDeviceCard.tsx, TestNotificationButton.tsx and
-// features/settings/notifications/ServerNotificationsLink.tsx at
-// v1.24.0-source.1 (1d689caf).
-//
-// Settings › Notifications (design §4.3): this device, pause and schedule,
-// the content every device shows, and every server's level, then a link to
-// this server's own (Settings › On {server} › Notifications). Raft Desktop
-// (macOS / Linux / Windows) mirrors Web's desktop card: the system owns the
-// switch, the test goes through the real server path. Phones keep the native
-// permission card (no Web counterpart: Web describes a browser's Web Push).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -37,14 +25,11 @@ class NotificationSettingsView extends StatefulWidget {
   });
   final NativeNotificationService service;
 
-  /// Android battery optimisation; the default reads the real device.
   final BatteryOptimization? battery;
   final WorkspaceController? controller;
   final DateTime Function() now;
   final Future<String?> Function()? timeZone;
 
-  /// The desktop test notification (default: POST /notifications/test to this
-  /// socket, then wait for this device's ack).
   final Future<TestNotificationOutcome> Function()? runDesktopTest;
 
   @override
@@ -57,7 +42,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
   late BatteryOptimization battery = widget.battery ?? BatteryOptimization();
   NotificationSettingsStore? store;
 
-  /// Android only: null until known, false while the app is battery optimised.
   bool? batteryExempt;
   int batteryTicket = 0;
   bool nativeBusy = false;
@@ -84,7 +68,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     }
   }
 
-  /// The person returns from the system screen: read the status again.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(refreshBattery());
@@ -99,8 +82,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     bindStore();
   }
 
-  /// Fresh account settings each time the page opens (another device may
-  /// have changed them).
   void bindStore() {
     final client = w?.client;
     final next = client == null || client.user == null
@@ -140,8 +121,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     if (mounted) setState(() {});
   }
 
-  /// A system-notification action (permission request, settings, local
-  /// test); the button is disabled while it runs.
   Future<void> nativeAction(Future<void> Function() action) async {
     if (nativeBusy) return;
     setState(() {
@@ -162,8 +141,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
     }
   }
 
-  /// Ask for the permission; once the system stops asking, take the person
-  /// to the system notification settings instead.
   Future<void> enable() async {
     final service = widget.service;
     await service.requestEnable(true);
@@ -356,7 +333,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
           title: 'Phone notifications',
           titleTrailing: RaftBadge(
             key: const ValueKey('phone-notifications-status'),
-            // The phone card's own zh wording for "Enabled" (已开启).
             label: status == 'Enabled'
                 ? raftTextZh(context, status, '已开启')
                 : raftText(context, status),
@@ -481,7 +457,6 @@ class _NotificationSettingsState extends State<NotificationSettingsView>
   }
 }
 
-/// The personal Notifications page's way to this server's own.
 class ServerNotificationsLink extends StatelessWidget {
   const ServerNotificationsLink({
     super.key,
@@ -534,8 +509,6 @@ class ServerNotificationsLink extends StatelessWidget {
   );
 }
 
-/// Settings › On {server} › Notifications: this server's level and its
-/// customized channels (Web `CurrentServerNotificationsCard`).
 class ServerNotificationSettingsView extends StatefulWidget {
   const ServerNotificationSettingsView({super.key, required this.controller});
   final WorkspaceController controller;

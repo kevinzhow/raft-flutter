@@ -8,13 +8,6 @@ import 'theme.dart';
 import 'surface_background_scope.dart';
 import 'raft/ui_tokens.dart' show raftChromeBlend;
 
-/// raft-ui `Separator`: a 1px `line-hairline` between groups of content,
-/// horizontal (full width) or vertical (the height of its row), or with a
-/// [label] a word between two lines (`text-footnote`, semibold,
-/// `foreground-hint`).
-///
-/// It reads the `separator` recipe and ignores [color] and [thickness]:
-/// raft-ui says a separator is `line-hairline` and nothing else.
 class RaftSeparator extends StatelessWidget {
   const RaftSeparator({
     super.key,
@@ -24,17 +17,12 @@ class RaftSeparator extends StatelessWidget {
     this.thickness,
   });
 
-  /// [Axis.horizontal] stacks groups; [Axis.vertical] sits between groups in a
-  /// row of fixed height.
   final Axis axis;
 
-  /// A word between two lines (horizontal only).
   final String? label;
 
-  /// Ignored: the line is `line-hairline`.
   final Color? color;
 
-  /// Ignored: the line is a hairline.
   final double? thickness;
 
   @override

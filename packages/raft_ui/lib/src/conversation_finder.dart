@@ -10,31 +10,19 @@ import 'raft/css_box.dart';
 import 'text_scaling.dart';
 import 'theme.dart';
 
-/// Web SidebarConversationFinder chrome (the DS Search field `.rf-search` at
-/// the sidebar's 36px row height): the "Find a conversation…" box above the
-/// sidebar list. [RaftConversationFinderField] is the box, a
-/// [RaftConversationFinderPanel] of [RaftConversationFinderRow]s the list that
-/// floats under it. The host owns the query, the ranking and what a row opens.
 abstract final class RaftConversationFinderMetrics {
-  /// `px-2 pt-2.5 pb-2` around the field.
   static const fieldInset = EdgeInsets.fromLTRB(8, 10, 8, 8);
 
-  /// `inset-x-2 top-full mt-1`: where the list sits under the box.
   static const panelOffset = Offset(8, 4);
 
-  /// The channel glyph of a row (a bare # or a lock).
   static const glyphSize = 16.0;
 
-  /// The list's horizontal inset on both sides (`inset-x-2`).
   static const panelInset = 16.0;
 
-  /// `max-h-[min(60vh,22rem)]`.
   static double panelMaxHeight(double viewportHeight) =>
       math.min(viewportHeight * .6, 352);
 }
 
-/// The box: a 36px ink-bordered control on the card layer with the search
-/// glyph, a bare text input and the focus ring.
 class RaftConversationFinderField extends StatelessWidget {
   const RaftConversationFinderField({
     super.key,
@@ -118,9 +106,6 @@ class RaftConversationFinderField extends StatelessWidget {
   }
 }
 
-/// The floating list: `rounded-container bg-layer-popover p-1.5 shadow-float
-/// ring-1 ring-line-seam`, scrolling past its maximum height. [empty] is the
-/// "No matches" line shown instead of rows.
 class RaftConversationFinderPanel extends StatelessWidget {
   const RaftConversationFinderPanel({
     super.key,
@@ -129,7 +114,6 @@ class RaftConversationFinderPanel extends StatelessWidget {
   });
   final List<Widget> children;
 
-  /// Set when there is no row.
   final String? emptyLabel;
 
   @override
@@ -182,9 +166,6 @@ class RaftConversationFinderPanel extends StatelessWidget {
   }
 }
 
-/// One result: `min-h-9 rounded-control px-2.5 py-1.5`, the leading glyph or
-/// avatar, the label (priority) and the quieter sublabel; the keyboard or
-/// hover highlight is the soft primary fill.
 class RaftConversationFinderRow extends StatelessWidget {
   const RaftConversationFinderRow({
     super.key,

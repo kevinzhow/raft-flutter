@@ -11,8 +11,6 @@ import '../platform/content_links.dart';
 import '../platform/content_target.dart';
 import 'apps_route.dart';
 
-/// Visits an observed entry without appending another history entry. Only the
-/// bound workspace owns these entries; late popup actions cannot cross epochs.
 Future<void> visitWorkspaceHistory(
   WorkspaceController w,
   int index, {
@@ -39,8 +37,6 @@ Future<void> visitWorkspaceHistory(
   if ({RaftRoute.channel, RaftRoute.dm}.contains(next.route)) {
     if (w.channel?.id != next.entityId ||
         next.messageId != previous.messageId) {
-      // A thread permalink's msg belongs to the reply window. Restore the
-      // channel's accepted window, then hydrate the independent thread below.
       await w.jumpToMessage(
         next.entityId!,
         next.thread == null ? next.messageId : null,
@@ -62,8 +58,6 @@ Future<void> visitWorkspaceHistory(
   }
 }
 
-/// After selecting the workspace, send explicit message links through content
-/// authorization and restore other routes from the accepted workspace URI.
 void restoreAcceptedLocation(
   WorkspaceController w,
   Uri uri, {
@@ -93,12 +87,6 @@ void restoreAcceptedLocation(
   restoreAcceptedConversation(w, target, routeChanged: routeChanged);
 }
 
-/// A conversation route the app root accepted over the cache-painted workspace
-/// (a remembered surface, a cold link). The accepted route wins over a
-/// different cached selection: resolve without blocking the cached first frame
-/// or rewriting that route. A thread it names is already on screen (the
-/// phone's page, the wide panel); a cold start after iOS reclaimed the app has
-/// no thread open, so read it, or the page stays "No replies yet".
 void restoreAcceptedConversation(
   WorkspaceController w,
   RaftLocation target, {
@@ -161,8 +149,6 @@ String _historyLabel(
   return raftText(context, label);
 }
 
-/// Desktop history shares the same accepted locations as phone Back and deep
-/// links. Narrow desktop rows put Back/Forward in the history menu.
 class WorkspaceHistoryControls extends StatelessWidget {
   const WorkspaceHistoryControls({super.key, required this.controller});
   final WorkspaceController controller;
@@ -184,7 +170,6 @@ class WorkspaceHistoryControls extends StatelessWidget {
             ),
           );
     final back = visit(history.index - 1), forward = visit(history.index + 1);
-    // AppTopBar places the history controls in a gap-0.5 group.
     final historyGap = RaftTokens.of(context).desktop ? RaftSpace.half : 0.0;
     return Row(
       mainAxisSize: MainAxisSize.min,

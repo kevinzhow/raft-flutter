@@ -3,10 +3,6 @@ import 'dart:typed_data';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Last measured (width, height) of message rows, grouped by a theme/host
-/// scope and keyed by message id. Feeds the timeline's total-extent estimate
-/// so the scrollbar stays stable. The timeline seeds its extent index from
-/// these measurements and records actual row heights incrementally.
 final raftRowExtents = _RowExtentCache(4000);
 
 class _RowExtentCache {
@@ -14,9 +10,6 @@ class _RowExtentCache {
   final int limit;
   final _scopes = <String, Map<String, (double, double)>>{};
   final _guesses = <String, _ExtentGuess>{};
-  // Revision strings belong to weak canonical metadata keys. The bounded
-  // prepared cache keeps only numeric line widths and opaque tokens, neither
-  // of which refers back to the metadata or retains its plaintext.
   final _stamps = Expando<_BodyStamp>();
   final _prepared = <Object, _PreparedBodyExtent>{};
   int _size = 0;
@@ -34,7 +27,6 @@ class _RowExtentCache {
     final map = this.scope(scope);
     if (!map.containsKey(id)) {
       if (_size >= limit) {
-        // Drop the oldest scope's oldest entry.
         final oldest = _scopes.values.firstWhere((m) => m.isNotEmpty);
         oldest.remove(oldest.keys.first);
         _size--;
@@ -86,8 +78,6 @@ class _RowExtentCache {
         value,
       );
     } else {
-      // Width changes update the estimate without allocating another cache
-      // entry for every retained message on every resize frame.
       cached
         ..bodyToken = stamp.token
         ..attachmentCount = attachmentCount
@@ -119,7 +109,6 @@ class _ExtentGuess {
   double width, height;
 }
 
-/// Records its child's laid-out size without rebuilding anything.
 class RaftRowExtentRecorder extends SingleChildRenderObjectWidget {
   const RaftRowExtentRecorder({
     super.key,
@@ -138,7 +127,6 @@ class RaftRowExtentRecorder extends SingleChildRenderObjectWidget {
         ..id = id;
 }
 
-/// A row whose message identity can be read from its render object.
 abstract interface class RaftRowIdentity {
   String get rowId;
 }
@@ -156,8 +144,6 @@ class _RenderRowExtentRecorder extends RenderProxyBox
   }
 }
 
-/// Rough rendered height of a message row before it is laid out. Only a
-/// first guess for the total extent; measured heights replace it.
 double estimateMessageExtent(Map<String, dynamic>? message, double width) {
   if (message == null) return 96;
   final attachments = message['attachments'];
@@ -202,7 +188,6 @@ class _PreparedBodyExtent {
     for (final units in lineWidths) {
       result += (units / textWidth).ceil() * 22;
     }
-    // Only the content is clipped; attachments and reactions follow it.
     return result.clamp(44.0, 44.0 + 320 + 36) +
         attachments * 140 +
         (reactions ? 32 : 0);

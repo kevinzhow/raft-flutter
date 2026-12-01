@@ -6,9 +6,6 @@ typedef InspectHistoryBodies = Future<List<HistoryBodyProof>> Function(
   Map<String, String> stored,
 );
 
-/// Reuses proofs for immutable body identities and the freshly read disk value.
-/// Weak keys/references must not keep evicted versions alive. Disk values are
-/// still read under the storage permission fence on every call.
 class HistoryBodyProofs {
   HistoryBodyProofs({this.inspect = inspectHistoryBodies});
   final InspectHistoryBodies inspect;
@@ -30,7 +27,6 @@ class HistoryBodyProofs {
           cached.matches(entry.key, rows, stored[entry.key])) {
         result[entry.key] = cached.proof;
       } else {
-        // Freeze the identities and disk values before the asynchronous worker.
         pending[entry.key] = List.of(rows);
         if (stored[entry.key] case final payload?) {
           payloads[entry.key] = payload;

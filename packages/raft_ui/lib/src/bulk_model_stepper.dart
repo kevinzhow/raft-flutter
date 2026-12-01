@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// Web `Stepper` (BulkChangeModelDialog): "1 Choose model ─── 2 Review". Once
-/// reviewing, step 1 turns into a check mark in the success colour and step 2
-/// takes the strong ink.
 class RaftBulkModelStepper extends StatelessWidget {
   const RaftBulkModelStepper({super.key, required this.reviewing});
   final bool reviewing;

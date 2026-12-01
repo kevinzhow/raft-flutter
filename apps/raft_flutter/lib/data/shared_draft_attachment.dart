@@ -1,5 +1,3 @@
-/// A private local file staged by a platform service. The controller owns its
-/// draft lifecycle; the service validates ownership and supplies a fresh stream.
 class SharedDraftAttachment {
   const SharedDraftAttachment({
     required this.reference,

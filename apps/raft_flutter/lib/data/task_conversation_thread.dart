@@ -1,6 +1,3 @@
-// Task v2 conversations in the thread machinery (Web threadStore
-// `openTaskConversation` / `ensureTaskModalThreadChannel`), and the focused
-// reply read the thread open shares with them.
 import 'package:raft_client/raft_client.dart';
 
 import 'message_history.dart';
@@ -10,8 +7,6 @@ import 'workspace_message_windows.dart' show MessageWindowRequest;
 import 'thread_rooms.dart';
 import 'workspace_messages.dart';
 
-/// The thread-window key of a task's own conversation: it has no parent
-/// message (Web AuthenticatedThreadPanel `conversationKey`).
 String taskConversationKey(String taskId) => 'task:$taskId';
 
 Future<void> authorizeTaskConversation(
@@ -37,9 +32,6 @@ Future<void> authorizeTaskConversation(
   }
 }
 
-/// A task conversation has no parent to resolve. One that does not exist yet
-/// (created lazily, like a thread before its first reply) opens empty with
-/// its composer ready: there is nothing to look up either.
 void taskConversationOpened(WorkspaceMessages m) {
   m.state.threadParent = null;
   m.state.threadParentLoading = false;
@@ -49,8 +41,6 @@ void taskConversationOpened(WorkspaceMessages m) {
   }
 }
 
-/// The open thread's channel, created on the first durable send: a task's
-/// own conversation through its task, else `POST /channels/:id/threads`.
 Future<String?> createThreadChannel(WorkspaceMessages m) async {
   final taskId = m.threadIdentity?.taskId;
   if (taskId != null) return createTaskConversation(m, taskId);
@@ -78,9 +68,6 @@ Future<String?> createThreadChannel(WorkspaceMessages m) async {
   return m.state.threadChannelId;
 }
 
-/// The first durable send (or Follow) of a task without a conversation
-/// creates it: `POST /tasks/:id/conversation` answers this server's LOCAL
-/// conversation, which the open window binds.
 Future<String?> createTaskConversation(
   WorkspaceMessages m,
   String taskId,
@@ -104,8 +91,6 @@ Future<String?> createTaskConversation(
   return id;
 }
 
-/// The page around a focused reply. A hidden target starts the visible
-/// window immediately after the cutoff. A plain 404 falls back to latest.
 Future<Map<String, dynamic>?> focusedThreadReplyPage(
   WorkspaceMessages m,
   MessageWindowRequest request,
@@ -149,9 +134,6 @@ Future<Map<String, dynamic>?> focusedThreadReplyPage(
   }
 }
 
-/// Loads the initial reply page for an open thread: prefers an already-restored
-/// reading page, otherwise loads around [focusedMessageId] (falling back to the
-/// latest tail page on a plain 404).
 Future<({Map<String, dynamic> page, bool focused})?> loadThreadReplyPage(
   WorkspaceMessages m,
   MessageWindowRequest request, {

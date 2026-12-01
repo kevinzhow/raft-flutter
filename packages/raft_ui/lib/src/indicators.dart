@@ -140,7 +140,6 @@ class RaftProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // Bare tracks keep the recipe box so usage cards size around it.
     if (label != null || showPercent) return _buildRaft(context, t);
     final rt = t.recipeTokens;
     final indeterminate = value == null || value!.isNaN;
@@ -157,7 +156,6 @@ class RaftProgressBar extends StatelessWidget {
       states: states,
       tokens: rt,
     );
-    // Resolve indicator/track with root classes to inherit --progress-color.
     RaftSlotStyle inheritRoot(RaftSlotStyle slot) =>
         resolveRecipeClasses({...s.root.classes, ...slot.classes}, states, rt);
     final indicator = RaftRecipeBox(

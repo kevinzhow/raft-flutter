@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 
 import '../data/workspace_message_windows.dart' show ReadingAnchor;
 
-/// A prepend preserves the center's distances; an interior insertion does not.
 bool insertsBetweenRetainedRows(
   Iterable<String> before,
   Iterable<String> after,
@@ -46,7 +45,6 @@ bool _painted(RenderObject row) {
   return true;
 }
 
-/// Captures a visible row by key and its distance below the timeline top.
 ReadingAnchor? captureTimelineReadingAnchor(
   BuildContext context, {
   String? threadParentKey,

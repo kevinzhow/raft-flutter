@@ -1,9 +1,3 @@
-// Settings > Plan & Billing at Web v1.24 (PlanSectionContent): one card per
-// question. The plan and when it renews; what is used; on Free, what Pro
-// adds; on Pro, how it is billed; and cancelling, last. Problems with the
-// subscription are banners at the top. The app only shows this: every button
-// that would pay, change seats, open Stripe or cancel opens the Web Plan &
-// Billing page instead ([BillingOverview.onOpenWeb]).
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -29,16 +23,12 @@ class BillingOverview extends StatelessWidget {
   final BillingOverviewModel model;
   final String serverName;
 
-  /// The server's `planDowngradedAt` (null when it never went back to Free).
   final String? downgradedAt;
 
-  /// Cloud agent spend, when the viewer may read the billing summary.
   final Widget? afterUsage;
 
-  /// The Billing card's Payment method row, for owners.
   final BillingPaymentMethodBuilder? paymentMethod;
 
-  /// Opens the Web page; `gate` is the paywall that sent the person there.
   final void Function({String? gate}) onOpenWeb;
   final VoidCallback onCompare, onRetry;
 
@@ -74,7 +64,6 @@ class BillingOverview extends StatelessWidget {
     final prepaidEnd = prepaid == null ? null : date(prepaid.endsAt);
     final prepaidGrace = prepaid == null ? null : date(prepaid.graceEndsAt);
 
-    // ── The plan card ──
     final planName = m.appsumo != null
         ? fmt('AppSumo Lifetime Pro · Tier {tier}', {'tier': m.appsumo!.tier})
         : switch (m.plan) {
@@ -147,7 +136,6 @@ class BillingOverview extends StatelessWidget {
         _ => tr('Start building with agents.'),
       };
     }
-    // A badge only says what needs a look.
     Widget? status;
     if (m.appsumo != null) {
       status = _badge(tr('Lifetime'), RaftBadgeRecipeVariant.success);
@@ -170,7 +158,6 @@ class BillingOverview extends StatelessWidget {
       );
     }
 
-    // ── Banners ──
     Widget banner({
       Key? key,
       required RaftBannerRecipeStatus status,
@@ -341,8 +328,6 @@ class BillingOverview extends StatelessWidget {
                 : 'Pro ends on {date}',
             {'date': prepaidEnd},
           ),
-          // "Renew" only where renewing is open: the owner's button, or an
-          // owner to ask.
           description: prepaid.inGrace
               ? fmt(
                   !m.prepaidEnabled
@@ -372,7 +357,6 @@ class BillingOverview extends StatelessWidget {
         ),
     ];
 
-    // ── Cards ──
     final planActions = <Widget>[
       if (m.canRenew && !m.prepaidBanner)
         RaftButton(
@@ -539,8 +523,6 @@ class BillingOverview extends StatelessWidget {
                   'total': bytes(quota.limitBytes),
                 }),
         ),
-      // Free, and any plan without a seat count (founder, partner, or
-      // billing that came back partial).
       if (!m.universalSeatMeter &&
           m.appsumo == null &&
           (m.plan == 'free' || b != null))
@@ -554,8 +536,6 @@ class BillingOverview extends StatelessWidget {
                   {'days': days},
                 ),
               ),
-            // Who is on the server comes with billing: without it, no count
-            // rather than a wrong one.
             if (b != null)
               RaftDescriptionEntry(
                 tr('Members'),
@@ -741,8 +721,6 @@ class BillingOverview extends StatelessWidget {
     variant: variant,
   );
 
-  /// A button whose label ends in the leaving-Raft mark (Web LeavingRaftMark):
-  /// it opens the Web in the browser.
   Widget _webButton(
     BuildContext context, {
     required Key key,
@@ -770,7 +748,6 @@ class BillingOverview extends StatelessWidget {
     );
   }
 
-  /// `planBilling.usage.countSeats`: "{count} · {seats} seat(s)".
   String _countSeats(
     BuildContext context,
     num count,
@@ -782,8 +759,6 @@ class BillingOverview extends StatelessWidget {
     {'count': count, 'seats': seatNumber(seats)},
   );
 
-  /// `planBilling.usage.membersValue`: "{people} · {agents}" with each count
-  /// pluralised in its own catalog string.
   String _members(BuildContext context, num people, num agents) {
     final one = people == 1, oneAgent = agents == 1;
     final source = one
@@ -795,8 +770,6 @@ class BillingOverview extends StatelessWidget {
   }
 }
 
-/// One of Plan & Billing's cards: header (title, trailing badge, description),
-/// body and footer, as raft-ui `Card` parts.
 class _BillingCard extends StatelessWidget {
   const _BillingCard({
     super.key,
@@ -809,7 +782,6 @@ class _BillingCard extends StatelessWidget {
   });
   final String title;
 
-  /// The plan card's title is the plan's name (`text-headline`).
   final bool headline;
   final Widget? trailing;
   final String? description;
@@ -861,7 +833,6 @@ class _BillingCard extends StatelessWidget {
   }
 }
 
-/// What Pro adds over Free: a check and a line each, two columns when wide.
 class _ProAdds extends StatelessWidget {
   const _ProAdds({required this.items});
   final List<String> items;

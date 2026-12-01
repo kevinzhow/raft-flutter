@@ -1,6 +1,4 @@
 import 'overlays/dialog.dart' show RaftDialog, showRaftDialog;
-// Web `member/RolePermissionHelpDialog.tsx`: a DialogCard titled "Human roles" /
-// "Agent roles" holding one `Card p-3` per role (name, summary, details).
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -41,8 +39,6 @@ const _agentRoles = [
   ),
 ];
 
-/// Opens the dialog on the Web `Modal` layer (`closeOnBackdrop`: a press on the
-/// backdrop closes it).
 Future<void> showRaftRolePermissionHelp(
   BuildContext context, {
   required bool agent,
@@ -52,7 +48,6 @@ Future<void> showRaftRolePermissionHelp(
     modal: true,
     barrierDismissible: true,
     barrierLabel: 'Close',
-    // `Modal`: `backdrop-blur-[2px]` over the page (the Dialog layer has none).
     builder: (context) {
       return RaftRolePermissionHelpDialog(
         agent: agent,
@@ -83,7 +78,6 @@ class RaftRolePermissionHelpDialog extends StatelessWidget {
       onClose: onClose,
       onBackdrop: onClose,
       children: [
-        // `space-y-3`
         for (final (i, (role, sum, text))
             in (agent ? _agentRoles : _humanRoles).indexed) ...[
           if (i > 0) const SizedBox(height: 12),

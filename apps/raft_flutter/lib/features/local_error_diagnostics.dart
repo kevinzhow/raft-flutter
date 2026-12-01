@@ -49,8 +49,6 @@ Future<bool> copyLocalErrorDiagnostics(
   }
 }
 
-/// Storage always offers this entry, including before any failure is captured.
-/// A diagnostic copy remains available after the error toast expires.
 class LocalErrorDiagnosticsCard extends StatelessWidget {
   const LocalErrorDiagnosticsCard({super.key, this.log});
   final LocalErrorDiagnostics? log;

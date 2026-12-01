@@ -7,29 +7,15 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/activity_row_window.dart';
 import 'reading_anchor.dart';
 
-/// Key of one Activity/Saved row inside its lazy list, so a row keeps its
-/// element (and render box) when rows are inserted or moved above it.
 class ResourceRowListKey extends ValueKey<String> {
   const ResourceRowListKey(super.value);
 }
 
-/// Web ThreadsInbox reading position and "N new updates" pill for a
-/// top-anchored (newest-first) list.
-///
-/// Web keeps the reader's place through the browser's scroll anchoring and
-/// counts updates that land above the reader while they are away from the top
-/// (`isNearTopRef`: `scrollTop < 50`); reaching the top clears the count.
-///
-/// [observe] runs while the host builds the next rows, before they are laid
-/// out: it captures a visible row that keeps its place so the next layout moves
-/// the scroll position by the rows that landed above it (no displaced frame).
 class ResourceListUpdates {
-  /// Web `isNearTopRef.current = target.scrollTop < 50`.
   static const nearTopExtent = 50.0;
 
   final anchor = RaftReadingAnchorController();
 
-  /// Rows that arrived or moved above the reader since they left the top.
   int count = 0;
 
   List<String?> _keys = const [];
@@ -39,7 +25,6 @@ class ResourceListUpdates {
   Object? _rowsView;
   List<String?> _rowKeys = const [];
 
-  /// Rebuild identities at the accepted-data boundary, not on layout changes.
   bool observeRows({
     required Object? view,
     required List<Map<String, dynamic>> rows,
@@ -63,11 +48,9 @@ class ResourceListUpdates {
     _ => _index[key],
   };
 
-  /// Item index of a keyed row for `findItemIndexCallback`.
   int? indexOf(Key key) =>
       key is ResourceRowListKey ? _indexOf(key.value) : null;
 
-  /// The list key of the row with [rowKey], when it is unique in the list.
   Key? keyOf(String? rowKey) => rowKey != null && _indexOf(rowKey) != null
       ? ResourceRowListKey(rowKey)
       : null;
@@ -75,9 +58,6 @@ class ResourceListUpdates {
   static bool nearTop(ScrollPosition position) =>
       position.pixels - position.minScrollExtent < nearTopExtent;
 
-  /// Records the next rows of [view]. A different [view] (filter, query,
-  /// section) starts over: its rows are not updates of the previous ones.
-  /// Returns whether [count] changed.
   bool observe({
     required Object? view,
     required List<String?> keys,
@@ -100,7 +80,6 @@ class ResourceListUpdates {
         index[key] = i;
       }
     }
-    // A repeated key cannot identify one row; such rows follow their index.
     _index = {
       for (final entry in index.entries)
         if (!repeated.contains(entry.key)) entry.key: entry.value,
@@ -112,8 +91,6 @@ class ResourceListUpdates {
       return before != count;
     }
     if (position == null || !position.hasPixels) return false;
-    // Rows now above the previous first row that is still listed: new rows
-    // and rows moved to the top.
     final oldTop = previous.firstWhere(
       (key) => key != null && _indexOf(key) != null,
       orElse: () => null,
@@ -123,7 +100,6 @@ class ResourceListUpdates {
         for (final key in keys.takeWhile((key) => key != oldTop)) ?key,
     };
     if (nearTop(position)) {
-      // Web: a reader at the top sees the newest row (`scrollTop = 0`).
       if (above.isNotEmpty && position.pixels > position.minScrollExtent) {
         SchedulerBinding.instance.addPostFrameCallback((_) {
           if (position.hasPixels && nearTop(position)) {
@@ -138,14 +114,12 @@ class ResourceListUpdates {
     return before != count;
   }
 
-  /// Reaching the top clears the count (Web `handleScroll`).
   bool scrolled(ScrollPosition position) {
     if (count == 0 || !position.hasPixels || !nearTop(position)) return false;
     count = 0;
     return true;
   }
 
-  /// The reader asked to see the updates: the list returns to the top.
   void reveal(ScrollPosition position, {required bool animate}) {
     count = 0;
     anchor.clear();
@@ -161,8 +135,6 @@ class ResourceListUpdates {
     }
   }
 
-  /// Captures the first visible row (preferring a fully visible one) that is
-  /// still listed and did not move above the reader.
   void _capture(
     ScrollPosition position,
     List<String?> previous,
@@ -190,7 +162,6 @@ class ResourceListUpdates {
       child != null;
       child = sliver.childAfter(child)
     ) {
-      // ListView.separated: even children are items, odd ones separators.
       final childIndex = sliver.indexOf(child);
       if (!child.hasSize || childIndex.isOdd) continue;
       final itemIndex = childIndex ~/ 2;

@@ -7,10 +7,6 @@ import 'resource_snapshot_cache.dart';
 import 'thread_search.dart';
 import 'workspace_message_windows.dart';
 
-/// Receiver-local message and thread projections. Canonical message rows and
-/// accepted window membership remain in the existing WorkspaceMessageWindows.
-/// Notifications, source routing and ordered session transitions stay with
-/// their existing commands; assigning one of these projections never notifies.
 class WorkspaceMessageState {
   final messageSync = MessageSync();
   final threadRepliesSync = ThreadRepliesSync();

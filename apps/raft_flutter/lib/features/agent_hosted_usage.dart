@@ -1,9 +1,3 @@
-// Web components/agent/AgentHostedRuntimeUsage.tsx: the last seven days of a
-// cloud agent as its provider reports them (`GET /agents/:id/hosted-runtime/
-// usage?from&to&bucket=1d`): USD by UTC day when the provider prices it,
-// tokens by kind summed across models, tool calls and the top models.
-// Hidden when the agent is not hosted or the caller may not see it (4xx but
-// 400 and 429); a warning when the provider does not answer.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -29,7 +23,6 @@ class AgentHostedRuntimeUsage extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
 
-  /// The clock of the seven-day window (tests pin it).
   final DateTime Function()? now;
 
   @override

@@ -1,21 +1,11 @@
-// The pure model side of the agent runtime surfaces (Web
-// hooks/useRuntimeModels.ts, utils/reasoningEffortOptions.ts): what a
-// Computer reports for `GET /servers/:id/machines/:mid/runtime-models/:runtime`
-// (the live list, the models it marked unavailable, how fresh the answer is),
-// the projection a picker shows, and the reasoning-effort rules. The runtime
-// editor itself is the server-described form (runtime_form_dialog.dart); this
-// file serves the bulk model change and the profile's model label.
 import '../data/runtime_error.dart' show runtimeModelLookupReasons;
 import 'agent_runtime_catalog.dart';
 
-/// Antigravity owns model selection internally (`runtimeIgnoresModel`).
 bool runtimeIgnoresModel(String runtime) => runtime == 'antigravity';
 
-/// `getDefaultModel`.
 String defaultRuntimeModel(String runtime) =>
     runtimeModelCatalog[runtime]?.firstOrNull?.id ?? 'sonnet';
 
-/// `getModelLabel`: the catalog label, else the raw id.
 String runtimeModelLabel(String runtime, String model) =>
     runtimeModelCatalog[runtime]
         ?.where((m) => m.id == model)
@@ -23,9 +13,6 @@ String runtimeModelLabel(String runtime, String model) =>
         ?.label ??
     model;
 
-// ------------------------------------------------------------ model sources
-
-/// `RuntimeModelSourceState`.
 sealed class RuntimeModelSource {
   const RuntimeModelSource();
 }
@@ -37,7 +24,6 @@ class RuntimeModelIdle extends RuntimeModelSource {
 class RuntimeModelLoading extends RuntimeModelSource {
   const RuntimeModelLoading([this.previous]);
 
-  /// A declared static catalog stays visible while the Computer confirms it.
   final List<RuntimeModelInfo>? previous;
 }
 
@@ -51,18 +37,11 @@ class RuntimeModelLive extends RuntimeModelSource {
   final List<RuntimeModelInfo> models;
   final String? defaultModel;
 
-  /// `RuntimeModelSet.unavailable`: models the runtime listed but marked not
-  /// usable now. Never part of [models]: they are shown disabled.
   final List<RuntimeModelUnavailable> unavailable;
 
-  /// `RuntimeModelSet.catalog`: proof the list came from the Built-in
-  /// runtime's own versioned catalog. Null when absent or malformed.
   final RuntimeModelCatalogCapability? catalog;
 }
 
-/// `RuntimeModelUnavailable`: a model the Computer's runtime listed as
-/// disabled; [reason] is the runtime's own untrusted text (plain text, may be
-/// empty).
 class RuntimeModelUnavailable {
   const RuntimeModelUnavailable({
     required this.id,
@@ -72,7 +51,6 @@ class RuntimeModelUnavailable {
   final String id, label, reason;
 }
 
-/// `RuntimeModelCatalogCapability` (protocol 1, Built-in only).
 class RuntimeModelCatalogCapability {
   const RuntimeModelCatalogCapability({
     required this.runtimeVersion,
@@ -80,15 +58,9 @@ class RuntimeModelCatalogCapability {
   });
   final String runtimeVersion;
 
-  /// The preset providers for which this Computer runs a typed model id
-  /// outside the catalog; absent on older Computers means none.
   final List<String> customModelProviderIds;
 }
 
-/// How the server answered (`RuntimeModelFreshness`): the Computer's answer
-/// (`ok`), its last list because it did not answer in time (`stale`, received
-/// at [fetchedAt]), or nothing in time (`unavailable`). An older server sends
-/// none: ok.
 class RuntimeModelFreshness {
   const RuntimeModelFreshness._(this.state, [this.fetchedAt]);
   static const ok = RuntimeModelFreshness._('ok');
@@ -98,8 +70,6 @@ class RuntimeModelFreshness {
   bool get isOk => state == 'ok';
 }
 
-/// `parseRuntimeModelFreshness`: the additive `freshness` object beside the
-/// model source in the same response body.
 RuntimeModelFreshness parseRuntimeModelFreshness(Object? payload) {
   final freshness = payload is Map ? payload['freshness'] : null;
   if (freshness is! Map) return RuntimeModelFreshness.ok;
@@ -114,22 +84,16 @@ RuntimeModelFreshness parseRuntimeModelFreshness(Object? payload) {
   return RuntimeModelFreshness.ok;
 }
 
-/// One answer of the model-list read: the source and how fresh it is
-/// (`RuntimeModelLoad`).
 typedef RuntimeModelLoad = ({
   RuntimeModelSource source,
   RuntimeModelFreshness freshness,
 });
 
-/// `parseRuntimeModelSourcePayload` + `parseRuntimeModelFreshness` of one
-/// response body.
 RuntimeModelLoad parseRuntimeModelLoad(Object? payload) => (
   source: parseRuntimeModelSourcePayload(payload),
   freshness: parseRuntimeModelFreshness(payload),
 );
 
-/// Only a fresh live list is worth sharing between readers
-/// (`sharedRuntimeModelSource`): a stale or unavailable answer asks again.
 bool runtimeModelLoadReusable(RuntimeModelLoad load) =>
     load.source is RuntimeModelLive && load.freshness.isOk;
 
@@ -143,9 +107,6 @@ String _boundedRuntimeText(String value) {
       : text;
 }
 
-/// `sanitizeRuntimeModelUnavailable`: well-formed entries only, whitespace
-/// collapsed, text capped at 200 characters, ids de-duplicated, at most 50
-/// entries. Plain text only (nothing is interpreted).
 List<RuntimeModelUnavailable> sanitizeRuntimeModelUnavailable(Object? value) {
   if (value is! List) return const [];
   final entries = <RuntimeModelUnavailable>[];
@@ -174,7 +135,6 @@ List<RuntimeModelUnavailable> sanitizeRuntimeModelUnavailable(Object? value) {
   return entries;
 }
 
-/// `parseBuiltInCatalogCapability`: null unless well formed.
 RuntimeModelCatalogCapability? _parseCatalogCapability(Object? value) {
   if (value is! Map ||
       value['protocolVersion'] != 1 ||
@@ -195,7 +155,6 @@ RuntimeModelCatalogCapability? _parseCatalogCapability(Object? value) {
   );
 }
 
-/// `missing_config` / `no_models` / `unsupported`.
 class RuntimeModelNonLive extends RuntimeModelSource {
   const RuntimeModelNonLive(this.kind, [this.recovery]);
   final String kind;
@@ -207,8 +166,6 @@ class RuntimeModelError extends RuntimeModelSource {
   final bool retryable;
   final String? code;
 
-  /// How the daemon's lookup ended, beside `runtime_not_found`. Absent on old
-  /// daemons and unknown values: that is "unconfirmed", never "not installed".
   final String? reason;
 }
 
@@ -245,8 +202,6 @@ RuntimeModelSource _fromSet(
         _parseCatalogCapability(catalog),
       );
 
-/// `parseRuntimeModelSourcePayload`: the typed outcome payload and the old
-/// `{models, default}` one.
 RuntimeModelSource parseRuntimeModelSourcePayload(Object? payload) {
   if (payload is! Map) return const RuntimeModelError();
   final kind = payload['kind'];
@@ -290,8 +245,6 @@ RuntimeModelSource parseRuntimeModelSourcePayload(Object? payload) {
   return const RuntimeModelError();
 }
 
-/// `runtimeModelFallbackOptions`: a known model stays editable without
-/// claiming it can launch.
 List<RuntimeModelInfo> runtimeModelFallbackOptions(
   String runtime,
   RuntimeModelSource source,
@@ -315,7 +268,6 @@ List<RuntimeModelInfo> runtimeModelFallbackOptions(
   ];
 }
 
-/// `canonicalizeCodexPresentation`: bundled order first for Codex.
 List<RuntimeModelInfo> _canonicalCodex(
   String runtime,
   List<RuntimeModelInfo> models,
@@ -335,7 +287,6 @@ List<RuntimeModelInfo> _canonicalCodex(
   return [for (final e in indexed) e.$2];
 }
 
-/// `projectRuntimeModelSourcePresentation`.
 ({List<RuntimeModelInfo> models, bool loading, bool live}) projectRuntimeModels(
   String runtime,
   RuntimeModelSource source,
@@ -359,7 +310,6 @@ List<RuntimeModelInfo> _canonicalCodex(
   );
 }
 
-/// The state a (re)scan starts in: a static catalog stays visible.
 RuntimeModelSource runtimeModelLoadingFor(String runtime) =>
     RuntimeModelLoading(staticRuntimeModelSources[runtime]);
 
@@ -376,11 +326,6 @@ RuntimeModelInfo? _resolveModel(
   return stat ?? found;
 }
 
-/// `reasoningEffortOptionsForModel`: (id, label) in ladder order. A model
-/// that declares its efforts offers those the runtime accepts (`off` and
-/// `minimal` are Pi levels only); one that declares none offers the runtime's
-/// default set, or none where the Computer lists the levels per model
-/// (Antigravity, CodeBuddy Code).
 List<(String, String)> reasoningOptionsForModel(
   String runtime,
   String model,
@@ -405,10 +350,6 @@ List<(String, String)> reasoningOptionsForModel(
   ];
 }
 
-/// `reconcileReasoningEffort`: the value when the model does not gate
-/// reasoning or it is still valid; else the model's declared default effort,
-/// else null ("Default"). A model that declares none on a runtime that offers
-/// none for it resets to null.
 String? reconcileReasoningEffort(
   String runtime,
   String model,

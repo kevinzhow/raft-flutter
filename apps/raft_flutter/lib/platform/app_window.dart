@@ -13,10 +13,6 @@ import 'package:raft_updater/raft_updater.dart';
 
 import 'desktop_cache_scope.dart';
 
-/// Requests the runner's ordinary close action, preserving its close preference.
-///
-/// macOS keeps running after closing its window; Windows decides whether to
-/// hide or exit. Unsupported platforms and older runners have no action.
 Future<void> closeAppWindow({
   TargetPlatform? platform,
   MethodChannel? channel,
@@ -39,13 +35,6 @@ Future<void> closeAppWindow({
   }
 }
 
-/// Routes desktop window commands through the root navigator before the runner.
-///
-/// Local preview shortcuts take precedence over the window fallback. Native
-/// macOS menu actions use the same policy: popups and marked previews close
-/// first, protected dialogs veto closing, and ordinary pages stay mounted.
-/// Native Paste uses the focused editor's action, including its attachment
-/// handler, instead of the engine's hidden AppKit accessibility text field.
 class AppWindowCommands extends StatefulWidget {
   const AppWindowCommands({
     super.key,
@@ -58,7 +47,6 @@ class AppWindowCommands extends StatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
   final ValueChanged<String>? openSection;
 
-  /// The same updater used by Settings; defaults to the app-wide instance.
   final AppUpdater? updater;
   final Widget child;
 
@@ -68,7 +56,6 @@ class AppWindowCommands extends StatefulWidget {
 
 class _AppWindowCommandsState extends State<AppWindowCommands> {
   static const _channel = MethodChannel('app.raft/window');
-  // A replacement can mount before its predecessor is disposed.
   static Object? _handlerOwner;
   late final _mac = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
   bool _closing = false;
@@ -205,14 +192,11 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
     try {
       final navigator = widget.navigatorKey.currentState;
       Route<dynamic>? top;
-      // Inspect the top route without removing it. Ordinary pages stay mounted
-      // while the runner closes the window, ready for the next reopen.
       navigator?.popUntil((route) {
         top = route;
         return true;
       });
       if (top is PopupRoute || top is RaftPreviewRoute) {
-        // maybePop also respects PopScope and its veto callback.
         if (await navigator!.maybePop()) return;
       }
       if (mounted) await closeAppWindow();
@@ -269,12 +253,6 @@ class _AppWindowCommandsState extends State<AppWindowCommands> {
   }
 }
 
-/// Brings the app's window to the front. A desktop sign-in finishes in the
-/// browser, which stays in front until the app takes the focus back.
-///
-/// Best effort: a desktop shell may refuse to raise a window the person's last
-/// input did not start (Wayland compositors, Windows' foreground lock); it then
-/// flashes the taskbar entry or the dock icon instead.
 Future<void> presentAppWindow({
   TargetPlatform? platform,
   MethodChannel? channel,
@@ -286,7 +264,6 @@ Future<void> presentAppWindow({
   }
   switch (platform ?? defaultTargetPlatform) {
     case TargetPlatform.windows:
-      // The notification channel's `present` (ShowWindow + SetForegroundWindow).
       await (channel ?? const MethodChannel('app.raft/windows-notifications'))
           .invokeMethod<void>('present');
     case TargetPlatform.linux || TargetPlatform.macOS:
@@ -297,10 +274,6 @@ Future<void> presentAppWindow({
   }
 }
 
-/// Reads desktop activation without raising the window.
-///
-/// Flutter may not deliver a lifecycle event at background startup. Missing
-/// runners, failed reads, and a one-second timeout return `false`.
 Future<bool> isAppWindowActive({
   TargetPlatform? platform,
   MethodChannel? channel,

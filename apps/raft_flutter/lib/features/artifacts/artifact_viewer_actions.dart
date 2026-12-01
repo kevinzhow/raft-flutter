@@ -1,8 +1,3 @@
-// What the viewer's menu does: download a file or all of them, copy the
-// link, follow, open in the browser.
-//
-// Source: packages/web/src/apps/artifacts/{artifactDownloads.ts,
-// ArtifactViewerMenu.tsx} at v1.24.0-source.1.
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -14,7 +9,6 @@ import '../../platform/attachment_files.dart';
 import 'artifact_api.dart';
 import 'artifact_models.dart';
 
-/// `Title v3.zip`, safe for any file system (Web `artifactZipName`).
 String artifactZipName(String title, int version) {
   final safe = title
       .replaceAll(RegExp(r'[^A-Za-z0-9 ._-]+'), ' ')
@@ -25,14 +19,12 @@ String artifactZipName(String title, int version) {
   return '${cut.isEmpty ? 'artifact' : cut} v$version.zip';
 }
 
-/// Why a zip wasn't made, in Web's words (`zipRefusal`).
 String artifactZipRefusal(String? code) => switch (code) {
   'DOWNLOAD_TOO_LARGE' => 'These files are too large to download as one zip. Download them one by one from Files.',
   'BUSY' || 'RATE_LIMITED' => 'Too many downloads are being prepared right now. Wait a few seconds, then try again.',
   _ => 'Couldn\'t download the files. Try again.',
 };
 
-/// A content type for a saved file, from its name.
 String artifactMimeType(String name) {
   final dot = name.lastIndexOf('.');
   final extension = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
@@ -54,7 +46,6 @@ String artifactMimeType(String name) {
   };
 }
 
-/// Saves bytes where the person picks. Tests replace it.
 typedef ArtifactSaveBytes = Future<String?> Function(
   Uint8List bytes,
   String filename,
@@ -84,17 +75,13 @@ class ArtifactViewerActions {
   final ArtifactApi api;
   final Uri webOrigin;
 
-  /// False once the viewer closed or the account / server changed: nothing
-  /// is saved or shown for a request started before.
   final bool Function() current;
   final ArtifactSaveBytes save;
   final Future<bool> Function(Uri) openExternal;
 
-  /// The Artifact's address: pinned when the card is (Web `artifactUrl`).
   Uri addressOf(ArtifactCard card) =>
       artifactUrl(webOrigin, card.id, card.pinned ? card.version : null);
 
-  /// Downloads one file of the shown version.
   Future<void> downloadFile(
     BuildContext context,
     ArtifactCard card,
@@ -114,7 +101,6 @@ class ArtifactViewerActions {
     }
   }
 
-  /// Download (one file) or Download all (a zip of every file).
   Future<void> download(BuildContext context, ArtifactViewerData data) async {
     final card = data.card;
     if (data.files.length > 1) {
@@ -154,8 +140,6 @@ class ArtifactViewerActions {
   Future<void> openInBrowser(ArtifactCard card) =>
       openExternal(addressOf(card));
 
-  /// Follow / Unfollow; the server's answer wins. A failure changes
-  /// nothing and says nothing (Web drops it).
   Future<bool?> setFollowing(ArtifactCard card, bool following) async {
     try {
       return await api.setFollowing(card.id, following);

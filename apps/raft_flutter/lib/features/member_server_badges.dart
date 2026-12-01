@@ -1,12 +1,5 @@
-// Web `memberServerBadgeLabels` (utils/channelLocalMembership.ts), pure so the
-// roster rows and the human profile share one rule.
 library;
 
-/// Server badge labels for a roster member as seen from [viewerServerId]:
-/// empty when the member is purely local (every server is the viewer's);
-/// otherwise every server the member participates through, the viewer's own
-/// included. Falls back to the single `serverId` / `serverName` /
-/// `serverSlug` when `servers` is absent (older servers, agents).
 List<String> memberServerBadgeLabels(Map member, String? viewerServerId) {
   if (viewerServerId == null || viewerServerId.isEmpty) return const [];
   final listed = member['servers'];

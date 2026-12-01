@@ -12,10 +12,6 @@ import '../data/workspace_controller.dart';
 import 'agent_avatar_dialog.dart' show agentProfileAvatarUrl;
 import 'agent_detail_view.dart' show agentTimeFormatter;
 
-/// ArchivedAgentsSection.tsx: the Server settings list of archived agents,
-/// laid out like the archived channels above it. Advisory: any failure (or no
-/// archived agent) leaves it hidden. Re-read when an agent is archived or its
-/// archive changes (socket `agent:deleted` / `agent:archive:updated`).
 class ArchivedAgentsSection extends StatefulWidget {
   const ArchivedAgentsSection({super.key, required this.controller});
   final WorkspaceController controller;
@@ -76,9 +72,7 @@ class _ArchivedAgentsSectionState extends State<ArchivedAgentsSection> {
         return;
       }
       setState(() => entries = next);
-    } catch (_) {
-      // Advisory list: a failure leaves it as it was (hidden when never read).
-    }
+    } catch (_) {}
   }
 
   String _workspaceText(BuildContext context, ArchivedAgentEntry e) =>

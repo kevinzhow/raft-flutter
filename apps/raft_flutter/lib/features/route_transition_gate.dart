@@ -3,27 +3,13 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// Tells whether a phone page route is in the middle of a transition: a push,
-/// a pop, or a predictive-back gesture (dragging and the settle that follows).
-///
-/// While a page scales or slides, any visual change inside it (or inside the
-/// page it covers or reveals) invalidates its cached layer, and the engine
-/// re-records and re-rasterises every glyph at the new scale on each frame.
-/// Data and state keep being accepted as usual; only consumers that ask this
-/// gate hold their rebuild and apply it once when the transition settles.
-///
-/// The page that is being pushed in stays live ([quietFor] is false for it).
-/// A transition that never settles releases after [timeout]. The gate of a
-/// route is found with [of]; a route no gate tracks is never held.
 class RouteTransitionGate extends ChangeNotifier {
   RouteTransitionGate({this.timeout = const Duration(seconds: 2)});
 
-  /// A gate that stays closed this long is released regardless.
   final Duration timeout;
 
   static final _gates = Expando<RouteTransitionGate>();
 
-  /// The gate that tracks [route], if its page stack has one.
   static RouteTransitionGate? of(Route<dynamic>? route) =>
       route == null ? null : _gates[route];
 
@@ -34,17 +20,11 @@ class RouteTransitionGate extends ChangeNotifier {
   bool _gesture = false, _closed = false, _disposed = false;
   Timer? _timer;
 
-  /// True while a push, pop or back gesture is in progress.
   bool get closed => _closed;
 
-  /// Whether [route]'s live updates are held: any route of the stack during a
-  /// transition, except the one being pushed in.
   bool quietFor(Route<dynamic>? route) =>
       _closed && !identical(route, _entering);
 
-  /// Runs [apply] now, or once when the transition that holds [route]
-  /// settles. Calling again with the same [apply] before then queues one run.
-  /// Returns whether it was deferred.
   static bool defer(Route<dynamic>? route, VoidCallback apply) {
     final gate = of(route);
     if (gate == null || !gate.quietFor(route)) return false;
@@ -115,7 +95,6 @@ class RouteTransitionGate extends ChangeNotifier {
     _evaluate();
   }
 
-  /// Listeners flush held work here; never from inside a build.
   void _notifySettled() {
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -138,7 +117,6 @@ class RouteTransitionGate extends ChangeNotifier {
   }
 }
 
-/// Observes the phone page [Navigator] for pushes, pops and back gestures.
 class RouteTransitionObserver extends NavigatorObserver {
   RouteTransitionObserver(this.gate);
   final RouteTransitionGate gate;
@@ -197,9 +175,6 @@ class RouteTransitionObserver extends NavigatorObserver {
   }
 }
 
-/// A [ListenableBuilder] whose page holds its rebuild while its route is in a
-/// transition: a notification during the transition rebuilds once when it
-/// settles. Outside a phone page stack it behaves like [ListenableBuilder].
 class QuietListenableBuilder extends StatefulWidget {
   const QuietListenableBuilder({
     super.key,

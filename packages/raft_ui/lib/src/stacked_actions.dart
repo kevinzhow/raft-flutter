@@ -1,10 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// raft-ui `stacked-actions`: a footer's row of buttons that does not fit on
-/// one line becomes a full-width column, the commit on top (`flex-col-reverse`),
-/// and the ghost Cancel gains the stacked frame (`in-data-stacked:` on Button).
-/// Buttons read [RaftStackedActions.of] for that state.
 class RaftStackedActions extends InheritedWidget {
   const RaftStackedActions({
     super.key,
@@ -24,11 +20,6 @@ class RaftStackedActions extends InheritedWidget {
       stacked != oldWidget.stacked;
 }
 
-/// `justify-end` row of [children]; when the row is wider than the space it
-/// has, [RaftStackedActions] and a reversed full-width column instead.
-///
-/// The decision is made in layout (as a `LayoutBuilder` builds), so the first
-/// painted frame is already the final one: no post-frame `setState`.
 class RaftActionRow extends AbstractLayoutBuilder<_RowInfo> {
   const RaftActionRow({super.key, required this.children, this.gap = 8});
   final List<Widget> children;
@@ -124,7 +115,6 @@ class _RenderActionRow extends RenderBox
         child.size.height,
       ),
     );
-    // `justify-end`.
     (child.parentData! as BoxParentData).offset = Offset(
       size.width - child.size.width,
       0,

@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// Keeps the native editing value while the Android composer paints its IME
-/// indicator from whole-line geometry, independent of fallback font metrics.
 class RaftComposerEditingController extends TextEditingController {
   RaftComposerEditingController({super.text});
 
@@ -21,9 +19,6 @@ class RaftComposerEditingController extends TextEditingController {
   );
 }
 
-/// Adds the composing indicator to the composer's single native TextField.
-/// It shares RenderEditable's layout, scroll offset, viewport and repaint
-/// lifecycle; it neither creates another paragraph nor changes selection.
 class RaftComposerComposingText extends StatelessWidget {
   const RaftComposerComposingText({
     super.key,
@@ -107,8 +102,6 @@ class _RenderComposerComposingText extends RenderProxyBox {
     if (next == editable) return;
     unbindEditable();
     editable = next;
-    // TextField does not supply a custom foreground painter. Built-in caret
-    // painting remains owned by RenderEditable and is composed with this one.
     assert(next?.foregroundPainter == null);
     next?.foregroundPainter = indicator;
   }
@@ -214,8 +207,6 @@ class _ComposingIndicator extends RenderEditablePainter {
     canvas.clipRect(Offset.zero & size);
     var start = range.start;
     while (start < range.end) {
-      // Framework line ranges exclude hard newline characters. Consume those
-      // only, keeping every other offset in the IME's original UTF-16 units.
       final codeUnit = value.text.codeUnitAt(start);
       if (codeUnit == 10 || codeUnit == 13) {
         start++;
@@ -233,8 +224,6 @@ class _ComposingIndicator extends RenderEditablePainter {
           final boxes = renderEditable.getBoxesForSelection(
             TextSelection(baseOffset: start, extentOffset: end),
           );
-          // All font/bidi runs on this visual line use one line box bottom.
-          // The stroke stays inside that box, including the final editor line.
           for (final box in boxes) {
             if (box.right > box.left) {
               canvas.drawRect(

@@ -17,13 +17,9 @@ Future<void> main([List<String> args = const []]) async {
   final desktopWindows = await initializeDesktopWindows(args);
   await RaftMemoryBudgets.initialize();
   configureAndroidPhotoPicker();
-  // Composer paste of copied files and images. Started before any text field
-  // exists: iOS takes a system Paste of attachments only once Dart listens.
   ClipboardAttachments.watch();
   await initializeSourceTimeFormatting();
-  // First frames read saved layout choices synchronously from this.
   await DevicePreferences.load();
-  // Networking shares the OS/manual proxy decision (docs/system-proxy.md).
   await startSystemProxy(
     preferences: DevicePreferences.current,
     origins: [

@@ -1,6 +1,3 @@
-/// A complete receiver-private snapshot wins over the legacy message roster.
-/// Canonical facts (previewK) never infer the current viewer's own reaction.
-/// The caller admits only messages from the current authorized window.
 Set<String> projectedOwnReactions({
   required String? principal,
   required List<dynamic> reactions,
@@ -19,8 +16,6 @@ Set<String> projectedOwnReactions({
   };
 }
 
-/// [own] with the toggles still in flight applied: the viewer's chip state
-/// changes when they tap, not when the server answers.
 Set<String> withPendingReactions(Set<String> own, Map<String, bool>? pending) {
   if (pending == null || pending.isEmpty) return own;
   return Set.unmodifiable({

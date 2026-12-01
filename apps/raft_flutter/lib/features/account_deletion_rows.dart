@@ -1,10 +1,3 @@
-// The rows of Delete Account's list (Web features/settings/account/
-// AccountDeletionChecklistRow.tsx, SoleOwnerTransferRow.tsx,
-// OthersAgentsOnComputers.tsx, v7): a thing of the person's, as it is now (a
-// name, a line under it), an arrow, and what becomes of it (a sentence, and
-// anything the row needs under that: a line, a control, optional actions).
-// Four columns on a wider screen; on a phone the arrow and the outcome go
-// under the name.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -16,7 +9,6 @@ import 'agent_owner_notify.dart';
 
 enum AccountDeletionRowTone { normal, todo, done }
 
-/// Web `AccountDeletionChecklistRow`.
 class AccountDeletionChecklistRow extends StatelessWidget {
   const AccountDeletionChecklistRow({
     super.key,
@@ -30,17 +22,13 @@ class AccountDeletionChecklistRow extends StatelessWidget {
   });
   final RaftGlyph glyph;
 
-  /// `todo`: it holds up the deletion; `done`: it did, and is handled.
   final AccountDeletionRowTone tone;
 
-  /// What it is now, and a line under it.
   final String name;
   final String? detail;
 
-  /// What becomes of it: a sentence, or [outcomeWidget]-style content.
   final Widget outcome;
 
-  /// Under the outcome: a line, a control, optional actions.
   final List<Widget> children;
   final bool first;
 
@@ -58,7 +46,6 @@ class AccountDeletionChecklistRow extends StatelessWidget {
       children: [
         Text(
           name,
-          // `text-body font-semibold text-foreground`
           style: t.scale(
             RaftTypeScale.body,
             weight: FontWeight.w600,
@@ -66,11 +53,7 @@ class AccountDeletionChecklistRow extends StatelessWidget {
           ),
         ),
         if (detail != null)
-          Text(
-            detail!,
-            // `text-callout text-foreground-muted`
-            style: t.scale(RaftTypeScale.callout, color: t.muted),
-          ),
+          Text(detail!, style: t.scale(RaftTypeScale.callout, color: t.muted)),
       ],
     );
     final arrow = ExcludeSemantics(
@@ -85,7 +68,6 @@ class AccountDeletionChecklistRow extends StatelessWidget {
       spacing: RaftSpace.half,
       children: [
         DefaultTextStyle.merge(
-          // `text-body text-foreground`
           style: t.scale(RaftTypeScale.body, color: t.semantic.foreground),
           child: outcome,
         ),
@@ -125,8 +107,6 @@ class AccountDeletionChecklistRow extends StatelessWidget {
                   Expanded(flex: 7, child: outcomeColumn),
                 ],
               )
-            // Below `sm`: grid-cols-[20px_1fr] gap-x-3 gap-y-1.5, the arrow
-            // centred in the icon column (`pt-1 justify-center`).
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: RaftSpace.x1_5,
@@ -160,7 +140,6 @@ class AccountDeletionChecklistRow extends StatelessWidget {
   }
 }
 
-/// A line under a row's outcome (Web `AccountDeletionRowNote`).
 class AccountDeletionRowNote extends StatelessWidget {
   const AccountDeletionRowNote(this.text, {super.key, this.danger = false});
   final String text;
@@ -171,7 +150,6 @@ class AccountDeletionRowNote extends StatelessWidget {
     final t = RaftTokens.of(context);
     return Text(
       text,
-      // `text-callout text-foreground-muted`
       style: t.scale(
         RaftTypeScale.callout,
         color: danger ? t.colors['danger-strong']! : t.muted,
@@ -180,12 +158,6 @@ class AccountDeletionRowNote extends StatelessWidget {
   }
 }
 
-/// A server the person is the only owner of, with other members: the one thing
-/// that holds up the deletion (v7). It must get another Owner first. The
-/// choice lists that server's people (not the person, not guests); Make owner
-/// is the member-role change Settings > Administration > Admins makes. Once
-/// it is done the row turns into its outcome, marked Handled, and the list
-/// reads the deletion again.
 class SoleOwnerTransferRow extends StatefulWidget {
   const SoleOwnerTransferRow({
     super.key,
@@ -199,11 +171,9 @@ class SoleOwnerTransferRow extends StatefulWidget {
   final RaftClient client;
   final SoleOwnerServer server;
 
-  /// Set once an Owner was made here: the row is done.
   final String? newOwnerName;
   final void Function(String serverId, String newOwnerName) onTransferred;
 
-  /// Opens that server's settings (Web: a link to `/s/<slug>/settings/server`).
   final void Function(AccountDeletionServer server)? onOpenServerSettings;
   final bool first;
 
@@ -394,7 +364,6 @@ class _SoleOwnerTransferRowState extends State<SoleOwnerTransferRow> {
   }
 }
 
-/// The count's one / other sentence (the catalog does not interpret ICU).
 String accountDeletionCountText(
   BuildContext context,
   int count,
@@ -402,14 +371,6 @@ String accountDeletionCountText(
   String other,
 ) => raftFormat(context, count == 1 ? one : other, {'count': count});
 
-/// Delete Account's Needs action group "Other people's agents on your
-/// computers": another member's agent bound to one of the person's computers.
-/// The request revokes the computer's keys at once, so the agent has to leave
-/// first, and only its owner can move it. The person's one action is Notify
-/// owner to move it: Raft sends the owner a system message (once per agent per
-/// 24 hours; the person sends nothing themselves). A row goes once GET stops
-/// listing the agent (it moved). With no owner nobody is notified: the button
-/// stays off and only the who-can-act line shows.
 class OthersAgentsOnComputers extends StatefulWidget {
   const OthersAgentsOnComputers({
     super.key,
@@ -419,11 +380,8 @@ class OthersAgentsOnComputers extends StatefulWidget {
   });
   final RaftClient client;
 
-  /// The agents still on the person's computers: GET's, or the 409's until
-  /// the next read.
   final List<AccountDeletionOthersAgent> agents;
 
-  /// A notify call settled: read the list again.
   final VoidCallback onChanged;
 
   @override
@@ -442,7 +400,6 @@ class _OthersAgentsOnComputersState extends State<OthersAgentsOnComputers> {
           ids,
         );
       } finally {
-        // Answered or refused: read the list again.
         if (mounted) widget.onChanged();
       }
     },
@@ -463,7 +420,6 @@ class _OthersAgentsOnComputersState extends State<OthersAgentsOnComputers> {
     personalAssistant: agent.personalAssistant,
   );
 
-  /// Web `canNotifyNow`: an owner that may be reminded now.
   bool canNotifyNow(OthersAgent agent) =>
       notifier.ownerNow(agent) != null &&
       !notifier.nextReminder(agent).limited &&

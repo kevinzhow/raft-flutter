@@ -6,17 +6,11 @@ import 'management_support.dart'
 
 const _gateFlag = 'attachment_preview_enabled';
 
-/// The server's document/media preview gate as last read under the current
-/// identity (this session, else this device); null when it was never read.
 bool? knownAttachmentPreviewGate(WorkspaceController w) =>
     cachedServerFlag(w, _gateFlag);
 
-/// What reading the gate decided for an open that must not wait for it.
 enum AttachmentPreviewGate { enabled, disabled, unauthorized }
 
-/// Reads the gate and remembers it for the next open. An unreadable gate
-/// leaves the preview enabled (the Web client's default); a revoked session
-/// is reported as [AttachmentPreviewGate.unauthorized].
 Future<AttachmentPreviewGate> readAttachmentPreviewGate(
   WorkspaceController w,
 ) async {

@@ -6,9 +6,6 @@ import 'design_primitives.dart';
 import 'tokens/tokens.dart';
 import 'theme.dart';
 
-/// Exact pinned raft-ui 0.5.52 messageEmbed/messageForwardedBundle and solid
-/// success Badge primitives. See dist/index.mjs; colors resolve through the
-/// shared semantic palette rather than duplicating sampled PNG literals.
 abstract final class RichCardPrimitive {
   static const badgeHeight = 18.0;
   static const badgeInset = EdgeInsets.symmetric(horizontal: 8, vertical: 2);
@@ -24,8 +21,6 @@ class RichCardSemantic {
   Color get success => tokens.colors['success']!;
   Color get successText =>
       tokens.colors[tokens.dark ? 'foreground-inverse' : 'success-foreground']!;
-  // messageEmbed extends messageBlock's bg-layer-card. Header/footer are
-  // transparent over that card; layer-canvas-muted belongs to the sidebar.
   Color get embedCanvas => tokens.card;
   Color get content => tokens.panel;
   Color get prose => tokens.strong;
@@ -35,7 +30,6 @@ class RichCardSemantic {
 class ForwardedSnapshotRecipe extends RaftMessageEmbedRecipe {
   const ForwardedSnapshotRecipe(super.tokens, {this.devicePixelRatio = 1});
 
-  /// For Blink's whole-device-pixel border widths ([raftCssBorderWidth]).
   final double devicePixelRatio;
   double get fine =>
       raftCssBorderWidth(RichCardPrimitive.fineBorder, devicePixelRatio);
@@ -89,7 +83,6 @@ class ForwardedSnapshotRecipe extends RaftMessageEmbedRecipe {
     line: 20,
   ).copyWith(color: tokens.colors['foreground-placeholder']);
   @override
-  // `text-[11px]` default line height (1.5 = 16.5px).
   TextStyle get count => super.count.copyWith(height: 1.5);
   @override
   TextStyle get source => super.source.copyWith(height: 1.5);

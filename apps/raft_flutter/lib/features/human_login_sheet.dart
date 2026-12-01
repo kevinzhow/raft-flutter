@@ -14,15 +14,6 @@ import 'second_factor_step_up.dart';
 const _loginDialogWidth = 600.0 + RaftSpace.x4 * 2;
 const _unavailableDialogWidth = _loginDialogWidth + RaftSpace.x4 * 2;
 
-/// The native "Login with Raft" confirmation: Web `HumanLoginSetupPage` for
-/// an app that opened its sign-in inside the in-app browser. A bottom sheet on
-/// narrow windows, a dialog on wide ones ([showRaftForm]).
-///
-/// Resolves to the URL the browser goes to once the person confirmed and
-/// Raft issued the code, or null when they cancelled or it failed. Nothing is
-/// authorized unless the person presses "Login with Raft" (or "Continue
-/// login"), and nothing is installed unless they press "Install and
-/// continue": selecting a server does neither.
 Future<Uri?> showHumanLoginSheet(
   BuildContext context, {
   required HumanLoginApi api,
@@ -37,7 +28,6 @@ Future<Uri?> showHumanLoginSheet(
     openExternal: openExternal,
     openInApp: openInApp,
   ),
-  // No text input: nothing to guard.
   guardUnsaved: false,
   label: 'Login with Raft',
   dialogMaxWidth: _unavailableDialogWidth,
@@ -54,12 +44,8 @@ class HumanLoginSheet extends StatefulWidget {
   final HumanLoginApi api;
   final HumanLoginRequest request;
 
-  /// Opens a Web page in the system browser (tests replace it).
   final Future<bool> Function(Uri)? openExternal;
 
-  /// Leaves the sign-in for an app location (`/s/<slug>/members`); called
-  /// after the sheet closes. Null outside the app shell: the page then opens
-  /// in the browser.
   final Future<void> Function(Uri location)? openInApp;
 
   @override
@@ -78,13 +64,10 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
   (String, bool)? installBotChoice;
   (String, String)? botConflict;
 
-  /// The authorization is under way.
   bool submitting = false;
 
-  /// The server an install (and the login after it) is under way on.
   String installingId = '';
 
-  /// A lookup that found nothing, or never answered: only Back remains.
   bool lookupFailed = false;
 
   bool get busy => submitting || installingId.isNotEmpty;
@@ -103,7 +86,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
         lookupResult = found;
         failure = null;
         lookupFailed = false;
-        // Web: the best server first (ready, then installable).
         selectedId = found.choices.first.server.id;
       });
       unawaited(_loadInstallConsent());
@@ -184,8 +166,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
             : null);
   }
 
-  /// Giving an app access to the account: with two-step verification on,
-  /// "Verify it's you" first (Web HumanLoginSetupPage, reason appAccess).
   Future<dynamic> stepUp(Future<dynamic> Function() request) {
     final api = widget.api;
     return api is ClientHumanLoginApi
@@ -213,8 +193,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
     await _authorize(current);
   }
 
-  /// Web `installMarketplaceApp`: the person pressed "Install and continue"
-  /// for the selected server. Installs there, then asks for the login.
   Future<void> installAndContinue() async {
     final current = choice;
     final reviewed = reviewedInstall;
@@ -243,8 +221,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
       return;
     } on HumanLoginPermissionsChanged catch (error) {
       if (!mounted) return;
-      // Web: the current set replaces the shown one, so the next press
-      // confirms what the server holds now.
       setState(() {
         installingId = '';
         lookupResult = lookupResult!.replaced(
@@ -263,7 +239,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
       return;
     }
     if (!mounted) return;
-    // The app is on the server now, whatever the login answers.
     setState(() {
       lookupResult = lookupResult!.replaced(installed);
       if (installed.botConflict case final handle?) {
@@ -313,14 +288,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
 
   void cancel() => Navigator.of(context).pop();
 
-  /// Web links "Find a server admin" to the Server's members page
-  /// (`/s/{slug}/members`) on the Raft Web app. The sheet runs inside an
-  /// artifact's sign-in, with no workspace of that Server open, so the page
-  /// opens in the browser and the sign-in stays where it is.
-  /// Web HumanLoginSetupPage.tsx:755-760: a same-tab link to that Server's
-  /// Members page, an app route (App.tsx:1502 `/s/:serverSlug/*`), so the
-  /// person leaves the sign-in for it. In the app that is the app's own
-  /// Members page; the sheet closes, authorizing nothing.
   void findAdmin(HumanLoginServer server) {
     final members = Uri.parse('/s/${Uri.encodeComponent(server.slug)}/members');
     final inApp = widget.openInApp;
@@ -356,8 +323,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
     final lookupUnavailable =
         lookupFailed && failure == HumanLoginMessages.serverStatusUnavailable;
     final choiceNow = accountView ? account : choice;
-    // The primary button, as Web words it: a Marketplace app continues with
-    // "Continue login", or installs first; any other app is "Login with Raft".
     final installing = installingId.isNotEmpty;
     final String? primaryLabel =
         found == null || lookupFailed || refusal != null
@@ -734,9 +699,6 @@ class _HumanLoginSheetState extends State<HumanLoginSheet> {
   }
 }
 
-/// The sheet scrolls its body itself; a dialog has no room to grow past the
-/// window, so its body scrolls under a cap (above the default text size the
-/// card scrolls as a whole).
 class _Scrolls extends StatelessWidget {
   const _Scrolls({required this.child});
   final Widget child;
@@ -925,8 +887,6 @@ class _AppCard extends StatelessWidget {
   }
 }
 
-/// Web `RequestedScopeConsent` / `oauthScopePresentation`: what the request
-/// will grant, in the same words.
 class RequestedAppScopes extends StatelessWidget {
   const RequestedAppScopes({
     super.key,

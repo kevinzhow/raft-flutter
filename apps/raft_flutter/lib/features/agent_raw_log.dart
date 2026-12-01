@@ -1,8 +1,3 @@
-// Web v1.24 AgentActivityLog.tsx `RawActivityLog`: the Activity tab's Raw log.
-// [AgentActivityLogSource] holds the agent's live activity window (Web
-// `agentStore.trajectoryLogs[agentId]`), shared by the Overview, the Raw log
-// and the Subagents view; [AgentRawLog] renders it as rows that follow the
-// newest entry.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,9 +14,6 @@ import 'agent_trajectory_log.dart';
 import 'icu_message.dart';
 import 'tool_display.dart';
 
-/// Last accepted activity window of one agent, kept in the controller's
-/// server-identity-bound cache. The Activity tab opens with it at its first
-/// frame and a reload replaces it in place.
 class AgentActivitySnapshot {
   bool loaded = false;
   List<Map<String, dynamic>> entries = [];
@@ -29,8 +21,6 @@ class AgentActivitySnapshot {
 
 String _cacheKey(String agentId) => 'activity/$agentId';
 
-/// The agent's live activity window the Activity tab holds (Web
-/// `getActivityLog`); empty until that tab was opened.
 List<Map<String, dynamic>> agentCachedActivityEntries(
   WorkspaceController w,
   String agentId,
@@ -39,21 +29,12 @@ List<Map<String, dynamic>> agentCachedActivityEntries(
   return snapshot is AgentActivitySnapshot ? snapshot.entries : const [];
 }
 
-// A row's key is the entry's own: the merge keeps each entry the same object
-// across live appends and reloads, but the entries carry no id, and their place
-// in the list shifts by one on every step once the log is at its 500-entry
-// limit. Keyed by place, every row would remount on each new step (and a
-// reader's place, and an expanded row, would go with it). Web
-// `trajectoryEntryKey`.
 final _entryKeys = Expando<String>('trajectoryEntryKey');
 var _nextEntryKey = 0;
 String trajectoryEntryKey(Map<String, dynamic> row) =>
     _entryKeys[row] ??= 'entry-${_nextEntryKey++}';
 
 /// The agent's activity window: loads `/agents/:id/activity-log`, merges the
-/// live `agent:activity` entries, and reloads on reconnect (Web
-/// `loadTrajectoryLog`, `registerActivityTrajectoryLiveReload` and
-/// `registerActivityTrajectoryReconnectReload`).
 class AgentActivityLogSource extends ChangeNotifier {
   AgentActivityLogSource({
     required this.controller,
@@ -82,11 +63,8 @@ class AgentActivityLogSource extends ChangeNotifier {
   int _revision = 0;
   bool _active = true, _reloadWhenActive = false, _disposed = false;
 
-  /// The window, oldest first, at most 500 rows.
   List<Map<String, dynamic>> get entries => _entries;
 
-  /// The rows the raw log shows (hidden tool starts and the freshness-hold
-  /// status rows left out).
   List<Map<String, dynamic>> get visibleEntries {
     if (!identical(_visibleFrom, _entries)) {
       _visible = [
@@ -101,20 +79,17 @@ class AgentActivityLogSource extends ChangeNotifier {
   List<Map<String, dynamic>> _visible = const [];
   List<Map<String, dynamic>>? _visibleFrom;
 
-  /// A read has been accepted (or a snapshot of one was kept).
   bool get loaded => _snapshot.loaded;
 
   List<SubagentGroup>? _groups;
   List<Map<String, dynamic>>? _groupsFrom;
   String? Function(Map<String, dynamic>)? _keyOf;
 
-  /// The subagent runs in the window, running first, then newest.
   List<SubagentGroup> get subagents {
     _foldSubagents();
     return _groups!;
   }
 
-  /// The group key a row's lineage belongs to ([SubagentGroup.key]).
   String? subagentKeyOfRow(Map<String, dynamic> lineage) {
     _foldSubagents();
     final key = _keyOf!(lineage);
@@ -136,7 +111,6 @@ class AgentActivityLogSource extends ChangeNotifier {
     AgentActivitySnapshot.new,
   ) as AgentActivitySnapshot;
 
-  /// Whether the tab is on screen: an inactive tab defers its reload.
   void setActive(bool active) {
     final was = _active;
     _active = active;
@@ -209,8 +183,6 @@ class AgentActivityLogSource extends ChangeNotifier {
     unawaited(reload());
   }
 
-  /// Web `loadTrajectoryLog`: a refresh replaces nothing already shown; a
-  /// failed read keeps what is there.
   Future<void> reload() async {
     if (_disposed) return;
     if (!_active) {
@@ -237,10 +209,7 @@ class AgentActivityLogSource extends ChangeNotifier {
         ..entries = _entries
         ..loaded = true;
       notifyListeners();
-    } catch (_) {
-      // The log has no error state of its own: before the first read and after
-      // a failed one it is the same empty state.
-    }
+    } catch (_) {}
   }
 
   @override
@@ -255,8 +224,6 @@ class AgentActivityLogSource extends ChangeNotifier {
 }
 
 /// AgentDetailPanel activity tab: `/agents/:id/activity-log` rendered as
-/// AgentActivityLog rows. The pane owns the source for the whole Activity tab;
-/// this wrapper opens one for a host that mounts the raw log on its own.
 class AgentActivityTab extends StatefulWidget {
   const AgentActivityTab({
     super.key,
@@ -308,9 +275,6 @@ class _AgentActivityTabState extends State<AgentActivityTab> {
       AgentRawLog(source: source, onOpenSubagent: null);
 }
 
-/// Web `TrajectoryItem`: one row per entry kind, from the entry as the log
-/// holds it. [source] resolves a row's subagent (its badge opens it) and is
-/// null in a subagent's own view, whose rows carry no lineage.
 class AgentLogRowMapper {
   const AgentLogRowMapper({
     required this.controller,
@@ -324,11 +288,8 @@ class AgentLogRowMapper {
   final ValueChanged<String>? onOpenSubagent;
   final ActivityOpenTask? onOpenTask;
 
-  /// The call that started a subagent, to that subagent's group key.
   final Map<String, String> keyByCall;
 
-  /// An entry of an unknown kind renders nothing (the Web `switch` has no
-  /// default).
   RaftActivityLogEntry? entry(
     BuildContext context,
     RaftTokens t,
@@ -345,7 +306,6 @@ class AgentLogRowMapper {
     final text = '${entry['text'] ?? ''}';
     List<InlineSpan> linkify(BuildContext c, String s, TextStyle style) =>
         linkifyActivityRefs(c, w, s, style, onOpenTask: onOpenTask);
-    // `SubagentBadge`: lineage-bearing status, tool and system rows only.
     final lineage = subagentLineageOf(item);
     final type = lineage?['subagentType'];
     final badge = lineage == null
@@ -389,7 +349,6 @@ class AgentLogRowMapper {
           onBadgeTap: onBadgeTap,
           inlineDetail: '${entry['toolInput'] ?? ''}',
           inlineMono: true,
-          // The call that started a subagent links to it.
           actionLabel: startsKey == null || onOpenSubagent == null
               ? null
               : raftText(context, 'Open subagent'),
@@ -412,8 +371,6 @@ class AgentLogRowMapper {
         ),
       ),
       'thinking' || 'text' || 'slock_action' || 'system' => () {
-        // A hold is the normal "read the new messages first" step: say how many
-        // and where.
         final hold = kind == 'slock_action'
             ? freshnessHoldLabel('${entry['title'] ?? ''}')
             : null;
@@ -432,8 +389,6 @@ class AgentLogRowMapper {
             'thinking' => t.product.statusBusy,
             'text' => t.product.brutalCyan,
             'slock_action' => raftBlue300,
-            // A system row that is a subagent's lifecycle reads as that
-            // subagent's state, not as an error.
             _ => switch (subagentRowPresence(lineage)) {
               SubagentPresence.busy => raftActivityDotColor(t, 'working'),
               SubagentPresence.online => raftActivityDotColor(t, 'online'),
@@ -448,13 +403,10 @@ class AgentLogRowMapper {
                   ? raftText(context, hold)
                   : '${entry['title'] ?? ''}',
           },
-          // Web: a `system` row carries the subagent badge too.
           badge: kind == 'system' ? badge : null,
           onBadgeTap: kind == 'system' ? onBadgeTap : null,
           detail: body,
           expandable: body.length > 200,
-          // Reference pills only in the structured-metadata kinds; Output and
-          // Thinking are free-form agent text.
           linkify: kind == 'slock_action' || kind == 'system' ? linkify : null,
           detailExtra: kind == 'slock_action' || kind == 'system'
               ? activityRefLineExtra(w, body, canOpenTask: onOpenTask != null)
@@ -466,9 +418,6 @@ class AgentLogRowMapper {
   }
 }
 
-/// The Raw log: the visible rows of [source], following the newest. With
-/// [onOpenSubagent], a row's Subagent badge (and the spawn row's "Open
-/// subagent" link) opens that subagent (Web `SubagentLinkContext`).
 class AgentRawLog extends StatelessWidget {
   const AgentRawLog({
     super.key,
@@ -486,8 +435,6 @@ class AgentRawLog extends StatelessWidget {
     builder: (context, _) {
       final t = RaftTokens.of(context);
       final f = agentTimeFormatter(context, source.controller);
-      // The row that started a subagent opens it (the first listed, when one
-      // call started several).
       final keyByCall = {
         for (final group in source.subagents.reversed)
           if (group.parentToolUseId != null) group.parentToolUseId!: group.key,
@@ -500,9 +447,6 @@ class AgentRawLog extends StatelessWidget {
         keyByCall: keyByCall,
       );
       final visible = source.visibleEntries;
-      // Web `visibleLog` + an empty EmptyState: the log has no loading or error
-      // state of its own; before the first read and after a failed one it is
-      // the same "No activity yet" empty state.
       return RaftActivityLogView(
         semanticLabel: raftText(context, 'Activity'),
         newStepsLabel: (count) => icuText(

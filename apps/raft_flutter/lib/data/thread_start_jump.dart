@@ -1,7 +1,5 @@
 import 'workspace_messages.dart';
 
-/// Pages to the oldest available replies with the same cursor and authority
-/// as manual history scrolling.
 abstract final class ThreadStartJump {
   static final _running = Expando<bool>();
 

@@ -1,7 +1,5 @@
 // Create-task dialog: the Web CreateTaskDialog
 // (packages/web/src/components/task/CreateTaskDialog.tsx). One title per row,
-// "Add another" appends a row, a row can be removed once there are several;
-// submit creates every non-blank title in [channelId] in one request
 // (`POST /tasks/channel/:id {tasks: [{title}]}`, taskStore.createTasks).
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
@@ -16,11 +14,8 @@ import 'create_task_channel.dart';
 import 'create_task_message_dialog.dart';
 import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 
-/// Task v2 "Create task from message" (Web CreateTaskSourceMessage): the
-/// tasks hang under this message (`sourceMessageId`).
 typedef CreateTaskSourceMessage = ({String id, String senderName, String text});
 
-/// Web `titleFromMessage`: the message on one line, at most 200 characters.
 String taskTitleFromMessage(String text) {
   const max = 200;
   final single = text.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -29,7 +24,6 @@ String taskTitleFromMessage(String text) {
       : '${single.substring(0, max - 1).trimRight()}…';
 }
 
-/// The tasks a create answer carries (`{tasks: [...]}`).
 List<Map<String, dynamic>> createdTaskRows(Object? answer) => [
   if (answer is Map && answer['tasks'] is List)
     for (final task in answer['tasks'] as List)
@@ -48,18 +42,14 @@ class CreateTaskDialog extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The tasks the server made (the Tasks page opens the one it made).
   final void Function(List<Map<String, dynamic>> created)? onCreatedTasks;
 
-  /// The channel the tasks go in; null (the Tasks page) asks for one.
   final String? channelId;
 
-  /// Without [channelId]: the channel picked at first, if it can be picked.
   final String? defaultChannelId;
   final Future<void> Function()? onCreated;
   final CreateTaskSourceMessage? sourceMessage;
 
-  /// Task v2 without a source message: a task is a message the person sends
   /// (Web CreateTaskDialog picks CreateTaskMessageDialog).
   static Widget forChannel({
     required WorkspaceController controller,
@@ -115,25 +105,19 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   ];
   bool submitting = false;
 
-  /// The channel picked when none is fixed (Web useCreateTaskChannel).
   late String? pickedChannel = createTaskInitialChannel(
     widget.controller,
     widget.defaultChannelId,
   );
 
-  /// "Pick a channel": said under the field until a channel is picked.
   final channelRequired = CauseNotice();
 
-  /// Task v2: the status the tasks start in (Web useCreateTaskStatus).
   String status = 'todo';
   bool get taskV2 => TaskV2ConversationsFlag.of(widget.controller).enabled;
 
-  /// A failed submit (server text or lost channel access); the next submit
-  /// clears it.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts; the dialog state is dropped when it closes.
   String? error;
 
-  /// "A title is required" holds only while every title is still empty.
   final titleRequired = CauseNotice();
 
   @override
@@ -154,8 +138,6 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
 
   Future<void> submit() async {
     if (submitting) return;
-    // The channel must still be joinable by this account; a retained submit
-    // of a closed form fails instead of writing.
     final channelId = widget.channelId ?? pickedChannel;
     final joined =
         channelId == null ||
@@ -212,7 +194,6 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                 if (source != null) 'sourceMessageId': source.id,
               },
           ],
-          // Web createTasks: task v2 sends the create status.
           if (taskV2) 'status': status,
         },
       );
@@ -264,9 +245,6 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   );
 }
 
-/// Web `createFailureMessage`: the create's refusals a person can act on, in
-/// their language; any other shows the server's sentence. [asMessage]: the
-/// task was written as one message (task v2), not as titles.
 String createTaskFailureText(Object error, {bool asMessage = false}) =>
     switch (serverErrorCode(error)) {
       'membership_required' => 'Join this channel to create tasks in it: a new task posts its titles here as your message.',

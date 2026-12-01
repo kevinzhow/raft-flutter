@@ -1,13 +1,3 @@
-// Presentation of the Web AgentDetailPanel "Chat" tab (AgentChatTab,
-// packages/web/src/components/agent/AgentDetailPanel.tsx + AgentDMConversationList
-// + ui/cards/ConversationPreviewCard): a `border-b` eyebrow strip, a Channels
-// section of SurfaceListItem cards and an Agent DMs section of conversation
-// preview cards. The app adapter owns loading and data.
-//
-// The insets differ BY DESIGN and are reproduced as such: strip / section
-// headers `px-5` (20), channel cards `px-4` (16) + `space-y-3`, DM list `p-4`,
-// DM card `p-3` with its own border (1px line-muted)
-// that is not the SurfaceListItem border.
 import 'card.dart' show RaftCard;
 
 import 'dart:math' as math;
@@ -56,10 +46,8 @@ class RaftAgentDmRow {
   });
   final String id, name, handle, timestamp;
 
-  /// `AvatarSlot preview-mini` (14px), built by the adapter.
   final Widget avatar;
 
-  /// Last message preview, or null for "No messages yet".
   final String? preview;
 }
 
@@ -74,12 +62,8 @@ class RaftAgentChatView extends StatefulWidget {
   final List<RaftAgentChannelRow> channels;
   final List<RaftAgentDmRow> dms;
 
-  /// A failed channels / DMs read (English source): the section shows
-  /// `<Banner intent="warning" density="sm" className="font-bold">` in
-  /// `px-5 pb-4`, like Web.
   final String? channelsError, dmsError;
 
-  /// `AGENT_CHAT_CHANNEL_PREVIEW_LIMIT`.
   static const channelPreviewLimit = 5;
 
   @override
@@ -107,7 +91,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              // `border-b theme-brutal:border-b-2 ... px-5 py-3`
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
                 color: bg,
@@ -117,8 +100,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
             ),
             if (empty)
               Padding(
-                // `EmptyState className="px-5 py-14"`: the call site's padding
-                // replaces the recipe root padding.
                 padding: EdgeInsets.symmetric(
                   vertical: math.max(
                     0,
@@ -130,7 +111,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
                   ),
                 ),
                 child: RaftProductEmptyState(
-                  // v1.24 drops the description: the title says it.
                   title: raftText(context, 'No chats yet'),
                   icon: (context, size, color) => Row(
                     mainAxisSize: MainAxisSize.min,
@@ -157,8 +137,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
     );
   }
 
-  /// `px-5 py-3` with the heading alone: "The heading and the list say it: no
-  /// line describing the list" (v1.24 AgentChatTab).
   Widget _header(String label) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
     child: RaftSectionHeader(label: label),
@@ -169,7 +147,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
     child: RaftErrorBanner(message, small: true, bold: true),
   );
 
-  /// `flex items-center gap-3 border ... bg-fill-muted px-3 py-2` inside `px-4 pb-4`.
   Widget _inlineEmpty(
     BuildContext context,
     RaftTokens t, {
@@ -246,7 +223,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
           )
         else
           Padding(
-            // `space-y-3 px-4 pb-4`
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,8 +268,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
               children: [
                 Row(
                   children: [
-                    // Web `ChannelIcon` by kind: # (channel), lock (private),
-                    // branch (joint).
                     RaftIcon(
                       switch (c.type) {
                         'private' => RaftGlyph.lock,
@@ -380,7 +354,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
         )
       else
         Padding(
-          // `p-4 space-y-3`
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -395,8 +368,6 @@ class _RaftAgentChatViewState extends State<RaftAgentChatView> {
   );
 }
 
-/// `ConversationPreviewCard` (non-interactive): `relative flex w-full items-start
-/// gap-3 rounded-md border p-3`, border-line-muted bg-layer-panel.
 class RaftConversationPreviewCard extends StatelessWidget {
   const RaftConversationPreviewCard({
     super.key,

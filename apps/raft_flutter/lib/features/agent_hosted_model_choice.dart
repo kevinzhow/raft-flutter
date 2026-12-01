@@ -1,19 +1,11 @@
-// Web components/agent/HostedModelChoice.tsx: the first pick for a new cloud
-// agent (create form, migration start dialog) and for a retry after the
-// provider refused the picked model: the provider's offered models with
-// "Default ({label})" first, read-only while an administrator decides
-// (`locked`), a spinner while the list loads and a warning with Try again when
-// it could not be read. `null` is the provider's default.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_hosted_runtime.dart';
 import 'agent_hosted_provider.dart';
 
-/// Item id of "follow the provider's default" in the list.
 const hostedChoiceDefaultId = '__hosted_default__';
 
-/// "Default ({label})", else "Provider default" (Web `emptyOption`).
 String hostedDefaultChoiceLabel(BuildContext context, HostedModelsList? view) {
   final label = view?.defaultLabel;
   return label != null && label.isNotEmpty
@@ -32,7 +24,6 @@ class HostedModelChoice extends StatelessWidget {
 
   final HostedModelsLoader loader;
 
-  /// The picked model id, null for the provider's default.
   final String? value;
   final ValueChanged<String?> onChanged;
   final bool enabled;

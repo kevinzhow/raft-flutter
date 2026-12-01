@@ -6,10 +6,7 @@ import '../data/workspace_controller.dart';
 import 'activity_rollout_flags.dart' show ActivityRolloutFlags;
 import 'management_support.dart';
 
-/// Settings > Labs (SettingsPanel.tsx LabsSection, gated by
-/// `server_labs_ui_v0`): GET /servers/:id/labs (canonical or legacy
 /// readback), the owner master gate (PATCH .../labs/access) and per-Lab
-/// enrollment (PUT .../labs/:key), both with the readback's expectedVersion.
 class LabsView extends StatefulWidget {
   const LabsView({super.key, required this.controller});
   final WorkspaceController controller;
@@ -17,9 +14,6 @@ class LabsView extends StatefulWidget {
   State<LabsView> createState() => _LabsViewState();
 }
 
-/// Retired Lab keys the Web hides (Web 1.24 serverLabsSettings.ts:57-58:
-/// attachment comments are on for everyone, but older apps still read the
-/// key, so the server keeps it).
 const _retiredLabs = {'attachment_comments_v0'};
 
 class _LabsViewState extends ManagementState<LabsView> {
@@ -58,9 +52,6 @@ class _LabsViewState extends ManagementState<LabsView> {
     return true;
   }
 
-  /// normalizeServerLabSettingsReadback: canonical `accessEnabled` /
-  /// `version` / `labKey` or the legacy `masterEnabled` / `serverLabVersion`
-  /// / `key` shape, optionally wrapped in `data`.
   static Map<String, dynamic> normalize(Object? payload) {
     var body = managementMap(payload);
     if (body['data'] is Map) body = managementMap(body['data']);
@@ -132,12 +123,6 @@ class _LabsViewState extends ManagementState<LabsView> {
       }
       setState(() => readback = next);
       saveSnapshot();
-      // LabsSection.tsx:106-107 `refreshServerFeatureFlags`: a Lab that gates
-      // a feature takes effect this session. The app has no shared flag
-      // store; the session-wide owners re-read on their own. Only
-      // ActivityRolloutFlags exposes `reevaluate`; the other owners
-      // (AgentLoungeFlag, the rail gates in workspace_view.dart) re-read on
-      // `server:updated` / reconnect only.
       ActivityRolloutFlags.peek(w)?.reevaluate();
     } catch (_) {
       if (mounted) {

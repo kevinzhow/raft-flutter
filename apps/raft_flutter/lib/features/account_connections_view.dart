@@ -196,8 +196,6 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
   Future<void> requestPasswordSetup(String scope) async {
     if (!mounted || scope != authority || busy) return;
     try {
-      // Waiting for human confirmation is not mutation progress. The form
-      // owns its submit progress, so no outer spinner runs behind the dialog.
       await sendPasswordSetup();
     } catch (e) {
       if (mounted && scope == authority) {
@@ -237,7 +235,6 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
             style: recipe.detail,
           ),
         ),
-      // `<Banner intent="warning" density="sm" className="font-bold">`
       if (error != null) RaftErrorBanner(error!, small: true, bold: true),
       if (!loading && !passwordStateKnown)
         Text(
@@ -248,7 +245,6 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
           style: recipe.detail,
         ),
       if (visible.isNotEmpty) ...[
-        // `mb-2 text-sm font-bold`
         Text(raftText(context, 'Connected accounts'), style: recipe.heading),
         const SizedBox(height: RaftSpace.x2),
         for (final provider in visible) ...[
@@ -272,12 +268,8 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // `mb-1 flex items-center gap-2 text-xs`:
-                            // SocialProviderIcon `size-[18px]` + label.
                             Row(
                               children: [
-                                // SettingsProfileCard SocialProviderIcon:
-                                // actual provider SVG, size-[18px].
                                 switch (id) {
                                   'google' => const RaftBrandMark(
                                     RaftBrandMarkKind.google,
@@ -341,7 +333,6 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
               );
             },
           ),
-          // `space-y-2`
           const SizedBox(height: RaftSpace.x2),
         ],
         const SizedBox(height: RaftSpace.x1),
@@ -371,7 +362,6 @@ class _AccountConnectionsState extends ManagementState<AccountConnectionsView> {
           const SizedBox(height: RaftAccountSignInRecipe.gap),
           Align(
             alignment: Alignment.centerLeft,
-            // `variant="accent" size="sm"`
             child: RaftSettingsRecipeButton(
               label: busy ? 'Sending setup email…' : 'Set password by email',
               variant: RaftButtonRecipeVariant.accent,

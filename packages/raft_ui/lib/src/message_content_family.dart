@@ -1,5 +1,3 @@
-// WP-DS3 content family (raft-ui 0.95.3 / Web v1.24): the code block frame
-// and its keyboard region, the markdown link run, and the pieces they share.
 import 'token_geometry.dart';
 
 import 'package:flutter/material.dart';
@@ -9,8 +7,6 @@ import 'localization.dart';
 import 'raft/button.dart' show RaftButton, RaftButtonSize, RaftButtonVariant;
 import 'theme.dart';
 
-/// `CodeBlock` (raft-ui `code-block.recipe.mjs`): `rounded-container`
-/// `border-line-hairline` `bg-layer-code`, `py-2` body.
 abstract final class RaftCodeBlockFrame {
   static BoxDecoration decoration(RaftTokens t) => BoxDecoration(
     color: t.colors['layer-code'],
@@ -18,19 +14,13 @@ abstract final class RaftCodeBlockFrame {
     borderRadius: t.corner('radius.container', fallback: 10),
   );
 
-  /// The text column keeps clear of the copy button: Web `px-3` (12) plus the
-  /// 34px action and its 5px inset leave 51 on the right.
   // ignore: raft_lints/off_grid_spacing -- Web measured: 12 + 34 action + 5 inset.
   static const padding = EdgeInsets.fromLTRB(12, 8, 51, 8);
 
-  /// Web body min height: the action (34) between two 5px margins, plus the
-  /// frame border.
   static const minHeight = 46.0;
 
-  /// Distance of the copy action from the outer corner.
   static const actionInset = 6.0;
 
-  /// `CopyIconButton`: a ghost `icon-md` holding an 18px glyph.
   static Widget copyButton({
     required bool copied,
     required String tooltip,
@@ -46,10 +36,6 @@ abstract final class RaftCodeBlockFrame {
   );
 }
 
-/// Wraps the horizontal scroller of a code block. Only while the code
-/// overflows is it a keyboard Tab stop labelled `Code` (Web `ui.codeBlock.region`:
-/// `tabindex=0 role=region aria-label`), with a keyboard-only 2px foreground
-/// inset ring; when it fits there is no extra stop.
 class RaftCodeScrollRegion extends StatefulWidget {
   const RaftCodeScrollRegion({
     super.key,
@@ -59,7 +45,6 @@ class RaftCodeScrollRegion extends StatefulWidget {
 
   final Widget child;
 
-  /// Called after layout whenever the overflow state flips.
   final ValueChanged<bool> onOverflowChanged;
 
   @override

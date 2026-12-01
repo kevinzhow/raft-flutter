@@ -7,10 +7,6 @@ import 'recipes/token_binding.dart';
 import 'system_inset.dart';
 import 'theme.dart';
 
-/// ui/BottomSheet.tsx: a `fixed inset-x-0 bottom-0 p-3` root holding a raft-ui
-/// Card (`mx-auto max-w-md`, `shadow-raft-xl`) with no dim backdrop. The caller
-/// positions the sheet at the bottom of the page; [safeBottom] is
-/// `max(12px, env(safe-area-inset-bottom))`.
 class RaftBottomSheet extends StatelessWidget {
   const RaftBottomSheet({
     super.key,
@@ -22,10 +18,8 @@ class RaftBottomSheet extends StatelessWidget {
   final Widget child;
   final double maxWidth;
 
-  /// `sheetClassName` padding (e.g. `p-4`).
   final EdgeInsets contentPadding;
 
-  /// Defaults to [raftBottomInset].
   final double? safeBottom;
 
   @override

@@ -13,8 +13,6 @@ import 'shortcut_platform.dart';
 import 'system_inset.dart';
 import 'theme.dart';
 
-/// What the comments panel needs to act as the mobile bottom sheet header
-/// (Web `AttachmentCommentsPanel` `sheetControls` / `collapsedBody`).
 @immutable
 class RaftCommentsSheetControls {
   const RaftCommentsSheetControls({
@@ -25,12 +23,6 @@ class RaftCommentsSheetControls {
   final VoidCallback onToggle;
 }
 
-/// Web `AttachmentPreviewShell` (document / HTML / video / audio previews):
-/// `bg-black/75` portal root, the toolbar header (type badge, name,
-/// comments toggle, copy, download, close), the body below it and the
-/// comments panel as a `w-80` aside from `sm` up or a 2-state bottom sheet
-/// below. [canvas] is the `browser-find` layout (text, csv, xlsx, markdown):
-/// the pane sits on `bg-layer-canvas-muted` instead of the panel surface.
 class RaftAttachmentPreviewShell extends StatefulWidget {
   const RaftAttachmentPreviewShell({
     super.key,
@@ -51,29 +43,20 @@ class RaftAttachmentPreviewShell extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback? onDownload;
 
-  /// The system share sheet (native platforms that have one); null hides it.
   final VoidCallback? onShare;
   final Widget child;
 
-  /// The pane's text; when set the header offers the copy action.
   final String? copyText;
 
-  /// Builds the comments panel; null when the preview has no comments.
   final Widget Function(BuildContext context, RaftCommentsSheetControls? sheet)?
   commentsBuilder;
   final bool canvas;
 
-  /// Web `VideoPreviewBody`: the stage is solid black (`bg-black`).
   final bool dark;
   final bool commentsOpenInitially;
 
-  /// The comment session shared with the panel and the body (Web
-  /// `PreviewCommentModeContext`); the shell makes its own when the owner
-  /// does not need to reach it.
   final RaftAttachmentCommentState? commentSession;
 
-  /// Mobile page route: a plain Material page with the shared page header
-  /// instead of a fullscreen dialog.
   final bool page;
   @override
   State<RaftAttachmentPreviewShell> createState() =>
@@ -91,7 +74,6 @@ class _RaftAttachmentPreviewShellState
   @override
   void initState() {
     super.initState();
-    // Web: comment mode keeps the panel open; a pushed anchor opens it.
     session
       ..commentMode = open
       ..openPanel = () => setOpen(true);
@@ -115,15 +97,12 @@ class _RaftAttachmentPreviewShellState
     super.dispose();
   }
 
-  // Sticky after the first open: the panel keeps its content (and fetched
-  // comments) across collapse and reopen.
   late bool mounted_ = open;
   bool copied = false;
 
   void setOpen(bool value) => setState(() {
     value = value && widget.commentsBuilder != null;
     open = value;
-    // Closing the panel ends the comment session (the pending anchor dies).
     session.commentMode = value;
     if (value) mounted_ = true;
   });
@@ -132,7 +111,6 @@ class _RaftAttachmentPreviewShellState
     await Clipboard.setData(ClipboardData(text: widget.copyText!));
     if (!mounted) return;
     setState(() => copied = true);
-    // CopyableCodeRoot useCopyToClipboard({timeout: 1400}).
     Future<void>.delayed(const Duration(milliseconds: 1400), () {
       if (mounted) setState(() => copied = false);
     });
@@ -180,9 +158,6 @@ class _RaftAttachmentPreviewShellState
       ),
     ];
     final Widget header = widget.page
-        // Native page: no Web counterpart, so it wears the same Web
-        // PanelHeader (boxed Back, file badge, title, actions) as every phone
-        // page; the file badge is the identity icon.
         ? RaftPanelHeaderBar(
             title: widget.filename,
             iconSlot: RaftFileTypeBadge(filename: widget.filename),
@@ -200,19 +175,10 @@ class _RaftAttachmentPreviewShellState
           );
     final rule = 1.0;
     final inset = raftBottomInset(context);
-    // Collapsed, the sheet is exactly its header row (`py-2` around the 28px
-    // expand button or the scaled 12/16 title) plus the system inset: a fixed
-    // 40 left the header's bottom padding, and at larger text its title,
-    // inside the gesture / navigation bar. [rule] is the sheet's own top
-    // border.
     final titleLine = 16 * MediaQuery.textScalerOf(context).scale(12) / 12;
     final collapsedHeader = math.max(40.0, 16 + math.max(28.0, titleLine));
     final collapsedBar = collapsedHeader + rule + inset;
     final bottomSheet = comments != null && !wide;
-    // The body background runs under the system bar and the comments bar.
-    // The content itself ends above the collapsed bar (or, with no bar, above
-    // the system bar), so its last line and the card's border can scroll
-    // clear of it. The open sheet is an overlay: the body does not move.
     Widget body = ColoredBox(
       color: bodyColor,
       child: Padding(
@@ -246,8 +212,6 @@ class _RaftAttachmentPreviewShellState
     }
     Widget? sheet;
     if (bottomSheet) {
-      // The sheet's own background reaches the screen bottom; collapsed it
-      // grows by the system inset, open the composer pads itself.
       final height = open ? size.height * .45 : collapsedBar;
       sheet = Positioned(
         left: 0,
@@ -303,9 +267,6 @@ class _RaftAttachmentPreviewShellState
         autofocus: true,
         child: SafeArea(
           bottom: false,
-          // Web `FileViewerShell`: the body follows the toolbar in flow, so it
-          // starts at the toolbar's real height (44 with a mouse from 768dp,
-          // 56 with touch, taller at larger text) and nothing shows between.
           child: Stack(
             children: [
               Column(

@@ -7,8 +7,6 @@ import 'html_region_native_types.dart';
 
 int _nextGeneration = 0;
 
-/// The SDK owns native input generations and canonical frame publication.
-/// Platform adapters remain paint/input transports, without comment state.
 class RaftHtmlNativeRegionBinding {
   RaftHtmlNativeRegionBinding(this.onInput, this.onRetire);
   final ValueChanged<RaftHtmlNativeRegionInput> onInput;
@@ -138,8 +136,6 @@ class RaftHtmlNativeRegionBinding {
         publish();
       }
     } catch (_) {
-      // A retired or not-yet-painted layer cannot supply a frame. Never expose
-      // raster/disposal errors as an unhandled application exception.
     } finally {
       _rasterizing = false;
       if (!_disposed &&
@@ -165,8 +161,6 @@ class RaftHtmlNativeRegionBinding {
         ),
       );
     } catch (_) {
-      // A native child may retire before this parent surface. Late paint must
-      // never turn disposal into an application error or admit more input.
       _captureEnabled = false;
     }
   }

@@ -1,5 +1,3 @@
-// The task list under a message (task v2, Web v1.24 MessageItem
-// `linkedTaskList` / TaskChipList): the tasks created from it, one row each.
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -8,9 +6,6 @@ import '../data/workspace_controller.dart';
 import 'message_task_projection.dart';
 import 'private_route_guard.dart' show workspaceAuthority;
 
-/// Web TaskChipList's `ReplyCount` unread pixel: new messages in a task
-/// conversation the reader follows, by its channel or (a joint channel's
-/// local conversation differs from the canonical one) by its task.
 bool taskConversationUnread(WorkspaceController w, Map<String, dynamic> task) {
   final conversation = task['conversationChannelId'];
   for (final row in w.services.followedThreads.threads) {
@@ -26,8 +21,6 @@ bool taskConversationUnread(WorkspaceController w, Map<String, dynamic> task) {
   return false;
 }
 
-/// Web `hasOwnConversation`: a pre-v2 task without its own conversation still
-/// talks in its host message's replies, already shown under that message.
 bool taskHasOwnConversation(Map<String, dynamic> task) {
   final id = task['conversationChannelId'];
   return id is String && id.isNotEmpty;
@@ -67,9 +60,6 @@ RaftTaskChipRow messageTaskChipRow(
   );
 }
 
-/// The list under [message], or null when it has none (it keeps the single
-/// footer chip). [onTask] opens the task slot; [active] says whether the
-/// timeline is the presented one at tap time.
 Widget? messageTaskList(
   WorkspaceController w,
   MessageTaskProjection projection,

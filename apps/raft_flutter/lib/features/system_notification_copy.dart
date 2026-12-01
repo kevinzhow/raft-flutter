@@ -7,9 +7,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/system_notification_projection.dart';
 
-/// Fixed source templates are localized before private values are inserted.
-/// The source's ICU branches are selected explicitly; names never enter a
-/// translation lookup, and no projected copy is persisted.
 class SystemNotificationCopy {
   const SystemNotificationCopy(this.title, this.body, {this.bodyContent});
   final String title, body;
@@ -41,8 +38,6 @@ SystemNotificationCopy systemNotificationCopy(
     );
   }
   if (notice.incidentId != null) {
-    // Fixed templates are localized first; the Computer name, count and reset
-    // time are inserted afterwards and never enter a lookup.
     final number = p['count'] as int? ?? 0;
     final reset = DateTime.tryParse('${p['reset'] ?? ''}')?.toLocal();
     if (reset != null && !_dateSymbolsReady) {
@@ -71,7 +66,6 @@ SystemNotificationCopy systemNotificationCopy(
     );
   }
   if (notice.destination == SystemNoticeDestination.seatJoin) {
-    // Web layout.systemNotifications.seatJoinBlocked{Title,Body}.
     return SystemNotificationCopy(
       format("{server} · {name} couldn't join", {
         'server': p['server'],
@@ -259,6 +253,5 @@ SystemNotificationCopy systemNotificationCopy(
       ),
     );
   }
-  // Unknown projections retain original copy, never lookup interpolated data.
   return SystemNotificationCopy(notice.title, notice.body);
 }

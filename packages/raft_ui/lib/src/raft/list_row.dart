@@ -1,7 +1,3 @@
-// Published raft-ui 0.7.0 `ListRow`: one row of a list. Children are the leading block (an avatar, `RaftListRowIcon`), a
-// `RaftListRowBody` (title / description, or a top and a bottom line) and whatever trails (a value, a badge, a
-// switch, `RaftListRowChevron`). Rows are `gap-3 px-4 py-3`; the `default` variant is at least 64px and rules off
-// at 63px, `plain` rules off at 16px, `entry` has no rule. `selected` fills `info-soft`; `tone` sets the ink.
 import 'package:flutter/material.dart';
 import 'package:raft_theme/recipes/recipe_utilities.g.dart' as source;
 
@@ -17,13 +13,10 @@ import '../recipes/recipe_runtime.dart';
 import '../theme.dart';
 import 'ui_tokens.dart';
 
-/// `variant` axis of `listRow`.
 enum RaftListRowVariant { standard, plain, entry }
 
-/// `tone` axis: `unread` bolds the title and inks the description, `muted` and `away` fade the row.
 enum RaftListRowTone { normal, unread, muted, away, warning, danger }
 
-/// The three inks a row hands to its parts (`--list-row-ink`, `-ink-2`, `-ink-3`).
 @immutable
 class RaftListRowInk {
   const RaftListRowInk(this.ink, this.ink2, this.ink3);
@@ -79,7 +72,6 @@ class _ListRowScope extends InheritedWidget {
   final RaftListRowInk ink;
   final RaftListRowTone tone;
 
-  /// Width of the row's content box (for `max-w-[45%]`).
   final double contentWidth;
   final RaftListRowRecipeStyle? recipe;
 
@@ -108,9 +100,6 @@ bool _unbound(CssValue value) => switch (value) {
   _ => false,
 };
 
-// The CSS row's custom properties inherit into its separate child elements.
-// Reuse the generated cascade to fill only unresolved values; preserve every
-// already-resolved value and theme binding on the child's original style.
 RaftSlotStyle _inheritRowVariables(RaftSlotStyle slot, RaftSlotStyle root) {
   final variables = {
     for (final entry in root.properties.entries)
@@ -179,8 +168,6 @@ RaftListRowInk _inkOf(BuildContext context) =>
     _ListRowScope.maybeOf(context)?.ink ??
     RaftListRowInk.resolve(RaftTokens.of(context).ui);
 
-/// `ListRow`. Without [onPressed] the row still looks like a button (it is one in the web kit); [interactive]
-/// false is the `div` row that hosts its own control (a switch).
 class RaftListRow extends StatelessWidget {
   const RaftListRow({
     super.key,
@@ -203,23 +190,14 @@ class RaftListRow extends StatelessWidget {
   final RaftListRowTone tone;
   final bool selected;
 
-  /// `interactive={false}`: no hover wash, no button.
   final bool interactive;
   final bool disabled;
   final VoidCallback? onPressed;
 
-  /// The hairline above the row (`[data-slot=list-row]+&` / `li+li>&`): drawn from the rule start to the right
-  /// edge. [RaftListRowGroup] and [RaftListRowList] set it on every row after the first.
   final bool topRule;
 
-  /// `attached`: the row belongs to the interactive row above it (an inset
-  /// settings panel under its switch). It has no hairline above and, when
-  /// `plain`, no top padding.
   final bool attached;
 
-  /// Set by [RaftListRowList]: the row above is interactive and not attached
-  /// (`[[data-slot=list-row][data-interactive]:not([data-attached])+&]`), the
-  /// only case where a display-only attached row keeps its rule and top pad.
   final bool afterTarget;
   final FocusNode? focusNode;
   final String? semanticLabel;
@@ -240,7 +218,6 @@ class RaftListRow extends StatelessWidget {
     children: children,
   );
 
-  /// `--list-row-rule-start`.
   double get ruleStart => variant == RaftListRowVariant.standard ? 63 : 16;
 
   Widget _recipeBody(BuildContext context, RaftInteractionState interaction) {
@@ -358,7 +335,6 @@ class RaftListRow extends StatelessWidget {
   }
 }
 
-/// `ListRowBody`: the text column (`flex-1 min-w-0 flex-col gap-0.5`). A direct child of [RaftListRow].
 class RaftListRowBody extends StatelessWidget {
   const RaftListRowBody({super.key, required this.children});
   final List<Widget> children;
@@ -385,7 +361,6 @@ class RaftListRowBody extends StatelessWidget {
 }
 
 Widget _line(BuildContext context, List<Widget> children) {
-  // A `truncate` meta is capped at the line (non-flex Row children are unbounded).
   final slot = _part(context, (recipe) => recipe.line);
   final gap = slot.columnGap ?? 8;
   Widget cell(Widget child, double? lineWidth) => switch (child) {
@@ -393,7 +368,6 @@ Widget _line(BuildContext context, List<Widget> children) {
     RaftListRowSubtitle() ||
     RaftListRowDescription() => Expanded(child: child),
     _SkeletonText(expands: true) => Expanded(child: child),
-    // `min-w-0 truncate`: the title gives way first, then the time is cut.
     RaftListRowMeta() when lineWidth != null => ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: (lineWidth - gap * (children.length - 1)).clamp(
@@ -424,7 +398,6 @@ Widget _line(BuildContext context, List<Widget> children) {
   );
 }
 
-/// `ListRowTop`: the title, then the time.
 class RaftListRowTop extends StatelessWidget {
   const RaftListRowTop({super.key, required this.children});
   final List<Widget> children;
@@ -432,7 +405,6 @@ class RaftListRowTop extends StatelessWidget {
   Widget build(BuildContext context) => _line(context, children);
 }
 
-/// `ListRowBottom`: the preview, then at most one badge.
 class RaftListRowBottom extends StatelessWidget {
   const RaftListRowBottom({super.key, required this.children});
   final List<Widget> children;
@@ -440,7 +412,6 @@ class RaftListRowBottom extends StatelessWidget {
   Widget build(BuildContext context) => _line(context, children);
 }
 
-/// `ListRowTitle`: 16/24 semibold on one line (bold on an unread row).
 class RaftListRowTitle extends StatelessWidget {
   const RaftListRowTitle(this.text, {super.key});
   final String text;
@@ -457,8 +428,6 @@ class RaftListRowTitle extends StatelessWidget {
   }
 }
 
-/// `ListRowSubtitle`: data about the row's subject under the title (an agent's
-/// description, a role, a byline): footnote 400 in the row ink, one line.
 class RaftListRowSubtitle extends StatelessWidget {
   const RaftListRowSubtitle(this.text, {super.key});
   final String text;
@@ -479,7 +448,6 @@ class RaftListRowSubtitle extends StatelessWidget {
   }
 }
 
-/// `ListRowDescription`: 14/20 in ink-2; [wrap] lets it take several lines.
 class RaftListRowDescription extends StatelessWidget {
   const RaftListRowDescription(this.text, {super.key, this.wrap = false});
   final String text;
@@ -500,7 +468,6 @@ class RaftListRowDescription extends StatelessWidget {
   }
 }
 
-/// `ListRowMeta`: machine-written facts in Space Mono 12, ink-3 (the time, a gray count).
 class RaftListRowMeta extends StatelessWidget {
   const RaftListRowMeta(this.text, {super.key});
   final String text;
@@ -517,7 +484,6 @@ class RaftListRowMeta extends StatelessWidget {
   }
 }
 
-/// `ListRowValue`: a setting's current value, 15/20 in ink-3, at most 45% of the row.
 class RaftListRowValue extends StatelessWidget {
   const RaftListRowValue(this.text, {super.key});
   final String text;
@@ -544,7 +510,6 @@ class RaftListRowValue extends StatelessWidget {
   }
 }
 
-/// `ListRowIcon`: a 20px leading icon in ink-3.
 class RaftListRowIcon extends StatelessWidget {
   const RaftListRowIcon(this.glyph, {super.key});
   final RaftGlyph glyph;
@@ -555,7 +520,6 @@ class RaftListRowIcon extends StatelessWidget {
   }
 }
 
-/// `ListRowChevron`: the ink-3 arrow of a row that opens another page.
 class RaftListRowChevron extends StatelessWidget {
   const RaftListRowChevron({super.key});
 
@@ -604,10 +568,8 @@ List<Widget> _withRules(List<Widget> children) => [
         : children[i],
 ];
 
-/// `[data-slot=list-row][data-interactive]:not([data-attached])`.
 bool _isTarget(RaftListRow row) => row.interactive && !row.attached;
 
-/// A plain stack of rows (a `div` of `ListRow`s): the rule above every row after the first.
 class RaftListRowList extends StatelessWidget {
   const RaftListRowList({super.key, required this.children});
   final List<Widget> children;
@@ -620,7 +582,6 @@ class RaftListRowList extends StatelessWidget {
   );
 }
 
-/// `ListRowGroup`: rows wrapped in a card (`layer-card`, 1px `line-hairline`, `rounded-container`).
 class RaftListRowGroup extends StatelessWidget {
   const RaftListRowGroup({super.key, required this.children});
   final List<Widget> children;
@@ -641,11 +602,6 @@ class RaftListRowGroup extends StatelessWidget {
   }
 }
 
-/// `ListRowSkeleton`: a display-only [RaftListRow] of the same [variant] with a
-/// bar in its title, its time and its description, so it is the loaded row's
-/// height and its rule sits in the same place. Bars take `45 / 35 / 55%`
-/// (title) and `75 / 60 / 70%` (description) by the row's [index] in its list
-/// (`nth-[3n+2]`, `nth-[3n]`). Hidden from assistive technology.
 class RaftListRowSkeleton extends StatelessWidget {
   const RaftListRowSkeleton({
     super.key,
@@ -657,14 +613,10 @@ class RaftListRowSkeleton extends StatelessWidget {
 
   final RaftListRowVariant variant;
 
-  /// Position in the list; picks the bar widths.
   final int index;
 
-  /// A leading block: the 35px avatar (`default`) or 20px icon. Defaults to
-  /// on for the `default` variant, as in raft-ui.
   final bool? leading;
 
-  /// The description bar. Defaults to on for the `default` variant.
   final bool? description;
 
   @override
@@ -733,9 +685,6 @@ class RaftListRowSkeleton extends StatelessWidget {
   }
 }
 
-/// One text line of a skeleton: the part's own line box, holding a bar
-/// `inline-block h-[0.75em] max-w-full align-middle` of a fraction of the box
-/// or a fixed width.
 class _SkeletonText extends StatelessWidget {
   const _SkeletonText({
     required this.slot,

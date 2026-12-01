@@ -1,15 +1,9 @@
-// The Computer page's Owner value (Web v1.24 features/computer/
-// ComputerOwnerField.tsx): who Raft records as the owner (an avatar, the
-// display name and the @handle, a button that opens their profile) or Public,
-// then Transfer owner and Make it mine when the viewer may. The page
-// decides who may; this draws the row and the claim's loading state.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// The owner shown in the row (`machine.owner`).
 class RaftComputerOwner {
   const RaftComputerOwner({
     required this.name,
@@ -20,7 +14,6 @@ class RaftComputerOwner {
   final String? avatarUrl;
 }
 
-/// The row's value: `flex flex-wrap items-center gap-2`.
 class RaftComputerOwnerValue extends StatefulWidget {
   const RaftComputerOwnerValue({
     super.key,
@@ -30,15 +23,11 @@ class RaftComputerOwnerValue extends StatefulWidget {
     this.makeMine,
   });
 
-  /// Null: the Computer is Public.
   final RaftComputerOwner? owner;
   final VoidCallback? openOwner;
 
-  /// Set when the viewer may transfer the owner (shows Transfer owner).
   final VoidCallback? transfer;
 
-  /// Set when the viewer connected this Public Computer (shows Make it mine).
-  /// It reports its own failure; the button shows loading until it ends.
   final Future<void> Function()? makeMine;
 
   @override

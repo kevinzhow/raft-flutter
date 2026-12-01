@@ -3,12 +3,9 @@ import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-// Web HumanAvatarBuilderDialog metrics: options are fixed 72px columns (`w-18`),
-// a swatch's tile is the 44px touch target around its 32px dot.
 const double _tileWidth = 72, _swatchTarget = 44, _swatchDot = 32;
 const double _dotBorder = 1.5, _circle = 999;
 
-/// The builder's five tabs (Web `TABS`).
 enum HumanAvatarTab {
   background('Background'),
   skin('Skin'),
@@ -20,8 +17,6 @@ enum HumanAvatarTab {
   final String label;
 }
 
-/// The English name of each option (Web `OPTION_LABEL`), localised at the
-/// call site by raftText. Skin tones have none: "Tone {n}".
 String humanAvatarOptionLabel(
   BuildContext context,
   RaftHumanAvatarField field,
@@ -63,8 +58,6 @@ String humanAvatarOptionLabel(
   if (name == null) {
     return raftFormat(context, 'Tone {n}', {'n': id});
   }
-  // Web's zh spells the two background names the app-icon picker already
-  // maps (黄色 / 粉色) as 黄 / 粉.
   if (field == RaftHumanAvatarField.background && id == 'yellow') {
     return raftTextZh(context, name, '黄');
   }
@@ -74,7 +67,6 @@ String humanAvatarOptionLabel(
   return raftText(context, name);
 }
 
-/// The panel of one tab (Web `TabsPanel`s).
 class HumanAvatarTabPanel extends StatelessWidget {
   const HumanAvatarTabPanel({
     super.key,
@@ -202,9 +194,6 @@ class HumanAvatarTabPanel extends StatelessWidget {
   }
 }
 
-/// A radio group whose items are the tiles themselves: arrow keys move and
-/// select (wrapping), only the chosen one is in the tab order (Web raft-ui
-/// `RadioGroup` with `appearance="none"` items).
 class _TileGroup extends StatefulWidget {
   const _TileGroup({
     required this.label,
@@ -284,13 +273,6 @@ class _TileGroupState extends State<_TileGroup> {
   }
 }
 
-/// Each option of one field, drawn as the current look wearing it.
-///
-/// Options are fixed 72px columns packed from the start of the row, 8px apart
-/// (12px between rows). A tile is the avatar at `lg` (51px, the DS scale) with
-/// its caption 4px under it. A chosen option is a value, so its mark is ink: a
-/// 2px ink ring round the avatar and a bold caption. Hover and press add the
-/// medium overlay to an unchosen tile; keyboard focus rings the whole tile.
 class HumanAvatarOptionTiles extends StatelessWidget {
   const HumanAvatarOptionTiles({
     super.key,
@@ -311,7 +293,6 @@ class HumanAvatarOptionTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // `rounded-control`.
     final tile = raftRoundedBorder(t.size('radius.control', fallback: 6));
     return _TileGroup(
       label: label,
@@ -399,9 +380,6 @@ class HumanAvatarOptionTiles extends StatelessWidget {
   }
 }
 
-/// The chosen mark: a 2px ring (`outline-2 outline-offset-2`) in the
-/// foreground ink round the avatar; transparent when not chosen so the tile
-/// never shifts.
 class _Ring extends StatelessWidget {
   const _Ring({required this.chosen, required this.child});
   final bool chosen;
@@ -422,8 +400,6 @@ class _Ring extends StatelessWidget {
   }
 }
 
-/// The hair colours as round swatches of the art's own palette: a swatch's
-/// tile is the 44px touch target, the 32px dot centred in it.
 class HumanAvatarHairColorSwatches extends StatelessWidget {
   const HumanAvatarHairColorSwatches({
     super.key,

@@ -10,10 +10,6 @@ import 'recipes/recipe_runtime.dart';
 import 'recipes/text_selection_toolbar.g.dart';
 import 'theme.dart';
 
-/// Raft's Android selection menu skin, using Flutter's original toolbar layout.
-///
-/// Flutter owns anchoring, row measurement, overflow, back navigation and button
-/// padding. The caller's editing actions and platform extension items are kept.
 class RaftTextSelectionToolbar extends StatelessWidget {
   const RaftTextSelectionToolbar.buttonItems({
     super.key,
@@ -24,8 +20,6 @@ class RaftTextSelectionToolbar extends StatelessWidget {
   final TextSelectionToolbarAnchors anchors;
   final List<ContextMenuButtonItem> buttonItems;
 
-  /// Shared builder for fields and [SelectableText], retaining supported native
-  /// system menus on other platforms.
   static Widget editableText(BuildContext context, EditableTextState state) =>
       SystemContextMenu.isSupportedByField(state)
       ? SystemContextMenu.editableText(editableTextState: state)
@@ -64,7 +58,6 @@ class RaftTextSelectionToolbar extends StatelessWidget {
     }
 
     final skin = recipe({});
-    // Selection overlays may inherit a link/code/fallback style from the text.
     final base = skin.toolbar.text(
       rt,
       base: theme.textTheme.labelLarge!.copyWith(
@@ -134,9 +127,6 @@ class RaftTextSelectionToolbar extends StatelessWidget {
       ),
     );
     if (scale == 1) return toolbar(anchors);
-    // Material's closed row is fixed at 44dp. At exceptional accessibility
-    // sizes, scale its coordinate space and inversely scale its text so the
-    // actual glyph size is unchanged. The SDK still owns every layout decision.
     return LayoutBuilder(
       builder: (context, constraints) {
         final media = MediaQuery.of(context);
@@ -191,7 +181,6 @@ double _toolbarScale(
     height = math.max(height, painter.height);
     painter.dispose();
   }
-  // Flutter 3.47.6 TextSelectionToolbar's closed row height.
   return math.max(1, height / 44);
 }
 
@@ -201,7 +190,6 @@ class _ToolbarTextScaler extends TextScaler {
   final double viewportScale;
   @override
   double scale(double fontSize) => original.scale(fontSize) / viewportScale;
-  // Required framework compatibility estimate; rendering only uses scale().
   @override
   double get textScaleFactor => scale(17) / 17;
 }

@@ -1,7 +1,3 @@
-// raft-ui 0.7.1 `Avatar` (dist `avatar`): a square sticker. 1.5px ink border, `rounded-sticker` (4px), the die-cut
-// `sticker-edge` ring, a stone (agent) or lavender (human) fill, and the content clipped to a 2px radius inside
-// the border. Sizes 19 / 27 / 35 / 51 / 99 (the 99px one also casts the 4px ink `elevation-sticker`). A presence
-// badge is a Status pixel pinned over the bottom-right corner with a 2px canvas-coloured outline.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,17 +12,13 @@ import 'css_box.dart';
 import 'status.dart';
 import 'ui_tokens.dart';
 
-/// The die-cut `sticker-edge` ring over [surface] (default `layer-canvas`): translucent in dark mode, so it is
-/// blended the way Blink does (see [raftChromeBlend]); the clear light-mode ring stays clear.
 Color raftStickerEdge(RaftUiColors ui, [Color? surface]) {
   final edge = ui.stickerEdge;
   return edge.a == 0 ? edge : raftChromeBlend(edge, surface ?? ui.layerCanvas);
 }
 
-/// `type` axis of `avatar`: agents sit on `inactive` stone, people on `palette-lavender`.
 enum RaftAvatarType { agent, human }
 
-/// `size` axis of `avatar`, with the per-size fallback text, placeholder icon and badge (`group-data-[size]`).
 enum RaftAvatarSize {
   xl(99, text: 40, icon: 48, badge: 20, badgeOffset: 8, badgeBorder: 2),
   lg(51, text: 22, icon: 24, badge: 14, badgeOffset: 5),
@@ -70,20 +62,14 @@ enum RaftAvatarSize {
     this.badgeOutline = 2,
   });
 
-  /// `size-[99px]` ... (border box).
   final double extent;
 
-  /// Fallback initials font size (`text-[22px]`, leading-none).
   final double text;
 
-  /// Fallback placeholder icon edge.
   final double icon;
 
-  /// Presence badge edge, how far it sticks out of the padding box (`-right-1`), its CSS border width and the
-  /// canvas-coloured `outline-*` width.
   final double badge, badgeOffset, badgeBorder, badgeOutline;
 
-  /// The size class a free extent (a mounted slot's `!size-[18px]`) borrows its text, icon and badge from.
   static RaftAvatarSize nearest(double extent) {
     if (extent >= 75) return xl;
     if (extent >= 43) return lg;
@@ -94,19 +80,15 @@ enum RaftAvatarSize {
   }
 }
 
-/// The up-to-[max] initials of a name: first letters of its first words (`Mia Chen` is `MC`, `Wug` is `W`),
-/// upper-cased. Empty for a blank name.
 String raftAvatarInitials(String name, {int max = 2}) {
   final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
   return words.take(max).map((w) => w.characters.first).join().toUpperCase();
 }
 
-/// `AvatarFallback` text: `font-sans font-bold leading-none tracking-[-0.01em] text-sticker-ink`.
 class RaftAvatarInitials extends StatelessWidget {
   const RaftAvatarInitials(this.text, {super.key, required this.size})
     : _server = false;
 
-  /// Server initials use the avatar's foreground against its ink fill.
   const RaftAvatarInitials.server(this.text, {super.key, required this.size})
     : _server = true;
 
@@ -117,7 +99,6 @@ class RaftAvatarInitials extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // FittedBox: two initials in the smallest stickers shrink to the box instead of being cut off.
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -125,8 +106,6 @@ class RaftAvatarInitials extends StatelessWidget {
           text,
           maxLines: 1,
           softWrap: false,
-          // The avatar is a fixed-size sticker (px sizes, no rem): its initials keep their size, and a tall CJK glyph
-          // may pass the 1.0 line box (the avatar clips them).
           overflow: TextOverflow.visible,
           textScaler: TextScaler.noScaling,
           style: t
@@ -145,7 +124,6 @@ class RaftAvatarInitials extends StatelessWidget {
   }
 }
 
-/// `AvatarFallbackIcon`: the person with a dotted halo, drawn on an 18-unit viewBox, 1-unit strokes.
 class RaftAvatarPlaceholder extends StatelessWidget {
   const RaftAvatarPlaceholder({super.key, required this.size, this.color});
   final RaftAvatarSize size;
@@ -193,8 +171,6 @@ class _PlaceholderPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawCircle(const Offset(9, 7.75), 2, stroke);
-    // M9,16.25 c1.407,0,2.716-.407,3.827-1.101 -.481-1.67-2.003-2.899-3.827-2.899 s-3.347,1.229-3.827,2.899
-    // c1.112,.694,2.42,1.101,3.827,1.101 Z
     final body = Path()
       ..moveTo(9, 16.25)
       ..cubicTo(10.407, 16.25, 11.716, 15.843, 12.827, 15.149)
@@ -213,9 +189,6 @@ class _PlaceholderPainter extends CustomPainter {
   bool shouldRepaint(_PlaceholderPainter old) => old.color != color;
 }
 
-/// raft-ui `Avatar`. [child] is the content (a pixel face, an image, [RaftAvatarInitials], a
-/// [RaftAvatarPlaceholder]); it fills the padding box, clipped to a 2px radius. Pass [extent] to size the
-/// sticker freely (a mounted slot) while [size] still picks the text, icon and badge sizes.
 class RaftStickerAvatar extends StatelessWidget {
   const RaftStickerAvatar({
     super.key,
@@ -234,23 +207,16 @@ class RaftStickerAvatar extends StatelessWidget {
 
   final RaftAvatarSize size;
 
-  /// Free border-box edge; null is [size]'s.
   final double? extent;
   final RaftAvatarType type;
   final Widget? child;
 
-  /// The presence badge (`AvatarBadge`): a [RaftStatus] pixel in the presence colour.
   final RaftPresence? presence;
 
-  /// Tooltip of the presence badge.
   final String? presenceLabel;
 
-  /// A caller-built badge instead of [presence] (`AvatarBadge render={<Status variant=.../>}`); it is pinned the
-  /// same way and keeps its own look.
   final Widget? badge;
 
-  /// `outline-layer-canvas` of the badge, and the backdrop of the die-cut ring: the surface the avatar sits on.
-  /// Defaults to `layer-canvas`.
   final Color? badgeOutlineColor;
   final Key? frameKey, contentKey, presenceKey;
 
@@ -260,9 +226,6 @@ class RaftStickerAvatar extends StatelessWidget {
     final ui = t.ui;
     final dimension = extent ?? size.extent;
     final border = raftControlBorderPx(context, 1.5);
-    // Both radii come from the theme. The inner one is its own token rather
-    // than outer - inset: the official Raft specimen insets the image by 1px
-    // and still rounds it to 2, so concentric arithmetic would give 3.
     final radiusOuter = t.size('radius.avatar', fallback: 4);
     final radiusInner = t.size('radius.avatarInner', fallback: 2);
     Widget frame = RaftCssBox(
@@ -338,7 +301,6 @@ class RaftStickerAvatar extends StatelessWidget {
           .color;
 }
 
-/// `AvatarBadge`: the presence pixel of an avatar, [size].badge wide.
 class RaftAvatarBadge extends StatelessWidget {
   const RaftAvatarBadge({
     super.key,
@@ -349,7 +311,6 @@ class RaftAvatarBadge extends StatelessWidget {
     this.label,
   }) : _serverAttention = false;
 
-  /// The docked server avatar's custom accent Status in the AvatarBadge slot.
   const RaftAvatarBadge.serverAttention({super.key})
     : size = RaftAvatarSize.xs,
       presence = null,
@@ -361,12 +322,10 @@ class RaftAvatarBadge extends StatelessWidget {
   final RaftAvatarSize size;
   final bool _serverAttention;
 
-  /// The presence light, or (without one) the [variant] colour (`AvatarBadge render={<Status variant=.../>}`).
   final RaftPresence? presence;
   final RaftStatusVariant variant;
   final Color? outlineColor;
 
-  /// Tooltip / accessible name.
   final String? label;
 
   @override

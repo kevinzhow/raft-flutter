@@ -1,8 +1,3 @@
-// Web v1.24 TaskHandoffCard: a task handed to someone with a reason, in the
-// task's conversation, is a card ("[avatar] @Otter -> [avatar] @xxchan", the
-// time, the reason as the body) instead of the server's one-line notice. When
-// the task later came back to whoever handed it off, the card fades and says
-// who took it back. The app reads the notice and finds the return.
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart' show RaftTypography;
@@ -24,14 +19,11 @@ class RaftTaskHandoffCard extends StatelessWidget {
     this.returnedLabel,
   });
 
-  /// Who handed it over and who got it, as the title names them (`@handle`).
   final String from, to;
 
-  /// Each party's avatar at the size of a name in text.
   final Widget fromAvatar, toAvatar;
   final String reason, time, semanticLabel;
 
-  /// "Otter took it back · 10:51"; null while the wait is open.
   final String? returnedLabel;
 
   Widget _party(Widget avatar, String name, TextStyle style) => Row(

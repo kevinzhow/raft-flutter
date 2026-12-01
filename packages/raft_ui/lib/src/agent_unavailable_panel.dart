@@ -1,5 +1,3 @@
-// Web `agent/AgentUnavailablePanel.tsx`: a PanelHeader ("Agent unavailable", Bot
-// icon tile, mobile back) over a centred EmptyState with a 36px TriangleAlert.
 import 'package:flutter/material.dart';
 
 import 'computer_surfaces.dart' show RaftPanelHeaderIconTile;
@@ -13,10 +11,8 @@ import 'theme.dart';
 class RaftAgentUnavailablePanel extends StatelessWidget {
   const RaftAgentUnavailablePanel({super.key, this.onBack, this.onClose});
 
-  /// `useMobileBack`: the chevron renders below `md` only.
   final VoidCallback? onBack;
 
-  /// Desktop close action (`hidden md:flex` CloseButton), when the host passes one.
   final VoidCallback? onClose;
 
   @override
@@ -33,7 +29,6 @@ class RaftAgentUnavailablePanel extends StatelessWidget {
             onBack: wide ? null : onBack,
             backKey: const ValueKey('agent-mobile-back'),
             backTooltip: raftText(context, 'Back'),
-            // `iconBg="bg-fill-muted theme-brutal:bg-gray-200"`
             iconSlot: RaftPanelHeaderIconTile(
               glyph: RaftGlyph.bot,
               background: t.colors['fill-muted']!,

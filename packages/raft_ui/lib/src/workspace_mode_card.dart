@@ -4,8 +4,6 @@ import 'raft/checkbox.dart' show RaftCheckbox;
 import 'localization.dart';
 import 'theme.dart';
 
-/// SettingsPanel.tsx WorkspaceModeSettingsCard (7844–7875). Availability is
-/// app-owned: the host must only mount this card when the actual mode exists.
 class RaftWorkspaceModeCard extends StatelessWidget {
   const RaftWorkspaceModeCard({
     super.key,

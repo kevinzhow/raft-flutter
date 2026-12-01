@@ -1,9 +1,5 @@
-// The rich parts of a public message (Web PublicServerPage.tsx `PublicMention`,
-// `PublicReaction`, `PublicThreadReply`): what the server projects for a visitor
-// without exposing a principal id.
 import 'package:flutter/foundation.dart';
 
-/// `name` is the `@token` as written in the content; no principal id.
 @immutable
 class PublicMention {
   const PublicMention({
@@ -26,12 +22,9 @@ class PublicMention {
 
   final String type, name, displayName;
 
-  /// A display-local key like Web's `public:<type>:<name>`: it lets the
-  /// renderer mark `@token`, and never reaches an API.
   String get key => 'public:$type:$name';
 }
 
-/// Emoji and count only; reactor identities are never projected.
 @immutable
 class PublicReaction {
   const PublicReaction({required this.emoji, required this.count});
@@ -48,8 +41,6 @@ class PublicReaction {
   final String emoji;
   final int count;
 
-  /// The reaction row of the shared message tile: counts render, reactors
-  /// cannot (Web `{ ...reaction, previewK: [] }`).
   Map<String, dynamic> toRow() => {
     'emoji': emoji,
     'count': count,
@@ -57,8 +48,6 @@ class PublicReaction {
   };
 }
 
-/// A reply in a message's inline thread preview: the public projection of
-/// `ThreadReplyPreview` (no sender id).
 @immutable
 class PublicThreadReply {
   const PublicThreadReply({

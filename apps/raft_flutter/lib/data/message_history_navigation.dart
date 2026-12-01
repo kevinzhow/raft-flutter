@@ -8,7 +8,6 @@ import 'workspace_message_windows.dart';
 import 'thread_visit.dart';
 import 'user_error.dart';
 
-/// Paging commands share the receiver's existing request and boundary owners.
 class MessageHistoryNavigation {
   static Future<bool> page(
     WorkspaceMessageHost host, {
@@ -64,7 +63,6 @@ class MessageHistoryNavigation {
         w.messageWindows.setContextMode(request, id, hasMore ? true : null);
         if (!thread) w.state.hasNewer = hasMore;
       } else if (gapBefore != null) {
-        // An interior gap has no authority over the oldest window boundary.
       } else if (thread) {
         w.state.threadHistoryLimited = limited;
         w.state.threadHasMore = hasMore;
@@ -122,8 +120,6 @@ class MessageHistoryNavigation {
     );
     if (thread) {
       w.messageWindows.threadGeneration++;
-      // The thread stays open: its identity must outlive the new epoch also
-      // when the window needs no reload below.
       if (identity != null) ThreadVisit.renew(w.windowReceiver);
     } else {
       w.messageWindows.channelGeneration++;

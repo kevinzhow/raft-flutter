@@ -1,14 +1,3 @@
-// The agent profile's "Edit runtime config" modal (Web AgentProfileInfo
-// `editingRuntimeConfig` + RuntimeConfigFields). Web 1.24 has one editor: the
-// server-described protocol-v2 form, picked by the runtime's admission row
-// (`runtimeFormV2.protocolVersion === 2`), under a Runtime select. A runtime
-// whose row has no marker shows the form-unavailable notice and cannot be
-// saved. Saving follows Web 1.24 (`saveRuntimeFormV2Edit`): nothing changed
-// closes; only a stopped agent's runtime switch is confirmed
-// (`restartMode: "session"`); everything else is saved without `restartMode`
-// and the server applies it when the agent is next idle, which a toast says
-// (agent_runtime_config_apply.dart).
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,8 +17,6 @@ import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_options_request.dart';
 
-/// A confirmation the profile shows after the modal closes (Web
-/// `requestConfirm` closes the editor first).
 class RuntimeEditorConfirm {
   const RuntimeEditorConfirm({
     required this.title,
@@ -45,8 +32,6 @@ class RuntimeEditorConfirm {
   final Future<void> Function() operation;
 }
 
-/// Opens the editor over the workspace. Resolves to the confirmation the
-/// caller must present, or null when the editor saved (or was dismissed).
 Future<RuntimeEditorConfirm?> showAgentRuntimeEditor(
   BuildContext context, {
   required WorkspaceController controller,
@@ -57,7 +42,6 @@ Future<RuntimeEditorConfirm?> showAgentRuntimeEditor(
 }) async {
   if (!context.mounted || !(authorized?.call() ?? true)) return null;
   final navigator = Navigator.of(context, rootNavigator: true);
-  // A form: a bottom sheet below 768, a centered dialog from 768.
   final route = raftFormRoute<RuntimeEditorConfirm>(
     context,
     builder: (dialogContext) => RaftModalBackdrop(
@@ -125,13 +109,10 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       openingAuthority == workspaceAuthority(w) &&
       (widget.authorized?.call() ?? true);
 
-  /// The agent's saved runtime; the draft is only which runtime the form is
-  /// for (Web `draftRuntime`): the form owns every other drafted value.
   late final String agentRuntime = _savedRuntime();
   late String draftRuntime = agentRuntime;
   bool get runtimeSwitched => draftRuntime != agentRuntime;
 
-  /// `GET /agents/:id/runtime-options`; null until it arrives.
   List<Map<String, dynamic>>? admissions;
   bool saving = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared at the start of every Save and gone with the dialog.
@@ -148,7 +129,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     return 'claude';
   }
 
-  /// `isActive`.
   bool get isActive {
     final activity = '${agent['activity'] ?? ''}';
     return (activity.isNotEmpty && activity != 'offline') ||
@@ -165,8 +145,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // A form's first read carries the display language, which is not
-    // available in initState.
     if (admissions != null) ensureForm();
   }
 
@@ -181,9 +159,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     if (!current && mounted) widget.onClose();
   }
 
-  // ------------------------------------------------------------- loading
-
-  /// `useExistingAgentRuntimeSelectionOptions`: fails closed to an empty list.
   Future<void> loadAdmissions() async {
     List<Map<String, dynamic>> options = const [];
     try {
@@ -205,15 +180,11 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
   Map<String, dynamic>? admission(String runtime) =>
       admissions?.where((o) => o['runtimeId'] == runtime).firstOrNull;
 
-  /// Web `draftRuntimeHasFormV2`: the runtime's admission row carries the v2
-  /// marker (and the Computer is known). Without it the form is unavailable.
   bool hasFormV2(String runtime) {
     final marker = admission(runtime)?['runtimeFormV2'];
     return machineId != null && marker is Map && marker['protocolVersion'] == 2;
   }
 
-  /// The form belongs to the draft runtime: the agent's own values for its
-  /// saved runtime, the create form of another one (a runtime switch).
   void ensureForm() {
     if (form == null || form!.runtimeId != draftRuntime) {
       final old = form;
@@ -226,7 +197,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
         language: runtimeFormLanguageTag(context),
       );
       form = next;
-      // Web `RUNTIME_FORM_V2_UNAVAILABLE`: no marker, nothing to load.
       if (hasFormV2(draftRuntime)) {
         next.load();
       } else {
@@ -239,17 +209,11 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     if (mounted) setState(() {});
   }
 
-  // ---------------------------------------------------------- derived
-
-  /// Web `v2EditChanged`: a runtime switch is a change by itself.
   bool get changed => runtimeSwitched || (form?.valuesChanged ?? false);
 
-  /// The runtime must still be selectable here: its Computer capability can
-  /// go away mid-edit (`draftRuntimeCanSelect`).
   bool get runtimeCanSelect =>
       admission(draftRuntime)?['canSelectInThisContext'] == true;
 
-  /// Web `v2EditSaveDisabled`.
   bool get saveDisabled {
     final f = form;
     return saving ||
@@ -261,20 +225,12 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
         f.reentryBlocked;
   }
 
-  // ----------------------------------------------------------- changes
-
-  /// Web `changeDraftRuntime`: the form's draft belongs to the form it was
-  /// made in, so the other runtime loads its own.
   void changeRuntime(String id) {
     if (id == draftRuntime) return;
     draftRuntime = id;
     ensureForm();
   }
 
-  // -------------------------------------------------------------- save
-
-  /// `PATCH /agents/:id`; the response carries `configApply` when no
-  /// `restartMode` was sent.
   Future<dynamic> patch(
     Map<String, dynamic> data, {
     String? restartMode,
@@ -288,13 +244,10 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     return response;
   }
 
-  /// Web `saveRuntimeFormV2Edit`'s save for a running (or any non-confirmed)
-  /// agent: no `restartMode`, close the editor, then say when it applies.
   Future<void> saveAndAnnounce(
     Future<dynamic> Function() save, {
     required bool newSession,
   }) async {
-    // The toast outlives this modal: it goes through the root navigator.
     final host = Navigator.of(context, rootNavigator: true).context;
     setState(() => saving = true);
     try {
@@ -326,19 +279,16 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
             : null,
       );
     } catch (_) {
-      // Shown in the banner (the caller's save wrapper set it).
     } finally {
       if (mounted) setState(() => saving = false);
     }
   }
 
-  /// Web `handleSaveRuntimeConfiguration` + `saveRuntimeFormV2Edit`.
   Future<void> submit() async {
     setState(() => saveError = null);
     final f = form;
     if (f == null || f.definition == null || saving) return;
     if (!changed) return widget.onClose();
-    // Field errors are already shown beside the fields; nothing to send yet.
     if (f.validate().isNotEmpty) return;
     final fields = f.submission;
     final context = this.context;
@@ -347,8 +297,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
         return await patch(fields, restartMode: restartMode);
       } catch (e) {
         if (mounted) {
-          // Web: `data.error ?? runtimeConfigInvalid`, and each `issues`
-          // pointer marks its field.
           f.serverErrors = runtimeFormIssueErrors(
             e,
             fallback: 'Runtime config is invalid.',
@@ -365,8 +313,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       }
     }
 
-    // A stopped agent's runtime switch is confirmed: it starts on a new
-    // session.
     if (runtimeSwitched && !isActive) {
       String tr(String s) => raftText(context, s);
       widget.onClose(
@@ -390,9 +336,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       );
       return;
     }
-    // A running agent is not interrupted (Web reconciler step 11c): the change
-    // applies at its next idle point and a toast says so. A runtime switch or
-    // a Codex model change starts a new session.
     await saveAndAnnounce(
       save,
       newSession:
@@ -401,10 +344,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     );
   }
 
-  // ------------------------------------------------------------- build
-
-  /// `formatRuntimeLabelWithStatus` + `formatRuntimeAvailabilitySuffix`: the
-  /// "(deprecated)" status is this server's answer for the row.
   String runtimeLabel(BuildContext context, Map<String, dynamic> option) {
     final id = '${option['runtimeId']}';
     var label = runtimeDisplayNameOf(id);
@@ -423,8 +362,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
     return label;
   }
 
-  /// Web `runtimePickerRows`: the server's rows for runtimes this build
-  /// names, the agent's own runtime first.
   List<RaftAgentSelectOption<String>> runtimeOptions(BuildContext context) {
     final rows = [
       for (final option in admissions ?? const <Map<String, dynamic>>[])
@@ -448,8 +385,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
 
   @override
   Widget build(BuildContext context) {
-    // The Save button reads the form's change / loading / validity state, so
-    // the card follows the form controller, not only this State's setState.
     final f = form;
     return f == null
         ? buildCard(context)
@@ -467,8 +402,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       final runtimeField = RaftStableField(
         label: 'Runtime',
         required: true,
-        // Web `runtimeBelowDescription`: the agent's Computer, the draft
-        // runtime; signed out is said, never enforced (Save stays as it is).
         belowDescription: RuntimeSignInNotice(
           controller: w,
           serverId: w.server?.id,
@@ -497,8 +430,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
           form: f,
           busy: saving,
           rowGap: raftAgentSectionGap,
-          // Web `RuntimeFormUnavailableNotice`: loading is information, a
-          // failed load a warning with a retry.
           leading: [
             runtimeField,
             if (formLoading)
@@ -542,8 +473,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
       footer: footer,
       children: [
         fields,
-        // Web `agent.modelDefaultsReported && draftRuntime === "builtin" &&
-        // !v2EditChanged`.
         if (RaftAgentFields(agent).modelDefaultsReported == true &&
             draftRuntime == 'builtin' &&
             !changed) ...[
@@ -552,7 +481,6 @@ class _AgentRuntimeEditorState extends State<AgentRuntimeEditor> {
         ],
         if (saveError != null) ...[
           const SizedBox(height: raftAgentSectionGap),
-          // Web `<Banner intent="warning" density="sm" className="font-bold">`.
           RaftErrorBanner(
             saveError!,
             key: const ValueKey('runtime-editor-error'),

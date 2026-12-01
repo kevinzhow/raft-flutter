@@ -1,7 +1,5 @@
 import 'task_conversation_row.dart';
 
-/// Source inboxStore's acknowledged thread follow state. The owner clears this
-/// transient projection when its principal/server/capability scope retires.
 class ActivityFollowState {
   final _states = <String, _AcknowledgedFollow>{};
   final _operations = <String, int>{};
@@ -32,9 +30,6 @@ class ActivityFollowState {
     );
   }
 
-  /// A delayed read cannot undo a successful mutation. The follow overlay ends
-  /// when a response confirms it. The unread overlay applies only to the exact
-  /// activity frontier cleared at ACK; genuinely newer activity stays visible.
   Map<String, dynamic> project(
     Map<String, dynamic> row, {
     bool reconcile = false,

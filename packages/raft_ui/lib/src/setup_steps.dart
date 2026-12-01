@@ -1,8 +1,3 @@
-// Server setup gate steps (packages/web/src/components/onboarding/
-// ServerSetupSurveyStep.tsx, ServerSetupHandoffStep.tsx,
-// ServerSetupComputerRuntimeStep.tsx, SetupSessionFooter.tsx). Presentation
-// only: the app owns the projection, requests and state and passes values and
-// callbacks in.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,22 +22,12 @@ import 'text_measure.dart';
 import 'text_scaling.dart' show RaftChrome, RaftScaled;
 import 'theme.dart';
 
-/// `sm:` breakpoint of the step footers (`flex-col-reverse gap-3
-/// sm:flex-row sm:items-center sm:justify-between`).
 bool _wide(BuildContext context, [double? available]) =>
     MediaQuery.sizeOf(context).width >= 640 &&
     (available == null || available >= _rowMinWidth);
 
-/// Narrowest card that holds the `sm:flex-row` footer / header rows. Web uses
-/// the viewport alone; a card in a narrower host (a pane, a test surface)
-/// stacks instead of overflowing.
 const double _rowMinWidth = 420;
 
-/// The step card chrome shared by survey / handoff: `flex w-full max-w-[N]
-/// flex-col overflow-hidden border border-line-muted bg-layer-panel
-/// shadow-raft-md theme-brutal:border-2 theme-brutal:border-black
-/// theme-brutal:bg-white theme-brutal:shadow-brutal` (+ `rounded-lg`, square in
-/// brutal).
 class _StepCard extends StatelessWidget {
   const _StepCard({
     required this.maxWidth,
@@ -82,8 +67,6 @@ class _StepCard extends StatelessWidget {
 Color _hairline(RaftTokens t) => t.colors['line-hairline']!;
 double _hairlineWidth(RaftTokens t) => 1;
 
-/// ServerSetupSurveyStep: header (eyebrow, title, hint), two [chip groups],
-/// footer with the session link and the Continue button.
 class RaftSetupSurveyCard extends StatelessWidget {
   const RaftSetupSurveyCard({
     super.key,
@@ -103,13 +86,10 @@ class RaftSetupSurveyCard extends StatelessWidget {
     this.showDeleteServer,
   });
 
-  /// `id -> label`, in display order.
   final Map<String, String> roles, sources;
   final String? role, source, error;
   final String agentName;
 
-  /// The "other source" input (`maxLength 200`), shown when [source] is
-  /// `other`.
   final TextEditingController otherController;
   final bool saving;
   final ValueChanged<String>? onRole, onSource;
@@ -217,7 +197,6 @@ class RaftSetupSurveyCard extends StatelessWidget {
                           key: const Key('signup-source-other-input'),
                           controller: otherController,
                           maxLength: 200,
-                          // `input-brutal mt-2 w-full p-2 text-sm`.
                           padding: const EdgeInsets.all(8),
                           style: const TextStyle(fontSize: 14, height: 20 / 14),
                           hintText: tr('Where did you hear about us?'),
@@ -236,8 +215,6 @@ class RaftSetupSurveyCard extends StatelessWidget {
   }
 }
 
-/// `font-mono text-[10px] font-bold` eyebrow, `mt-2
-/// text-xl font-bold` title, `mt-1 text-xs leading-5` hint.
 class _StepHeading extends StatelessWidget {
   const _StepHeading({
     required this.eyebrow,
@@ -326,11 +303,6 @@ class _ChipGroup extends StatelessWidget {
   }
 }
 
-/// `rounded-md border border-line-muted px-3 py-1.5 text-sm font-bold
-/// text-foreground-strong`; selected `bg-primary-soft shadow-raft-xs`
-/// (brutal `bg-soft-signal text-black shadow-brutal-sm`), idle `bg-layer-panel`
-/// (brutal `bg-white text-black`); brutal `rounded-none border-2
-/// border-black`.
 class _Chip extends StatelessWidget {
   const _Chip({
     super.key,
@@ -342,9 +314,6 @@ class _Chip extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
-  /// `OptionGrid`: `h-8 rounded-control border-[1.5px] px-3 text-footnote font-bold`; the chosen one is
-  /// the yellow sticker (brand fill, ink border and type), the others sit on the card with the strong line. Hover
-  /// lays the press overlay on the resting fill.
   Widget _raftChip(BuildContext context, RaftTokens t) {
     final ui = t.ui;
     return RaftInteractive(
@@ -391,8 +360,6 @@ class _Chip extends StatelessWidget {
       _raftChip(context, RaftTokens.of(context));
 }
 
-/// SetupSessionFooter: `flex items-center gap-4 text-sm` with the muted
-/// "Switch server" TextLink and the owner-only "Delete this server" one.
 class _SessionFooter extends StatelessWidget {
   const _SessionFooter({
     this.onSwitchServer,
@@ -414,8 +381,6 @@ class _SessionFooter extends StatelessWidget {
   );
 }
 
-/// ServerSetupHandoffStep: avatar, title and body centred, then a footer with
-/// the session link and the "Let's go" button.
 class RaftSetupHandoffCard extends StatelessWidget {
   const RaftSetupHandoffCard({
     super.key,
@@ -543,10 +508,6 @@ class RaftSetupHandoffCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// ServerSetupComputerRuntimeStep
-
-/// One runtime of the setup catalog (`ServerSetupRuntimeCatalogEntry`).
 @immutable
 class RaftSetupRuntime {
   const RaftSetupRuntime({
@@ -560,8 +521,6 @@ class RaftSetupRuntime {
   final bool detected, recommended;
 }
 
-/// A sleeping computer of the recovery list; [lastSeen] is the preformatted
-/// relative time (null: no heartbeat on record).
 @immutable
 class RaftSetupOfflineComputer {
   const RaftSetupOfflineComputer(this.name, {this.lastSeen});
@@ -574,10 +533,6 @@ const _runtimeInstallCommands = {
   'codex': 'npm install -g @openai/codex',
 };
 
-/// The "Set up your server" computer/runtime step (the Web
-/// `ServerSetupComputerRuntimeStep`): header, the connect flow (command guide,
-/// instructions and progress log) or the offline recovery card, the "no usable
-/// runtime" picker, and the footer with the session link and Next.
 class RaftSetupComputerCard extends StatefulWidget {
   const RaftSetupComputerCard({
     super.key,
@@ -608,23 +563,18 @@ class RaftSetupComputerCard extends StatefulWidget {
     this.onCopyInstallCommand,
   });
 
-  /// Name of the connecting / connected computer (null: "your computer").
   final String? computerName;
   final bool computerOnline, waiting, runtimeReady, runtimeAnswered;
   final List<String> runtimeNames;
   final List<RaftSetupRuntime> recommendedRuntimes, supportedRuntimes;
   final List<RaftSetupOfflineComputer> offlineComputers;
 
-  /// They connected a computer before; it is not running.
   final bool recovering, legacyDaemon;
   final String guidePlatform;
   final ValueChanged<String> onGuidePlatform;
 
-  /// (install, setup) of the selected platform; null without a slug.
   final (String, String)? guideCommands;
 
-  /// mac/Linux one-paste install + setup of the selected platform; null keeps
-  /// the two steps (Web `computerInstallAndSetupCommand`).
   final String? guideInstallAndSetup;
   final String? serverSlug;
   final bool canReset, loading;
@@ -632,7 +582,6 @@ class RaftSetupComputerCard extends StatefulWidget {
   final VoidCallback? onStartOver, onNext, onSwitchServer;
   final VoidCallback? onDeleteServer;
 
-  /// Owner-only "Delete this server" link; defaults to `onDeleteServer != null`.
   final bool? showDeleteServer;
   final void Function(String runtimeId, String command)? onCopyInstallCommand;
 
@@ -751,12 +700,10 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
         ],
       ),
     );
-    // `md:h-[min(720px,calc(100dvh-3rem))] md:min-h-[520px] md:overflow-hidden`.
     final cardHeight = (size.height - 48).clamp(520.0, 720.0).toDouble();
     return _StepCard(
       maxWidth: 960,
       child: SizedBox(
-        // border-box: the card chrome adds the border around this box.
         height: md ? cardHeight - 2 * _hairlineWidth(t) : null,
         child: Column(
           mainAxisSize: md ? MainAxisSize.max : MainAxisSize.min,
@@ -864,8 +811,6 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
   }
 }
 
-/// A localized template with `{name}` slots replaced by spans (the catalog's
-/// `<b>{computer}</b>` runs), so the zh word order is the catalog's.
 TextSpan _template(
   BuildContext context,
   String source,
@@ -901,7 +846,6 @@ TextStyle _mono(
   leadingDistribution: TextLeadingDistribution.even,
 );
 
-/// `border-t border-line-hairline px-3.5 pb-1 pt-2.5` group heading.
 class _GroupLabel extends StatelessWidget {
   const _GroupLabel({required this.label, this.note, this.first = false});
   final String label;
@@ -923,8 +867,6 @@ class _GroupLabel extends StatelessWidget {
         ),
       ),
       child: Text.rich(
-        // The spans are inline in a `text-base` (16/24) block: every line box
-        // keeps the 24px strut.
         strutStyle: StrutStyle(
           fontFamily: t.headingFont,
           fontSize: 16,
@@ -1151,7 +1093,6 @@ class _RuntimeRow extends StatelessWidget {
   }
 }
 
-/// ConnectComputerInstructions: `space-y-1.5 text-xs leading-5` numbered list.
 class _Instructions extends StatelessWidget {
   const _Instructions({required this.windows});
   final bool windows;
@@ -1197,8 +1138,6 @@ class _Instructions extends StatelessWidget {
                   ),
                   child: Text(
                     '${i + 1}',
-                    // The digit fills a fixed 16px box: it grows with the text
-                    // size only up to the chrome bound.
                     textScaler: RaftChrome.boundedScalerOf(context),
                     style: _mono(t, 9, 13.5, color: t.muted),
                   ),
@@ -1214,7 +1153,6 @@ class _Instructions extends StatelessWidget {
   }
 }
 
-/// ConnectProgressLog: `space-y-1.5 font-mono text-xs leading-5`.
 class _ProgressLog extends StatelessWidget {
   const _ProgressLog({
     required this.computerName,
@@ -1332,7 +1270,6 @@ class _ProgressLog extends StatelessWidget {
   }
 }
 
-/// `flex size-4 items-center justify-center border-2 border-black` tick.
 class _Tick extends StatelessWidget {
   const _Tick({required this.fill, required this.glyph});
   final Color fill;
@@ -1349,13 +1286,11 @@ class _Tick extends StatelessWidget {
       glyph,
       size: 10,
       strokeWidth: 4,
-      // currentColor: the page foreground (light in the dark theme).
       color: RaftTokens.of(context).ink,
     ),
   );
 }
 
-/// OfflineComputerRecovery (`space-y-4`).
 class _RecoveryCard extends StatelessWidget {
   const _RecoveryCard({
     required this.computers,
@@ -1513,7 +1448,6 @@ class _OfflineRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: RaftTypography.heading(t, size: 12, line: 16),
                 ),
-                // CSS keeps the 16.5px line box; a paragraph would round up.
                 RaftScaled.lineBox(
                   context,
                   height: 16.5,
@@ -1540,8 +1474,6 @@ class _OfflineRow extends StatelessWidget {
   }
 }
 
-/// RecoveryCommandRow: `flex items-center gap-2`, the black code box and a
-/// `size="icon-sm" variant="outline"` copy button.
 class _RecoveryCommand extends StatefulWidget {
   const _RecoveryCommand(this.command);
   final String command;
@@ -1598,9 +1530,6 @@ class _RecoveryCommandState extends State<_RecoveryCommand> {
   }
 }
 
-/// `max-w-[Nch] text-balance text-center`: the box is at most N `ch` wide and
-/// the wrap width shrinks to the narrowest one that keeps the same line count,
-/// so the lines come out even.
 class _BalancedText extends StatelessWidget {
   const _BalancedText(this.text, {required this.maxChars, required this.style});
   final String text;

@@ -1,4 +1,3 @@
-/// Web `ParsedRaftPermalink` (packages/shared raftPermalinks.ts).
 class RaftPermalink {
   const RaftPermalink({
     required this.routeKind,
@@ -8,7 +7,6 @@ class RaftPermalink {
     this.threadParentMessageId,
   });
 
-  /// `channel` or `dm`.
   final String routeKind, serverSlug, channelId, messageId;
   final String? threadParentMessageId;
   bool get isDm => routeKind == 'dm';
@@ -47,16 +45,12 @@ final _threadParam = RegExp(
   dotAll: true,
 );
 
-/// Web `LEADING_MESSAGE_ID`: a link typed straight into CJK prose has no space
-/// before the next word, so keep only the leading full or 8-hex short id.
 final _leadingMessageId = RegExp(
   r'^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{8})(?![0-9a-f-])',
   caseSensitive: false,
 );
 String? _leadingId(String value) => _leadingMessageId.firstMatch(value)?[1];
 
-/// Web `parseRaftPermalink`: a message link of this app (the current frontend
-/// host or one of the known Raft hosts), or null.
 RaftPermalink? parseRaftPermalink(
   String href, {
   Iterable<String?> hostnames = const [],
@@ -83,7 +77,6 @@ RaftPermalink? parseRaftPermalink(
     parent = _leadingId(m[2]!);
     if (parent == null) return null;
   }
-  // `msg=` pinpoints a message; a thread-only URL targets the thread parent.
   final explicitParam = url.queryParameters['msg'];
   final explicit = explicitParam == null ? null : _leadingId(explicitParam);
   if (explicitParam != null && explicit == null) return null;
@@ -110,15 +103,12 @@ final _trailingPunctuation = RegExp(r'[),.!?;:，。！？；：]+$');
 final _fencedCode = RegExp(r'```[\s\S]*?```');
 final _inlineCode = RegExp(r'``[^`]+``|`[^`]+`');
 
-/// Web `extractFirstQuotedMessagePermalink`: the first permalink of this
-/// server in [content] outside code and outside markdown `(…)` links.
 ({String rawUrl, RaftPermalink parsed})? extractFirstQuotedPermalink(
   String content, {
   String? hostname,
   String? serverSlug,
 }) {
   if (!content.contains('http') || serverSlug == null) return null;
-  // Protect code with same-length placeholders so offsets stay valid.
   final text = content
       .replaceAllMapped(_fencedCode, (m) => '\u0000' * m[0]!.length)
       .replaceAllMapped(_inlineCode, (m) => '\u0000' * m[0]!.length);
@@ -136,8 +126,6 @@ final _inlineCode = RegExp(r'``[^`]+``|`[^`]+`');
   return null;
 }
 
-/// Web `buildQuotedMessageAttachmentLabel` keys: `(source, count)`; the caller
-/// localizes. Null when there are no attachments.
 ({String key, int? count})? quotedAttachmentLabel(List attachments) {
   if (attachments.isEmpty) return null;
   final images = attachments

@@ -80,19 +80,7 @@ import 'sized_image.dart';
 
 part 'composer_expansion_state.dart';
 
-/// Surface styles of [RaftPanel].
-enum RaftPanelStyle {
-  /// Flat bordered panel (no shadow).
-  panel,
-
-  /// raft-ui `Card` root (`card` recipe, variant default).
-  card,
-
-  /// The Web client's `.card-brutal` composition class
-  /// (packages/web/src/index.css): `border border-line-muted bg-layer-panel
-  /// shadow-raft-md`.
-  legacyCard,
-}
+enum RaftPanelStyle { panel, card, legacyCard }
 
 class RaftPanel extends StatelessWidget {
   const RaftPanel({
@@ -105,7 +93,6 @@ class RaftPanel extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
 
-  /// Shorthand for [RaftPanelStyle.legacyCard] when [style] is null.
   final bool shadow;
   final RaftPanelStyle? style;
 
@@ -114,7 +101,6 @@ class RaftPanel extends StatelessWidget {
     final t = RaftTokens.of(context);
     final resolved =
         style ?? (shadow ? RaftPanelStyle.legacyCard : RaftPanelStyle.panel);
-    // Material ancestor for ink/fields, without resetting CSS-inherited text.
     final body = Material(
       type: MaterialType.transparency,
       textStyle: DefaultTextStyle.of(context).style,
@@ -135,9 +121,6 @@ class RaftPanel extends StatelessWidget {
           child: body,
         );
       case RaftPanelStyle.legacyCard:
-        // Web index.css `.card-brutal` is a product composition, including
-        // all dark-theme inset layers of `shadow-raft-md`. Use the shared
-        // CSS painter in every theme to retain live child state on switching.
         final rt = t.recipeTokens;
         final s = resolveAuthoredClasses(
           ['border', 'border-line-muted', 'bg-layer-panel', 'shadow-raft-md'],
@@ -168,10 +151,6 @@ class RaftPanel extends StatelessWidget {
 
 enum RaftAvatarKind { human, agent, server, app }
 
-/// raft-ui `Avatar`: a square sticker. [size] is the outer edge in px (the generic sticker sizes are 19 / 27 /
-/// 35 / 51 / 99; any other value is kept and borrows the nearest size's text, icon and badge); [uiSize] picks a
-/// raft-ui size class instead. A person's fallback is the initials of [name] (or the placeholder icon for a
-/// blank name), an agent's its first letter; host artwork comes in through [content] / [imageUrl].
 class RaftAvatar extends StatelessWidget {
   const RaftAvatar({
     super.key,
@@ -190,25 +169,18 @@ class RaftAvatar extends StatelessWidget {
   final String name;
   final double size;
 
-  /// `AvatarSlot corner`: a badge-sized widget (the delegated face) pinned to
-  /// the bottom-right like an `AvatarBadge`.
   final Widget? corner;
 
-  /// raft-ui size class; wins over [size].
   final RaftAvatarSize? uiSize;
   final RaftAvatarKind kind;
   final String? imageUrl;
 
-  /// Authorized artwork/image content supplied by the host; frame stays shared.
   final Widget? content;
 
-  /// Explicit mounted AvatarSlot role; null preserves generic sizing/paint.
-  /// The role supplies the default extent when [uiSize] is omitted.
   final RaftMountedAvatarContext? mountedContext;
   final RaftAvatarPresence? presence;
   final bool deactivated;
 
-  /// MentionCandidateAvatar's muted mounted frame, for an absent channel member.
   final bool muted;
   @override
   Widget build(BuildContext context) {
@@ -303,10 +275,8 @@ class RaftAvatar extends StatelessWidget {
   }
 }
 
-/// Mounted Sidebar.tsx product roles; generic preserves existing SDK callers.
 enum RaftNavItemRole { generic, search, activity, saved }
 
-/// Source border/content/padding composition, not a fixed Material row height.
 class RaftMountedSidebarNavigationRecipe extends RaftControlRecipe {
   const RaftMountedSidebarNavigationRecipe(
     super.tokens, {
@@ -525,17 +495,10 @@ class RaftMountedSidebarNavigationRecipe extends RaftControlRecipe {
       );
 }
 
-/// Mounted ChannelRow and DM unread counts are product variants, independent
-/// of the generic SidebarItemChannelIcon slot and management/navigation rows.
 enum RaftConversationNavKind { channel, directMessage, directory }
 
-/// ChannelKindIcon is the mounted product default. The generic component slot
-/// is retained explicitly for SDK compositions that actually mount that slot.
 enum RaftChannelGlyphVariant { mountedProduct, genericComponent }
 
-/// Mounted Sidebar.tsx ChannelRow/DmRow use an unstyled Base UI button.
-/// Its selected utility overrides generic SidebarItem accents in both light
-/// and dark; it never inherits styled Button gradients, inset edges or transforms.
 class RaftMountedConversationControlRecipe extends RaftControlRecipe {
   const RaftMountedConversationControlRecipe(
     super.tokens, {
@@ -549,8 +512,6 @@ class RaftMountedConversationControlRecipe extends RaftControlRecipe {
   final bool pointerPressed;
   final bool phone;
 
-  /// Sidebar.tsx `menuOpen`: an unselected Raft row keeps `bg-fill-pressed`
-  /// while its context menu is open.
   final bool menuOpen;
   @override
   bool get transformsOnInteraction => false;
@@ -640,8 +601,6 @@ class RaftConversationNavigationRecipe {
   final RaftConversationNavKind kind;
   final RaftChannelGlyphVariant channelGlyphVariant;
 
-  // Sidebar.tsx866: fixed18 slot; channelKindIcon.tsx4: default14, Lucide2.
-  // RUI index.mjs3824/3852/3880: separate generic SVG12Br/14El, stroke1.5.
   double? get glyphSize => kind == RaftConversationNavKind.directMessage
       ? null
       : channelGlyphVariant == RaftChannelGlyphVariant.mountedProduct
@@ -658,8 +617,6 @@ class RaftConversationNavigationRecipe {
       ? 1.5
       : 2;
 
-  // Mounted ChannelRow title inherits Sidebar's heading face. Selection does
-  // not make it bold: only the loud unread marker applies font-bold.
   TextStyle? titleStyle({
     required bool loudUnread,
     double viewportWidth = 1280,
@@ -698,13 +655,11 @@ class RaftConversationNavigationRecipe {
         )
       : null;
 
-  /// SidebarItem's row rhythm, shared by its loading placeholder.
   double rowHeight({
     required double viewportWidth,
     required double viewportHeight,
   }) => RaftLayoutMetrics.sidebarRowHeight(tokens, viewportWidth);
 
-  // SidebarItemCount solid/accent merges Sidebar count and Badge recipes.
   double get countHeight => tokens.size('size.sidebarCount', fallback: 16);
   double get countMinimumWidth => countHeight;
   EdgeInsets get countPadding => EdgeInsets.symmetric(
@@ -726,8 +681,6 @@ class RaftConversationNavigationRecipe {
       tokens.size('radius.sidebarCount', fallback: 4),
     ),
   );
-  // Inherits the mounted Sidebar Inter face. Generic navigation and DM label
-  // typography stay unchanged.
   TextStyle get countTextStyle =>
       RaftTypography.body(
         tokens,
@@ -744,21 +697,16 @@ class RaftConversationNavigationRecipe {
       );
 }
 
-/// Only the loud positive unread badge. Quiet/muted/draft indicators and DM
-/// avatars are separate product contracts; this widget invents none of them.
 class RaftSidebarUnreadCount extends StatelessWidget {
   const RaftSidebarUnreadCount({super.key, required this.count});
   final int count;
   @override
   Widget build(BuildContext context) {
     if (count <= 0) return const SizedBox.shrink();
-    // Source AgentRow/DMRow/ChannelRow all mount SidebarItemCount accent.
     final recipe = RaftConversationNavigationRecipe(
       RaftTokens.of(context),
       kind: RaftConversationNavKind.directMessage,
     );
-    // A counter is fixed chrome: its text is bounded (RaftChrome) and the pill
-    // is a minimum height that grows with that bounded text.
     final bounded = RaftChrome.boundedScalerOf(context);
     final size = recipe.countTextStyle.fontSize ?? 11;
     final grown = bounded.scale(size) > size + 1e-6;
@@ -791,10 +739,6 @@ class RaftSidebarUnreadCount extends StatelessWidget {
         border: recipe.countDecoration.border,
         borderRadius: recipe.countDecoration.borderRadius,
       ),
-      // Not `Container(alignment: center)`: an Align fills the loose height a
-      // Row (or the width a Stack) offers and the chip becomes a tall bar. A
-      // factor of 1 keeps the chip as big as its text, centred inside the
-      // 16px minimum.
       child: Center(
         widthFactor: 1,
         heightFactor: grown ? 1 : null,
@@ -874,58 +818,32 @@ class RaftNavItem extends StatelessWidget {
   final Widget? trailing, leading;
   final String? description, labelSuffix;
 
-  /// Chip between the label and the description (a Guest `RaftSidebarTag`).
   final Widget? tag;
   final RaftNavItemRole role;
 
-  /// An adjacent mounted entry in the sidebar's block flow. Its bottom margin
-  /// and this entry's top margin collapse, as they do in CSS. Flex-list rows
-  /// and standalone entries keep their full margins.
   final bool precededByEntry;
   final double? viewportHeight;
 
-  /// Saved total is metadata, independent of an unread/activity badge.
   final int? count;
 
-  /// Opt in for mounted conversation/directory rows; existing roles/defaults stay
-  /// unchanged. DM avatars must be supplied by the product, not inferred here.
   final RaftConversationNavKind? conversationKind;
   final RaftChannelGlyphVariant channelGlyphVariant;
 
-  /// Mounted channel membership and accepted notification preference. They
-  /// change emphasis and count appearance; they never disable navigation.
   final bool joined, activityMuted, hasDraft;
 
-  /// Sidebar.tsx ChannelRow `showMentionMarker`: the member is mentioned in
-  /// an unread message of this joined channel (an @ chip before the count).
   final bool mention;
 
-  /// Unread summary `hasNew` of a non-joined channel: past the cursor, no
-  /// exact count. Lights only a quiet dot (Sidebar.tsx `showQuietNewDot`).
   final bool quietNew;
 
-  /// Marked unread with nothing countable (Web markedUnreadStore): unread
-  /// with no number, so the quiet dot instead of a count, and the unread
-  /// title of a joined, unmuted channel or an unmuted DM
-  /// (channelUnreadIndicator.ts `showMarkedUnreadDot`, `unreadTone`).
   final bool markedUnread;
 
-  /// Followed threads under this channel with new replies
-  /// (`thread_unread_badge_v0`): a separate segment of the same badge, so a
-  /// channel with only thread unread still lights it. [threadUnreadLabel] is
-  /// its screen-reader copy.
   final int threadUnread;
   final String threadUnreadLabel;
 
-  /// Bridge provider chip after the channel name (Slack: `bridge.provider`).
   final String? providerBadge;
 
-  /// Source `onDoubleClick` of member rows and the Activity entry. Mouse and
-  /// trackpad only; a tap keeps its [onTap].
   final VoidCallback? onDoubleClick;
 
-  /// The second click of a mouse double-click does not tap again (Activity
-  /// entry: `if (e.detail >= 2) return`). The first click is never held back.
   final bool ignoreSecondClick;
 
   VoidCallback get _tap => ignoreSecondClick
@@ -934,30 +852,16 @@ class RaftNavItem extends StatelessWidget {
         }
       : onTap;
 
-  /// Sidebar.tsx `allowWrap` (Pinned rows): `items-start whitespace-normal
-  /// leading-tight`, the title wraps and the row grows from a 30 / 32 minimum
-  /// (an 18px icon slot + padding, the 17.5px line is shorter than the slot).
   final bool wrap;
 
-  /// Right click / long press at the global pointer position (Sidebar.tsx
-  /// row `onContextMenu` + long-press handlers).
   final ValueChanged<Offset>? onContextMenu;
 
-  /// False when a long press belongs to the host instead (a reorderable row
-  /// lifts on long press); right click still opens [onContextMenu].
   final bool contextMenuOnLongPress;
 
-  /// This row's context menu is open (keeps the muted fill).
   final bool menuOpen;
 
-  /// What a working agent is doing. While it has text (and no unread count
-  /// takes its place), the text replaces the description / runtime on the
-  /// right of the row: `text-footnote`, `foreground-muted`, at most 58% of
-  /// the row, and hidden from assistive technology (the name stays the
-  /// row's label and the light already carries the state).
   final ValueListenable<String?>? activityText;
 
-  /// Stable right-hand agent metadata (its runtime); live activity replaces it.
   final String? metaText;
   bool get _channel => conversationKind == RaftConversationNavKind.channel;
   bool get _mutedIcon => _channel && joined && activityMuted;
@@ -1113,14 +1017,7 @@ class RaftNavItem extends StatelessWidget {
                     ))
                 .copyWith(color: _titleColor(context, t)),
           )
-        // Web v1.21.12: the name keeps its natural width and only gives way
-        // when the line is full (`min-w-0 truncate`); the description
-        // (`min-w-0 flex-1 truncate`) takes what is left. The 70% cap of
-        // v1.21.2 (`shrink-0 max-w-[70%]`) is gone.
         : RaftNameDescriptionRow(
-            // `items-baseline`; a `self-center` tag switches the row to
-            // centre alignment with the description's 3px baseline step
-            // (a 20px name line, a 16px description line) kept explicit.
             hasTag: tag != null,
             children: [
               _title(
@@ -1201,8 +1098,6 @@ class RaftNavItem extends StatelessWidget {
             ),
       onPressed: _tap,
       selected: selected,
-      // Mounted directory rows share Source's box; expand their touch area
-      // without inserting 48px of layout between the section's entities.
       minimumTargetSize: conversationKind != null
           ? conversation!.rowHeight(
                   viewportWidth: MediaQuery.sizeOf(context).width,
@@ -1246,7 +1141,6 @@ class RaftNavItem extends StatelessWidget {
             if (_mutedIcon && (unread > 0 || hasDraft))
               const SizedBox(width: 4),
             if (_mention) ...[
-              // gap-1.5 (6) + `ml-1` (4) before the chip, gap-1.5 after it.
               SizedBox(width: t.size('space.sidebarItemGap', fallback: 6) + 4),
               RaftSidebarMentionMarker(
                 label: raftText(context, 'Mentioned you'),
@@ -1351,7 +1245,6 @@ class RaftNavItem extends StatelessWidget {
                 child: RaftSidebarQuietUnreadCount(count: unread),
               )
             else if (unread > 0 && conversationKind != null)
-              // DM rows keep `self-center` in a top-aligned wrap row.
               wrap && !_channel
                   ? SizedBox(
                       height: 18,
@@ -1424,7 +1317,6 @@ class RaftNavItem extends StatelessWidget {
                     geometry?['space.sidebarItemMarginBottom'] ?? halfRowGap,
               ),
               child: _MountedNavigationPointerSurface(
-                // Touch density expands the hit and semantic area to 48dp.
                 builder: (pressed) =>
                     RaftDensityScope.of(context) == RaftDensity.touch
                     ? RaftTouchTarget(child: row(pressed))
@@ -1495,7 +1387,6 @@ class RaftNavItem extends StatelessWidget {
               kind: RaftControlKind.sidebar,
               selected: selected,
               visualHeight: recipe.sourceHeight,
-              // Same box as the Web mobile sidebar row (no 48dp inflation).
               minimumTargetSize: recipe.sourceHeight,
               recipe: recipe,
               onPressed: _tap,
@@ -1522,10 +1413,6 @@ class RaftNavItem extends StatelessWidget {
                   else if (saved)
                     RaftSidebarText(savedLabel, style: recipe.savedCount)
                   else if (role == RaftNavItemRole.activity && unread > 0)
-                    // Sidebar.tsx mounts the same `SidebarItemCount accent`
-                    // here as in the channel and DM rows. Do not rebuild the
-                    // chip: a `Container(alignment:)` in this Row fills the
-                    // row height (a tall bar) instead of keeping its size.
                     RaftSidebarUnreadCount(count: unread),
                 ],
               ),
@@ -1537,8 +1424,6 @@ class RaftNavItem extends StatelessWidget {
   }
 }
 
-// RaftControl owns activation/focus/hover. This projects source :active into
-// border/foreground recipes, whose shared side() API currently receives hover only.
 class _MountedNavigationPointerSurface extends StatefulWidget {
   const _MountedNavigationPointerSurface({required this.builder});
   final Widget Function(bool pressed) builder;
@@ -1634,66 +1519,43 @@ class RaftMessageTile extends StatelessWidget {
   });
   final String author, content, timestamp;
 
-  /// Clock-only continuation label and its complete date/time tooltip.
-  /// [timestamp] still supplies the full header and compact semantics label.
   final String? continuationTimestamp, timestampTooltip;
   final RaftMessageRowContext rowContext;
   final String? threadLabel, badge;
 
-  /// Timeline rows: one semantics node labelled with author, status, time and
-  /// the plain [content]; prose nodes are dropped (links, code blocks and
-  /// controls stay reachable). [semanticsActions] become its custom actions.
   final bool compactSemantics;
 
-  /// Markdown the compact label announces instead of [content]; empty when a
-  /// custom [body] (an action card, a forwarded bundle) keeps its own nodes.
   final String? semanticsContent;
   final List<RaftMessageSemanticsAction> semanticsActions;
 
-  /// Authorized left/removed/deleted sender status, separate from custom badges.
   final String? departureLabel;
 
-  /// Permitted adapter-projected label; this component performs no model lookup.
   final String? modelLabel, subtitle;
 
-  /// RFC 077 "sent by Friday": after the sender in a header, or "(sent by
-  /// Friday)" under the body of a continuation row (Web DelegatedByLabel).
   final String? delegatedLabel;
   final Widget? avatar;
   final bool collapseLongMessages;
 
-  /// First mount only. The row keeps its expand state after that.
   final bool initiallyExpanded;
 
-  /// The reader's expand or collapse. Null when the row does not track it.
   final void Function(bool expanded, BuildContext row)? onMessageExpanded;
   final double? bodyFontSize;
 
-  /// Business adapters may supply a richer body without replacing message
-  /// actions, thread controls, attachments, or reactions.
   final Widget? body, threadPreview, taskReference;
   final bool searchMatch;
 
-  /// Web v1.24 `TaskChipList`: the tasks created from this message (task
-  /// v2), a block under the content, above the footer row.
   final Widget? taskList;
 
-  /// A separate status line after the footer and inline replies, not a badge.
   final Widget? readStatus;
   final Widget? bodyTrailing;
 
-  /// Web `MessageItemSavedIndicator`: shown in the footer of a saved message.
   final Widget? savedIndicator;
 
-  /// Web MessageItem footer `ThreadRepliesBadge`, after the task badge and
-  /// before reactions (hidden when the inline reply surface replaces it).
   final Widget? threadRepliesBadge;
 
-  /// Message translation status line, between attachments and footer.
   final Widget? translation;
   final VoidCallback? onThread, onActions, onReact;
 
-  /// See [RaftMessageRow.onTouchTap] and [RaftMessageRow.onTouchDoubleTap].
   final VoidCallback? onTouchTap;
   final ValueChanged<Offset>? onTouchDoubleTap;
   final ValueChanged<Offset>? onActionsAt;
@@ -1701,7 +1563,6 @@ class RaftMessageTile extends StatelessWidget {
   final List<Map<String, dynamic>> attachments, reactions;
   final Set<String> reactedEmojis, failedReactionEmojis;
 
-  /// The viewer, listed as "You" first in a reaction's reactor names.
   final String? reactionViewerId;
   final void Function(Map<String, dynamic>)? onAttachment;
   final Widget Function(Map<String, dynamic>)? attachmentBuilder;
@@ -1709,24 +1570,18 @@ class RaftMessageTile extends StatelessWidget {
   final void Function(String)? onReaction;
   final void Function(BuildContext anchor)? onReactionAdd;
 
-  /// Exact source action strip, supplied only with authorized callbacks.
   final Widget? hoverToolbar;
 
-  /// Multi-select checkbox shown while the app is in select mode.
   final Widget? selectionLeading;
   final bool checked;
   final VoidCallback? onAuthor, onTap;
 
-  /// See [RaftMessageRow.onAuthorMenu].
   final ValueChanged<Offset>? onAuthorMenu;
   final bool continuation, coarsePointer, popupOpen, highlighted;
 
-  /// Rhythm markers (`data-followed-by`, `data-follows-system`).
   final RaftMessageFollowedBy? followedBy;
   final bool followsSystem;
 
-  /// A continuation row's "(sent by Friday)" ends its body (Web
-  /// `message-delegated-continuation`).
   Widget withContinuationLabel(BuildContext context, Widget content) {
     final label = delegatedLabel;
     if (label == null || !continuation) return content;
@@ -1745,7 +1600,6 @@ class RaftMessageTile extends StatelessWidget {
     );
   }
 
-  /// The default Markdown body in a compact row contributes only its links.
   Widget compactProse(Widget prose) => compactSemantics
       ? RaftMessageProseSemantics(
           links: raftMessageSemanticsLinks(content),
@@ -1826,10 +1680,6 @@ class RaftMessageTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                // The header gives this cluster less than its natural width
-                // when the row is narrow (Web: the tail is `min-w-0
-                // overflow-hidden`), so every part can shrink instead of
-                // overflowing.
                 if (badge != null)
                   Flexible(
                     child: Padding(
@@ -1858,11 +1708,6 @@ class RaftMessageTile extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.clip,
-                        // Brutal, measured on the Web capture (deleted-human, 3x): the
-                        // bordered py-0.5 badge is exactly 20px tall, the same
-                        // as the sender line, and the header row does not grow;
-                        // the inherited 20/14 ratio (14.29px) made Flutter's row
-                        // 1/3px taller and pushed the body down a device row.
                         style: recipe.body.copyWith(
                           fontSize: 10,
                           height: null,
@@ -1882,7 +1727,6 @@ class RaftMessageTile extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
-                        // `text-caption text-foreground-muted`.
                         style: t.scale(
                           RaftTypeScale.caption,
                           color: t.ui.foregroundMuted,
@@ -1978,7 +1822,6 @@ class RaftMessageTile extends StatelessWidget {
                     savedIndicator != null ||
                     threadRepliesBadge != null ||
                     reactions.isNotEmpty)
-                  // `mt-1.5 flex flex-wrap items-center gap-1.5`.
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -2071,9 +1914,6 @@ class _RaftForceTaskSendIntent extends Intent {
   const _RaftForceTaskSendIntent();
 }
 
-/// Controlled editor action seam; identity/authority belongs to the caller.
-/// Only the current mounted editor can accept an insertion, and offstage,
-/// disabled, IME-composing and busy editors reject it without moving focus.
 class RaftComposerHandle {
   Object? _owner;
   bool Function(RaftComposerSuggestion)? _insert;
@@ -2081,12 +1921,8 @@ class RaftComposerHandle {
   bool insertMention(RaftComposerSuggestion suggestion) =>
       suggestion.isMention && (_insert?.call(suggestion) ?? false);
 
-  /// Web `appendQuoteToComposer`: adds [quote] (already a Markdown blockquote)
-  /// to the draft and focuses the composer. False when there is no composer
-  /// that takes it.
   bool appendQuote(String quote) => _quote?.call(quote) ?? false;
 
-  /// Quotes selected message text (Web `emitSelectedTextQuote`).
   void quoteSelection(String selected) {
     if (raftHasQuotableSelection(selected)) {
       appendQuote(raftFormatSelectedTextQuote(selected));
@@ -2159,77 +1995,40 @@ class RaftComposer extends StatefulWidget {
   final VoidCallback? onAttach, onImagePick;
   final Widget? taskAction, accessoryRow, suggestionOverlay;
 
-  /// Extra bottom padding inside the host (Web `safe-bottom`). Defaults to
-  /// [raftBottomInset]: the host background already extends to the screen edge,
-  /// so the composer clears the system bar without a host-painted strip, and
-  /// it is 0 while the keyboard is up.
   final double? bottomSafeInset;
   final bool submitBusy;
 
-  /// Web MessageInput submit: the editor clears as the message is handed off
-  /// (the host presents it optimistically) and stays usable for the next one.
-  /// A rejected send merges its text back ahead of anything typed since.
   final bool clearOnSubmit;
   final RaftComposerVariant variant;
   final String hint;
 
-  /// Initial controlled focus; the caller admits current identity and scope.
   final bool autofocus;
   final bool Function()? canAutofocus;
   final bool enabled, canSend;
 
-  /// A send was attempted (Ctrl+Enter or Send) while [canSend] is false and
-  /// something is ready to send: Web `handleSubmit` explains why in the
-  /// banner.
   final VoidCallback? onSendBlocked;
 
-  /// Web `showSubmitSpinner`: Send shows its spinner while files are being
-  /// checked or uploaded (it is disabled either way).
   final bool submitSpinner;
 
-  /// Web `submitTitle` while the send action is blocked by files.
   final String? submitTooltip;
 
-  /// Pending files exist (Web `pendingFiles.length > 0`): a message may then
-  /// be sent without text.
   final bool hasAttachments;
 
-  /// Pending attachments and failed-upload rows (Web `ComposerAttachments`),
-  /// inside the composer root below the notices and above the card.
   final Widget? attachments;
   final String initialDraft;
 
-  /// Owner-initiated draft changes update the mounted editor without changing
-  /// focus. Ordinary draft persistence leaves this revision unchanged.
   final int draftRevision;
   final ValueChanged<String>? onDraftChanged;
 
-  /// Web MessageInput `handlePaste`: a keyboard paste (Ctrl/Cmd+V) first asks
-  /// the host whether the clipboard carries files or an image. It resolves
-  /// true when it took them as attachments; the text paste is then skipped.
-  /// Otherwise the ordinary text paste runs unchanged.
   final Future<bool> Function()? onPasteAttachments;
 
-  /// Whether the clipboard has attachments, so the menu offers Paste without
-  /// a string. Read when the menu is built. On iOS the host's native Paste
-  /// then sends [RaftPasteAttachmentsIntent] to the focused composer; on
-  /// Android the toolbar's Paste goes to [onPasteAttachments] first.
   final ValueListenable<bool>? pasteAttachmentsAvailable;
 
-  /// Rich content committed by a software keyboard (Android IME image,
-  /// GIF and sticker insertion). Null leaves the editor text-only.
   final ValueChanged<KeyboardInsertedContent>? onContentInserted;
 
-  /// Host wrapper around the composer root (Web `ComposerRoot`), for
-  /// example a platform file drop target with its overlay. [enabled] is
-  /// false while the composer is disabled or not presented. Keep it set for
-  /// the composer's lifetime: adding or removing it remounts the editor.
   final Widget Function(BuildContext context, Widget composer, bool enabled)?
   frame;
 
-  /// Renders the draft as the expanded editor's preview. The default draws it
-  /// with [RaftMessageBody], exactly as a sent message with no references
-  /// resolves; a host that resolves @, # and task references passes its own.
   final Widget Function(BuildContext context, String content)? previewBuilder;
   @override
   State<RaftComposer> createState() => _RaftComposerState();
@@ -2240,9 +2039,6 @@ class _RaftComposerState extends State<RaftComposer> {
   final focusVisibility = RaftFocusVisible.shared;
   final focus = FocusNode();
 
-  // The expanded editor (see composer_expansion_state.dart): its own focus
-  // node over the same controller, one shared undo history, and a suggestion
-  // popup anchored to its own field.
   final expandedFocus = FocusNode();
   final undoHistory = UndoHistoryController();
   final expandedLink = LayerLink();
@@ -2262,8 +2058,6 @@ class _RaftComposerState extends State<RaftComposer> {
   bool presentationActive = true;
   bool initialFocusHandled = false, initialFocusQueued = false;
 
-  // A narrow-layout toast sits above this composer, never over its input and
-  // send button (see RaftToastController.avoid).
   final toastAvoidKey = GlobalKey(debugLabel: 'composer-toast-avoid');
   RaftToastController? toastHost;
   bool toastAvoidActive = true;
@@ -2307,8 +2101,6 @@ class _RaftComposerState extends State<RaftComposer> {
   String? dismissedValue;
   final mentions = <String, Map<String, dynamic>>{};
 
-  /// Web `mentionUndoSnapshotRef`: set by a mention insert, cleared by any
-  /// other edit of the text.
   RaftMentionUndoSnapshot? mentionUndo;
   bool get composing =>
       controller.value.composing.isValid &&
@@ -2334,14 +2126,10 @@ class _RaftComposerState extends State<RaftComposer> {
                   .contains(q),
         )
         .toList();
-    // List.sort is not stable past a few dozen rows; tie-break on the
-    // supplied order so a long roster keeps Web's insertion order.
     final order = {for (final (i, s) in result.indexed) s: i};
     result.sort((a, b) {
       final group = suggestionGroup(a).compareTo(suggestionGroup(b));
       if (group != 0) return group;
-      // Web buildMentionCandidateGroups: in a channel thread the recent
-      // speakers lead each group, then the ranked (match) order.
       final ar = a.threadRank ?? 1 << 30, br = b.threadRank ?? 1 << 30;
       if (ar != br) return ar.compareTo(br);
       final ap = a.name.toLowerCase().startsWith(q),
@@ -2352,8 +2140,6 @@ class _RaftComposerState extends State<RaftComposer> {
                 : 1
           : order[a]!.compareTo(order[b]!);
     });
-    // Web rankComposerSuggestions: a blank query lists every candidate; a
-    // typed query keeps the 30 best.
     return q.isEmpty ? result : result.take(30).toList();
   }
 
@@ -2373,8 +2159,6 @@ class _RaftComposerState extends State<RaftComposer> {
       mentionUndo = null;
     }
     if (!restoringDraft) {
-      // Persist the projected external draft while leaving native composition
-      // untouched, so navigation cannot lose a deferred caption/recovery.
       widget.onDraftChanged?.call(
         deferredDraft?.resolve(controller.text) ?? controller.text,
       );
@@ -2548,8 +2332,6 @@ class _RaftComposerState extends State<RaftComposer> {
     return true;
   }
 
-  /// Web `handleKeyDown`: Cmd/Ctrl+Z straight after an inserted mention
-  /// restores the text, the caret and the mention set from before it.
   bool undoMention(KeyEvent event) {
     final snapshot = mentionUndo;
     if (snapshot == null ||
@@ -2562,7 +2344,6 @@ class _RaftComposerState extends State<RaftComposer> {
     mentions
       ..clear()
       ..addAll(snapshot.beforeMentions);
-    // The text is "@al" again; the picker stays closed until the next edit.
     dismissedValue = snapshot.beforeText;
     controller.value = raftMentionUndoValue(snapshot);
     activeFocus.requestFocus();
@@ -2614,18 +2395,7 @@ class _RaftComposerState extends State<RaftComposer> {
     return KeyEventResult.ignored;
   }
 
-  /// Web `MessageInput.handleKeyDown`: a suggestion popover owns Enter/Tab,
-  /// then on a desktop keyboard Enter sends and Shift+Enter inserts a newline.
-  /// Mobile keeps the platform IME's newline (the Send button submits), like
-  /// Web's `(pointer: coarse)` branch. Cmd/Ctrl(+Shift)+Enter stay on the
-  /// [Shortcuts] below. Flutter's default text shortcuts consume a bare Enter
-  /// (`DoNothingAndStopPropagationTextIntent`) and leave the newline to the
-  /// platform text-input client, so on macOS (`insertNewline:`) the key
-  /// otherwise neither sent nor reliably inserted anything.
   KeyEventResult composerKey(FocusNode node, KeyEvent event) {
-    // Escape while an input method is composing cancels the composition. It
-    // is the input method's key: nothing above this field (the dialog's
-    // dismiss action) may take it, and it still reaches the platform.
     if (event.logicalKey == LogicalKeyboardKey.escape && composing) {
       return KeyEventResult.skipRemainingHandlers;
     }
@@ -2646,8 +2416,6 @@ class _RaftComposerState extends State<RaftComposer> {
     if (keyboard.isControlPressed || keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    // The expanded editor is for long text: Enter adds a line there, and
-    // Cmd/Ctrl+Enter (a Shortcut below) sends.
     if (keyboard.isShiftPressed ||
         expanded ||
         RaftComposerSendKeyScope.of(context) ==
@@ -2711,10 +2479,6 @@ class _RaftComposerState extends State<RaftComposer> {
     }
   }
 
-  /// Runs a draft write that came from the host. The expanded editor listens
-  /// to the controller from its own route, outside this widget's subtree, so
-  /// writing during this widget's update would rebuild it mid-build: while it
-  /// is open the write waits for the end of the frame.
   void syncDraft(VoidCallback write) {
     if (!expanded) {
       write();
@@ -2725,21 +2489,15 @@ class _RaftComposerState extends State<RaftComposer> {
     });
   }
 
-  /// Releases the live field's insertion handle (the inline field, or the
-  /// expanded one while it is open; the other is not mounted).
   void hideEditorToolbar() => activeFocus.context
       ?.findAncestorStateOfType<EditableTextState>()
       ?.hideToolbar();
 
-  /// A tap on the composer's blank space: focus the editor with the caret
-  /// at the end, or, when it already has focus but the soft keyboard was
-  /// dismissed (Android Back), bring the keyboard back.
   void focusEditor() {
     if (focus.hasFocus) {
       SystemChannels.textInput.invokeMethod<void>('TextInput.show');
       return;
     }
-    // Moving the caret would end a composition that is still running.
     if (composing) {
       focus.requestFocus();
       return;
@@ -2786,9 +2544,6 @@ class _RaftComposerState extends State<RaftComposer> {
       if (succeeded && mounted && controller.text == draft) {
         mentions.clear();
         controller.clear();
-        // Programmatic clearing does not invoke TextField.onChanged. Release
-        // the old draft's insertion handle so its overlay cannot cover the
-        // toolbar while the empty editor stays focused for the next draft.
         hideEditorToolbar();
       }
     } finally {
@@ -2811,13 +2566,11 @@ class _RaftComposerState extends State<RaftComposer> {
     mentions.clear();
     controller.clear();
     closeExpanded();
-    // Release the sent draft's insertion handle (see [send]).
     hideEditorToolbar();
     final succeeded = submit == null
         ? await widget.onSend(text)
         : await submit(text, selected);
     if (succeeded || !mounted) return;
-    // Web `mergeFailedSendIntoDraft`.
     final current = controller.text;
     final restored = current.isEmpty
         ? draft
@@ -2878,8 +2631,6 @@ class _RaftComposerState extends State<RaftComposer> {
         !sending &&
         !widget.submitBusy &&
         (widget.suggestionOverlay != null || matches.isNotEmpty);
-    // The popup belongs to whichever editor is showing: the inline composer's
-    // portal while collapsed, the expanded editor's own while it is open.
     for (final (portal, wanted) in [
       (suggestionPortal, show && !expanded),
       (expandedPortal, show && expanded),
@@ -2905,8 +2656,6 @@ class _RaftComposerState extends State<RaftComposer> {
       final group = suggestionGroup(item);
       return group == 1 || group == 2;
     });
-    // The built-in list spans the composer column inside the padded host.
-    // Expanded and caller-provided lists have their own anchors.
     final inset = link == null && widget.suggestionOverlay == null
         ? recipe.hostInset
         : EdgeInsets.zero;
@@ -2920,8 +2669,6 @@ class _RaftComposerState extends State<RaftComposer> {
         showWhenUnlinked: false,
         targetAnchor: Alignment.topLeft,
         followerAnchor: Alignment.bottomLeft,
-        // `bottom-full mb-2` resolves against the form's padding box, i.e.
-        // inside its top border.
         offset: Offset(
           inset.left,
           inset.top -
@@ -2950,9 +2697,6 @@ class _RaftComposerState extends State<RaftComposer> {
                       controller: suggestionScroll,
                       primary: false,
                       shrinkWrap: true,
-                      // A null padding would add the screen's safe-area
-                      // insets (the status bar on edge-to-edge phones) as
-                      // blank space above the first row.
                       padding: EdgeInsets.zero,
                       itemCount: options.length,
                       itemBuilder: (context, index) {
@@ -3016,13 +2760,11 @@ class _RaftComposerState extends State<RaftComposer> {
     );
   }
 
-  // CSS places line-height leading evenly above and below the glyphs.
   @override
   Widget build(BuildContext context) {
     if (expanded) queueExpandedRefresh();
     final composer = DefaultTextHeightBehavior(
       textHeightBehavior: raftCssTextHeightBehavior,
-      // The host paints to the screen edge, so it decides nav icon contrast.
       child: Builder(
         builder: (context) => RaftNavigationBarStyle(
           background: RaftTokens.of(context).panel,
@@ -3038,13 +2780,8 @@ class _RaftComposerState extends State<RaftComposer> {
         composer;
   }
 
-  /// The selection toolbar's Paste follows the same host-first order as
-  /// the keyboard shortcut (Web: every paste fires the paste event).
   Widget pasteAwareMenu(BuildContext context, EditableTextState state) {
     if (SystemContextMenu.isSupportedByField(state)) {
-      // iOS offers Paste only for a string and lets an app read another
-      // app's copy without a prompt only inside its own Paste action. The host
-      // extends that action to attachments; show it for them as well.
       final items = SystemContextMenu.getDefaultItems(state);
       if (widget.onPasteAttachments == null ||
           widget.pasteAttachmentsAvailable?.value != true ||
@@ -3084,7 +2821,6 @@ class _RaftComposerState extends State<RaftComposer> {
             ? item.copyWith(onPressed: paste)
             : item,
     ];
-    // Android offers Paste only for text; a copied file is a content URI.
     if (widget.onPasteAttachments != null &&
         widget.pasteAttachmentsAvailable?.value == true &&
         !items.any((item) => item.type == ContextMenuButtonType.paste)) {
@@ -3107,9 +2843,6 @@ class _RaftComposerState extends State<RaftComposer> {
     );
   }
 
-  /// The inline editor's place while the expanded editor is open: the draft as
-  /// static text in the same box, so the composer behind the scrim keeps its
-  /// size and look without a second field attached to the controller.
   Widget inlineStandIn(RaftComposerRecipe recipe) {
     final empty = controller.text.isEmpty;
     return ExcludeSemantics(
@@ -3126,17 +2859,11 @@ class _RaftComposerState extends State<RaftComposer> {
     );
   }
 
-  /// The composer's text field with its key rules, shortcuts, IME and paste
-  /// handling. The inline composer and the expanded editor both show it: same
-  /// controller (one draft, selection and mentions) and undo history, each with
-  /// its own focus node.
   Widget buildEditorField(
     BuildContext context,
     RaftComposerRecipe recipe, {
     bool expanded = false,
   }) {
-    // While the expanded editor is open it is the only EditableText on the
-    // draft: the inline composer shows its text, not a second live field.
     if (!expanded && this.expanded) return inlineStandIn(recipe);
     final fieldFocus = expanded ? expandedFocus : focus;
     final field = Focus(
@@ -3212,10 +2939,6 @@ class _RaftComposerState extends State<RaftComposer> {
                 controller: controller,
                 focusNode: fieldFocus,
                 onChanged: (_) {
-                  // A typed collapsed caret replaces the
-                  // previous insertion handle. Merely
-                  // fading it leaves its overlay hit box
-                  // above the Source composer toolbar.
                   if (controller.selection.isCollapsed) {
                     fieldFocus.context
                         ?.findAncestorStateOfType<EditableTextState>()
@@ -3287,7 +3010,6 @@ class _RaftComposerState extends State<RaftComposer> {
         : 0.0;
     final busy = sending || widget.submitBusy;
     final submitEnabled = submitReady;
-    // A composer under a covered route stops counting.
     toastAvoidActive = TickerMode.valuesOf(context).enabled;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -3300,8 +3022,6 @@ class _RaftComposerState extends State<RaftComposer> {
           child: CompositedTransformTarget(
             key: toastAvoidKey,
             link: suggestionLink,
-            // Routes touches near the 26-28dp attach / send buttons to them
-            // (RaftComposerAction anchors) without moving a pixel.
             child: RaftTapSlopHost(
               child: Container(
                 key: const ValueKey('composer-host-slot'),
@@ -3331,11 +3051,6 @@ class _RaftComposerState extends State<RaftComposer> {
                           setState(() => composerFocused = value);
                         }
                       },
-                      // The whole composer box focuses the editor: a tap on
-                      // its blank space (below the first line, between the
-                      // toolbar buttons) opens the keyboard. Buttons and the
-                      // text field keep their own taps: they join the gesture
-                      // arena first and win it.
                       child: RaftTapSlopBackground(
                         child: GestureDetector(
                           key: const ValueKey('composer-tap-area'),
@@ -3349,9 +3064,6 @@ class _RaftComposerState extends State<RaftComposer> {
                                   composerFocused &&
                                   focusVisibility.ringVisible,
                             ),
-                            // CSS's first-action negative margin must also be
-                            // in the parent's hit bounds; a paint translation
-                            // alone hides the leftmost five pixels from taps.
                             padding: recipe.shellPadding(firstActionOffset),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -3361,15 +3073,9 @@ class _RaftComposerState extends State<RaftComposer> {
                                   key: const ValueKey('composer-editor-slot'),
                                   constraints: BoxConstraints(
                                     minHeight: recipe.editorMinimum,
-                                    // Default Web viewport: 128px. Above 1x,
-                                    // leave room for six complete scaled lines
-                                    // plus the editor's unscaled inset.
                                     maxHeight:
                                         RaftScaled.extent(
                                           context,
-                                          // Keep complete editable lines at large
-                                          // accessibility sizes. The default Web
-                                          // viewport remains capped at 128px.
                                           RaftScaled.grows(context)
                                               ? (6 *
                                                         (recipe
@@ -3493,8 +3199,6 @@ class _RaftComposerSuggestionRowState
           onTap: widget.onPressed,
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: option.minHeight ?? 36),
-            // Not-in-channel options carry `opacity-60` on the whole button
-            // (fill included, so a highlighted row is the lighter fill too).
             child: Opacity(
               opacity: !s.inChannel && s.isMention ? .6 : 1,
               child: Container(
@@ -3510,8 +3214,6 @@ class _RaftComposerSuggestionRowState
                             : (s.mutedAvatar ?? s.avatar),
                       ),
                       if (!s.inChannel) ...[
-                        // `ComposerSuggestionIcon variant="auxiliary"`:
-                        // UserX 12, `gap-2.5 -ml-1`.
                         const SizedBox(width: 6),
                         RaftIcon(
                           RaftGlyph.userX,
@@ -3520,8 +3222,6 @@ class _RaftComposerSuggestionRowState
                         ),
                       ],
                       if (s.type == 'external') ...[
-                        // `ComposerSuggestionIcon variant="auxiliary"`: the
-                        // Slack-side participant tag, ArrowLeftRight 10 / 2.5.
                         const SizedBox(width: 6),
                         RaftIcon(
                           RaftGlyph.arrowLeftRight,
@@ -3573,8 +3273,6 @@ class _RaftComposerSuggestionRowState
   }
 }
 
-/// Source ComposerSuggestionTitle has flex-basis:auto, while Meta is
-/// flex:1 1 0. Reserve only the title's natural width (not half the row).
 class _ChannelSuggestionBody extends StatelessWidget {
   const _ChannelSuggestionBody({
     required this.name,
@@ -3587,7 +3285,6 @@ class _ChannelSuggestionBody extends StatelessWidget {
   final String? detail;
   final TextStyle title, meta;
 
-  /// Web `isArchived`: the `ComposerSuggestionAside` carries the archived Badge.
   final bool archived;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -3640,8 +3337,6 @@ class _ChannelSuggestionBody extends StatelessWidget {
   );
 }
 
-/// `ComposerSuggestionIcon variant="framed"` (channel rows), from the
-/// raft-ui composerSuggestionList recipe.
 class _FramedSuggestionIcon extends StatelessWidget {
   const _FramedSuggestionIcon({required this.glyph});
   final RaftGlyph glyph;
@@ -3663,10 +3358,6 @@ class _FramedSuggestionIcon extends StatelessWidget {
   }
 }
 
-/// Web `MentionCandidateBody`: title (`max-w-[12rem] flex-[0_1_auto]`), the
-/// soft/muted actor Badge, the description meta (`flex-1 basis-0
-/// truncate`) and the `@handle` code meta in the aside (`ml-auto
-/// max-w-[33%]`, `max-w-[7rem] truncate`).
 class _MentionSuggestionBody extends StatelessWidget {
   const _MentionSuggestionBody({
     required this.suggestion,
@@ -3705,7 +3396,6 @@ class _MentionSuggestionBody extends StatelessWidget {
           textScaler: MediaQuery.textScalerOf(context),
           maxLines: 1,
         )..layout();
-        // Source aside is shrink-0 with max-w-[33%], rather than one third.
         final handleWidth = handlePainter.width.clamp(
           0.0,
           (constraints.maxWidth * .33).clamp(0.0, 112.0),
@@ -3765,7 +3455,6 @@ class _MentionSuggestionBody extends StatelessWidget {
         }
         return Row(
           children: [
-            // `min-w-16 max-w-[12rem] flex-[0_1_auto]`.
             ConstrainedBox(
               constraints: BoxConstraints(
                 minWidth: titleMinimum,
@@ -3826,7 +3515,6 @@ class _MentionSuggestionBody extends StatelessWidget {
   }
 }
 
-/// The mention actor's soft muted Badge at the canonical size.
 class RaftActorTypeBadge extends StatelessWidget {
   const RaftActorTypeBadge({super.key, required this.label});
   final String label;
@@ -3881,12 +3569,9 @@ class RaftActorTypeBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = _resolved(context);
     return Container(
-      // The recipe height is a minimum: a taller line box (Android Chinese
-      // control profile, larger text) grows the badge instead of clipping.
       constraints: BoxConstraints(minHeight: style.height ?? 0),
       padding: style.padding,
       decoration: style.decoration,
-      // Centre without `alignment:`, which would fill a Row's height.
       child: Center(
         widthFactor: 1,
         heightFactor: 1,
@@ -3896,8 +3581,6 @@ class RaftActorTypeBadge extends StatelessWidget {
   }
 }
 
-/// raft-ui `Badge appearance="soft" variant="muted"` at its default
-/// size for the channel option's archived state.
 class RaftArchivedBadge extends StatelessWidget {
   const RaftArchivedBadge({super.key, required this.label});
   final String label;
@@ -3911,12 +3594,9 @@ class RaftArchivedBadge extends StatelessWidget {
       tokens: resolver,
     ).root;
     return Container(
-      // The recipe height is a minimum: a taller line box (Android Chinese
-      // control profile, larger text) grows the badge instead of clipping.
       constraints: BoxConstraints(minHeight: s.height ?? 0),
       padding: s.padding,
       decoration: s.decoration(resolver),
-      // Centre without `alignment:`, which would fill a Row's height.
       child: Center(
         widthFactor: 1,
         heightFactor: 1,

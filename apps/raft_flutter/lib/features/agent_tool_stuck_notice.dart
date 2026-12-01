@@ -1,11 +1,3 @@
-// Source: Web v1.24 components/agent/AgentToolStuckNotice.tsx (rendered under
-// the status chip by features/agent/AgentStatusBadge.tsx) and
-// features/agent/AgentDetailPanel.tsx `canStopThisTurn`.
-//
-// The agent is stuck on one tool call (no output for the daemon's threshold),
-// so new messages queue behind it. The line says so instead of a plain "busy",
-// with how long and how much is waiting, and, for whoever can control the
-// agent, the way out: stop just this turn (`stopAgentTurnWithFeedback`).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -13,7 +5,6 @@ import 'icu_message.dart';
 
 const _minuteMs = 60000;
 
-/// Web `ToolStuckActivityDiagnostic` (the parts the notice reads).
 class AgentToolStuck {
   const AgentToolStuck({
     required this.toolName,
@@ -22,18 +13,13 @@ class AgentToolStuck {
     required this.queuedMessages,
   });
 
-  /// Normalized tool name, e.g. `bash`.
   final String toolName;
 
-  /// When this quiet stretch began, on the agent's Computer clock (ms).
   final num quietSinceMs;
   final num thresholdMs;
 
-  /// Deliveries queued behind the call on the daemon.
   final int queuedMessages;
 
-  /// The carrier of `agent:activity` / the REST agent row's `toolStuck`, or
-  /// null when it is absent or not the documented shape.
   static AgentToolStuck? parse(Object? raw) {
     if (raw is! Map) return null;
     final tool = raw['toolName'], quiet = raw['quietSinceMs'];
@@ -51,7 +37,6 @@ class AgentToolStuck {
     );
   }
 
-  /// The carrier as the directory row keeps it (JSON-safe).
   Map<String, dynamic> toJson() => {
     'toolName': toolName,
     'quietSinceMs': quietSinceMs,
@@ -72,18 +57,12 @@ class AgentToolStuck {
       Object.hash(toolName, quietSinceMs, thresholdMs, queuedMessages);
 }
 
-/// The normalized carrier a directory row stores for `agent:activity`
-/// (Web `updateActivity` keeps `toolStuck` only when the frame carries one).
 Map<String, dynamic>? toolStuckCarrier(Object? raw) =>
     AgentToolStuck.parse(raw)?.toJson();
 
-/// A directory row's `toolStuck` (REST row or socket patch).
 AgentToolStuck? agentRowToolStuck(Map row) =>
     AgentToolStuck.parse(row['toolStuck']);
 
-/// Web `toolStuckMinutes`: whole minutes quiet, never below the reported
-/// threshold (the clock is the agent's Computer, so a small skew is expected)
-/// and at least 1.
 int toolStuckMinutes(AgentToolStuck stuck, int nowMs) {
   final quietMs = nowMs - stuck.quietSinceMs > stuck.thresholdMs
       ? nowMs - stuck.quietSinceMs
@@ -92,18 +71,12 @@ int toolStuckMinutes(AgentToolStuck stuck, int nowMs) {
   return minutes < 1 ? 1 : minutes;
 }
 
-/// Web `visibleToolStuck`: a blocked or offline agent's status says that
-/// instead, even if a stuck snapshot is still stored. [blocked] is the display
-/// state's blocked reason (null when not blocked).
 AgentToolStuck? visibleToolStuck(
   AgentToolStuck? stuck, {
   required bool isOnline,
   required Object? blocked,
 }) => stuck != null && isOnline && blocked == null ? stuck : null;
 
-/// Web `useToolStuckText`: "Stuck on {tool} · no output for {minutes} min ·
-/// N message(s) waiting" at [nowMs]. The notice under the profile's status chip
-/// and the DM header's status line (`AgentDMStatus`) both say it this way.
 String agentToolStuckText(
   BuildContext context,
   AgentToolStuck stuck,
@@ -118,9 +91,6 @@ String agentToolStuckText(
   },
 );
 
-/// The "Stuck on {tool} · no output for {minutes} min · N message(s) waiting"
-/// line, re-rendered once a minute while it shows (no timer otherwise; it
-/// pauses while the app is in the background).
 class AgentToolStuckNotice extends StatefulWidget {
   const AgentToolStuckNotice({
     super.key,
@@ -129,13 +99,10 @@ class AgentToolStuckNotice extends StatefulWidget {
     this.nowMs,
   });
 
-  /// Already filtered by [visibleToolStuck].
   final AgentToolStuck toolStuck;
 
-  /// Stops the current turn. Null when the viewer can't control this agent.
   final VoidCallback? onStop;
 
-  /// Test seam for the clock (milliseconds since the epoch).
   final int Function()? nowMs;
 
   @override
@@ -148,7 +115,6 @@ class _AgentToolStuckNoticeState extends State<AgentToolStuckNotice> {
   @override
   void initState() {
     super.initState();
-    // A minute tick only re-renders; the clock is read when building.
     _minute = RaftForegroundPeriodic(const Duration(minutes: 1), () {
       if (mounted) setState(() {});
     });
@@ -169,7 +135,6 @@ class _AgentToolStuckNoticeState extends State<AgentToolStuckNotice> {
       builder: (context, constraints) => Wrap(
         key: const ValueKey('agent-tool-stuck'),
         crossAxisAlignment: WrapCrossAlignment.center,
-        // Web `flex-wrap gap-x-2 gap-y-0.5`.
         spacing: RaftSpace.x2,
         runSpacing: RaftSpace.half,
         children: [

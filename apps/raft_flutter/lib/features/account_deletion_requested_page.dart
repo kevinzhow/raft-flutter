@@ -1,11 +1,3 @@
-// Right after this app requested the account deletion (Web pages/
-// AccountDeletionRequestedPage.tsx): every sign-in, this one too, is already
-// gone, and the confirmation stands in for the whole shell so nothing in it
-// keeps asking (and getting 401s) meanwhile. v7: "Deletion scheduled", the
-// date it takes effect, how to cancel (and that cancelling means signing in
-// again on each device and reconnecting the computers: every Computer and
-// agent key was revoked), that every device is signed out; OK signs out the
-// way Sign Out does.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -86,7 +78,6 @@ class AccountDeletionRequestedPage extends StatelessWidget {
                       ),
                       const SizedBox(width: AccountDeletionMetrics.gap10),
                       Expanded(
-                        // Web `<b className="font-semibold">` on the date.
                         child: Text.rich(
                           date.isEmpty
                               ? TextSpan(

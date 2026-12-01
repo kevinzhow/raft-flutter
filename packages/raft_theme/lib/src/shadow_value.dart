@@ -2,12 +2,6 @@ import 'dart:ui' show Color, Offset;
 
 import 'color_value.dart';
 
-/// One layer of a box shadow, in CSS terms: `offset`, `blur`, `spread`, a
-/// colour, and whether it is drawn inside the box.
-///
-/// A pack writes shadows as CSS text (`0 1px 0 0 #1411110a, inset 0 0 0 1px
-/// #ffffff14`), because that is the one form both designers and CSS tooling
-/// already read. `none` means "this role paints nothing".
 class RaftShadowSpec {
   const RaftShadowSpec({
     required this.offset,
@@ -28,7 +22,6 @@ class RaftShadowSpec {
       '${inset ? 'inset ' : ''}${_px(offset.dx)} ${_px(offset.dy)} '
       '${_px(blur)} ${_px(spread)} ${color.toARGB32().toRadixString(16)}';
 
-  /// CSS-style length: whole numbers lose the fraction and the trailing zero.
   static String _px(double value) =>
       '${value == value.roundToDouble() ? value.round() : value}px';
 
@@ -45,11 +38,6 @@ class RaftShadowSpec {
   int get hashCode => Object.hash(offset, blur, spread, color, inset);
 }
 
-/// Parse the shadow syntax a theme pack uses.
-///
-/// Accepted: `none`, or one or more comma-separated layers, each
-/// `[inset] <x>px <y>px [blur] [spread] <colour>`. Lengths may omit `px`
-/// (`0 1px`), because CSS does.
 List<RaftShadowSpec> parseShadowList(Object? value, {required String where}) {
   if (value == null) return const [];
   if (value is! String) {
@@ -62,7 +50,6 @@ List<RaftShadowSpec> parseShadowList(Object? value, {required String where}) {
   ];
 }
 
-/// Split on commas that are not inside `rgb()`/`oklch()`/`$value` braces.
 List<String> _splitLayers(String text) {
   final out = <String>[];
   var depth = 0;
@@ -90,8 +77,6 @@ RaftShadowSpec _parseLayer(String layer, {required String where}) {
     inset = true;
     text = text.substring(6).trim();
   }
-  // The colour is the first token that starts like a colour; everything before
-  // it is a length.
   final colourStart = RegExp(r'(#|rgb\(|rgba\(|oklch\(|hsl\()')
       .firstMatch(text);
   if (colourStart == null) {

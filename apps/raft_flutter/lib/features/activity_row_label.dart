@@ -1,9 +1,3 @@
-// What one Activity conversation row says (Web v1.24 `InboxRow.tsx`): the title
-// rules (task conversations, retracted and saved-copy rows, Lounge and App-bot
-// DMs), the excerpt (sender, delegated sender, retracted line), the marks'
-// inputs, the Done button's name and the row's accessible name. Pure over the
-// row map and the page's own reads; the widget in `activity_inbox_row.dart`
-// only draws it.
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -13,13 +7,9 @@ import 'agent_lounge.dart' show loungeTitle;
 import 'delegated_message.dart' show readDelegatedBy;
 import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 
-/// The server's text for a retracted message, kept for servers that have no
-/// `latestRetracted` / `parentRetracted` flag (Web `isRetractedPreview`).
 const String serverRetractedContent =
     'This message was retracted by its sender.';
 
-/// Web `isRetractedPreviewOf`: the server's flag when it sent one, else the
-/// placeholder text decides.
 bool isRetractedPreviewOf(Object? flag, Object? text) => flag is bool
     ? flag
     : text is String && text.trim() == serverRetractedContent;
@@ -27,7 +17,6 @@ bool isRetractedPreviewOf(Object? flag, Object? text) => flag is bool
 String _trim(Object? value) => value is String ? value.trim() : '';
 String _stripPrefix(String value) => value.replaceFirst(RegExp(r'^[@#]+'), '');
 
-/// Web `formatDelegatedSender`: "Alice (sent by Friday)".
 String formatDelegatedSender(
   BuildContext context,
   String sender,
@@ -45,8 +34,6 @@ String formatDelegatedSender(
         });
 }
 
-/// Web `formatTaskConversationRef`: `#channel:#7`, `dm:@peer:#7`, or the bare
-/// `#7` before the channel is known.
 String formatTaskConversationRef({
   required int taskNumber,
   String? channelName,
@@ -62,7 +49,6 @@ String formatTaskConversationRef({
   return name == null || name.isEmpty ? '#$taskNumber' : '#$name:#$taskNumber';
 }
 
-/// What the page lends a row to resolve names with.
 class ActivityRowLookups {
   const ActivityRowLookups({
     required this.controller,
@@ -77,14 +63,12 @@ class ActivityRowLookups {
   final String Function(dynamic id, dynamic type) directorySenderLabel;
   final String Function(String key, String Function() build) stableSender;
 
-  /// Task v2 is on for this server; null reads the server's flag.
   final bool? taskV2;
 
   Map<String, dynamic>? agent(Object? id) =>
       agents.where((a) => a['id'] == id).firstOrNull;
 }
 
-/// One conversation row's words and flags.
 class ActivityRowFacts {
   ActivityRowFacts._({
     required this.title,
@@ -121,30 +105,20 @@ class ActivityRowFacts {
     required this.hasDelegate,
   });
 
-  /// The title text: a thread's parent message, a task's title, a channel's
-  /// name, a DM's peer, "{Name}'s Lounge".
   final String title;
 
-  /// The title is the muted "This message was retracted." line.
   final bool titleMuted;
 
-  /// `#channel`, `@peer` or "{Name}'s Lounge": where the row lives.
   final String channelLabel;
 
-  /// A DM whose peer is an App bot: the App badge's owner name ('' unknown).
   final String? appBadge;
 
-  /// A legacy task thread's `#7`, beside the title, with task v2 off.
   final String? legacyTaskNumber;
 
-  /// The task's status, when the row shows one (`taskStatus` row field).
   final String? taskStatus;
 
-  /// The status is a mark (a task conversation, or a legacy task with v2 on).
   final bool statusInMarks;
 
-  /// "{channel} ·" or the task ref over a thread's excerpt; hidden (screen
-  /// readers only) over a DM thread's face.
   final String? threadPrefix;
   final bool threadPrefixHidden;
   final String? taskRef;
@@ -156,19 +130,16 @@ class ActivityRowFacts {
   final bool previewRetracted, hasPreview;
   final String doneLabel;
 
-  /// The DM peer spoke without a delegate: the excerpt is only their words.
   final bool peerSpoke;
   final int unreadCount;
   final bool marked, muted, mentionBadge, draft;
   final RaftChannel? dmChannel, threadDmChannel, rowChannel;
   final String? loungeAgentId;
 
-  /// `thread`, `task`, `dm` or `channel`: the leading tile's kind.
   final String titleKind;
 
   bool get strong => (unreadCount > 0 || marked) && !muted;
 
-  /// Web `InboxRow`'s facts for [row].
   factory ActivityRowFacts.of(
     BuildContext context,
     Map<String, dynamic> row, {
@@ -206,7 +177,6 @@ class ActivityRowFacts {
       return label != null && label.isNotEmpty ? label : '$fallback';
     }
 
-    // itemFilterChannelLabel
     final channelLabel =
         loungeName ??
         (thread
@@ -237,7 +207,6 @@ class ActivityRowFacts {
                   ? _stripPrefix(peerLabel(dmChannel, row['channelName']))
                   : _stripPrefix('${row['channelName'] ?? ''}'));
 
-    // The sender.
     final senderType = mention
         ? 'system'
         : '${row[thread ? 'latestActivitySenderType' : 'lastMessageSenderType'] ?? ''}';
@@ -285,7 +254,6 @@ class ActivityRowFacts {
         ? null
         : formatDelegatedSender(context, senderName, delegatedBy);
 
-    // Retracted and saved-copy rows.
     final retractedLine = raftText(context, 'This message was retracted.');
     final activityPreview = thread
         ? row['latestActivityPreview']
@@ -303,7 +271,6 @@ class ActivityRowFacts {
           row['parentMessagePreview'],
         );
 
-    // Tasks.
     final parentPreview = _trim(row['parentMessagePreview']);
     final taskNumber = (row['taskNumber'] as num?)?.toInt();
     final taskStatus = row['taskStatus'] is String
@@ -354,7 +321,6 @@ class ActivityRowFacts {
       title = titleLabel ?? '';
     }
 
-    // The App badge: a DM whose peer is an App bot.
     String? appBadge;
     if (titleLabel != null && dmChannel?.json['peerType'] == 'agent') {
       final peer = lookups.agent('${dmChannel!.json['peerId']}');
@@ -457,9 +423,6 @@ class ActivityRowFacts {
     );
   }
 
-  /// The row's accessible name, as Web's `aria-labelledby` reads it: title,
-  /// the App badge, the excerpt (with its channel prefix), the task status and
-  /// the time in words. The count, @, draft, bell and dot are not in it.
   String semanticLabel(
     BuildContext context, {
     required String? timeWords,

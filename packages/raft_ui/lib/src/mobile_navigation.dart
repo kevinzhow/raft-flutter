@@ -60,19 +60,13 @@ class RaftMobileNavItem {
   final RaftGlyph glyph;
   final bool enabled, attention;
 
-  /// Web v1.24 Activity tab: the accent pixel at the icon's top-right is a dot,
-  /// never a number. [attentionKey] / [attentionLabel] name it for tests and
-  /// assistive technology ("Unread activity").
   final Key? attentionKey;
   final String? attentionLabel;
 
-  /// Positive unread total shown as the sidebar count badge on the glyph
-  /// (Sidebar.tsx SidebarItemCount accent, capped at 99+). Zero shows none.
   final int badgeCount;
   final Key? key;
 }
 
-/// MobileNav recipe5794; MainLayout's Brutal-only short-viewport adaptation.
 @immutable
 class RaftMobileNavRecipe {
   const RaftMobileNavRecipe(this.tokens, {required this.viewportHeight});
@@ -159,7 +153,6 @@ class RaftMobileNav extends StatelessWidget {
   }
 }
 
-/// Source polygon rotates the rectangle's points, not every icon in the header.
 @immutable
 class RaftMobileServerSelectorRecipe {
   const RaftMobileServerSelectorRecipe(
@@ -228,18 +221,14 @@ class RaftMobileServerSelector extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  /// The server's avatar (Raft look: [RaftWorkspaceButton]).
   final String? avatarUrl;
   final bool attention;
   final String? attentionLabel;
   final double? viewportHeight;
   final FocusNode? focusNode;
 
-  /// The server's public page is live: a globe after the name (Web
-  /// `PublicPageGlobe`).
   final bool publicPageLive;
 
-  /// The server menu is open (the WorkspaceButton's pressed fill).
   final bool open;
   @override
   Widget build(BuildContext context) => RaftWorkspaceButton(
@@ -254,7 +243,6 @@ class RaftMobileServerSelector extends StatelessWidget {
   );
 }
 
-/// Web TabRootBar's PanelSectionHeader frame, used by phone page headers.
 @immutable
 class RaftMobileRootHeaderRecipe {
   const RaftMobileRootHeaderRecipe(
@@ -265,15 +253,11 @@ class RaftMobileRootHeaderRecipe {
   final RaftTokens tokens;
   final double viewportHeight;
 
-  /// Horizontal text inset (`px-4` 16, TasksPanel `px-5` 20).
   final double inset;
   double get height =>
       RaftLayoutMetrics.shellHeaderHeight(tokens, viewportHeight);
-  // Web PanelSectionHeader; old theme packs preserve a57's root fill.
   Color get background => tokens.colors['layer-section-header-mobile']!;
   BorderSide get border => RaftMobilePageHeader.defaultBorder(tokens);
-  // Web TabRootBar's `PanelTitle` is `text-headline` (17/22 on a phone); the
-  // old looks keep the 16/24 heading.
   TextStyle get title =>
       tokens.option('listGroup.frame', or: 'framed') == 'plain'
       ? tokens.scale(
@@ -289,7 +273,6 @@ class RaftMobileRootHeaderRecipe {
         );
 }
 
-/// No SafeArea inside: the shell applies the top system inset exactly once.
 class RaftMobileRootHeader extends StatelessWidget {
   const RaftMobileRootHeader({
     super.key,
@@ -305,23 +288,15 @@ class RaftMobileRootHeader extends StatelessWidget {
     this.content,
   });
 
-  /// Web TabRootBar `content`: replaces the name and subtitle in the band
-  /// (Search's field). [title] then stays as the screen-reader-only heading,
-  /// and the content gets the band's [inset] on both sides.
   final Widget? content;
 
-  /// The phone Home workspace header has natural-width frame actions.
   final bool workspace;
 
-  /// A pushed server page (Members, Settings) shows Back before the title;
-  /// tab roots have none.
   final VoidCallback? onBack;
   final Key? backKey;
   final Widget? leading;
   final String? title;
 
-  /// Web TabRootBar's one line under the name (Activity's counts), already
-  /// localised; styled like the Tasks root's count line.
   final String? subtitle;
   final List<Widget> actions;
   final double? viewportHeight;
@@ -355,7 +330,6 @@ class RaftMobileRootHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // `<h1 class="sr-only">`: the page's heading for assistive tech.
               Semantics(
                 header: true,
                 label: raftText(context, title ?? ''),
@@ -426,8 +400,6 @@ class RaftMobileRootHeader extends StatelessWidget {
     );
   }
 
-  // Web's localized Activity and Tasks captions wrap each count in font-mono.
-  // Keep the translated word order and expose the whole subtitle as one line.
   TextSpan _countCaption(String caption, RaftTokens t) {
     final number = TextStyle(fontFamily: t.monoFont);
     final runs = <TextSpan>[];
@@ -446,7 +418,6 @@ class RaftMobileRootHeader extends StatelessWidget {
   }
 }
 
-/// Source NotificationTrigger mobile-navbar visual. The caller owns its center.
 class RaftMobileNotificationButton extends StatelessWidget {
   const RaftMobileNotificationButton({
     super.key,
@@ -464,15 +435,8 @@ class RaftMobileNotificationButton extends StatelessWidget {
   final bool open;
   final String semanticLabel;
 
-  /// Original mobile32/16 and LeftRail40/18 share one trigger state recipe.
   final double visualSize, glyphSize;
 
-  /// NotificationTrigger `rail-bottom`: the bell reads like every other rail
-  /// item's icon (the AppRailItem glyph size and `foreground-icon`, brightening
-  /// to `foreground-strong` on hover; Brutal `foreground-strong`) instead of
-  /// the fixed [glyphSize] and muted colour, and [attention] rides the same
-  /// AppRailItemAttention composite the other rail items use. [glyphSize] is
-  /// ignored then.
   final bool rail, attention;
   final bool onFrame, mobileHeader;
   @override
@@ -602,8 +566,6 @@ class _MobileNotificationRecipe extends RaftControlRecipe {
     bool pressed = false,
     bool focused = false,
   }) => [
-    // NotificationTrigger.tsx explicitly uses shadow-raft-sm in every mode.
-    // Keep CSS order and blur conversion, including Elegant dark's sm layers.
     if (selected)
       for (final layer in tokens.themeShadows.sm.layers.reversed)
         if (!layer.inset)

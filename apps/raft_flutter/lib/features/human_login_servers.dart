@@ -6,27 +6,7 @@ import 'app_setup.dart' show appSetupDomain;
 import 'connected_app_consent.dart';
 import 'human_login.dart';
 
-/// The server part of Web `HumanLoginSetupPage` (pinned v1.21.23): the
-/// Raft Server field, the commit zone of a Marketplace app, the FAQ and the
-/// "not accessible" card. The sheet that hosts them is
-/// `human_login_sheet.dart`.
-
-/// What the person has to do next on the selected server (Web's commit zone).
-enum HumanLoginCommit {
-  /// Installed: continue the login.
-  ready,
-
-  /// Not installed and the person may install it.
-  install,
-
-  /// Not installed and only an owner or admin may install it.
-  adminNeeded,
-
-  suspended,
-
-  /// The lookup did not answer for this server.
-  unavailable,
-}
+enum HumanLoginCommit { ready, install, adminNeeded, suspended, unavailable }
 
 HumanLoginCommit humanLoginCommit(HumanLoginRow? row) {
   final client = row?.client;
@@ -52,7 +32,6 @@ TextStyle _body(
   weight: weight,
 );
 
-/// `<b>…</b>` of a Web message: the same text, the tagged part in bold.
 Text _boldText(
   BuildContext context,
   String source,
@@ -77,10 +56,6 @@ Text _boldText(
   );
 }
 
-/// The Raft Server field. A Marketplace app lists every server the account can
-/// use, with a search over more than five and each server's state (Web
-/// `MarketplaceServerRow`); any other app lists the servers that have it, as
-/// a canonical Select.
 class HumanLoginServerField extends StatefulWidget {
   const HumanLoginServerField({
     super.key,
@@ -93,10 +68,8 @@ class HumanLoginServerField extends StatefulWidget {
   final HumanLoginLookup lookup;
   final String selectedId;
 
-  /// False while an install or the authorization is under way.
   final bool enabled;
 
-  /// The server being installed on: its row shows a spinner.
   final String installingId;
   final ValueChanged<String> onSelect;
 
@@ -146,7 +119,6 @@ class _HumanLoginServerFieldState extends State<HumanLoginServerField> {
     );
   }
 
-  /// Servers that have the app: canonical Select.
   Widget _plain(BuildContext context) {
     final choices = widget.lookup.choices;
     final ready = choices.where((choice) => choice.client.ready).toList();
@@ -261,8 +233,6 @@ class _HumanLoginServerFieldState extends State<HumanLoginServerField> {
                 ),
               ),
             ),
-          // Web `max-h-72`: a long list scrolls inside the card. A short one
-          // is plain rows, so a drag over it scrolls the sheet.
           if (shown.length > 4)
             ConstrainedBox(
               // ds-allow: Web `max-h-72` on the server list card
@@ -284,7 +254,6 @@ class _HumanLoginServerFieldState extends State<HumanLoginServerField> {
   }
 }
 
-/// Web `MarketplaceServerRow`.
 class _ServerRow extends StatelessWidget {
   const _ServerRow({
     required this.row,
@@ -320,7 +289,6 @@ class _ServerRow extends StatelessWidget {
           name: row.server.name,
           kind: RaftAvatarContentKind.server,
           uploadedUrl: row.server.avatarUrl,
-          // Web AvatarSlot `type="server"`: the initial in the server ink.
           fallback: Center(
             child: Text(
               row.server.name.trim().isEmpty
@@ -361,8 +329,6 @@ class _ServerRow extends StatelessWidget {
   }
 }
 
-/// Web's commit zone: what happens on the selected server, and the install it
-/// asks for. Nothing here acts; the buttons are the sheet's.
 class HumanLoginCommitZone extends StatelessWidget {
   const HumanLoginCommitZone({
     super.key,
@@ -378,8 +344,6 @@ class HumanLoginCommitZone extends StatelessWidget {
   final bool busy, joinsBot;
   final ValueChanged<bool> onBotChanged;
 
-  /// Web "Find a server admin" (HumanLoginSetupPage.tsx:746-753): only an
-  /// owner or admin can install, so the member gets the way to them.
   final ValueChanged<HumanLoginServer>? onFindAdmin;
 
   @override
@@ -463,7 +427,6 @@ class HumanLoginCommitZone extends StatelessWidget {
               description: client?.setupDescription,
             ),
           if (state == HumanLoginCommit.adminNeeded && onFindAdmin != null)
-            // Web OUTLINE_LINK_BUTTON_CLASS: a full-width outline button.
             Padding(
               padding: const EdgeInsets.only(top: RaftSpace.x1),
               child: Semantics(
@@ -487,8 +450,6 @@ class HumanLoginCommitZone extends StatelessWidget {
   }
 }
 
-/// Web's FAQ aside: three questions. A sheet has no side column, so it is a
-/// row at the bottom that opens in place.
 class HumanLoginFaq extends StatefulWidget {
   const HumanLoginFaq({super.key});
 

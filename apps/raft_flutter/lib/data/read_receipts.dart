@@ -7,13 +7,11 @@ import 'package:raft_client/raft_client.dart';
 import 'feature_flag_client_facts.dart';
 import 'message_feature_flags.dart';
 
-/// Current-server transport and identity needed by read receipts.
 abstract interface class ReadReceiptsAuthority {
   RaftClient get client;
   RaftRecord? get server;
 }
 
-/// Web `readReceiptDomain` PeerReadState: how far one peer has read a scope.
 @immutable
 class PeerReadState {
   const PeerReadState(
@@ -39,8 +37,6 @@ class PeerReadState {
         );
 }
 
-/// Web `ReadReceiptScope`: the peers' own frontiers (small scopes) or an
-/// aggregate `readCountAtSeq` ladder (scopes above the peer limit).
 @immutable
 class ReadReceiptScope {
   const ReadReceiptScope.peers(this.peers) : peerCount = 0, ladder = const [];
@@ -48,12 +44,10 @@ class ReadReceiptScope {
   final List<PeerReadState>? peers;
   final int peerCount;
 
-  /// `(seq, count)` rows, seq ascending and count strictly descending.
   final List<(int, int)> ladder;
   bool get isSummary => peers == null;
 }
 
-/// What a sent message shows (Web `projectReadReceipt`).
 @immutable
 class ReadReceiptProjection {
   const ReadReceiptProjection(this.readCount, this.peerCount);
@@ -65,9 +59,6 @@ class ReadReceiptProjection {
 int? _seq(dynamic value) =>
     value is int && value >= 0 && value <= 9007199254740991 ? value : null;
 
-/// Web `normalizeReadReceiptHydrate`: null when the detail carries neither
-/// shape (the flag is off for the server, or the scope is not a receipt scope),
-/// or carries both, or anything malformed.
 ReadReceiptScope? normalizeReadReceiptHydrate(dynamic payload) {
   if (payload is! Map) return null;
   final peers = payload['peerReadStates'], summary = payload['peerReadSummary'];
@@ -123,8 +114,6 @@ ReadReceiptScope? normalizeReadReceiptHydrate(dynamic payload) {
   return null;
 }
 
-/// Web `mergeReadReceiptHydrate`: a hydrate never lowers a peer frontier a
-/// live frame already advanced.
 ReadReceiptScope mergeReadReceiptHydrate(
   ReadReceiptScope? current,
   ReadReceiptScope hydrate,
@@ -146,7 +135,6 @@ ReadReceiptScope mergeReadReceiptHydrate(
   return changed ? ReadReceiptScope.peers(merged) : hydrate;
 }
 
-/// Web `projectReadReceipt`.
 ReadReceiptProjection projectReadReceipt(
   ReadReceiptScope? scope,
   int? messageSeq,
@@ -169,7 +157,6 @@ ReadReceiptProjection projectReadReceipt(
   return ReadReceiptProjection(0, scope.peerCount);
 }
 
-/// Web `projectAgentReadReceipt`: null is "unknown", which draws nothing.
 bool? projectAgentReadReceipt(
   ReadReceiptScope? scope,
   String agentId,
@@ -190,10 +177,6 @@ bool? projectAgentReadReceipt(
   return null;
 }
 
-/// Web `readReceiptStore`: per scope peer read frontiers of the current
-/// server. Hydrating a scope (`GET /channels/:id` answering `peerReadStates`
-/// or `peerReadSummary`) is the client-side receipt gate; a live
-/// `scope_read:updated` frame is ignored until its scope is hydrated.
 class ReadReceipts extends ChangeNotifier {
   ReadReceipts(this.w);
   final ReadReceiptsAuthority w;
@@ -235,7 +218,6 @@ class ReadReceipts extends ChangeNotifier {
     return _epoch;
   }
 
-  /// Null until the scope is hydrated, or when the server gave no receipts.
   ReadReceiptScope? scope(String scopeId) {
     _scope();
     return _scopes[scopeId];
@@ -326,8 +308,6 @@ class ReadReceipts extends ChangeNotifier {
     w.client.emitSocketEvent(name, {'scopeId': scopeId});
   }
 
-  /// Reuse a current, authorized channel detail, including an absent gate.
-  /// A newer accepted detail also retires any older receipt-only request.
   void acceptDetail(String scopeId, dynamic data) {
     if (_disposed) return;
     _scope();
@@ -344,8 +324,6 @@ class ReadReceipts extends ChangeNotifier {
     }
   }
 
-  /// Reads the scope's detail once at a time. Navigation may supply its own
-  /// current, authorized detail request so optimistic UI shares that same I/O.
   Future<void> hydrate(String scopeId, {Future<dynamic>? detail}) {
     if (_disposed) return Future.value();
     final epoch = _scope();
@@ -378,10 +356,7 @@ class ReadReceipts extends ChangeNotifier {
         return;
       }
       acceptDetail(scopeId, data);
-    } catch (_) {
-      // A failed detail leaves the scope disabled; a later mount or
-      // `summaryChanged` frame retries.
-    }
+    } catch (_) {}
   }
 
   void clearScope(String scopeId) {
@@ -394,7 +369,6 @@ class ReadReceipts extends ChangeNotifier {
     if (_scopes.remove(scopeId) != null) notifyListeners();
   }
 
-  /// Delivered by the owning workspace's existing session subscription.
   void consumeEvent(RaftEvent event) {
     if (_disposed) return;
     if (event.name == 'channel:removed') {
@@ -463,7 +437,6 @@ class ReadReceipts extends ChangeNotifier {
       }
       return;
     }
-    // Hydrate presence is the gate: never enable receipts from a frame alone.
     if (current == null) return;
     if (payload['summaryChanged'] == true) {
       if (!current.isSummary) return;

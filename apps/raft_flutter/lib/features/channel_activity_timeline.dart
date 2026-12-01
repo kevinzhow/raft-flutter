@@ -30,8 +30,6 @@ int channelActivityKey(RaftMessage message, Object? summary, String? bump) {
   return key;
 }
 
-/// Web channelActivityStore.buildActivityTimeline. The seq copy owns content;
-/// the page keeps activityAt and the oldest loaded boundary independently.
 List<RaftMessage> buildChannelActivityTimeline(
   String channelId,
   List<RaftMessage> seqMessages,
@@ -80,8 +78,6 @@ class ChannelActivityStore extends ChangeNotifier {
   VoidCallback retain(String id) {
     _retained[id] = (_retained[id] ?? 0) + 1;
     final retainedWindow = windows.putIfAbsent(id, ChannelActivityWindow.new);
-    // A mounting conversation reads the loading state in its first build.
-    // A synchronous notification here would dirty siblings during layout.
     if (!retainedWindow.loading) {
       unawaited(loadLatest(id, notifyLoading: false));
     }

@@ -9,8 +9,6 @@ import 'indicators.dart';
 import 'panel_layout.dart';
 import 'theme.dart';
 
-/// MobileComputersPanel's scrolling card body. The workspace owns its header,
-/// accepted rows, loading state, permissions and navigation.
 class RaftMobileComputerList extends StatelessWidget {
   const RaftMobileComputerList({
     super.key,
@@ -31,11 +29,8 @@ class RaftMobileComputerList extends StatelessWidget {
   final bool loading;
   final String? error;
 
-  /// Load-error `EmptyState` copy shown when [error] is set.
   final String? errorTitle, errorDetail;
 
-  /// A failed refresh that kept the accepted [rows]: Web's
-  /// `computers-refresh-error` banner (copy + Retry) above the list.
   final String? refreshError;
   final String emptyTitle, emptyDetail, addLabel, retryLabel;
   final VoidCallback? onRetry, onAdd;
@@ -45,8 +40,6 @@ class RaftMobileComputerList extends StatelessWidget {
     final t = RaftTokens.of(context);
     final children = <Widget>[
       if (error != null)
-        // `EmptyState` (Monitor 36, load-error title / description) with the
-        // Retry action; Web shows no Add row in this state.
         Semantics(
           liveRegion: true,
           child: RaftEmptyState(
@@ -67,7 +60,6 @@ class RaftMobileComputerList extends StatelessWidget {
           liveRegion: true,
           child: Container(
             key: const ValueKey('computers-refresh-error'),
-            // `flex items-center justify-between gap-3 p-3 text-sm`.
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: t.colors['primary-soft'],
@@ -93,7 +85,6 @@ class RaftMobileComputerList extends StatelessWidget {
                   RaftTextButton(
                     label: retryLabel,
                     glyph: RaftGlyph.refreshCw,
-                    // The Web Button box is the layout box (no touch inflation).
                     minimumTargetSize: RaftMetrics.buttonMd,
                     onPressed: onRetry,
                   ),
@@ -139,7 +130,6 @@ class RaftMobileComputerList extends StatelessWidget {
                 foregroundPainter: RaftDashedBorderPainter(border, 1),
                 child: Container(
                   color: t.panel,
-                  // `p-3` inside the border box (the dashed border adds to it).
                   padding: EdgeInsets.all(12.0 + (1)),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,

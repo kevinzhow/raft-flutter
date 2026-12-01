@@ -8,9 +8,6 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'popover_surface.dart';
 
-/// RackRowAction's Popover (raft-ui Popover, `side="bottom" align="end"`,
-/// `w-[420px] max-w-[calc(100vw-2rem)] p-4`): a trigger and a surface under
-/// it. Esc and a press outside close it and focus returns to the trigger.
 class RaftRackRowPopover extends StatefulWidget {
   const RaftRackRowPopover({
     super.key,
@@ -20,15 +17,10 @@ class RaftRackRowPopover extends StatefulWidget {
     required this.child,
   });
 
-  /// The `text-footnote text-foreground-muted` paragraph above the content,
-  /// drawn with the style given.
   final Widget Function(BuildContext context, TextStyle style) noteBuilder;
 
-  /// Identifies the open surface (the Web `data-testid`).
   final Key popoverKey;
 
-  /// Builds the trigger; [toggle] opens or closes the popover and [focusNode]
-  /// belongs to the trigger's focusable.
   final Widget Function(
     BuildContext context,
     FocusNode focusNode,
@@ -99,10 +91,6 @@ class _RaftRackRowPopoverState extends State<RaftRackRowPopover> {
   }
 }
 
-/// RackRowAction's `flex items-center gap-2`: an icon button before the
-/// action. The 184px action column can be narrower than both, so the pair
-/// shrinks to fit rather than overflow (Web lets it spill into the column
-/// beside it).
 class RaftRackActionPair extends StatelessWidget {
   const RaftRackActionPair({
     super.key,

@@ -1,13 +1,5 @@
-/// Optimistic reaction toggle, mirroring Web MessageItem
-/// `buildOptimisticReactionMessage` / `replaceReactionForEmoji` /
-/// `mergeReactionResponsePreservingPending`.
-///
-/// Reaction entries are either legacy rosters (`reactorIds` + `reactorNames`)
-/// or canonical facts (`count` + `previewK`). A toggle changes the count in
-/// place and inserts or removes the chip exactly once.
 library;
 
-/// One in-flight toggle: the state it is heading for and what to restore.
 class PendingReaction {
   PendingReaction({
     required this.target,
@@ -16,10 +8,8 @@ class PendingReaction {
     required this.baseCount,
   });
 
-  /// Whether the viewer reacted once the write lands.
   final bool target;
 
-  /// The emoji's entry before the toggle (null when there was no chip).
   final Map<String, dynamic>? previous;
   final int previousIndex;
   final int baseCount;
@@ -36,9 +26,6 @@ List<Map<String, dynamic>> reactionList(Object? raw) => [
     if (r is Map) Map<String, dynamic>.from(r),
 ];
 
-/// The viewer's reaction to [emoji] when the row itself says: a roster entry
-/// answers, a missing chip means "not reacted"; a canonical entry without a
-/// private snapshot is unknown (null).
 bool? ownReactionFromRow(Object? rawReactions, String emoji, String? viewerId) {
   final reactions = reactionList(rawReactions);
   final index = _index(reactions, emoji);
@@ -50,8 +37,6 @@ bool? ownReactionFromRow(Object? rawReactions, String emoji, String? viewerId) {
   return null;
 }
 
-/// [reactions] with the viewer's reaction to [emoji] set to [reacted]. Returns
-/// the list unchanged when it already is in that state.
 List<Map<String, dynamic>> setOwnReaction(
   List<Map<String, dynamic>> reactions,
   String emoji, {
@@ -105,8 +90,6 @@ List<Map<String, dynamic>> setOwnReaction(
   return next;
 }
 
-/// Web `replaceReactionForEmoji`: put [pending]'s prior entry back (or drop
-/// the chip it created), leaving every other reaction as it is now.
 List<Map<String, dynamic>> restoreReaction(
   List<Map<String, dynamic>> reactions,
   String emoji,
@@ -128,9 +111,6 @@ List<Map<String, dynamic>> restoreReaction(
   return next;
 }
 
-/// Lay the still-pending toggles over [reactions] from the server (a response
-/// or a socket row). Idempotent: a roster that already shows the target, or a
-/// canonical count that already moved off its base, is left alone.
 List<Map<String, dynamic>> overlayPendingReactions(
   List<Map<String, dynamic>> reactions,
   Map<String, PendingReaction> pending, {
@@ -156,7 +136,6 @@ List<Map<String, dynamic>> overlayPendingReactions(
   return next;
 }
 
-/// Entry for [emoji] in [reactions], for recording [PendingReaction.previous].
 PendingReaction beginReaction(
   List<Map<String, dynamic>> reactions,
   String emoji, {

@@ -1,7 +1,5 @@
 part of 'mobile_navigation.dart';
 
-/// Shared in-flow grid. Arrangement, selection, type and paint rules are
-/// independent contract data; the floating capsule keeps its original path.
 class _DockedMobileNav extends StatelessWidget {
   const _DockedMobileNav({
     required this.items,
@@ -247,8 +245,6 @@ class _DockedNavItem extends StatelessWidget {
         ),
       ),
       if (item.attention)
-        // MainLayout's AttentionDot is 10px, with its right edge 4px
-        // beyond the glyph and its top edge 2px above it.
         Positioned(
           top: n('space.mobileNavItemTop', 4) - 2,
           right: (width - n('size.mobileNavGlyph', 22)) / 2 - 4,
@@ -344,8 +340,6 @@ class _DockedNavItem extends StatelessWidget {
   );
 }
 
-/// The system bottom inset: the view's own (hosts that paint it below the bar
-/// may have removed it from MediaQuery), or MediaQuery's when that is larger.
 double _systemBottomInset(BuildContext context) {
   final view = View.maybeOf(context);
   return math.max(

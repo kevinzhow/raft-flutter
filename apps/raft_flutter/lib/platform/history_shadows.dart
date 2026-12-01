@@ -2,8 +2,6 @@ import 'package:drift/drift.dart';
 
 import '../data/message_history.dart';
 
-/// Updates existing rollback copies inside the canonical message transaction.
-/// JSON stays on the database worker; no full window crosses the UI isolate.
 class HistoryShadows {
   HistoryShadows(this.db);
   final GeneratedDatabase db;
@@ -26,8 +24,6 @@ class HistoryShadows {
         scope.parentMessage ??
         marker.firstOrNull?.readNullable<String>('parent');
     final eviction = marker.firstOrNull?.readNullable<String>('eviction');
-    // Absent rollback copies cost only indexed lookups. Never create a second
-    // copy as a side effect of a new-message or partial-edit write.
     final copies = await db
         .customSelect(
           "SELECT 1 FROM workspace_cache WHERE origin=? AND principal=? AND server=? "

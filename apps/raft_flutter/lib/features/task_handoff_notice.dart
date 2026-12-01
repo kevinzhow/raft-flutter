@@ -1,7 +1,3 @@
-// Source: Web v1.24 task/taskHandoffNotice.ts + TaskHandoffCard.tsx.
-// A task handed to someone with a reason is an assignment line whose
-// `actionMetadata` is `{kind: task-assignment, actor, assignee, reason}`; the
-// conversation draws it as a card (the line's text stays the record).
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -41,7 +37,6 @@ HandoffParty? _party(Object? value) {
 bool sameParty(HandoffParty? a, HandoffParty b) =>
     a != null && a.type == b.type && a.id == b.id;
 
-/// shared readTaskAssignmentNotice: null for any other message.
 HandoffNotice? readTaskAssignmentNotice(RaftMessage message) {
   if (message.string('messageType') != 'system') return null;
   final meta = message.json['actionMetadata'];
@@ -60,7 +55,6 @@ HandoffNotice? readTaskAssignmentNotice(RaftMessage message) {
   );
 }
 
-/// shared isTaskHandoffWithReason: to someone other than the actor, saying why.
 HandoffNotice? readTaskHandoffNotice(RaftMessage message) {
   final notice = readTaskAssignmentNotice(message);
   final to = notice?.assignee;
@@ -73,10 +67,6 @@ HandoffNotice? readTaskHandoffNotice(RaftMessage message) {
   return notice;
 }
 
-/// The first later assignment line that gives the task back to whoever
-/// handed it off (they took it, or someone assigned it to them), as who made
-/// that change and when. A hand-off another one replaced before it came back
-/// stays open. [rows] are in timeline order.
 ({HandoffParty by, DateTime? at})? taskHandoffReturn(
   RaftMessage handoff,
   Iterable<RaftMessage> rows,
@@ -98,8 +88,6 @@ HandoffNotice? readTaskHandoffNotice(RaftMessage message) {
   return null;
 }
 
-/// A system line in the timeline: the hand-off card when it is a hand-off
-/// with a reason, else the one-line notice. [key] is the row's message key.
 Widget systemTile(
   BuildContext context,
   RaftMessage message,

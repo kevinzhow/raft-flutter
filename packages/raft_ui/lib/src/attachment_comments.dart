@@ -1,7 +1,3 @@
-// Web AttachmentCommentsPanel.tsx: header ("Comments · file"), the
-// anchored comment cards, and the compact composer area with the pending
-// location-anchor chip. The app owns loading, posting and authority; this
-// file only renders. Classes are resolved from the TSX.
 import 'package:flutter/material.dart';
 
 import 'attachment_preview_shell.dart' show RaftCommentsSheetControls;
@@ -29,14 +25,11 @@ class RaftAttachmentCommentView {
   final String id, senderName, content, timestamp;
   final Widget? avatar;
 
-  /// `anchorLabel(anchor)`; null for unanchored comments (FileText + name).
   final String? anchorLabel;
   final String? quote;
   final VoidCallback? onJump;
 }
 
-/// `inline-flex items-center gap-1 border border-line-muted
-/// bg-layer-canvas-muted px-1.5 py-0.5 text-[10px] font-display font-bold`.
 class RaftCommentAnchorChip extends StatelessWidget {
   const RaftCommentAnchorChip({
     super.key,
@@ -83,7 +76,6 @@ class RaftCommentAnchorChip extends StatelessWidget {
           if (onRemove != null) ...[
             const SizedBox(width: 4),
             RaftDensityScope(
-              // Source pending-anchor remove is the bare 9px X button.
               density: RaftDensity.desktop,
               child: RaftInteractive(
                 onPressed: onRemove,
@@ -120,17 +112,12 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
   });
   final String filename;
 
-  /// Mobile bottom sheet: the header row carries the expand / collapse
-  /// chevron (Web `sheetControls`).
   final RaftCommentsSheetControls? sheet;
 
-  /// Hides the list and composer while the sheet is collapsed to its header.
   final bool collapsedBody;
 
-  /// Sorted cards; null while loading.
   final List<RaftAttachmentCommentView>? comments;
 
-  /// The compact MessageInput (with the pending anchor in its accessory).
   final Widget composer;
   final bool loading;
   final String? error, blockedMessage;
@@ -145,16 +132,12 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
     return DefaultTextHeightBehavior(
       textHeightBehavior: raftCssTextHeightBehavior,
       child: ColoredBox(
-        // `bg-layer-panel theme-brutal:bg-white`.
         color: t.colors['layer-panel']!,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // `border-b-2 px-3 py-2 gap-2`, title `text-xs font-bold truncate`.
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              // Collapsed, the header is the whole sheet: its rule would sit
-              // exactly on the system bar line once the sheet extends under it.
               decoration: BoxDecoration(
                 border: collapsedBody && raftBottomInset(context) > 0
                     ? null
@@ -228,7 +211,6 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
                         ),
                       )
                     : ListView(
-                        // `px-3 py-2`, cards `gap-3`.
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -241,11 +223,8 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
                         ],
                       ),
               ),
-            // `border-t-2 p-2`.
             if (!collapsedBody)
               Container(
-                // The panel background reaches the screen bottom; the composer
-                // clears the system bar (0 while the keyboard is up).
                 padding: const EdgeInsets.all(8)
                     .copyWith(bottom: 8 + raftBottomInset(context)),
                 decoration: BoxDecoration(border: Border(top: rule)),
@@ -274,8 +253,6 @@ class RaftAttachmentCommentsPanel extends StatelessWidget {
   }
 }
 
-/// `rounded border border-line-muted bg-layer-panel px-2.5 py-2`. Header
-/// `flex items-center gap-1.5 pr-6`.
 class _CommentCard extends StatelessWidget {
   const _CommentCard({required this.comment, required this.filename});
   final RaftAttachmentCommentView comment;
@@ -358,11 +335,8 @@ class _CommentCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 4),
-          // `text-xs leading-relaxed text-foreground-muted`, MarkdownContent
-          // density compact.
           RaftMessageBody(
             content: c.content,
-            // Source index.css disables selection inside its whole-card button.
             enableProseSelection: c.onJump == null,
             fontSize: 12,
             lineHeight: 19.5,

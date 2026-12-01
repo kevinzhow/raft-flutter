@@ -1,7 +1,3 @@
-// Published raft-ui 0.7.0 `Tabs`: a row of tabs with a panel below. The default variant marks the selected tab with the yellow
-// sticker (brand fill, ink border, die-cut `sticker-edge` ring); the underline variant is bare text with a 2px
-// foreground bar under the selected tab. Tabs are `h-8` (sticker) / `h-11` (underline) with `font-callout font-semibold`,
-// hover lays the `fill-pressed` wash over a resting tab, keyboard focus draws the generated focus ring.
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
@@ -19,10 +15,8 @@ import '../tokens/tokens.dart';
 import 'css_box.dart';
 import 'ui_tokens.dart';
 
-/// `variant` of `TabsList`: [standard] is the CSS `default` (sticker), [underline] the bare text row.
 enum RaftTabsVariant { standard, underline }
 
-/// One tab: a [value], its [label] and an optional leading [glyph] (16px, stroke 2) or custom [icon].
 @immutable
 class RaftTabItem<T> {
   const RaftTabItem({
@@ -38,16 +32,13 @@ class RaftTabItem<T> {
   final String label;
   final RaftGlyph? glyph;
 
-  /// Custom artwork painted with the tab's colour and icon size (wins over [glyph]).
   final Widget Function(double size, Color color, double strokeWidth)? icon;
   final bool enabled;
   final String? tooltip;
 
-  /// Key of the tab button (tests, parity interactions).
   final Key? itemKey;
 }
 
-/// One `TabsTab`. Stateless about selection: the owner passes [selected]; [onPressed] null is `data-disabled`.
 class RaftTabButton extends StatelessWidget {
   const RaftTabButton({
     super.key,
@@ -73,17 +64,14 @@ class RaftTabButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final RaftTabsVariant variant;
 
-  /// Defaults to 32 (34 at desktop density) for stickers and 44 for underlines.
   final double? height;
   final FocusNode? focusNode;
   final String? tooltip;
   final String? semanticLabel;
 
-  /// Horizontal padding override (default 12 sticker / 0 underline).
   final EdgeInsetsGeometry? padding;
   final double iconSize;
 
-  /// [height] is a minimum and the tab grows with its label (enlarged text); null follows the text scale.
   final bool? growsWithText;
 
   static double heightOf(RaftTabsVariant variant) =>
@@ -167,8 +155,6 @@ class RaftTabButton extends StatelessWidget {
   }
 }
 
-/// `TabsList`: the row of tabs, keyboard navigation (arrows, Home, End move focus and select), and a horizontal
-/// scroll when the tabs do not fit (`overflow-x-auto`, scrollbar hidden).
 class RaftTabsList<T> extends StatefulWidget {
   const RaftTabsList({
     super.key,
@@ -260,7 +246,6 @@ class _RaftTabsListState<T> extends State<RaftTabsList<T>> {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         for (var i = 0; i < widget.tabs.length; i++) ...[
-          // `gap-0.5` (sticker) / `gap-5` (underline).
           if (i > 0) SizedBox(width: gap),
           _tab(widget.tabs[i]),
         ],
@@ -300,8 +285,6 @@ class _RaftTabsListState<T> extends State<RaftTabsList<T>> {
   );
 }
 
-/// `Tabs`: the list plus the selected panel, `gap-3` is inert (the root is not a flex box). [panels] maps a tab value to its content
-/// (`TabsPanel`); without panels this is just the list.
 class RaftTabs<T> extends StatelessWidget {
   const RaftTabs({
     super.key,
@@ -344,7 +327,6 @@ class RaftTabs<T> extends StatelessWidget {
   }
 }
 
-/// `TabsPanel` as the docs use it (`p-3 text-xs text-foreground-muted`).
 class RaftTabsPanelText extends StatelessWidget {
   const RaftTabsPanelText(this.text, {super.key});
   final String text;

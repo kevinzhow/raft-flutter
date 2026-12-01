@@ -1,6 +1,5 @@
 import 'package:raft_ui/raft_ui.dart';
 
-/// The glyph of a workspace section in the page header.
 RaftGlyph sectionGlyph(String section) => switch (section) {
   'chat' => RaftGlyph.hash,
   'activity' => RaftGlyph.activity,

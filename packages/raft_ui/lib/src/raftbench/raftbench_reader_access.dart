@@ -1,6 +1,3 @@
-// RaftBench "Agent access" (Web raftbench/ReaderAccess.tsx): which agents may
-// read the findings. A collapsed section with one grant / revoke button per
-// agent; one write at a time.
 import 'package:flutter/material.dart';
 
 import '../../raft_ui.dart';
@@ -14,7 +11,6 @@ class RaftbenchReaderAccess extends StatelessWidget {
   });
   final RaftbenchReaderPanel controller;
 
-  /// The analysis is enabled: only then can a new agent be granted.
   final bool enabled;
 
   @override

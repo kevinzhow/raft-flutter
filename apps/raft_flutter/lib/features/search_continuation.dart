@@ -1,11 +1,5 @@
 import 'dart:convert';
 
-/// Web MessageSearchPage `SearchContinuation`: a recent-sort text search can
-/// stop at the server's scan budget before a page fills (`incomplete`). What
-/// is on screen is then not every match, and the search continues from
-/// `nextCursor` (`MessageSearchContinueHint`). The cursor also pages a
-/// complete page, so a cursor continues exactly below what was shown where an
-/// offset would restart the server's scan from the newest message.
 class SearchContinuation {
   const SearchContinuation({
     this.cursor,
@@ -17,7 +11,6 @@ class SearchContinuation {
 
   static const none = SearchContinuation();
 
-  /// `readSearchContinuation`: nothing without a cursor.
   factory SearchContinuation.read(Object? data) {
     final map = data is Map ? data : const {};
     final rawCursor = map['nextCursor'];
@@ -40,25 +33,17 @@ class SearchContinuation {
   final bool incomplete;
   final bool tooBroad, relevanceFallback;
 
-  /// The oldest message time the walk read.
   final DateTime? searchedThrough;
 
-  /// `searchIncomplete`: the server stopped early and can go on.
   bool get pending => incomplete && cursor != null;
 }
 
-/// The continuation of each accepted search view (query, filters, sort and
-/// time range, without the page window and the clock), so a view shown again
-/// continues where it stopped.
 class SearchContinuations {
   SearchContinuations(this._range);
   static const maxViews = 8;
   final String Function() _range;
   final _byView = <String, SearchContinuation>{};
 
-  /// A request's `view` key (ResourceFilters.viewKey) with the clock-derived
-  /// `after` / `before` replaced by the chosen range: the relative window moves
-  /// with every request but the view stays the same.
   String _key(String view) {
     final decoded = jsonDecode(view) as List;
     final params = {...(decoded[1] as Map<String, dynamic>)}
@@ -71,8 +56,6 @@ class SearchContinuations {
       ? SearchContinuation.none
       : _byView[_key(view)] ?? SearchContinuation.none;
 
-  /// Records what the answer for [view] says; true while the search is
-  /// incomplete and can continue (the list then offers it like "Load more").
   bool accept(String view, Object? answer) {
     final key = _key(view), next = SearchContinuation.read(answer);
     _byView.remove(key);

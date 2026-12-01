@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 
 import 'interaction.dart';
 
-/// Decorates the renderer's existing horizontal viewport without replacing
-/// its controller, child, padding, table layout or selection descendants.
 Widget buildMarkdownScrollbar(
   BuildContext context,
   ScrollController controller,
@@ -12,15 +10,9 @@ Widget buildMarkdownScrollbar(
   bool? thumbVisibility,
 ) {
   final touch = RaftInteraction.of(context).touch;
-  // Material Scrollbar does not forward interactive to its iOS adaptive
-  // CupertinoScrollbar, so that platform needs an indicator-only painter.
   final cupertinoTouch =
       touch && Theme.of(context).platform == TargetPlatform.iOS;
-  // Only the scrollbar painter consumes the local inset correction. Content
-  // and selection descendants keep the caller's original MediaQuery.
   final scrollChild = MediaQuery(data: MediaQuery.of(context), child: child);
-  // An embedded table/pre already sits inside the page's safe area. Applying
-  // the window inset to its painter again places the thumb over its content.
   return MediaQuery.removePadding(
     context: context,
     removeLeft: true,
@@ -31,8 +23,6 @@ Widget buildMarkdownScrollbar(
       behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
       child: cupertinoTouch
           // ds-allow: platform scrollbar chrome, using Cupertino idle paint
-          // defaults. It indicates horizontal position on touch; a thumb's
-          // zero-slop drag recognizer must not steal vertical finger pans.
           ? RawScrollbar(
               controller: controller,
               interactive: false,

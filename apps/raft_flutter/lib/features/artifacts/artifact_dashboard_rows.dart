@@ -260,8 +260,6 @@ class ArtifactDashboardRows extends StatelessWidget {
         child: Stack(
           children: [
             Padding(
-              // The table's collapsed cell borders contribute half a seam to
-              // each row, including the row whose last border is hidden.
               padding: EdgeInsets.only(bottom: halfSeam),
               child: tableCells([
                 Padding(

@@ -1,6 +1,3 @@
-// The inbox's one notice line (AboutFeedbackDialog.tsx `inboxNotice`,
-// FeedbackAgentHint.tsx): between the toolbar and the list, and at most one
-// banner in one place. The list being degraded outranks the agent hint.
 import 'package:flutter/material.dart';
 
 import 'banner.dart';
@@ -14,18 +11,10 @@ class RaftFeedbackInboxNotice extends StatelessWidget {
     this.showAgentHint = true,
   });
 
-  /// The first page is waiting out a degraded answer (Hands briefly
-  /// unavailable) and is being retried: a polite status warning. The list
-  /// stays loading meanwhile, so it never reads as "no feedback".
   final bool degraded;
 
-  /// The agent hint (`settings.about.feedbackAgentHint`): off once this person
-  /// sent an agent's draft. Part of the page rather than news, so it is not
-  /// announced as live.
   final bool showAgentHint;
 
-  /// Whether [RaftFeedbackInboxNotice] draws anything, so a slot can skip its
-  /// inset instead of leaving it empty.
   static bool shows({required bool degraded, required bool showAgentHint}) =>
       degraded || showAgentHint;
 

@@ -21,16 +21,6 @@ import 'text_scaling.dart' show RaftScaled;
 import 'tap_slop.dart';
 import 'theme.dart';
 
-// The expandable composer: the expand button on the inline editor, the
-// Markdown toolbar, and the expanded editor (desktop dialog / phone page).
-
-/// Frames the inline editor: from [expandAtLines] lines on, a small expand
-/// button sits at the editor's top-right and the text keeps clear of it.
-///
-/// The line count is always measured with the button's slot reserved, so
-/// showing the button never changes whether it is shown (no flicker at the
-/// threshold). The editor stays at the same position in the tree whether or
-/// not the button is shown, so focus and the IME connection survive.
 class RaftComposerExpandable extends StatelessWidget {
   const RaftComposerExpandable({
     super.key,
@@ -41,18 +31,14 @@ class RaftComposerExpandable extends StatelessWidget {
     this.editorInset,
   });
 
-  /// Lines at which the expand button appears ("more than two lines").
   static const expandAtLines = 3;
 
   final String text;
   final RaftComposerRecipe recipe;
 
-  /// The authored input inset after allocating a CSS negative action margin.
-  /// Counting lines and placing the input must use the same available width.
   final EdgeInsets? editorInset;
   final VoidCallback? onExpand;
 
-  /// Builds the editor with the inset it must use.
   final Widget Function(EdgeInsets inset) builder;
 
   static const _face = RaftMetrics.buttonXs;
@@ -109,25 +95,14 @@ class RaftComposerExpandable extends StatelessWidget {
   }
 }
 
-/// The expanded editor's spacing. One inner padding and one vertical beat,
-/// shared by every row of the card, so the toolbar, the editor text, the
-/// preview and the action row line up on the left and the right, and the gaps
-/// between rows are equal. Both come from the raft_ui spacing scale; nothing
-/// in the expanded editor adds its own number.
 abstract final class RaftComposerExpandedLayout {
-  /// Left and right padding inside the card: toolbar, text, preview, actions.
   static const pad = RaftSpace.x3;
 
-  /// The vertical beat: above and below the toolbar, above the text, below it,
-  /// and below the action row.
   static const gap = RaftSpace.x2;
 
-  /// The toolbar button face (the edge that must meet [pad]).
   static const toolFace = RaftMetrics.buttonSm;
 }
 
-/// The Markdown toolbar: only styles the message renderer draws. Each button
-/// edits the draft through [RaftMarkdownFormat] and leaves the editor focused.
 class RaftComposerFormatToolbar extends StatelessWidget {
   const RaftComposerFormatToolbar({
     super.key,
@@ -137,13 +112,11 @@ class RaftComposerFormatToolbar extends StatelessWidget {
   });
   final TextEditingController controller;
 
-  /// Desktop only: whether the preview pane is showing, and its toggle.
   final bool? preview;
   final VoidCallback? onPreview;
 
   void _apply(TextEditingValue Function(TextEditingValue) op) {
     final v = controller.value;
-    // An IME composition is the input method's until it commits.
     if (v.composing.isValid && !v.composing.isCollapsed) return;
     controller.value = op(v);
   }
@@ -316,16 +289,6 @@ class _Rule extends StatelessWidget {
   }
 }
 
-/// The expanded editor, in whatever form the window has (see
-/// [RaftPresentationPolicy.editor]). [RaftSurfaceForm.dialog]: the card of a
-/// centered dialog with the editor and a live preview side by side. Any other
-/// form (the phone's bottom sheet): a Write / Preview switch above the card and
-/// the toolbar under the text, riding above the keyboard.
-///
-/// It borrows everything from the composer that opened it: [editor] is that
-/// composer's own text field (same controller, so the draft, selection and
-/// mentions are shared), [footer] its action row, [frameEditor] wraps the field
-/// for the @ / # suggestions. The editor keeps its state when the form changes.
 class RaftComposerExpandedView extends StatefulWidget {
   const RaftComposerExpandedView({
     super.key,
@@ -342,15 +305,12 @@ class RaftComposerExpandedView extends StatefulWidget {
   final String title;
   final TextEditingController controller;
 
-  /// The composer's text field, built for the expanded editor.
   final Widget editor;
 
-  /// Builds the action row (attach, task, send) for the given recipe.
   final Widget Function(RaftComposerRecipe recipe) footer;
   final VoidCallback onCollapse;
   final Widget? attachments;
 
-  /// Renders the Markdown as it will be sent; defaults to [RaftMessageBody].
   final Widget Function(BuildContext context, String content)? previewBuilder;
 
   static const dialogMaxWidth = 1040.0, dialogMaxHeight = 760.0;
@@ -361,13 +321,8 @@ class RaftComposerExpandedView extends StatefulWidget {
 }
 
 class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
-  // Each layout remembers its own preview choice, so a resize across the
-  // breakpoint never hides the editor: the dialog shows the preview beside the
-  // text by default, the sheet shows Write first.
   bool sidePreview = true, pagePreview = false;
 
-  // Keeps the editor's state (focus, IME connection, caret) when the layout
-  // moves it: preview on or off, dialog to sheet.
   final editorKey = GlobalKey(debugLabel: 'expanded editor');
 
   bool get compact => widget.form != RaftSurfaceForm.dialog;
@@ -440,9 +395,6 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
       decoration: recipe.shellDecoration(focused: true),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(recipe.shellRadius),
-        // The whole card, padding included, is the field's: on desktop a
-        // click outside a field's tap region unfocuses it, and the platform
-        // commits a composition before the toolbar button even runs.
         child: TapRegion(
           groupId: EditableText,
           behavior: HitTestBehavior.opaque,
@@ -450,8 +402,6 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Desktop: toolbar above the text. Phone: between the text and
-                // the action row, so it rides directly above the keyboard.
                 if (!phone) ...[
                   toolbar,
                   const _Rule(key: ValueKey('composer-toolbar-rule')),
@@ -519,7 +469,6 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
         ),
       );
     }
-    // Larger text reflows: the Write / Preview switch drops under the title.
     Widget switcher({
       required Widget collapse,
       required Widget title,
@@ -547,8 +496,6 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
               segmented,
             ],
           );
-    // The sheet supplies the scrim, the handle, the safe areas and the keyboard
-    // inset; this is its content: the header, then the card with the editor.
     return Semantics(
       scopesRoute: true,
       namesRoute: true,
@@ -593,9 +540,6 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
   }
 }
 
-/// Layout of the dialog route: centered, capped, with the dialog's inset. The
-/// route frame ([RaftDialogFrame]) does the same for the real editor; this is
-/// for previews that draw the dialog without a route.
 class RaftComposerExpandedDialog extends StatelessWidget {
   const RaftComposerExpandedDialog({super.key, required this.child});
   final Widget child;

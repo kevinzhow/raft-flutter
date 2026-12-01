@@ -1,9 +1,3 @@
-// The Tasks page as a list: 我的 in two sections (分配给你, 你发起的, each its
-// title and total), 全部 as one list; rows read a page at a time as the end of
-// a list scrolls into view.
-//
-// Source: Web v1.24 components/task/tasksPage/TasksListView.tsx and
-// LoadMoreSentinel.tsx.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,11 +11,8 @@ import 'tasks_page_rows.dart';
 import 'tasks_page_store.dart';
 import 'tasks_selection.dart';
 
-/// How far ahead of the end the next page is read.
 const loadAheadMargin = 240.0;
 
-/// The groups of lanes the list view shows, top to bottom: 我的's two
-/// sections, or 全部's one list. Each group reads and merges as one list.
 List<List<LaneSpec>> tasksListGroups(
   TasksPageTab tab,
   PageFilters filters,
@@ -36,10 +27,6 @@ List<List<LaneSpec>> tasksListGroups(
           mineSectionLanes(section, filters, sort, doneSince),
       ];
 
-/// The end of a group of the Tasks page: reaching it (scrolled into view,
-/// within [loadAheadMargin]) reads the next page. It checks again after every
-/// build, so a short page that leaves the end in view reads on; after a failed
-/// read it waits for a press instead.
 class LoadMoreSentinel extends StatefulWidget {
   const LoadMoreSentinel({
     super.key,
@@ -73,7 +60,6 @@ class _LoadMoreSentinelState extends State<LoadMoreSentinel> {
     super.dispose();
   }
 
-  /// Whether the end is within the margin of the viewport it scrolls in.
   bool get _near {
     final box = context.findRenderObject();
     final scrollable = Scrollable.maybeOf(context);
@@ -111,7 +97,6 @@ class _LoadMoreSentinelState extends State<LoadMoreSentinel> {
       );
     }
     if (!widget.loading) _checkAfterLayout();
-    // The end marker takes no room of its own: it only has a place to check.
     // ds-allow: the end marker has no room of its own
     return const SizedBox(
       key: ValueKey('tasks-page-more'),
@@ -121,9 +106,6 @@ class _LoadMoreSentinelState extends State<LoadMoreSentinel> {
   }
 }
 
-/// A loading list: the page's box of rows, each the size of a loaded row.
-/// The title takes the title group's room; the trailing group (a time, the
-/// status) sits at the right.
 class TasksRowsSkeleton extends StatelessWidget {
   const TasksRowsSkeleton({super.key, required this.rows});
   final int rows;
@@ -199,7 +181,6 @@ class TasksRowsSkeleton extends StatelessWidget {
   }
 }
 
-/// A 我的 section's heading: its title, then its total once known.
 class TasksSectionHeading extends StatelessWidget {
   const TasksSectionHeading({
     super.key,
@@ -258,9 +239,6 @@ class TasksSectionHeading extends StatelessWidget {
   }
 }
 
-/// The list while the page's counts load: what the loaded list will be.
-/// 我的, its two sections, each its heading (no total yet) over a few rows;
-/// 全部, one box of rows.
 class TasksListSkeleton extends StatelessWidget {
   const TasksListSkeleton({super.key, required this.tab});
   final TasksPageTab tab;
@@ -287,9 +265,6 @@ class TasksListSkeleton extends StatelessWidget {
   }
 }
 
-/// The page as a list. 我的: two sections, 分配给你 (no assignee column, it
-/// is always the reader) and 你发起的; 全部: one flat list of every task the
-/// person can see.
 class TasksListView extends StatelessWidget {
   const TasksListView({
     super.key,
@@ -314,20 +289,15 @@ class TasksListView extends StatelessWidget {
   final PageFilters filters;
   final ServerTaskSort sort;
 
-  /// 我的: each section's server total.
   final Map<MineSection, int>? sections;
 
-  /// 你发起的 keeps tasks done since this instant.
   final String doneSince;
 
-  /// 全部: the list's server total.
   final int? total;
 
-  /// The numbers are the server's for the live changes so far.
   final bool countCurrent;
   final TaskSelection selection;
 
-  /// The ids on screen, top to bottom (a Shift-click's run).
   final List<String> Function() order;
   final String? currentTaskId;
   final void Function(Map<String, dynamic> task) onOpenTask;
@@ -389,9 +359,6 @@ class TasksListView extends StatelessWidget {
   }
 }
 
-/// The rows of one list (one lane, or several merged), read a page at a time:
-/// the first when its end comes into view, the next as it scrolls on. Empty,
-/// it says so in a word.
 class TasksLaneRows extends StatefulWidget {
   const TasksLaneRows({
     super.key,
@@ -423,8 +390,6 @@ class TasksLaneRows extends StatefulWidget {
 class _TasksLaneRowsState extends State<TasksLaneRows> {
   bool _settling = false;
 
-  /// Reads the lanes need to show the truth (Web useMergedTasksLanes's
-  /// effect), after the build: the store notifies as it starts a read.
   void _settleSoon() {
     if (_settling) return;
     _settling = true;

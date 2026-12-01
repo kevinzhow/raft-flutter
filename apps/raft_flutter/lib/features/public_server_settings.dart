@@ -1,10 +1,3 @@
-// The settings surface of the public server page (Web PublicServerPage
-// `publicSettingsGroups` + `SettingsPanel tab=... showAboutWorkspace={false}`).
-//
-// Anonymous visitors get device-local Appearance and, if translation is
-// enabled, Language & Region. Signed-in nonmembers also get Account, Feedback
-// and Release Notes. They are the signed-in Settings
-// pages themselves, mounted without a current server.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,7 +17,6 @@ import 'settings_page.dart';
 import 'source_feedback_view.dart';
 import 'workspace_settings.dart';
 
-/// What the signed-in pages need from the account.
 @immutable
 class PublicSettingsAccount {
   const PublicSettingsAccount({
@@ -39,7 +31,6 @@ class PublicSettingsAccount {
   final Future<void> Function()? onLogout;
 }
 
-/// The destinations of the public settings sidebar, in Web order.
 List<RaftSettingsDestination> publicSettingsDestinations({
   required Widget Function(BuildContext) about,
   required VoidCallback documentation,
@@ -53,8 +44,6 @@ List<RaftSettingsDestination> publicSettingsDestinations({
   MessageTranslationStore? translations,
 }) {
   final w = account?.controller;
-  // Web getPublicPersonalSettingsTabIds: Language & Region only where the
-  // server offers translation. A signed-out visitor keeps it on this device.
   final language = translationEnabled
       ? [
           if (account != null && w != null)
@@ -136,17 +125,13 @@ List<RaftSettingsDestination> publicSettingsDestinations({
           installedVersion: services?.appUpdate?.currentVersion,
         ),
         group: WorkspaceSettings.resources,
-        // /release-notes renders outside SettingsPanel's attached Panel.
         attached: false,
-        // The view scrolls itself so a pull can refresh it.
         scroll: false,
       ),
     ],
   ];
 }
 
-/// The settings columns of the public page: the sidebar and the panel of the
-/// selected tab.
 class PublicServerSettings extends StatelessWidget {
   const PublicServerSettings({
     super.key,
@@ -168,8 +153,6 @@ class PublicServerSettings extends StatelessWidget {
     this.onSidebarResizeEnd,
   });
 
-  /// The selected tab id; one this visitor has no access to resolves to the
-  /// first page (SettingsPanel's denied tab).
   final String tab;
   final ValueChanged<String> onTab;
   final Widget Function(BuildContext) about;
@@ -180,18 +163,12 @@ class PublicServerSettings extends StatelessWidget {
   final ValueChanged<RaftAppearance>? onAppearance;
   final DisplayLanguagePreferences? displayLanguage;
 
-  /// The server offers translation: Language & Region is a tab (a signed-out
-  /// visitor's form needs [localPreferences] and [translations]).
   final bool translationEnabled;
   final PublicLocalPreferences? localPreferences;
   final MessageTranslationStore? translations;
 
-  /// The sign in / join banner: under the panel from sm up, under both
-  /// columns below it (Web v1.21.23 grid, `sm:col-start-2`).
   final Widget? banner;
 
-  /// The dragged sidebar width, at sm and up where the columns sit side by
-  /// side; null below it (`w-36`, no handle).
   final double? sidebarWidth;
   final ValueChanged<double>? onSidebarResize;
   final VoidCallback? onSidebarResizeEnd;
@@ -239,8 +216,6 @@ class PublicServerSettings extends StatelessWidget {
     );
     Widget page() => active.scroll
         ? ListView(
-            // Web closes this scroll surface when leaving Settings for Chat.
-            // Keep the offset while the form is mounted, not after it closes.
             key: ValueKey('public-settings-page-${active.id}'),
             primary: false,
             padding: raftScrollPadding(
@@ -299,7 +274,6 @@ class PublicServerSettings extends StatelessWidget {
         ),
       ],
     );
-    // Below sm the banner spans both columns.
     final body = !sideBySide && banner != null
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,8 +284,6 @@ class PublicServerSettings extends StatelessWidget {
           )
         : columns;
     if (width == null || onSidebarResize == null) return body;
-    // PanelResizeHandle: an 8px strip centred on the sidebar's edge, over both
-    // columns (`-right-1`), so it never takes width from either.
     return Stack(
       fit: StackFit.expand,
       children: [

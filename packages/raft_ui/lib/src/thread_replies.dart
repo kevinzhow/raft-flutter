@@ -25,8 +25,6 @@ class RaftThreadReplyPreview {
   final String id, author, preview, senderType, timestamp;
 }
 
-/// A muted conversation preview. Counts are authoritative; system events never
-/// consume one of the three visible conversation slots.
 class RaftThreadReplies extends StatelessWidget {
   const RaftThreadReplies({
     super.key,
@@ -66,8 +64,6 @@ class RaftThreadReplies extends StatelessWidget {
       if (hasDraft) raftText(context, 'Draft'),
     ];
     final label = [count, ...suffix].join(' · ');
-    // Larger text: a reply stacks (author and time above, the preview wrapped
-    // below) instead of squeezing the preview out of a single line.
     final grows = RaftScaled.grows(context);
     return Padding(
       padding: const EdgeInsets.only(top: 6),
@@ -181,15 +177,11 @@ class RaftThreadReplies extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 2),
-      // `clip`, not ellipsis: an ellipsis without maxLines keeps one line.
       Text(reply.preview, overflow: TextOverflow.clip, style: _previewStyle),
     ],
   );
 }
 
-/// Web `ThreadRepliesBadge.tsx`: the message footer "N replies · M new" chip.
-/// raft-ui `Badge` — appearance soft/variant information
-/// with unread replies, solid/default otherwise; MessageSquare/Pencil 12.
 class RaftThreadRepliesBadge extends StatefulWidget {
   const RaftThreadRepliesBadge({
     super.key,
@@ -228,7 +220,6 @@ class _RaftThreadRepliesBadgeState extends State<RaftThreadRepliesBadge> {
       }),
       tokens: resolver,
     ).root;
-    // The badge sets no family: it inherits MessageItem's `font-display`.
     final text = RaftControlTypography.of(
       context,
       s
@@ -283,7 +274,6 @@ class _RaftThreadRepliesBadgeState extends State<RaftThreadRepliesBadge> {
       decoration: s.decoration(resolver),
       child: Row(mainAxisSize: MainAxisSize.min, children: children),
     );
-    // `enabled:hover:brightness-90`.
     if (hovered && widget.onPressed != null) {
       badge = ColorFiltered(
         colorFilter: const ColorFilter.matrix([

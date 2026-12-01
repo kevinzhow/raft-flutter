@@ -1,9 +1,3 @@
-// Where the app frames no Artifact (Linux and Windows always, macOS while
-// semantics are on, a server whose content domain the app doesn't know), an
-// Artifact's page opens in the browser: Raft Web's own page for it
-// (`/artifacts/<short id>`, shared artifactPagePath), where the reader signs
-// in as on the Web and gets every capability (comments, find, files). Web
-// `artifacts.page.hostOpenInBrowser`.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -17,7 +11,6 @@ class ArtifactOpenInBrowser extends StatelessWidget {
 
   final String title;
 
-  /// Raft Web's page for the Artifact (the server's `url` for it).
   final Uri pageUrl;
   final Future<bool> Function(Uri) open;
 

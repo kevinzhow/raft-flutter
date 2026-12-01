@@ -2,20 +2,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// Keeps a visible row at the same screen position across one content change
-/// (Web keeps the reader's place when messages arrive while scrolled up).
-///
-/// [capture] records a row's offset inside its lazy list before rows are
-/// inserted. The next layout of [RaftReadingAnchor] reads the row's new offset
-/// and moves the scroll position by the same amount within the same frame, so
-/// no displaced frame is painted. Works in scroll space, for either direction.
 class RaftReadingAnchorController {
   RenderBox? _row;
   double? _offset;
   ScrollPosition? _position;
   int _layouts = 0;
 
-  /// The mounted anchor box (set when it attaches).
   RenderBox? host;
 
   bool get pending => _row != null;
@@ -36,12 +28,9 @@ class RaftReadingAnchorController {
     final offset = scrollOffsetOf(row);
     if (offset == null) return;
     _row = row;
-    // The row stays put while (its offset in the list - scroll pixels) holds.
     _offset = offset - position.pixels;
     _position = position;
     _layouts = 0;
-    // The scroll view is a relayout boundary; make the next frame lay out the
-    // anchor box too so the correction runs before anything is painted.
     host?.markNeedsLayout();
   }
 
@@ -52,11 +41,6 @@ class RaftReadingAnchorController {
   }
 }
 
-/// A scroll controller whose positions keep a captured [RaftReadingAnchor]
-/// row in place inside the viewport's own layout: the correction is applied
-/// in [ScrollPosition.applyContentDimensions] and the viewport lays out again
-/// in the same pass, so estimated-then-real extents never show a displaced
-/// frame.
 class RaftAnchoredScrollController extends ScrollController {
   RaftAnchoredScrollController(
     this.anchor, {
@@ -94,16 +78,10 @@ class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
   final RaftReadingAnchorController anchor;
   int _rounds = 0;
 
-  /// Any real scroll (drag, fling, animation via [setPixels]; jumps via
-  /// [forcePixels]) ends the hold; only [correctPixels] keeps it.
   @override
   double setPixels(double newPixels) {
     final before = pixels;
     final overscroll = super.setPixels(newPixels);
-    // A drag or fling keeps the hold: the held row moves with the user's
-    // scroll, so its gap follows the applied delta and only content shifts
-    // (rows inserted before it) are corrected. Programmatic jumps
-    // ([forcePixels]) end it.
     final applied = pixels - before;
     if (applied != 0 &&
         identical(anchor._position, this) &&
@@ -131,9 +109,6 @@ class _AnchoredScrollPosition extends ScrollPositionWithSingleContext {
       final offset = RaftReadingAnchorController.scrollOffsetOf(row);
       if (offset != null) {
         final delta = (offset - pixels) - gap;
-        // The user's elastic overscroll is already included in gap. Correct
-        // only a content shift; clamping an unchanged gap snaps the bounce
-        // to its edge. A real shift must preserve an existing overscroll too.
         if (delta.abs() >= .5) {
           final target = hasContentDimensions && outOfRange
               ? pixels + delta
@@ -195,9 +170,6 @@ class _RenderReadingAnchor extends RenderProxyBox {
       c.clear();
       return;
     }
-    // Anchored positions correct inside the viewport's own layout; this box
-    // only counts frames. Plain controllers fall back to correcting here,
-    // which can leave a late extent change for the next frame.
     for (
       var round = 0;
       round < 3 && position is! _AnchoredScrollPosition;
@@ -216,8 +188,6 @@ class _RenderReadingAnchor extends RenderProxyBox {
       }
       super.performLayout();
     }
-    // Rows below the anchor can settle their height a frame later (grouping,
-    // measured content). Keep checking for a few frames, then release.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (identical(c._row, row) && attached) markNeedsLayout();
     });

@@ -1,8 +1,3 @@
-// Web v1.24 features/computer/RuntimeSignOutDialog.tsx: sign a Computer's
-// runtime out (or, for Pi / OpenCode, one provider's account or key), after a
-// confirmation that names the agents on that Computer that use the sign-in.
-// The logout runs on the Computer; whatever its answer, the cached sign-in
-// view is dropped so the card reads the new state.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -12,21 +7,17 @@ import '../data/workspace_entity_directory.dart';
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 import 'icu_message.dart';
 
-/// useComputerName: the Computer's name, or null (the caller says "this
-/// Computer").
 String? runtimeComputerName(WorkspaceController w, String machineId) {
   final name = w.services.entityDirectory.computer(machineId)?['name'];
   return name is String && name.trim().isNotEmpty ? name : null;
 }
 
-/// STILL_LOGGED_IN_MESSAGE.
 String _stillLoggedIn(String runtime) => switch (runtime) {
   'antigravity' => 'Still signed in: another sign-in is active on that Computer, such as GEMINI_API_KEY in its environment or a sign-in kept in its system keyring. Remove it on that Computer.',
   'grok' => 'Still signed in: another xAI sign-in is active on that Computer, such as an API key in its environment. Remove it on that Computer.',
   _ => "Still signed in: an API key in that Computer's environment is used",
 };
 
-/// logoutFailureMessageId, as the catalog's English text.
 String runtimeLogoutFailureText(String runtime, Map<String, dynamic> result) {
   if (result['kind'] == 'unsupported') {
     return switch (result['reason']) {
@@ -38,13 +29,11 @@ String runtimeLogoutFailureText(String runtime, Map<String, dynamic> result) {
   return switch (result['reason']) {
     'still_logged_in' => _stillLoggedIn(runtime),
     'timed_out' => 'The Computer did not answer in time. Try again.',
-    // OpenCode: a sign-in on that Computer holds its one OpenCode server.
     'busy' => 'A sign-in is in progress on this Computer. Finish or cancel it, then try again.',
     _ => '{runtime} could not be signed out. Try again.',
   };
 }
 
-/// logoutRequestMessageId, as the catalog's English text.
 String runtimeLogoutRequestErrorText(Object error) {
   final (:status, :code) = runtimeAuthRequestError(error);
   if (code == 'computer_offline') {
@@ -65,10 +54,6 @@ String runtimeLogoutRequestErrorText(Object error) {
   return '{runtime} could not be signed out. Try again.';
 }
 
-/// Opens the sign-out confirmation for [runtime] (a runtime-auth id) on the
-/// Computer [machineId]; [runtimeId] is the Raft runtime id it is shown for.
-/// [provider]: the one provider to sign out of a per-provider runtime (Pi):
-/// an account is signed out, a key removed; the runtime's others stay.
 Future<void> showComputerRuntimeSignOutDialog(
   BuildContext context, {
   required WorkspaceController controller,
@@ -136,8 +121,6 @@ class _SignOutDialogState extends State<_SignOutDialog> {
     if (mounted) setState(() {});
   }
 
-  /// Every agent on a runtime that uses this sign-in (for Kimi: Kimi Code's,
-  /// not Kimi CLI's).
   List<Map<String, dynamic>> get agents => [
     for (final a in widget.directory.rows(WorkspaceEntityKind.agents))
       if (a['deletedAt'] == null &&

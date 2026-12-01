@@ -1,10 +1,3 @@
-// The viewer's side panels: its files and its versions.
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactFilesPanel,
-// ArtifactVersionHistory}.tsx at v1.24.0-source.1. Web shows the version
-// list as a submenu on wide windows and a sheet on a phone, and Files as a
-// panel beside (or, on a phone, over) the content; the app shows both as a
-// panel beside the content on wide windows and over it on a phone.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -12,7 +5,6 @@ import '../icu_message.dart';
 import 'artifact_models.dart';
 import 'artifact_text.dart';
 
-/// Opens [version] pinned, or the latest for the latest (Web `pinnedFor`).
 int? artifactPinnedFor(int version, int latest) =>
     version >= latest ? null : version;
 
@@ -85,8 +77,6 @@ class _PanelHeader extends StatelessWidget {
   }
 }
 
-/// The version's files, its entry first, each with its size and a download
-/// (Web `ArtifactFilesPanel`). A row opens the file in the viewer.
 class ArtifactFilesPanel extends StatelessWidget {
   const ArtifactFilesPanel({
     super.key,
@@ -100,7 +90,6 @@ class ArtifactFilesPanel extends StatelessWidget {
 
   final ArtifactViewerData data;
 
-  /// The file shown now (null: the entry).
   final String? shownPath;
   final ValueChanged<String?> onShow;
   final VoidCallback onClose;
@@ -213,8 +202,6 @@ class _FileRow extends StatelessWidget {
   }
 }
 
-/// Every version, newest first: its number, Latest, who published it when,
-/// its note or changed files (Web `ArtifactVersionHistorySheet`).
 class ArtifactVersionsPanel extends StatelessWidget {
   const ArtifactVersionsPanel({
     super.key,
@@ -225,7 +212,6 @@ class ArtifactVersionsPanel extends StatelessWidget {
 
   final ArtifactViewerData data;
 
-  /// The version to show: null for the latest.
   final ValueChanged<int?> onPick;
   final VoidCallback onClose;
 
@@ -293,7 +279,6 @@ class ArtifactVersionsPanel extends StatelessWidget {
   }
 }
 
-/// The version's note, else its changed files (Web `useVersionNote`).
 String? _noteOf(BuildContext context, ArtifactVersion version) {
   final note = version.note?.trim();
   if (note != null && note.isNotEmpty) return note;

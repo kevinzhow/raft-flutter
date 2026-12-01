@@ -3,10 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'delegated_message.dart';
 
-/// Source `messageGrouping.ts` computeMessageGrouping: [message] continues
-/// [previous]'s sender group when both are chat rows from the same sender on
-/// the same calendar day and neither is [standalone] (a thread reply or a task
-/// renders on its own with its own header).
 bool messageContinuesGroup(
   RaftMessage? previous,
   RaftMessage message, {
@@ -26,10 +22,6 @@ bool messageContinuesGroup(
   return sameMessageSender(previous, message);
 }
 
-/// Source `messageGrouping.ts` isSameSender: same sender and the same
-/// assistant sending for them, if any (RFC 077); an external author is the
-/// same only with the same shown name and picture (a bot can change them per
-/// message).
 bool sameMessageSender(RaftMessage a, RaftMessage b) {
   if (a.string('senderType') != b.string('senderType') ||
       a.string('senderId') != b.string('senderId') ||
@@ -44,9 +36,6 @@ bool sameMessageSender(RaftMessage a, RaftMessage b) {
       left['avatarDigest'] == right['avatarDigest'];
 }
 
-/// Source `messageGrouping.ts` followedByFor: the kind of row that follows
-/// [message] (a system note always breaks the run), null at the list end. The
-/// row writes it as `data-followed-by` for the rhythm of its bottom padding.
 RaftMessageFollowedBy? messageFollowedBy(
   RaftMessage message,
   RaftMessage? following, {

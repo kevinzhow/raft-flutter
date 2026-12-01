@@ -21,7 +21,6 @@ class UploadDraft {
       local = file,
       queued = true;
 
-  /// Session-unique identity for presentation (rows, hover, tests).
   final int key;
   final String filename;
   final Uint8List bytes;
@@ -33,18 +32,12 @@ class UploadDraft {
   // ignore: raft_lints/avoid_imperative_notice_state -- Per-upload failure on its draft chip; composer upload state owned by the lead (cleared on retry, removal or send).
   String? id, error;
 
-  /// Web `uploadStatus: "validating"`: shown, but the selection check (size
-  /// ceiling, count, empty file) has not decided yet and nothing is sent.
   bool checking = false;
 
-  /// Web `uploadCanRetry`: false once the selection check was interrupted.
   bool canRetry = true;
 
-  /// Browser `File.type` of the picked name (file card meta, image preview).
   String get mimeType => local?.mimeType ?? composerMimeType(filename);
 
-  /// The accepted upload record (`POST /attachments/upload`), so an
-  /// optimistic row can present the attachment before the message exists.
   Map<String, dynamic>? metadata;
 }
 
@@ -53,9 +46,6 @@ typedef ComposerUploadPersist = Future<void> Function(
   bool requiredSuccess,
 });
 
-/// Immutable bindings for one editor visit. The session owns the operation;
-/// leaving an editor can stop its unstarted selection without cancelling an
-/// already running transfer owned by that session.
 class ComposerUploadVisit {
   const ComposerUploadVisit({
     required this.scope,
@@ -74,8 +64,6 @@ class ComposerUploadVisit {
   final bool Function() selectionCurrent;
   final Future<String?> Function() resolveThread;
 
-  /// The server's rule for this selection, read per selection
-  /// (`readSelectionLimits`).
   final Future<SelectionLimits> Function() limit;
   final Future<List<Map<String, dynamic>>> Function(
     String id,
@@ -94,8 +82,6 @@ class _UploadOperation {
   final UploadCancellation cancellation;
 }
 
-/// Session-owned attachment transactions. Every completion and progress event
-/// must still own its operation id, scope epoch and session authority.
 class WorkspaceUploads {
   WorkspaceUploads({required this.changed, required this.authority});
   final void Function(String scope) changed;
@@ -202,8 +188,6 @@ class WorkspaceUploads {
     } catch (e) {
       if (current()) recordUploadFailure(draft, e);
     } finally {
-      // A removed, cancelled or replaced operation cannot settle its successor
-      // and cannot notify a new session which happens to reuse the scope id.
       if (current()) {
         _operations.remove(draft);
         changed(scope);
@@ -263,9 +247,7 @@ class WorkspaceUploads {
     for (final file in files) {
       try {
         await file.local?.release();
-      } catch (_) {
-        // Accepted sends are not turned into failures by local cleanup.
-      }
+      } catch (_) {}
     }
   }
 
@@ -315,7 +297,6 @@ class WorkspaceUploads {
     if (!sessionCurrent()) return;
     final list = byScope[scope];
     if (!current()) {
-      // Web markInterruptedUploads: the check never finished for this draft.
       for (final draft in batch) {
         if (!draft.checking) continue;
         draft.checking = false;
@@ -326,7 +307,6 @@ class WorkspaceUploads {
       changed(scope);
       return;
     }
-    // Rows the user removed meanwhile release their slot.
     final alive = [
       for (final d in batch)
         if (list?.contains(d) ?? false) d,
@@ -348,9 +328,6 @@ class WorkspaceUploads {
         ),
       );
     }
-    // One transfer at a time, each fenced by the authority the selection was
-    // made under: after a conversation, role or account change the files that
-    // have not started are dropped rather than sent under the new authority.
     for (final draft in decided.accepted) {
       if (!sessionCurrent()) return;
       if (!current()) {

@@ -40,7 +40,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
     startManagement();
   }
 
-  // Wizard state (SlackBridgeSetupWizard's reducer).
   List<Map<String, String>> pairs = [];
   String raftChannelId = '', slackChannelId = '';
   bool disconnectConfirmed = false,
@@ -62,7 +61,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
     mappingBaseline = null;
   }
 
-  /// The reducer's `view` action: adopt [next] and reset the drafts.
   void adopt(SlackBridgeProjection next) {
     projection = next;
     disconnectConfirmed = false;
@@ -173,9 +171,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
     await launchManaged(url);
   }
 
-  /// `beginReauthorization`: reload the snapshot, then re-run Slack OAuth from
-  /// its authority. A connect / oauth stage has nothing to reauthorize, so the
-  /// fresh view is adopted instead of redirecting.
   Future<void> reauthorize(String scope) async {
     checkScope(scope);
     final next = await fetchProjection();
@@ -213,8 +208,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
         update(() => w.client.post('$base/$action', data: payload), authority),
     refresh: false,
   );
-
-  // ------------------------------------------------------------ actions
 
   Future<void> connectAndAuthorize() => run(() async {
     final scope = authority;
@@ -301,8 +294,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
     }
   }, refresh: false);
 
-  /// `applyManagedSlackBridgeChannelPairs`: removals by exact binding epoch,
-  /// then the additions over the last response, then verify and enable.
   Future<void> applyManaged(String scope) async {
     final baseline = mappingBaseline!;
     String key(Map<String, dynamic> p) =>
@@ -421,9 +412,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
     });
   }
 
-  // ------------------------------------------------------------ projection
-
-  /// `projectSlackBridgeHealth`: product state, reason copy and next action.
   (String state, String reason, String action) health(SlackBridgeProjection p) {
     final reason = p.healthReason;
     return switch (reason) {
@@ -540,7 +528,6 @@ class _IMBridgesState extends ManagementState<IMBridgesView> {
   Widget build(BuildContext context) {
     final p = projection;
     final manage = enabled && w.can('manageIntegrations');
-    // IMBridgesSettingsSection renders nothing while the flag is off.
     if (!loading && !enabled && error == null) {
       return const SizedBox.shrink();
     }

@@ -6,17 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'device_preferences.dart';
 
-/// Personal, local convenience state. No entity labels, messages or API payloads
-/// are retained. Source: searchHome.ts at pinned Web26f77ef.
 abstract interface class SearchMemoryStorage {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
 }
 
-/// Storage that can answer from memory once preloaded, so a first frame can
-/// use the stored value without waiting for an asynchronous read.
 abstract interface class SynchronousSearchMemoryStorage {
-  /// Whether [readSync] reflects the real stored values.
   bool get ready;
   String? readSync(String key);
 }
@@ -184,8 +179,6 @@ class SearchMemoryData {
   });
 }
 
-/// Optional storage cannot block navigation. In-flight reads never overwrite a
-/// newer local edit; serialized writes preserve the last accepted scoped state.
 class SearchMemoryStore {
   SearchMemoryStore({SearchMemoryStorage? storage, DateTime Function()? clock})
     : storage = storage ?? PreferencesSearchMemoryStorage(),
@@ -199,9 +192,6 @@ class SearchMemoryStore {
   SearchMemoryData current(SearchMemoryScope scope) =>
       _data[scope.key] ?? const SearchMemoryData();
 
-  /// Adopts the stored record in the same frame when the storage can answer
-  /// synchronously (preloaded device preferences); otherwise it is a no-op
-  /// and [load] stays the only path. A newer local edit is never replaced.
   SearchMemoryData loadSync(SearchMemoryScope scope) {
     if (_data.containsKey(scope.key)) return current(scope);
     final Object sync = storage;
@@ -209,9 +199,7 @@ class SearchMemoryStore {
       String? encoded;
       try {
         encoded = sync.readSync(scope.key);
-      } catch (_) {
-        /* local convenience */
-      }
+      } catch (_) {}
       _data[scope.key] = SearchMemoryData.decode(encoded, clock());
     }
     return current(scope);
@@ -225,9 +213,7 @@ class SearchMemoryStore {
           String? encoded;
           try {
             encoded = await storage.read(scope.key);
-          } catch (_) {
-            /* local convenience */
-          }
+          } catch (_) {}
           if ((_revisions[scope.key] ?? 0) == before) {
             _data[scope.key] = SearchMemoryData.decode(encoded, clock());
           }
@@ -243,9 +229,7 @@ class SearchMemoryStore {
     _writes[scope.key] = (_writes[scope.key] ?? Future.value()).then((_) async {
       try {
         await storage.write(scope.key, encoded);
-      } catch (_) {
-        /* keep in-memory state */
-      }
+      } catch (_) {}
     });
   }
 

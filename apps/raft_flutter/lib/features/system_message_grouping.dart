@@ -1,8 +1,5 @@
 import 'package:raft_client/raft_client.dart';
 
-/// Source `systemMessageGrouping.ts`: render-only grouping of adjacent system
-/// messages. The message list itself is never changed; the first row of a run
-/// of two or more shows a summary disclosure, the rest hide.
 sealed class SystemGroupState {
   const SystemGroupState(this.groupId);
   final String groupId;
@@ -58,7 +55,6 @@ final _reminder = RegExp(
 
 _Category? _classify(RaftMessage message) {
   if (message.string('messageType') != 'system') return null;
-  // Web 1.24: these are cards of their own, never folded into a summary.
   if (_ownCard(message)) return null;
   final content = _stripLeadingStatusGlyph(message.content);
   if (_taskEvents.any((p) => p.hasMatch(content))) return _Category.taskUpdate;
@@ -115,8 +111,6 @@ String _summary(
   });
 }
 
-/// One state per message (`null` = not part of a run). [format] localizes a
-/// complete sentence (`raftFormat`).
 List<SystemGroupState?> buildSystemGroupStates(
   List<RaftMessage> messages,
   String Function(String, Map<String, Object?>) format,
@@ -147,9 +141,6 @@ List<SystemGroupState?> buildSystemGroupStates(
   return states;
 }
 
-/// Web 1.24 systemMessageGrouping `classifySystemMessage`: an RFC 077
-/// delegated receipt (its Retract), the WeChat connected notice (its
-/// Disconnect WeChat) and a task hand-off with a reason stay their own row.
 bool _ownCard(RaftMessage message) {
   final metadata = message.json['actionMetadata'];
   if (metadata is Map && metadata['kind'] == 'delegated-receipt') return true;
@@ -160,7 +151,6 @@ bool _ownCard(RaftMessage message) {
   return metadata is Map && _isHandoffWithReason(metadata);
 }
 
-/// Shared `readTaskAssignmentNotice` + `isTaskHandoffWithReason`.
 bool _isHandoffWithReason(Map<dynamic, dynamic> metadata) {
   if (metadata['kind'] != 'task-assignment' || metadata['taskNumber'] is! num) {
     return false;

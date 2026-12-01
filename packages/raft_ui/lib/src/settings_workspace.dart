@@ -1,8 +1,3 @@
-// Settings > Workspace pages from the Web client (raft-source 26f77ef):
-// - [RaftServerLabsSection]: SettingsPanel.tsx LabsSection (Labs tab).
-// - [RaftProviderConnectionsFrame]: ProviderConnectionsSettings.tsx page
-//   chrome (header, description, error, loading, empty, list frame).
-// The app supplies data and callbacks; every class list is resolved here.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -41,24 +36,16 @@ class RaftServerLab {
   });
   final String key, name, description;
 
-  /// `masterEnabled && lab.enrolled`.
   final bool checked;
 
-  /// `isServerLabEnrollmentEditable` (else the row is `opacity-60`).
   final bool editable;
 
-  /// `getServerLabEnrollmentDisabledReasonMessageId` copy, '' when none.
   final String disabledReason;
   final ValueChanged<bool>? onChanged;
 }
 
 enum RaftServerLabsStatus { loading, unavailable, ready, failed }
 
-/// LabsSection: `SectionHeader` (FlaskConical, Labs, lab count) over the
-/// settings card holding the master "Server labs access" switch row
-/// (`border-b-2 pb-4`, owner-only note) and the `divide-y-2` lab rows
-/// (`grid-cols-[minmax(0,1fr)_44px] gap-4 py-3`), or the loading skeletons,
-/// the unavailable notice, or the warning banner.
 class RaftServerLabsSection extends StatelessWidget {
   const RaftServerLabsSection({
     super.key,
@@ -80,8 +67,6 @@ class RaftServerLabsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
-    // `divide-black/10` (both themes) / `border-line-muted
-    // theme-brutal:border-black`.
     final divider = Colors.black.withValues(alpha: .1);
     final masterLine = t.colors['line-muted']!;
     final note = RaftTypography.mono(t, size: 12, line: 16, color: t.muted);
@@ -144,7 +129,6 @@ class RaftServerLabsSection extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: masterLine, width: 2)),
             ),
-            // LabsSection.tsx:154 (v1.24): `flex min-h-8 items-center`.
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 32),
               child: Row(
@@ -188,7 +172,6 @@ class RaftServerLabsSection extends StatelessWidget {
           if (labs.isEmpty)
             Text(
               raftText(context, 'No Labs available for this server'),
-              // `text-footnote text-foreground-hint`.
               style: description.copyWith(
                 height: 16 / 12,
                 color: t.colors['foreground-hint'],
@@ -212,7 +195,6 @@ class RaftServerLabsSection extends StatelessWidget {
                 child: Opacity(
                   opacity: lab.editable ? 1 : .6,
                   child: Row(
-                    // ServerLabRow.tsx:38 (v1.24): `items-center`.
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
@@ -240,8 +222,6 @@ class RaftServerLabsSection extends StatelessWidget {
                       const SizedBox(width: 16),
                       SizedBox(
                         width: 44,
-                        // ServerLabRow.tsx:51-63: a disabled lab carries its
-                        // reason as a tooltip on the switch.
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: RaftTooltip(
@@ -282,10 +262,6 @@ class RaftServerLabsSection extends StatelessWidget {
   }
 }
 
-/// ProviderConnectionsSettings: `mx-auto max-w-3xl space-y-4` — the
-/// SectionHeader (KeyRound, Provider connections) with the `sm` Add
-/// connection button, the muted description, the load/action error strip,
-/// then the spinner, the dashed empty box, or the bordered list of [rows].
 class RaftProviderConnectionsFrame extends StatelessWidget {
   const RaftProviderConnectionsFrame({
     super.key,
@@ -299,10 +275,8 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
   final bool loading;
   final String? error;
 
-  /// Null hides the button (no `manageExternalAuth`).
   final VoidCallback? onAdd;
 
-  /// `disabled={providerOptions.length === 0}`.
   final bool canAdd;
 
   @override
@@ -349,7 +323,6 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  // `bg-red-50 text-red-800` (Tailwind palette).
                   color: const Color(0xFFFEF2F2),
                   border: Border.all(color: edge, width: 2),
                 ),
@@ -370,15 +343,12 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
               const SizedBox(height: 128, child: Center(child: RaftSpinner()))
             else if (rows.isEmpty)
               CustomPaint(
-                // `border-2 border-dashed border-line-muted
-                // theme-brutal:border-black/25`.
                 foregroundPainter: RaftDashedBorderPainter(
                   t.colors['line-muted']!,
                   2,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    // The 2px border sits outside `px-5 py-10`.
                     horizontal: 22,
                     vertical: 42,
                   ),
@@ -412,11 +382,6 @@ class RaftProviderConnectionsFrame extends StatelessWidget {
   }
 }
 
-/// IMBridgesSection: the bordered intro card (`SectionEyebrow` Messaging,
-/// `text-lg font-black` title, `text-xs leading-relaxed text-black/60`
-/// description; Brutal `border-2 border-black bg-brutal-cream`) over the
-/// provider body ([child]), `space-y-4`. [failed] renders the Raft for Slack
-/// warning banner (`density="lg" withIcon`) instead.
 class RaftMessagingBridgesSection extends StatelessWidget {
   const RaftMessagingBridgesSection({
     super.key,
@@ -463,7 +428,6 @@ class RaftMessagingBridgesSection extends StatelessWidget {
   }
 }
 
-/// One icon action on an MCP server row (`Button size="icon-sm"`).
 @immutable
 class RaftMcpAction {
   const RaftMcpAction({
@@ -476,7 +440,6 @@ class RaftMcpAction {
   final String tooltip;
   final RaftButtonRecipeVariant variant;
 
-  /// Null renders the disabled button.
   final VoidCallback? onPressed;
 }
 
@@ -507,8 +470,6 @@ class RaftMcpServerRow {
     this.usageLastTool,
   });
 
-  /// Agent scope usage (`dl`): "42 calls", the last invocation's date and the
-  /// tool name; null outside the Agent MCP usage view.
   final String? usageCalls, usageLastUsed, usageLastTool;
   final String id, name, provider, endpointUrl, authMode;
   final bool enabled, hasCredentials;
@@ -531,10 +492,6 @@ class RaftMcpRecommendation {
   final VoidCallback? onAdd;
 }
 
-/// AgentMcpTab (scope="server"): `space-y-6` of the warning banner, the
-/// "MCP servers" section (SectionHeader with count and the outline `sm` Add
-/// server button, description, loading line, server cards or the Blocks
-/// EmptyState) and the Recommended section.
 class RaftMcpServersSection extends StatefulWidget {
   const RaftMcpServersSection({
     super.key,
@@ -547,18 +504,14 @@ class RaftMcpServersSection extends StatefulWidget {
     this.usage = false,
   });
 
-  /// AgentMcpTab scope="agent": the read-only "MCP usage" view (title and
-  /// copy, header loading text, usage grid per card, usage empty state).
   final bool usage;
   final List<RaftMcpServerRow> servers;
   final List<RaftMcpRecommendation> recommendations;
   final bool loading;
 
-  /// Own a bounded settings viewport and build catalog cards on demand.
   final bool scrollable;
   final String? error;
 
-  /// Null hides Add server (no manageIntegrations).
   final VoidCallback? onAddServer;
 
   @override
@@ -744,7 +697,6 @@ class _McpServerCard extends StatelessWidget {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
     final line = t.colors['line-muted']!;
-    // `border px-1.5 py-0.5 text-[10px] font-bold`.
     Widget badge(String label, Color fill, {Color? color}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -972,9 +924,6 @@ class _McpServerCard extends StatelessWidget {
   }
 }
 
-/// raft-ui EmptyState with the Blocks icon (36px; elegant `size-4.5` inside
-/// the `rounded-md bg-fill-muted p-2` tile), title, description and action.
-/// `dl mt-3 grid grid-cols-3 gap-2 text-xs`: Calls / Last used / Last tool.
 class _McpUsageGrid extends StatelessWidget {
   const _McpUsageGrid({required this.server});
   final RaftMcpServerRow server;
@@ -989,7 +938,6 @@ class _McpUsageGrid extends StatelessWidget {
       color: t.strong,
     );
     final value = RaftTypography.body(t, size: 12, line: 16, color: t.muted);
-    // `grid gap-2 sm:grid-cols-3`: one column below the 640px `sm` viewport.
     final wide = MediaQuery.sizeOf(context).width >= 640;
     Widget cell(String label, String text, {bool mono = false}) {
       final column = Column(

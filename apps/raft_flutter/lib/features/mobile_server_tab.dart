@@ -13,16 +13,10 @@ import 'feedback_unread.dart';
 import 'public_avatar_url.dart';
 import 'server_menu_model.dart';
 
-/// The server's own pages the phone's server tab opens (Web v1.24
-/// MobileServerTab). Each is a pushed page with Back, not a tab root.
 enum ServerPage { artifacts, members, computers, apps, settings }
 
-/// [ServerPage] ids, as the bar's tab ids spell them.
 final serverPageNames = {for (final page in ServerPage.values) page.name};
 
-/// The bar's last cell: the current server's avatar and name, and the popover
-/// it opens above the bar (the server list, the switcher's footer actions and
-/// the server's pages), as Web v1.24 `MobileServerTab`. Never selected.
 class MobileServerTab extends StatefulWidget {
   const MobileServerTab({
     super.key,
@@ -36,17 +30,13 @@ class MobileServerTab extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The Home switcher's rows, with a selection that keeps the current tab.
   final List<RaftServerMenuRow> rows;
   final ServerMenuActions actions;
   final void Function(int from, int to) onReorder;
   final ValueChanged<ServerPage> onOpenPage;
 
-  /// Another server has unread items: the avatar's dot.
   final bool otherServerUnread;
 
-  /// A newer release the person has not seen: Settings' dot, as the Settings
-  /// tab carried before.
   final AppUpdateService? appUpdate;
 
   @override
@@ -56,9 +46,6 @@ class MobileServerTab extends StatefulWidget {
 class _MobileServerTabState extends State<MobileServerTab> {
   final focus = FocusNode(debugLabel: 'mobile server tab');
 
-  /// A page was opened from the popover: when it is popped and this bar is
-  /// current again the tab takes focus back (Web requestServerTabFocus /
-  /// consumeServerTabFocus); any other way of reaching the bar does not.
   bool focusOnReturn = false, wasCurrent = true;
 
   @override
@@ -143,7 +130,6 @@ class _ServerPopoverContentState extends State<_ServerPopoverContent> {
     unawaited(loadFeedback());
   }
 
-  /// Settings' dot is the feedback unread count, read as the popover opens.
   Future<void> loadFeedback() async {
     final count = await fetchFeedbackUnread(w);
     if (mounted && count != null && count != feedbackUnread) {
@@ -201,15 +187,12 @@ class _ServerPopoverContentState extends State<_ServerPopoverContent> {
         onPressed: afterClose(entry.onPressed),
       );
 
-  /// What the page's dot says: "{page}, {what}".
   String? attention(String page, String what) => raftFormat(
     context,
     '{page}, {what}',
     {'page': raftText(context, page), 'what': what},
   );
 
-  /// The root service (a covered page keeps this popover's owner mounted and
-  /// does not rebuild it from the shell), else the one the host passed.
   AppUpdateService? get appUpdate =>
       AppServicesScope.maybeOf(context)?.appUpdate ?? widget.tab.appUpdate;
 
@@ -342,8 +325,6 @@ class _ServerPopoverContentState extends State<_ServerPopoverContent> {
   }
 }
 
-/// The server's avatar (Web `AvatarSlot type="server"`): its image, else its
-/// initial.
 class ServerMark extends StatelessWidget {
   const ServerMark({
     super.key,

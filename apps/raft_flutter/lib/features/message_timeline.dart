@@ -13,16 +13,6 @@ import 'timeline_row_reuse.dart';
 import 'timeline_boundary_change.dart';
 import 'timeline_extents.dart';
 
-/// A two-sided message timeline: older history grows away from a fixed
-/// center, so loading it never moves the rows on screen.
-///
-/// Rows `[0, centerIndex)` live in the history sliver, built outward from the
-/// center (history child `i` is row `centerIndex - 1 - i`); rows from
-/// `centerIndex` on live in the forward (center) sliver. Prepending older rows
-/// only appends children at the far end of the history sliver: no existing
-/// child changes index or offset and no scroll position is corrected. Rows
-/// arriving at the latest end are appended to the forward sliver, below the
-/// reader. The center only moves on an explicit jump ([epoch]).
 class RaftMessageTimeline extends StatefulWidget {
   const RaftMessageTimeline({
     super.key,
@@ -50,28 +40,19 @@ class RaftMessageTimeline extends StatefulWidget {
 
   final RaftTimelineScrollController controller;
 
-  /// Immutable version snapshot; replace the list when its membership changes.
   final List<chat.Message> messages;
   final int centerIndex;
 
-  /// Changes whenever the center is re-chosen; both lists are rebuilt so no
-  /// child keeps an offset measured against the previous center.
   final int epoch;
   final Widget Function(BuildContext context, int index) rowBuilder;
 
-  /// Opt-in reuse: include non-message inputs such as selection, metadata and
-  /// theme here. Message and neighbour versions are checked separately.
   final Object? Function(int index)? rowRevision;
   final bool Function(int index)? retainRow;
 
-  /// Layout inputs for reusing measured extents across window updates.
-  /// Null keeps the per-presentation estimate behavior.
   final Object? extentRevision;
   final int? Function(String id) indexOfId;
   final double Function(int index)? estimateRow;
 
-  /// The scroll view's slivers, top to bottom, around the history and the
-  /// forward (center) lists (e.g. header, sentinels, footer).
   final List<Widget> Function(Widget history, Widget forward) slivers;
   final Widget? empty;
   final bool hasOlder, loadingOlder;
@@ -79,26 +60,15 @@ class RaftMessageTimeline extends StatefulWidget {
   final bool hasNewer;
   final VoidCallback? onLoadNewer;
 
-  /// Re-centers the timeline on row [index] and positions the next layout at
-  /// [alignment] (the host owns the center). A scrollbar drag to a distant
-  /// target uses it so only the rows around the target are built.
   final void Function(int index, RaftTimelineAlignment alignment)? onRecenter;
   final double? cacheExtent;
 
-  /// Whether this visible pane can prepare nearby rows between input frames.
-  ///
-  /// When supplied, the default cache grows in small steps while idle, up to
-  /// one viewport on either side. An explicit [cacheExtent] takes precedence.
   final bool Function()? canPrepareNearbyRows;
 
-  /// Older history is requested within this many viewports of the top.
   static const double prefetchViewports = 2;
 
-  /// Web 1.24 VirtualMessageTimeline `EDGE_LOAD_PX`: the next page loads
-  /// within two screens of a loaded edge, and never less than 600px.
   static const double edgeLoadMinimum = 600;
 
-  /// Rows built so far (tests measure per-frame layout work).
   @visibleForTesting
   static int debugRowBuilds = 0;
 
@@ -112,8 +82,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
   final recentRows = TimelineRowRetention();
   final _keyboardOlderScroll = _KeyboardOlderScrollAction();
 
-  /// Inside the timeline scrollable, so a key here resolves to this list.
-  /// Traversal skips it; a tap requests it. Inner controls stay descendants.
   final _timelineFocus = FocusNode(debugLabel: 'timeline', skipTraversal: true);
   RaftMessageTimeline? listsOwner;
   Widget? historyList, forwardList;
@@ -171,23 +139,14 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     super.dispose();
   }
 
-  /// The user's scroll direction ([UserScrollNotification]); programmatic
-  /// moves (jumps, alignments, animations) leave it idle.
   ScrollDirection userDirection = ScrollDirection.idle;
 
-  /// A page was requested in this reach of the top region. The next request
-  /// needs the reader to leave the region, or the page to land and the user
-  /// to move toward older history again (Web: one page per top-sentinel
-  /// intersection). A page landing, a layout or a metrics change never
-  /// requests one by itself.
   bool spent = false;
   bool newerSpent = false;
 
   @override
   void didUpdateWidget(RaftMessageTimeline oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Updating a parent must not discard warm rows merely to reconstruct them
-    // after the event. The retained margin remains bounded by the viewport.
     if (widget.canPrepareNearbyRows != null && widget.cacheExtent == null) {
       prepareNearbyRows();
     } else {
@@ -200,7 +159,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
       thumb = null;
       nearbyCache = 250;
     }
-    // Landed (or failed): the next user move toward older may request again.
     if (oldWidget.loadingOlder && !widget.loadingOlder) {
       spent = false;
       newerSpent = false;
@@ -223,7 +181,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
         position.viewportDimension * RaftMessageTimeline.prefetchViewports,
       );
 
-  /// The user moved toward older history.
   void userMovedOlder() {
     final load = widget.onLoadOlder, position = singlePosition;
     if (position == null || !nearTop(position)) return;
@@ -273,7 +230,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
   }
 
   bool onNotification(Notification notification) {
-    // Only the timeline itself, not scrollables inside rows.
     if (notification is ScrollNotification && notification.depth != 0) {
       return false;
     }
@@ -289,7 +245,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     if (notification is UserScrollNotification) {
       userDirection = notification.direction;
     } else if (notification is ScrollUpdateNotification) {
-      // Forward = toward the top (older history).
       if ((notification.scrollDelta ?? 0) < 0 &&
           userDirection == ScrollDirection.forward) {
         userMovedOlder();
@@ -301,7 +256,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
         }
       }
     } else if (notification is OverscrollNotification) {
-      // Pulling at the temporary top (e.g. after a failed page).
       if (notification.overscroll < 0 &&
           userDirection == ScrollDirection.forward) {
         userMovedOlder();
@@ -316,10 +270,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     return false;
   }
 
-  // Scrollbar thumb drags: the thumb maps to a model of the content frozen
-  // at the press (row extents, scroll range), so the content moves exactly
-  // with the pointer and nothing that lands or is measured meanwhile moves
-  // the thumb under it. Corrections apply after release.
   _ThumbModel? thumb;
 
   @override
@@ -348,8 +298,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     final model = thumb, position = singlePosition;
     if (model == null || position is! RaftTimelinePosition) return;
     final f = fraction.clamp(0.0, 1.0);
-    // Rows prepended since the press shift every index (counted in the
-    // built list: the host's window may already be ahead of this build).
     final messages = widget.messages;
     var shift = 0;
     while (shift < messages.length && messages[shift].id != model.firstId) {
@@ -361,18 +309,12 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     final center = widget.centerIndex.clamp(0, messages.length) - shift;
     final extent = position.viewportDimension;
     final anchor = widget.controller.anchor;
-    // The model's y of the viewport top now (null while a re-center lays
-    // out or the center row is not in the model).
     final current = !pending && center >= 0 && center <= rows
         ? model.cum[center] + position.pixels - anchor * extent
         : null;
     final top = f <= 0, bottom = f >= 1;
     if (top || bottom) {
-      // The track's ends are the content's real ends (estimates measured
-      // during the drag moved them) ...
       final real = top ? shift == 0 : shift + rows == messages.length;
-      // ... unless rows landed there since the press: those stay beyond
-      // the thumb until it is released, and the content stays put.
       if (!real || pending) return;
       model.edge = top ? -1 : 1;
       final edge = top ? position.minScrollExtent : position.maxScrollExtent;
@@ -385,13 +327,10 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
           top ? RaftTimelineAlignment.start : RaftTimelineAlignment.end,
         );
       }
-      // Holding the thumb at the top keeps reaching for older history.
       if (top) userMovedOlder();
       return;
     }
     if (model.edge != 0) {
-      // Leaving an end the content snapped to: continue from where it is,
-      // so the estimate error at that end is not jumped over.
       if (current == null) return;
       if (model.edge < 0) {
         model.lo = (current - f * model.hi) / (1 - f);
@@ -403,16 +342,11 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     final y = model.lo + f * (model.hi - model.lo);
     if (current != null) {
       final delta = y - current;
-      // Near targets lay out only the rows in between: up to a few screens
-      // that costs less than building a fresh center (a screen plus both
-      // cache extents, every row mounted anew).
       if (delta.abs() <= extent * 3 || widget.onRecenter == null) {
         position.thumbTo(position.pixels + delta);
         return;
       }
     }
-    // Far targets: build only the rows around the target (a new center)
-    // instead of laying out the whole distance in one frame.
     var low = 0, high = rows - 1;
     while (low < high) {
       final mid = (low + high + 1) >> 1;
@@ -435,10 +369,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     if (position is RaftTimelinePosition) position.endThumb();
   }
 
-  /// A blank tap joins the gesture arena inside the scroller. A child control
-  /// is registered first and wins that tap. This recognizer leaves on the
-  /// first move, before the scroller sees it, so a drag and its fling stay
-  /// with the list. The page must still be the current route.
   void _focusTimelineOnBlankTap() {
     if (!mounted || _timelineFocus.hasFocus) return;
     if (ModalRoute.of(context)?.isCurrent != true) return;
@@ -452,12 +382,8 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
     final center = widget.centerIndex.clamp(0, messages.length);
     if (!identical(listsOwner, widget) &&
         (listsOwner == null || TickerMode.valuesOf(context).enabled)) {
-      // Hidden panes keep their existing delegates. Their next visible build
-      // accepts the latest presentation before layout and paint.
       final owner = listsOwner = widget;
       final estimate = widget.estimateRow;
-      // Seed once for this presentation. Layout updates the measured entries;
-      // scrolling queries sums without walking the unbuilt history again.
       final extents = prepareExtents(messages, estimate);
       Widget row(BuildContext context, int index) {
         Widget buildRow(BuildContext context) {
@@ -538,15 +464,12 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
       actions: <Type, Action<Intent>>{ScrollIntent: _keyboardOlderScroll},
       child: NotificationListener<Notification>(
         onNotification: onNotification,
-        // The list is named for screen readers (Web `role="log"` with
-        // `message.timeline.ariaLabel`).
         child: Semantics(
           container: true,
           explicitChildNodes: true,
           label: raftText(context, 'Messages'),
           child: _TimelineScrollView(
             controller: widget.controller,
-            // The timeline's own scrollbar replaces the platform default.
             scrollBehavior: scrollbar
                 ? behavior.copyWith(scrollbars: false)
                 : null,
@@ -630,10 +553,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
   }
 }
 
-/// Page Up, and Control or Command plus an arrow, on this timeline.
-///
-/// [ScrollAction] animates and leaves the user direction idle. A key that is
-/// already at the top does not move, so the existing gate is asked here too.
 class _KeyboardOlderScrollAction extends ScrollAction {
   @override
   void invoke(ScrollIntent intent, [BuildContext? context]) {
@@ -656,22 +575,13 @@ class _KeyboardOlderScrollAction extends ScrollAction {
   }
 }
 
-/// One-shot position for the next layout of a timeline: applied inside the
-/// viewport's layout from actual geometry, so the first painted frame is
-/// already in place.
 sealed class RaftTimelineAlignment {
   const RaftTimelineAlignment();
 
-  /// The latest end (newest row and footer at the bottom edge).
   static const RaftTimelineAlignment end = _EndAlignment();
 
-  /// The oldest end (history state at the top edge).
   static const RaftTimelineAlignment start = _StartAlignment();
 
-  /// The row found by [find] (default: the first row of the center sliver),
-  /// at [alignment] of the free space (0.5 = vertically centered, Source
-  /// `scrollIntoView({block: "center"})`), or with its top [leading] pixels
-  /// below the viewport's top edge.
   const factory RaftTimelineAlignment.row({
     RenderBox? Function()? find,
     double alignment,
@@ -694,12 +604,6 @@ class _RowAlignment extends RaftTimelineAlignment {
   final double? leading;
 }
 
-/// Scroll controller of a [RaftMessageTimeline].
-///
-/// The scroll range is the actual content range on both sides of the center
-/// (no blank space beyond either end). A timeline shorter than its viewport
-/// rests at its latest end ([bottomAnchored]) or at its top. While the reader
-/// is at the latest end, layout keeps it there ([RaftTimelinePosition.followEnd]).
 class RaftTimelineScrollController extends ScrollController {
   RaftTimelineScrollController({
     required this.bottomAnchored,
@@ -708,21 +612,14 @@ class RaftTimelineScrollController extends ScrollController {
   }) : _pending = initial,
        super(keepScrollOffset: false);
 
-  /// Channels keep their bottom edge fixed (resize, short content); threads
-  /// keep their top edge fixed.
   final bool bottomAnchored;
   double get anchor => bottomAnchored ? 1 : 0;
 
   RaftTimelineAlignment? _pending;
   RaftTimelineAlignment? get pending => _pending;
 
-  /// More history may load above: the top is not the real beginning, so it
-  /// is never held (history lands above the reader instead).
   bool olderPending = false;
 
-  /// Positions the next layout (after a re-centered rebuild) at [alignment].
-  /// Starts from the center so the rebuilt lists never lay out the distance
-  /// between the old and the new position.
   void align(RaftTimelineAlignment alignment) {
     _pending = alignment;
     if (positions.length == 1) {
@@ -732,15 +629,9 @@ class RaftTimelineScrollController extends ScrollController {
     }
   }
 
-  /// A message's Show more / Collapse: an expansion keeps the row where the
-  /// reader sees it, a collapse reveals a row that ended outside the viewport.
   void messageExpansionChanged(bool open, BuildContext row) =>
       open ? holdViewport(row) : keepVisible(row);
 
-  /// Web `preserveTimelineViewport`: expanding a message is a reading action,
-  /// even at the live tail. [row] (inside the message) keeps its place on the
-  /// screen and the message grows downward from it, instead of the latest end
-  /// being followed (which would push the message's top out of view).
   void holdViewport(BuildContext row) {
     for (final p in positions) {
       (p as RaftTimelinePosition).followEnd = false;
@@ -763,9 +654,6 @@ class RaftTimelineScrollController extends ScrollController {
     );
   }
 
-  /// Web `keepTimelineMessageVisible`: after [row] collapsed, a row that
-  /// ended wholly outside the viewport is revealed at its nearest edge. A row
-  /// that is still partly visible leaves the list untouched.
   void keepVisible(BuildContext row) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final box = row.mounted ? row.findRenderObject() : null;
@@ -789,7 +677,6 @@ class RaftTimelineScrollController extends ScrollController {
     });
   }
 
-  /// Keeps the latest end pinned from the next layout on.
   void followEnd() {
     for (final p in positions) {
       (p as RaftTimelinePosition).followEnd = true;
@@ -826,19 +713,14 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
   final RaftTimelineScrollController owner;
   RaftTimelineRenderViewport? viewport;
 
-  /// The reader is at the latest end: content changes keep it there.
   bool followEnd = false;
 
-  /// The reader is at the top: while it is the real beginning, content
-  /// changes keep it there (a growing head never pushes the rows up).
   bool followStart = false;
   int _rounds = 0;
 
   void _trackEnd() {
     if (owner._pending == null && hasContentDimensions) {
       followEnd = pixels >= maxScrollExtent - .5;
-      // Reaching a temporary top never holds it: the page landing there
-      // goes above the reader, even when it turns out to be the last one.
       followStart = !owner.olderPending && pixels <= minScrollExtent + .5;
     }
   }
@@ -856,16 +738,10 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
     _trackEnd();
   }
 
-  // Overscroll (iOS/macOS bounce, Android stretch) belongs to the user's
-  // drag or fling. The app's own moves (jump to a message, return to latest,
-  // re-center) stay inside the scroll range: targets are clamped, and an
-  // animation ends at rest instead of handing its velocity to a spring.
   double _inRange(double value) => hasContentDimensions
       ? math.min(math.max(value, minScrollExtent), maxScrollExtent)
       : value;
 
-  /// Back to the center for a re-centered rebuild, whose range is not laid
-  /// out yet (the next layout positions it).
   void restart() => super.jumpTo(0);
 
   @override
@@ -882,14 +758,10 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
   void goBallistic(double velocity) =>
       super.goBallistic(activity is DrivenScrollActivity ? 0 : velocity);
 
-  /// Page Up and modified arrow keys animate without setting a direction.
-  /// The load gate reads this the same way it reads a finger moving older.
   void noteKeyboardTowardOlder() {
     updateUserScrollDirection(ScrollDirection.forward);
   }
 
-  /// Moves to [value] for a scrollbar thumb drag, as a user scroll (load
-  /// triggers see the user's direction).
   void thumbTo(double value) {
     final target = value.clamp(minScrollExtent, maxScrollExtent);
     if ((target - pixels).abs() < .01) return;
@@ -902,7 +774,6 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
     setPixels(target);
   }
 
-  /// The thumb was released.
   void endThumb() {
     if (activity is _ThumbScrollActivity) goBallistic(0);
   }
@@ -913,7 +784,6 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
         if (box == null || !box.attached || !box.hasSize) return null;
         final Object? host = RenderAbstractViewport.maybeOf(box);
         if (!identical(host, view)) return null;
-        // Laid out in this pass: its current offset from the viewport's top.
         final top = MatrixUtils.transformPoint(
           box.getTransformTo(view),
           Offset.zero,
@@ -933,7 +803,6 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
       if (view.refreshSparseFill()) return false;
       final (reverse, forward) = view.contentExtents();
       final extent = viewportDimension, anchor = view.anchor;
-      // The content edges, without the viewport's floor at the center.
       lo = extent * anchor - reverse;
       hi = forward - extent * (1 - anchor);
       if (lo > hi) {
@@ -942,10 +811,6 @@ class RaftTimelinePosition extends ScrollPositionWithSingleContext {
       }
     }
     final pending = owner._pending;
-    // A user's drag, or the spring of their fling past an edge, owns the
-    // position: following an edge would pin the content there every frame
-    // while the spring keeps running (no bounce, extra layout rounds). The
-    // spring itself settles on the edge, where following resumes.
     final dragging =
         activity is DragScrollActivity ||
         activity is _ThumbScrollActivity ||
@@ -1015,8 +880,6 @@ class _TimelineScrollView extends CustomScrollView {
     final state = context.findAncestorStateOfType<_RaftMessageTimelineState>();
     final focus = state?._timelineFocus;
     if (focus == null || state == null) return viewport;
-    // Inside the scrollable, so a move rejects this tap before the drag
-    // recognizer handles that same event.
     return RawGestureDetector(
       gestures: <Type, GestureRecognizerFactory>{
         _BlankTapRecognizer:
@@ -1037,11 +900,6 @@ class _TimelineScrollView extends CustomScrollView {
   }
 }
 
-/// Tap recognizer that lives inside the timeline scroller.
-///
-/// Child controls are added to the pointer router first, so they win a tap.
-/// A move past the slop rejects this recognizer before the scroller's drag
-/// handles that event, which leaves the drag and the fling on the list.
 class _BlankTapRecognizer extends OneSequenceGestureRecognizer {
   VoidCallback? onBlankTap;
   Offset? _down;
@@ -1068,8 +926,6 @@ class _BlankTapRecognizer extends OneSequenceGestureRecognizer {
       return;
     }
     if (event is PointerUpEvent) {
-      // A child control wins the sweep when it was added first. Accepting
-      // here would take that tap. A drag already rejected this recognizer.
       return;
     }
     if (event is PointerCancelEvent) {
@@ -1123,8 +979,6 @@ class _TimelineViewport extends Viewport {
       );
 }
 
-/// The timeline's viewport: reports its content extents to its
-/// [RaftTimelinePosition], which owns the scroll range.
 class RaftTimelineRenderViewport extends RenderViewport {
   RaftTimelineRenderViewport({
     super.axisDirection,
@@ -1143,11 +997,6 @@ class RaftTimelineRenderViewport extends RenderViewport {
     super.performLayout();
   }
 
-  /// [RenderViewport.getOffsetToReveal] measures from the center as if it
-  /// sat at the leading edge; with an [anchor] the zero offset sits
-  /// `anchor * extent` below it. Without this, `ensureVisible`, focus
-  /// traversal and accessibility `showOnScreen` miss in a bottom-anchored
-  /// timeline.
   @override
   RevealedOffset getOffsetToReveal(
     RenderObject target,
@@ -1176,15 +1025,12 @@ class RaftTimelineRenderViewport extends RenderViewport {
     );
   }
 
-  /// Reads the geometry of rows laid out in this pass (allowed inside the
-  /// viewport's own layout callback).
   T measure<T>(T Function() read) {
     late T result;
     invokeLayoutCallback<BoxConstraints>((_) => result = read());
     return result;
   }
 
-  /// Scroll extents before and after the center, from the last layout.
   (double, double) contentExtents() {
     var reverse = 0.0, forward = 0.0, after = false;
     for (var child = firstChild; child != null; child = childAfter(child)) {
@@ -1199,7 +1045,6 @@ class RaftTimelineRenderViewport extends RenderViewport {
     return (reverse, forward);
   }
 
-  /// The first row of the center sliver, if it is laid out.
   RenderBox? centerLeadingRow() {
     final sliver = center;
     if (sliver is! RenderSliverMultiBoxAdaptor) return null;
@@ -1207,8 +1052,6 @@ class RaftTimelineRenderViewport extends RenderViewport {
     return first != null && sliver.indexOf(first) == 0 ? first : null;
   }
 
-  /// A sparse fill sizes itself from its siblings; one laid out before later
-  /// siblings changed is laid out again within this layout.
   bool refreshSparseFill() {
     for (var child = firstChild; child != null; child = childAfter(child)) {
       if (child is _RenderSparseFill && child.stale()) {
@@ -1221,11 +1064,6 @@ class RaftTimelineRenderViewport extends RenderViewport {
   }
 }
 
-/// Fills the viewport space the rest of the timeline leaves empty, so a
-/// short timeline keeps [child] at its edge (Source flex-grow spacer). For a
-/// timeline longer than its viewport it is just [child]'s own height.
-///
-/// Its extent never moves rows: it sits on the outer side of the history.
 class RaftTimelineSparseFill extends SingleChildRenderObjectWidget {
   const RaftTimelineSparseFill({super.key, super.child});
   @override
@@ -1284,7 +1122,6 @@ class _RenderSparseFill extends RenderSliverSingleBoxAdapter {
   }
 }
 
-/// A scrollbar thumb holds the position (no ballistic or alignment moves it).
 class _ThumbScrollActivity extends ScrollActivity {
   _ThumbScrollActivity(super.delegate);
   @override
@@ -1298,22 +1135,15 @@ class _ThumbScrollActivity extends ScrollActivity {
 class _ThumbModel {
   _ThumbModel(this.firstId, this.cum, this.lo, this.hi);
 
-  /// The first row at the press; rows prepended later shift indices.
   final String firstId;
 
-  /// `cum[i]`: the top of row `i` from the first row's top.
   final Float64List cum;
 
-  /// The viewport top's range in that model.
   double lo, hi;
 
-  /// The content snapped to the real top (-1) or latest end (1).
   int edge = 0;
 }
 
-/// Builder delegate whose total extent sums per-row estimates for the rows
-/// after the last laid-out child, instead of the framework's average-based
-/// extrapolation (stable scrollbar for rows of very different heights).
 class _EstimatingChildDelegate extends SliverChildBuilderDelegate {
   _EstimatingChildDelegate(
     super.builder, {
@@ -1348,8 +1178,6 @@ class _TimelineExtentRecorder extends SingleChildRenderObjectWidget {
     _RenderTimelineExtentRecorder renderObject,
   ) {
     renderObject.onExtent = onExtent;
-    // A new delegate may retain an already laid-out child without another
-    // layout. Seed its new index from that size, then update if layout changes.
     if (renderObject.hasSize) onExtent(renderObject.size.height);
   }
 }

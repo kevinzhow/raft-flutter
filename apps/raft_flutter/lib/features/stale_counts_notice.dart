@@ -1,7 +1,3 @@
-// Source: packages/web/src/components/layout/StaleCountsNotice.tsx at
-// v1.24.0-source.1 (task #164), placed as SidebarTopBar.tsx and
-// features/thread/ThreadsInbox.tsx place it.
-
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -9,12 +5,6 @@ import '../data/rw_freshness.dart';
 import '../data/workspace_controller.dart';
 import 'rw_freshness_owner.dart';
 
-/// One notice under a panel head while the counts it shows may be out of
-/// date: the last known values stay, unchanged, and this says so once.
-/// Waiting is not a problem, so it is an `info` PanelNotice led by a spinner;
-/// RisingWave not configured (503 `rw_unconfigured`) will not catch up on its
-/// own, so the same strip says the reads are temporarily unavailable, as a
-/// `warning` led by a triangle. It goes away silently on a clean answer.
 class StaleCountsNotice extends StatefulWidget {
   const StaleCountsNotice({
     super.key,
@@ -24,8 +14,6 @@ class StaleCountsNotice extends StatefulWidget {
     required this.unavailableMessage,
   });
 
-  /// Home's bar on a phone and the Chat sidebar head on a desktop: the unread
-  /// counts, the followed threads and the other servers' dots.
   const StaleCountsNotice.sidebar(this.controller, {super.key})
     : surfaces = const [
         RwSurface.unread,
@@ -35,7 +23,6 @@ class StaleCountsNotice extends StatefulWidget {
       message = "Unread counts may be out of date. They'll update on their own when Raft catches up.",
       unavailableMessage = 'Unread counts are temporarily unavailable.';
 
-  /// Under the Activity head.
   const StaleCountsNotice.activity(this.controller, {super.key})
     : surfaces = const [RwSurface.inbox],
       message = "Activity may be out of date. It'll update on its own when Raft catches up.",

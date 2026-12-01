@@ -1,20 +1,4 @@
-// Create-agent / runtime-form dialog building blocks, composed from the
 // generated raft-ui recipes the same way the Web client composes them:
-//
-//   DialogCard          packages/web/src/components/ui/DialogCard.tsx (Modal +
-//                       Card p-6 + CardHeader mb-4 + CardTitle text-lg bold
-//                       + CloseButton)
-//   StableField         packages/web/src/components/agent/StableField.tsx
-//                       (Field gap + label + control + reserved
-//                       one-line message row with optional counter)
-//   Input / Textarea    raft-ui `input` / `textarea` recipes
-//   Select trigger      raft-ui SelectTrigger = Button(outline, md) merged with
-//                       `select` trigger (chrome=field)
-//   Banner              raft-ui `banner` recipe
-//   MORE disclosure     RuntimeConfigFields.tsx advanced toggle
-//
-// Values come from the recipes; the few Tailwind classes written directly in
-// Web JSX are cited next to the number that resolves them.
 
 import 'form_controls.dart' show RaftTextInput, RaftTextarea, RaftField;
 
@@ -43,12 +27,8 @@ import 'theme.dart';
 RaftRecipeStates _states(RaftTokens t, [Set<String> flags = const {}]) =>
     RaftRecipeStates({...flags, if (t.dark) RaftRecipeStates.dark});
 
-/// Tailwind spacing scale step (`--spacing: 0.25rem`): `gap-1` = 4px.
 const double _tw = 4;
 
-/// Opens [builder] like Web `Modal`: full-window backdrop that does not close
-/// on tap (closeOnBackdrop=false), Escape closes, content scrolls inside a
-/// `p-4` frame and centres with `m-auto`.
 Future<T?> showRaftAgentModal<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -61,13 +41,6 @@ Future<T?> showRaftAgentModal<T>(
   );
 }
 
-/// Web DialogCard: Card (`w-full max-w-md p-6`) with header row
-/// (`mb-4 flex items-center justify-between`), title (`text-lg font-bold`)
-/// and a CloseButton (ghost icon-sm).
-///
-/// In a presented form window on a phone ([showRaftForm], below 768) the card
-/// is the sheet: the title and close button pin to the top, [children] scroll
-/// and [footer] pins to the bottom, above the keyboard.
 class RaftAgentDialogCard extends StatefulWidget {
   const RaftAgentDialogCard({
     super.key,
@@ -83,28 +56,18 @@ class RaftAgentDialogCard extends StatefulWidget {
     this.footerGap,
   });
 
-  /// The submit row of a form. In a dialog it follows [children] after
-  /// [footerGap]; in a bottom sheet it pins to the bottom while [children]
-  /// scroll.
   final Widget? footer;
   final double? footerGap;
 
-  /// The `card-brutal` utility instead of the raft-ui Card (the agent runtime
-  /// config modal). The Raft Dialog card paints it, so this has no effect.
   final bool plainCard;
 
-  /// Only the card, for a host that already provides the `Modal` frame
-  /// (backdrop, `p-4` padding, centring and scrolling): see
-  /// [RaftModalBackdrop].
   final bool bare;
 
-  /// Key of the card surface itself (`dialog-content`).
   final Key? surfaceKey;
   final String title;
   final List<Widget> children;
   final VoidCallback? onClose;
 
-  /// `Modal closeOnBackdrop`: a press on the backdrop (outside the card).
   final VoidCallback? onBackdrop;
   final double? maxWidth;
 
@@ -150,7 +113,6 @@ class _RaftAgentDialogCardState extends State<RaftAgentDialogCard> {
   }
 }
 
-/// Web CloseButton: `Button variant=ghost size=icon-sm` with `X size={20}`.
 class RaftAgentCloseButton extends StatelessWidget {
   const RaftAgentCloseButton({super.key, this.onPressed});
   final VoidCallback? onPressed;
@@ -162,14 +124,11 @@ class RaftAgentCloseButton extends StatelessWidget {
       size: RaftButtonRecipeSize.iconSm,
       tokens: RaftRecipeTokens(t),
     ).root;
-    // `X size={20}` is overridden by the button's `[&_svg:not([class*='size-'])]`
-    // size rule (CSS beats the SVG attribute).
     final glyph = size.target("& svg:not([class*='size-'])")?.width ?? 16;
     return RaftIconButton(
       glyph: RaftGlyph.x,
       tooltip: 'Close',
       visualSize: size.width ?? 28,
-      // Web hit area is the 28px button itself.
       minimumTargetSize: size.width ?? 28,
       glyphSize: glyph,
       variant: RaftControlVariant.ghost,
@@ -178,8 +137,6 @@ class RaftAgentCloseButton extends StatelessWidget {
   }
 }
 
-/// StableField: label (+ asterisk) / control / belowControl / reserved message row, the agent forms'
-/// [RaftField] with a held-open message row.
 class RaftStableField extends StatelessWidget {
   const RaftStableField({
     super.key,
@@ -201,10 +158,8 @@ class RaftStableField extends StatelessWidget {
   final Widget? labelAccessory;
   final List<Widget> belowControl;
 
-  /// See [RaftField.belowDescription].
   final Widget? belowDescription;
 
-  /// A hint with inline links: see [RaftField.hintBuilder].
   final Widget Function(BuildContext context, TextStyle style)? hintBuilder;
 
   @override
@@ -223,8 +178,6 @@ class RaftStableField extends StatelessWidget {
   );
 }
 
-/// raft-ui Input (or Textarea when [multiline]) in the agent forms: the shared [RaftTextInput] /
-/// [RaftTextarea] with this form's call shape.
 class RaftAgentTextInput extends StatelessWidget {
   const RaftAgentTextInput({
     super.key,
@@ -251,14 +204,11 @@ class RaftAgentTextInput extends StatelessWidget {
   final int? maxLength;
   final ValueChanged<String>? onChanged;
 
-  /// The host's focus node (a combobox input); its owner disposes it.
   final FocusNode? focusNode;
 
-  /// A glyph at the end of the box (a combobox chevron), inside the border.
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  /// Keys the input receives before it handles them itself.
   final KeyEventResult Function(FocusNode node, KeyEvent event)? onKeyEvent;
 
   @override
@@ -295,10 +245,6 @@ class RaftAgentTextInput extends StatelessWidget {
   }
 }
 
-/// CSS outer `box-shadow`s are clipped to outside the border box, so a
-/// translucent background (e.g. the invalid input tint) never shows the
-/// shadow through it. Flutter's BoxShadow fills underneath; this paints the
-/// non-inset shadows of [decoration] with the box itself cut out.
 class RaftCssOuterShadow extends StatelessWidget {
   const RaftCssOuterShadow({
     super.key,
@@ -344,7 +290,6 @@ class _CssOuterShadowPainter extends CustomPainter {
       old.shadows != shadows || old.radius != radius;
 }
 
-/// One option of [RaftAgentSelect].
 class RaftAgentSelectOption<T> {
   const RaftAgentSelectOption(
     this.value,
@@ -358,9 +303,6 @@ class RaftAgentSelectOption<T> {
     this.onAction,
   });
 
-  /// The non-value action row at the end of the list ("Show all supported"):
-  /// it is never selected and leaves the list open ([RaftSelectItem.action]).
-  /// [value] only identifies the row.
   const RaftAgentSelectOption.action(
     this.value,
     this.label, {
@@ -375,15 +317,11 @@ class RaftAgentSelectOption<T> {
   final String label;
   final bool enabled;
 
-  /// Group heading, second line, inline badge and trailing suffix; see
-  /// [RaftSelectItem]. All opt-in: an option without them renders as before.
   final String? group, description, badge, suffix;
   final bool suffixInList;
   final VoidCallback? onAction;
 }
 
-/// raft-ui Select with `chrome="field"`: trigger = Button(outline, md) merged
-/// with the select trigger slot; options open in the raft menu panel.
 class RaftAgentSelect<T> extends StatelessWidget {
   const RaftAgentSelect({
     super.key,
@@ -396,8 +334,6 @@ class RaftAgentSelect<T> extends StatelessWidget {
     this.unmatchedLabel,
   });
 
-  /// Shown for a [value] that no option carries (Base UI renders the raw
-  /// value when its `items` do not include it); the placeholder otherwise.
   final String? unmatchedLabel;
   final T? value;
   final List<RaftAgentSelectOption<T>> options;
@@ -442,11 +378,8 @@ class RaftAgentSelect<T> extends StatelessWidget {
   );
 }
 
-/// Banner `status` axis.
 enum RaftAgentBannerStatus { warning, info, destructive, success }
 
-/// raft-ui Banner (status + optional title, description with an inline
-/// action): the agent dialogs' call shape over [RaftBanner].
 class RaftAgentBanner extends StatelessWidget {
   const RaftAgentBanner({
     super.key,
@@ -462,8 +395,6 @@ class RaftAgentBanner extends StatelessWidget {
   });
   final RaftAgentBannerStatus status;
 
-  /// Explicit product caller classes (for example the capacity warning’s
-  /// dark:bg-warning-soft and dark:!text-warning-strong). Null keeps the recipe.
   final Color? backgroundColor, foregroundColor, actionForeground;
   final String? title, action;
   final String description, actionSeparator;
@@ -487,9 +418,6 @@ class RaftAgentBanner extends StatelessWidget {
   );
 }
 
-/// A sentence ending in an inline action — `Button variant="link"
-/// size="inline"` (`h-auto p-0 align-baseline leading-[inherit]`, bold,
-/// foreground): a word in the line that happens to be clickable.
 class RaftAgentInlineText extends StatefulWidget {
   const RaftAgentInlineText(
     this.text, {
@@ -558,8 +486,6 @@ class _RaftAgentInlineTextState extends State<RaftAgentInlineText> {
   }
 }
 
-/// Model-source status line: `mt-2 border-l-2 border-line-muted pl-2 text-xs
-/// text-foreground-muted` with an inline Retry action.
 class RaftAgentSourceStatus extends StatelessWidget {
   const RaftAgentSourceStatus({
     super.key,
@@ -594,7 +520,6 @@ class RaftAgentSourceStatus extends StatelessWidget {
   }
 }
 
-/// `mt-1.5 text-xs text-foreground-muted` helper paragraph below a control.
 class RaftAgentFieldNote extends StatelessWidget {
   const RaftAgentFieldNote(this.text, {super.key});
   final String text;
@@ -611,10 +536,6 @@ class RaftAgentFieldNote extends StatelessWidget {
   }
 }
 
-/// CreateAgentDialog `autoJoinChannelName` line: `rounded-container
-/// bg-info-soft px-3 py-2 text-footnote font-semibold text-foreground`, a plain
-/// persistent context line (not a Banner) that stays until submit. [text] is
-/// already localized.
 class RaftAgentContextLine extends StatelessWidget {
   const RaftAgentContextLine(this.text, {super.key});
   final String text;
@@ -643,8 +564,6 @@ class RaftAgentContextLine extends StatelessWidget {
   }
 }
 
-/// CreateAgentDialog `prefilledNameNote`: `text-caption text-foreground-hint`
-/// paragraph under the name field. [text] is already localized.
 class RaftAgentHintNote extends StatelessWidget {
   const RaftAgentHintNote(this.text, {super.key});
   final String text;
@@ -662,8 +581,6 @@ class RaftAgentHintNote extends StatelessWidget {
   }
 }
 
-/// RuntimeConfigFields "More" toggle: SectionEyebrow with a 14px chevron
-/// and 8px gap; open content sits `mt-3 space-y-3` below.
 class RaftAgentMoreDisclosure extends StatelessWidget {
   const RaftAgentMoreDisclosure({
     super.key,
@@ -725,7 +642,6 @@ class RaftAgentMoreDisclosure extends StatelessWidget {
   }
 }
 
-/// Agent DialogCard actions use the shared Dialog footer's `gap-2`.
 class RaftAgentDialogFooter extends StatelessWidget {
   const RaftAgentDialogFooter({
     super.key,
@@ -749,8 +665,6 @@ class RaftAgentDialogFooter extends StatelessWidget {
   }
 }
 
-/// Footer action button (`size="lg"`): outline for Cancel, accent for the
-/// primary action. Uses the shared raft control.
 class RaftAgentDialogButton extends StatelessWidget {
   const RaftAgentDialogButton({
     super.key,
@@ -765,20 +679,15 @@ class RaftAgentDialogButton extends StatelessWidget {
   });
   final String label;
 
-  /// `size="md"` for the runtime config editor, `lg` for the create dialogs.
   final RaftButtonRecipeSize size;
 
-  /// The primary action uses the `accent` variant (false: `primary`).
   final bool accent;
 
-  /// Explicit caller color; null keeps the shared button default.
   final Color? foreground;
   final VoidCallback? onPressed;
   final bool primary, busy, expand;
   @override
   Widget build(BuildContext context) {
-    // `<Button size="lg">`: the recipe-exact shared button (touch target is
-    // an overlay, not layout).
     return RaftButton(
       label: label,
       foreground: foreground,
@@ -795,15 +704,10 @@ class RaftAgentDialogButton extends StatelessWidget {
   }
 }
 
-/// Reads a field's column gap so callers can stack fields with the Web form
-/// rhythm (`space-y-1`).
 const double raftAgentFormGap = _tw; // form `space-y-1`
 
-/// `mt-4` between a notice and its footer (needs-computer card).
 const double raftAgentSectionGap = 4 * _tw;
 
-// Internal bridge for the canonical Dialog namespace. Hidden from raft_ui.dart;
-// the old public widget remains a compatibility adapter, with one current paint.
 Widget buildAgentDialog({
   Key? key,
   required String title,

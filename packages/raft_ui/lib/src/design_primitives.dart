@@ -45,7 +45,6 @@ import 'recipes/web_selection_row.g.dart';
 
 enum RaftDensity { desktop, touch }
 
-/// Input density changes hit/layout bounds, never the source visual recipe.
 class RaftDensityScope extends InheritedWidget {
   const RaftDensityScope({
     super.key,
@@ -79,8 +78,6 @@ class RaftControlBounds {
   double get visualBoundsHeight => visualHeight;
 }
 
-/// Shared recipe geometry from raft-ui 0.5.52 and pinned Web product overrides.
-/// Visual dimensions are independent of the native accessible touch rectangle.
 abstract final class RaftMetrics {
   static const double touchTarget = 48;
   static const double buttonXs = 24,
@@ -100,7 +97,6 @@ abstract final class RaftMetrics {
   static const double attachmentWidth = 176, attachmentHeight = 80;
 }
 
-/// Product layout recipe, not per-page coordinate overrides.
 abstract final class RaftLayoutMetrics {
   static double shellHeaderHeight(RaftTokens t, double viewportHeight) {
     if (t.desktop) return viewportHeight <= 600 ? 40 : 44;
@@ -115,8 +111,6 @@ abstract final class RaftLayoutMetrics {
   static double sidebarRowHeight(RaftTokens tokens, double width) =>
       width < desktopBreakpoint ? 44 : (tokens.desktop ? desktopControl : 38);
 
-  /// `size.rail`, or `size.railShort` on short viewports. The 600px threshold
-  /// is form, not a theme value.
   static double railWidth(RaftTokens t, double viewportHeight) {
     final rail = t.size('size.rail', fallback: 56);
     if (t.desktop || viewportHeight <= 600) {
@@ -126,7 +120,6 @@ abstract final class RaftLayoutMetrics {
   }
 
   static const double desktopBreakpoint = 768, threadOverlayBreakpoint = 1024;
-  // index.css900–940: actual thread-layout container + portrait xl rule.
   static const threadSplitContainerWidth = 680.0;
   static const threadPortraitSplitViewport = 1280.0;
   static const double panelInset = 20, panelIcon = 36, panelGap = 12;
@@ -138,8 +131,6 @@ abstract final class RaftLayoutMetrics {
 
 enum RaftSidebarVariant { generic, mountedProduct }
 
-/// Library Sidebar recipe3151 and the mounted Sidebar.tsx2286/3769/3840.
-/// Product overrides stay explicit; generic overlay padding must not leak into it.
 @immutable
 class RaftSidebarRecipe {
   const RaftSidebarRecipe(
@@ -174,8 +165,6 @@ class RaftSidebarRecipe {
     bool headerInFlow = false,
     double bottomInset = 0,
 
-    /// False when the phone's navigation is the side rail: nothing floats at
-    /// the bottom, so the list reserves no capsule clearance.
     bool bottomBar = true,
   }) => EdgeInsetsDirectional.only(
     start: product
@@ -269,8 +258,6 @@ class RaftRailRecipe {
         : 'size.railItem',
     fallback: RaftMetrics.railItem,
   );
-  // AppRailRoot's bg-primary resolves the primary-400 ramp; primaryFill is
-  // the separate product Button alias and differs by one blue channel.
   Color get background =>
       tokens.colors['layer-workspace-rail'] ?? tokens.sidebar;
   Color get selectedBackground =>
@@ -333,10 +320,6 @@ class RaftAttachmentRecipe {
 
 enum RaftSansSize { large, body, small, caption }
 
-/// Marks a subtree that inherits the page's `font-family` (the theme's
-/// heading family) instead of Geist: recipe-driven `Badge` and
-/// `SegmentedControl` labels render Inter inside a Settings panel but Geist in
-/// a Dialog portal.
 class RaftInheritedFontScope extends InheritedWidget {
   const RaftInheritedFontScope({super.key, required super.child});
   static bool active(BuildContext context) =>
@@ -347,11 +330,6 @@ class RaftInheritedFontScope extends InheritedWidget {
 }
 
 abstract final class RaftTypography {
-  /// CSS `font-black` (900). Web serves the raft-ui families with
-  /// `wght@300..700` / `400..700` @font-face ranges, so Chromium clamps 900
-  /// to the 700 instance. Flutter's bundled faces go to 900 (and a 900
-  /// request pinned to wght 700 is synthetically emboldened), so render the
-  /// 700 instance the Web shows.
   static FontWeight black(RaftTokens t) => FontWeight.w700;
 
   static TextStyle heading(
@@ -371,7 +349,6 @@ abstract final class RaftTypography {
     color: color ?? t.strong,
   );
 
-  /// Original Text.Heading recipe; compact product titles use heading instead.
   static TextStyle textHeading(RaftTokens t, {int level = 1, Color? color}) {
     final index = level.clamp(1, 6).toInt() - 1;
     const sizes = [56.0, 48.0, 40.0, 32.0, 24.0, 20.0];
@@ -432,9 +409,6 @@ abstract final class RaftTypography {
     color: color ?? t.strong,
   );
 
-  /// Text that inherits the page's `font-family` (no `font-sans` class): the
-  /// Web body resolves to the theme's heading family, while the `font-sans`
-  /// utility ([body]) is Geist.
   static TextStyle inherited(
     RaftTokens t, {
     double size = 16,
@@ -508,7 +482,6 @@ class RaftControlRecipe {
   final double visualHeight;
   bool get transformsOnInteraction => true;
 
-  /// A surface transform that leaves layout and hit bounds unchanged.
   Matrix4 interactionTransform({
     required bool hovered,
     required bool pressed,
@@ -525,13 +498,11 @@ class RaftControlRecipe {
     return Matrix4.diagonal3Values(scale, scale, 1);
   }
 
-  /// Optional CSS outline, independent of selected borders/rings/shadows.
   double get focusOutlineWidth => 0;
   double get focusOutlineOffset => 0;
   double get disabledOpacity => .4;
   Color foregroundFor({bool hovered = false}) => foreground;
 
-  /// Icons inherit the text foreground unless the component separates them.
   Color iconForegroundFor({bool hovered = false}) =>
       foregroundFor(hovered: hovered);
   Color backgroundForInteraction({
@@ -812,7 +783,6 @@ class RaftControlRecipe {
   }
 }
 
-/// A Web-recipe visual surface inside a keyboard and touch accessible target.
 class RaftControl extends StatelessWidget {
   const RaftControl({
     super.key,
@@ -838,24 +808,18 @@ class RaftControl extends StatelessWidget {
   final Widget child;
   final VoidCallback? onPressed;
 
-  /// A control whose affordance can arrive after first paint (e.g. a message
-  /// author that becomes linkable) keeps one widget shape and paints the same
-  /// without [onPressed]: no disabled dimming and no button semantics.
   final bool inertWhenDisabled;
   final RaftControlVariant variant;
   final RaftControlKind kind;
   final bool selected;
   final double visualHeight;
 
-  /// Content-sized box (CSS `min-height`): [visualHeight] is the minimum and a
-  /// wrapping child (the pinned sidebar rows) may grow it.
   final bool flexibleHeight;
   final double? minimumTargetSize;
   final double? visualWidth;
   final String? tooltip;
   final bool busy, shadow;
 
-  /// Composer actions retain editor focus on pointer; keyboard activation stays available.
   final bool focusOnPointer;
   final String? semanticLabel;
   final EdgeInsetsGeometry? padding;
@@ -873,8 +837,6 @@ class RaftControl extends StatelessWidget {
   }) {
     final tab =
         kind == RaftControlKind.tab || kind == RaftControlKind.segmentedButton;
-    // Tab/sidebar appearances belong to their own component family, not the
-    // Button variant axis. They keep the shared input and original surface.
     if (tab || kind == RaftControlKind.sidebar) {
       return RaftInteractive(
         onPressed: onPressed,
@@ -947,8 +909,6 @@ class RaftControl extends StatelessWidget {
   }
 }
 
-/// Existing composed-control recipes become explicit class overrides on the
-/// Button root. They no longer own a second input or surface implementation.
 RaftSlotStyle _raftControlButtonStyle(
   BuildContext context,
   RaftControl control,
@@ -1033,7 +993,6 @@ RaftSlotStyle _raftControlButtonStyle(
       'border-bottom-left-radius': CssNum(radius.bottomLeft.x, 'px'),
       'border-bottom-right-radius': CssNum(radius.bottomRight.x, 'px'),
       'box-shadow': CssList([
-        // Recipes return Flutter paint order; CSS lists the top layer first.
         for (final s in shadows.reversed)
           CssSeq([
             CssNum(s.offset.dx, 'px'),
@@ -1059,7 +1018,6 @@ RaftSlotStyle _raftControlButtonStyle(
   );
 }
 
-/// The tab / sidebar control paint. The enclosing Interactive owns all input.
 class _RaftLegacyControlSurface extends StatelessWidget {
   const _RaftLegacyControlSurface(this.control, this.state);
   final RaftControl control;
@@ -1113,8 +1071,6 @@ class _RaftLegacyControlSurface extends StatelessWidget {
                 ? Duration.zero
                 : RaftPrimitives.controlDuration,
             curve: RaftPrimitives.controlCurve,
-            // A control labelled with scaled text is a minimum height
-            // (CSS min-height): at 1.0x it is the pinned visual height.
             height: flexible ? null : widget.visualHeight,
             constraints: flexible
                 ? BoxConstraints(minHeight: widget.visualHeight)
@@ -1255,21 +1211,16 @@ class RaftIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final String? tooltip;
 
-  /// The accessible name when it differs from the [tooltip] (Web `aria-label`
-  /// that carries more than the tooltip text).
   final String? semanticLabel;
   final double visualSize;
   final double? minimumTargetSize;
   final double? glyphSize;
   final RaftControlVariant variant;
 
-  /// Source Button variant, including the frame's 36px / 20px icon role.
   final RaftButtonVariant? uiVariant;
   final bool busy, shadow;
   @override
   Widget build(BuildContext context) {
-    // Only the source's 24px icon path consumes the shared layout minimum.
-    // Larger icons retain their existing layout; explicit minima always win.
     final smallTouch =
         visualSize == RaftMetrics.buttonXs &&
         RaftDensityScope.of(context) == RaftDensity.touch;
@@ -1302,8 +1253,6 @@ class RaftIconButton extends StatelessWidget {
           : RaftIcon(glyph, size: glyphSize ?? (visualSize <= 28 ? 14 : 16)),
     ).asButton(glyph: glyph, uiVariant: uiVariant, useComponentRecipe: false);
     final label = tooltip;
-    // An icon button is fixed chrome: at large text sizes a long press shows
-    // its icon and label large (Large Content Viewer).
     Widget result = label == null
         ? button
         : RaftChrome(
@@ -1316,8 +1265,6 @@ class RaftIconButton extends StatelessWidget {
             ),
           );
     if (smallTouch) {
-      // Wrap tooltip and large-content-viewer boxes too. The anchor lets an
-      // enclosing RaftTapSlopHost route touches outside a narrow toolbar row.
       result = RaftTapSlopAnchor(
         minSize: const Size.square(RaftMetrics.touchTarget),
         child: RaftTouchTarget(child: result),
@@ -1327,7 +1274,6 @@ class RaftIconButton extends StatelessWidget {
   }
 }
 
-/// Canonical framed navigation action; product callers supply source size.
 class RaftBackButton extends StatelessWidget {
   const RaftBackButton({
     super.key,
@@ -1352,7 +1298,6 @@ class RaftBackButton extends StatelessWidget {
         );
 }
 
-/// Source Saved card action: filled Bookmark geometry on the accent recipe.
 class RaftSavedActionButton extends StatelessWidget {
   const RaftSavedActionButton({
     super.key,
@@ -1439,7 +1384,6 @@ class RaftTextButton extends StatelessWidget {
       );
 }
 
-/// Shared field frame: retains the editor's focus/selection/validation behavior.
 class RaftFieldSurface extends StatefulWidget {
   const RaftFieldSurface({super.key, required this.child});
   final Widget child;
@@ -1452,8 +1396,6 @@ class _RaftFieldSurfaceState extends State<RaftFieldSurface> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // raft-ui 0.7.1 `focus:shadow-focus`: the field keeps its border and the focus ring (2px surface gap, 2px ink)
-    // is drawn OUTSIDE it, not the Material focused-border colour swap.
     final theme = Theme.of(context);
     final inputs = theme.inputDecorationTheme;
     return Focus(
@@ -1669,16 +1611,8 @@ class RaftLightboxRecipe {
       BorderSide(color: tokens.colors['line-strong']!, width: 2);
 }
 
-enum RaftMenuKind {
-  /// The Web product MenuItem inside a Popover (for example Help).
-  dropdown,
+enum RaftMenuKind { dropdown, dropdownMenu, selectionPopover }
 
-  /// The published RUI DropdownMenuContent / DropdownMenuItem slots.
-  dropdownMenu,
-  selectionPopover,
-}
-
-/// Scoped open state; the product owner closes it when its authority changes.
 class RaftMenuController extends ChangeNotifier {
   bool _open = false, _disposed = false;
   bool get isOpen => _open;
@@ -1699,9 +1633,6 @@ class RaftMenuController extends ChangeNotifier {
   }
 }
 
-/// The dropdown separator: raft-ui `-mx-1 my-1 h-px bg-line-hairline`, one
-/// pixel, bleeding through the popup's `p-1` inset (read from the
-/// `dropdown_menu` recipe's `separator` slot).
 class _RaftMenuSeparator extends StatelessWidget {
   const _RaftMenuSeparator({required this.compositeOnSurface});
   final bool compositeOnSurface;
@@ -1766,7 +1697,6 @@ class _DropdownMenuMark extends StatelessWidget {
 class _DropdownMenuMarkPainter extends CustomPainter {
   const _DropdownMenuMarkPainter(this.checked, this.color);
 
-  // Intrinsic geometry of the raft-ui 0.95.3 DropdownMenu indicator SVGs.
   static const _viewBox = 12.0;
   static const _stroke = 1.0;
   final bool checked;
@@ -1837,17 +1767,11 @@ class RaftMenuEntry {
   final bool openSubmenuOnHover;
   final String? description;
 
-  /// `DropdownMenuRadioItem`: non-null makes the entry a radio item of a
-  /// `RaftMenuKind.dropdownMenu` menu, [checked] being the chosen one (a check
-  /// mark ends the row, the semantics role is `menuItemRadio`).
   final bool? checked;
 }
 
-/// Original dropdown composition with one owner for popup and keyboard focus.
 enum RaftDropdownTriggerStyle { button, picker }
 
-/// The 16px indicator slot of a PickerTriggerButton (`combobox-trigger-indicator`)
-/// around its 12px chevron.
 class RaftPickerIndicator extends StatelessWidget {
   const RaftPickerIndicator({super.key, this.glyph = RaftGlyph.chevronDown});
   final RaftGlyph glyph;
@@ -1862,7 +1786,6 @@ enum RaftDropdownSide { bottom, top, right, left }
 
 enum RaftDropdownAlign { start, end }
 
-/// The popup retains ownership of its trigger focus and dismissal callbacks.
 typedef RaftDropdownTriggerBuilder = Widget Function(
   BuildContext context,
   FocusNode focusNode,
@@ -1900,8 +1823,6 @@ class RaftDropdownMenu extends StatefulWidget {
     this.closeDelay = const Duration(milliseconds: 120),
   });
 
-  /// Passed to the trigger [RaftControl] (layout follows the Web box when
-  /// set to the visual height).
   final double? minimumTargetSize;
   final RaftDropdownSide side;
   final RaftDropdownAlign align;
@@ -1912,7 +1833,6 @@ class RaftDropdownMenu extends StatefulWidget {
   final FocusNode? triggerFocus;
   final Widget? header;
 
-  /// Identifies the rendered popup surface without changing trigger identity.
   final Key? surfaceKey;
   final EdgeInsetsGeometry? panelInset;
   final bool snapShadowToDevicePixels;
@@ -1963,8 +1883,6 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
     if (!active) {
       hoverOpen?.cancel();
       hoverClose?.cancel();
-      // Retained pages suspend their presentation before removing layout.
-      // Never reopen or restore focus into a suspended trigger.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !presentationActive) close(restoreFocus: false);
       });
@@ -2151,7 +2069,6 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
       final target = rowContext.findRenderObject();
       final scrollable = Scrollable.maybeOf(rowContext);
       if (target == null || scrollable == null) return;
-      // The nearest scrollable is the anchored popup, never the page.
       revealRaftMenuRow(target: target, position: scrollable.position);
     });
   }
@@ -2453,8 +2370,6 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (widget.glyph != null) ...[
-                          // PickerTriggerButton scales its leading icon
-                          // (`size-3`) and gaps 6px.
                           RaftIcon(
                             widget.glyph!,
                             size:
@@ -2465,8 +2380,6 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                           ),
                           const SizedBox(width: 6),
                         ],
-                        // Match Button's label constraints inside composed
-                        // content; icons keep their own intrinsic width.
                         Flexible(
                           child: Text(
                             widget.label,
@@ -2481,7 +2394,6 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
                           const SizedBox(width: 6),
                           if (widget.triggerStyle ==
                               RaftDropdownTriggerStyle.picker)
-                            // The picker's indicator slot is 16px wide.
                             RaftPickerIndicator(glyph: widget.trailingGlyph!)
                           else
                             RaftIcon(widget.trailingGlyph!, size: 12),
@@ -2497,7 +2409,6 @@ class _RaftDropdownMenuState extends State<RaftDropdownMenu> {
   }
 }
 
-/// Original menu surface. Product overlays own anchoring, authority and dismissal.
 class RaftMenuPanel extends StatelessWidget {
   const RaftMenuPanel({
     super.key,
@@ -2562,8 +2473,6 @@ class RaftMenuPanel extends StatelessWidget {
               states: t.recipeStates(responsive: true),
             ).content;
       panel = SizedBox(
-        // CSS min-width wins over a narrower authored width; the placement
-        // owner's viewport constraints still cap the used popup width.
         width: math.max(width, currentPopover.minWidth ?? 0),
         child: RaftPopoverSurface(
           surfaceStyle: currentPopover,
@@ -2585,8 +2494,6 @@ class RaftMenuPanel extends StatelessWidget {
         policy: ReadingOrderTraversalPolicy(),
         child: Semantics(
           role: SemanticsRole.menu,
-          // Menus open in the root Overlay, outside any Material: keep the
-          // debug "no Material" underline style off the items.
           child: DefaultTextStyle.merge(
             style: const TextStyle(decoration: TextDecoration.none),
             child: panel,
@@ -2617,24 +2524,18 @@ class RaftMenuItem extends StatefulWidget {
     this.description,
   });
 
-  /// A radio item of a `dropdownMenu` (see [RaftMenuEntry.checked]).
   final bool? checked;
 
-  /// Open state of a dropdown submenu trigger. Null denotes a regular row.
   final bool? submenuOpen;
   final String? description;
 
-  /// SelectionPopover sentinel rows ("Assigned to me", "Unassigned"):
-  /// `italic text-foreground-muted`.
   final bool italic;
 
-  /// SelectionPopover rows end in `border-b` except the last.
   final bool divider;
   final String label;
   final VoidCallback? onPressed;
   final RaftGlyph? glyph;
 
-  /// Caller-owned content (e.g. an authored 14px glyph or loading spinner).
   final Widget? leading, trailing;
   final FocusNode? focusNode;
   final ValueChanged<int>? onMove;
@@ -2745,7 +2646,6 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
                         widget.leading ??
                         (widget.glyph == null
                             ? null
-                            // MenuItem.tsx v1.24: the first icon is 16.
                             : RaftIcon(widget.glyph!, size: 16)),
                     trailing: widget.trailing,
                     enabled: enabled,
@@ -2886,19 +2786,7 @@ class _RaftMenuItemState extends State<RaftMenuItem> {
   }
 }
 
-/// How a [RaftTextLink] looks.
-enum RaftTextLinkVariant {
-  /// The saved-action link: 11px, black weight, always underlined.
-  saved,
-
-  /// raft-ui `TextLink` (the default variant, `muted`): the surrounding text's
-  /// size (body unless the caller passes a style), medium weight,
-  /// `foreground-muted`, underlined on hover only.
-  muted,
-
-  /// raft-ui `TextLink` `variant="strong"`: semibold `foreground`.
-  strong,
-}
+enum RaftTextLinkVariant { saved, muted, strong }
 
 class RaftTextLink extends StatelessWidget {
   const RaftTextLink({
@@ -2924,33 +2812,20 @@ class RaftTextLink extends StatelessWidget {
   final VoidCallback? onPressed;
   final RaftGlyph? glyph;
 
-  /// raft-ui `TextLinkExternalIcon`: the link leaves Raft, so it ends in the
-  /// lucide ArrowUpRight (0.857em, stroke 2, 2px after the text, centred on the
-  /// cap height, outside the underline).
   final bool external;
 
-  /// raft-ui `TextLinkDownloadIcon`: the same mark with the lucide Download.
   final bool download;
 
-  /// The screen-reader text after the mark ("opens in a new tab").
   final String? externalLabel;
 
-  /// A glyph after the label (`TextLinkExternalIcon`).
   final RaftGlyph? trailingGlyph;
   final TextStyle? textStyle;
   final RaftTextLinkVariant variant;
 
-  /// The type step of a Web-style link (muted or strong) that sits in smaller
-  /// text than body: Web inherits the surrounding size, so a link in a field
-  /// description is caption-sized. Null keeps body.
   final RaftTypeStyle? scale;
 
-  /// The font, size and line of a link that sits in text of its own (the auth
-  /// pages' heading-family 14/13px links). Unlike [textStyle] it keeps the
-  /// variant's colour (muted, strong, disabled) and weight unless it sets one.
   final TextStyle? typeStyle;
 
-  /// raft-ui `TextLink` inside a sentence: keep the underline at rest.
   final bool underlineAtRest;
   @override
   Widget build(BuildContext context) {
@@ -2963,8 +2838,6 @@ class RaftTextLink extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, RaftGlyph? markGlyph) {
-    // The saved link's own face (Web `text-[11px] leading-4`), read once so the
-    // mark sizes from the text it follows.
     final savedStyle =
         textStyle ??
         TextStyle(
@@ -2977,10 +2850,7 @@ class RaftTextLink extends StatelessWidget {
       kind: RaftControlKind.textLink,
       visualHeight: variant == RaftTextLinkVariant.saved ? 16 : 20,
       flexibleHeight: variant != RaftTextLinkVariant.saved,
-      // The Web link has no touch inflation: it keeps its own box, and the
-      // caller extends the hit area (RaftTouchTarget) where a finger needs it.
       minimumTargetSize: variant == RaftTextLinkVariant.saved ? null : 0,
-      // raft-ui `disabled:text-foreground-disabled`: the colour, not a dimming.
       inertWhenDisabled: variant != RaftTextLinkVariant.saved,
       shadow: true,
       onPressed: onPressed,
@@ -3024,8 +2894,6 @@ class RaftTextLink extends StatelessWidget {
   }
 }
 
-/// The label of a Web-style text link: underlined only while hovered (never on
-/// touch), `hover:text-foreground` for the muted variant.
 class _RaftWebLinkLabel extends StatefulWidget {
   const _RaftWebLinkLabel({
     required this.label,
@@ -3073,7 +2941,6 @@ class _RaftWebLinkLabelState extends State<_RaftWebLinkLabel> {
               (widget.strong ? FontWeight.w600 : FontWeight.w500),
         ) ??
         t.scale(
-          // Web inherits the surrounding size (body in a card).
           widget.scale ?? RaftTypeScale.body,
           weight: widget.strong ? FontWeight.w600 : FontWeight.w500,
           color: color,
@@ -3092,7 +2959,6 @@ class _RaftWebLinkLabelState extends State<_RaftWebLinkLabel> {
           overflow: widget.maxLines == null ? null : TextOverflow.ellipsis,
           underline: (hovered || widget.underlineAtRest) && !widget.disabled,
           underlineColor: color,
-          // raft-ui `decoration-[1.5px] underline-offset-[3px]`.
           underlineOffset: 3,
           underlineThickness: 1.5,
           style: style,
@@ -3102,9 +2968,6 @@ class _RaftWebLinkLabelState extends State<_RaftWebLinkLabel> {
   }
 }
 
-/// A link label with raft-ui's trailing mark (`TextLinkExternalIcon` /
-/// `TextLinkDownloadIcon`): `size-[0.857em] ml-0.5`, stroke 2, centred on the
-/// cap height (`align-[calc(0.7em/2-0.857em/2)]`), after the underlined text.
 class _RaftLinkWithMark extends StatelessWidget {
   const _RaftLinkWithMark({
     required this.child,
@@ -3123,7 +2986,6 @@ class _RaftLinkWithMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final glyph = mark;
     if (glyph == null) return child;
-    // `em` is the scaled font size, as the Web link's computed one.
     final em = MediaQuery.textScalerOf(context).scale(fontSize);
     final size = em * 0.857;
     return Row(
@@ -3133,8 +2995,6 @@ class _RaftLinkWithMark extends StatelessWidget {
       children: [
         Flexible(child: child),
         const SizedBox(width: 2),
-        // The icon's top is 0.35em (half the cap height) plus half its own
-        // height above the baseline.
         Baseline(
           baseline: em * 0.35 + size / 2,
           baselineType: TextBaseline.alphabetic,
@@ -3233,10 +3093,8 @@ class RaftTaskSectionRecipe {
   final RaftTokens tokens;
   EdgeInsets get inset => EdgeInsets.all(12);
 
-  /// TasksPanel.tsx1178 applies p-4 over the raft-ui dark viewport p-7.
   EdgeInsets get viewportInset => const EdgeInsets.all(16);
 
-  /// MainLayout.tsx2255 AppShellRoot font-display, inherited by task cards.
   TextStyle get documentStyle => TextStyle(
     locale: tokens.textLocale,
     fontFamily: tokens.headingFont,
@@ -3257,8 +3115,6 @@ class RaftTaskSectionRecipe {
   Color get chevron => tokens.colors['foreground-icon']!;
 }
 
-/// Original PickerTriggerButton, not the generic Button outline variant.
-/// Source: raft-ui 0.5.52 index.mjs, Search activeFilterClass.
 class RaftPickerTriggerRecipe extends RaftControlRecipe {
   const RaftPickerTriggerRecipe(
     super.tokens, {
@@ -3320,8 +3176,6 @@ class RaftPickerTriggerRecipe extends RaftControlRecipe {
   ];
 }
 
-/// Interaction state fed to recipe-painted controls (CSS :hover, :active,
-/// :focus-visible, :disabled).
 @immutable
 class RaftInteractionState {
   const RaftInteractionState({
@@ -3333,9 +3187,6 @@ class RaftInteractionState {
   final bool hovered, pressed, focusVisible, enabled;
 }
 
-/// Pointer, keyboard and semantics plumbing for controls whose visuals are
-/// painted from a generated recipe. Layout is exactly the child's (no touch
-/// target inflation: the Web control box is the layout box).
 class RaftInteractive extends StatefulWidget {
   const RaftInteractive({
     super.key,
@@ -3373,11 +3224,8 @@ class RaftInteractive extends StatefulWidget {
   builder;
   final VoidCallback? onPressed;
 
-  /// Optional keyboard/semantics activation. Pointer activation continues
-  /// to call [onPressed]; without this callback all inputs call [onPressed].
   final VoidCallback? onKeyboardActivate;
 
-  /// Modality-gated hover paint, as supplied by [FocusableActionDetector].
   final ValueChanged<bool>? onShowHoverHighlight;
   final GestureTapDownCallback? onTapDown;
   final GestureTapCancelCallback? onTapCancel;
@@ -3483,9 +3331,6 @@ class _RaftInteractiveState extends State<RaftInteractive>
     );
     final inert = widget.inertWhenDisabled && !enabled;
     Widget result = Semantics(
-      // TouchTarget supplies this boundary and its larger semantics rect on
-      // touch devices, including controls whose inner density is desktop to
-      // preserve visual geometry. Other desktop controls own their boundary.
       container:
           widget.semanticContainer ??
           (!touch &&
@@ -3599,8 +3444,6 @@ class _RaftInteractiveState extends State<RaftInteractive>
         child: result,
       );
     }
-    // The expander must surround the tooltip's render boxes too; otherwise
-    // those 32px boxes reject pointers before the expanded target sees them.
     if (touch && widget.expandTouchTarget) {
       result = RaftTouchTarget(child: result);
     }
@@ -3608,11 +3451,6 @@ class _RaftInteractiveState extends State<RaftInteractive>
   }
 }
 
-/// Touch accessibility without changing the Web layout: hit testing and the
-/// semantics rect extend to at least [minSize] around the visual box (where
-/// the parent routes the pointer), while layout and paint stay exactly the
-/// control's own box. Platform exception: the Web has no touch-target
-/// inflation; Android's 48dp guideline is met this way.
 class RaftTouchTarget extends SingleChildRenderObjectWidget {
   const RaftTouchTarget({
     super.key,
@@ -3647,11 +3485,8 @@ class _RenderTouchTarget extends RenderProxyBox {
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (!_target.contains(position)) return false;
     if (!size.contains(position)) {
-      // Preserve the visual hit path while an enclosing host probes or
-      // protects a direct control. The control's own visible box still hits.
       if (raftTapSlopVisualBoundsOnly(this)) return false;
     }
-    // Nearest point inside the box (Size.contains excludes the far edge).
     final inside = Offset(
       position.dx.clamp(0, math.max(0, size.width - 1e-3)),
       position.dy.clamp(0, math.max(0, size.height - 1e-3)),

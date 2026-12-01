@@ -54,8 +54,6 @@ class _AgentMcpState extends ManagementState<AgentMcpView> {
     return true;
   }
 
-  /// AgentMcpTab `messageFor(error, agent.mcp.errorRequestFailed)`: the
-  /// server's `error` text, else the managed-MCP failure message.
   static const _failed = 'Managed MCP request failed';
 
   @override
@@ -213,7 +211,6 @@ class _AgentMcpState extends ManagementState<AgentMcpView> {
     );
   }
 
-  /// Settings > MCP Servers (AgentMcpTab scope="server").
   Widget serverCatalog(BuildContext context) {
     final manage = w.can('manageIntegrations');
     return RaftMcpServersSection(
@@ -346,8 +343,6 @@ class _AgentMcpState extends ManagementState<AgentMcpView> {
     );
   }
 
-  /// AgentMcpTab scope="agent": the read-only usage list (only servers this
-  /// Agent has called), in the tab's `px-5 py-4` scroll column.
   Widget agentUsage(BuildContext context) {
     final locale = Localizations.localeOf(context).toLanguageTag();
     String used(String? iso) {

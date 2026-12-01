@@ -1,8 +1,3 @@
-// Other people's agents on a Computer the person is deleting (Web v1.24
-// features/computer/OthersAgentsOnComputerDialog.tsx, AgentOwnerNotifyActions
-// .tsx). Presentation only: the app supplies the words, which actions are on
-// and the callbacks. The Notify owner actions are drawn the same under Delete
-// Account's rows, so they are their own component.
 import 'package:flutter/widgets.dart';
 
 import '../raft_ui.dart';
@@ -19,9 +14,6 @@ TextStyle _type(
   color: color,
 ).copyWith(fontWeight: weight);
 
-/// Under one of other people's agents: Notify owner to move it (Remind again
-/// after a reminder), when it was sent, when the next one is allowed, a
-/// failure line, and who else can act if the owner never does.
 class RaftAgentOwnerNotifyActions extends StatelessWidget {
   const RaftAgentOwnerNotifyActions({
     super.key,
@@ -41,13 +33,10 @@ class RaftAgentOwnerNotifyActions extends StatelessWidget {
   final String agentId, testIdPrefix, buttonLabel, busyLabel, contactLine;
   final bool busy, enabled;
 
-  /// "Notified · {time}", when an owner was reminded.
   final String? notifiedLine;
 
-  /// "You can remind again {time}" while the daily limit holds.
   final String? reminderLine;
 
-  /// The last call's failure ("Couldn't notify the owner. Try again.").
   final String? errorLine;
   final VoidCallback onNotify;
 
@@ -123,7 +112,6 @@ class RaftAgentOwnerNotifyActions extends StatelessWidget {
   }
 }
 
-/// One row of [RaftOthersAgentsList].
 typedef RaftOthersAgentEntry = ({
   String id,
   String name,
@@ -131,8 +119,6 @@ typedef RaftOthersAgentEntry = ({
   Widget actions,
 });
 
-/// OthersAgentsOnComputerDialog's body: the message, then each agent with
-/// its owner line and the notify actions.
 class RaftOthersAgentsList extends StatelessWidget {
   const RaftOthersAgentsList({
     super.key,

@@ -5,9 +5,6 @@ import 'localization.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// A small globe after the server's name when its public page is live (Web
-/// `PublicPageGlobe`): the same Globe as Public access in settings. Screen
-/// readers get the meaning as text, pointer users as a tooltip.
 class RaftPublicPageGlobe extends StatelessWidget {
   const RaftPublicPageGlobe({
     super.key,
@@ -43,8 +40,6 @@ class RaftPublicPageGlobe extends StatelessWidget {
   }
 }
 
-/// A channel whose messages anyone can read on the public page (Web
-/// `ChannelKindIcon onPublicPage`): the # carries a small globe, one glyph.
 class RaftPublicChannelMark extends StatelessWidget {
   const RaftPublicChannelMark({
     super.key,
@@ -55,7 +50,6 @@ class RaftPublicChannelMark extends StatelessWidget {
   final double size;
   final Color? color;
 
-  /// Native tooltip like Web's `title`; off where a row already owns hover.
   final bool tooltip;
 
   @override
@@ -88,9 +82,6 @@ class RaftPublicChannelMark extends StatelessWidget {
   }
 }
 
-/// `HashGlobeIcon` of Web channelKindIcon.tsx: lucide's # with its bottom-right
-/// cell given over to a larger Globe (circle, meridian, equator); the hash
-/// strokes stop short of it. Every stroke is 2 units of a 24 unit box.
 class RaftHashGlobePainter extends CustomPainter {
   const RaftHashGlobePainter({required this.color});
   final Color color;
@@ -112,7 +103,6 @@ class RaftHashGlobePainter extends CustomPainter {
     line(8.5, 2.5, 7, 17);
     line(13.5, 2.5, 13, 8);
     canvas.drawCircle(const Offset(16.5, 16.5), 6.5, paint);
-    // M16.5 10a9 9 0 0 0 0 13 9 9 0 0 0 0-13
     canvas.drawPath(
       Path()
         ..moveTo(16.5, 10)

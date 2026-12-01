@@ -3,7 +3,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'raft_location.dart';
 
-/// D3's original raw list assignments: no row-write revision or notification.
 abstract interface class WorkspacePresentationDirectoryPort {
   List<RaftChannel> get channels;
   set channels(List<RaftChannel> value);
@@ -11,7 +10,6 @@ abstract interface class WorkspacePresentationDirectoryPort {
   set dms(List<RaftChannel> value);
 }
 
-/// Live D4 facts and the existing overridable entrypoints used by D3.
 abstract interface class WorkspacePresentationConversationPort {
   bool get hasNewer;
   String? get threadChannelId;
@@ -28,8 +26,6 @@ abstract interface class WorkspacePresentationConversationPort {
   });
 }
 
-/// Source-only presentation dispatch. Keeps public overrides and notification
-/// order without importing a controller or sharing receiver-local state.
 abstract interface class WorkspacePresentationSourcePort {
   String get navigationAuthority;
   void setChatTabPresentation(Object owner, bool visible);

@@ -1,8 +1,3 @@
-// raft-ui `Meter` (`meter.recipe.ts`): a labelled quantity against its limit,
-// the header (label and value) over a track whose indicator fills to the
-// share used. Geometry, type and colours come from the generated `meter`
-// recipe; the indicator takes the recipe's `--meter-indicator` (info, or
-// warning past the limit).
 import 'package:flutter/material.dart';
 
 import 'panel_layout.dart' show RaftCssText;
@@ -25,20 +20,14 @@ class RaftMeter extends StatelessWidget {
     this.labelChild,
   });
 
-  /// A stand-in for the label's text (a loading bar of the same line).
   final Widget? labelChild;
 
-  /// `MeterLabel`.
   final String label;
 
-  /// What is used, and the most there is. The filled share is `used / max`
-  /// held to 0..1 (a limit of 0 or less shows an empty track).
   final num used, max;
 
-  /// `MeterValue`, and what assistive technology reads as the value.
   final String valueText;
 
-  /// The warning axis: the indicator in the warning colour.
   final bool warning;
   final RaftMeterRecipeSize size;
 
@@ -67,7 +56,6 @@ class RaftMeter extends StatelessWidget {
         );
     final gap = r.root.length('row-gap') ?? 6;
     final trackHeight = r.track.length('height') ?? 8;
-    // Web paints a full meter (used up) in the warning colour.
     final indicator = warning || (max > 0 && used >= max)
         ? t.ui.warning
         : t.ui.info;
@@ -80,8 +68,6 @@ class RaftMeter extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // `flex-wrap justify-between`: the value drops under the label
-            // when both cannot share a line (large text).
             LayoutBuilder(
               builder: (context, box) => Wrap(
                 alignment: WrapAlignment.spaceBetween,

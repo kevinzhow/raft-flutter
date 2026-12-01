@@ -6,11 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../platform/attachment_files.dart';
 
-/// Web `AboutFeedbackDialog` attachment lightbox: a feedback screenshot (sent
-/// with a ticket, or picked and not sent yet) opens in a lightbox titled with
-/// its file name, with Download and Close.
-///
-/// [bytes] are already in memory. Returns when the lightbox is closed.
 Future<void> showFeedbackImage(
   BuildContext context, {
   required String filename,

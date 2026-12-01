@@ -1,5 +1,3 @@
-// Lucide glyph rendering. Geometry is generated (glyphs.g.dart, tool/gen-glyphs)
-// from the pinned lucide-react builds the Web renders; see packages/raft_ui/LICENSE-LUCIDE.
 import 'package:flutter/material.dart';
 
 import 'theme.dart' show RaftTokens;
@@ -9,8 +7,6 @@ part 'reaction_sprite.dart';
 part 'emoji_nav_icon.dart';
 part 'emoji_nav_icons.g.dart';
 
-/// Centers square icon artwork without letting a rectangular slot stretch it.
-/// The artwork shrinks uniformly if either available dimension is too small.
 class RaftIconViewport extends StatelessWidget {
   const RaftIconViewport({super.key, required this.size, required this.child});
 
@@ -25,21 +21,12 @@ class RaftIconViewport extends StatelessWidget {
       constraints: BoxConstraints(maxWidth: size, maxHeight: size),
       child: AspectRatio(
         aspectRatio: 1,
-        // Keep the requested intrinsic size as well as the layout cap. Icon
-        // rows measured by IntrinsicWidth must not lose the artwork's width.
         child: SizedBox.square(dimension: size, child: child),
       ),
     ),
   );
 }
 
-/// A Lucide icon drawn like lucide-react's `<svg>`: 24-unit viewBox scaled to
-/// [size], `stroke="currentColor"`, round caps and joins, `fill="none"` unless
-/// [filled] (Web `fill="currentColor"`) or the node itself is filled.
-///
-/// [strokeWidth] is in viewBox units, so it scales with [size] exactly like the
-/// Web default; with [absoluteStrokeWidth] it is in logical pixels instead
-/// (lucide `absoluteStrokeWidth`: strokeWidth * 24 / size).
 class RaftIcon extends StatelessWidget {
   const RaftIcon(
     this.glyph, {
@@ -55,7 +42,6 @@ class RaftIcon extends StatelessWidget {
   final double size, strokeWidth;
   final bool absoluteStrokeWidth;
 
-  /// Overrides [RaftGlyph.filled] (whole-icon `fill="currentColor"`).
   final bool? filled;
   final Color? color;
   final String? semanticLabel;
@@ -84,10 +70,6 @@ class RaftIcon extends StatelessWidget {
   );
 }
 
-/// Paints one [RaftGlyph] into the painter's size (viewBox 0 0 24 24).
-///
-/// Each SVG element is painted on its own (fill, then stroke), as the browser
-/// does, so overlapping elements composite the same way with translucent colours.
 class RaftGlyphPainter extends CustomPainter {
   RaftGlyphPainter(
     RaftGlyph this.glyph, {
@@ -108,9 +90,6 @@ class RaftGlyphPainter extends CustomPainter {
     }),
   ];
 
-  /// Paints raw lucide `iconNode` elements (`[tag, attributes]`, SVG attribute
-  /// names and string values) through the same element code as generated
-  /// glyphs. Used by the glyph parity harness to cover element types the
   /// generated set lacks; app code uses [RaftGlyph]s.
   @visibleForTesting
   RaftGlyphPainter.debugNodes(
@@ -125,7 +104,6 @@ class RaftGlyphPainter extends CustomPainter {
   final List<_LucideNode> _nodes;
   final Color color;
 
-  /// Stroke width in viewBox units.
   final double strokeWidth;
   final bool filled;
 
@@ -163,9 +141,6 @@ class RaftGlyphPainter extends CustomPainter {
 
 enum _LucideKind { path, circle, ellipse, rect, line, polyline, polygon }
 
-/// One element of a Lucide `iconNode`. [values] follow SVG attribute order:
-/// circle cx cy r; ellipse cx cy rx ry; rect x y width height rx ry (resolved
-/// by the generator); line x1 y1 x2 y2; polyline/polygon the point list.
 class _LucideNode {
   const _LucideNode(
     this.kind,
@@ -180,7 +155,6 @@ class _LucideNode {
       strokeWidth = null,
       fill = false;
 
-  /// Mirrors tool/gen-glyphs `dart_node` (SVG attribute defaults, rect auto radii).
   factory _LucideNode.fromSvg(String tag, Map<String, String> a) {
     double n(String k) => double.parse(a[k] ?? '0');
     final fill = a['fill'] == 'currentColor';
@@ -212,7 +186,6 @@ class _LucideNode {
   final List<double> values;
   final String d;
 
-  /// Element-level `fill="currentColor"`.
   final bool fill;
   final double? strokeWidth;
 
@@ -236,7 +209,6 @@ class _LucideNode {
           ),
         );
       case _LucideKind.rect:
-        // SVG clamps each radius to half the matching side.
         final rect = Rect.fromLTWH(v[0], v[1], v[2], v[3]);
         final rx = v[4].clamp(0.0, v[2] / 2), ry = v[5].clamp(0.0, v[3] / 2);
         return Path()
@@ -257,9 +229,6 @@ class _LucideNode {
   }
 }
 
-/// SVG path data (SVG 1.1 grammar, all commands incl. elliptical arcs) to a
-/// [Path]. Arcs go through [Path.arcToPoint], which applies the SVG
-/// out-of-range radius correction (F.6.6).
 Path _svgPath(String source) {
   final path = Path();
   var i = 0;
@@ -312,7 +281,6 @@ Path _svgPath(String source) {
       case 'M':
         current = start = pt();
         path.moveTo(current.dx, current.dy);
-        // Further coordinate pairs are implicit linetos.
         command = rel ? 'l' : 'L';
       case 'L':
         current = pt();
@@ -364,7 +332,6 @@ Path _svgPath(String source) {
       case 'Z':
         path.close();
         current = start;
-        // A command letter must follow Z.
         command = '';
         if (atNumber()) {
           throw FormatException('Number after Z', source, i);
@@ -378,8 +345,6 @@ Path _svgPath(String source) {
   return path;
 }
 
-/// Compatibility bridge for existing app call sites. Known symbols use the
-/// same Lucide geometry as Web; unsupported app-specific icons remain explicit.
 class RaftSymbol extends StatelessWidget {
   const RaftSymbol(this.icon, {super.key, this.size = 18, this.color});
   final IconData icon;
@@ -443,7 +408,6 @@ RaftGlyph? raftGlyphForMaterialIcon(IconData icon) => {
   Icons.done_all: RaftGlyph.checkCheck,
 }[icon];
 
-/// raft-ui 0.5.52 ChatIcon (dist/index.mjs), with its 18-unit artwork.
 class RaftChatIcon extends StatelessWidget {
   const RaftChatIcon({
     super.key,
@@ -515,7 +479,6 @@ class _ChatIconPainter extends CustomPainter {
       old.color != color || old.strokeWidth != strokeWidth;
 }
 
-/// raft-ui 0.5.52 DirectMessageIcon (dist/index.mjs).
 class RaftDirectMessageIcon extends StatelessWidget {
   const RaftDirectMessageIcon({super.key, this.size = 18, this.color});
   final double size;
@@ -649,7 +612,6 @@ class _ThreadIconPainter extends CustomPainter {
       return;
     }
     if (variant == _ThreadIconVariant.outline) {
-      // ricons ThreadIcon, with SidebarItemThreadCount's 1.75 stroke.
       final path = Path()
         ..moveTo(3.5, 11.5)
         ..lineTo(1.75, 13.25)

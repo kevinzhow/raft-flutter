@@ -1,7 +1,3 @@
-// Visual pieces of the Web Computers surfaces (raft-source 26f77ef):
-// layout/Sidebar.tsx computers mode (section heading + ComputerRow) and the
-// small controls MachineDetailPanel / AddMachineDialog compose. Data and
-// actions stay in the app; values cite the Web classes they come from.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -22,9 +18,6 @@ import 'recipes/token_binding.dart';
 import 'sidebar_section.dart' show RaftSidebarSectionActionRecipe;
 import 'theme.dart';
 
-/// AppPanelHeader `icon` + `iconBg`: the PanelHeaderIcon cell with the
-/// callsite fill (`bg-primary-soft theme-brutal:bg-soft-signal`; elegant
-/// `border-0 bg-fill-muted`) around an 18px Lucide icon.
 class RaftPanelHeaderIconTile extends StatelessWidget {
   const RaftPanelHeaderIconTile({
     super.key,
@@ -54,20 +47,11 @@ class RaftPanelHeaderIconTile extends StatelessWidget {
       height: s.height,
       alignment: Alignment.center,
       decoration: decoration,
-      child: RaftIcon(
-        glyph,
-        size: 18,
-        // `text-foreground-strong theme-brutal:text-black`.
-        color: t.colors['foreground-strong'],
-      ),
+      child: RaftIcon(glyph, size: 18, color: t.colors['foreground-strong']),
     );
   }
 }
 
-/// MachineDetailPanel "Detected runtimes" chip: raft-ui Badge (solid,
-/// default variant) with the callsite fill — detected
-/// `bg-info-soft text-info-strong`, otherwise `bg-fill-muted
-/// text-foreground-muted`.
 class RaftRuntimeChip extends StatelessWidget {
   const RaftRuntimeChip({
     super.key,
@@ -78,12 +62,9 @@ class RaftRuntimeChip extends StatelessWidget {
   final String label;
   final bool detected;
 
-  /// RuntimeAccountUsageChip health Status after the label.
   final Widget? trailing;
   @override
   Widget build(BuildContext context) {
-    // The Web draws the runtime tags with raft-ui's Badge: soft information
-    // when detected, soft muted when not.
     return RaftBadge(
       label: label,
       appearance: RaftBadgeRecipeAppearance.soft,
@@ -95,8 +76,6 @@ class RaftRuntimeChip extends StatelessWidget {
   }
 }
 
-/// A bare `<button>` styled as underlined text (`underline
-/// underline-offset-2`).
 class RaftUnderlineTextButton extends StatelessWidget {
   const RaftUnderlineTextButton({
     super.key,
@@ -116,11 +95,6 @@ class RaftUnderlineTextButton extends StatelessWidget {
   );
 }
 
-/// `<Card render={<button/>} className="w-full theme-brutal:border-2 p-4
-/// text-left">`: an option card whose selected state carries the caller's
-/// tint (`bg-*` + `theme-brutal:shadow-brutal-sm`), unselected
-/// `border-line-muted theme-brutal:border-black/30 bg-layer-panel
-/// theme-brutal:bg-white hover:border-line-strong`.
 class RaftOptionCard extends StatelessWidget {
   const RaftOptionCard({
     super.key,
@@ -144,9 +118,6 @@ class RaftOptionCard extends StatelessWidget {
         states: RaftRecipeStates({if (t.dark) RaftRecipeStates.dark}),
         tokens: rt,
       ).root;
-      // Card root `border-[0.5px] … dark:border-transparent`: the
-      // callsite `border-line-muted` / `hover:border-line-strong` do not
-      // override the `dark:` variant.
       final border = t.dark
           ? Colors.transparent
           : selected
@@ -154,8 +125,6 @@ class RaftOptionCard extends StatelessWidget {
           : state.hovered
           ? (t.colors['line-strong']!)
           : (t.colors['line-muted']!);
-      // RaftRecipeBox keeps the recipe's inset layers (dark
-      // `shadow-raft-xs` top light, `inset 0 1px 0`) above the fill.
       return RaftRecipeBox(
         style: root,
         tokens: rt,
@@ -163,7 +132,6 @@ class RaftOptionCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         applyText: false,
         decorationOverride: (base) => base.copyWith(
-          // A translucent tint composites over the dialog surface.
           color: selected
               ? Color.alphaBlend(selectedFill, t.colors['layer-panel']!)
               : t.colors['layer-panel'],
@@ -176,11 +144,6 @@ class RaftOptionCard extends StatelessWidget {
   );
 }
 
-/// Sidebar.tsx computers mode heading: `mb-1.5 flex items-center
-/// justify-between px-2`, label `text-xs font-bold
-/// text-foreground-strong theme-brutal:text-black` + count
-/// `text-foreground-placeholder font-mono normal-case tracking-normal
-/// theme-brutal:text-black/40`, and the size-6 "Add computer" icon button.
 class RaftComputerSidebarHeading extends StatelessWidget {
   const RaftComputerSidebarHeading({
     super.key,
@@ -252,12 +215,6 @@ class RaftComputerSidebarHeading extends StatelessWidget {
   }
 }
 
-/// Sidebar.tsx `ComputerRow`: SidebarItem `variant="accent"` +
-/// `mb-1.5 gap-2.5 px-2.5 py-2 border theme-brutal:border-2` (the recipe's
-/// `md:py-1.5` wins at desktop width), a size-9 Card with
-/// Monitor 18 and a status dot at `-right-1 -top-1`, name (`text-sm
-/// font-bold`), optional description (`mt-0.5 text-[11px] leading-tight`),
-/// and the mono meta line (run label, `→ vX`, Low disk).
 class RaftComputerRow extends StatelessWidget {
   const RaftComputerRow({
     super.key,
@@ -277,12 +234,9 @@ class RaftComputerRow extends StatelessWidget {
   final String? description, availableVersion, dotTooltip;
   final bool offline, diskLow, selected;
 
-  /// Row dot: upgrade available (pink), online (lime), offline (gray),
-  /// restarting for an upgrade (cyan).
   final RaftComputerDot dot;
   final VoidCallback? onTap;
 
-  /// MobileComputersPanel card variant; desktop sidebar geometry is retained.
   final bool mobile;
 
   @override
@@ -293,18 +247,12 @@ class RaftComputerRow extends StatelessWidget {
     builder: (context, state) {
       final t = RaftTokens.of(context);
       final hover = state.hovered && !selected;
-      // Selected `border-line-strong bg-fill-muted shadow-raft-sm`;
-      // `data-active` = `bg-layer-panel shadow-raft-sm ring-1
-      // ring-line-muted/45`.
       Color? fill;
       Color border;
       List<BoxShadow>? shadow;
-      // Callsite hover classes win over the recipe's (tailwind-merge):
-      // `hover:border-line-strong hover:bg-fill-muted hover:shadow-raft-sm`.
       fill = selected
           ? (t.dark ? t.colors['layer-card'] : t.colors['layer-panel'])
           : hover
-          // `dark:hover:bg-ink-6` outranks the callsite hover fill.
           ? (t.dark ? t.colors['ink-6'] : t.colors['fill-muted'])
           : null;
       border = hover ? t.colors['line-strong']! : Colors.transparent;
@@ -328,7 +276,6 @@ class RaftComputerRow extends StatelessWidget {
       final muted = mobile
           ? t.colors['foreground-hint']!
           : t.colors['foreground-muted']!;
-      // Text inherits the item's line box: `text-[13px]` (19.5/13 = 1.5).
       final metaLine = mobile ? 16.5 : 11 * 1.5;
       final meta = raftCssText.merge(
         RaftTypography.mono(
@@ -347,8 +294,6 @@ class RaftComputerRow extends StatelessWidget {
         tokens: RaftRecipeTokens(t),
       ).root;
       final cardBorder = cardRoot.borderWidth.top;
-      // CSS paints a translucent fill (`dark:bg-ink-6`) over the sidebar,
-      // never over the row's own shadow.
       final paint = fill == null || fill.a == 1
           ? fill
           : Color.alphaBlend(fill, t.sidebar);
@@ -373,7 +318,6 @@ class RaftComputerRow extends StatelessWidget {
           ),
       ];
       return Container(
-        // 40px icon tile + 2 x p-3 + the border box (1px).
         constraints: mobile ? BoxConstraints(minHeight: 66) : null,
         transform: mobile && (state.pressed || hover)
             ? Matrix4.translationValues(
@@ -382,7 +326,6 @@ class RaftComputerRow extends StatelessWidget {
                 0,
               )
             : null,
-        // The list owns `mb-1.5` and the 6px bleed.
         padding: mobile
             ? const EdgeInsets.all(12)
             : EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -427,7 +370,6 @@ class RaftComputerRow extends StatelessWidget {
                             ),
                           ),
                   ),
-                  // `absolute -right-1 -top-1` against the card's padding box.
                   Positioned(
                     right: (mobile ? (1) : cardBorder) - 4,
                     top: (mobile ? (1) : cardBorder) - 4,
@@ -492,8 +434,6 @@ class RaftComputerRow extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 2),
-                  // The CSS line box is fractional (15.71 / 16.5); a
-                  // paragraph would round it up and push the row's text.
                   SizedBox(
                     height: mobile ? null : metaLine,
                     child: mobile
@@ -524,10 +464,6 @@ class RaftComputerRow extends StatelessWidget {
 
 enum RaftComputerDot { upgrade, online, offline, upgrading }
 
-/// Sidebar.tsx computers mode body: `px-2 py-3` scroll column with the
-/// heading, [rows] (`mb-1.5` each; rows shifted by
-/// `-mx-(--sidebar-row-inset-x,6px)` under the callsite `w-full`), and the
-/// SidebarRowsSkeleton / "No computers yet" states.
 class RaftComputerSidebarList extends StatelessWidget {
   const RaftComputerSidebarList({
     super.key,
@@ -554,8 +490,6 @@ class RaftComputerSidebarList extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final bleed = 6.0;
-    // SidebarSectionDescription: `px-2 text-xs font-mono leading-snug
-    // text-foreground-muted theme-brutal:text-black/50`.
     final description = RaftTypography.mono(
       t,
       size: 12,
@@ -573,8 +507,6 @@ class RaftComputerSidebarList extends StatelessWidget {
           addLabel: addLabel,
           onAdd: onAdd,
         ),
-        // Web's desktop sidebar shows no load error; the Flutter line uses the
-        // shared small warning banner instead of bare text.
         if (errorText != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -590,7 +522,6 @@ class RaftComputerSidebarList extends StatelessWidget {
               ? Column(
                   children: [
                     for (var i = 0; i < 2; i++)
-                      // SkeletonRow `gap-1.5 px-2 py-2`, avatar size-[18px].
                       const Padding(
                         padding: EdgeInsets.all(8),
                         child: RaftSkeletonRow(

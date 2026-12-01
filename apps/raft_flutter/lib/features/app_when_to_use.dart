@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// packages/shared appWhenToUse.ts: the agent-facing App hint is measured
-/// after trimming, in Unicode code points.
 const appWhenToUseMaxCodePoints = 160;
 
 int countAppWhenToUseCharacters(String value) => value.trim().runes.length;
@@ -11,8 +9,6 @@ bool isAppWhenToUseTooLong(String value) =>
     countAppWhenToUseCharacters(value) > appWhenToUseMaxCodePoints;
 
 /// AppWhenToUseField.tsx: the optional "When to use" input with a live
-/// "N / 160 characters" counter and an over-limit error. Nothing caps the
-/// typing; the editor refuses to save while [isAppWhenToUseTooLong].
 class AppWhenToUseField extends StatelessWidget {
   const AppWhenToUseField({
     super.key,

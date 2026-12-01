@@ -1,13 +1,3 @@
-// The Artifact viewer: one Artifact's version, its frame or drawn content,
-// its menu, versions, files, download and find.
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactViewer,ArtifactSurface,
-// ArtifactContent,ArtifactViewerMenu}.tsx and artifactSource.ts
-// (`useArtifactViewer`, `useArtifactNewerVersion`) at v1.24.0-source.1.
-// Web opens the viewer beside the conversation on wide windows and over it
-// on a phone; the app opens it as a full-screen page on a phone and a
-// full-bleed window on wide layouts (the attachment preview's split; see
-// docs/parity.md).
 import 'dart:async';
 import 'dart:io' show Platform;
 
@@ -48,8 +38,6 @@ import 'artifact_viewer_actions.dart';
 import 'artifact_viewer_panels.dart';
 import 'artifact_viewer_parts.dart';
 
-/// Opens the Artifact [target] names in the viewer: a page on narrow
-/// windows, a full-bleed window on wide ones.
 Future<void> openWorkspaceArtifact(
   BuildContext context,
   WorkspaceController w,
@@ -87,11 +75,9 @@ Future<void> openWorkspaceArtifact(
 
 enum _Panel { none, files, versions, comments }
 
-/// The files / versions panel beside the content on wide windows.
 const _sidePanelWidth = 320.0;
 const _commentsPanelWidth = 340.0;
 const _headerActionsMinWidth = 440;
-// Web ArtifactMetaRow reserves the presence row from the first paint.
 const _collectionMetaMinHeight = 27.0;
 
 class ArtifactWorkspaceViewer extends StatefulWidget {
@@ -117,17 +103,13 @@ class ArtifactWorkspaceViewer extends StatefulWidget {
   final ArtifactSession session;
   final ArtifactLinkTarget target;
 
-  /// What a card already showed (Web `artifactCardSeed`): the title while
-  /// the viewer route answers.
   final ArtifactCard? seed;
   final bool page, inCollection;
 
-  /// The host column's header inset, inherited by the Viewer on Web.
   final double? columnMargin;
   final VoidCallback onClose;
   final VoidCallback? onDeleted;
 
-  // Test seams.
   final ArtifactFrameWebViewBuilder? webViewBuilder;
   final ArtifactSaveBytes? save;
   final Future<bool> Function(Uri)? openExternal;
@@ -443,16 +425,10 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     setState(() {});
   }
 
-  /// VoiceOver turning on while a frame is mounted rebuilds now, so the platform view is gone
-  /// before this frame's semantics flush (build runs first): the crash path in
-  /// `artifactFrameSupportFor`.
   void _voiceOverChanged() {
     if (mounted) setState(() {});
   }
 
-  /// Reads the viewer for [version] (null: the latest). While another
-  /// version is shown, it stays until the answer comes; a failed switch keeps
-  /// it with a notice (Web `useArtifactViewer`).
   Future<void> _load(int? version) async {
     final mine = ++ticket;
     if (data != null) {
@@ -505,8 +481,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
     unawaited(_load(version));
   }
 
-  /// Whether a newer version is out (Web `useArtifactNewerVersion`: a poll
-  /// every 60 s while visible, through the object summaries).
   Future<void> _checkNewer() async {
     final shown = data;
     if (shown == null || shown.card.fromAnotherServer) return;
@@ -771,8 +745,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
         return false;
       }
     },
-    // ART2 opens the comment composer here; until then a page's Comment
-    // button is declined (the page is told no).
     comments: (_) async => false,
     confirm: (capability, args, title) async =>
         mounted &&
@@ -823,7 +795,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
           : const {},
       webViewBuilder: widget.webViewBuilder,
     );
-    // The viewer route's ticket is spent by this mount.
     firstFrame = null;
     final failed =
         frame.status == ArtifactFrameStatus.fallback ||
@@ -1373,7 +1344,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                 ),
               ).base;
               if (!tokens.desktop) return recipe;
-              // This slot replaces Button's already-snapped border recipe.
               final widths = recipe.borderWidth;
               return recipe.copyWith(
                 properties: {
@@ -1443,7 +1413,6 @@ class _ArtifactWorkspaceViewerState extends State<ArtifactWorkspaceViewer> {
                 ? RaftMenuEntry(
                     label: commentsLabel,
                     glyph: RaftGlyph.messageSquare,
-                    // The folded trigger follows Comments across a resize.
                     onPressed: () => _toggleComments(fromMore: !foldComments),
                   )
                 : null,

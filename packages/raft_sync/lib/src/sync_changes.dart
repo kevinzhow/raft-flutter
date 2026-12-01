@@ -1,22 +1,6 @@
-// Client of GET /api/sync/changes (Web store/syncChangesClient.ts at
-// v1.24.0-source.1; contract shared/src/syncChanges.ts, shared with the
-// mobile app). One session per server.
-//
-// A change is applied as "reload what it touches", coalesced per snapshot. A
-// `conversation` change that carries its current state may be patched in
-// place by the caller ([SyncChangesSession.applyConversation]); otherwise it
-// reloads the inbox, unread and followed-thread lists. A `message` change
-// replaces a held message by id.
-//
-// Order (contract): take the cursor first, then the snapshots, then pull from
-// the cursor. Pull failures: a transient one (no answer, 5xx, 408, 429) keeps
-// the cursor and pulls once more 30-60 s later; the second in a row on the
-// same cursor, and every other failure, drops it ([SyncPullResult.dropped]:
-// the caller reloads everything and takes a new cursor next time).
 import 'dart:async';
 import 'dart:math';
 
-/// The snapshots the contract names (`SYNC_SNAPSHOT_ENDPOINTS`).
 enum SyncListSnapshot {
   channels('channels'),
   channelMembers('channel_members'),
@@ -40,8 +24,6 @@ enum SyncListSnapshot {
   }
 }
 
-/// Why a whole list is read again (Web ListFetchReason, sent as
-/// `X-Raft-Fetch-Reason` where the loader supports it).
 abstract final class SyncFetchReason {
   static const reconnect = 'reconnect';
   static const syncReset = 'sync_reset';
@@ -65,8 +47,6 @@ const conversationSnapshots = [
   SyncListSnapshot.followedThreads,
 ];
 
-/// The viewer's current state of one conversation as a `conversation` change
-/// carries it (Activity multi-device spec v3 §4.2).
 class SyncConversationState {
   const SyncConversationState({this.read, this.done, this.follow});
 
@@ -74,7 +54,6 @@ class SyncConversationState {
   final ({bool done, String? doneFrontierSeq})? done;
   final ({bool followed, bool threadDone})? follow;
 
-  /// Each page carries only the kinds that changed in it: the later part wins.
   SyncConversationState merge(SyncConversationState later) =>
       SyncConversationState(
         read: later.read ?? read,
@@ -85,8 +64,6 @@ class SyncConversationState {
 
 bool _count(Object? value) => value is int && value >= 0;
 
-/// The state a change carries, or null when it carries none this client can
-/// use. A part that is present but malformed makes the whole change a reload.
 SyncConversationState? readSyncConversationState(Map change) {
   ({int readSeq, int readStateVersion, bool markedUnread})? read;
   ({bool done, String? doneFrontierSeq})? done;
@@ -130,47 +107,35 @@ SyncConversationState? readSyncConversationState(Map change) {
   return SyncConversationState(read: read, done: done, follow: follow);
 }
 
-/// More channel upserts than this in one pull: read the channel lists instead.
 const syncChannelRowRefreshLimit = 20;
 
-/// Pages of one pull before giving up and taking every snapshot.
 const syncMaxPages = 20;
 
-/// Consecutive transient failures on one cursor before it is dropped.
 const syncPullFailuresToDrop = 2;
 
-/// After a kept pull, pull once more after min + random * spread (30-60 s).
 const syncPullRetryMin = Duration(seconds: 30);
 const syncPullRetrySpread = Duration(seconds: 30);
 
-/// A hung request must not hold the loads waiting on it.
 const syncChangesTimeout = Duration(seconds: 5);
 
-/// What a page (or a whole pull) of changes asks the client to do.
 class SyncChangesPlan {
   final snapshots = <SyncListSnapshot>{};
 
-  /// Channel rows to re-read one by one (upserts).
   final channelIds = <String>{};
 
-  /// Channels whose member roster changed.
   final memberChannelIds = <String>{};
 
-  /// Conversations whose current state came with the change, newest per id.
   final conversations = <String, SyncConversationState>{};
   final reasons = <SyncListSnapshot, String>{};
 
-  /// Channels the viewer gained or lost, the latest op per id.
   final channelScopes = <String, String>{};
 
-  /// Messages changed in place (`message` upserts), newest per id.
   final messages = <String, Map<String, dynamic>>{};
 
   void addAll() {
     snapshots.addAll(SyncListSnapshot.values);
   }
 
-  /// Snapshot names from the server: an unknown one means "every snapshot".
   void addNames(Object? names) {
     if (names is! List) return;
     for (final name in names) {
@@ -184,7 +149,6 @@ class SyncChangesPlan {
   }
 }
 
-/// What a page of changes asks the client to reload. Pure.
 SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
   final plan = into ?? SyncChangesPlan();
   for (final raw in changes) {
@@ -198,7 +162,6 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
         plan.conversations[id] = previous?.merge(state) ?? state;
         continue;
       }
-      // No state, or an op this client doesn't know (= resnapshot): reload.
       for (final name in conversationSnapshots) {
         plan.snapshots.add(name);
         plan.reasons[name] = SyncFetchReason.legacyNoFields;
@@ -211,7 +174,6 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
         plan.channelScopes.remove(id);
         plan.channelScopes[id] = op as String;
       }
-      // Removed: drop what was held under it; reading the lists drops it.
       if (op != 'added') {
         if (raw['scopeKind'] == 'server') {
           plan.snapshots.add(SyncListSnapshot.serverOrder);
@@ -226,8 +188,6 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
       continue;
     }
     if (entity == 'message') {
-      // Upserts only, each the message list's row; a row that is not this
-      // message's is dropped (the live update or the next read brings it).
       final row = op == 'upsert' ? raw['row'] : null;
       if (row is Map && row['id'] == id && row['channelId'] is String) {
         plan.messages.remove(id);
@@ -236,9 +196,7 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
       continue;
     }
     final snapshot = _rowEntitySnapshot[entity];
-    // Unknown entity: skip (contract).
     if (snapshot == null) continue;
-    // Known entity, unknown op: resnapshot that entity (contract).
     if (op != 'upsert' && op != 'delete') {
       plan.snapshots.add(snapshot);
       continue;
@@ -255,7 +213,6 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
       final channelId = id.split(':').first;
       if (channelId.isNotEmpty) {
         plan.memberChannelIds.add(channelId);
-        // The channel row carries the member count.
         plan.channelIds.add(channelId);
       }
       continue;
@@ -269,23 +226,16 @@ SyncChangesPlan planSyncChanges(List changes, [SyncChangesPlan? into]) {
   return plan;
 }
 
-/// Reload one snapshot. [settleInFlight] lets a load already in flight land
-/// first; [load] gets the reason a whole list is read, when known.
 class SyncSnapshotLoader {
   const SyncSnapshotLoader({required this.load, this.settleInFlight});
   final FutureOr<void> Function(String? reason) load;
   final Future<void> Function()? settleInFlight;
 }
 
-/// `since` null asks for the current cursor only. The answer is the decoded
-/// JSON body; an error is classified by [SyncChangesSession.isTransient].
 typedef SyncChangesFetch = Future<Object?> Function(String? since);
 
 enum SyncPullResult { applied, kept, dropped }
 
-/// Reloads per snapshot, one at a time each: a request while one runs marks
-/// it dirty and it runs again after, so the last read starts after the last
-/// change it has to reflect.
 class _SnapshotRunner {
   _SnapshotRunner(this.loaders, this.disposed);
   final Map<SyncListSnapshot, SyncSnapshotLoader> loaders;
@@ -311,10 +261,7 @@ class _SnapshotRunner {
             await loader.settleInFlight?.call();
             if (disposed()) break;
             await loader.load(_reasons[name]);
-          } catch (_) {
-            // The list keeps what it shows; the next change or reconnect
-            // reads again.
-          }
+          } catch (_) {}
         } while (_dirty.contains(name));
       } finally {
         _running.remove(name);
@@ -351,26 +298,18 @@ class SyncChangesSession {
   final FutureOr<void> Function(String channelId) refreshChannel;
   final void Function(String channelId) notifyChannelMembers;
 
-  /// No answer, 5xx, 408, 429 and the client's own timeout: the cursor may
-  /// still be good. Everything else drops it.
   final bool Function(Object error) isTransient;
 
-  /// Patch one conversation in place; false (or absent) reads the inbox,
-  /// unread and followed-thread lists again.
   final bool Function(String channelId, SyncConversationState state)?
   applyConversation;
 
-  /// Replace a held message by id with its current row.
   final void Function(Map<String, dynamic> row)? applyMessage;
 
-  /// Run a reset's snapshots later (a reset can reach every client at once).
   final void Function(void Function() run, Set<SyncListSnapshot> snapshots)?
   deferReset;
 
-  /// A pull ended without a cursor: read every list again.
   final void Function()? onCursorDropped;
 
-  /// The viewer gained (`added`) or lost (`removed`) one channel.
   final void Function(String channelId, String op)? channelScopeChanged;
 
   final Timer Function(Duration, void Function()) _timer;
@@ -387,7 +326,6 @@ class SyncChangesSession {
   bool get hasCursor => _cursor != null;
   bool get disposed => _disposed;
 
-  /// The delayed pull after a kept failure is pending.
   bool get retryPending => _retry != null;
 
   void dispose() {
@@ -406,7 +344,6 @@ class SyncChangesSession {
     _failures = 0;
   }
 
-  /// Read every snapshot after the cursor, except [except].
   void resnapshotAll(String reason, {Set<SyncListSnapshot> except = const {}}) {
     if (_disposed) return;
     for (final name in SyncListSnapshot.values) {
@@ -414,7 +351,6 @@ class SyncChangesSession {
     }
   }
 
-  /// Take a cursor (step 1). False when the server has none for us.
   Future<bool> start() async {
     try {
       final response = await fetch(null);
@@ -428,15 +364,12 @@ class SyncChangesSession {
     }
   }
 
-  /// Pull everything since the cursor and apply it. A pull asked for while
-  /// one runs joins it and, when it applied, pulls once more after it.
   Future<SyncPullResult> pull() {
     final pulling = _pulling;
     if (pulling != null) {
       _pullAgain = true;
       return pulling;
     }
-    // Any pull replaces the delayed one: at most one is ever pending.
     _cancelRetry();
     final run = () async {
       try {
@@ -447,8 +380,6 @@ class SyncChangesSession {
         } while (result == SyncPullResult.applied && _pullAgain && !_disposed);
         if (_disposed) return result;
         if (result == SyncPullResult.dropped) onCursorDropped?.call();
-        // No loop: this cursor has one failure now, so the delayed pull
-        // either succeeds or drops it.
         if (result == SyncPullResult.kept) {
           final delay =
               syncPullRetryMin + syncPullRetrySpread * _random.nextDouble();
@@ -490,8 +421,6 @@ class SyncChangesSession {
           plan.channelIds.clear();
           plan.memberChannelIds.clear();
           plan.conversations.clear();
-          // Message rows gathered before the reset stay: no snapshot brings
-          // them again.
           cursor = next;
           break;
         }
@@ -530,7 +459,6 @@ class SyncChangesSession {
   }
 
   void _apply(SyncChangesPlan plan) {
-    // Lists read again anyway carry every conversation's state.
     if (!conversationSnapshots.every(plan.snapshots.contains)) {
       for (final MapEntry(key: id, value: state)
           in plan.conversations.entries) {

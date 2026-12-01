@@ -3,10 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:raft_client/system_proxy.dart';
 
-/// Android, iOS and macOS answer through the `app.raft/system-proxy` channel:
-/// `snapshot` (the static OS configuration) and `resolve` (one URL, PAC run by
-/// the OS). A host without the bridge (a background engine) answers "no system
-/// proxy", which leaves the environment override and DIRECT in charge.
 class ChannelProxyResolver implements SystemProxyResolver {
   ChannelProxyResolver({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('app.raft/system-proxy') {

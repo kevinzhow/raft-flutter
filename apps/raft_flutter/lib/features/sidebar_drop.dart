@@ -8,8 +8,6 @@ import '../data/workspace_controller.dart';
 import 'sidebar_projection.dart';
 import 'sidebar_reorder.dart';
 
-/// Where the lifted row sits in the live projection: a section and the slot
-/// among that section's other rows ([shown] never holds the lifted row).
 class SidebarDropTarget {
   const SidebarDropTarget(this.group, this.shown, this.index);
   final SidebarGroup group;
@@ -26,10 +24,6 @@ class SidebarDropTarget {
   int get hashCode => Object.hash(group.id, index);
 }
 
-/// The item drag in flight (Sidebar.tsx `sidebarDndActiveId`,
-/// `sidebarDndProjection`): the section the row was lifted from and the slot
-/// it holds now. Sections list their rows through [project], so the row moves
-/// as the pointer does and the section it left closes up.
 class SidebarDrag {
   SidebarDrag._();
   static final source = _Signal<String?>(null);
@@ -38,7 +32,6 @@ class SidebarDrag {
   static bool get active => source.value != null;
   static Listenable get changes => Listenable.merge([source, target]);
 
-  /// [base] as [group] lists it with the lifted row moved to its slot.
   static List<SidebarEntry> project(
     SidebarGroup group,
     List<SidebarEntry> base,
@@ -56,8 +49,6 @@ class SidebarDrag {
   }
 }
 
-/// A process-wide value listenable. It is not a [ChangeNotifier]: it lives as
-/// long as the sidebar can be dragged and has nothing to dispose.
 class _Signal<T> implements ValueListenable<T> {
   _Signal(this._value);
   T _value;
@@ -80,8 +71,6 @@ class _Signal<T> implements ValueListenable<T> {
   void removeListener(VoidCallback listener) => _listeners.remove(listener);
 }
 
-/// One lifted row, as it was listed when it was lifted ([shown] are the rows
-/// of [group] then): its owner, section and entry.
 class SidebarDragSession {
   SidebarDragSession({
     required this.w,
@@ -108,8 +97,6 @@ class SidebarDragSession {
     _autoscroll(at);
   }
 
-  /// Persists where the row was dropped through the optimistic
-  /// [WorkspaceController.updateSidebarOrder].
   void finish() {
     final to = SidebarDrag.target.value;
     cancel();
@@ -140,9 +127,6 @@ class SidebarDragSession {
     SidebarDrag.entry = null;
   }
 
-  /// The slot under the pointer. Over the lifted row itself, over a section
-  /// that cannot take it, or over no row at all, the row stays where it is
-  /// (Sidebar.tsx `resolveSidebarDndRetainedContainer`).
   SidebarDropTarget? _resolve(Offset at) {
     _SidebarDropZoneState? row, empty;
     for (final zone in _zones) {
@@ -182,8 +166,6 @@ class SidebarDragSession {
 
   static const _edge = 56.0, _step = 14.0;
 
-  /// A pointer held near the top or bottom of the list scrolls it, as the
-  /// list's own drag did.
   void _autoscroll(Offset at) {
     ScrollPosition? position;
     Rect? view;
@@ -224,9 +206,6 @@ class SidebarDragSession {
 
 final _zones = <_SidebarDropZoneState>{};
 
-/// A row (or the empty hint) of a section that a dragged row can land on. The
-/// lifted row itself shows faded where the projection holds it
-/// (`opacity: isDragging ? 0.12 : 1`).
 class SidebarDropZone extends StatefulWidget {
   const SidebarDropZone({
     super.key,
@@ -270,8 +249,6 @@ class _SidebarDropZoneState extends State<SidebarDropZone> {
         );
 }
 
-/// Sidebar.tsx `getSidebarDndHomeContainer`: the section an entry belongs to
-/// when it is neither pinned nor placed (null for an agent with no DM yet).
 String? sidebarHomeGroupId(SidebarEntry entry) {
   final c = entry.channel;
   if (c == null) return null;
@@ -279,9 +256,6 @@ String? sidebarHomeGroupId(SidebarEntry entry) {
   return sidebarExternalSectionChannel(c) ? 'system:joint' : 'system:channels';
 }
 
-/// Sidebar.tsx `isValidSidebarDndDestination`: only a manually sorted section
-/// takes a drop; Pinned and custom sections take any row, the others only
-/// their own.
 bool sidebarDropAllowed(
   SidebarEntry entry,
   SidebarGroup dest,
@@ -311,11 +285,6 @@ List<Map<String, dynamic>> _maps(Object? value) => [
     if (r is Map) Map<String, dynamic>.from(r),
 ];
 
-/// The `updateSidebarOrder` payload (Sidebar.tsx `handleSidebarDragEnd`) for
-/// [entry] dropped into [dest] at [index] among the [shown] rows: Pinned
-/// takes it as a pin and drops its placement, a custom section as a
-/// placement and drops its pin, a home section reorders its own list and
-/// drops both. Null when the entry cannot go there.
 Map<String, dynamic>? sidebarCrossMoveUpdates({
   required SidebarEntry entry,
   required SidebarGroup dest,
@@ -399,8 +368,6 @@ Map<String, dynamic>? sidebarCrossMoveUpdates({
   };
 }
 
-/// Sidebar.tsx `filterSidebarChannelsByMembership`: with "joined channels
-/// only" on, the Channels section lists the channels the member has joined.
 List<SidebarEntry> sidebarShownEntries(SidebarGroup group, bool joinedOnly) =>
     joinedOnly && group.id == 'system:channels'
     ? [
@@ -409,8 +376,6 @@ List<SidebarEntry> sidebarShownEntries(SidebarGroup group, bool joinedOnly) =>
       ]
     : group.entries;
 
-/// Feeds the open conversation to [tracker] and, for a closed DM that was just
-/// opened, writes the shorter `hiddenDmIds`.
 void reopenOpenedDm(WorkspaceController w, ClosedDmReopen tracker) {
   final open = w.section == 'chat' ? w.channel : null;
   final next = tracker.sync(
@@ -423,7 +388,6 @@ void reopenOpenedDm(WorkspaceController w, ClosedDmReopen tracker) {
     ],
   );
   if (next == null) return;
-  // The write notifies the controller; keep it out of the listener call.
   // ignore: raft_lints/avoid_unreviewed_idle_work -- One microtask per opened closed DM, not a loop: it only moves the write out of the controller's notification.
   scheduleMicrotask(() => w.updateSidebarOrder({'hiddenDmIds': next}));
 }

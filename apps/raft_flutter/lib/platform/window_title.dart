@@ -3,13 +3,8 @@ import 'package:raft_client/raft_client.dart';
 import '../data/raft_location.dart';
 import '../data/workspace_controller.dart';
 
-/// Web `genericAppDocumentTitle`: the title outside a workspace.
 const appWindowTitle = 'Raft';
 
-/// Web `getServerRouteDocumentTitle` (browserDocumentTitle.ts): `#channel |
-/// Workspace | Raft`, `#channel - Thread | Workspace | Raft` while a thread is
-/// open, `Workspace | Raft` on every other page. The workspace label is its
-/// name, or its slug when the name is blank.
 String serverRouteWindowTitle({
   required String serverName,
   required String serverSlug,
@@ -29,8 +24,6 @@ String serverRouteWindowTitle({
   return '$server | $appWindowTitle';
 }
 
-/// Web `documentTitleChannelLabel`: `@peer` for a DM, `#name` for a channel;
-/// null when the conversation is unknown or has no readable name.
 String? windowTitleChannelLabel(RaftChannel? channel) {
   if (channel == null) return null;
   final label = channel.type == 'dm'
@@ -41,9 +34,6 @@ String? windowTitleChannelLabel(RaftChannel? channel) {
   return channel.type == 'dm' ? '@$text' : '#$text';
 }
 
-/// The window title for the workspace's accepted location, as the Web
-/// ServerResolver computes it from the route, the open thread and the channel
-/// lists. [appWindowTitle] while no workspace is open.
 String workspaceWindowTitle(WorkspaceController? w) {
   final server = w?.server;
   final slug = server?.string('slug') ?? '';

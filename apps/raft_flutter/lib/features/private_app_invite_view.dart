@@ -13,8 +13,6 @@ import 'integrations_views.dart' show integrationDomain;
 import 'private_app_invite.dart';
 import 'second_factor_step_up.dart';
 
-/// Re-enters the root's navigation owner only after resolving a current
-/// membership. The callback returns null after the root has been disposed.
 Future<void> openPrivateAppSettings(
   WorkspaceController? Function() currentWorkspace,
   String serverId,
@@ -35,8 +33,6 @@ Future<void> openPrivateAppSettings(
   );
 }
 
-/// Authenticated IntegrationInvitePage. All choices come from the server's
-/// manageableServers; selecting a choice does not switch a workspace or write.
 class PrivateAppInviteView extends StatefulWidget {
   const PrivateAppInviteView({
     super.key,
@@ -163,8 +159,6 @@ class _PrivateAppInviteState extends State<PrivateAppInviteView> {
       error = null;
     });
     try {
-      // Installing an app: "Verify it's you" first (Web
-      // IntegrationInvitePage, reason appAccess).
       final result = PrivateAppInvite.parse(
         await withSecondFactorStepUp(
           context,

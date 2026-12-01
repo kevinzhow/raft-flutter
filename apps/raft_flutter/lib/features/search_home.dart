@@ -9,8 +9,6 @@ import 'resource_search.dart';
 String searchUsageEntityKey(SearchEntity entity) =>
     '${entity.kind == 'user' ? 'human' : entity.kind}:${entity.id}';
 
-/// Resolves stored identifiers ONLY through the currently authorized catalog.
-/// Hidden DMs, archives, computers and the principal's self-DM are excluded.
 List<SearchEntity> frequentSearchEntities({
   required List<SearchEntity> catalog,
   required Map<String, List<int>> usage,
@@ -61,7 +59,6 @@ List<SearchEntity> frequentSearchEntities({
   return ranked.take(10).map((r) => r.entity).toList();
 }
 
-/// Source Search home. The page owns history edit state and all scoped actions.
 class ResourceSearchHome extends StatefulWidget {
   const ResourceSearchHome({
     super.key,
@@ -114,7 +111,6 @@ class _ResourceSearchHomeState extends State<ResourceSearchHome> {
     ).viewport;
     final touch = RaftInteraction.of(context).touch;
     if (widget.history.isEmpty && widget.frequent.isEmpty) {
-      // Web `centeredEmptyState`: search.emptyTitle / search.emptyBody.
       return RaftProductEmptyState(
         icon: (_, size, color) =>
             RaftIcon(RaftGlyph.search, size: size, color: color),
@@ -136,7 +132,6 @@ class _ResourceSearchHomeState extends State<ResourceSearchHome> {
       key: const PageStorageKey('search-home'),
       controller: widget.controller,
       primary: false,
-      // SearchShellViewport padding plus the home `<div class="p-4">`.
       padding: raftScrollPadding(
         context,
         searchViewport.padding.add(RaftSearchHomeRecipe.inset),
@@ -227,8 +222,6 @@ class _ResourceSearchHomeState extends State<ResourceSearchHome> {
                                     widget.origin,
                                     entity.row['avatarUrl'] as String?,
                                   ),
-                                  // A person's built avatar (Web EntityResultRow
-                                  // PersonAvatar).
                                   content:
                                       entity.kind != 'agent' &&
                                           isHumanAvatarUrl(

@@ -1,6 +1,3 @@
-// Web pages/ChineseCommunityPage.tsx: "Scan the QR code to join", one WeChat
-// QR code in a card. Presentation only: the app fetches the QR configuration
-// and chooses the state.
 import 'package:flutter/material.dart';
 
 import 'css_pixel_snap.dart';
@@ -8,21 +5,8 @@ import 'design_primitives.dart';
 import 'localization.dart';
 import 'theme.dart';
 
-/// What the QR box shows.
-enum RaftChineseCommunityQr {
-  /// The configuration is being read (a pulsing square).
-  loading,
+enum RaftChineseCommunityQr { loading, image, unavailable }
 
-  /// The QR [RaftChineseCommunityPage.image] is shown.
-  image,
-
-  /// [RaftChineseCommunityPage.unavailable] says why there is no QR code.
-  unavailable,
-}
-
-/// `main.h-dvh bg-layer-sidebar px-4 font-display safe-top safe-bottom` around
-/// a `max-w-sm` column: the `text-title sm:text-display` h1 and a `Card`
-/// (`w-full max-w-[20rem] p-3 sm:p-4`) holding the square QR box.
 class RaftChineseCommunityPage extends StatelessWidget {
   const RaftChineseCommunityPage({
     super.key,
@@ -33,14 +17,10 @@ class RaftChineseCommunityPage extends StatelessWidget {
   });
   final RaftChineseCommunityQr state;
 
-  /// The QR picture (`object-contain`, pixelated), for [RaftChineseCommunityQr.image].
   final Widget? image;
 
-  /// Catalog source text of the reason ("The QR code is not configured yet..."),
-  /// for [RaftChineseCommunityQr.unavailable].
   final String unavailable;
 
-  /// A native page has no browser Back: the app's Back affordance, top left.
   final Widget? leading;
 
   @override

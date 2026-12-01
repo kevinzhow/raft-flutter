@@ -10,11 +10,6 @@ import 'management_support.dart' show managementLaunch;
 import 'public_page_live.dart';
 import 'channel_activity_badge.dart';
 
-/// ChatPanel's header of an ordinary, private or joint channel: the name, the
-/// Archived badge and the muted bell (`ActivityMutedBadge`) after it, the
-/// description with its http(s) links tappable (`ChannelDescription`), and the
-/// Search / Settings actions. The workspace owns selection and navigation;
-/// this widget adds no state.
 class WorkspaceChannelHeader extends StatelessWidget {
   const WorkspaceChannelHeader({
     super.key,
@@ -38,11 +33,8 @@ class WorkspaceChannelHeader extends StatelessWidget {
   final Key? backKey;
   final List<RaftWorkingAgent> workingAgents;
 
-  /// Opens a description link outside the app.
   final Future<void> Function(String url) launch;
 
-  /// A link that cannot be opened is dropped silently, like a click on a dead
-  /// anchor; the description text stays.
   Future<void> openLink(BuildContext context, String url) async {
     try {
       await launch(url);

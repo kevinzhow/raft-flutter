@@ -8,12 +8,6 @@ import 'localization.dart';
 import 'theme.dart';
 import 'raft/ui_tokens.dart';
 
-/// Web v1.21.23 `AppearanceThemePicker`: Light / Dark / System as three
-/// preview cards (`grid grid-cols-1 gap-2 sm:grid-cols-3`). Each card is a
-/// miniature of the app in that mode (yellow frame, cream sidebar with the
-/// sticker row, paper with the pink button); System is light with the dark
-/// half on the diagonal. The checked card has a 1.5px `line-strong` border and
-/// says "Saved on this device." under its label.
 class RaftAppearanceModeCards extends StatelessWidget {
   const RaftAppearanceModeCards({
     super.key,
@@ -43,8 +37,6 @@ class RaftAppearanceModeCards extends StatelessWidget {
       container: true,
       label: raftText(context, 'Appearance mode'),
       child: wide
-          // The three cards hold the same content, so they share one height
-          // without stretching (which breaks under a scroll view).
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
@@ -104,8 +96,6 @@ class _ModeCard extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          // `p-2`; the checked card swaps the 1px hairline for a 1.5px
-          // `line-strong` border and `p-[7.5px]`.
           padding: EdgeInsets.all(8 + 1 - borderWidth),
           decoration: BoxDecoration(
             color: t.card,
@@ -187,9 +177,6 @@ class _DiagonalClipper extends CustomClipper<Path> {
   bool shouldReclip(_DiagonalClipper old) => false;
 }
 
-/// ThemePreviewSurface: `flex h-20 overflow-hidden rounded-control border
-/// border-line-seam bg-layer-canvas` of a frame strip (`w-3`), a sidebar
-/// (`w-1/3`) with the sticker row and the paper with the pink button.
 class _PreviewSurface extends StatelessWidget {
   const _PreviewSurface({required this.tokens});
   final RaftTokens tokens;

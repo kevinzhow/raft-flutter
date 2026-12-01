@@ -28,8 +28,6 @@ typedef ComposerStoredFile = ({
   Map<String, dynamic>? metadata,
 });
 
-/// One draft/attempt record owner for a session, borrowed by its editors.
-/// Each conversation has its own signal; typing never notifies other scopes.
 class WorkspaceComposer {
   WorkspaceComposer({
     required this._owner,
@@ -69,7 +67,6 @@ class WorkspaceComposer {
   bool ownedBy(Object owner) => identical(owner, _owner);
   Future<void> get flushed => _pending;
 
-  /// Changes when a non-empty draft appears or is cleared, independent of its text edits.
   ValueListenable<int> get draftMembership =>
       _signals.putIfAbsent(#draftMembership, () => ValueNotifier<int>(0));
 
@@ -98,7 +95,6 @@ class WorkspaceComposer {
     bool requiredSuccess = false,
   }) {
     if (_closed) return Future<void>.value();
-    // The supplied writer retains the session's existing write/purge queue.
     final writing = _write(
       kind,
       scope,
@@ -146,8 +142,6 @@ class WorkspaceComposer {
     requiredSuccess: requiredSuccess,
   );
 
-  /// Encodes the existing disk format. Omitting files and share tokens gives
-  /// revocation a snapshot containing only the user's unsent text.
   Map<String, dynamic>? draftRecord(
     String scope, {
     Iterable<String> pendingText = const [],
@@ -239,8 +233,6 @@ class WorkspaceComposer {
     }
   }
 
-  /// The existing thread-route path restores text only, without changing its
-  /// attachment/attempt admission policy during this persistence extraction.
   Future<bool> restoreText(String scope, bool Function() current) async {
     final epoch = _epoch;
     final value = await _read('draft', scope);
@@ -252,7 +244,6 @@ class WorkspaceComposer {
     return true;
   }
 
-  /// Stage local queued files without uploading or replacing the user's draft.
   Future<void> stageSharedDraft(
     String scope,
     String text,
@@ -311,8 +302,6 @@ class WorkspaceComposer {
     _changed(scope);
   }
 
-  /// Replace a local DM destination after resolution. A null hold is still
-  /// an active membership check and must move with the draft.
   void adoptScope(String from, String to) {
     if (_closed || from == to) return;
     uploads.revokeScope(from, keepFiles: true);

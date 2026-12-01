@@ -4,19 +4,13 @@ import 'human_avatar_data.dart';
 import 'human_avatar_layer.dart';
 import 'human_avatar_recipe.dart';
 
-/// Port of Web shared `composeHumanAvatar` (humanAvatar.ts): the layers a
-/// recipe draws, in draw order (base, expression, hair, then accessories by
-/// ascending z), each non-transparent cell painting its role colour over the
-/// ones below, on the recipe's background.
 class RaftHumanAvatarPixels {
   const RaftHumanAvatarPixels(this.size, this.background, this.pixels);
 
   final int size;
 
-  /// 0xAARRGGBB of the background square.
   final int background;
 
-  /// Row-major `size * size` colours; 0 shows the background.
   final Uint32List pixels;
 }
 
@@ -30,7 +24,6 @@ Uint8List _grid(RaftHumanAvatarLayer layer) =>
 
 int _hex(String css) => 0xFF000000 | int.parse(css.substring(1), radix: 16);
 
-/// role index (0-35) -> colour, for [recipe]; roles with no colour are absent.
 Map<int, int> _roleColors(RaftHumanAvatarRecipe recipe) {
   final skin = RaftHumanAvatarField.skin.artOption(
     recipe[RaftHumanAvatarField.skin],
@@ -88,8 +81,6 @@ RaftHumanAvatarPixels composeRaftHumanAvatar(RaftHumanAvatarRecipe recipe) {
   return RaftHumanAvatarPixels(size, _hex(background ?? '#ffd440'), pixels);
 }
 
-/// The art's own hair colour for a `hairColor` option id (ARGB), for the
-/// builder's swatches.
 int raftHumanAvatarHairSwatch(String hairColorId) => _hex(
   raftHumanAvatarHairPalette[RaftHumanAvatarField.hairColor.artOption(
         hairColorId,

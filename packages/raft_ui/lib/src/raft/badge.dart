@@ -1,8 +1,3 @@
-// raft-ui 0.95.3 `Badge` (dist `badge`): three appearances.
-//   solid    a 20px sticker (ink inset ring, die-cut outer ring) for the unread count and the @ marker;
-//   soft     a 22px chip (20px sticker with a mouse from 768) on the `*-soft` fill, semibold text (agent state chips hold a Status here);
-//   outline  a 22px mono chip (same desktop rule) with a hairline inset ring.
-// Hover lays the pressed overlay over the resting fill; a disabled badge reads `fill-muted`.
 import 'package:flutter/material.dart';
 
 import '../control_typography.dart';
@@ -19,10 +14,8 @@ import 'css_box.dart';
 import 'text_baseline.dart';
 import 'ui_tokens.dart';
 
-/// A badge with no fill paints nothing (Web `bg-transparent`).
 const Color _clearFill = Color(0x00000000);
 
-/// Resolved paint of one appearance and variant in one state.
 @immutable
 class RaftBadgeColors {
   const RaftBadgeColors({
@@ -33,14 +26,11 @@ class RaftBadgeColors {
     this.hairline,
   });
 
-  /// Background; transparent for the outline appearance at rest.
   final Color fill;
   final Color foreground;
 
-  /// Solid: the 1.5px ink inset ring, and the die-cut outer ring (`sticker-edge`, clear in light mode).
   final Color? ink, edge;
 
-  /// Outline: the 1px inset ring.
   final Color? hairline;
 
   static RaftBadgeColors resolve(
@@ -59,7 +49,6 @@ class RaftBadgeColors {
     }
     Color over(Color fill, Color pressed) =>
         hovered ? Color.alphaBlend(pressed, fill) : fill;
-    // Translucent fills (dark `fill-muted`) composite over the page the way Blink does (see [raftChromeBlend]).
     Color opaque(Color c) => c.a < 1 ? raftChromeBlend(c, ui.layerCanvas) : c;
     switch (appearance) {
       case RaftBadgeRecipeAppearance.solid:
@@ -108,7 +97,6 @@ class RaftBadgeColors {
           RaftBadgeRecipeVariant.danger => ui['danger-strong'],
           _ => ui.foregroundMuted,
         };
-        // Translucent tokens over the page: composite them the way Blink does (see [raftChromeBlend]).
         final backdrop = hovered
             ? Color.alphaBlend(ui.fillPressed, ui.layerCanvas)
             : ui.layerCanvas;
@@ -122,19 +110,13 @@ class RaftBadgeColors {
   }
 }
 
-/// Two `variant` arms of raft-ui 0.95.3: `you` (what is
-/// addressed to you, `bg-you` when solid) and `busy` (the Working chip: `bg-presence-busy` solid,
-/// `bg-presence-busy-soft` soft). Their fills are read from the Raft badge recipe.
 enum RaftBadgeStateVariant {
   you,
   busy;
 
-  /// Variant value as written in the raft-ui source.
   String get css => name;
 }
 
-/// raft-ui `Badge`. A count or an @ marker is a solid badge ([label] or [glyph]); [leading] sits before the
-/// label with a 4px gap (a [RaftStatus] in an agent state chip).
 class RaftBadge extends StatelessWidget {
   const RaftBadge({
     super.key,
@@ -157,7 +139,6 @@ class RaftBadge extends StatelessWidget {
     this.stateVariant,
   });
 
-  /// The `you` / `busy` arm; replaces [variant].
   final RaftBadgeStateVariant? stateVariant;
 
   final String label;
@@ -165,38 +146,26 @@ class RaftBadge extends StatelessWidget {
   final RaftBadgeRecipeVariant variant;
   final Widget? leading;
 
-  /// Inline content after the label (a runtime's usage-health [RaftStatus]).
   final Widget? trailing;
 
-  /// A Lucide glyph before the label (`[&_svg]:size-3.5`, 13px in the solid appearance).
   final RaftGlyph? glyph;
 
-  /// A caller's authored size for the leading glyph.
   final double? glyphSize;
 
-  /// Rendered as a `<button>` (`render={<button/>}`): enables the hover overlay.
   final VoidCallback? onPressed;
 
-  /// `disabled:` styling (`fill-muted`, `foreground-disabled`, no ring); only meaningful for a button.
   final bool disabled;
 
-  /// Callsite overrides (`text-*`, `rounded-[*]`, `justify-center`).
   final Color? foreground;
   final double? radius;
   final bool center;
 
-  /// Inherited face where the host overrides the document font (the hands-feedback root's `system-ui`).
   final String? fontFamily;
 
-  /// `role="img"` + `aria-label` for a badge that means something on its own (`1 unread`).
   final String? semanticLabel;
 
-  /// The wash of a state the variant list has no name for (the Working chip,
-  /// `Badge variant="busy"`: `presence-busy-soft`). Soft appearance only.
   final Color? fill;
 
-  /// A chip that holds a sentence (`h-auto! min-h-[22px] whitespace-normal!`):
-  /// the label wraps instead of being cut.
   final bool wrap;
 
   @override
@@ -223,9 +192,6 @@ class RaftBadge extends StatelessWidget {
       hovered: hovered,
       disabled: disabled,
     );
-    // Height and corner radius come from the recipe (`md:pointer-fine:h-5 md:pointer-fine:rounded-sticker` on
-    // soft and outline, `h-5 rounded-sticker` solid, `h-[22px] rounded-chip` otherwise); so do the `you` /
-    // `busy` fills.
     final RaftSlotStyle? recipe = RaftBadgeRecipe.resolveProps(
       {
         'appearance': appearance.css,
@@ -254,7 +220,6 @@ class RaftBadge extends StatelessWidget {
     final fg = foreground != null && !disabled
         ? foreground!
         : colors.foreground;
-    // `font-mono` for the outline appearance and the solid accent count (`text-mono-meta`).
     final mono = outline || (solid && variant == RaftBadgeRecipeVariant.accent);
     var style = t.scale(
       mono ? RaftTypeScale.monoMeta : RaftTypeScale.caption,
@@ -296,7 +261,6 @@ class RaftBadge extends StatelessWidget {
               maxLines: wrap ? null : 1,
               softWrap: wrap,
               overflow: wrap ? TextOverflow.visible : TextOverflow.clip,
-              // Badges are fixed chrome: text growth is bounded.
               textScaler: RaftChrome.boundedScalerOf(context),
               style: style,
             ),
@@ -314,11 +278,6 @@ class RaftBadge extends StatelessWidget {
       ],
     );
     final ringed = solid && !disabled;
-    // `h-5` / `h-[22px]` is a minimum here: at a larger text scale the label keeps its whole line box (a fixed
-    // height would clip the descenders); at scale 1 the badge is exactly 20 / 22.
-    // Both radii are theme tokens, and the official React specimen confirms the
-    // mapping: a solid badge is `rounded-sticker` (4) and an outline badge
-    // `rounded-chip` (6).
     final box = RaftCssBox(
       radius:
           radius ??
@@ -335,7 +294,6 @@ class RaftBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: DefaultTextStyle.merge(
         style: style,
-        // `min-w-5` of the solid badge is the 20px minimum (8 inside the 6px padding); content is centred.
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minWidth: solid ? 8 : 0,

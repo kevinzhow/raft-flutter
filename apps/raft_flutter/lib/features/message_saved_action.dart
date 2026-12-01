@@ -7,8 +7,6 @@ import '../data/workspace_controller.dart';
 import 'private_route_guard.dart' show workspaceAuthority;
 import 'saved_sidebar_entry.dart';
 
-/// Source MessageItem `handleToggleSave`: the saved state and the Saved badge
-/// change at once; a failed request puts them back.
 Future<void> toggleSavedMessage(
   BuildContext context,
   WorkspaceController w,
@@ -27,7 +25,6 @@ Future<void> toggleSavedMessage(
   }
 }
 
-/// The Saved badge of a saved message's footer; pressing it unsaves.
 Widget? savedIndicatorOf(
   WorkspaceController w,
   RaftMessage message,

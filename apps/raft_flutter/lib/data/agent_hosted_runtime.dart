@@ -1,26 +1,14 @@
-// Cloud agents (Web "hosted runtime", raft-agent-provider.v1): the wire views
-// and the pure rules the screens share. Web sources: shared
-// agentRuntimeProvider.ts (views), components/agent/HostedRuntimeStatus.tsx
-// `describeHostedRuntime`, components/agent/HostedModelChoice.tsx and
-// components/agent/hostedRuntimeUsage.ts. Nothing here reads the network or
-// the clock; the callers pass them in.
 import 'package:intl/intl.dart';
 
-/// Feature flag of the hosted runtime (`ANTIPROTON_HOSTED_RUNTIME_FEATURE_FLAG_KEY`).
 const antiprotonHostedRuntimeFlag = 'antiproton_hosted_runtime';
 
-/// Feature flag of the move-to-cloud migration target
-/// (`AGENT_MIGRATION_HOSTED_FEATURE_FLAG_KEY`).
 const agentMigrationHostedFlag = 'agent_migration_hosted_v0';
 
-/// The only provider kind today (`AGENT_RUNTIME_PROVIDER_KINDS`).
 const hostedRuntimeProviderKind = 'antiproton';
 
-/// Where the provider's availability probe lives.
 String hostedRuntimeProviderPath(String kind) =>
     '/agent-runtime-providers/${Uri.encodeComponent(kind)}';
 
-/// `hostedRuntimeModelsPath`.
 String hostedRuntimeModelsListPath(String kind) =>
     '${hostedRuntimeProviderPath(kind)}/models';
 
@@ -30,14 +18,10 @@ String hostedRuntimeRetryPath(String agentId) =>
 String hostedRuntimeUsagePath(String agentId) =>
     '/agents/${Uri.encodeComponent(agentId)}/hosted-runtime/usage';
 
-/// What a status chip looks like for a provisioning state: the fixed
-/// presence light and the tone of the soft badge.
 enum HostedStateTone { primary, success, warning, muted }
 
 enum HostedStatePresence { busy, online, error, offline }
 
-/// `describeHostedRuntime` + `STATE_CHIP`: the English label (also the l10n
-/// key), whether the provider is still working and whether Retry applies.
 typedef HostedRuntimeDescription = ({
   String label,
   bool inProgress,
@@ -46,9 +30,6 @@ typedef HostedRuntimeDescription = ({
   HostedStatePresence presence,
 });
 
-/// `AgentHostedRuntimeSummary` as far as the screens read it. A state this
-/// client does not know yields no summary: the agent then shows the ordinary
-/// external setup instead of a panel it cannot describe.
 class HostedRuntimeSummary {
   const HostedRuntimeSummary({
     required this.provider,
@@ -72,11 +53,9 @@ class HostedRuntimeSummary {
   final String provider, state;
   final bool syncPending, retryNeedsModel;
 
-  /// `push` is null (no registration to report) or `{registered, error}`.
   final bool? pushRegistered;
   final String? pushError;
 
-  /// `lastError` is null, or `{code, message}`.
   final String? lastErrorCode, lastErrorMessage;
 
   bool get hasLastError => lastErrorCode != null;
@@ -146,11 +125,8 @@ class HostedRuntimeSummary {
   };
 }
 
-/// One model a provider offers.
 typedef HostedModelOption = ({String id, String label});
 
-/// `HostedRuntimeModelsView` (`GET /agent-runtime-providers/:kind/models`):
-/// what a new cloud agent may start on.
 class HostedModelsList {
   const HostedModelsList({
     required this.models,
@@ -163,10 +139,8 @@ class HostedModelsList {
   final List<HostedModelOption> models;
   final String? defaultModel, defaultLabel;
 
-  /// An administrator decides the model: a create or retry must not name one.
   final bool locked;
 
-  /// `antiproton_model_picker`; absent from older servers means true.
   final bool picker;
 
   static HostedModelsList? parse(Object? json) {
@@ -194,7 +168,6 @@ class HostedModelsList {
     );
   }
 
-  /// `label` of an offered id, else the id itself.
   String labelOf(String id) {
     for (final m in models) {
       if (m.id == id) return m.label;
@@ -203,18 +176,11 @@ class HostedModelsList {
   }
 }
 
-/// `hostedModelPickerShown`: absent or true shows the picker.
 bool hostedModelPickerShown(HostedModelsList? view) => view?.picker != false;
 
-/// The model a cloud agent starts on: the pick, or null (the provider's
-/// default). Nothing is named while the list is unknown, an administrator
-/// decides, or the server does not offer a picker.
 String? hostedModelToSend(HostedModelsList? view, String? pick) =>
     view == null || view.locked || !hostedModelPickerShown(view) ? null : pick;
 
-// ------------------------------------------------------------------- usage
-
-/// One `HostedRuntimeUsageRow`.
 class HostedUsageRow {
   const HostedUsageRow({
     required this.at,
@@ -229,7 +195,6 @@ class HostedUsageRow {
   final Map<String, String> dimensions;
   final num quantity;
 
-  /// `cost` is present (a number or an explicit null = not priced).
   final bool hasCost;
   final num? cost;
 
@@ -255,7 +220,6 @@ class HostedUsageRow {
   }
 }
 
-/// One UTC day of cost.
 typedef HostedUsageDay = ({String day, num usd, bool priced, bool hasUnpriced});
 
 class HostedUsageSummary {
@@ -279,14 +243,11 @@ class HostedUsageSummary {
   final num input, output, reasoning, cacheRead, cacheWrite, totalTokens;
   final num toolTotal, toolSucceeded, toolFailed;
 
-  /// Models by total tokens, largest first.
   final List<({String model, num tokens})> topModels;
 
-  /// USD by UTC day, newest first; empty when no row carries a cost.
   final List<HostedUsageDay> costDays;
   final num costTotal;
 
-  /// False when every row with a cost is unpriced: the total is "unpriced".
   final bool costPriced, costHasUnpriced;
 
   bool get hasCost => costDays.isNotEmpty;
@@ -302,8 +263,6 @@ const _tokenKinds = {
   'cache_write_1h': 'cacheWrite',
 };
 
-/// `hostedRuntimeUsageWindow`: the last [days] UTC days including today, so
-/// `1d` buckets are whole days.
 ({String from, String to}) hostedUsageWindow(DateTime now, {int days = 7}) {
   final utc = now.toUtc();
   final startOfToday = DateTime.utc(utc.year, utc.month, utc.day);
@@ -313,7 +272,6 @@ const _tokenKinds = {
   );
 }
 
-/// `summarizeHostedRuntimeUsage`.
 HostedUsageSummary summarizeHostedUsage(
   Iterable<HostedUsageRow> rows, {
   int topModelCount = 3,
@@ -396,9 +354,6 @@ HostedUsageSummary summarizeHostedUsage(
   );
 }
 
-/// `formatUsdAmount`: dollars with cents in the viewer's locale. A positive
-/// amount under one cent reads "under $0.01", never "$0.00"; the caller
-/// supplies the localized "under {amount}" text.
 String hostedUsd(
   num usd,
   String locale, {

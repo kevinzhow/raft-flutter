@@ -4,12 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:raft_ui/raft_ui.dart'
     show RaftbenchReader, RaftbenchReaderPanel;
 
-/// "Agent access" (Web `ReaderAccess.tsx`): `GET /raftbench/readers` when the
-/// section mounts, `PUT /raftbench/readers/:agentId` for one grant or revoke
-/// at a time, then a re-read. A failed read or write is one error line.
-///
-/// Owned by the hosted panel, so it lives and dies with the account / server
-/// the panel belongs to.
 class RaftbenchReaderController extends ChangeNotifier
     implements RaftbenchReaderPanel {
   RaftbenchReaderController({required this.request, required this.current});
@@ -17,7 +11,6 @@ class RaftbenchReaderController extends ChangeNotifier
   final Future<dynamic> Function(String method, String path, {Object? data})
   request;
 
-  /// False once the account or server the section was mounted for changed.
   final bool Function() current;
 
   @override

@@ -1,14 +1,9 @@
-// The archive requests (Web components/agentArchive/archiveApi.ts and
-// settings/ArchivedAgentsSection.tsx): they run through the workspace
-// controller's fenced query / command.
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart' show RaftUserError;
 
 import '../data/agent_archive.dart';
 import '../data/workspace_controller.dart';
 
-/// `DELETE /agents/:id` with the workspace choice. A failure carries the
-/// catalog copy ([RaftUserError]) so a dialog shows it as Web does.
 Future<void> archiveAgent(
   WorkspaceController w,
   String agentId,
@@ -35,7 +30,6 @@ Future<AgentArchiveView?> fetchAgentArchive(
   return archive is Map ? AgentArchiveView.fromJson(archive) : null;
 }
 
-/// `POST /agents/:id/archive/workspace { action: delete }`.
 Future<AgentArchiveView> requestArchiveWorkspaceDelete(
   WorkspaceController w,
   String agentId,
@@ -55,7 +49,6 @@ Future<AgentArchiveView> requestArchiveWorkspaceDelete(
   }
 }
 
-/// `GET /agents/archived`. Advisory: the caller hides the list on a failure.
 Future<List<ArchivedAgentEntry>> fetchArchivedAgents(
   WorkspaceController w,
 ) async {

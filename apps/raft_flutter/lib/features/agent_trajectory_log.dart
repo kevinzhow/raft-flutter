@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'tool_display.dart' show hideToolStartInActivityLog;
 
-/// Mounted Source agentActivityEvents.ts: hydrate:trajectory-log merges with
-/// an already admitted live window. This owns no disk, HTTP or ambient status.
 List<Map<String, dynamic>> mergeAgentTrajectoryLog(
   List<Map<String, dynamic>> existing,
   List<Map<String, dynamic>> incoming,
@@ -45,7 +43,6 @@ List<Map<String, dynamic>> mergeAgentTrajectoryLog(
       merged.add(row);
     }
   }
-  // JS sort is stable. Preserve insertion order for equal timestamp/sequence.
   final indexed = merged.indexed.toList()
     ..sort((a, b) {
       final time = (a.$2['timestamp'] as num).compareTo(
@@ -85,8 +82,6 @@ List<Map<String, dynamic>> admittedAgentTrajectoryRows(dynamic value) => [
         Map<String, dynamic>.from(row),
 ];
 
-/// AgentActivityLog.tsx resolveStatusDisplay: a machine disconnect is not a
-/// terminal stop. Secondary details are Source-owned display content, not status.
 ({String primary, String secondary}) agentTrajectoryStatusDisplay(
   String activity,
   String detail,
@@ -134,10 +129,6 @@ List<Map<String, dynamic>> admittedAgentTrajectoryRows(dynamic value) => [
   );
 }
 
-/// Web `isVisibleTrajectoryEntry` (AgentActivityLog.tsx): a freshness hold
-/// arrives as a status row and an action entry; the action entry says it, so
-/// the status row would only repeat it. A `tool_start` of a hidden tool
-/// (`shouldHideToolStartInActivityLog`: send_message) is no durable row.
 bool isVisibleTrajectoryRow(Map<String, dynamic> row) {
   final entry = row['entry'];
   if (entry is! Map) return false;
@@ -148,9 +139,6 @@ bool isVisibleTrajectoryRow(Map<String, dynamic> row) {
       !hideToolStartInActivityLog('${entry['toolName']}');
 }
 
-/// Web `FRESHNESS_HOLD_LABELS` / `freshnessHoldLabelId` (utils/activity.ts):
-/// the daemon's title of an action held until the agent reads newer messages,
-/// as the label that says what the agent is doing. Null for any other title.
 String? freshnessHoldLabel(String? title) => switch (title?.trim()) {
   'Send held by freshness check' => 'Reading new messages before sending',
   'Task claim held by freshness check' =>
@@ -162,10 +150,6 @@ String? freshnessHoldLabel(String? title) => switch (title?.trim()) {
   _ => null,
 };
 
-/// Web `parseFreshnessHoldText`: the hold's body as the daemon writes it
-/// (`target: #x`, `new messages: 3 newer messages`, ...) read back as the count
-/// and the target, so the log can say "3 new messages in #x". Null when it does
-/// not read as one.
 ({int count, String target})? parseFreshnessHoldText(String text) {
   final target = RegExp(
     r'^target: (.+)$',

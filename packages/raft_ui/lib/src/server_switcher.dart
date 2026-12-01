@@ -43,7 +43,6 @@ import 'tooltip.dart' show RaftTooltip;
 
 part 'server_switcher_top_bar.dart';
 
-/// Accepted records and actions are supplied by the application, never the SDK.
 @immutable
 class RaftServerMenuRow {
   const RaftServerMenuRow({
@@ -66,13 +65,11 @@ class RaftServerMenuRow {
   final VoidCallback? onAuxiliary, onOpenWindow;
   final bool current, pushMuted;
 
-  /// Unknown Activity counts remain absent; legacy sidebar unread is unrelated.
   final int? activityUnreadCount;
 }
 
 enum RaftServerMenuActionTone { standard, invite }
 
-/// Source's invitation action has a distinct Brutal hover color.
 @immutable
 class RaftServerMenuAction extends RaftMenuEntry {
   const RaftServerMenuAction({
@@ -84,9 +81,6 @@ class RaftServerMenuAction extends RaftMenuEntry {
   final RaftServerMenuActionTone tone;
 }
 
-/// ServerSwitcherMenu.tsx120–185/242–307/363–448: bounded list, pinned
-/// footer, focus-on-open, plain Tab traversal, outside pointer and Escape.
-/// The host owns membership, navigation, unread requests and order persistence.
 class RaftServerSwitcher extends StatefulWidget {
   const RaftServerSwitcher({
     super.key,
@@ -105,12 +99,8 @@ class RaftServerSwitcher extends StatefulWidget {
     this.publicPageLive = false,
   });
 
-  /// The current server's public page is live: the mobile selector carries a
-  /// globe after the name.
   final bool publicPageLive;
 
-  /// The desktop title bar reserves the button's non-truncating parts before
-  /// allocating its search field. The workspace name can use the rest.
   double topBarMinimumWidth(BuildContext context) => topBar
       ? _DesktopWorkspaceButtonMetrics.of(context).minimumWidth(
           hasName: workspaceName.isNotEmpty,
@@ -118,16 +108,10 @@ class RaftServerSwitcher extends StatefulWidget {
         )
       : 0;
 
-  /// The current workspace's resolved public avatar (rail trigger); the
-  /// initial shows while absent.
   final String? workspaceAvatarUrl;
 
-  /// Replaces the rail trigger's visual (the public server rail draws its own
-  /// black logo block); the trigger still toggles the menu.
   final Widget? logo;
 
-  /// LeftRail `hasOtherServerUnread`: the rail item attention dot on the
-  /// workspace avatar.
   final bool attention;
   final RaftMenuController controller;
   final String workspaceName, label;
@@ -135,7 +119,6 @@ class RaftServerSwitcher extends StatefulWidget {
   final List<RaftMenuEntry> actions;
   final void Function(int oldIndex, int newIndex)? onReorder;
 
-  /// Places the existing menu below the browser workspace trigger.
   final bool topBar;
   final bool mobile;
   final List<Widget> headerActions;
@@ -178,8 +161,6 @@ class _RaftServerSwitcherState extends State<RaftServerSwitcher> {
         }
       });
     } else {
-      // Source removal leaves body focus. Do not restore the trigger or an
-      // unrelated textarea that was focused before opening this menu.
       menuFocus.unfocus();
       portal.hide();
     }
@@ -205,13 +186,11 @@ class _RaftServerSwitcherState extends State<RaftServerSwitcher> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final size = MediaQuery.sizeOf(context);
-    // A rail on the window's right opens its menu toward the content.
     final onRight = RaftRailEdgeScope.onRightOf(context);
     return TapRegion(
       groupId: this,
       onTapOutside: (event) {
         final box = anchor.currentContext?.findRenderObject() as RenderBox?;
-        // The bar owns the full 48px touch target around its 36px trigger.
         if (widget.topBar &&
             box != null &&
             RaftDensityScope.of(context) == RaftDensity.touch) {
@@ -232,8 +211,6 @@ class _RaftServerSwitcherState extends State<RaftServerSwitcher> {
             onDismiss: widget.controller.close,
             child: CustomSingleChildLayout(
               delegate: _ServerMenuPlacement(
-                // AppRailRoot's CSS right border is part of its border box;
-                // AppRailHeader's positioned containing block excludes it.
                 widget.topBar
                     ? Offset(rect.left, rect.bottom + 8)
                     : widget.mobile
@@ -310,8 +287,6 @@ class _RaftServerSwitcherState extends State<RaftServerSwitcher> {
                   actions: widget.headerActions,
                 )
               : DecoratedBox(
-                  // AppRailHeader `border-b-2 border-black` (Brutal): the
-                  // border sits inside the 62px box, the avatar centres in 60.
                   decoration: BoxDecoration(),
                   child: Center(
                     child: RaftInteractive(
@@ -397,11 +372,8 @@ class _ServerMenuPlacement extends SingleChildLayoutDelegate {
   final Offset anchored;
   final double? mobileWidth;
 
-  /// ServerSwitcherMenu.tsx:297 uses Popover collisionPadding={8}; the
-  /// top-bar trigger may reach either viewport edge (including in RTL).
   final double? horizontalPadding;
 
-  /// [anchored] is the menu's right edge, not its left.
   final bool leftOfAnchor;
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -415,7 +387,6 @@ class _ServerMenuPlacement extends SingleChildLayoutDelegate {
       );
   @override
   Offset getPositionForChild(Size size, Size childSize) {
-    // computeServerSwitcherLayout.ts27–43 caps first, then shifts only up.
     final overflow = anchored.dy + childSize.height - (size.height - 8);
     final shift = overflow > 0
         ? math.min(overflow, math.max(0, anchored.dy - 8))
@@ -441,7 +412,6 @@ class _ServerMenuPlacement extends SingleChildLayoutDelegate {
       old.leftOfAnchor != leftOfAnchor;
 }
 
-/// Public panel makes every server-menu state previewable without an API.
 class RaftServerMenuPanel extends StatelessWidget {
   const RaftServerMenuPanel({
     super.key,
@@ -472,8 +442,6 @@ class RaftServerMenuPanel extends StatelessWidget {
       style: style,
       tokens: t.recipeTokens,
       width: width,
-      // Web v1.24 ServerSwitcherMenu.tsx:187 supplies `p-1`; the published
-      // Popover paints a ring, without adding a layout border.
       padding: const EdgeInsets.all(RaftSpace.x1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -500,8 +468,6 @@ class RaftServerMenuPanel extends StatelessWidget {
             ),
           ),
           Padding(
-            // ContextMenuDivider's source `-mx-1 my-1 h-px`: vertical
-            // margins occupy layout; horizontal margins bleed into `p-1`.
             padding: EdgeInsets.only(
               top: separator.margin.top,
               bottom: separator.margin.bottom,
@@ -536,20 +502,12 @@ class RaftServerMenuPanel extends StatelessWidget {
   }
 }
 
-/// App.tsx615–621: the URI already identifies an accepted server while the
-/// old workspace is retired. This is presentation only, never a server record.
 class RaftServerResolutionBody extends StatelessWidget {
   const RaftServerResolutionBody({super.key, required this.label});
   final String label;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // The splash is a page of its own (Material + page text style), never bare
-    // text: outside a Material Flutter paints the debug fallback style (yellow
-    // double underline). `safe-top` pads the status bar like the Web div.
-    // Web v1.21.23 `bg-layer-sidebar` + `text-headline text-foreground-muted`;
-    // the pre-theme looks keep the canvas and the strong 20/28 label
-    // (layer-standalone, type.splash.*, foreground-splash).
     final canvas = t.standaloneSurface;
     return RaftStatusBarHost(
       fallback: canvas,
@@ -807,8 +765,6 @@ class _ServerDragHandle extends StatelessWidget {
   );
 }
 
-// PointerSensor's distance6 applies to mouse too. Flutter's ordinary precise
-// pointer slop ignores touchSlop and would begin dragging after only 1px.
 class _SourceServerPointerRecognizer extends MultiDragGestureRecognizer {
   _SourceServerPointerRecognizer() : super(debugOwner: null);
   @override
@@ -848,7 +804,6 @@ class _ServerAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // AvatarSlot server: Avatar `human` fallback ink (Elegant: muted at 70%).
     final rt = t.recipeTokens;
     final fallbackInk = RaftAvatarRecipe.resolve(
       type_: RaftAvatarRecipeType.human,
@@ -858,8 +813,6 @@ class _ServerAvatar extends StatelessWidget {
     final initial = Center(
       child: RaftSidebarText(
         name.trim().isEmpty ? 'S' : name.trim().characters.first.toUpperCase(),
-        // Initials fill a fixed-size avatar: they grow with the text size only
-        // up to the chrome bound.
         textScaler: RaftChrome.boundedScalerOf(context),
         style:
             RaftTypography.body(

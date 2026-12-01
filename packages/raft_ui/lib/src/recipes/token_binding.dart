@@ -5,17 +5,10 @@ import 'package:raft_theme/recipes.dart' show RaftThemeRecipeTokens;
 import '../theme.dart';
 import '../tokens/raft_tokens.g.dart' show RaftLight;
 
-/// Binds generated recipes to the generated foundation tokens of one theme.
-///
-/// Recipe token names are the CSS custom property names in lowerCamelCase
-/// (`--layer-panel` → `layerPanel`, `--theme-shadow-sm` → `themeShadowSm`);
-/// lookups go through the CSS-keyed maps so both generators stay the single
-/// source of their names.
 class RaftRecipeTokens extends RaftThemeRecipeTokens {
   RaftRecipeTokens(this.tokens)
     : super(tokens.themeValues ?? const RaftModeValues());
 
-  /// Frozen source component values with the current foundation lookups.
   RaftRecipeTokens.source(this.tokens)
     : super(
         tokens.themeValues ?? const RaftModeValues(),
@@ -57,8 +50,6 @@ class RaftRecipeTokens extends RaftThemeRecipeTokens {
       'theme-shadow-md' || 'shadow-raft-md' => s.md,
       'theme-shadow-lg' || 'shadow-raft-lg' => s.lg,
       'theme-shadow-xl' || 'shadow-raft-xl' => s.xl,
-      // Pack-level elevations the Raft recipes name directly
-      // (`elevationFloat`, `elevationSticker`).
       _ => null,
     };
     return shadow == null ? super.shadow(name) : shadow.paintOrder;
@@ -72,8 +63,6 @@ class RaftRecipeTokens extends RaftThemeRecipeTokens {
       'fieldFontWeight' => m.fieldFontWeight,
       'fieldLineHeight' => m.fieldLineHeight,
       'cardTitleFontSize' => m.cardTitleFontSize,
-      // raft-ui 0.95.3 foundation.css: `--card-title-*` is 16 / 600 / 24 (14 / 22 on desktop); the theme metric
-      // keeps the 0.7.1 500 / 22 that the field scale is pinned to.
       'cardTitleFontWeight' =>
         RaftLight.metrics['card-title-font-weight'] ?? m.cardTitleFontWeight,
       'cardTitleLineHeight' =>

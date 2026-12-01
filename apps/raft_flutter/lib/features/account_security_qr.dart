@@ -1,7 +1,3 @@
-// Web v1.24.0 TwoStepVerificationSection `TotpQrCode`: the otpauth URI as a
-// QR code (uqr `encode(uri, {border: 1})`, the module matrix drawn in
-// `text-sticker-ink` on `bg-sticker-paper`, `size-40 rounded-sticker border
-// border-line-hairline p-1`). The key under it is the way in without it.
 import 'package:flutter/widgets.dart';
 import 'package:qr/qr.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -20,7 +16,6 @@ class TotpQrCode extends StatelessWidget {
         QrCode.fromData(data: uri, errorCorrectLevel: QrErrorCorrectLevel.L),
       );
     } on Object {
-      // Too long to encode: the key under it is the way in.
       image = null;
     }
     return Center(
@@ -55,7 +50,6 @@ class _QrPainter extends CustomPainter {
   final QrImage image;
   final Color ink;
 
-  /// uqr `border: 1`: one light module around the code.
   static const _border = 1;
 
   @override

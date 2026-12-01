@@ -1,7 +1,3 @@
-// One Activity row (Web v1.24 `InboxRow.tsx`, `InboxRowDone.tsx`) on raft-ui's
-// `RaftInboxItem`: the leading tile or face with its corner badge, the title
-// rules, the excerpt, the marks, Mark as Done, and the row's accessible name.
-// The page lends the data and the gestures through [ActivityRowHost].
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
@@ -18,8 +14,6 @@ import 'public_page_live.dart';
 import 'sender_avatar_projection.dart';
 import 'sidebar_projection.dart' show sidebarExternalSectionChannel;
 
-/// Offers Done as a row semantics action on touch and a row button for pointer
-/// input. `mention_action` rows have no Done action.
 ({List<Widget> actions, Map<String, VoidCallback> semanticActions})
 activityRowDone(
   BuildContext context,
@@ -44,8 +38,6 @@ activityRowDone(
   );
 }
 
-/// Counts a pointer's clicks on the row (a second click upgrades to the
-/// canonical page) and passes keyboard activation through as one.
 class ActivityRowActivation extends StatefulWidget {
   const ActivityRowActivation({
     super.key,
@@ -107,10 +99,8 @@ class _ActivityRowActivationState extends State<ActivityRowActivation> {
   );
 }
 
-/// The gap between a title and the badge after it (`InboxItemHeading` gap-2).
 const double _titleBadgeGap = 8;
 
-/// ThreadsInbox `InboxRow` (`layout="list"`).
 class ActivityInboxRow extends StatelessWidget {
   const ActivityInboxRow({super.key, required this.row, required this.host});
   final Map<String, dynamic> row;
@@ -200,8 +190,6 @@ class ActivityInboxRow extends StatelessWidget {
     );
   }
 
-  /// The channel's kind icon (`ChannelIcon`): # for a channel, a lock for a
-  /// private one, a branch for a joint one.
   static RaftGlyph channelGlyph(String? type) => switch (type) {
     'private' => RaftGlyph.lock,
     'joint' => RaftGlyph.gitBranch,
@@ -223,7 +211,6 @@ class ActivityInboxRow extends StatelessWidget {
     return null;
   }
 
-  /// Web `ConversationAvatar`: the leading tile or face, and its corner badge.
   (Widget, Widget?) _leading(
     BuildContext context,
     WorkspaceController w,
@@ -330,8 +317,6 @@ class ActivityInboxRow extends StatelessWidget {
       offered: !_mention,
     );
 
-    // The sender's face before their name; a DM or a DM thread leads with the
-    // peer's face, so it skips it.
     final senderFace =
         f.isSystemSender ||
             f.titleKind == 'dm' ||
@@ -438,7 +423,6 @@ class ActivityInboxRow extends StatelessWidget {
                 color: hint,
               ),
             ),
-          // The sidebar's yellow @ sticker: a mention reads the same here.
           if (f.mentionBadge)
             RaftSidebarMentionMarker(
               key: const ValueKey('inbox-mention-badge'),
@@ -523,8 +507,6 @@ class ActivityInboxRow extends StatelessWidget {
   }
 }
 
-/// Web `AppBadge`: "App" (the plain badge), "App · {app}" when the DM's name
-/// is not the app's, with "Created by the {app} app" as its tooltip.
 class _AppBadge extends StatelessWidget {
   const _AppBadge({required this.app, required this.botName});
   final String app, botName;

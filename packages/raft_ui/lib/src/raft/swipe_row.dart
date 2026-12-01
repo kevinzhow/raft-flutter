@@ -1,11 +1,3 @@
-// Swipe a list row sideways to uncover action buttons, as Web v1.24
-// `hooks/useRowSwipe.ts` (raft-ui 0.95.3 has no swipeable row; this is the
-// Web app's own, ported 1:1): touch only, a claim rule against the list's
-// vertical scroll, a 24px edge zone, a side's buttons 72px each, full swipe at
-// 60% of the row, open past half the buttons or a 800px/s flick, 200ms settle.
-//
-// A gesture shell: it knows no store, API or toast. The parent owns which row
-// is open ([open], [onOpenChange]) so one row is open at a time.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -19,50 +11,34 @@ import '../theme.dart';
 import '../tokens/tokens.dart';
 import 'ui_tokens.dart';
 
-/// A touch slop (px) before a press is a drag.
 const double raftSwipeTouchSlop = 10;
 
-/// A swipe claims the drag at twice the slop.
 const double raftSwipeClaimDistance = 2 * raftSwipeTouchSlop;
 
-/// A claim needs the horizontal distance to be more than this many times the vertical one.
 const double raftSwipeDominanceRatio = 2;
 
-/// A drag that starts this close to either row edge is never claimed.
 const double raftSwipeEdgeZone = 24;
 
-/// One action button's width.
 const double raftSwipeButtonWidth = 72;
 
-/// Past this share of a side's buttons' width a release leaves the row open.
 const double raftSwipeOpenFraction = 0.5;
 
-/// Past this share of the row's width the swipe is full.
 const double raftSwipeFullFraction = 0.6;
 
-/// A flick at least this fast (px/s) opens (away) or closes (back) the row.
 const double raftSwipeFlingVelocity = 800;
 
-/// How long the row takes to slide open, closed or away.
 const Duration raftSwipeSettle = Duration(milliseconds: 200);
 
-/// How long the full-swipe growth of the first button takes.
 const Duration raftSwipeGrow = Duration(milliseconds: 150);
 
 const Duration _velocityWindow = Duration(milliseconds: 100);
 
-/// A side of the row, as in Web: the `end` buttons sit at the row's end and a
-/// swipe left (LTR) uncovers them; the `start` buttons a swipe right.
 enum RaftSwipeEdge { start, end }
 
-/// How a stroke that moved ([dx], [dy]) is read (Web `rowSwipeDecision`).
 enum RaftSwipeDecision { undecided, claim, release }
 
-/// What a release does (Web `rowSwipeRelease`).
 enum RaftSwipeRelease { full, open, close }
 
-/// Web `rowSwipeDecision`. [left] / [right]: whether a move that way may be
-/// claimed (physical directions).
 RaftSwipeDecision raftSwipeDecision(
   double dx,
   double dy, {
@@ -87,11 +63,9 @@ RaftSwipeDecision raftSwipeDecision(
       : RaftSwipeDecision.release;
 }
 
-/// Web `rowSwipeFull`.
 bool raftSwipeIsFull(double reveal, double rowWidth) =>
     rowWidth > 0 && reveal >= rowWidth * raftSwipeFullFraction;
 
-/// Web `rowSwipeRelease`: [velocity] px/s, positive further open.
 RaftSwipeRelease raftSwipeRelease(
   double reveal,
   double velocity,
@@ -106,15 +80,10 @@ RaftSwipeRelease raftSwipeRelease(
       : RaftSwipeRelease.close;
 }
 
-/// `success` is Done (solid, ink text); `quiet` the rest (muted fill).
 enum RaftSwipeActionTone { quiet, success }
 
-/// What a full swipe does with the row: [remove] slides it out across its
-/// width (Done) and runs the action as it leaves; [keep] slides it back closed
-/// and runs the action (Read / Unread).
 enum RaftSwipeFull { remove, keep }
 
-/// One 72px button under the row.
 @immutable
 class RaftSwipeAction {
   const RaftSwipeAction({
@@ -131,8 +100,6 @@ class RaftSwipeAction {
   final Key? buttonKey;
 }
 
-/// One side's buttons. [actions] go outer edge first; the first is the one a
-/// full swipe applies ([onFull] defaults to its [RaftSwipeAction.onPressed]).
 @immutable
 class RaftSwipeActions {
   const RaftSwipeActions({
@@ -147,16 +114,6 @@ class RaftSwipeActions {
   double get width => actions.length * raftSwipeButtonWidth;
 }
 
-/// A row that swipes sideways to uncover buttons. Wraps any [child].
-///
-/// [leading] is uncovered by swiping right (Web `start`), [trailing] by
-/// swiping left (Web `end`) in LTR; both flip in RTL. Swiping works only with
-/// [enabled] (the app passes compact width and touch) and only for a touch
-/// pointer: a mouse or pen never drags. [open] says which side rests open
-/// (null: closed); the row asks for changes through [onOpenChange].
-///
-/// Semantics: each action is a custom semantics action on the row's node, as
-/// the buttons themselves are decorative (Web `aria-hidden`).
 class RaftSwipeRow extends StatefulWidget {
   const RaftSwipeRow({
     super.key,
@@ -176,7 +133,6 @@ class RaftSwipeRow extends StatefulWidget {
   final RaftSwipeActions? leading;
   final RaftSwipeActions? trailing;
 
-  /// A tick on each crossing into full, on Android (where Web vibrates).
   final bool haptics;
 
   @override
@@ -248,7 +204,6 @@ class RaftSwipeRowState extends State<RaftSwipeRow>
     _settle.dispose();
     _grow.dispose();
     _reveal.dispose();
-    // A row that leaves mid-slide still applies what the person released.
     // ignore: raft_lints/avoid_unreviewed_idle_work -- one-shot microtask, not idle work: the owner's setState cannot run while the tree is unmounting this row.
     if (commit != null) scheduleMicrotask(commit.apply);
     super.dispose();
@@ -305,8 +260,6 @@ class RaftSwipeRowState extends State<RaftSwipeRow>
       _grow.reverse();
     }
   }
-
-  // ---- stroke, called by the recognizer ----
 
   bool _canStart(PointerDownEvent e) {
     if (!widget.enabled || _commit != null) return false;
@@ -367,7 +320,6 @@ class RaftSwipeRowState extends State<RaftSwipeRow>
         ? (_claimX - e.position.dx) * sgn
         : (e.position.dx - _claimX) * sgn;
     final width = _actionsOf(_edge)?.width ?? 0;
-    // Pulled past the buttons the row keeps following up to its own width.
     _strokeReveal = (_baseReveal + moved).clamp(0.0, _rowWidth).toDouble();
     _samples.add((e.timeStamp, e.position.dx));
     if (_samples.length > 8) _samples.removeAt(0);
@@ -454,8 +406,6 @@ class RaftSwipeRowState extends State<RaftSwipeRow>
     double widthOf(int i) =>
         i == 0 ? base + f * (reveal - base) : base * (1 - f);
     final start = _edge == RaftSwipeEdge.start;
-    // Outer edge first: the end layer lists them inward from its outer
-    // (trailing) edge, so reverse for a left-to-right row.
     final children = <Widget>[
       for (var i = 0; i < n; i++)
         _button(context, t, ui, list[i], widthOf(i), single: n == 1 && start),
@@ -557,7 +507,6 @@ class RaftSwipeRowState extends State<RaftSwipeRow>
           children: [
             _layer(context, reveal),
             Transform.translate(offset: Offset(shift, 0), child: content),
-            // Open: a tap on the row closes it and does nothing else.
             if (widget.open != null && reveal > 0 && !_dragging)
               Positioned.fill(
                 left:
@@ -596,9 +545,6 @@ class RaftSwipeRowState extends State<RaftSwipeRow>
   }
 }
 
-/// Reads one touch stroke the way Web `useRowSwipe` does and takes part in the
-/// gesture arena: claims on a clear sideways move, rejects as soon as the
-/// stroke is vertical, so the list's scroll gets it.
 class _RowSwipeRecognizer extends OneSequenceGestureRecognizer {
   _RowSwipeRecognizer(this._row)
     : super(supportedDevices: const {PointerDeviceKind.touch});

@@ -1,13 +1,6 @@
-// Web catalog messages with ICU plural arms (`{count, plural, one {# turn} other
-// {# turns}}`). `raftFormat` fills simple `{name}` placeholders only, so the
-// Activity overview expands the plural arms here: the catalog key is the English
-// ICU message and its zh value the zh-cn one, which is how Web's `formatMessage`
-// reads them.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// The localized [source] with its `{n, plural, ...}` arms and `{name}`
-/// placeholders filled from [values].
 String icuText(
   BuildContext context,
   String source,
@@ -18,8 +11,6 @@ String icuText(
   oneForm: Localizations.localeOf(context).languageCode != 'zh',
 );
 
-/// [oneForm]: the language has a distinct `one` plural (English); zh has only
-/// `other`.
 String expandIcuMessage(
   String message,
   Map<String, Object?> values, {
@@ -51,7 +42,6 @@ String expandIcuMessage(
   return out.toString();
 }
 
-/// Index of the `}` matching the `{` at [open], or -1.
 int _close(String s, int open) {
   var depth = 0;
   for (var i = open; i < s.length; i++) {

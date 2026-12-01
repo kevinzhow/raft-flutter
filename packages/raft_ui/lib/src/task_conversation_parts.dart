@@ -1,6 +1,3 @@
-// Task v2 dialog chrome (Web v1.24 TaskConversationDialog.tsx): the bar that
-// names the task by its ref and holds the More menu, and the facts the
-// dialog adds to the task's properties. The app owns every command.
 import 'package:flutter/material.dart';
 
 import 'channel_header.dart' show raftConversationHeaderToggle;
@@ -15,10 +12,6 @@ import 'space.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftDesktopMetrics, RaftTypeScale;
 
-/// The facts and commands of a task's own conversation (task v2). With it,
-/// [RaftTaskSurface] draws the task dialog: the bar names the task by [ref],
-/// the head can be edited, and Source, Created at and Earlier discussion
-/// join the properties.
 @immutable
 class RaftTaskConversation {
   const RaftTaskConversation({
@@ -35,47 +28,32 @@ class RaftTaskConversation {
     this.assigneeAvatar,
   });
 
-  /// `#channel:#7` (Web formatTaskConversationRef).
   final String ref;
 
-  /// Leaves the dialog for the task's place in its channel.
   final VoidCallback onViewInChannel;
 
-  /// Whether the reader follows the conversation; [onFollow] toggles it
-  /// (null while a toggle is on its way).
   final bool followed;
   final VoidCallback? onFollow;
 
-  /// Search in task (null before the conversation exists).
   final VoidCallback? onSearch;
 
-  /// Delete task (null for someone who may not delete it).
   final VoidCallback? onDelete;
 
-  /// Writes an edit of the title or the description; null: not editable.
   final Future<RaftTaskAmendOutcome> Function(
     RaftTaskHeadField field,
     String value,
   )?
   onAmend;
 
-  /// The Source property's value; null: no row.
   final Widget? source;
 
-  /// Created at, formatted; null: no row.
   final String? createdAt;
 
-  /// Earlier discussion (a pre-v2 task's host thread): its label (the reply
-  /// count, or View) and the way there; null: no row.
   final ({String label, VoidCallback onOpen})? earlierDiscussion;
 
   final Widget? assigneeAvatar;
 }
 
-/// The bar of the task dialog: the task's ref and "Task #7" (one line on a
-/// desktop, the ref over the label on a phone), then the More menu (Search in
-/// task, View in channel, Follow / Unfollow task, Delete task) and the way
-/// out.
 class RaftTaskConversationBar extends StatelessWidget {
   const RaftTaskConversationBar({
     super.key,
@@ -97,8 +75,6 @@ class RaftTaskConversationBar extends StatelessWidget {
   final ({bool focused, VoidCallback toggle})? focusMode;
   final VoidCallback onClose;
 
-  /// A phone whose head has scrolled away: the bar names the task's state
-  /// instead of just its label, and it pulls the head down.
   final Widget Function(String label)? summary;
   final Widget? detailsToggle, pageStatus;
   final Border? bottomBorder;
@@ -294,8 +270,6 @@ class RaftTaskConversationBar extends StatelessWidget {
   }
 }
 
-/// The task head's title or description with its pencil, or its editor while
-/// it is edited (Web TaskModalHead with TaskHeadFieldEditor).
 class RaftTaskHeadText extends StatefulWidget {
   const RaftTaskHeadText({
     super.key,
@@ -311,7 +285,6 @@ class RaftTaskHeadText extends StatefulWidget {
   final RaftTaskHeadField field;
   final String value;
 
-  /// The field as shown when not edited.
   final Widget display;
   final bool editing, revealOnHover;
   final VoidCallback onEdit, onClose;
@@ -357,7 +330,6 @@ class _RaftTaskHeadTextState extends State<RaftTaskHeadText> {
         RaftButtonVariant.ghost,
         RaftTokens.of(context),
       ).height;
-      // The pencil hangs four pixels above and below the title's row.
       pencil = Align(
         widthFactor: 1,
         heightFactor: (size - 8) / size,
@@ -388,8 +360,6 @@ class _RaftTaskHeadTextState extends State<RaftTaskHeadText> {
   }
 }
 
-/// A fact's value that leads somewhere (Source, Earlier discussion): its text
-/// and an arrow, the whole value the target.
 class RaftTaskPropertyLink extends StatelessWidget {
   const RaftTaskPropertyLink({
     super.key,

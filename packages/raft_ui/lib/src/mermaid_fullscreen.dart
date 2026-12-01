@@ -1,7 +1,3 @@
-// Web MermaidDiagram fullscreen (components/mermaid/MermaidDiagram.tsx +
-// mermaid.css `.r-mermaid-fullscreen`): a raft-ui Lightbox with only a close
-// control over a stage that shows the whole diagram contain-fitted (it may
-// magnify to the box) and zooms / pans freely.
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -21,7 +17,6 @@ Color _hex(String? value, Color fallback) {
   return n == null ? fallback : Color(0xFF000000 | n);
 }
 
-/// The diagram document's background (the sandboxed frame fills the stage).
 Color raftMermaidBackground(bool dark) => _hex(
   (dark ? DiagramPrimitive.dark : DiagramPrimitive.light)['background'],
   dark ? const Color(0xFF0A0C10) : Colors.white,
@@ -34,7 +29,6 @@ class RaftMermaidFullscreen extends StatefulWidget {
     required this.onClose,
   });
 
-  /// The diagram at its natural size.
   final Widget diagram;
   final VoidCallback onClose;
 
@@ -44,7 +38,6 @@ class RaftMermaidFullscreen extends StatefulWidget {
 
 class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
   final transform = TransformationController();
-  // `useImageZoom` `minScale` (MERMAID_MIN_SCALE) and a generous maximum.
   static const minScale = .05, maxScale = 8.0;
 
   @override
@@ -53,7 +46,6 @@ class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
     super.dispose();
   }
 
-  /// Double click: zoom in around the point, or reset when already zoomed.
   void doubleTap(TapDownDetails details) {
     final scale = transform.value.getMaxScaleOnAxis();
     if (scale > 1.01) {
@@ -61,7 +53,6 @@ class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
       return;
     }
     final p = details.localPosition;
-    // Zoom 2x keeping the pressed point under the pointer.
     transform.value = Matrix4.identity()
       ..translateByDouble(p.dx, p.dy, 0, 1)
       ..scaleByDouble(2, 2, 1, 1)
@@ -72,7 +63,6 @@ class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final size = MediaQuery.sizeOf(context);
-    // `.r-mermaid-fullscreen { padding: .75rem } @md { 1.5rem }`
     final pad = size.width >= 768 ? 24.0 : 12.0;
     final inset = MediaQuery.paddingOf(context);
     final background = raftMermaidBackground(t.dark);
@@ -91,7 +81,6 @@ class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
           child: Stack(
             key: const Key('mermaid-fullscreen'),
             children: [
-              // Backdrop: Brutal `layer-backdrop`, Elegant black/72 + blur(2px).
               Positioned.fill(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -134,7 +123,6 @@ class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
                   ),
                 ),
               ),
-              // `[data-lightbox-close]`: absolute top/right 16 (+ safe area).
               Positioned(
                 top: 16 + inset.top,
                 right: 16 + inset.right,
@@ -148,8 +136,6 @@ class _RaftMermaidFullscreenState extends State<RaftMermaidFullscreen> {
   }
 }
 
-/// Elegant `LightboxClose`: a 28px round control (`rounded-full p-1.5`) with a
-/// 14px X.
 class _RoundClose extends StatelessWidget {
   const _RoundClose({required this.label, required this.onPressed});
   final String label;

@@ -1,10 +1,3 @@
-// Create an external agent in one dialog (Web v1.24 features/agent/
-// CreateExternalAgentDialog.tsx). Step 1: name, description and how it will
-// run (an existing agent through the Raft CLI, or a program of your own with
-// the SDK). Next makes the agent and its one agent credential; step 2 shows
-// how to connect it while it waits for the first sign-in. Both ways use the
-// same credential; switching only changes the instructions. Cancel before it
-// connects discards the agent and its credential.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -23,9 +16,6 @@ import 'external_agent_setup.dart'
 import 'private_route_guard.dart' show workspaceAuthority;
 import 'second_factor_step_up.dart';
 
-/// Opens the create external agent dialog. [onCreated] runs when the list of
-/// agents changed (the agent was made, or discarded again); [onOpenAgent]
-/// opens the agent's page (Done), by default its profile.
 Future<void> showCreateExternalAgentDialog(
   BuildContext context,
   WorkspaceController w, {
@@ -43,8 +33,6 @@ Future<void> showCreateExternalAgentDialog(
   if (!valid()) return;
   await showRaftForm<void>(
     context,
-    // Web `DialogCard`: no scrim close, and no "Discard your changes?" ask
-    // (leaving a made agent has its own confirmation).
     dismissible: false,
     guardUnsaved: false,
     builder: (_) => CreateExternalAgentDialog(
@@ -58,7 +46,6 @@ Future<void> showCreateExternalAgentDialog(
   );
 }
 
-/// The two things the dialog keeps of the agent it made.
 typedef _Created = ({String id, String name});
 
 class CreateExternalAgentDialog extends StatefulWidget {
@@ -72,8 +59,6 @@ class CreateExternalAgentDialog extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Whether the account, workspace and permission this opened under still
-  /// hold.
   final bool Function() authorized;
   final Future<void> Function()? onCreated;
   final void Function(String agentId)? onOpenAgent;
@@ -108,8 +93,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
   void initState() {
     super.initState();
     w.addListener(_workspaceChanged);
-    // The keyboard comes up by itself only where there is no touch screen to
-    // cover it (RaftInteraction, never the width).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !RaftInteraction.of(context).touch) {
         nameFocus.requestFocus();
@@ -132,8 +115,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
         widget.authorized() && _openedAuthority == workspaceAuthority(w)) {
       return;
     }
-    // The account or workspace changed: the agent (if any) belongs to the
-    // previous one, and this dialog's requests would reach the new one.
     retired = true;
     _poll?.dispose();
     _poll = null;
@@ -141,9 +122,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
     if (route?.isActive == true) route!.navigator?.removeRoute(route);
   }
 
-  // ------------------------------------------------------------ step 2 poll
-
-  /// Step 2 asks until the agent signs in (any of its credentials used).
   void _syncPoll() {
     if (created != null && !connected && current) {
       if (_poll == null) {
@@ -173,13 +151,10 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
         _syncPoll();
       }
     } catch (_) {
-      // A missed poll is retried on the next tick.
     } finally {
       _polling = false;
     }
   }
-
-  // ------------------------------------------------------------ requests
 
   Future<void> _saveMethod(String agentId, ExternalSetupMethod next) =>
       w.client.request(
@@ -219,8 +194,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
       if (made is! Map || made['id'] is! String) {
         throw const FormatException('Invalid agent response');
       }
-      // The account changed while the request ran: nothing more is sent
-      // from this dialog (its requests would reach the new account).
       if (!current) return;
       final fresh = (
         id: made['id'] as String,
@@ -229,8 +202,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
       agent = fresh;
       await _saveMethod(fresh.id, chosen);
       if (!mounted) return;
-      // Two-step verification on: "Verify it's you" first, then the same
-      // request once more.
       final data = await withSecondFactorStepUp(
         context,
         w.client,
@@ -253,8 +224,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
       _syncPoll();
       unawaited(_reload());
     } catch (e) {
-      // Nothing is left behind: an agent made before the failure is
-      // discarded again (Cancel leaves nothing).
       final made = agent;
       if (made != null) {
         try {
@@ -281,8 +250,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
     if (agent == null) return;
     final target = method.other;
     setState(() => method = target);
-    // The same credential works both ways: only the instructions and the
-    // remembered method change.
     unawaited(
       _saveMethod(agent.id, target).then<void>((_) {}, onError: (_) {}),
     );
@@ -293,17 +260,13 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
     if (agent != null) {
       try {
         widget.onOpenAgent?.call(agent.id);
-      } catch (_) {
-        // stay where the person is
-      }
+      } catch (_) {}
     }
     if (mounted) Navigator.of(context).pop();
   }
 
   void handleClose() {
     if (busy) return;
-    // Once made, closing before it connects asks first; connected, closing
-    // is Done.
     if (created != null && !connected) {
       unawaited(askDiscard());
     } else if (created != null) {
@@ -329,8 +292,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
       ),
       overModal: true,
     );
-    // The confirmation closed on top of this dialog; a discard that went
-    // through closes this one too.
     if (answered == true && _discarded && mounted) Navigator.of(context).pop();
   }
 
@@ -340,7 +301,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
     try {
       await archiveAgent(w, agent.id, AgentArchiveWorkspaceChoice.keep);
     } catch (_) {
-      // Back to the setup with the failure said there, as Web does.
       _discarded = false;
       if (mounted) {
         setState(
@@ -356,8 +316,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
     _poll?.dispose();
     _poll = null;
   }
-
-  // ------------------------------------------------------------ build
 
   Future<void> _openSdkGuide() => launchUrl(
     Uri.parse(raftSdkDocsUrl),
@@ -413,7 +371,6 @@ class _CreateExternalAgentDialogState extends State<CreateExternalAgentDialog> {
     const prefix = 'create-external-agent';
     return RaftExternalSetupBody(
       error: error,
-      // Waiting needs someone to act: orange, as every "needs action" state.
       status: RaftExternalStatusCard(
         key: ValueKey('$prefix-status-${connected ? 'online' : 'waiting'}'),
         light: connected

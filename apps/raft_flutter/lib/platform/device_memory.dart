@@ -3,14 +3,12 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Device capacity, not the app's current free memory or an allocation promise.
 class DeviceMemoryInfo {
   const DeviceMemoryInfo(this.totalBytes, {this.lowRam = false});
   final int totalBytes;
   final bool lowRam;
 }
 
-/// One startup read. Unavailable/invalid information selects the low tier.
 Future<DeviceMemoryInfo?> readDeviceMemory({
   TargetPlatform? platform,
   MethodChannel channel = const MethodChannel('app.raft/device-memory'),

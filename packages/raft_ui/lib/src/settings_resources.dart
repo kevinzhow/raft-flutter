@@ -1,8 +1,3 @@
-// Settings > Resources pages from the Web client (raft-source 26f77ef):
-// - [RaftSettingsAbout]: SettingsPanel.tsx AboutSection + MobileDownloadQr.tsx.
-// - [RaftReleaseNotesView]: settings/ReleaseNotesPanel.tsx body (the panel
-//   header is the caller's RaftSettingsPanelHeader).
-// The app supplies data and callbacks; every class list is resolved here.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -30,24 +25,11 @@ enum RaftAboutUpdateState {
   failed,
   unsupported,
 
-  /// The update is being downloaded and installed ([RaftAboutUpdate.progress]).
   installing,
 
-  /// The update is installed; the app only needs to restart.
   restart,
 }
 
-/// Native-only Updates row under the Version card (the Web client updates
-/// itself). [message] and [detail] are already localized; [actionLabel] and
-/// [checkLabel] are catalog keys that the buttons localize.
-///
-/// The row is always present. [onAction] (the update itself, "Restart to
-/// finish", or the release-page fallback after a failed install) exists in
-/// [RaftAboutUpdateState.available], [RaftAboutUpdateState.restart],
-/// [RaftAboutUpdateState.installing] (Cancel) and [RaftAboutUpdateState.failed];
-/// [onCheck] is null while a check or an install runs and in
-/// [RaftAboutUpdateState.unsupported], which has no check button at all.
-/// [progress] (0..1) draws the progress bar of an in-place install.
 @immutable
 class RaftAboutUpdate {
   const RaftAboutUpdate({
@@ -70,16 +52,11 @@ class RaftAboutUpdate {
   final VoidCallback? onCheck;
   final double? progress;
 
-  /// What the offered release changes, shown above the buttons so the user
-  /// can read it before updating; null hides the section.
   final RaftAboutUpdateNotes? notes;
 }
 
 enum RaftAboutUpdateNotesStatus { loading, ready, empty, failed }
 
-/// The release notes under an available update: every release between the
-/// installed one and the offered one, newest first. A failure shows [onRetry]
-/// and never blocks the update button.
 @immutable
 class RaftAboutUpdateNotes {
   const RaftAboutUpdateNotes({
@@ -92,8 +69,6 @@ class RaftAboutUpdateNotes {
   final VoidCallback? onRetry;
 }
 
-/// AboutSection: `space-y-4` of `space-y-2` sections (SectionHeader +
-/// non-interactive SurfaceListItem): Version, Mobile app, Workspace.
 class RaftSettingsAbout extends StatelessWidget {
   const RaftSettingsAbout({
     super.key,
@@ -108,7 +83,6 @@ class RaftSettingsAbout extends StatelessWidget {
   final RaftAboutUpdate? update;
   final RaftAboutMobileApp? mobileApp;
 
-  /// Workspace card (`showWorkspace`); null hides the section.
   final String? workspaceName;
   final String? workspaceDetail;
 
@@ -194,7 +168,6 @@ class RaftSettingsAbout extends StatelessWidget {
             body,
           ],
         );
-    // SurfaceListItem `space-y-1`: bold title over the muted text-xs detail.
     Widget card(String title, String detail) => RaftCard.item(
       interactive: false,
       child: Column(
@@ -254,8 +227,6 @@ class RaftSettingsAbout extends StatelessWidget {
           const SizedBox(height: 16),
           section(
             'workspace',
-            // settings.about.workspaceSectionLabel: 工作空间, not the agent
-            // file workspace's 工作区.
             raftTextZh(context, 'Workspace', '工作空间'),
             RaftGlyph.building2,
             card(workspaceName!, workspaceDetail ?? ''),
@@ -266,7 +237,6 @@ class RaftSettingsAbout extends StatelessWidget {
   }
 }
 
-/// ReleaseNotesPanel RELEASE_TYPE_CONFIG, in RELEASE_CATEGORY_ORDER.
 enum RaftReleaseNoteKind {
   feature('New', RaftBadgeRecipeVariant.information),
   improvement('Improved', RaftBadgeRecipeVariant.success),
@@ -301,17 +271,12 @@ class RaftReleaseNote {
   final String id, date;
   final String? version;
 
-  /// [current] is the installed release; [isNew] a release newer than the
-  /// installed one (not installed yet).
   final bool current, isNew, retracted;
   final List<RaftReleaseNoteEntry> entries;
 }
 
 enum RaftReleaseNotesStatus { loading, error, ready }
 
-/// ReleaseNotesPanel content (`px-5 py-4` is the caller's scroll inset): the
-/// "What's new" eyebrow, then the loading line, the destructive banner with
-/// "Try again", or one card per release.
 class RaftReleaseNotesView extends StatelessWidget {
   const RaftReleaseNotesView({
     super.key,
@@ -324,8 +289,6 @@ class RaftReleaseNotesView extends StatelessWidget {
   final List<RaftReleaseNote> releases;
   final VoidCallback? onRetry;
 
-  /// Set when a refresh failed while [releases] are shown: a quiet one-line
-  /// "couldn't refresh" with a retry above the list, instead of the banner.
   final VoidCallback? onRefreshRetry;
 
   @override
@@ -335,7 +298,6 @@ class RaftReleaseNotesView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // `mb-4 flex items-center gap-2`: FileText 16 + SectionEyebrow.
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Row(
@@ -354,7 +316,6 @@ class RaftReleaseNotesView extends StatelessWidget {
             style: text.bodyMuted,
           ),
           RaftReleaseNotesStatus.error => RaftBanner(
-            // ReleaseNotesPanel: `<Banner intent="warning" withIcon>`.
             status: RaftBannerRecipeStatus.warning,
             glyph: RaftGlyph.alertTriangle,
             description: 'Release notes are unavailable right now.',
@@ -405,10 +366,6 @@ class RaftReleaseNotesView extends StatelessWidget {
   }
 }
 
-/// One `release-entry` Card (`p-4`; the current release `bg-primary-soft
-/// theme-brutal:bg-soft-signal/35`): the version/date, Current and
-/// Retracted badges, then each non-empty category as a soft badge
-/// over a `list-disc` list (emphasised entries bold and strong).
 class RaftReleaseNoteCard extends StatelessWidget {
   const RaftReleaseNoteCard({super.key, required this.release});
   final RaftReleaseNote release;
@@ -464,9 +421,6 @@ class RaftReleaseNoteCard extends StatelessWidget {
   }
 }
 
-/// The categories of one release (each non-empty one as a soft
-/// badge over a `list-disc` list, emphasised entries bold and strong): the body
-/// of [RaftReleaseNoteCard], also used under an available update.
 class RaftReleaseNoteEntryGroups extends StatelessWidget {
   const RaftReleaseNoteEntryGroups({super.key, required this.release});
   final RaftReleaseNote release;
@@ -475,9 +429,6 @@ class RaftReleaseNoteEntryGroups extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final text = RaftSettingsText(t);
-    // `text-sm`; emphasis `font-bold text-foreground-strong
-    // theme-brutal:text-black`, else `text-foreground-muted
-    // theme-brutal:text-black/80`.
     TextStyle entryStyle(bool emphasis) => RaftTypography.body(
       t,
       size: 14,
@@ -496,8 +447,6 @@ class RaftReleaseNoteEntryGroups extends StatelessWidget {
       children: [
         for (final (i, (kind, entries)) in groups.indexed) ...[
           if (i > 0) const SizedBox(height: 12),
-          // The badge is inline-flex in a block div: it sits on the div's
-          // strut line (16px / 1.5), baseline aligned.
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -524,8 +473,6 @@ class RaftReleaseNoteEntryGroups extends StatelessWidget {
   }
 }
 
-/// The notes section of the Updates card: the offered (newest) release in
-/// full, the older skipped releases behind one toggle row.
 class _UpdateNotes extends StatefulWidget {
   const _UpdateNotes(this.notes);
   final RaftAboutUpdateNotes notes;
@@ -630,8 +577,6 @@ class _UpdateNotesState extends State<_UpdateNotes> {
   }
 }
 
-/// `list-disc pl-5` item: Chromium's outside disc marker (a ~5px dot whose
-/// right edge sits ~10px before the text, centred on the first line).
 class _DiscItem extends StatelessWidget {
   const _DiscItem({required this.marker, required this.child});
   final Color marker;

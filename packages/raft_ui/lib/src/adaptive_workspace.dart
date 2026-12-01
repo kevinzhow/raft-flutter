@@ -27,11 +27,6 @@ import 'viewport_breakpoints.dart';
 
 export 'covered_pane.dart' show RaftCoveredPane;
 
-/// A window-sized workspace layout. Panel sizes follow the Web panel contract.
-/// The host owns navigation, persistence, and the mobile application bar.
-///
-/// Visited desktop sidebars retain state while hidden; their latest data widgets
-/// are applied when shown. Change [key] when the content's authority changes.
 class RaftAdaptiveWorkspace extends StatefulWidget {
   const RaftAdaptiveWorkspace({
     super.key,
@@ -61,99 +56,49 @@ class RaftAdaptiveWorkspace extends StatefulWidget {
   });
   final Widget content, sidebar, rail;
 
-  /// Side columns owned by [content]. Before they would clip in a desktop
-  /// split, the thread folds into [foldedThreadOf] inside the conversation.
   final RaftWorkspaceSideRow? sideRow;
 
   static Widget? foldedThreadOf(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<_FoldedWorkspaceThread>()
       ?.thread;
 
-  /// Thread focus mode (Web `uiStore.threadMaximized`): while the thread sits
-  /// beside its conversation, the conversation column can be hidden so the
-  /// thread takes the whole row. This widget owns the on/off choice; the host
-  /// only says where it may apply. A non-null [focusScope] (the conversation
-  /// the thread belongs to) offers the choice; the choice is dropped for good
-  /// when the scope changes or goes null, the thread closes or a profile opens
-  /// (Web `restoreThreadLayout`). Layout only: it takes effect where the window
-  /// shows the side thread (a narrower window keeps the choice without
-  /// applying it). The hidden conversation stays mounted but is not presented,
-  /// so nothing reads it meanwhile.
   final String? focusScope;
 
-  /// The desktop layout puts its navigation column (rail and sidebar, one
-  /// unit) on the physical right edge, and the resizable sidebar's handle,
-  /// dividers and the docked [trailingExtent] follow. The host decides (touch
-  /// devices follow the rail side choice, see
-  /// `RaftWindowClass.desktopNavigationOnRight`); computers keep the left.
   final bool navigationOnRight;
 
-  /// The host derives this from the mounted route, not panel width or theme.
-  /// Tasks and content masters exclude conversation navigation from layout,
-  /// interaction and semantics.
   final bool sidebarVisible;
   final Widget? thread, mobileNavigation;
 
-  /// The phone layout's navigation when [phoneRailOf] holds: the desktop rail
-  /// on the leading edge instead of the bottom bar. Null on pages without root
-  /// navigation. [mobileNavigation] then only carries what docks at the bottom
-  /// of the content (the live activity strip) and never floats.
   final Widget? mobileRail;
 
-  /// Web `ProfilePanel`: the profile side panel, a surface of its own beside
-  /// the thread (both stay mounted); it overlays the thread when the
-  /// conversation is too narrow for three columns, and the whole workspace
-  /// when folded.
   final Widget? profile;
   final double profileWidth;
 
-  /// Web `ProfilePanel` is drag-resizable between 300 and 600; the host stores
-  /// the width once a drag ends (or a keyboard step lands).
   final ValueChanged<double>? onProfileWidthChanged;
   final String profileResizeLabel;
   static const profileMinWidth = 300.0, profileMaxWidth = 600.0;
   final void Function(bool mainVisible, bool threadVisible)?
   onPresentationChanged;
 
-  /// Source MobileBottomBarStack overlays the bars on the content.
   final bool mobileNavigationFloating;
 
-  /// Space the floating bar covers above the system inset (Web
-  /// `.mobile-nav-clearance`, see `raftTabBarClearance`). Reported to the
-  /// content as bottom padding so scroll views clear the capsule.
   final double mobileNavigationClearance;
   final double sidebarWidth, threadWidth;
   final void Function(double sidebarWidth, double threadWidth)?
   onPanelWidthsChanged;
   final String sidebarResizeLabel, threadResizeLabel;
 
-  /// A separately owned docked panel reserves content width without changing
-  /// the viewport breakpoint or remounting the rail, sidebar and editor.
   final double trailingExtent;
 
-  // MainLayout and the overlay ThreadPanel use the pinned Web md/lg cuts.
   static const desktopMinWidth = RaftLayoutMetrics.desktopBreakpoint;
   static const threadMinWidth = RaftLayoutMetrics.threadOverlayBreakpoint;
 
-  /// The single compact-layout predicate. Route presentation (platform page vs
-  /// desktop dialog or docked detail), history projection and dismissal logic
-  /// must all use it rather than the platform, so a narrow desktop window gets
-  /// the same pages as a phone and never mixes the two models.
   static bool compactOf(BuildContext context) =>
       MediaQuery.sizeOf(context).width < desktopMinWidth;
 
-  /// Navigation placement inside the compact layout: true when the phone's
-  /// root navigation is the left rail (wide foldable, landscape phone,
-  /// 600-767 dp windows; see [RaftWindowClass]) rather than the bottom bar.
-  /// Presentation only: routes and dialogs keep using [compactOf].
-  ///
-  /// [side] is the rail side to decide with (the hinge rule depends on it);
-  /// without it the nearest [RaftRailSideScope] answers.
   static bool phoneRailOf(BuildContext context, {RaftRailSide? side}) {
     if (!compactOf(context)) return false;
     final size = MediaQuery.sizeOf(context);
-    // Folds only matter once the window is rail-sized: a portrait phone must
-    // not depend on `displayFeatures` at all (see RaftTextScaling).
     if (!RaftWindowClass.isRailSized(size)) return false;
     return RaftWindowClass.phoneNavigationFor(
           size,
@@ -181,9 +126,6 @@ class _FoldedWorkspaceThread extends InheritedWidget {
   bool updateShouldNotify(_FoldedWorkspaceThread old) => thread != old.thread;
 }
 
-/// How the thread slot is presented (read by the thread's own menu): beside
-/// the conversation ([split]) and, then, whether the conversation is hidden
-/// for focus mode ([focused]). Absent when the thread is a page of its own.
 class RaftThreadPlacement extends InheritedWidget {
   const RaftThreadPlacement({
     super.key,
@@ -195,11 +137,8 @@ class RaftThreadPlacement extends InheritedWidget {
   });
   final bool split, focused;
 
-  /// The thread replaces the conversation inside a row with other columns.
   final bool foldedInSideRow;
 
-  /// Switches focus mode; null where it is not offered (the thread is a page,
-  /// no conversation to hide, or a profile panel is open).
   final VoidCallback? toggleFocus;
 
   static RaftThreadPlacement? maybeOf(BuildContext context) =>
@@ -216,18 +155,14 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
   final mainSlot = GlobalKey();
   final threadSlot = GlobalKey();
   final profileSlot = GlobalKey();
-  // The navigation column keeps its state when it swaps sides.
   final railSlot = GlobalKey();
   final sidebarSlot = GlobalKey();
 
-  /// Whether the thread and the profile share the right side (both columns)
-  /// rather than the profile covering the thread.
   bool columns(double conversationWidth, double threadSize) =>
       widget.thread != null &&
       widget.profile != null &&
       conversationWidth - threadSize - profileWidth >= 320;
 
-  /// Focus mode is in effect: a side thread, no profile panel beside it.
   bool focusedThread(bool split) =>
       split &&
       focusMode &&
@@ -235,7 +170,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
       widget.thread != null &&
       widget.profile == null;
 
-  /// The person's choice (see [RaftAdaptiveWorkspace.focusScope]).
   bool focusMode = false;
 
   void toggleFocus() => setState(() => focusMode = !focusMode);
@@ -252,11 +186,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
     final both = split && columns(conversationWidth, threadSize);
     final profileOverThread =
         widget.thread != null && widget.profile != null && !both;
-    // Visibility keeps the same state owner, excludes hidden focus/semantics,
-    // and exposes presentation admission independently of accepted row data.
-    // A thread replaces the main conversation when folded; a profile overlay
-    // only covers it (Web `absolute inset-0 z-30`), the chat stays mounted
-    // and active underneath.
     final hideMain = widget.thread != null && (!split || focused);
     widget.onPresentationChanged?.call(
       !hideMain,
@@ -298,14 +227,10 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
     }) => Builder(
       builder: (context) {
         final t = RaftTokens.of(context);
-        // ThreadPanelRoot / ProfilePanel are attached Panels: their own left
-        // border is the divider (dropped when folded).
         final border = RaftPanelEdge.leftFor(
           t,
           RaftPanelPresentation.attached,
         )!;
-        // The panel's divider continues up under the status bar; its own
-        // header (when flush) publishes the colour over the panel body.
         return RaftStatusBarSource(
           color: Colors.transparent,
           border: _opaqueOver(border, t.canvas),
@@ -333,8 +258,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
         Row(
           children: [
             if (focused)
-              // The conversation stays mounted at its usual width but takes no
-              // room: the thread panel fills the row.
               Offstage(
                 child: SizedBox(
                   width: math.max(0, conversationWidth - threadSize),
@@ -435,7 +358,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
   }
 
   void _sideRowChanged() {
-    // The stores also notify for changes on a card that leave its size alone.
     final widths = sideRow?.widths() ?? _emptySideWidths;
     if (widths != _sideWidths) setState(() => _sideWidths = widths);
   }
@@ -492,20 +414,14 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
     widget.onPanelWidthsChanged?.call(sidebarWidth, threadWidth);
   }
 
-  /// The rail slot of the desktop layout. Menus it opens (server switcher,
-  /// notification centre) go toward the content.
   Widget navigationRail(RaftTokens t, double railWidth, bool onRight) {
     final rail = RaftRailEdgeScope(onRight: onRight, child: widget.rail);
-    // Nothing sits between the rail and the content when the sidebar is away;
-    // a rail on the right would have no divider facing the content (on the
-    // left the content panel's own edge is that line).
     final divider = (onRight) && !widget.sidebarVisible
         ? Border(left: BorderSide(color: t.colors['line-muted']!))
         : null;
     return SizedBox(
       key: railSlot,
       width: railWidth,
-      // The same chain with or without the line, so the rail keeps its state.
       child: RaftStatusBarSource(
         color: Colors.transparent,
         border: divider == null ? null : _opaqueOver(divider, t.canvas),
@@ -518,12 +434,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
     );
   }
 
-  /// The sidebar slot of the desktop layout: the visited sidebar keeps its
-  /// fixed panel width while another route owns the content. Offstage
-  /// consumes no width and excludes paint/hit tests/semantics; focus and
-  /// tickers are gated separately. Initial hidden routes remain lazy. Hidden
-  /// data widgets catch up atomically when shown, without rebuilding the
-  /// inactive list on unrelated owner notifications.
   Widget navigationSidebar(RaftTokens t, Color color, Border border) =>
       Offstage(
         key: sidebarSlot,
@@ -535,15 +445,11 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
                 child: ExcludeFocus(
                   excluding: !widget.sidebarVisible,
                   child: RaftStatusBarSource(
-                    // The sidebar colour and its divider continue up under
-                    // the status bar.
                     color: color,
                     border: _opaqueOver(border, t.canvas),
                     child: Container(
                       key: const Key('workspace-sidebar-panel'),
                       width: sidebarWidth,
-                      // CSS backgrounds cover the border box too. The inset
-                      // Material alone leaves translucent seams on the page.
                       decoration: BoxDecoration(color: color, border: border),
                       child: Material(color: color, child: retainedSidebar),
                     ),
@@ -558,13 +464,7 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
       final width = constraints.maxWidth;
       if (width < RaftAdaptiveWorkspace.desktopMinWidth) {
         retainedSidebar = null;
-        // Keep the content's parent chain stable when a detail hides the bar
-        // or the theme switches between in-flow and floating navigation.
         final railed = widget.mobileRail != null;
-        // Aspects, not `MediaQuery.of`: this builder re-creates the whole
-        // conversation, so it must not depend on `viewInsets`, which changes
-        // on every frame of the keyboard animation. The side padding equals
-        // the side viewPadding (the keyboard only insets the bottom).
         final screenHeight = MediaQuery.sizeOf(context).height;
         final sideInsets = MediaQuery.viewPaddingOf(context);
         final railOnRight = RaftRailSideScope.onRight(
@@ -581,8 +481,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
                   child: widget.mobileRail!,
                 )
               : null,
-          // The rail paints under its side's system inset (cutout, side
-          // navigation bar); its own SafeArea keeps the buttons clear of it.
           railWidth: railed
               ? RaftLayoutMetrics.railWidth(
                       RaftTokens.of(context),
@@ -602,7 +500,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
       );
       final onRight = widget.navigationOnRight;
       final sidebarColor = t.colors['layer-sidebar'] ?? t.sidebar;
-      // The divider always faces the content.
       final sidebarLine = BorderSide(
         color: t.colors['line-sidebar-frame'] ?? t.colors['line-muted']!,
         width: t.size('stroke.sidebarFrame', fallback: 1),
@@ -622,13 +519,11 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
       final splitMin = sideFloor > 0
           ? chatMin + threadMin + sideFloor
           : RaftLayoutMetrics.threadSplitContainerWidth;
-      // index.css thread-layout: real container680 + landscape or viewport xl.
       final sideThread =
           hasThread &&
           conversationWidth >= splitMin &&
           (width >= RaftLayoutMetrics.threadPortraitSplitViewport ||
               width > MediaQuery.sizeOf(context).height);
-      // Keep the main conversation usable while resizing a narrow window.
       final standaloneMax =
           (width - railWidth - (widget.sidebarVisible ? sidebarWidth : 0) - 320)
               .clamp(threadMin, width * .6);
@@ -640,22 +535,16 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
           : standaloneMax;
       final savedThread = threadWidth.clamp(threadMin, standaloneMax);
       final deficit = savedThread + sideSaved + chatMin - conversationWidth;
-      // Before folding, the thread and the side columns share the deficit
-      // in proportion to what each has above its content floor.
       final actualThread = sideFloor > 0 && sideThread && deficit > 0
           ? savedThread -
                 deficit *
                     (savedThread - threadMin) /
                     (savedThread - threadMin + sideSaved - sideFloor)
           : savedThread;
-      // Web resizers overlay panel boundaries; their hit area never consumes
-      // conversation width (MainLayout's absolute w-2/-right-1 handles).
       return Stack(
         fit: StackFit.expand,
         children: [
           Row(
-            // Physical order: the column sits on the left or the right edge
-            // whatever the text direction.
             textDirection: TextDirection.ltr,
             children: [
               if (!onRight) navigationRail(t, railWidth, onRight),
@@ -687,7 +576,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
                 key: const Key('sidebar-resize-handle'),
                 label: widget.sidebarResizeLabel,
                 value: sidebarWidth,
-                // A sidebar on the right grows when dragged left.
                 reversed: onRight,
                 onChanged: resizeSidebar,
               ),
@@ -714,8 +602,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
                 onChanged: (value) => resizeThread(value, threadMax),
               ),
             ),
-          // The profile panel docked at the far edge (beside the thread, or
-          // alone): its own edge is the handle.
           if (sideThread &&
               widget.profile != null &&
               (widget.thread == null ||
@@ -748,7 +634,6 @@ class _RaftAdaptiveWorkspaceState extends State<RaftAdaptiveWorkspace> {
 }
 
 class RaftPanelResizeHandle extends StatefulWidget {
-  /// MainLayout's overlaid w-2 hit strip consumes no panel layout width.
   static const double hitExtent = 8;
   const RaftPanelResizeHandle({
     super.key,
@@ -767,31 +652,18 @@ class RaftPanelResizeHandle extends StatefulWidget {
   final String label;
   final double value;
 
-  /// Web `ColumnResizeHandle` keys: Home / End go to the [min] / [max] width
-  /// and a double click restores [defaultValue]; each is off when null.
   final double? min, max, defaultValue;
   final ValueChanged<double> onChanged;
   final bool reversed;
 
-  /// A drag began (Web's `handleResizeStart`).
   final VoidCallback? onChangeStart;
 
-  /// A drag ended, or a keyboard / semantics step landed (Web persists the
-  /// width on pointer up).
   final VoidCallback? onChangeEnd;
 
-  /// The public page's PanelResizeHandle: a `w-px bg-foreground/25` rule
-  /// (`group-hover:bg-foreground`) centred on the strip, always
-  /// painted. The signed-in shell's resizers paint nothing.
   final bool hairline;
 
-  /// On a column seam (Web ColumnResizeHandle SEAM_CLASS): nothing at rest, a
-  /// 1px foreground-muted line on hover and while dragging. The line is the
-  /// strip's pixel right of its centre ([seamOffset]), so a host puts the
-  /// strip [seamOffset] left of the seam's pixel and the line lies on it.
   final bool seamLine;
 
-  /// Where a [seamLine] handle's line lies in its [hitExtent] strip.
   static const double seamOffset = hitExtent / 2;
 
   @override
@@ -799,7 +671,6 @@ class RaftPanelResizeHandle extends StatefulWidget {
 }
 
 class _ResizeHandleState extends State<RaftPanelResizeHandle> {
-  /// `bg-foreground/25 group-hover:bg-foreground`.
   static Color _hairline(RaftTokens t, bool active) {
     final ink = t.colors['foreground']!;
     return active ? ink : ink.withValues(alpha: .25);
@@ -854,7 +725,6 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
         onFocusChange: (value) => setState(() => focused = value),
         onKeyEvent: (_, event) {
           if (event is KeyDownEvent || event is KeyRepeatEvent) {
-            // Shift: the large step (Web KEYBOARD_STEP_LARGE).
             final step = HardwareKeyboard.instance.isShiftPressed ? 64.0 : 16.0;
             if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
               change(widget.reversed ? step : -step);
@@ -899,9 +769,6 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
             onDoubleTap: widget.defaultValue == null
                 ? null
                 : () => change(widget.defaultValue! - widget.value),
-            // A [seamLine] handle lights its seam on hover and drag (Web
-            // SEAM_CLASS); the others paint nothing there, only the cursor
-            // changes. A keyboard-focused seam is 2px in foreground ink.
             child: SizedBox(
               width: 8,
               child: widget.seamLine
@@ -940,7 +807,6 @@ class _ResizeHandleState extends State<RaftPanelResizeHandle> {
   }
 }
 
-/// One destination in the app rail. User-generated names remain untranslated.
 class RaftRailDestination {
   const RaftRailDestination({
     required this.id,
@@ -959,11 +825,8 @@ class RaftRailDestination {
   final Widget? iconWidget;
   final int unread;
 
-  /// Source binary attention; numeric unread remains a separate library API.
   final bool attention, attentionInactiveOnly;
 
-  /// LeftRail `onDoubleClick` (Activity: jump to the first unread). Mouse and
-  /// trackpad only; a tap keeps selecting the destination.
   final VoidCallback? onDoubleClick;
 }
 
@@ -984,26 +847,19 @@ class RaftWorkspaceRail extends StatelessWidget {
     this.itemAreaKey,
   });
 
-  /// Marks the scrolling destination list (hosts measure it, for example to
-  /// exclude the rail from system back gestures).
   final GlobalKey? itemAreaKey;
   final List<RaftRailDestination> destinations;
 
-  /// The rail stands in for the phone's bottom bar: touch buttons keep their
-  /// full target (the compact visual density would shave 8 dp off).
   final bool phone;
 
-  /// The global bar owns the workspace trigger and starts the navigation below it.
   final bool topBar;
   final String selected, workspaceName, workspaceTooltip;
   final ValueChanged<String> onSelected;
   final VoidCallback onWorkspace;
 
-  /// Mounted Source server-switcher owns the complete header anchor.
   final Widget? workspaceHeader;
   final Widget? footer;
 
-  /// LeftRail's Activity caller uses a one-pixel border-right override.
   final bool thinDivider;
 
   Widget railGlyph(RaftRailDestination destination, double size) =>
@@ -1038,11 +894,6 @@ class RaftWorkspaceRail extends StatelessWidget {
     );
     final visualSize = recipe.itemSize;
     final footerScrolls = phone && MediaQuery.sizeOf(context).height <= 600;
-    // Reserve the regular divider's inset on every route. Painting Activity's
-    // thinner divider must not resize the rail or recenter any of its slots.
-
-    // On the window's right edge (rail on the end side) the divider faces the
-    // content, which is now on the left.
 
     final onRight = RaftRailEdgeScope.onRightOf(context);
     final divider = thinDivider
@@ -1053,7 +904,6 @@ class RaftWorkspaceRail extends StatelessWidget {
         : onRight
         ? Border(left: divider)
         : Border(right: divider);
-    // The rail colour and its divider continue up under the status bar.
     return RaftTapSlopHost(
       child: RaftStatusBarSource(
         color: recipe.background,
@@ -1091,7 +941,6 @@ class RaftWorkspaceRail extends StatelessWidget {
                 Expanded(
                   key: itemAreaKey,
                   child: SingleChildScrollView(
-                    // A phone's 48 dp targets need the whole 56 dp column.
                     padding: EdgeInsets.fromLTRB(
                       phone ? 0 : t.size('space.railInline', fallback: 0),
                       pointerFrame
@@ -1155,9 +1004,6 @@ class RaftWorkspaceRail extends StatelessWidget {
                               },
                             ),
                           ),
-                        // Short phone windows (landscape): the footer scrolls
-                        // with the list, so the list is never cut off above a
-                        // pinned footer with its tail unreachable-looking.
                         if (footerScrolls && footer != null) footer!,
                       ],
                     ),
@@ -1174,7 +1020,6 @@ class RaftWorkspaceRail extends StatelessWidget {
   }
 }
 
-// The workspace marker is an identity avatar, not a Material tonal circle.
 class _RailAvatar extends StatelessWidget {
   const _RailAvatar({required this.name, required this.size});
   final String name;
@@ -1189,8 +1034,6 @@ class _RailAvatar extends StatelessWidget {
   }
 }
 
-/// Numeric AppRailItemBadge slot. Product attention indicators are separate;
-/// this component represents only an explicitly supplied positive count.
 class RaftRailUnreadCount extends StatelessWidget {
   const RaftRailUnreadCount({super.key, required this.count});
   final int count;
@@ -1210,19 +1053,6 @@ class RaftRailUnreadCount extends StatelessWidget {
   }
 }
 
-/// Phone layout: the conversation sits above the keyboard, the tab bar never
-/// follows it. The host Scaffold must not resize for the keyboard
-/// (`resizeToAvoidBottomInset: false`); this layout shrinks only the content
-/// region. The bar stays at the bottom edge and the keyboard simply covers it.
-///
-/// Floating bars overlay the content; in-flow bars reserve their own height,
-/// so the content only shrinks by the part of the keyboard that rises above
-/// the bar.
-///
-/// With a [rail] (wide foldable, landscape phone) the rail takes the leading
-/// edge at full height and the content region is what remains; [navigation]
-/// then docks in flow at the bottom of that region. The content keeps its
-/// `LayoutId` slot in both placements, so switching never remounts the pages.
 class _MobileKeyboardLayout extends StatelessWidget {
   const _MobileKeyboardLayout({
     required this.floating,
@@ -1246,17 +1076,11 @@ class _MobileKeyboardLayout extends StatelessWidget {
     final media = MediaQuery.of(context);
     final keyboard = media.viewInsets.bottom;
     final inFlowBar = navigation != null && !floating;
-    // The rail consumed its side's system inset.
     EdgeInsets withoutRailInset(EdgeInsets insets) => rail == null
         ? insets
         : railOnRight
         ? insets.copyWith(right: 0)
         : insets.copyWith(left: 0);
-    // The content region ends above the keyboard (and above an in-flow bar), so
-    // it no longer overlaps the system bar: padding keeps the engine value
-    // (nav height at rest, 0 once the keyboard covers it), viewInsets are spent.
-    // A floating bar overlays the content instead: report the space it covers
-    // as padding, shrinking as the keyboard (which covers the bar) rises.
     final padding = inFlowBar
         ? 0.0
         : navigation != null
@@ -1266,7 +1090,6 @@ class _MobileKeyboardLayout extends StatelessWidget {
       data: media.copyWith(
         viewInsets: media.viewInsets.copyWith(bottom: 0),
         padding: withoutRailInset(media.padding).copyWith(bottom: padding),
-        // Stable system bar height at rest; spent once the keyboard covers it.
         viewPadding: withoutRailInset(media.viewPadding).copyWith(
           bottom: inFlowBar
               ? 0
@@ -1360,8 +1183,6 @@ class _MobileKeyboardLayoutDelegate extends MultiChildLayoutDelegate {
       old.railOnRight != railOnRight;
 }
 
-/// [border] with its sides composited over [backdrop]: a divider drawn outside
-/// a column's own background sits on the page behind it, not on the column.
 Border _opaqueOver(Border border, Color backdrop) => Border(
   left: border.left.copyWith(
     color: Color.alphaBlend(border.left.color, backdrop),

@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// A bounded image of the native viewport, never document-supplied data.
 class SystemWebViewSnapshot {
   const SystemWebViewSnapshot(this.png, this.width, this.height, this.sequence);
   final Uint8List png;
@@ -39,8 +38,6 @@ class SystemWebViewSnapshot {
   }
 }
 
-/// Owns one current image and at most one decode. No global ImageCache entry,
-/// polling or retained image survives disposal/controller replacement.
 class SystemWebViewSnapshotCache {
   SystemWebViewSnapshotCache({required this.capture, required this.changed});
   final Future<SystemWebViewSnapshot?> Function() capture;
@@ -97,8 +94,6 @@ class SystemWebViewSnapshotCache {
       if (previous != null) _retire(previous);
       changed();
     } catch (_) {
-      // A failed background snapshot retains the previous native pixels. It
-      // cannot reopen native input over an overlay or fail the HTML session.
     } finally {
       decoded?.dispose();
       codec?.dispose();

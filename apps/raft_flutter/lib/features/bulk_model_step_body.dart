@@ -1,10 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Web `StepBody` (BulkChangeModelDialog): the steps share one shell. The
-/// shell's height follows its content (`transition-[height] duration-200
-/// ease-out`) and a newly shown step slides 16px in from the right while it
-/// fades in (`bulk-model-step-in`, 200ms ease-out). Reduced motion switches
-/// instantly.
 class BulkModelStepBody extends StatelessWidget {
   const BulkModelStepBody({
     super.key,
@@ -12,7 +7,6 @@ class BulkModelStepBody extends StatelessWidget {
     required this.child,
   });
 
-  /// The step shown; a new value restarts the slide/fade.
   final String stepKey;
   final Widget child;
 
@@ -21,8 +15,6 @@ class BulkModelStepBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    // `-m-1 overflow-hidden` with `p-1` inside: the clip box is 4px larger
-    // than the content so brutal's offset shadows and focus rings are kept.
     final step = _StepIn(
       key: ValueKey(stepKey),
       reduced: reduced,
@@ -30,7 +22,6 @@ class BulkModelStepBody extends StatelessWidget {
     );
     return ClipRect(
       clipper: const _Grown(4),
-      // AnimatedSize cannot run for zero time, so reduced motion skips it.
       child: reduced
           ? step
           : AnimatedSize(

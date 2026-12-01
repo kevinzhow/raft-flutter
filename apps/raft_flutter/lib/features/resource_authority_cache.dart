@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
-/// The principal, server, role and page owning an accepted projection.
 typedef ResourceAuthorityIdentity = ({
   String origin,
   int generation,
@@ -15,10 +14,6 @@ typedef ResourceAuthorityIdentity = ({
   String? channel,
 });
 
-/// Memoizes an accepted page's directory facts.
-///
-/// Workspace notifications check record identity once; building each visible
-/// row only reads the cached token.
 class ResourceAuthorityCache {
   static const _accessKeys = [
     'isPrivate',
@@ -41,14 +36,11 @@ class ResourceAuthorityCache {
   Map<String, Map<String, dynamic>> _access = const {};
   List<Map<String, dynamic>> _orderedFacts = const [];
 
-  /// The accepted access facts, isolated from mutable wire maps.
   Map<String, Map<String, dynamic>> get access => _access;
   String? _directory, _value;
   ResourceAuthorityIdentity? _identity;
   int? _revision;
 
-  /// Mute is a current display preference, not part of the permission token.
-  /// Reuse the directory index, while reading the record's current preference.
   bool activityMuted(
     Map<String, dynamic> row, {
     required List<RaftChannel> channels,
@@ -73,10 +65,6 @@ class ResourceAuthorityCache {
       if (channel.json.containsKey(key)) key: channel.json[key],
   };
 
-  /// Checks workspace directory changes, including in-place list changes.
-  ///
-  /// An authoritative permission event forces fresh facts even when an adapter
-  /// retained a channel record while changing a nested capability map.
   void synchronize(
     List<RaftChannel> channels,
     List<RaftChannel> dms, {
@@ -111,8 +99,6 @@ class ResourceAuthorityCache {
     }
     _records = records;
     _factsByRecord = facts;
-    // New-message/unread updates replace channel records too. Keep their
-    // unchanged access snapshots without cloning or serializing the directory.
     if (_directory != null && !changed) return;
     final owned = [for (final fact in facts) fact.value];
     final ordered = [...owned]
@@ -121,15 +107,12 @@ class ResourceAuthorityCache {
     if (_directory == directory) return;
     _directory = directory;
     _orderedFacts = ordered;
-    // Preserve the directory's channel-then-DM collision rule independently
-    // from the sorted token, and retain the previous facts across revocation.
     _access = Map.unmodifiable({
       for (final row in owned) row['id'] as String: row,
     });
     _value = null;
   }
 
-  /// Returns the complete token for [identity] and the accepted access facts.
   String read({
     required ResourceAuthorityIdentity identity,
     required int revision,
@@ -144,8 +127,6 @@ class ResourceAuthorityCache {
     if (_value == null || _identity != identity || _revision != revision) {
       _identity = identity;
       _revision = revision;
-      // Keep the previous token's wire shape: cached projections and pending
-      // requests still compare the complete principal, page and access facts.
       _value = jsonEncode([
         identity.origin,
         identity.generation,

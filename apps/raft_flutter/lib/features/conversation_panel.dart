@@ -15,8 +15,6 @@ import 'message_selection.dart';
 import 'resource_view.dart';
 import 'source_channel_files_view.dart';
 
-/// Mounted ChatPanel tabs. The editor remains owned by the same element while
-/// data-only tab bodies mount on demand; each owner keeps its authority fences.
 class ConversationPanel extends StatefulWidget {
   const ConversationPanel({
     super.key,
@@ -30,12 +28,9 @@ class ConversationPanel extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Forwarded to the timeline's history-limit banner link.
   final VoidCallback? onViewBilling;
   final VoidCallback? onOpenChannelSettings;
 
-  /// Source workspace ChatPanel hides both its channel header and tab controls.
-  /// Its URI-selected task/files body and retained editor still belong to it.
   final bool hideHeader;
   final ChatSelectionHandle? selectionHandle;
   final void Function(Map<String, dynamic>, Future<void> Function())? onTask;
@@ -61,7 +56,6 @@ class _ConversationPanelState extends State<ConversationPanel> {
     sideFlags = ChannelSideFlags.of(w)..addListener(sideFlagsChanged);
   }
 
-  /// Task v2: Tasks and Files are cards beside the chat, so no tab row.
   void sideFlagsChanged() {
     if (mounted) setState(() {});
   }
@@ -144,9 +138,6 @@ class _ConversationPanelState extends State<ConversationPanel> {
       );
     }
     final channel = w.channel;
-    // Task v2 moves Tasks and Files into cards beside the chat; a panel with
-    // no side area around it (the Search / Activity detail pane) keeps them
-    // as tabs, so they stay reachable.
     final hasTabs =
         channel != null &&
         channel.type != 'thread' &&
@@ -163,8 +154,6 @@ class _ConversationPanelState extends State<ConversationPanel> {
       if (!order.contains(id)) order.add(id);
     }
     final tokens = RaftTokens.of(context);
-    // raft-ui ConversationPanelContent is `bg-layer-canvas` (the panel role);
-    // in dark the Tasks and Files pages are transparent over it.
     final surface = tokens.colors['layer-conversation-tab-page']!;
     return Column(
       children: [
@@ -184,7 +173,6 @@ class _ConversationPanelState extends State<ConversationPanel> {
             ],
             value: tab,
             onChanged: selectTab,
-            // Web `SortableTabsList`: the new order is saved for every device.
             reorderWrapper: conversationTabReorder(
               order: order,
               touch: RaftInteraction.of(context).touch,
@@ -203,21 +191,13 @@ class _ConversationPanelState extends State<ConversationPanel> {
               sections: hasTabs ? order : const [RaftConversationTabId.chat],
               value: tab,
               initiallyMounted: const [RaftConversationTabId.chat],
-              // Web v1.24: these tabs switch by tap only; a sideways drag on
-              // the chat is the time reveal's (Kevin, #raft-flutter e99dbd89).
               swipeEnabled: false,
               onChanged: selectTab,
-              // Reuse the same widget for a visited data owner. Changing only
-              // the selected section must not update every page's root widget.
-              // Each page still listens to data, theme and permission changes.
               builder: (context, id) => sectionBodies.putIfAbsent(
                 id,
                 () => switch (id) {
                   RaftConversationTabId.chat => KeyedSubtree(
                     key: chatSlot,
-                    // PageView retains the laid-out chat, so swiping back paints
-                    // the cached rows immediately. Pager TickerMode gates its
-                    // presentation; hiding it with Offstage forced relayout.
                     child: Column(
                       children: [
                         if (!widget.hideHeader && channel != null)

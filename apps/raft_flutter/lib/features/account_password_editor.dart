@@ -7,8 +7,6 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'second_factor_step_up.dart';
 
-/// Source SettingsPanel inline password form. Credentials remain in controllers
-/// only and are cleared on collapse, accepted save, account change and disposal.
 class AccountPasswordEditor extends StatefulWidget {
   const AccountPasswordEditor({
     super.key,
@@ -27,15 +25,11 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
       confirmation = TextEditingController();
   bool expanded = false, saving = false, saved = false;
 
-  /// A rejected save (server text). Cleared when the next save starts.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next save starts, a validation attempt runs, the form is collapsed or the account changes.
   String? error;
 
-  /// The form was submitted incomplete: the problem is then shown live and
-  /// ends as soon as the fields stop having it.
   bool attempted = false;
 
-  /// Web hides "Password updated!" after 2 seconds.
   Timer? savedTimer;
   late String scope;
   String get authority =>
@@ -167,7 +161,6 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
   Widget build(BuildContext context) {
     final tokens = RaftTokens.of(context);
     String tr(String s) => raftText(context, s);
-    // SettingsPanel FormField (labelStyle plain, size compact) + raft-ui Input `w-full text-sm`.
     Widget field(
       String label,
       TextEditingController controller,
@@ -188,7 +181,6 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // `flex items-center gap-2 text-sm font-bold` button with a 14px chevron (rotated 90deg when open).
         Align(
           alignment: Alignment.centerLeft,
           child: GestureDetector(
@@ -244,8 +236,6 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
             '',
             const ValueKey('account-confirm-password'),
           ),
-          // Web AccountSection `settings.account.deviceLoginNotice`
-          // (Banner intent="info" density="sm", before the errors).
           Padding(
             padding: const EdgeInsets.only(top: RaftSpace.x3),
             child: RaftBanner(

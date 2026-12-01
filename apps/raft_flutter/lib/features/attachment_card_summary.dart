@@ -4,16 +4,10 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/attachment_preview_summary.dart';
 import '../data/workspace_controller.dart';
 
-// Web MessageItem `AttachmentCard` summary line of a document or diff card:
-// the card first reads "Document preview" / "Diff preview", then the fetched
-// preview names the kind and, for CSV and diffs, the size of the content.
-
-/// The fetched summary of one card, shared through the session cache.
 class AttachmentCardSummary extends ChangeNotifier {
   AttachmentCardSummary._(this.attachmentId, this._summaries)
     : value = _summaries.cached(attachmentId);
 
-  /// Starts reading the summary of [attachmentId]; null when [fetch] is off.
   static AttachmentCardSummary? start(
     WorkspaceController w,
     String? attachmentId, {
@@ -48,7 +42,6 @@ class AttachmentCardSummary extends ChangeNotifier {
   }
 }
 
-/// The texts of a document or diff card for [summary] (null while unknown).
 class AttachmentCardText {
   const AttachmentCardText({
     required this.summary,
@@ -57,14 +50,11 @@ class AttachmentCardText {
     this.deletions,
   });
 
-  /// The summary line, and for a diff the +/- counts that follow it.
   final String summary;
   final int? additions, deletions;
 
-  /// The meta label (`CSV preview`, ...); null keeps the card's own (mime).
   final String? meta;
 
-  /// Web `DiffPatchStatsLine`.
   static AttachmentCardText diff(
     BuildContext context,
     AttachmentPreviewSummary? summary,
@@ -86,7 +76,6 @@ class AttachmentCardText {
     );
   }
 
-  /// Web `DocumentPreviewSummaryLine` and the `DOCUMENT_PREVIEW_LABEL_ID` meta.
   static AttachmentCardText document(
     BuildContext context,
     AttachmentPreviewSummary? summary,
@@ -132,7 +121,6 @@ class AttachmentCardText {
     );
   }
 
-  /// `{count} file` / `{count} files` (Web ICU `one` / `other`).
   static String _count(
     BuildContext context,
     int count,

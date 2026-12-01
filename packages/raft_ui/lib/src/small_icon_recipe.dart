@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
 
-/// The a57b9dab small icon surface, expressed through structural theme data.
-/// Surface and press options are independent; generic retains the base recipe.
 class RaftSmallIconRecipe extends RaftControlRecipe {
   const RaftSmallIconRecipe(
     super.tokens, {
@@ -18,9 +16,6 @@ class RaftSmallIconRecipe extends RaftControlRecipe {
   bool get _raised =>
       tokens.option('iconButton.surface', or: 'generic') == 'raised';
 
-  // a57b9dab _RaftControlState.build: this structure lifts by 1px on hover
-  // and moves by (1,1) on press. Cindy4430babb approved the internal constant;
-  // themes using another press structure do not have an offset step.
   @override
   Matrix4 interactionTransform({
     required bool hovered,

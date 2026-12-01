@@ -1,7 +1,3 @@
-// What an Artifact's Activity row says (Web v1.24 `apps/artifacts/
-// artifactActivityRow.ts`, `ObjectInboxRow.tsx`), over the shared contract's
-// row fields (`activityObjectsContract.ts`): `summary`, `latestEvent`,
-// `preview`, `target`, `unreadParts`, `unreadCount`, `home`.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -14,10 +10,8 @@ bool _count(Object? v) => v is int && v >= 0;
 Map? _map(Object? v) => v is Map ? v : null;
 String _str(Object? v) => v is String ? v : '';
 
-/// `{ part, count }` of what an unread row adds after its line.
 typedef ObjectNews = ({String part, int count});
 
-/// The review the newest event posted (`target.review`), or null.
 ({String id, int comments})? artifactActivityReview(Map row) {
   final event = _map(row['latestEvent']);
   if (event?['eventKind'] != 'review') return null;
@@ -47,7 +41,6 @@ ArtifactLinkTarget? artifactActivityTarget(Map row) {
   );
 }
 
-/// `unreadParts` while the row is unread and the server split it.
 ({int versions, int comments})? artifactActivityUnread(Map row) {
   if (((row['unreadCount'] as num?) ?? 0) <= 0) return null;
   final parts = _map(row['unreadParts']);
@@ -58,8 +51,6 @@ ArtifactLinkTarget? artifactActivityTarget(Map row) {
       : null;
 }
 
-/// The comment text shown in place of the sentence (`artifactActivityExcerpt`),
-/// as the preview map, or null to keep the sentence.
 Map? artifactActivityExcerpt(Map row) {
   final preview = _map(row['preview']);
   if (preview == null) return null;
@@ -68,7 +59,6 @@ Map? artifactActivityExcerpt(Map row) {
     return null;
   }
   final kind = _str(_map(row['latestEvent'])?['eventKind']);
-  // A new version on top of new comments: the comment leads.
   if (kind == 'version') {
     return (artifactActivityUnread(row)?.comments ?? 0) > 0 ? preview : null;
   }
@@ -76,7 +66,6 @@ Map? artifactActivityExcerpt(Map row) {
   return artifactActivityReview(row) != null ? null : preview;
 }
 
-/// "Image" / "3 images" for a comment of images alone, else null.
 String? artifactActivityImagesOnly(BuildContext context, Map excerpt) {
   final images = excerpt['images'];
   if (_str(excerpt['text']).trim().isNotEmpty ||
@@ -89,7 +78,6 @@ String? artifactActivityImagesOnly(BuildContext context, Map excerpt) {
   });
 }
 
-/// What an unread row adds after its line, comments first.
 List<ObjectNews> artifactActivityNews(Map row) {
   final unread = artifactActivityUnread(row);
   if (unread == null) return const [];
@@ -110,7 +98,6 @@ List<ObjectNews> artifactActivityNews(Map row) {
   ];
 }
 
-/// The parts of an Artifact row: its tile glyph, title, sentence and news.
 class ObjectRowParts {
   const ObjectRowParts({
     required this.glyph,
@@ -121,8 +108,6 @@ class ObjectRowParts {
   final RaftGlyph glyph;
   final String title;
 
-  /// "Alice commented", "Alice published v3": the sentence in place of an
-  /// excerpt.
   final String event;
   final List<String> news;
 }
@@ -184,8 +169,6 @@ ObjectRowParts objectRowParts(
   );
 }
 
-/// Where an object lives, as its row names it: `#channel`, `@peer`; nothing
-/// for the server, public or a deleted conversation.
 String? objectRowHome(Map row) {
   final home = _map(row['home']);
   final label = _str(home?['label']);

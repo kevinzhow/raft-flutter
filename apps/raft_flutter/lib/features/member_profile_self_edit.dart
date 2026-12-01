@@ -5,12 +5,8 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/user_error.dart';
 import 'account_onboarding.dart' show AccountMediaActions;
 
-/// Web `HumanDetailPanel` MAX_HUMAN_DESCRIPTION_LENGTH.
 const maxHumanDescriptionLength = 3000;
 
-/// Your own profile: pick and upload a new picture (Web `handleUploadAvatar`).
-/// Returns the sentence to show when it failed, null when it worked or the
-/// picker was cancelled.
 Future<String?> uploadOwnAvatar(RaftClient client) async {
   try {
     await AccountMediaActions.uploadAvatar(client);
@@ -24,8 +20,6 @@ Future<String?> uploadOwnAvatar(RaftClient client) async {
   }
 }
 
-/// The "Edit description" form of your own profile (Web `handleSaveDescription`):
-/// at most 3000 characters, an empty text clears it.
 Widget ownDescriptionDialog(
   BuildContext context, {
   required RaftClient client,

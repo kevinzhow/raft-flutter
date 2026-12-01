@@ -1,7 +1,5 @@
 import 'raft_navigation_history.dart';
 
-/// The mounted workspace URL contract in raft-source 26f77ef.
-/// This value owns location identity; entity payloads and loading are separate.
 enum RaftRoute {
   home,
   channel,
@@ -25,16 +23,12 @@ enum RaftRoute {
 
 enum RaftMobileTab { chat, tasks, members, settings }
 
-/// `task`: a task conversation in a list's detail slot (Web TaskContentSlot,
-/// `?open=task:<taskId>` beside `?task=<channelId>:task:<taskId>`).
 enum RaftContentKind { channel, dm, thread, agent, human, machine, task }
 
 enum RaftProfileKind { agent, human, external }
 
 enum RaftChannelPage { settings, members }
 
-/// Client page presentation, scoped to the channel that opened it. The mounted
-/// Web conversation URL remains the underlying location.
 class RaftChannelPageLocation {
   const RaftChannelPageLocation(this.kind, this.channelId);
   final RaftChannelPage kind;
@@ -49,7 +43,6 @@ class RaftChannelPageLocation {
   }
 }
 
-/// Source splits anchors at the first colon and rejects either empty side.
 class RaftAnchor {
   const RaftAnchor(this.channelId, this.itemId);
   final String channelId, itemId;
@@ -105,9 +98,6 @@ class RaftProfileLocation {
     this.isMention = false,
   });
 
-  /// The `profile=` value for an opened profile. Web
-  /// `openExternalProfile(..., isMention)`: a mention opens the profile keyed
-  /// by projection id (`external-mention:`), an author by message id.
   static String query(
     RaftProfileKind kind,
     String id,
@@ -161,13 +151,9 @@ class RaftLocation {
     this.settingsPath,
   );
 
-  /// A local workspace path. Hosts validate the origin before parsing it.
   factory RaftLocation.parse(String path) =>
       RaftLocation.fromUri(Uri.parse(path));
 
-  /// useRailLegacyRedirect.ts:29–64 plus LegacyMemberGraphRedirect. Folds the older rail-mode shapes
-  /// (`/machine/:id`, `?sidebarTab=`, `?tab=machines|messages`) into the canonical
-  /// path; every other query key and the fragment are preserved.
   static Uri canonicalLegacy(Uri uri) {
     final sidebarTab = uri.queryParametersAll['sidebarTab']?.first;
     final legacyTab = uri.queryParametersAll['tab']?.first;
@@ -187,8 +173,6 @@ class RaftLocation {
         ? 'computers'
         : null;
     if (mode != null) path = '${root![1]}/$mode';
-    // Web LegacyMemberGraphRedirect: the member graph page was removed (server
-    // v1.24.0 dropped GET /servers/:id/member-graph); its old URL is Members.
     final graph = RegExp(r'^(/s/[^/]+)/members/graph/?$').firstMatch(path);
     if (graph != null) {
       path = '${graph[1]}/members';
@@ -231,7 +215,6 @@ class RaftLocation {
       'apps' when rest.length == 1 => RaftRoute.apps,
       'search' when rest.length == 1 => RaftRoute.search,
       'settings' => RaftRoute.settings,
-      // Web's /raftbench route: a Settings page here.
       'raftbench' when rest.length == 1 => RaftRoute.settings,
       'activity' when rest.length == 1 => RaftRoute.activity,
       'inbox' when rest.length == 1 => RaftRoute.activity,
@@ -399,7 +382,6 @@ class RaftLocation {
     },
   );
 
-  /// Change named parameters without dropping other URL state or the fragment.
   RaftLocation withQuery(Map<String, String?> changes) {
     final next = <String, List<String>>{
       for (final entry in uri.queryParametersAll.entries)
@@ -418,12 +400,9 @@ class RaftLocation {
     );
   }
 
-  /// mobileNavStore cold hydration strips exactly these two overlay slots.
   RaftLocation withoutMobileOverlays() =>
       withQuery({'thread': null, 'profile': null});
 
-  /// rightPanelUrlSync.ts:477–542. Adding an overlay pushes; retargeting or
-  /// removing one replaces. A task modal owns its own slot alongside a thread.
   RaftNavigationKind panelNavigationKindTo(
     RaftLocation next, {
     bool replaceMode = false,

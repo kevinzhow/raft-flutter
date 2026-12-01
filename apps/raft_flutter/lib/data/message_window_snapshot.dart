@@ -1,8 +1,5 @@
 import 'dart:convert';
 
-/// Persisted rows are a bounded accepted tail/history window, never an
-/// authorization grant or a permalink window. Authorization is checked by the
-/// controller before hydration; origin/principal/workspace are database keys.
 const messageWindowLimit = 500;
 
 String messageWindowAuthority(String? role, Map<String, dynamic> channel) =>
@@ -31,9 +28,6 @@ List<Map<String, dynamic>> acceptedWindowRows(dynamic value, String id) {
   return result;
 }
 
-/// The refreshed first page is authoritative over its own range. Preserve only
-/// already accepted older history, so deleted rows inside the refreshed page do
-/// not survive by union and a stale context cannot extend the live window.
 Set<String> reconcileTailWindow(
   Iterable<Map<String, dynamic>> retained,
   Iterable<Map<String, dynamic>> page,
@@ -53,7 +47,6 @@ Set<String> reconcileTailWindow(
   };
 }
 
-/// Boundary facts for one accepted window. A null contextNewer is a tail.
 class AcceptedMessageWindow {
   AcceptedMessageWindow(
     this.authority,

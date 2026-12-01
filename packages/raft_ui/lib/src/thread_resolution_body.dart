@@ -7,8 +7,6 @@ import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 import 'thread_composition.dart';
 
-/// Source ThreadPanel.tsx:2236–2290 at 26f77ef. The host owns its header.
-/// First-open resolution has no timeline tabs, parent record or composer.
 class RaftThreadResolutionBody extends StatelessWidget {
   const RaftThreadResolutionBody({
     super.key,
@@ -76,8 +74,6 @@ class RaftThreadResolutionBody extends StatelessWidget {
   }
 }
 
-/// Source ThreadPanel.tsx:2523–2552. Reply loading is independent of the
-/// parent lookup and leaves the real composer mounted in its host.
 class RaftThreadRepliesLoadingBody extends StatelessWidget {
   const RaftThreadRepliesLoadingBody({
     super.key,

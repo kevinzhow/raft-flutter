@@ -5,14 +5,11 @@ import 'phone_stack.dart';
 import 'raft_location.dart';
 import 'raft_navigation_history.dart';
 
-/// What [WorkspaceNavigation.translateForLayout] rewrote.
 class LayoutTranslation {
   const LayoutTranslation(this.from, this.to);
   final RaftLocation from, to;
 }
 
-/// One accepted location for the workspace presentation. Message windows,
-/// drafts and authorized entity records remain independent data projections.
 class WorkspaceNavigation {
   WorkspaceNavigation({RaftLocation? initial})
     : _location =
@@ -25,11 +22,8 @@ class WorkspaceNavigation {
   int _revision = 0;
   int _taskRevision = 0;
 
-  /// Receiver-local presentation for a denied external message entry.
   MessageLinkLanding? messageLinkFailure;
 
-  /// First history entry made under the live phone layout; see
-  /// [phoneReturnSource].
   int _phoneFloor = 0;
   int get phoneFloor => _phoneFloor;
   RaftLocation get location => _location;
@@ -38,8 +32,6 @@ class WorkspaceNavigation {
   List<RaftLocation> get entries => List.unmodifiable(_entries);
   int get index => _index;
 
-  /// A route reads its own location while sharing the accepted history owner.
-  /// Updating presentation never creates a navigation intent.
   void projectHistory(WorkspaceNavigation source, RaftLocation location) {
     _authority = source._authority;
     _location = location;
@@ -57,7 +49,6 @@ class WorkspaceNavigation {
     _phoneFloor = source._phoneFloor;
   }
 
-  /// A new principal/server epoch cannot inherit another epoch's history.
   bool bind(String authority, RaftLocation initial) {
     if (_authority == authority) return false;
     _authority = authority;
@@ -85,9 +76,6 @@ class WorkspaceNavigation {
     'taskConversation': null,
   };
 
-  /// The profile side panel owns its own slot (`profile=` and its agent tab):
-  /// opening, retargeting or closing it never retires an independently
-  /// pending window.
   static bool profileOnlyTransition(RaftLocation from, RaftLocation to) =>
       from.uri != to.uri &&
       from.withQuery(_profileQuery).uri == to.withQuery(_profileQuery).uri;
@@ -98,7 +86,6 @@ class WorkspaceNavigation {
     'profileChannel': null,
   };
 
-  /// Navigate the profile slot without bumping the window revision.
   void navigateProfile(RaftLocation next, {RaftNavigationKind? kind}) {
     final keep = profileOnlyTransition(location, next);
     final before = _revision;
@@ -106,8 +93,6 @@ class WorkspaceNavigation {
     if (keep) _revision = before;
   }
 
-  /// Source rightPanelUrlSync331–389/475–535: task slots own history without
-  /// retiring an independently pending main window or ordinary side thread.
   void navigateTask(
     RaftLocation next, {
     RaftNavigationKind kind = RaftNavigationKind.push,
@@ -157,9 +142,6 @@ class WorkspaceNavigation {
     }
   }
 
-  /// Replace Source Search's committed q without changing its content intent.
-  /// Typing preserves pending content metadata, open slots and the same history
-  /// entry (MessageSearchPage1069–1078); actual Back/retarget still retires them.
   bool replaceSearchQuery(String committed) {
     if (location.route != RaftRoute.search) return false;
     final value = committed.trim();
@@ -170,11 +152,6 @@ class WorkspaceNavigation {
     return true;
   }
 
-  /// Consume only the mounted Activity thread slot's URI focus.
-  /// Source MainLayout899–910 supplies Activity's consumption callback, while
-  /// Search756–784 and canonical side threads clear only the visual highlight.
-  /// Replacing Activity `msg` is not a new navigation intent: independently held
-  /// metadata retains its revision, while Back/new-route still retires requests.
   bool consumeThreadFocus({
     required String threadChannelId,
     required String parentChannelId,
@@ -200,19 +177,6 @@ class WorkspaceNavigation {
     return true;
   }
 
-  /// Translate the accepted location across the layout breakpoint. The
-  /// location is the only navigation state; identities that exist in one
-  /// layout only are rewritten to their equivalent in the other, so Back and
-  /// the visible page stay coherent without a second history. Returns null
-  /// when nothing needed translating. A layout projection keeps the same
-  /// conversation visit: its already loaded thread and pending replies must
-  /// remain current. Location and task revision still reconcile the page stack;
-  /// actual navigation continues to retire the message-request revision.
-  ///
-  /// * phone: a master/detail content slot (`activity|search ?open=`) becomes
-  ///   the conversation page above its list (the list is the Back entry).
-  /// * wide: `channelPage=` is dropped (the caller opens the matching dialog);
-  ///   if the page was pushed in this session its history entry is removed.
   LayoutTranslation? translateForLayout({required bool compact}) {
     final from = _location;
     if (_index < 0) return null;
@@ -242,16 +206,10 @@ class WorkspaceNavigation {
     return LayoutTranslation(from, to);
   }
 
-  /// The layout just changed: whatever history exists was made by the other
-  /// layout. A phone only treats entries made from here on as its own journey
-  /// ([translated] keeps the list a content slot was opened from).
   void markLayoutCrossing({bool translated = false}) {
     _phoneFloor = translated && _index > 0 ? _index - 1 : _index;
   }
 
-  /// Panel close replaces its entry, so a session of opening and closing side
-  /// panels leaves runs of identical entries behind. They carry no
-  /// destination of their own; drop them around the current entry.
   bool collapseRepeatedEntries() {
     var changed = false;
     for (var at = _entries.length - 1; at > 0; at--) {
@@ -264,8 +222,6 @@ class WorkspaceNavigation {
     return changed;
   }
 
-  /// Cold details have no observed predecessor. Close their URL-owned slot or
-  /// replace with the route's semantic tab root instead of leaving the server.
   RaftLocation back() {
     if (_index > 0 &&
         canUseRaftHistoryBack(
@@ -280,8 +236,6 @@ class WorkspaceNavigation {
       }
       ++_taskRevision;
     } else {
-      // A task modal, profile and thread own independent slots. Closing one
-      // must not erase the others (rightPanelUrlSyncContract 385–511).
       final fallback = location.channelPage != null
           ? location.withQuery({'channelPage': null})
           : location.task != null
@@ -388,7 +342,6 @@ class WorkspaceNavigation {
         : [settingsRouteSlug(section)],
   );
 
-  /// Mounted settingsNavigation.ts aliases; path identity is canonical.
   static String settingsRouteSlug(String tab) => switch (tab) {
     'workspace-settings' => 'server',
     'integrations' => 'applications',
@@ -435,29 +388,19 @@ class WorkspaceNavigation {
 
   String get section => sectionFor(location);
 
-  /// The tabs besides the always-root Home, Tasks and Activity: Search on the
-  /// phone bar (Web v1.24), or with the left rail the destinations it lists
-  /// (Members, Computers, Settings). A location of a tab listed here is a tab
-  /// root; otherwise it is a pushed page with Back.
   Set<String> mobileTabs = const {};
 
   String? get mobileRootTab => mobileRootTabOf(location);
 
-  /// The page a cold detail returns to: its parent page when it has one
-  /// (agent -> Members, computer -> Computers, settings page -> Settings),
-  /// otherwise Home or the route's usual tab.
   RaftLocation mobileTabHome(RaftLocation location) =>
       tabHomeOf(location, mobileTabs);
 
-  /// The page one level above [location] in its own family, or null.
   static RaftLocation? parentPageOf(RaftLocation location) {
     RaftLocation page(RaftRoute route) =>
         RaftLocation.at(serverSlug: location.serverSlug, route: route);
     return switch (location.route) {
       RaftRoute.agent || RaftRoute.human => page(RaftRoute.members),
       RaftRoute.computer => page(RaftRoute.computers),
-      // A level-2 page (`/settings/account/delete`) returns to its tab, not to
-      // the Settings list (SettingsPanel `useMobileBack` fallback).
       RaftRoute.settings
           when location.settingsPath.length == 2 &&
               settingsSubPageFor(
@@ -482,8 +425,6 @@ class WorkspaceNavigation {
     final parent = parentPageOf(location);
     if (parent != null) return parent;
     return switch (location.route) {
-      // Members, Computers and Settings are pushed pages (Web v1.24 server
-      // tab): without a page they were opened from, Back is Home.
       RaftRoute.members ||
       RaftRoute.computers ||
       RaftRoute.drafts ||

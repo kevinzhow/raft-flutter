@@ -1,16 +1,7 @@
-// Web components/machine/MachineRuntimeChips.tsx: the Computer page's
-// Detected runtimes row. Detected runtimes keep their usage / sign-in chip,
-// an in-process runtime the Computer predates is a warning chip with a small
-// card, and the runtimes it did not detect stay behind "Show all supported".
-// The app decides the groups and draws the detected chips; this row owns the
-// layout, the update-computer chip and the Show all toggle.
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// A warning chip (`Badge appearance="soft" variant="warning"` as a button)
-/// that opens a card saying [runtimeName] needs a newer Raft Computer, with
-/// the page's own Upgrade when it offers one.
 class RaftRuntimeUpdateComputerChip extends StatelessWidget {
   const RaftRuntimeUpdateComputerChip({
     super.key,
@@ -22,10 +13,8 @@ class RaftRuntimeUpdateComputerChip extends StatelessWidget {
     this.upgradeKey,
   });
 
-  /// The chip text, the runtime name and its " (update required)" suffix.
   final String label;
 
-  /// The card title.
   final String runtimeName;
   final String description;
   final String? upgradeLabel;
@@ -50,7 +39,6 @@ class RaftRuntimeUpdateComputerChip extends StatelessWidget {
       delay: const Duration(milliseconds: 200),
       align: RaftHoverCardAlign.center,
       card: (context) => Padding(
-        // `grid w-[300px] gap-2 p-4`.
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -72,7 +60,6 @@ class RaftRuntimeUpdateComputerChip extends StatelessWidget {
             ),
             if (upgradeLabel != null && onUpgrade != null) ...[
               const SizedBox(height: 8),
-              // A popover confirms with an ink-border button, never a pink one.
               Align(
                 alignment: Alignment.centerLeft,
                 child: RaftButton(
@@ -97,9 +84,6 @@ class RaftRuntimeUpdateComputerChip extends StatelessWidget {
   }
 }
 
-/// The Detected runtimes chips: [detected] and [updateComputer] always,
-/// [notInstalled] only after "Show all supported". The toggle shows whenever
-/// there is a runtime to reveal.
 class RaftRuntimeChipsRow extends StatefulWidget {
   const RaftRuntimeChipsRow({
     super.key,
@@ -128,8 +112,6 @@ class _RaftRuntimeChipsRowState extends State<RaftRuntimeChipsRow> {
         ...widget.updateComputer,
         if (showAll) ...widget.notInstalled,
         if (widget.notInstalled.isNotEmpty)
-          // The link is one line: a narrow row at a large text size shrinks
-          // it rather than overflowing.
           FittedBox(
             fit: BoxFit.scaleDown,
             child: RaftTextLink(

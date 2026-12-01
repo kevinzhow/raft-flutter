@@ -6,12 +6,8 @@ final _diagramFence = RegExp(
   r'(^|\n) {0,3}(?:`{3,}|~{3,})\s*mermaid\b',
   caseSensitive: false,
 );
-// Quoted-message previews ignore URLs immediately after "(" (Markdown links).
-// Keep this conservative: even unrelated bare URLs retire normally.
 final _bareUrl = RegExp(r'(?<!\()https?://');
 
-/// Retain only bounded text: decoded media, players, previews and large code
-/// trees must still retire as soon as they leave the viewport cache.
 bool retainTimelineProse(RaftMessage message) {
   final text = message.content;
   return text.length <= 4096 &&
@@ -22,7 +18,6 @@ bool retainTimelineProse(RaftMessage message) {
       !_bareUrl.hasMatch(text);
 }
 
-/// Bounded ownership of recently mounted, lightweight timeline rows.
 class TimelineRowRetention with WidgetsBindingObserver {
   TimelineRowRetention({this.capacity = 24}) : assert(capacity >= 0) {
     WidgetsBinding.instance.addObserver(this);
@@ -56,9 +51,6 @@ class TimelineRowRetention with WidgetsBindingObserver {
   }
 }
 
-/// A row cache owned by its lazy element, so retirement releases its subtree.
-/// The caller includes non-message inputs in [revision]; message grouping also
-/// depends on the neighbouring immutable message versions.
 class TimelineReusableRow extends StatefulWidget {
   const TimelineReusableRow({
     super.key,
@@ -97,8 +89,6 @@ class _TimelineReusableRowState extends State<TimelineReusableRow>
   void release() {
     if (!_retained) return;
     _retained = false;
-    // Rows are mounted during sliver layout. Release the old keep-alive only
-    // after layout, rather than changing a sibling's parent data mid-layout.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) updateKeepAlive();
     });
@@ -132,9 +122,6 @@ class _TimelineReusableRowState extends State<TimelineReusableRow>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // A kept-alive sliver child can rebuild without being laid out. Updating
-    // its rich text then lets selection registrars sort unlaid-out fragments
-    // and lose existing entries. Reconcile the cached row during real layout.
     if (widget.retention == null) return _child ??= widget.builder(context);
     return LayoutBuilder(
       builder: (context, constraints) => _child ??= widget.builder(context),

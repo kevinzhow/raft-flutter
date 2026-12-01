@@ -1,6 +1,3 @@
-// Web components/agentMigration/AgentMigrationDialog.tsx: the dialog that
-// picks the target computer and starts a migration.
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,7 +10,6 @@ import 'agent_hosted_provider.dart';
 import 'agent_migration_panel.dart';
 import 'agent_migration_presentation.dart';
 
-/// The target picker, move notes and recovery for a refused start.
 class AgentMigrationStartDialog extends StatefulWidget {
   const AgentMigrationStartDialog({
     super.key,
@@ -29,40 +25,28 @@ class AgentMigrationStartDialog extends StatefulWidget {
     this.initialTarget,
   });
 
-  /// A computer to preselect (a drop on the Computers rack, Web
-  /// `AgentMigrationDialog.initialTarget`); ignored unless it is offered.
   final String? initialTarget;
 
-  /// The cloud is offered as a target (`agent_migration_hosted_v0`, the cloud
-  /// runtime on and configured: Web `useHostedMigrationAvailable`).
   final bool hostedAvailable;
 
   final String? sourceMachineId;
   final bool placesWithoutSource;
 
-  /// Reads the models a cloud agent can start on (only with [hostedAvailable]).
   final WorkspaceController? controller;
 
-  /// The source computer's name, for the notes about what happens to it.
   final String? sourceName;
 
-  /// Starts the move to the cloud on [hostedModel] (null: the provider's
-  /// default).
   final Future<void> Function(String? hostedModel)? startHosted;
 
-  /// Every other computer of the server, including offline computers.
   final List<Map<String, dynamic>> targets;
   final Future<void> Function(String target) start;
 
-  /// Opens the computer's settings (or the computer list) without leaving
-  /// this dialog, so the chosen target survives a fix on the computers.
   final void Function(String? computerId) openComputers;
   @override
   State<AgentMigrationStartDialog> createState() =>
       _AgentMigrationStartDialogState();
 }
 
-/// The target picker's value for the cloud; never a machine id.
 const _cloudTarget = '__cloud__';
 
 class _AgentMigrationStartDialogState extends State<AgentMigrationStartDialog> {
@@ -103,7 +87,6 @@ class _AgentMigrationStartDialogState extends State<AgentMigrationStartDialog> {
   @override
   void didUpdateWidget(AgentMigrationStartDialog old) {
     super.didUpdateWidget(old);
-    // Web: a target that is no longer offered falls back to the first one.
     if (target == _cloudTarget
         ? !_offersHosted
         : !_targetIsSelectable(target)) {
@@ -160,8 +143,6 @@ class _AgentMigrationStartDialogState extends State<AgentMigrationStartDialog> {
               context,
               _offersHosted ? 'Move to' : 'Target computer',
             ),
-            // Web asks nothing when the dialog is closed after only a target
-            // change: the picker's text stays out of the unsaved-input guard.
             child: RaftUnsavedGuardIgnore(
               child: RaftAgentCombobox(
                 key: const ValueKey('migration-target-computer'),
@@ -206,8 +187,6 @@ class _AgentMigrationStartDialogState extends State<AgentMigrationStartDialog> {
           ],
           const SizedBox(height: RaftSpace.x4),
           if (cloud)
-            // Said before starting: the move to the cloud is final once
-            // confirmed.
             Column(
               key: const ValueKey('agent-migration-hosted-notes'),
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,14 +254,11 @@ class _AgentMigrationStartDialogState extends State<AgentMigrationStartDialog> {
   }
 }
 
-/// A failed start request, carried from the form's submit to its error slot.
 class AgentMigrationStartFailure implements Exception {
   const AgentMigrationStartFailure(this.presentation);
   final MigrationPresentation presentation;
 }
 
-/// The warning banner with the issues and technical details, and the link to
-/// the computers that need a fix.
 class _StartFailureView extends StatelessWidget {
   const _StartFailureView(this.presentation, this.openComputers);
   final MigrationPresentation presentation;

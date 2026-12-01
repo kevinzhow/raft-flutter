@@ -1,11 +1,3 @@
-// Web components/agentMigration/{state,presentation,errors}.ts as pure
-// functions over the status projection (`GET /agents/:id/migration`), so the
-// copy is tested without a widget. Every text is a Web catalog English source
-// string plus its values (a [MigrationText]); the display layer localizes it
-// with raftText and fills the values. ICU select / plural arms of the Web
-// messages are expanded here into plain keys, one per arm (raftText does not
-// interpret ICU), and `{n, number}` is written `{n}` with the value grouped.
-
 import 'package:raft_client/raft_client.dart' show RaftApiException;
 
 import '../data/migration_error.dart';
@@ -13,38 +5,30 @@ import 'agent_detail_view.dart' show sourceRuntimeDisplayNames;
 import 'agent_migration_hosted.dart';
 import 'computer_detail_view.dart' show computerFileSize;
 
-/// A catalog English [source] plus the values of its `{name}` placeholders. A
-/// value may itself be a [MigrationText] (localized first) or a list of them
-/// (joined with ", " as Web does).
 class MigrationText {
   const MigrationText(this.source, [this.values = const {}]);
   final String source;
   final Map<String, Object?> values;
 
-  /// [localize] maps a catalog English string to its localized form.
   String resolve(String Function(String source) localize) {
-    return localize(source).replaceAllMapped(
-      RegExp(r'\{([a-zA-Z0-9_]+)\}'),
-      (match) {
-        final name = match[1]!;
-        if (!values.containsKey(name)) return match[0]!;
-        final value = values[name];
-        if (value is MigrationText) return value.resolve(localize);
-        if (value is List) {
-          return value
-              .map((v) => v is MigrationText ? v.resolve(localize) : '$v')
-              .join(', ');
-        }
-        return '${value ?? ''}';
-      },
-    );
+    return localize(source)
+        .replaceAllMapped(RegExp(r'\{([a-zA-Z0-9_]+)\}'), (match) {
+          final name = match[1]!;
+          if (!values.containsKey(name)) return match[0]!;
+          final value = values[name];
+          if (value is MigrationText) return value.resolve(localize);
+          if (value is List) {
+            return value
+                .map((v) => v is MigrationText ? v.resolve(localize) : '$v')
+                .join(', ');
+          }
+          return '${value ?? ''}';
+        });
   }
 
-  /// The English rendering (tests, logs).
   String get english => resolve((s) => s);
 }
 
-/// Web errors.ts `MigrationErrorPresentation`.
 class MigrationPresentation {
   const MigrationPresentation({
     required this.message,
@@ -56,13 +40,11 @@ class MigrationPresentation {
     this.recoveryComputerId,
   });
 
-  /// Shown first, on its own line: where the agent is now.
   final MigrationText? placement;
   final MigrationText message;
   final List<MigrationText> issues;
   final String? technicalCode, diagnosticRef;
 
-  /// Web `recovery: "open_computers_and_retry"`.
   final bool recoveryOpenComputers;
   final String? recoveryComputerId;
 
@@ -82,7 +64,6 @@ class MigrationPresentation {
 
 enum MigrationIntent { info, warning, success }
 
-/// Web presentation.ts `MigrationNoticePresentation`.
 class MigrationNoticePresentation extends MigrationPresentation {
   const MigrationNoticePresentation({
     required this.intent,
@@ -96,9 +77,6 @@ class MigrationNoticePresentation extends MigrationPresentation {
   final MigrationText title;
 }
 
-// ------------------------------------------------------------------ state
-
-/// Web state.ts MIGRATION_PROGRESS_STEPS.
 const migrationProgressSteps = <String>[
   'Stop agent',
   'Pack workspace',
@@ -107,7 +85,6 @@ const migrationProgressSteps = <String>[
   'Migration complete',
 ];
 
-// state -> lowest progress step it implies (state.ts AGENT_MIGRATION_STATE_INFO).
 const _stateStep = <String, int>{
   'provisioning': 0,
   'prep': 1,
@@ -135,7 +112,6 @@ const _cancellableStates = {
 
 bool _has(Object? value) => value is String && value.isNotEmpty;
 
-/// Web state.ts `canCancelMigration`.
 bool canCancelMigration(Map<String, dynamic> migration) {
   final revision = migration['revision'];
   return !hostedCancelRefused(migration) &&
@@ -144,10 +120,10 @@ bool canCancelMigration(Map<String, dynamic> migration) {
       revision > 0;
 }
 
-/// Web state.ts `migrationProgressStep`: the state's floor, advanced by what
-/// the timestamps show happened.
 int migrationProgressStep(Map<String, dynamic> migration) {
-  if (isHostedMigration(migration)) return hostedMigrationProgressStep(migration);
+  if (isHostedMigration(migration)) {
+    return hostedMigrationProgressStep(migration);
+  }
   final step = _stateStep[migration['state']] ?? 0;
   if (step == migrationProgressSteps.length) return step;
   final observed = _has(migration['arrivedAt']) || _has(migration['flippedAt'])
@@ -161,18 +137,12 @@ int migrationProgressStep(Map<String, dynamic> migration) {
   return step > observed ? step : observed;
 }
 
-/// presentation.ts: a `starting` run whose auto start failed is shown failed.
 bool migrationShownFailed(Map<String, dynamic> migration) =>
     migrationPhase(migration['state'] as String?) == 'failed' ||
     migration['state'] == 'starting' &&
         migration['failureReason'] == 'auto_start_failed' ||
-    // A switched move to the cloud that stalled needs attention like a failure.
     hostedArrivalAttentionReason(migration) != null;
 
-// ----------------------------------------------------------------- labels
-
-/// presentation.ts `migrationTargetLabel`: the computer's name, else its id
-/// prefix; "Unknown computer" without an id.
 Object migrationComputerLabel(
   List<Map<String, dynamic>> machines,
   Object? machineId,
@@ -180,14 +150,10 @@ Object migrationComputerLabel(
   if (machineId is! String || machineId.isEmpty) {
     return const MigrationText('Unknown computer');
   }
-  final name = machines
-      .where((m) => m['id'] == machineId)
-      .firstOrNull?['name'];
+  final name = machines.where((m) => m['id'] == machineId).firstOrNull?['name'];
   if (name is String) return name;
   return machineId.length > 8 ? machineId.substring(0, 8) : machineId;
 }
-
-// ------------------------------------------------------------- wire values
 
 const _gib = 1024 * 1024 * 1024;
 final _safeTechnicalCode = RegExp(r'^[A-Za-z][A-Za-z0-9_-]{1,127}$');
@@ -216,7 +182,6 @@ String _formatGib(int bytes) {
   return '${value == value.truncateToDouble() ? value.toStringAsFixed(0) : value.toStringAsFixed(1)} GiB';
 }
 
-/// ICU `{n, number}` in the en locale.
 String _grouped(int value) => value.toString().replaceAllMapped(
   RegExp(r'\B(?=(\d{3})+(?!\d))'),
   (_) => ',',
@@ -274,7 +239,6 @@ bool _isSafeAccountingPath(String value) {
       ).hasMatch(base);
 }
 
-/// errors.ts `parseTopPathCounts`; [strict] returns null on any bad item.
 List<(String, int)>? _topPathCounts(
   String? raw, {
   String key = 'topPaths',
@@ -393,23 +357,21 @@ MigrationText _insufficientDisk(String? raw) {
   return required != null && available != null
       ? MigrationText(
           'The target computer needs {required} free to stage and install this migration, but only {available} is available. Free disk space and try again.',
-          {'required': _formatGib(required), 'available': _formatGib(available)},
+          {
+            'required': _formatGib(required),
+            'available': _formatGib(available),
+          },
         )
       : const MigrationText(
           'The target computer does not have enough free disk space to stage and install this migration. Free disk space and try again.',
         );
 }
 
-// ------------------------------------------------------------- capability
-
-/// errors.ts `MigrationComputerCapabilityFailure`.
 class MigrationCapabilityFailure {
   const MigrationCapabilityFailure(this.side, this.reason, this.runtime);
   final String side, reason, runtime;
 }
 
-/// errors.ts `parseMigrationComputerCapabilityDetails`: null when the wire
-/// value is not exactly 1-2 well-formed failures for distinct sides.
 List<MigrationCapabilityFailure>? parseMigrationComputerCapabilityDetails(
   Object? value,
 ) {
@@ -433,8 +395,6 @@ List<MigrationCapabilityFailure>? parseMigrationComputerCapabilityDetails(
   return parsed;
 }
 
-/// errors.ts `parseMigrationResumableCapabilityDetail`: the side that needs a
-/// Raft Computer update ('source' | 'target' | 'both'), or null.
 String? parseMigrationResumableCapabilityDetail(Object? value) {
   if (value is! Map) return null;
   final side = value['side'];
@@ -443,7 +403,6 @@ String? parseMigrationResumableCapabilityDetail(Object? value) {
   return side as String;
 }
 
-/// The computers an error is about, for copy that names them.
 class MigrationComputers {
   const MigrationComputers({
     this.sourceName,
@@ -556,8 +515,6 @@ MigrationPresentation _resumable(
   );
 }
 
-// ------------------------------------------------------------ transport
-
 MigrationText _transportLost({
   required MigrationErrorContext context,
   required MigrationComputers computers,
@@ -568,7 +525,8 @@ MigrationText _transportLost({
     migrationCodeText('MIGRATION_TRANSPORT_LOST', context),
   );
   if (context != MigrationErrorContext.failed) return plain;
-  final lostAt = _has(transportLostAt) && DateTime.tryParse(transportLostAt!) != null
+  final lostAt =
+      _has(transportLostAt) && DateTime.tryParse(transportLostAt!) != null
       ? formatTimestamp?.call(transportLostAt)
       : null;
   final event = lostAt != null && lostAt.isNotEmpty
@@ -590,7 +548,9 @@ MigrationText _transportLost({
   final sourceOffline = computers.sourceStatus == 'offline';
   final targetOffline = computers.targetStatus == 'offline';
   final retry = sourceKnown && targetKnown && !sourceOffline && !targetOffline
-      ? const MigrationText('Both computers are online now, so you can try again.')
+      ? const MigrationText(
+          'Both computers are online now, so you can try again.',
+        )
       : sourceKnown && targetKnown && sourceOffline && targetOffline
       ? MigrationText('Bring {source} and {target} online, then try again.', {
           'source': computers.sourceName,
@@ -605,7 +565,6 @@ MigrationText _transportLost({
       : const MigrationText(
           'Check that both computers are online, then try again.',
         );
-  // Web joins the two sentences with a space in every locale.
   return MigrationText('{event} {retry}', {'event': event, 'retry': retry});
 }
 
@@ -629,16 +588,11 @@ MigrationText _workspaceConflict(
         );
 }
 
-// ------------------------------------------------------------------ errors
-
-/// errors.ts `conventionalAgentWorkspacePath`.
 String? conventionalAgentWorkspacePath(String? agentId) {
   final id = agentId?.trim();
   return id == null || id.isEmpty ? null : '~/.slock/agents/$id';
 }
 
-/// errors.ts `migrationFailureCopyCode`: a detailed daemon cause in
-/// `transportErrorCode` is used only when it has copy, else `failureReason`.
 String? migrationFailureCopyCode(
   String? transportErrorCode,
   String? failureReason,
@@ -653,9 +607,6 @@ String? migrationFailureCopyCode(
       : failureReason;
 }
 
-/// errors.ts `targetRuntimeDetectionMessage` (task #1268): the target computer
-/// is still detecting its runtimes (`pending`) or its last detection never
-/// probed the agent's runtime (`incomplete`); both are retryable.
 MigrationText _targetDetection(Object? details) {
   final map = details is Map ? details : const {};
   if (map['detectionStatus'] == 'incomplete') {
@@ -670,9 +621,6 @@ MigrationText _targetDetection(Object? details) {
   );
 }
 
-/// errors.ts `migrationErrorPresentation`. [details] is the response's
-/// `details` (capability codes), [rawMessage] its `transportErrorMessage` /
-/// message (the size codes carry their numbers there).
 MigrationPresentation migrationErrorPresentation({
   String? code,
   String? rawMessage,
@@ -720,8 +668,6 @@ MigrationPresentation migrationErrorPresentation({
   return MigrationPresentation(message: message, technicalCode: technicalCode);
 }
 
-/// presentation.ts `migrationStartErrorPresentation`: the `code` and
-/// `details` of a failed start request, naming the computers of the move.
 MigrationPresentation migrationStartErrorPresentation(
   Object error,
   MigrationComputers computers,
@@ -737,10 +683,6 @@ MigrationPresentation migrationStartErrorPresentation(
   );
 }
 
-// ----------------------------------------------------------------- notice
-
-/// presentation.ts abort detail: the copy states no fixed duration, and the
-/// prep-deadline variant carries the deadline only when REST sent it.
 MigrationText _abortDetail(
   String? reason,
   Object source,
@@ -783,9 +725,8 @@ MigrationPresentation _failureReason(
       .firstOrNull;
   final source = migrationComputerLabel(machines, migration['sourceMachineId']);
   final target = migrationNoticeTargetLabel(machines, migration);
-  String? text(String key) => migration[key] is String
-      ? migration[key] as String
-      : null;
+  String? text(String key) =>
+      migration[key] is String ? migration[key] as String : null;
   if (migration['state'] == 'aborted') {
     final fallback = migrationErrorPresentation(
       context: MigrationErrorContext.aborted,
@@ -828,9 +769,6 @@ MigrationPresentation _failureReason(
   );
 }
 
-/// presentation.ts `migrationFailurePresentation`: before the flip the agent
-/// never left the source, so the copy says that first; after it, the agent is
-/// on the target and could not start there.
 MigrationPresentation _failurePresentation(
   Map<String, dynamic> migration,
   List<Map<String, dynamic>> machines,
@@ -847,14 +785,24 @@ MigrationPresentation _failurePresentation(
     return reason.copyWith(
       message: MigrationText(
         'The agent moved to {target} but could not start there. Make sure Raft Computer is running on {target}, then start the agent.',
-        {'target': migrationComputerLabel(machines, migration['targetMachineId'])},
+        {
+          'target': migrationComputerLabel(
+            machines,
+            migration['targetMachineId'],
+          ),
+        },
       ),
     );
   }
   return reason.copyWith(
     placement: MigrationText(
       'The agent is still on {source} and works as usual.',
-      {'source': migrationComputerLabel(machines, migration['sourceMachineId'])},
+      {
+        'source': migrationComputerLabel(
+          machines,
+          migration['sourceMachineId'],
+        ),
+      },
     ),
   );
 }
@@ -914,8 +862,6 @@ MigrationText _sourceStage(
   );
 }
 
-/// presentation.ts `migrationNoticePresentation`. [now] is the clock for the
-/// packing elapsed time; [formatTimestamp] formats a deadline / lost-at value.
 MigrationNoticePresentation migrationNoticePresentation(
   Map<String, dynamic> migration,
   List<Map<String, dynamic>> machines, {
@@ -1014,13 +960,16 @@ MigrationNoticePresentation migrationNoticePresentation(
       );
     case 'ready':
       return status(
-        MigrationText('The workspace is uploaded. {target} is downloading it.', {
-          'target': target,
-        }),
+        MigrationText(
+          'The workspace is uploaded. {target} is downloading it.',
+          {'target': target},
+        ),
       );
     case 'in_transit':
       return status(
-        MigrationText('Transferring workspace to {target}.', {'target': target}),
+        MigrationText('Transferring workspace to {target}.', {
+          'target': target,
+        }),
       );
     case 'arriving':
       return status(
@@ -1063,12 +1012,12 @@ MigrationNoticePresentation migrationNoticePresentation(
   }
 }
 
-/// Web MigrationProgressPanel header: (message id source, uses {target}).
 String migrationPanelHeader(Map<String, dynamic> migration) {
   if (isHostedMigration(migration)) return hostedPanelHeader(migration);
   final state = migration['state'] as String?;
   final phase = migrationPhase(state);
-  final cancelRequested = state != null && state.startsWith('cancel_requested_');
+  final cancelRequested =
+      state != null && state.startsWith('cancel_requested_');
   if (phase == 'completed') return 'Migrated to {target}';
   if (phase == 'canceled') return 'Migration to {target} canceled';
   if (migrationShownFailed(migration) ||

@@ -1,12 +1,8 @@
-// The RaftBench page body (Web raftbench/RaftBenchPage.tsx): the notices of
-// the gates, and the admin page with its link tiles, scope picker and the
-// three sections. Pure presentation: the app owns the controllers.
 import 'package:flutter/material.dart';
 
 import '../../raft_ui.dart';
 import 'raftbench_parts.dart';
 
-/// The scrolling canvas (`px-5 py-4`, `max-w-7xl`).
 class _Scroll extends StatelessWidget {
   const _Scroll({required this.child, this.controller});
   final Widget child;
@@ -33,8 +29,6 @@ class _Scroll extends StatelessWidget {
   );
 }
 
-/// "RaftBench is for server administrators" / "...is not enabled": a card
-/// with a title and its help.
 class RaftbenchNotice extends StatelessWidget {
   const RaftbenchNotice({super.key, required this.title, required this.help});
   final String title, help;
@@ -57,7 +51,6 @@ class RaftbenchNotice extends StatelessWidget {
   }
 }
 
-/// The page while the rollout flag has not resolved: the canvas, nothing else.
 class RaftbenchBlankPage extends StatelessWidget {
   const RaftbenchBlankPage({super.key});
 
@@ -68,9 +61,6 @@ class RaftbenchBlankPage extends StatelessWidget {
   );
 }
 
-/// The footer of a DM with the RaftBench service agent (Web ChatPanel
-/// `raftbench-service-dm-notice`): the agent is read-only analysis, it never
-/// replies, so the composer is replaced by an info banner.
 class RaftbenchServiceDmNotice extends StatelessWidget {
   const RaftbenchServiceDmNotice({super.key});
 
@@ -106,8 +96,6 @@ class RaftbenchAdminView extends StatefulWidget {
   final RaftbenchRulesPanel rules;
   final List<RaftbenchOption> options;
 
-  /// [raftbenchWorkspaceScope], a channel id, or '' (the chosen channel is no
-  /// longer a candidate).
   final String scope;
   final ValueChanged<String> onScope;
   final bool analysisAllowed;
@@ -221,7 +209,6 @@ class _RaftbenchAdminViewState extends State<RaftbenchAdminView> {
             onOpenAgent: widget.onOpenAgent,
             onOpenEvidence: widget.onOpenEvidence,
           ),
-          // `<details id="raftbench-metrics">`: collapsed, the summary a bordered box.
           RaftbenchDetails(
             key: const ValueKey('raftbench-metrics'),
             summaryStyle: ty.callout(weight: FontWeight.w600),

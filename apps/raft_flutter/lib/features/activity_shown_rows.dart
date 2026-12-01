@@ -1,7 +1,3 @@
-// The order the Activity list shows its rows in, and its day groups, kept per
-// row so a resize or one live event does not read the whole window again
-// (activity_row_key_work_test, activity_incremental_work_test).
-
 import '../data/activity_object_rows.dart';
 import '../data/source_time_formatter.dart';
 import 'activity_day_groups.dart';
@@ -23,8 +19,6 @@ class ActivityShownRows {
 
   List<Map<String, dynamic>>? _base, _ordered;
 
-  /// [rows] newest first by the time each row shows (Web `sortInboxRowsByTime`,
-  /// stable, rows with no time last): [rows] itself when it already is.
   List<Map<String, dynamic>> order(List<Map<String, dynamic>> rows) {
     if (identical(rows, _base)) return _ordered!;
     bool supported(Map<String, dynamic> row) => _of(row).supported;
@@ -50,9 +44,6 @@ class ActivityShownRows {
   Object? _groupStamp;
   List<ActivityDayGroup>? _groups;
 
-  /// [groupActivityRowsByDay] of the ordered [rows], remembered while the rows
-  /// and the formatter's person and day stay. [stamp] says which person
-  /// (zone, locale, clock format).
   List<ActivityDayGroup> groups(
     List<Map<String, dynamic>> rows, {
     required SourceTimeFormatter formatter,

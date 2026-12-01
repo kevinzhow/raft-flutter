@@ -9,21 +9,12 @@ import '../platform/content_links.dart';
 import 'public_avatar_url.dart';
 import 'second_factor_step_up.dart';
 
-/// "Login with Raft" for third-party apps, the logic of Web
-/// `HumanLoginSetupPage.tsx` (`/login-with-raft/setup`, pinned v1.21.23):
-/// the setup URL's parameters, the client lookup, the authorization request
-/// and the return URL. The page and sheet that draw it are
-/// `human_login_sheet.dart`.
-
-/// App.tsx routes: the current path and the two legacy aliases.
 const humanLoginSetupPaths = {
   '/login-with-raft/setup',
   '/login-with-slock/setup',
   '/login-with-slock-human/setup',
 };
 
-/// True when [uri] is the Login with Raft setup page of the Raft Web app at
-/// [webOrigin] (same scheme, host and port; query and hash do not matter).
 bool isHumanLoginSetupUri(Uri uri, Uri webOrigin) {
   if (uri.userInfo.isNotEmpty || webOrigin.userInfo.isNotEmpty) return false;
   if (!_sameOrigin(uri, webOrigin)) return false;
@@ -44,9 +35,6 @@ int _port(Uri uri) => uri.hasPort
     ? 443
     : 80;
 
-/// `@botiverse/raft-shared` `isSafeOAuthReturnUrl`: browser OAuth callbacks
-/// must be navigable web URLs. Local HTTP callbacks remain available for
-/// development and installed-client loopback listeners.
 bool isSafeOAuthReturnUrl(String value) {
   final url = _parseWhatwg(value);
   if (url == null) return false;
@@ -57,9 +45,6 @@ bool isSafeOAuthReturnUrl(String value) {
       url.fragment.isEmpty;
 }
 
-/// `@botiverse/raft-shared` `appendOAuthAuthorizationParams`: the callback with
-/// `code` (and `state`, when there is one) set as query parameters. Other query
-/// parameters of the registered callback are kept, in order.
 String appendOAuthAuthorizationParams(
   String returnTo,
   String code, [
@@ -80,9 +65,6 @@ String appendOAuthAuthorizationParams(
   return '${url.scheme}://$host$port$path?${_serializeQuery(pairs)}';
 }
 
-/// `new URL(value)` for the shapes an OAuth callback can take: leading and
-/// trailing control characters and spaces are trimmed, tab and newline are
-/// removed anywhere, the scheme and host are lowercased.
 Uri? _parseWhatwg(String value) {
   final cleaned = value
       .replaceAll(RegExp(r'^[\u0000- ]+|[\u0000- ]+$'), '')
@@ -94,8 +76,6 @@ Uri? _parseWhatwg(String value) {
     return null;
   }
   if (!uri.hasScheme || uri.host.isEmpty) return null;
-  // `https:/host` and `https:host` are authority-less in Dart; WHATWG accepts
-  // them for special schemes, but a callback must name its authority.
   if (!RegExp('^[A-Za-z]+://').hasMatch(cleaned)) return null;
   return uri;
 }
@@ -143,7 +123,6 @@ void _setParam(List<MapEntry<String, String>> pairs, String name, String v) {
   }
 }
 
-/// application/x-www-form-urlencoded, as `URLSearchParams.toString()`.
 String _serializeQuery(List<MapEntry<String, String>> pairs) =>
     pairs.map((p) => '${_formEncode(p.key)}=${_formEncode(p.value)}').join('&');
 
@@ -169,8 +148,6 @@ String _formEncode(String value) {
   return out.toString();
 }
 
-/// What the setup URL asks for: the parameters Web reads from
-/// `window.location.search`.
 class HumanLoginRequest {
   const HumanLoginRequest({
     required this.clientId,
@@ -186,7 +163,6 @@ class HumanLoginRequest {
 
   factory HumanLoginRequest.fromSetupUri(Uri uri) {
     final q = uri.queryParametersAll;
-    // URLSearchParams.get: the first value of a repeated name.
     String? get(String name) => q[name]?.firstOrNull;
     String first(List<String> names) {
       for (final name in names) {
@@ -220,7 +196,6 @@ class HumanLoginRequest {
   final bool oidc;
   final String nonce, codeChallenge, codeChallengeMethod;
 
-  /// The `POST /oauth/authorize/human` body of Web `authorizeWithClient`.
   Map<String, Object?> authorizeBody({
     required String clientId,
     String? serverId,
@@ -240,7 +215,6 @@ class HumanLoginRequest {
   };
 }
 
-/// A Raft server the account belongs to, as Web's `Server` store entry.
 class HumanLoginServer {
   const HumanLoginServer({
     required this.id,
@@ -254,7 +228,6 @@ class HumanLoginServer {
   String get label => '$name ($slug)';
 }
 
-/// `LoginClientSummary`: the answer of `GET /oauth/clients/lookup`.
 class HumanLoginClient {
   const HumanLoginClient({
     required this.clientId,
@@ -301,8 +274,6 @@ class HumanLoginClient {
       installRequired: json['availability'] == 'install_required',
       accountMode: json['loginMode'] == 'account',
       suspended: json['availability'] == 'suspended',
-      // Only an app waiting for an install carries `installation`; a ready
-      // one is never installed twice.
       canInstall:
           json['availability'] == 'install_required' &&
           installation is Map &&
@@ -350,9 +321,6 @@ class HumanLoginClient {
   bool get ready => !installRequired && !suspended;
   final List<String> disallowedScopes;
 
-  /// What an install confirms (server routes/oauth.ts:1095-1099): the app's
-  /// declared login scopes (null: the defaults), its data groups and its
-  /// prompt-text revision.
   final List<String>? allowedScopes;
   final List<String> appNotificationGroups;
   final String? promptTextRevisionId, whenToUse, botHandle;
@@ -365,9 +333,6 @@ class HumanLoginClient {
         promptTextConsent: promptTextConsent,
       );
 
-  /// The same app with the set a 409 APP_PERMISSIONS_CHANGED reported as
-  /// current (Web HumanLoginSetupPage.tsx:431-447), still waiting for the
-  /// install.
   HumanLoginClient withPermissions({
     required List<String> scopes,
     required List<String> groups,
@@ -396,8 +361,6 @@ class HumanLoginClient {
     botHandle: botHandle,
   );
 
-  /// The same app once it is installed on the server: Web sets
-  /// `availability: "ready"` and drops `installation`.
   HumanLoginClient get installed => HumanLoginClient(
     id: id,
     clientId: clientId,
@@ -407,7 +370,6 @@ class HumanLoginClient {
     logoUrl: logoUrl,
     setupUrl: setupUrl,
     setupDescription: setupDescription,
-    // It was a Marketplace app; installing it does not change that.
     marketplace: true,
     accountMode: accountMode,
     disallowedScopes: disallowedScopes,
@@ -418,7 +380,6 @@ class HumanLoginClient {
     whenToUse: whenToUse,
   );
 
-  /// Web `initialsForApp`.
   String get initials {
     final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
     final first = parts.firstOrNull;
@@ -431,14 +392,12 @@ class HumanLoginClient {
   }
 }
 
-/// One server the app is available on (or could be installed on).
 class HumanLoginChoice {
   const HumanLoginChoice(this.server, this.client, {this.botConflict});
   final HumanLoginServer server;
   final HumanLoginClient client;
   final String? botConflict;
 
-  /// Web `marketplaceServerRank`: ready first, then installable, then admin.
   int get rank => client.suspended
       ? 3
       : client.ready
@@ -448,8 +407,6 @@ class HumanLoginChoice {
       : 2;
 }
 
-/// One server the person can pick: the lookup's answer for it, or none when
-/// the lookup failed for that server (Web lists it as "Unavailable").
 class HumanLoginRow {
   const HumanLoginRow(this.server, [this.client]);
   final HumanLoginServer server;
@@ -458,17 +415,12 @@ class HumanLoginRow {
   HumanLoginChoice? get choice =>
       client == null ? null : HumanLoginChoice(server, client!);
 
-  /// Web `marketplaceServerRank`; a server without an answer is last.
   int get rank => choice?.rank ?? 3;
 }
 
-/// What Web's lookup effect leaves: every candidate server in picker order,
-/// and the ones that answered.
 class HumanLoginLookup {
   const HumanLoginLookup(this.rows);
 
-  /// Every candidate server: ready first, then installable, then admin
-  /// needed, then those that did not answer; by name within a group.
   final List<HumanLoginRow> rows;
 
   List<HumanLoginChoice> get choices => [for (final row in rows) ?row.choice];
@@ -476,12 +428,9 @@ class HumanLoginLookup {
   HumanLoginChoice? get accountChoice =>
       choices.where((choice) => choice.client.accountMode).firstOrNull;
 
-  /// Web `isMarketplaceApp`: some server lists it as a Marketplace app or
-  /// waiting for an install.
   bool get isMarketplace =>
       choices.any((c) => c.client.marketplace || c.client.installRequired);
 
-  /// Web `marketplaceClient ?? client`: the app shown in the details card.
   HumanLoginClient? detailsClient(String selectedServerId) {
     final all = choices;
     final market = all
@@ -523,63 +472,42 @@ class HumanLoginLookup {
   ]);
 }
 
-/// A failure the sheet shows as text.
 class HumanLoginException implements Exception {
   const HumanLoginException(this.text);
 
-  /// English source text (a Web message, or the server's own words).
   final String text;
   @override
   String toString() => 'HumanLoginException';
 }
 
-/// The install was refused because the app's permissions or prompt text
-/// changed after the lookup (409 APP_PERMISSIONS_CHANGED). [choice] carries
-/// the current set, which the next "Install and continue" sends.
 class HumanLoginPermissionsChanged extends HumanLoginException {
   const HumanLoginPermissionsChanged(super.text, this.choice);
   final HumanLoginChoice choice;
 }
 
-/// What the flow needs from the signed-in app: its servers and its
-/// authenticated API client.
 abstract interface class HumanLoginApi {
   List<HumanLoginServer> get servers;
 
-  /// The Raft Web app origin (`<web>/login-with-raft/setup`).
   Uri get webOrigin;
 
-  /// The Web origins bound to this session's coordinator, including reviewed
-  /// official production aliases. Other servers keep their exact frontend.
   List<Uri> get loginWebOrigins;
 
-  /// "Signed in as ...", or null.
   String? get signedInAs;
 
-  /// `GET /oauth/clients/lookup` for [serverId].
   Future<dynamic> lookup(String serverId, Map<String, String> query);
 
-  /// Account requests omit `serverId` and use `/oauth/authorize/account`.
   Future<dynamic> authorize(Map<String, Object?> body);
 
   /// `POST /integrations/marketplace/<id>/install` on [serverId] (Web sends
-  /// `X-Server-Id`): installs the Marketplace app there as the signed-in
-  /// person, who must own or administer that server. [body] is what the
-  /// person was shown ([AppInstallExpectation.body]).
   Future<dynamic> installMarketplaceApp(
     String serverId,
     String appId,
     Map<String, Object?> body,
   );
 
-  /// Whether app_prompt_text_consent is on for [serverId]; false when it
-  /// can't be read.
   Future<bool> promptTextConsent(String serverId);
 }
 
-/// The production [HumanLoginApi] over the app's session client. The server
-/// list is read when asked, so a directory refreshed after the app opened is
-/// what the lookup sees.
 class ClientHumanLoginApi implements HumanLoginApi {
   ClientHumanLoginApi({
     required this.client,
@@ -607,7 +535,6 @@ class ClientHumanLoginApi implements HumanLoginApi {
         ),
   ];
 
-  /// Web `SignedInAs`: always the email.
   @override
   String? get signedInAs => client.user?.string('email');
 
@@ -639,7 +566,6 @@ class ClientHumanLoginApi implements HumanLoginApi {
       appPromptTextConsent(client, serverId);
 }
 
-/// The signed-in session's side of Login with Raft; null while signed out.
 HumanLoginApi? humanLoginFor(
   RaftClient? client,
   WorkspaceController? workspace,
@@ -651,8 +577,6 @@ HumanLoginApi? humanLoginFor(
         directory: () => workspace?.servers ?? const [],
       );
 
-/// The English text of Web's `pages.humanLogin.*` errors (the catalog has the
-/// Chinese; the sheet localizes with `raftText`).
 class HumanLoginMessages {
   const HumanLoginMessages._();
   static const noServerAccess = 'You do not have access to any Raft Servers.';
@@ -673,14 +597,11 @@ class HumanLoginMessages {
   static const serverSuspended =
       "This App's installation on this Server is suspended. Ask a Server owner or admin to restore it.";
 
-  /// pages.humanLogin.permissionsChanged.
   static const permissionsChanged =
       "This app's permissions just changed. Review the current permissions "
       'below, then install again.';
 }
 
-/// The servers [request] may use: the one its `server` parameter names (id or
-/// slug), else all of the account's (Web `candidateServers`).
 List<HumanLoginServer> humanLoginCandidates(
   HumanLoginRequest request,
   List<HumanLoginServer> servers,
@@ -739,12 +660,8 @@ Future<HumanLoginLookup> lookupHumanLoginClient(
   return HumanLoginLookup(rows);
 }
 
-/// Web `OAuthScopeTier` (`lib/oauthScopePresentation.ts`).
 enum OAuthScopeTier { identity, agentDirectory, agentMessaging }
 
-/// Web `OAUTH_SCOPE_PRESENTATION`: the tier and the sentence (English source
-/// text of the `oauth.scope.*.copy` messages, pinned v1.21.23) of each scope
-/// the consent screen can describe.
 const _scopePresentation = <String, (OAuthScopeTier, String)>{
   'openid': (
     OAuthScopeTier.identity,
@@ -786,22 +703,16 @@ String oauthTierLabel(OAuthScopeTier tier) => switch (tier) {
   OAuthScopeTier.agentMessaging => 'Agent messaging',
 };
 
-/// Web `normalizeVisibleOAuthScopes`: the scopes the consent screen can
-/// describe, once each, in request order.
 List<String> normalizeVisibleOAuthScopes(Iterable<String> scopes) => [
   for (final scope in scopes.toSet())
     if (_scopePresentation.containsKey(scope)) scope,
 ];
 
-/// Web `agent-inbound` scopes: a person cannot grant them here.
 const agentInboundScopes = {'agent:event:write', 'agent:notification:write'};
 
 bool hasAgentInboundScope(Iterable<String> scopes) =>
     scopes.any(agentInboundScopes.contains);
 
-/// Web `canContinue` for the chosen server: the client is ready (not waiting
-/// for an install), has a return URL, and asks for nothing a person cannot or
-/// may not grant.
 bool humanLoginCanContinue(
   HumanLoginRequest request,
   HumanLoginChoice choice,
@@ -812,9 +723,6 @@ bool humanLoginCanContinue(
     !hasAgentInboundScope(request.scopes) &&
     choice.client.disallowedScopes.isEmpty;
 
-/// Web `canInstallAndContinue` for the chosen server: the app waits for an
-/// install the person may do, and the request itself could be authorized once
-/// it is installed.
 bool humanLoginCanInstall(HumanLoginRequest request, HumanLoginChoice choice) =>
     choice.client.installRequired &&
     choice.client.canInstall &&
@@ -823,8 +731,6 @@ bool humanLoginCanInstall(HumanLoginRequest request, HumanLoginChoice choice) =>
     !hasAgentInboundScope(request.scopes) &&
     choice.client.disallowedScopes.isEmpty;
 
-/// A server's refusal as text: its `error_description`, else its `error`
-/// (Web: `error_description || error || fallback`), else [fallback].
 HumanLoginException _refused(
   RaftApiException error,
   String fallback,
@@ -838,13 +744,6 @@ HumanLoginException _refused(
   );
 }
 
-/// Web `installMarketplaceApp` (HumanLoginSetupPage.tsx:388-458): installs
-/// the app on the chosen server, confirming the scopes, data groups and (with
-/// app_prompt_text_consent on there) the prompt-text revision the lookup
-/// returned, and returns the choice as Web leaves it, ready. Authorizes
-/// nothing. Throws [HumanLoginPermissionsChanged] when the server reports a
-/// newer set, else [HumanLoginException] with the server's own words or
-/// Web's text.
 Future<HumanLoginChoice> installHumanLoginApp(
   HumanLoginApi api,
   HumanLoginChoice choice, {
@@ -930,13 +829,6 @@ Future<HumanLoginChoice> installHumanLoginApp(
   );
 }
 
-/// Web `authorizeWithClient`: asks for the code and builds the URL the
-/// browser goes to. Throws [HumanLoginException] with the server's own
-/// `error_description` or `error` when it refuses, else Web's generic text.
-/// The code is returned only inside the URL and is never logged.
-///
-/// [guard] wraps the request (the sheet's "Verify it's you" step-up); its
-/// [SecondFactorStepUpCancelled] goes to the caller.
 Future<Uri> authorizeHumanLogin(
   HumanLoginApi api,
   HumanLoginRequest request,
@@ -975,7 +867,6 @@ Future<Uri> authorizeHumanLogin(
         );
       }
     }
-    // Web: `error_description || error || continueFailed`.
     throw _refused(
       error,
       HumanLoginMessages.continueFailed,

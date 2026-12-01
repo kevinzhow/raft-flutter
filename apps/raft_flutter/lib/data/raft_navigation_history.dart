@@ -1,4 +1,3 @@
-/// Pure ports of useAppNavigate.ts:13–109, 205–231 at Source 26f77ef.
 enum RaftNavigationKind { push, pop, replace }
 
 const raftUnknownNavigationEntry = '\u0000unknown-history-entry';
@@ -49,8 +48,6 @@ bool canUseRaftHistoryBack(String previous, String scope) {
   return slug == null || server(previous) == slug;
 }
 
-/// A null result means Back to the previous observed entry; otherwise replace
-/// with this semantic fallback. Unobserved/foreign entries never grant Back.
 String? resolveRaftMobileBack(
   List<String> stack,
   String fallback, {

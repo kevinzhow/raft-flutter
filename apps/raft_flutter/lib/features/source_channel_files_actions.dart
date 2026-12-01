@@ -13,9 +13,6 @@ import 'attachment_html_preview.dart';
 import 'attachment_preview_gate.dart';
 import 'attachment_preview_dialog.dart';
 
-/// Optional adapter to the controller-owned bounded image lease repository.
-/// The host owns its authority-retention/cancellation policy; this surface holds
-/// one lease only while a thumbnail or image preview is visible.
 class SourceChannelImageLease {
   const SourceChannelImageLease({
     required this.provider,
@@ -25,27 +22,20 @@ class SourceChannelImageLease {
   final Future<void> Function() release;
 }
 
-typedef SourceChannelImageAcquire =
-    Future<SourceChannelImageLease?> Function(
-      SourceChannelFileEntry file,
-      bool Function() authorized,
-      SourceChannelImageRendition rendition,
-    );
+typedef SourceChannelImageAcquire = Future<SourceChannelImageLease?> Function(
+  SourceChannelFileEntry file,
+  bool Function() authorized,
+  SourceChannelImageRendition rendition,
+);
 
-/// Synchronous counterpart of [SourceChannelImageAcquire]: a lease on an image
-/// the host already holds decoded, or null. Lets a recycled or revisited row
-/// paint its thumbnail in the first frame.
-typedef SourceChannelImagePeek =
-    SourceChannelImageLease? Function(
-      SourceChannelFileEntry file,
-      bool Function() authorized,
-      SourceChannelImageRendition rendition,
-    );
+typedef SourceChannelImagePeek = SourceChannelImageLease? Function(
+  SourceChannelFileEntry file,
+  bool Function() authorized,
+  SourceChannelImageRendition rendition,
+);
 
 enum SourceChannelImageRendition { thumbnail, original }
 
-/// Reuses existing platform save/preview surfaces; list ownership replaces the
-/// message-row visibility predicate, never the current principal/channel fence.
 class SourceChannelFilesActions {
   SourceChannelFilesActions({
     required this.controller,
@@ -73,7 +63,6 @@ class SourceChannelFilesActions {
     for (final item in _routes.entries.toList()) {
       if (!current(item.value)) {
         _routes.remove(item.key);
-        // Own only this route; never pop a newer route during revocation.
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (item.key.isActive) item.key.navigator?.removeRoute(item.key);
         });
@@ -146,9 +135,6 @@ class SourceChannelFilesActions {
     final kind = attachmentPreviewKind(file.metadata);
     try {
       if (!raster && !svgRaster && (html || kind != null)) {
-        // Same mounted gate/error boundary as AttachmentView.openCurrent: a
-        // gate this device has seen opens the preview at once (re-read behind
-        // it); only a gate never seen is read while the preview is on screen.
         final known = knownAttachmentPreviewGate(controller);
         final gate = readAttachmentPreviewGate(controller);
         if (known == false) {
@@ -164,8 +150,6 @@ class SourceChannelFilesActions {
         if (!current(file)) return;
         late ModalRoute<void> route;
         final page = RaftAdaptiveWorkspace.compactOf(context());
-        // The page on a compact window (back button, swipe back), like the
-        // chat's attachments; the dialog on a wide one.
         route = attachmentPreviewRoute(
           context(),
           page,
@@ -208,7 +192,6 @@ class SourceChannelFilesActions {
           await download(file);
           return;
         }
-        // The lightbox opens at once; the original fills it when it arrives.
         late DialogRoute<void> route;
         final imageKey = GlobalKey();
         final width = (file.metadata['width'] as num?)?.toDouble();
@@ -237,8 +220,6 @@ class SourceChannelFilesActions {
         await _show(route, file);
         return;
       }
-      // Original non-previewable fallback opens one ephemeral signed URL after
-      // explicit row activation. External browser/application is the OS boundary.
       final url = await resolve(file);
       if (url != null && current(file)) {
         await launchUrl(
@@ -330,16 +311,12 @@ class SourceChannelFilesActions {
   }
 }
 
-/// A decoded Files image and how to give it back.
 class _LoadedFileImage {
   const _LoadedFileImage({required this.image, required this.release});
   final Widget Function(Key key) image;
   final Future<void> Function() release;
 }
 
-/// The Files lightbox stage: on screen from the first frame with a stand-in in
-/// the image's aspect ratio, replaced in place by the image when it is ready.
-/// Closing the lightbox cancels a load still in flight and gives the image back.
 class _FileLightboxImage extends StatefulWidget {
   const _FileLightboxImage({
     required this.imageKey,

@@ -1,6 +1,3 @@
-// Task v2 dialog glue (Web v1.24 TaskConversationDialog): the facts and
-// commands the shared task surface draws for a task's own conversation, the
-// steps that ask for a reason before they write, and the delete confirmation.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -11,9 +8,6 @@ import 'task_conversation_facts.dart';
 import 'task_surface_controller.dart';
 import 'task_v2_mode.dart';
 
-/// The conversation props of [o]'s task. [onLeave] closes the dialog (the
-/// route change that follows owns the history entry); [compact] is a phone
-/// page.
 RaftTaskConversation taskConversation(
   BuildContext context,
   TaskSurfaceController o,
@@ -182,8 +176,6 @@ Widget threadEmptyContent(BuildContext context, Widget? subject) =>
 bool isTaskDiscussionSubject(Widget? subject) =>
     subject is _TaskDiscussionSubject;
 
-/// A status or assignee write with the reason its popover collected (moving
-/// into Backlog, handing to someone else). False when the write failed.
 Future<bool> updateWithReason(
   TaskSurfaceController o,
   String field,
@@ -198,12 +190,9 @@ Future<bool> updateWithReason(
   }
 }
 
-/// Web useTaskDeleteMenu: asks before it deletes; once the task is gone the
-/// dialog closes (the controller reports [TaskSurfaceController.deleted]).
 Future<void> confirmTaskDelete(BuildContext context, TaskSurfaceController o) =>
     showRaftDialog<void>(
       context: context,
-      // Web ConfirmDialog: no pointer dismissal (X, Esc and Cancel only).
       barrierDismissible: false,
       builder: (dialogContext) => RaftTaskDeleteConfirmDialog(
         taskNumber: o.task['taskNumber'] as int? ?? 0,

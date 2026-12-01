@@ -4,16 +4,6 @@ import 'package:raft_updater/raft_updater.dart';
 
 import 'app_update.dart';
 
-/// Test-only driver for `tool/appimage-update-smoke.py`: with
-/// `RAFT_UPDATE_SMOKE=1` the app checks the (fake) release feed, runs the
-/// AppImage delta update exactly as the Updates card's "Update now" does and,
-/// with `RAFT_UPDATE_SMOKE_RESTART=1`, restarts into the new file. It prints
-/// `RAFT_UPDATE_SMOKE ...` lines the harness reads: appended to the file named
-/// by `RAFT_UPDATE_SMOKE_LOG` (the restarted app has no stdout), else printed.
-///
-/// It only runs when [origin] (the `RAFT_UPDATE_ORIGIN` test override, which
-/// official release builds ignore) is set, so an official build can never
-/// start it, whatever its environment holds.
 Future<void> runAppImageUpdateSmoke(
   AppUpdateService service,
   AppUpdater updater, {

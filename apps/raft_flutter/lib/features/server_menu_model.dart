@@ -7,9 +7,6 @@ import '../data/workspace_controller.dart';
 import 'public_avatar_url.dart';
 import 'workspace_desktop_window.dart';
 
-/// What the Home server switcher and the phone's server tab list: the same
-/// servers in the same order with the same unread rules (Web `useServerSwitcher`
-/// feeds both). Lifted out of the workspace so the two surfaces cannot drift.
 List<RaftServerMenuRow> serverMenuRows(
   BuildContext context,
   WorkspaceController w, {
@@ -36,8 +33,6 @@ List<RaftServerMenuRow> serverMenuRows(
     ),
 ];
 
-/// The switcher's footer: join the community server (until joined), switch or
-/// create, invite a human.
 class ServerMenuActions {
   const ServerMenuActions({this.join, required this.choose, this.invite});
   final RaftMenuEntry? join;
@@ -76,8 +71,6 @@ ServerMenuActions serverMenuActions(
       : null,
 );
 
-/// The Home switcher's dot and the server tab's avatar dot: another server has
-/// unread items (never this one's own).
 bool otherServerUnread(
   WorkspaceController w,
   int? Function(String serverId) activityCountOf,

@@ -7,12 +7,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../platform/proxy_settings_store.dart';
 
-/// Settings > Resources > Network (native only; Web uses the browser's proxy).
-///
-/// Three choices: follow the system proxy (default), a manual HTTP proxy with
-/// optional Basic credentials and a bypass list, or no proxy. The effective
-/// state is shown live, and "Test connection" sends one request to the API
-/// origin through the proxy the form describes.
 class NetworkSettingsPage extends StatefulWidget {
   const NetworkSettingsPage({
     super.key,
@@ -22,12 +16,10 @@ class NetworkSettingsPage extends StatefulWidget {
     this.probe,
   });
 
-  /// The API origin the test request goes to.
   final String origin;
   final SystemProxy? proxy;
   final ProxySettingsStore? store;
 
-  /// Test hook for the connection test.
   final Future<NetworkProbeResult> Function(SystemProxy proxy, Uri url)? probe;
 
   @override
@@ -36,13 +28,11 @@ class NetworkSettingsPage extends StatefulWidget {
 
 const _portFieldWidth = 112.0;
 
-/// Outcome of one "Test connection".
 class NetworkProbeResult {
   const NetworkProbeResult.ok(this.statusCode) : error = null;
   const NetworkProbeResult.failed(this.error) : statusCode = null;
   final int? statusCode;
 
-  /// `proxy-auth`, `timeout`, or `connect`.
   final String? error;
   bool get ok => error == null;
 }
@@ -135,13 +125,11 @@ class _NetworkSettingsPageState extends State<NetworkSettingsPage> {
       host: host.text.trim(),
       port: int.tryParse(port.text.trim()) ?? 0,
       username: user.text.trim(),
-      // A blank field keeps the stored password (it is never shown again).
       password: typed.isNotEmpty ? typed : proxy.settings.password,
       bypass: parseBypassList(bypass.text),
     );
   }
 
-  /// Why [draft] cannot be saved, as an English catalog key, or null.
   String? problem(ProxySettings s) {
     if (s.mode != ProxyMode.manual) return null;
     if (s.host.isEmpty) return 'Enter the proxy host.';
@@ -204,8 +192,6 @@ class _NetworkSettingsPageState extends State<NetworkSettingsPage> {
       setState(() => formError = bad);
       return;
     }
-    // The request follows the form, saved or not: a scratch service for a
-    // manual draft, the live one for the system / direct choices.
     final SystemProxy target;
     if (s.mode == ProxyMode.manual) {
       target = SystemProxy(resolver: const NoSystemProxyResolver())
@@ -471,8 +457,6 @@ class _NetworkSettingsPageState extends State<NetworkSettingsPage> {
                     ),
                   )
                 else
-                  // A failed probe is an error row like every other settings
-                  // failure: the warning Banner, density sm.
                   KeyedSubtree(
                     key: const Key('network-test-result'),
                     child: RaftErrorBanner(

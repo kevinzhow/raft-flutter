@@ -1,10 +1,3 @@
-// In-body message references (Web MessageItem.tsx markdown `a` renderer):
-// MentionLink → raft-ui MessageReferenceText (primary for self, secondary
-// otherwise); #channel / dm → MessageReferenceChip variant accent; thread
-// refs → chip variant link; message permalinks → text primary; task refs →
-// raft-ui TaskChip variant="inline" (status icon + `#N`), unknown tasks →
-// Badge variant muted. Every visual value resolves from the generated
-// raft-ui recipes.
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -27,37 +20,24 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 
 enum RaftReferenceKind {
-  /// MentionLink of the viewer (`MessageReferenceText variant="primary"`).
   selfMention,
 
-  /// MentionLink of someone else (`MessageReferenceText variant="secondary"`).
   mention,
 
-  /// `#channel` / `dm:@peer` (`MessageReferenceChip variant="accent"`).
   channel,
 
-  /// Thread refs (`MessageReferenceChip variant="link"`).
   thread,
 
-  /// Message permalinks (`MessageReferenceText variant="primary"`).
   message,
 
-  /// Known task (`TaskChip variant="inline"`).
   task,
 
-  /// Unknown task number (`Badge variant="muted"`).
   unknownTask,
 
-  /// A Raft message permalink in a body (`ReferenceChip variant="link"` with a
-  /// Link icon, the channel label and a trailing `msg`).
   permalink,
 
-  /// The same link whose target could not be read ("Unavailable linked
-  /// message", a non-interactive span).
   permalinkUnavailable,
 
-  /// `re: filename · anchor` above an attachment comment (`ReferenceChip
-  /// variant="muted"` with a MessageSquare icon).
   attachmentComment,
 }
 
@@ -72,15 +52,11 @@ class RaftReferenceAppearance {
   });
   final RaftReferenceKind kind;
 
-  /// Web MentionLink #693: whether the mentioned agent has read the message
-  /// (a check after the name); false and null draw nothing.
   final bool? agentRead;
 
-  /// Shown instead of the link text (a permalink chip's channel label).
   final String? label;
   final RaftMessageTaskStatus? taskStatus;
 
-  /// MentionLink PreviewCard content (delay 200, closeDelay 120, 280 wide).
   final WidgetBuilder? hoverCard;
 }
 
@@ -119,11 +95,6 @@ RaftSlotStyle _secondaryMention(RaftTokens tokens, RaftRecipeTokens resolver) =>
 TextStyle _secondaryMentionTextStyle(RaftTokens tokens, TextStyle base) => base
     .copyWith(fontWeight: FontWeight.w700, color: tokens.colors['foreground']);
 
-/// Inline span for one reference inside a markdown paragraph. [base] is the
-/// surrounding paragraph style (the recipes use `font-size: inherit`).
-/// References are short `whitespace-nowrap` boxes, so they are WidgetSpans
-/// that stay focusable links (Web renders `<a href>`): Enter/Space activate,
-/// semantics carry the link URL.
 InlineSpan raftReferenceSpan(
   BuildContext context, {
   required String label,
@@ -139,8 +110,6 @@ InlineSpan raftReferenceSpan(
   if (appearance == null) {
     child = Text(label, style: base.merge(linkStyle));
   } else if (appearance.kind == RaftReferenceKind.mention) {
-    // `display: inline` text: bold, underline (decoration-black/30,
-    // decoration-2, underline-offset-2).
     final s = _secondaryMention(t, resolver);
     final decoration = RaftColorRef.fromCss(s['text-decoration-color']);
     final color = s.color?.resolve(resolver) ?? base.color;
@@ -213,12 +182,10 @@ class _ReferenceLinkState extends State<_ReferenceLink> {
       onTap: widget.onTap,
       child: ExcludeSemantics(
         child: RaftHoverRegion(
-          // In-message refs keep the arrow cursor (`cursor-default`).
           cursor: SystemMouseCursors.basic,
           child: GestureDetector(
             onTap: widget.onTap,
             child: DecoratedBox(
-              // `focus-visible:outline-2 focus-visible:outline-offset-2`.
               position: DecorationPosition.foreground,
               decoration: BoxDecoration(
                 border: focused
@@ -234,8 +201,6 @@ class _ReferenceLinkState extends State<_ReferenceLink> {
   );
 }
 
-/// Inline-flex reference box: `leading-[1.2em]`, `[font-size:inherit]`,
-/// baseline-aligned with the sentence.
 class RaftReferenceChip extends StatelessWidget {
   const RaftReferenceChip({
     super.key,
@@ -252,7 +217,6 @@ class RaftReferenceChip extends StatelessWidget {
   final String? fontFamily;
   final List<String>? fontFamilyFallback;
 
-  /// Draw the primary inline chip at the source recipe's text and box metrics.
   final bool useSourceTypography;
 
   @override
@@ -285,8 +249,6 @@ class RaftReferenceChip extends StatelessWidget {
         s = RaftTaskChipRecipe.resolveProps({
           'variant': 'inline',
           'status': switch (status) {
-            // The 0.7.0 recipe has no backlog row; its colours come from
-            // RaftMessageTaskChipRecipe below either way.
             RaftMessageTaskStatus.backlog => 'todo',
             RaftMessageTaskStatus.todo => 'todo',
             RaftMessageTaskStatus.inProgress => 'in-progress',
@@ -295,14 +257,11 @@ class RaftReferenceChip extends StatelessWidget {
             RaftMessageTaskStatus.closed => 'closed',
           },
         }, tokens: resolver)['root']!;
-        // Status fill/ink/border: the same TaskChip status table as the
-        // footer chip.
         final colors = RaftMessageTaskChipRecipe(t, status);
         background = colors.background;
         foreground = colors.foreground;
         iconColor = colors.iconForeground;
         border = Border.fromBorderSide(colors.side());
-        // `[&>svg]:size-[0.857em]`.
         icon = SizedBox.square(
           dimension: fontSize * .857,
           child: FittedBox(
@@ -341,7 +300,6 @@ class RaftReferenceChip extends StatelessWidget {
         ).root;
       case RaftReferenceKind.permalink ||
           RaftReferenceKind.permalinkUnavailable:
-        // `<MessageReferenceChip variant="link"><Link/>label</…>`.
         s = RaftMessageReferenceRecipe.resolve(
           variant: RaftMessageReferenceRecipeVariant.link,
           states: t.recipeStates(),
@@ -350,7 +308,6 @@ class RaftReferenceChip extends StatelessWidget {
     }
     if (appearance.kind == RaftReferenceKind.permalink ||
         appearance.kind == RaftReferenceKind.permalinkUnavailable) {
-      // `<Icon size={12} className="shrink-0" />`
       icon = const RaftIcon(RaftGlyph.link, size: 12);
     } else if (appearance.kind == RaftReferenceKind.attachmentComment) {
       icon = const RaftIcon(RaftGlyph.messageSquare, size: 12);
@@ -382,22 +339,13 @@ class RaftReferenceChip extends StatelessWidget {
         color: background ?? decoration.color,
         border: border ?? decoration.border,
       ),
-      // `items-baseline` + `[&>svg]:self-center`: the label is the only
-      // baseline child, so the row (and the WidgetSpan) align on it while
-      // the glyph centres on the line box.
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[icon, SizedBox(width: gap)],
           Flexible(
-            // CSS uses the declared line-height as the inline-flex line box.
-            // RenderParagraph rounds its natural height to whole pixels.
             child: SizedBox(
               height: size * (text.height ?? lineHeight),
-              // Blink places the label's baseline at its rounded ascent plus
-              // the floored half-leading; Flutter's even leading keeps the
-              // fractional metrics, which moved every chip up to 1px against
-              // the sentence it is baseline-aligned with.
               child: Baseline(
                 baseline: raftCssBaseline(
                   text.copyWith(
@@ -411,8 +359,6 @@ class RaftReferenceChip extends StatelessWidget {
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: text,
-                  // CSS line-height fixes the line box even when a CJK fallback
-                  // glyph has taller font metrics than the surrounding face.
                   strutStyle: StrutStyle.fromTextStyle(
                     text,
                     leading: 0,
@@ -425,7 +371,6 @@ class RaftReferenceChip extends StatelessWidget {
           ),
           if (appearance.kind == RaftReferenceKind.permalink) ...[
             SizedBox(width: gap),
-            // `text-[10px] font-normal leading-none text-foreground-placeholder`
             Text(
               'msg',
               style: TextStyle(
@@ -444,9 +389,6 @@ class RaftReferenceChip extends StatelessWidget {
     return chip;
   }
 
-  // raft-ui 0.7.0 message-reference.recipe: the fixed variant has a 22px
-  // minimum box, 20px line and .875em label. A scaled label grows the box.
-  // Sticker rings paint without adding layout, as CSS inset-ring / ring do.
   Widget _sourceChip(
     BuildContext context,
     RaftTokens t, {
@@ -567,9 +509,6 @@ class RaftReferenceChip extends StatelessWidget {
   }
 }
 
-/// The read marker of an @mentioned agent: a 8px square (radius 2, 1.5px ink
-/// edge) hanging off the mention's top-right corner, lime once read and a
-/// white sticker until then. `mr-2` keeps the next word clear of it.
 class _AgentReadMark extends StatelessWidget {
   const _AgentReadMark({required this.child});
   final Widget child;

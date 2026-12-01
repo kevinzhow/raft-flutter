@@ -1,5 +1,3 @@
-// Web v1.21.12 machine/bulkChangeModelPlan.ts and the dialog's apply step.
-// No UI or transport ownership: planning and execution are independently testable.
 import '../data/runtime_config.dart'
     show runtimeSupportsFastMode, runtimeSupportsReasoning;
 import 'agent_runtime_catalog.dart';
@@ -70,8 +68,6 @@ bool bulkAgentRebuildable(BulkModelAgent agent) {
       (config['command'] as String).trim().isEmpty;
 }
 
-/// Web `planBulkModelChange`: [restartNow] restarts the running agents at
-/// once; otherwise they switch at their next idle point.
 List<BulkModelRow> planBulkModelChange(
   List<BulkModelAgent> agents,
   BulkModelTarget target, {
@@ -121,9 +117,6 @@ Map<String, dynamic> buildBulkAgentUpdate(
   };
   final fastMode =
       agent.runtime == target.runtime && mode is Map && mode['kind'] == 'fast';
-  // Web `buildRuntimeConfig` for a preset model: the agent's own env vars stay,
-  // its fast mode stays on a runtime that supports it, and provider / command
-  // are never present (the planner skips such agents).
   return {
     'runtime': target.runtime,
     'model': target.model,
@@ -164,8 +157,6 @@ String runtimeName(String runtime) =>
     runtimeInfos.where((info) => info.id == runtime).firstOrNull?.name ??
     runtime;
 
-/// Memory-only, owned by the account/server/role page snapshot. Absolute
-/// deadlines prevent success banners or highlights replaying on a revisit.
 class BulkModelReceipt {
   BulkModelReceipt({
     required this.target,
@@ -186,13 +177,8 @@ class BulkModelReceipt {
   final Map<String, BulkUnfinishedPhase> unfinished;
   final DateTime bannerUntil, highlightUntil;
 
-  /// Web `BulkChangeModelReceiptState.highlights[machine].nonce`: counts the
-  /// bulk changes that changed at least one agent, so every change's highlight
-  /// is a request of its own and a second change restarts it. Null when no
-  /// agent changed (nothing to locate).
   final int? highlightNonce;
 
-  /// The located request the highlighted rows run under (`bulk:<nonce>`).
   String? get locatedRequest =>
       highlightNonce == null ? null : 'bulk:$highlightNonce';
   static int _highlightSeq = 0;
@@ -208,8 +194,6 @@ typedef BulkModelRequest = Future<dynamic> Function(
   dynamic data,
 });
 
-/// Each PATCH uses the same server contract as the single-agent editor. A
-/// failed PATCH may already have saved: only a fresh GET can classify it.
 class BulkModelExecutor {
   const BulkModelExecutor({
     required this.request,
@@ -276,9 +260,7 @@ class BulkModelExecutor {
                     ? BulkUnfinishedPhase.restartPending
                     : BulkUnfinishedPhase.saveFailed;
               }
-            } catch (_) {
-              // An unreadable fresh state preserves restart-only knowledge.
-            }
+            } catch (_) {}
             if (!current()) return;
             unfinished[id] = phase;
             stateChanged(id, 'failed');
@@ -305,8 +287,6 @@ class BulkModelExecutor {
   }
 }
 
-/// Web `plan.runningChangeCount`: running agents among the changes, restarted
-/// now or switching when next idle.
 int bulkRunningChangeCount(List<BulkModelRow> rows) => rows
     .where((r) => r.action == BulkModelAction.change && r.agent.running)
     .length;

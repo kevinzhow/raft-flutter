@@ -4,7 +4,6 @@ import 'package:path_parsing/path_parsing.dart';
 part 'brand_marks.g.dart';
 part 'app_icon_mark.g.dart';
 
-/// Vector data of one Web brand SVG (see tool/gen-brand/gen.py).
 @immutable
 class RaftBrandSvg {
   const RaftBrandSvg({
@@ -16,18 +15,13 @@ class RaftBrandSvg {
   final List<(int, String)> paths;
 }
 
-/// Brand marks the Web client renders as `<img>` SVG assets.
 enum RaftBrandMarkKind {
-  /// public/brand/raft-icon.svg (AuthBrandIntro, `size-9`).
   icon(_raftIcon),
 
-  /// Packaged mobile icon: original mark with the paper-colored inlay.
   appIcon(_raftAppIcon),
 
-  /// public/brand/raft-logo.svg (RaftBrandLockup).
   logo(_raftLogo),
 
-  /// src/assets/icons/provider_*.svg (SocialProviderButton, `size-5`).
   google(_providerGoogle),
   github(_providerGithub),
   apple(_providerApple);
@@ -36,9 +30,6 @@ enum RaftBrandMarkKind {
   final RaftBrandSvg svg;
 }
 
-/// Paints a brand SVG with its own fills, like the Web `<img>`. [height] sets
-/// the rendered height; width follows the SVG aspect ratio (`w-auto`) unless
-/// [width] is given. [invert] mirrors the Web `dark:invert` filter.
 class RaftBrandMark extends StatelessWidget {
   const RaftBrandMark(
     this.kind, {
@@ -106,7 +97,6 @@ class _BrandPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    // `<img>` scales the viewBox to the box (preserveAspectRatio meet).
     final scale = (size.width / svg.width) < (size.height / svg.height)
         ? size.width / svg.width
         : size.height / svg.height;

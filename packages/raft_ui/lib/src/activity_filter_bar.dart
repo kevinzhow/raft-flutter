@@ -1,7 +1,3 @@
-// Web v1.24 ThreadsInbox toolbar (ThreadsInbox.tsx:521-596): the Filter menu,
-// the chip of the filter in effect, and Mark all read, in one 49px bar (44 with
-// a mouse from 768). Not raft-ui's `ActivityInboxToolbar`, which Web does not
-// mount. Every string comes in from the app.
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
@@ -17,7 +13,6 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftDesktopMetrics;
 import 'tooltip.dart' show RaftTooltip;
 
-/// `ActivityFilterChoice`: the read filters, then the scopes.
 enum RaftActivityFilterChoice {
   all(RaftGlyph.inbox),
   unread(RaftGlyph.messageSquareDot),
@@ -30,7 +25,6 @@ enum RaftActivityFilterChoice {
   final RaftGlyph glyph;
 }
 
-/// The bar's words, translated by the app.
 @immutable
 class RaftActivityFilterLabels {
   const RaftActivityFilterLabels({
@@ -42,16 +36,12 @@ class RaftActivityFilterLabels {
     required this.choices,
   });
 
-  /// The trigger ("Filter") and the menu's accessible name ("Filter inbox").
   final String filter, menu;
 
-  /// The chip's × ("Clear filter").
   final String clear;
 
-  /// Mark all read: the label, and the tooltip it also has icon-only.
   final String markAllRead, markAllReadTooltip;
 
-  /// The name of each choice (menu item and chip).
   final Map<RaftActivityFilterChoice, String> choices;
 }
 
@@ -69,17 +59,13 @@ class RaftActivityFilterBar extends StatefulWidget {
   final ValueChanged<RaftActivityFilterChoice> onChoice;
   final RaftActivityFilterLabels labels;
 
-  /// Web `showMarkAllRead`: only while something is unread.
   final bool showMarkAllRead;
   final VoidCallback? onMarkAllRead;
 
-  /// The bar under a touch screen or below 768 (`h-[calc(--spacing(12)+1px)]`).
   static const double compactHeight = 49;
 
-  /// `@max-[30rem]`: the bar's own width at which Mark all read is its icon.
   static const double iconOnlyWidth = 480;
 
-  /// `px-(--column-margin)`: 20 on touch and below 768, 16 with a mouse from 768.
   static const double columnMargin = 20, desktopColumnMargin = 16;
 
   @override
@@ -107,7 +93,6 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
 
   void _clear() {
     widget.onChoice(RaftActivityFilterChoice.all);
-    // The chip and its x go away: focus stays in the bar, on Filter.
     _filterButton?.requestFocus();
   }
 
@@ -120,7 +105,6 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
         ? RaftDesktopMetrics.headerHeight
         : RaftActivityFilterBar.compactHeight;
     final open = _menu.isOpen;
-    // `--column-margin`: 16 with a mouse from 768, else 20 (measured on Web).
     final margin = t.desktop
         ? RaftActivityFilterBar.desktopColumnMargin
         : RaftActivityFilterBar.columnMargin;
@@ -176,7 +160,6 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
                             glyph: RaftGlyph.listFilter,
                             focusNode: focusNode,
                             onPressed: onPressed,
-                            // `data-popup-open:bg-fill-medium`.
                             restyle: open
                                 ? (style) {
                                     final fill = t.colors['fill-medium']!;
@@ -224,7 +207,6 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
   }
 }
 
-/// raft-ui `FilterChip` + `FilterChipLabel` + `FilterChipRemove`.
 class _FilterChip extends StatelessWidget {
   const _FilterChip({
     super.key,
@@ -306,9 +288,6 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-/// The ghost Mark all read: its words end on the column margin (its padding
-/// hangs outward); a 32px icon under 30rem, a 28px bar button (radius 6) with a
-/// mouse from 768.
 class _MarkAllRead extends StatelessWidget {
   const _MarkAllRead({
     required this.iconOnly,
@@ -325,7 +304,6 @@ class _MarkAllRead extends StatelessWidget {
     final t = RaftTokens.of(context);
     final bar = t.desktop;
     const barSize = RaftDesktopMetrics.barButtonSize;
-    // `-mr-[calc(--spacing(3)+1.5px)]` (13.5), bar 11.5, icon: `-mr-2` (8), bar 6.
     final hang = iconOnly ? (bar ? 6.0 : 8.0) : (bar ? 11.5 : 13.5);
     Widget button = RaftButton(
       key: const ValueKey('inbox-mark-all-read'),

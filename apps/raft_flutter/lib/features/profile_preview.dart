@@ -1,7 +1,3 @@
-// Web ProfilePreviewCardContent.tsx / MentionHoverActivityPreview.tsx /
-// ExternalIdentityPreviewCard.tsx adapters: resolve the hovered agent or
-// member from the server-level entity directory and project it into
-// raft_ui RaftProfilePreviewCard inside a RaftHoverCard.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -28,7 +24,6 @@ RaftActivityTone activityTone(Object? activity) => switch (activity) {
   _ => RaftActivityTone.offline,
 };
 
-/// shared toolDisplay.ts getToolLogLabel / shouldHideToolStartInActivityLog.
 const _toolLogLabels = <String, String>{
   'send_message': 'Sending message',
   'check_messages': 'Checking messages',
@@ -115,8 +110,6 @@ String _toolLogLabel(String name) {
   return normalized.replaceFirst(RegExp(r'^mcp__\w+__'), '');
 }
 
-/// MentionHoverActivityPreview getRecentActivityPreviewRows: the last five
-/// visible trajectory entries, oldest first.
 List<RaftProfilePreviewActivity> recentActivityRows(
   BuildContext context,
   WorkspaceController w,
@@ -129,8 +122,6 @@ List<RaftProfilePreviewActivity> recentActivityRows(
           !((row['entry'] as Map)['kind'] == 'tool_start' &&
               _toolSemantic('${(row['entry'] as Map)['toolName']}') ==
                   'send_message') &&
-          // Web 1.24: a freshness hold arrives as a status row and an action
-          // entry with the same label; show it once.
           !((row['entry'] as Map)['kind'] == 'status' &&
               (row['entry'] as Map)['detailKind'] == 'freshness_hold'))
         row,
@@ -155,7 +146,6 @@ List<RaftProfilePreviewActivity> recentActivityRows(
           },
           text: switch (kind) {
             'thinking' => text(entry['text'], 'Thinking'),
-            // shared getToolLogLabel is locale-free on Web too.
             'tool_start' => _toolLogLabel('${entry['toolName'] ?? ''}'),
             'text' => text(entry['text'], 'Output'),
             'compaction_started' => raftText(
@@ -188,9 +178,6 @@ List<RaftProfilePreviewActivity> recentActivityRows(
   ];
 }
 
-/// Web 1.24 utils/activity.ts FRESHNESS_HOLD_LABELS: the daemon's titles for
-/// an action held until the agent reads newer messages, said as what the
-/// agent is doing.
 const _freshnessHoldLabels = {
   'Send held by freshness check': 'Reading new messages before sending',
   'Task claim held by freshness check':
@@ -206,8 +193,6 @@ class _HoverActivity {
   bool requested = false;
 }
 
-/// Web PreviewCard on an agent / member avatar or @mention: delay 200,
-/// closeDelay 120, `w-[280px]`, sideOffset 6, collisionPadding 6.
 class ProfilePreviewHoverCard extends StatelessWidget {
   const ProfilePreviewHoverCard({
     super.key,
@@ -223,19 +208,14 @@ class ProfilePreviewHoverCard extends StatelessWidget {
   });
   final WorkspaceController controller;
 
-  /// Agent (true) or member/user (false) profile.
   final bool agent;
   final String id;
   final Widget child;
 
-  /// Avatar artwork for the card (`mention-card` slot); default resolves
-  /// from the directory row.
   final Widget? avatar;
 
-  /// Handle from the mention token for an entity outside the directory.
   final String? fallbackLabel;
 
-  /// Profile carried by the hovered surface (message sender projection).
   final Map<String, dynamic>? fallback;
   final ValueChanged<String>? onOpenActivity;
   final bool enabled;
@@ -297,7 +277,6 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
     w.services.entityDirectory.addListener(changed);
     modelLabels = ModelLabelCatalogStore.of(w)..addListener(changed);
     events = w.client.events.listen(event);
-    // A revisited card shows the activity it already read at its first frame.
     if (widget.agent && private) {
       final cached = w.agentTabCache.peek('hover-activity/${widget.id}');
       if (cached is _HoverActivity) activity = cached;
@@ -325,7 +304,6 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
             widget.fallback
       : w.services.entityDirectory.member(widget.id) ?? widget.fallback;
 
-  /// canViewAgentPrivateSurfaces: agent editors, or the human creator.
   bool get private {
     final a = profile;
     if (!widget.agent || a == null || isBoundedPublicAgent(a, w.server?.id)) {
@@ -338,8 +316,6 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
 
   Future<void> load() async {
     final id = widget.id, owner = w;
-    // ensureAgentProfile: only a signed-in viewer reaches for a profile the
-    // directory does not hold.
     if (widget.agent &&
         profile == null &&
         !fetching &&
@@ -353,9 +329,7 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
         if (row is Map) {
           setState(() => fetched = Map<String, dynamic>.from(row));
         }
-      } catch (_) {
-        // The card keeps its graceful "Profile unavailable" body.
-      }
+      } catch (_) {}
     }
     if (!mounted || !private) return;
     final cache = w.agentTabCache.putIfAbsent(
@@ -375,9 +349,7 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
         admittedAgentTrajectoryRows(result),
       );
       if (mounted) setState(() {});
-    } catch (_) {
-      // Web keeps an empty log on a failed read.
-    }
+    } catch (_) {}
   }
 
   void event(RaftEvent e) {
@@ -456,9 +428,6 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
         description: description,
       );
     }
-    // Web ProfilePreviewCardContent: hydrate only when the projection carried
-    // a private `runtimeConfig`; otherwise the public flat columns. The
-    // structured `model` is an object ({kind, id|name}), never a string.
     final config = row['runtimeConfig'] is Map
         ? RuntimeConfig.fromAgent(row)
         : null;
@@ -513,7 +482,6 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
                 RaftProfilePreviewFact(raftText(context, 'Computer'), computer),
               RaftProfilePreviewFact(
                 raftText(context, 'Runtime'),
-                // ProfilePreviewCardContent.tsx:235: the server's answer.
                 runtimeLabelWithStatus(
                   context,
                   runtime,
@@ -549,8 +517,6 @@ class _ProfilePreviewContentState extends State<ProfilePreviewContent>
   }
 }
 
-/// Web ExternalIdentityPreviewCard: the hover card on an external
-/// (Slack-projected) sender avatar.
 class ExternalIdentityHoverCard extends StatelessWidget {
   const ExternalIdentityHoverCard({
     super.key,
@@ -566,8 +532,6 @@ class ExternalIdentityHoverCard extends StatelessWidget {
   final String displayName;
   final String? provider, workspaceName, actorKind;
 
-  /// Web 1.24: the App that owns an external bot, and the name the message
-  /// was posted under when the bot's current profile name differs.
   final String? appName, postedAs;
   final Widget avatar, child;
 
@@ -587,7 +551,6 @@ class ExternalIdentityHoverCard extends StatelessWidget {
   );
 }
 
-/// Shared Web ExternalIdentityPreviewBody for authors and inline mentions.
 Widget externalIdentityPreviewBody(
   BuildContext context, {
   required String displayName,
@@ -602,7 +565,6 @@ Widget externalIdentityPreviewBody(
     'human' => 'Human',
     'guest' => 'Guest',
     'remote' => 'Remote participant',
-    // Web 1.24 `message.externalIdentity.kind.app`.
     'bot' => 'App',
     _ => 'External participant',
   });
@@ -637,10 +599,6 @@ Widget externalIdentityPreviewBody(
   );
 }
 
-/// MessageItem SenderAvatar: the sender's hover card around [child] (the
-/// avatar). Agents and members open the profile card; external senders the
-/// external identity card. [content] is the avatar artwork already resolved
-/// for the row, reused at the card's `mention-card` size.
 Widget senderProfileHoverCard({
   required WorkspaceController controller,
   required RaftMessage message,
@@ -666,7 +624,6 @@ Widget senderProfileHoverCard({
       postedAs: profileName != null && profileName != message.author
           ? message.author
           : null,
-      // AvatarSlot type="app": initials on the soft-signal fill (Brutal).
       avatar: RaftAvatarSlot(
         name: message.author,
         slot: RaftAvatarSlotContext.mentionCard,

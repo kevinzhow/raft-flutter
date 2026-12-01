@@ -11,9 +11,6 @@ import 'sidebar_drop.dart';
 export 'sidebar_drop.dart' show reopenOpenedDm, sidebarShownEntries;
 import 'sidebar_projection.dart';
 
-/// Sidebar.tsx `isSidebarDndContainerManual`: rows of a group can be dragged
-/// into a new order only while the group sorts manually (an absent or unknown
-/// mode is manual, as [projectSidebar] treats it).
 bool sidebarGroupReorderable(
   SidebarGroup group,
   Map<String, dynamic> preferences,
@@ -33,12 +30,6 @@ bool sidebarGroupReorderable(
   return mode != 'az' && mode != 'recent';
 }
 
-/// The `updateSidebarOrder` payload (Sidebar.tsx `handleSidebarDragEnd`) for
-/// moving the shown row at [from] to [to] inside [group]. Both are indexes
-/// into [shown] as [SliverReorderableList.onReorderItem] reports them (the
-/// row already removed). [shown] may be a filtered subset of the group's
-/// entries: hidden rows keep their slots. Null when nothing moves or the group
-/// is not reorderable.
 Map<String, dynamic>? sidebarReorderUpdates({
   required SidebarGroup group,
   required List<SidebarEntry> shown,
@@ -56,7 +47,6 @@ Map<String, dynamic>? sidebarReorderUpdates({
   }
   final moved = [...shown];
   moved.insert(to, moved.removeAt(from));
-  // Sidebar.tsx `replaceSidebarSubsetOrder` on the group's own rows.
   final shownKeys = {for (final e in shown) e.key};
   var next = 0;
   final entries = [
@@ -91,8 +81,6 @@ Map<String, dynamic>? sidebarReorderUpdates({
   };
 }
 
-/// Sidebar.tsx `replaceSidebarSubsetOrder`: the slots [previous] ids hold in
-/// [order] take [next] in sequence; the rest of [next] is appended.
 List<String> replaceSidebarSubsetOrder(
   List<String> order,
   List<String> previous,
@@ -114,9 +102,6 @@ List<Map<String, dynamic>> _rows(Object? value) => [
 
 num _position(Map<String, dynamic> p) => (p['position'] as num?) ?? 0;
 
-/// [refs] (pinned refs or placements) in the order of the [entries] they
-/// project to; refs no entry resolves (a deleted channel) keep their order
-/// after them.
 List<Map<String, dynamic>> _ordered(
   List<Map<String, dynamic>> refs,
   List<SidebarEntry> entries,
@@ -130,9 +115,6 @@ List<Map<String, dynamic>> _ordered(
   ];
 }
 
-/// Whether [ref] is what [projectSidebar] resolved into [entry]: a `channel`
-/// ref is a channel or DM id, `human` a human DM peer, `agent` an agent row or
-/// (without one) the agent DM of that peer.
 bool _resolves(Map<String, dynamic> ref, SidebarEntry entry) {
   final id = '${ref['id']}', c = entry.channel;
   bool peer(bool agent) =>
@@ -148,7 +130,6 @@ bool _resolves(Map<String, dynamic> ref, SidebarEntry entry) {
   };
 }
 
-/// sidebarSections.ts `SIDEBAR_SYSTEM_SECTION_IDS`.
 const sidebarSystemSectionIds = [
   'system:pinned',
   'system:joint',
@@ -156,9 +137,6 @@ const sidebarSystemSectionIds = [
   'system:dms',
 ];
 
-/// sidebarSections.ts `normalizeSidebarSectionOrder`: the stored
-/// `sectionOrder`, then the system and custom sections it lacks; unknown and
-/// repeated ids are dropped. [projectSidebar] lays the groups out in it.
 List<String> sidebarSectionOrder(Map<String, dynamic> preferences) {
   final allowed = {
     ...sidebarSystemSectionIds,
@@ -174,10 +152,6 @@ List<String> sidebarSectionOrder(Map<String, dynamic> preferences) {
   ];
 }
 
-/// The `updateSidebarOrder` payload (Sidebar.tsx `handleSidebarDragEnd` with
-/// `reorderSidebarSectionOrder`) for dropping section [fromId] on section
-/// [toId]: [fromId] takes [toId]'s slot, so it lands before [toId] when moved
-/// up and after it when moved down. Null when nothing moves.
 Map<String, dynamic>? sidebarSectionReorderUpdates({
   required Map<String, dynamic> preferences,
   required String fromId,
@@ -191,7 +165,6 @@ Map<String, dynamic>? sidebarSectionReorderUpdates({
   return {'sectionOrder': next};
 }
 
-/// The glyph the lifted card of [group]'s header carries.
 RaftGlyph sidebarSectionGlyph(SidebarGroup group) => switch (group.id) {
   'system:pinned' => RaftGlyph.pin,
   'system:joint' => RaftGlyph.globe,
@@ -200,13 +173,6 @@ RaftGlyph sidebarSectionGlyph(SidebarGroup group) => switch (group.id) {
   _ => RaftGlyph.folderClosed,
 };
 
-/// [header] of [group] as Sidebar.tsx `SortableSidebarSection` makes it: a
-/// long press lifts the whole section and a drop on another section header
-/// persists the new `sectionOrder` through the optimistic
-/// [WorkspaceController.updateSidebarOrder]. [onHeldInPlace] (the header's
-/// menu) opens when the press is released without the pointer travelling.
-/// [count] is the number painted on the header; the Channels section can hide
-/// rows that [SidebarGroup.entries] still contains.
 Widget sidebarSectionDragHeader({
   required SidebarGroup group,
   required WorkspaceController w,
@@ -233,8 +199,6 @@ Widget sidebarSectionDragHeader({
   child: header,
 );
 
-/// A section header that is both the drag handle (`LongPressDraggable`
-/// carrying [id]) and the drop target of the other sections in [order].
 class SidebarSectionDragHeader extends StatefulWidget {
   const SidebarSectionDragHeader({
     super.key,
@@ -253,7 +217,6 @@ class SidebarSectionDragHeader extends StatefulWidget {
   final int? count;
   final RaftGlyph glyph;
 
-  /// Section `from` was dropped on this header (`to`).
   final void Function(String from, String to) onMove;
   final ValueChanged<Offset>? onHeldInPlace;
   final Widget child;
@@ -279,8 +242,6 @@ class _SectionDragHeaderState extends State<SidebarSectionDragHeader> {
         onAcceptWithDetails: (d) => widget.onMove(d.data, id),
         builder: (context, candidates, _) {
           final incoming = candidates.whereType<String>().firstOrNull;
-          // The dropped section takes this slot: it lands below this header
-          // when it comes from above, above it when it comes from below.
           final below =
               incoming != null &&
               widget.order.indexOf(incoming) < widget.order.indexOf(id);
@@ -317,8 +278,6 @@ class _SectionDragHeaderState extends State<SidebarSectionDragHeader> {
   }
 }
 
-/// The lifted section: a card with the section's glyph, name and count that
-/// follows the pointer.
 class _SectionDragCard extends StatelessWidget {
   const _SectionDragCard({
     required this.width,
@@ -377,10 +336,6 @@ class _SectionDragCard extends StatelessWidget {
   }
 }
 
-/// [LongPressDraggable] through the rows' hold recognizer: a long press lifts
-/// the section or row, a release without travel is [onHeldInPlace] instead.
-/// The recognizer is made once per draggable state, so [onHeldInPlace] and
-/// [sessionOf] must answer from the current widget, not the first one.
 class _SectionDraggable extends LongPressDraggable<String> {
   const _SectionDraggable({
     required super.data,
@@ -411,7 +366,6 @@ class _SectionDraggable extends LongPressDraggable<String> {
         };
 }
 
-/// The index of the row keyed [key] (a sidebar row's own key) in [entries].
 int? sidebarEntryIndex(List<SidebarEntry> entries, Key key) {
   if (key is! ValueKey<String>) return null;
   final index = entries.indexWhere(
@@ -420,9 +374,6 @@ int? sidebarEntryIndex(List<SidebarEntry> entries, Key key) {
   return index < 0 ? null : index;
 }
 
-/// Row [index] of [entries] built by [row]. A long press lifts it and it can
-/// be dropped on any section that takes it ([SidebarDragSession]); the
-/// section listing it follows the pointer through [SidebarDrag.project].
 Widget sidebarListRow(
   List<SidebarEntry> entries,
   int index,
@@ -435,8 +386,6 @@ Widget sidebarListRow(
     group: group,
     shown: entries,
     entryKey: entry.key,
-    // Adjacent CSS row margins collapse; the last row alone keeps the
-    // trailing margin before the next section's padded header.
     child: index == entries.length - 1
         ? Builder(
             builder: (context) => Padding(
@@ -461,8 +410,6 @@ Widget sidebarListRow(
   );
 }
 
-/// A sidebar row that a long press lifts: it follows the pointer as a card
-/// (the [feedback]) while its section moves it to the slot under the pointer.
 class SidebarDragRow extends StatefulWidget {
   const SidebarDragRow({
     super.key,
@@ -501,7 +448,6 @@ class _SidebarDragRowState extends State<SidebarDragRow> {
   );
 }
 
-/// The rows of a section listed by [shown].
 Widget sidebarRowsSliver(
   List<SidebarEntry> shown, {
   required RaftNavItem Function(SidebarEntry entry, bool reorderable) row,
@@ -514,9 +460,6 @@ Widget sidebarRowsSliver(
   findChildIndexCallback: (key) => sidebarEntryIndex(shown, key),
 );
 
-/// A custom section: its header, its rows and the hint of an empty one. Like
-/// the system sections it lists the live projection of an item drag; it is
-/// shown even when empty, so it can take a drop.
 Widget sidebarCustomGroupSliver({
   required SidebarGroup group,
   required WorkspaceController w,
@@ -546,8 +489,6 @@ Widget sidebarCustomGroupSliver({
   },
 );
 
-/// [header] wrapped as a draggable section when [group] is present. A header
-/// with no group stays as the shell built it.
 Widget sidebarDragSectionHeader({
   required SidebarGroup? group,
   required WorkspaceController w,
@@ -565,8 +506,6 @@ Widget sidebarDragSectionHeader({
   );
 }
 
-/// A system group in the scrolling sidebar. The shell still chooses the kind,
-/// copy, disclosure and row; this owner attaches the section and row drags.
 Widget sidebarSystemGroupSliver({
   required SidebarGroup group,
   required List<SidebarEntry> entries,
@@ -630,7 +569,6 @@ class _HoldRecognizer extends DelayedMultiDragGestureRecognizer {
   final ValueChanged<Offset>? onHeldInPlace;
   final SidebarDragSession? Function()? sessionOf;
 
-  /// The drag, observed for how far the pointer travels.
   @override
   GestureMultiDragStartCallback? get onStart {
     final start = super.onStart;
@@ -659,7 +597,6 @@ class _HeldDrag implements Drag {
   void update(DragUpdateDetails details) {
     last = details.globalPosition;
     travel = math.max(travel, (last - origin).distance);
-    // The projection starts only once the row really moves.
     if (travel >= kTouchSlop && !lifted && session != null) {
       lifted = true;
       session!.start();
@@ -670,14 +607,11 @@ class _HeldDrag implements Drag {
 
   @override
   void end(DragEndDetails details) {
-    // A short release is the menu, not a drop. Cancelling keeps the list and
-    // the section target from committing a move the pointer barely started.
     if (travel < kTouchSlop) {
       drag.cancel();
       onHeldInPlace?.call(origin);
       return;
     }
-    // A row is dropped where the projection holds it, not on a drag target.
     if (lifted) {
       session!.finish();
       drag.cancel();

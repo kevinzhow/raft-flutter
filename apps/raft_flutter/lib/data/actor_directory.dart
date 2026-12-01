@@ -1,23 +1,9 @@
-// Actors no roster carries: senders of another server in a joint channel
-// (Web store/localTables/actorResolve.ts and useActorFallback.ts at
-// v1.24.0-source.1). Surfaces that show a sender (message rows, Activity
-// rows, task assignees) ask [ActorDirectory.request] for one they could not
-// resolve from the member / agent / channel rosters and read [row]; this
-// directory batches the refs into `POST /actors/resolve` (50 ms debounce,
-// chunks of 200) and asks each ref once per scope. A ref the server leaves
-// out is not asked again until the scope changes; a 403 (guest) or 404 (a
-// server without the endpoint) turns it off for the scope; any other failure
-// only marks the refs as asked, so nothing retries in a loop.
-//
-// `actor:updated` (an agent of another server changed its display identity)
-// refreshes the row of the current scope.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_sync/raft_sync.dart' show ActorUpdatedEvent;
 
-/// One resolved actor (shared resolvedActorSchema without `gravatarHash`).
 typedef ActorRow = ({
   String kind,
   String id,
@@ -43,7 +29,6 @@ class ActorDirectory extends ChangeNotifier {
     caseSensitive: false,
   );
 
-  /// Live rosters can drop refs they learned while a batch waited.
   final localLookups = <bool Function(String kind, String id)>{};
 
   String? _scope;
@@ -62,7 +47,6 @@ class ActorDirectory extends ChangeNotifier {
         : '${client.origin}|${client.generation}|$user|$server';
   }
 
-  /// The scope changed (sign-out, account or server switch): forget it all.
   bool _synchronize() {
     final scope = _current;
     if (scope == _scope) return scope != null;
@@ -79,8 +63,6 @@ class ActorDirectory extends ChangeNotifier {
   ActorRow? row(String kind, String id) =>
       _synchronize() ? _rows[_key(kind, id)] : null;
 
-  /// Ask the server for actors this scope has no row for. Cheap to call from
-  /// build: refs with a row, already asked or queued are skipped.
   void request(Iterable<({String kind, String id})> refs) {
     if (!_synchronize() || _disabled) return;
     for (final ref in refs) {
@@ -142,17 +124,12 @@ class ActorDirectory extends ChangeNotifier {
       }
       if (changed) notifyListeners();
     } on RaftApiException catch (e) {
-      // 404: a server without the endpoint. 403: a guest may not look up.
       if (_scope == scope && (e.status == 404 || e.status == 403)) {
         _disabled = true;
       }
-    } catch (_) {
-      // Marked as asked: not retried.
-    }
+    } catch (_) {}
   }
 
-  /// One entry of the answer, field by field; anything malformed is dropped
-  /// (not strict: a field a newer server adds must not drop the row).
   static ActorRow? parse(Object? value) {
     if (value is! Map) return null;
     final kind = value['kind'], id = value['id'];
@@ -178,7 +155,6 @@ class ActorDirectory extends ChangeNotifier {
     );
   }
 
-  /// `actor:updated`: refresh the current scope's row of that agent.
   void applyUpdated(ActorUpdatedEvent event) {
     if (!_synchronize()) return;
     final row = (

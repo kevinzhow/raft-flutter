@@ -1,10 +1,3 @@
-// Agent detail panel, rebuilt from Web
-// packages/web/src/features/agent/AgentDetailPanel.tsx (v1.24.0; the status
-// chip and the runtime error banner follow it, other tabs are being ported): PanelHeader
-// (back, avatar, name, overflow actions), the scrollable tab strip
-// (Profile / Activity / Chat / Reminders / Workspace / Apps / MCP) and each
-// tab's content. FleetDetail keeps the data loading, authority fencing and
-// lifecycle commands and hands them to this view.
 import 'dart:async';
 import 'dart:convert' show base64Decode;
 
@@ -64,8 +57,6 @@ import 'panel_width_store.dart';
 import 'agent_avatar_dialog.dart' show agentProfileAvatarUrl;
 import 'resource_cards.dart' show resourceRelativeTime;
 
-/// ProfilePanel.tsx:349–401: immediately usable blank header and loading
-/// body until a real accepted profile exists. No avatar, status, tabs or facts.
 class SourceProfileLoadingPanel extends StatelessWidget {
   const SourceProfileLoadingPanel({
     super.key,
@@ -97,7 +88,6 @@ class SourceProfileLoadingPanel extends StatelessWidget {
         Expanded(
           child: error == null
               ? RaftPanelMessage(raftText(context, 'Loading profile…'))
-              // Web page-level load failure: message + outline Retry.
               : RaftLoadError('Profile could not be loaded.', onRetry: onRetry),
         ),
       ],
@@ -105,7 +95,6 @@ class SourceProfileLoadingPanel extends StatelessWidget {
   );
 }
 
-/// AgentWorkspace `formatSize`.
 String workspaceFileSize(int bytes) => bytes < 1024
     ? '$bytes B'
     : bytes < 1024 * 1024
@@ -114,7 +103,6 @@ String workspaceFileSize(int bytes) => bytes < 1024
 
 enum AgentDetailTab { profile, activity, chat, reminders, workspace, apps, mcp }
 
-/// Lifecycle and edit commands owned by FleetDetail.
 class AgentDetailActions {
   const AgentDetailActions({
     this.onBack,
@@ -141,27 +129,17 @@ class AgentDetailActions {
     this.onReportIssue,
   });
 
-  /// Keep the Back chevron at md+ (`backButtonVisibility="always"`).
   final bool backAlways;
 
-  /// The viewer may archive the agent and delete an archived agent's
-  /// workspace (Web `canArchiveAgent`: deleteAgents or the human creator).
   final bool canArchive;
 
-  /// Mount the Agent migration section (Web `AgentMigrationSection`: the
-  /// viewer manages a non-external agent that has a computer).
   final bool canMigrate;
 
-  /// A cloud agent the viewer manages: mount the migration section to show the
-  /// end of the move that brought it to the cloud (Web `arrivalOnly`).
   final bool canShowCloudArrival;
 
-  /// Info rows: the Computer name opens that Computer; the creator opens
-  /// their profile (`human` or `agent`).
   final ValueChanged<String>? onOpenComputer, onOpenChannel;
   final void Function(String type, String id)? onOpenCreator;
 
-  /// A reminder's message permalink: jump back to that message.
   final ValueChanged<String>? onOpenMessage;
   final VoidCallback? onBack,
       onClose,
@@ -172,18 +150,14 @@ class AgentDetailActions {
       onEditRuntime,
       onStartStop,
       onRestartReset,
-      /// Stop the running turn (the agent stays): the link of the tool-stuck
-      /// notice under the status chip (Web `canStopThisTurn`). Null hides it.
       onStopHostedTurn,
       onDelete,
       onMessage,
       onPermissions,
       /// Report Issue (offered only when the build names a feedback export
-      /// worker, Web `FEEDBACK_EXPORT_ENABLED`).
       onReportIssue;
 }
 
-/// Shared runtime catalog (packages/shared/src/runtimeCatalog.ts RUNTIMES).
 const sourceRuntimeDisplayNames = <String, String>{
   'claude': 'Claude Code',
   'codex': 'Codex CLI',
@@ -199,7 +173,6 @@ const sourceRuntimeDisplayNames = <String, String>{
   'pi': 'Pi',
 };
 
-/// Web `reasoningEffortLabelId`: the ladder label, else Default.
 String _reasoningEffortLabel(String? effort) =>
     reasoningEfforts.where((e) => e.$1 == effort).firstOrNull?.$2 ?? 'Default';
 
@@ -225,24 +198,18 @@ class AgentDetailPanel extends StatefulWidget {
   final WorkspaceController controller;
   final Map<String, dynamic> agent;
 
-  /// null while GET /servers/:id/machines is in flight.
   final List<Map<String, dynamic>>? machines;
   final AgentDetailActions actions;
 
-  /// Latest `agent:activity` socket projection ({activity, detail}).
   final Map<String, dynamic>? liveActivity;
 
-  /// Already admitted session trajectory; distinct from the REST response.
   final List<Map<String, dynamic>> initialTrajectoryLog;
   final AgentDetailTab initialTab;
   final bool canManage, canViewPrivate, canControlRuntime, busy;
 
-  /// Web `canStopAgent`: Stop Agent on top of runtime control (`stopAgents` or
-  /// the creator). Null follows [canControlRuntime].
   final bool? canStopAgent;
   final String? error;
 
-  /// The `startError` strip's dismiss `X`.
   final VoidCallback? onDismissError;
   final DateTime Function()? clock;
   @override
@@ -286,8 +253,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   String get displayName => agentRowName(a);
   bool get external => a['external'] == true || a['runtime'] == 'external';
 
-  /// Web `externalStatus?.hostedRuntime ?? agent.hostedRuntime`: the hosted
-  /// provisioning summary, present for callers who can manage the agent.
   Map? get _hostedRuntime {
     final fromStatus = externalStatus?['hostedRuntime'];
     final value = fromStatus is Map ? fromStatus : a['hostedRuntime'];
@@ -302,16 +267,11 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   String get activity => _display.activity;
   bool get online => activity != 'offline';
 
-  /// Another server's agent, or a channel_summary card, stays on the public
-  /// profile. Caller flags are the current server's capabilities; they do not
-  /// apply to that projection.
   bool get _bounded => isBoundedPublicAgent(a, widget.controller.server?.id);
   bool get _canManage => widget.canManage && !_bounded;
   bool get _canViewPrivate => widget.canViewPrivate && !_bounded;
   bool get _canControlRuntime => widget.canControlRuntime && !_bounded;
 
-  /// Web `agentRuntimeControls` for this agent: no Start or Restart / Reset
-  /// while its Computer is offline, Stop stays unless a person stopped it.
   ({bool start, bool stop, bool restartReset}) get _controls =>
       agentRuntimeControls(
         canControl: _canControlRuntime && !external,
@@ -322,12 +282,8 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       );
   bool get _canMessage => !_bounded && widget.actions.onMessage != null;
 
-  /// AGENT_PANEL_TABS filtered by visibility, then ordered like raft-ui
   /// `reconcileTabOrder`: the server's `agentPanelTabOrder` first (`channels` /
-  /// `dms` are the legacy ids of Chat, `integrations` of Apps), the rest in
-  /// their default order.
   List<AgentDetailTab> get tabs {
-    // An archived agent keeps its profile and a read-only workspace.
     final archived = a['deletedAt'] != null;
     final visible = archived
         ? [
@@ -367,9 +323,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   bool diagnosticCopied = false;
   Timer? diagnosticTimer;
 
-  /// Web `useArchivedAgentMachineName`: the Computer an archived agent last
-  /// ran on (its archive record); advisory, any failure keeps the plain
-  /// "No computer assigned".
   String? archivedMachine;
   String? archivedMachineFor;
 
@@ -385,7 +338,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   }
 
   /// GET /agents/:id/external-status (external agents): the setup state the
-  /// presence line and the External setup block share.
   Map<String, dynamic>? externalStatus;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a status read succeeds and on an agent change (didUpdateWidget); stale reads are fenced by externalStatusFor.
   String? externalStatusError;
@@ -400,8 +352,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     unawaited(loadExternalDiagnostics());
   }
 
-  /// A revisit shows the last accepted setup state at its first frame (the
-  /// presence line and the setup block do not change when the read lands).
   void _adoptCachedExternalStatus() {
     if (!external) return;
     final cached = widget.controller.agentTabCache.peek(
@@ -417,8 +367,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         oldWidget.agent['runtime'] != a['runtime'] ||
         oldWidget.agent['external'] != a['external']) {
       if (oldWidget.agent['id'] != a['id']) {
-        // The status, its failure and the in-flight read belong to the
-        // previous agent.
         externalStatus = null;
         externalStatusError = null;
         externalStatusFor = null;
@@ -434,8 +382,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     unawaited(loadExternalDiagnostics());
   }
 
-  /// A fresher external status from the cloud agent's status panel (its poll
-  /// while the provider works, the read after Retry).
   void adoptExternalStatus(Map<String, dynamic> status) {
     widget.controller.agentTabCache.put('external-status/${a['id']}', status);
     setState(() {
@@ -481,8 +427,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   }
 
   /// External agents: `GET /agents/:id/external-diagnostics`, keyed by agent
-  /// (a switch never shows the previous agent's facts). Null while loading or
-  /// when the read failed; the text then says "unavailable".
   Map<String, dynamic>? externalDiagnostics;
   String? externalDiagnosticsFor;
 
@@ -499,13 +443,9 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       );
       if (!mounted || externalDiagnosticsFor != id) return;
       setState(() => externalDiagnostics = view);
-    } catch (_) {
-      // A failed read counts as unavailable.
-    }
+    } catch (_) {}
   }
 
-  /// `buildAgentDiagnosticInfo`: managed agents carry their identity, runtime,
-  /// Computer and live state; external agents the external diagnostics.
   String get diagnosticInfo {
     final id = '${a['id']}';
     final log = agentCachedActivityEntries(widget.controller, id);
@@ -525,8 +465,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  /// The raw diagnostic kept for the copy text even when the banner shows the
-  /// classified catalog message (Web `diagnosticErrorMessage`).
   String? get runtimeErrorDiagnostic {
     final display = _display;
     if (display.activity != 'error' && a['lastRuntimeError'] == null) {
@@ -606,12 +544,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         children: [
           RaftPanelHeaderBar(
             title: displayName,
-            // Web v1.21.12: the `@handle` subtitle.
             subtitle: '@${a['name'] ?? ''}',
             profileHandle: true,
             profileBody: true,
             iconAlwaysVisible: true,
-            // `useMobileBack` renders the chevron below `md` only.
             onBack:
                 MediaQuery.sizeOf(context).width >= 768 &&
                     !widget.actions.backAlways
@@ -627,8 +563,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
               slot: RaftAvatarSlotContext.panelHeader,
             ),
             actions: [
-              // Web v1.24 AgentProfileOverflowMenu: Direct Message is its own
-              // button at every width, before the other commands.
               if (a['deletedAt'] == null && _canMessage)
                 RaftPanelIconButton(
                   key: const Key('agent-profile-message'),
@@ -638,9 +572,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                   onPressed: widget.actions.onMessage,
                 ),
               if (a['deletedAt'] == null && menu.isNotEmpty)
-                // AgentProfileOverflowMenu `responsive`: the inline command
-                // buttons while the panel is wider than 480px (container
-                // query), else the overflow menu.
                 if (panelWidth > 480)
                   ..._inlineActions(context)
                 else
@@ -649,8 +580,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                     entries: menu,
                     tooltip: raftText(context, 'More Actions'),
                   ),
-              // AgentDetailHeader `onClose` (`hidden md:flex`): the profile
-              // overlay's close action once the back chevron is gone.
               if (widget.actions.onClose != null &&
                   MediaQuery.sizeOf(context).width >= 768)
                 RaftPanelIconButton(
@@ -660,7 +589,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                 ),
             ],
           ),
-          // Web `startError` strip: between the header and the tab bar.
           if (widget.error != null)
             RaftPanelErrorStrip(
               widget.error!,
@@ -671,19 +599,16 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             tabs: [for (final id in visible) _tabSpec(context, id)],
             value: current,
             onChanged: (v) => setState(() => tab = v),
-            // Web `SortableTabsList`: the new order of the visible tabs is the
             // server's `agentPanelTabOrder`.
             onReorder: (order) {
               unawaited(
                 widget.controller.updateSidebarOrder({
-                  // Web's id of the Apps tab is `integrations`.
                   'agentPanelTabOrder': [
                     for (final id in order)
                       id == AgentDetailTab.apps ? 'integrations' : id.name,
                   ],
                 }),
               );
-              // The order applies at once (the PATCH follows).
               setState(() {});
             },
           ),
@@ -744,7 +669,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       raftText(context, 'Activity'),
       RaftGlyph.activity,
     ),
-    // raft-ui ChatIcon: a speech bubble with three dots.
     AgentDetailTab.chat => RaftPanelTab.custom(
       id,
       raftText(context, 'Chat'),
@@ -822,18 +746,13 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     };
   }
 
-  // ------------------------------------------------------------- profile
-
   Map<String, dynamic>? get machine {
     final id = a['machineId'];
     if (id is! String) return null;
     return widget.machines?.where((m) => m['id'] == id).firstOrNull;
   }
 
-  /// components/machine MachineRunLabel descriptor.
   String runLabel(Map<String, dynamic> m, BuildContext context) {
-    // Web v1.24 AgentProfileInfo.tsx:125-130: the version only (a legacy
-    // daemon's too, no "legacy" word); offline or unknown is a dash.
     final v = m['status'] != 'online'
         ? null
         : m['isComputer'] == true
@@ -842,7 +761,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     return v == null ? '—' : 'v$v';
   }
 
-  /// Web v1.24 AgentProfileInfo.tsx:658-660: the role is plain text.
   Widget _roleValue(BuildContext context, ({String label, bool known}) chip) {
     final text = chip.known
         ? raftText(context, chip.label == 'admin' ? 'Admin' : 'Member')
@@ -858,12 +776,8 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         .format(agentTimeFormatter(context, widget.controller).wallTime(date));
   }
 
-  /// EXTERNAL_AGENT_ONLINE_WINDOW_MS (store/presenceClock.ts).
   static const _externalOnlineWindow = Duration(milliseconds: 120000);
 
-  /// An external agent's presence (Web `useAgentDisplayState().isOnline`): its
-  /// credential seen within the online window; an explicit offline (the agent
-  /// declared it stopped) shows at once.
   bool get _externalOnline {
     final seen = a['lastSeenAt'] is String
         ? DateTime.tryParse(a['lastSeenAt'] as String)
@@ -875,11 +789,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     return seenOnline && !(hasState && _display.activity == 'offline');
   }
 
-  /// Web v1.24 `AgentStatusBadge` (features/agent/AgentStatusBadge.tsx): the
-  /// profile header's chip. An external agent reads its presence (the
-  /// credential seen within the online window) and managers its setup state;
-  /// while it is seen with a non-idle activity the chip reads like a managed
-  /// agent's. A managed agent's chain is agent_status_state.dart.
   AgentStatusChip _statusChip(BuildContext context) {
     final display = _display;
     final hasState = agentHasActivityState(a, live: widget.liveActivity);
@@ -896,7 +805,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           display.activity != 'online' &&
           display.activity != 'offline';
       if (!shown) {
-        // An explicit offline (the agent declared it stopped) shows at once.
         final online =
             seenOnline && !(hasState && display.activity == 'offline');
         final chinese = Localizations.localeOf(context).languageCode == 'zh';
@@ -928,8 +836,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         hasActivityState: hasState,
         machineOffline: machineOffline,
         showDetail: _canViewPrivate,
-        // The menu's Restart: whoever may control the runtime, not while the
-        // Computer is offline (a restart cannot reach it).
         canRestart:
             restartResetOffered(_canControlRuntime, machineOffline) && !deleted,
         canOpenModelSettings:
@@ -954,8 +860,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  /// A failed start's typed reason standing in for the daemon's detail (Web
-  /// `formatSpawnFailureDetail`), for viewers who see details.
   String? _spawnFailureText(BuildContext context) {
     final display = _display;
     if (!_canViewPrivate || display.detailKind != 'runtime_unavailable') {
@@ -971,15 +875,12 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  /// Retry: the menu's Restart (`POST /agents/:id/reset {mode: restart}`).
   Future<void> _retryStart() => widget.controller.command(
     'POST',
     '/agents/${a['id']}/reset',
     data: const {'mode': 'restart'},
   );
 
-  /// An Info value that navigates: a hover-underlined button with the full
-  /// text as its tooltip, or the plain value when nothing can open it.
   Widget _profileLink({
     required Key key,
     required VoidCallback? onPressed,
@@ -992,8 +893,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           child: RaftProfileLink(key: key, onPressed: onPressed, child: child),
         );
 
-  /// Web `viewAvatar`: a custom (uploaded) avatar opens enlarged for people
-  /// who cannot change it.
   Future<void> viewAvatar() async {
     final url = agentProfileAvatarUrl(
       widget.controller.client.origin,
@@ -1027,10 +926,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     });
   }
 
-  /// Web v1.24 runtime error banner (`hasRuntimeError`, AgentDetailPanel.tsx):
-  /// the agent is in `error` or carries a `lastRuntimeError`. The error detail
-  /// reaches every member over the socket, so people who may not see private
-  /// surfaces get the code's sentence or a generic line, and no actions.
   Widget? _runtimeErrorBanner(BuildContext context, AgentDetailTab current) {
     final display = _display;
     final runtime = '${a['runtime'] ?? ''}';
@@ -1068,11 +963,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  /// The agent's status line (header and Activity overview): the activity text
-  /// with a failed start's typed reason standing in for the daemon's detail
-  /// (Web `formatSpawnFailureDetail`). The classified runtime error text
-  /// (`agent.runtimeError.*`, the install / lookup copy) belongs to the banner
-  /// under the head, not here.
   String _statusText(BuildContext context) {
     final display = _display;
     return agentActivityText(
@@ -1088,9 +978,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  /// The Model row's value: the model badge and, when the running process
-  /// reports a different runtime or model than the saved one, Web's
-  /// `runningConfigHint` under it.
   Widget _modelValue(
     BuildContext context,
     Map<String, dynamic> a,
@@ -1106,7 +993,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             runtime: runtime,
             model: model,
           );
-    // v1.24: plain `font-mono` text (v1.21: an accent badge).
     final badge = RaftCssText(label, style: RaftInfoRow.monoStyleOf(context));
     final hint = _runningSwitchesHint(context, a, config);
     if (hint == null) return badge;
@@ -1123,10 +1009,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     );
   }
 
-  /// Web `runningConfigHint` (AgentProfileInfo.tsx:169-173): what the running
-  /// process reports (`runtimeProfile.current`) differs from the saved config,
-  /// which applies at the agent's next idle point. Unknown or equal says
-  /// nothing; an agent that is not running reports nothing.
   String _runtimeName(String id) =>
       runtimeInfos.where((r) => r.id == id).firstOrNull?.name ?? id;
 
@@ -1168,8 +1050,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
     final canEdit = _canManage && a['deletedAt'] == null;
     final agentId = '${a['id']}';
     final statusChip = _statusChip(context);
-    // Web AgentStatusBadge: the stuck snapshot of the live frame (a frame
-    // without one clears it) or the row's, hidden while offline or blocked.
     final live = widget.liveActivity;
     final toolStuck = visibleToolStuck(
       live != null && live.containsKey('toolStuck')
@@ -1184,9 +1064,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         a['machineId'] is String && widget.machines == null && !external;
     final m = machine;
     final creator = a['creator'];
-    // Web `currentRuntimeConfig = hydrateRuntimeConfigForm(agent)`: the
-    // structured runtimeConfig (mode, reasoning, model), flat columns as the
-    // fallback. Never read the flat columns directly for these rows.
     final config = RuntimeConfig.fromAgent(a);
     final runtime = config.runtime;
     final model = config.model;
@@ -1194,8 +1071,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
       if (a['envVars'] is Map)
         for (final e in (a['envVars'] as Map).entries) '${e.key}': '${e.value}',
     };
-    // Web AgentStatusBadge (with Retry / Change model and the tool-stuck
-    // notice): the card's first line, or under the handle without the card.
     final statusRow = a['deletedAt'] == null
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1228,8 +1103,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             ],
           )
         : null;
-    // Web `showRecentActivity`: the profile's now card says what the agent is
-    // doing, in place of the status chip under the handle.
     final showRecentActivity =
         tabs.contains(AgentDetailTab.activity) && a['deletedAt'] == null;
     final controls = _controls;
@@ -1255,8 +1128,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           expand: true,
           onPressed: widget.busy ? null : widget.actions.onRestartReset,
         ),
-      // AgentDetailPanel Actions: `CopyButton` "Copy diagnostic info" (outline,
-      // Clipboard / Check icon), between Restart / Reset and Archive.
       RaftButton(
         key: const ValueKey('agent-copy-diagnostic'),
         label: raftText(
@@ -1269,7 +1140,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
         expand: true,
         onPressed: copyDiagnosticInfo,
       ),
-      // `FEEDBACK_EXPORT_ENABLED && <Button variant="warning">` (Bug icon).
       if (widget.actions.onReportIssue != null)
         RaftButton(
           key: const ValueKey('agent-report-issue'),
@@ -1323,8 +1193,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             a['avatarUrl'] as String?,
           ),
           avatarButton: canEdit,
-          // Web: a manager changes the avatar; anyone else with a custom
-          // (uploaded) avatar can enlarge it. An archived agent's is static.
           onAvatar: canEdit
               ? widget.actions.onEditAvatar
               : a['deletedAt'] == null &&
@@ -1333,13 +1201,9 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
               : null,
           avatarLabel: canEdit ? null : raftText(context, 'View avatar'),
           onEditName: canEdit ? widget.actions.onEditName : null,
-          // With the Recent activity card the status is its first line.
           statusRow: statusRow == null || showRecentActivity ? null : statusRow,
-          // `min-h-[66px]`.
           minHeight: 66,
         ),
-        // Web `AgentComputerOfflineCard`: in place of Start while the Computer
-        // is offline.
         if (a['deletedAt'] == null && !external && !_bounded)
           AgentComputerOfflineCard(
             controller: widget.controller,
@@ -1360,7 +1224,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             onOpenActivity: () => setState(() => tab = AgentDetailTab.activity),
             clock: widget.clock,
           ),
-        // Onboarding identity adoption (the server's onboarding agent only).
         if (_canManage &&
             widget.controller.server?.string('onboardingAgentId') == agentId)
           AgentOnboardingIdentity(
@@ -1370,7 +1233,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             identityKey:
                 '${a['name']}|${a['displayName']}|${a['description']}|${a['avatarUrl']}',
           ),
-        // Description: `px-5 py-3` (no top border).
         RaftPanelSection(
           topBorder: false,
           vertical: 12,
@@ -1382,7 +1244,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             ),
           ],
         ),
-        // `showOperationalInfo && isExternalAgent && canManageAgent`
         if (external && _canManage)
           ExternalAgentSetup(
             key: ValueKey('external-setup-$agentId'),
@@ -1396,15 +1257,12 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             hostedRuntime: HostedRuntimeSummary.parse(_hostedRuntime),
             onStatus: adoptExternalStatus,
           ),
-        // `showOperationalInfo && isExternalAgent && canManageAgent &&
-        // hostedRuntime?.state === "active"`.
         if (external && _canManage && _hostedRuntime?['state'] == 'active') ...[
           AgentHostedRuntimeModel(
             key: ValueKey('model-$agentId'),
             controller: widget.controller,
             agentId: agentId,
           ),
-          // Web AgentProfileInfo.tsx:633: not for an app-managed agent.
           if (a['managedByAppInstallId'] == null)
             AgentConnectionsSection(
               key: ValueKey('connections-$agentId'),
@@ -1468,12 +1326,10 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                               '${m['name']}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              // v1.24: `font-mono text-foreground`.
                               style: RaftInfoRow.monoStyleOf(context),
                             ),
                           )
                         : archivedMachine != null
-                        // An archived agent has no Computer; say where it last ran.
                         ? RaftCssText(
                             raftFormat(context, 'Last on {name}', {
                               'name': archivedMachine,
@@ -1505,7 +1361,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                     label: raftText(context, 'Created'),
                     child: RaftCssText(
                       createdDate(context),
-                      // v1.24: `font-mono`.
                       style: RaftInfoRow.monoStyleOf(context),
                     ),
                   ),
@@ -1560,42 +1415,33 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                 children: [
                   RaftInfoRow(
                     label: raftText(context, 'Runtime'),
-                    child:
-                        // RuntimeAccountUsageGateChip: the agent's Computer usage.
-                        runtimeUsageGateChip(
-                          controller: widget.controller,
-                          enabled: canViewRuntimeUsage(
-                            widget.controller,
-                            machine,
-                          ),
-                          runtimeId: runtime,
-                          machineId: '${machine?['id'] ?? ''}',
-                          label: runtimeLabelWithStatus(
-                            context,
-                            runtime,
-                            deprecated: deprecatedHere(runtime),
-                          ),
-                          runtimeVersion: machine?['runtimeVersions'] is Map
-                              ? (machine!['runtimeVersions'] as Map)[runtime]
-                                    as String?
-                              : null,
-                          chip: (status) => RaftRecipeBadge(
-                            runtimeLabelWithStatus(
-                              context,
-                              runtime,
-                              deprecated: deprecatedHere(runtime),
-                            ),
-                            // v1.24: `soft information` in machine type
-                            // (RUNTIME_CHIP_CLASS).
-                            appearance: RaftBadgeRecipeAppearance.soft,
-                            variant: RaftBadgeRecipeVariant.information,
-                            mono: true,
-                            trailing: status,
-                          ),
+                    child: runtimeUsageGateChip(
+                      controller: widget.controller,
+                      enabled: canViewRuntimeUsage(widget.controller, machine),
+                      runtimeId: runtime,
+                      machineId: '${machine?['id'] ?? ''}',
+                      label: runtimeLabelWithStatus(
+                        context,
+                        runtime,
+                        deprecated: deprecatedHere(runtime),
+                      ),
+                      runtimeVersion: machine?['runtimeVersions'] is Map
+                          ? (machine!['runtimeVersions'] as Map)[runtime]
+                                as String?
+                          : null,
+                      chip: (status) => RaftRecipeBadge(
+                        runtimeLabelWithStatus(
+                          context,
+                          runtime,
+                          deprecated: deprecatedHere(runtime),
                         ),
+                        appearance: RaftBadgeRecipeAppearance.soft,
+                        variant: RaftBadgeRecipeVariant.information,
+                        mono: true,
+                        trailing: status,
+                      ),
+                    ),
                   ),
-                  // Web `currentRuntimeDeprecated` (AgentProfileInfo.tsx:233): the
-                  // agent keeps running, but new agents cannot select this runtime.
                   if (deprecatedHere(runtime))
                     RaftBanner(
                       status: RaftBannerRecipeStatus.warning,
@@ -1630,8 +1476,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                         ),
                       ),
                     ),
-                  // Web (Claude only): the custom provider's API URL and the
-                  // command override, in machine type, else "Default".
                   if (runtime == 'claude') ...[
                     for (final (label, value) in [
                       ('Provider', config.providerApiUrl),
@@ -1653,24 +1497,16 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                   ],
                 ],
               ),
-              // Web `agent.modelLimits?.defaultsReported &&
-              // <AgentModelLimitsWarning className="mt-3" />`.
               if (RaftAgentFields(a).modelDefaultsReported == true)
                 const AgentModelLimitsWarning(),
               if (env.isNotEmpty) RaftEnvVarsBlock(vars: env),
             ],
           ),
-        // v1.21.23: no "Created agents" section on an agent profile (a
-        // person's profile keeps it).
-        // Web AgentDetailPanel `{canViewPrivateAgentSurfaces && <AgentSkills
-        // embedded />}`, between the profile info and Actions.
         if (_canViewPrivate && a['deletedAt'] == null)
           AgentSkillsSection(
             controller: widget.controller,
             agentId: '${a['id']}',
           ),
-        // Web `{canManageAgent && !agent.deletedAt && !isExternalAgent &&
-        // <AgentMigrationSection />}`, between Skills and Actions.
         if (widget.actions.canMigrate && canEdit && !external)
           AgentMigrationSection(
             controller: widget.controller,
@@ -1690,7 +1526,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
             now: widget.clock,
             arrivalOnly: true,
           ),
-        // Web `agent.deletedAt && canViewPrivateAgentSurfaces`.
         if (a['deletedAt'] != null && _canViewPrivate)
           AgentArchiveSection(
             controller: widget.controller,
@@ -1709,12 +1544,6 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
   }
 }
 
-// ---------------------------------------------------------------- tabs
-
-/// Last accepted data of one agent tab, kept in the controller's
-/// server-identity-bound cache. A tab opens with it at its first frame, a
-/// reload replaces it in place, and view state (expanded folders, the open
-/// file) survives tab switches and leaving the agent.
 abstract class _AgentTabSnapshot {
   bool loaded = false;
 }
@@ -1722,7 +1551,6 @@ abstract class _AgentTabSnapshot {
 class _ChatSnapshot extends _AgentTabSnapshot {
   List<Map<String, dynamic>> channels = [], dms = [];
 
-  /// Web keeps the channels and DMs reads (and their failures) separate.
   // ignore: raft_lints/avoid_imperative_notice_state -- Rewritten (null on success) by every reload of the chat tab snapshot, which is keyed by agent and server.
   String? channelsError, dmsError;
 }
@@ -1737,11 +1565,9 @@ class _WorkspaceSnapshot extends _AgentTabSnapshot {
   bool showHidden = false;
   String? openFile, openContent;
 
-  /// `DirTruncation` per listing (`''` is the root): the server cut it short.
   final truncation = <String, ({int shown, int? omitted})>{};
 
   /// Last read per file (`/workspace-files/read` body), shown at once when the
-  /// file opens again.
   final contents = <String, Map<String, dynamic>>{};
   Map<String, dynamic>? openMeta;
 }
@@ -1750,15 +1576,11 @@ mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
   WorkspaceController get w;
   int _ticket = 0;
 
-  /// Skeleton/"Loading…" only while there is nothing to show yet (also before
-  /// the tab is first active: a snapshot is shown, never a skeleton).
   late bool loading = !hasContent;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when reload() starts, set only for a current ticket and only when nothing is on screen; the tab is keyed by agent.
   String? loadError;
   bool tabActive = true, reloadWhenActive = false;
 
-  /// Web's per-surface `... Failed` message for a read that carries no server
-  /// error text.
   String get loadFailedFallback => raftGenericErrorText;
 
   @override
@@ -1772,7 +1594,6 @@ mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// An earlier accepted result is on screen; reloads keep it.
   bool get hasContent;
   Future<void> fetch();
   Future<void> reload() async {
@@ -1793,7 +1614,6 @@ mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
       if (!mounted || ticket != _ticket) return;
       setState(() {
         loading = false;
-        // A failed background refresh never replaces rows already shown.
         loadError = hasContent
             ? null
             : userErrorText(
@@ -1806,7 +1626,6 @@ mixin _AgentTabLoader<T extends StatefulWidget> on State<T> {
   }
 }
 
-/// AgentChatTab: the agent's channels and DMs (`/agents/:id/channels`,
 /// `/agents/:id/agent-dms`).
 class AgentChatTab extends StatefulWidget {
   const AgentChatTab({
@@ -1820,7 +1639,6 @@ class AgentChatTab extends StatefulWidget {
   final String agentId;
   final DateTime Function()? clock;
 
-  /// A channel row opens that channel (Web `nav.toChannel`).
   final ValueChanged<String>? onOpenChannel;
   @override
   State<AgentChatTab> createState() => _AgentChatTabState();
@@ -1855,8 +1673,6 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
 
   @override
   Future<void> fetch() async {
-    // Web loads the two lists independently; each failure shows in its own
-    // section (`agent.detail.loadAgentChannelsFailed` / `loadAgentDmsFailed`).
     final channelsRead = w.query('/agents/${widget.agentId}/channels');
     final dmsRead = w.query('/agents/${widget.agentId}/agent-dms');
     Object? channelsFailure, dmsFailure;
@@ -1895,7 +1711,6 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
 
   @override
   Widget build(BuildContext context) {
-    // Nothing accepted yet: no "Channels 0" counts that would then fill in.
     if (!hasContent) {
       return RaftPanelMessage(
         raftText(context, loadError ?? 'Loading profile…'),
@@ -1906,7 +1721,6 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
     }
     final origin = w.client.origin;
     final chinese = Localizations.localeOf(context).languageCode == 'zh';
-    // The peers' faces are read live from the agent directory.
     return ListenableBuilder(
       listenable: w.services.entityDirectory,
       builder: (context, _) => _chatView(origin, chinese),
@@ -1917,7 +1731,6 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
     return RaftAgentChatView(
       channelsError: snapshot.channelsError,
       dmsError: snapshot.dmsError,
-      // visibleAgentChatChannels: archived memberships are not listed.
       channels: [
         for (final c in channels)
           if (c['archivedAt'] == null)
@@ -1964,8 +1777,6 @@ class _AgentChatTabState extends State<AgentChatTab> with _AgentTabLoader {
   }
 }
 
-/// AgentRemindersSection variant="tab": `GET /reminders?ownerAgentId=&status=
-/// scheduled`, kept current by reminder socket events.
 class AgentRemindersTab extends StatefulWidget {
   const AgentRemindersTab({
     super.key,
@@ -2104,8 +1915,6 @@ class _AgentRemindersTabState extends State<AgentRemindersTab>
   }
 }
 
-/// AgentWorkspace: path bar + expandable file tree
-/// (`/agents/:id/workspace-files?dirPath=`), file preview via `/read`.
 class AgentWorkspaceTab extends StatefulWidget {
   const AgentWorkspaceTab({
     super.key,
@@ -2137,7 +1946,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
   String? get openContent => snapshot.openContent;
   set openContent(String? value) => snapshot.openContent = value;
 
-  /// The open file's read body (binary / encoding / mime / size / time).
   Map<String, dynamic>? get openMeta => snapshot.openMeta;
   set openMeta(Map<String, dynamic>? value) => snapshot.openMeta = value;
   @override
@@ -2152,14 +1960,10 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     reload();
   }
 
-  /// Folders whose listing is in flight (`loadingDirs`).
   final loadingDirs = <String>{};
 
-  /// The server's `code` of the last failed root listing: an archived agent's
-  /// workspace says why it cannot be read (`loadErrorMessageId`).
   String? errorCode;
 
-  /// `isFinalLoadError`: nothing to retry and no Computer path to show.
   bool get errorFinal =>
       errorCode == 'archive_workspace_unavailable' ||
       errorCode == 'computer_access_revoked';
@@ -2174,14 +1978,12 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
   Future<List<Map<String, dynamic>>> list(String dir) async {
     final result = await w.query(
       '/agents/${widget.agentId}/workspace-files',
-      // The server owns which entries are hidden (`includeHidden`).
       query: {
         if (dir.isNotEmpty) 'dirPath': dir,
         'includeHidden': '$showHidden',
       },
     );
     final files = result is Map ? result['files'] : result;
-    // Web `listingTruncation`: only `truncated: true` shows the hint.
     if (result is Map && result['truncated'] == true) {
       snapshot.truncation[dir] = (
         shown: files is List ? files.length : 0,
@@ -2200,8 +2002,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
 
   @override
   Future<void> fetch() async {
-    // Refresh in place: the tree and the folders the member opened stay
-    // exactly as shown until each listing is replaced.
     final List<Map<String, dynamic>> root;
     try {
       root = await list('');
@@ -2227,8 +2027,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     snapshot.loaded = true;
   }
 
-  /// Web `handleToggleHiddenFiles`: the listing is read again with the new
-  /// `includeHidden`; the open file and every expanded folder reset.
   void toggleHidden() {
     setState(() {
       showHidden = !showHidden;
@@ -2252,15 +2050,12 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     }
     setState(() {
       expanded.add(path);
-      // Nothing remembered for the folder: its row shows the loading line.
       if (children[path] == null) loadingDirs.add(path);
     });
-    // A remembered listing shows at once; the read refreshes it in place.
     try {
       final rows = await list(path);
       if (mounted) setState(() => children[path] = rows);
     } catch (_) {
-      // Keep whatever listing is already shown for this folder.
     } finally {
       if (mounted) setState(() => loadingDirs.remove(path));
     }
@@ -2272,8 +2067,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
   bool openLoading = false;
 
   Future<void> open(String path) async {
-    // The preview opens at once: with the content read before when there is
-    // one, else empty until the read lands (never another file's content).
     final ticket = ++openTicket;
     final known = snapshot.contents[path];
     setState(() {
@@ -2281,7 +2074,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
       openMeta = known;
       openContent = known == null ? '' : '${known['content'] ?? ''}';
       openError = null;
-      // Web `loadingFile`: nothing read before, so the pane shows "Loading...".
       openLoading = known == null;
     });
     final Object? result;
@@ -2291,8 +2083,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
         query: {'path': path},
       );
     } catch (e) {
-      // Web `fileError || agent.workspace.fileLoadFailed` in the preview pane;
-      // the tree is still usable.
       if (mounted && ticket == openTicket && openFile == path) {
         setState(() {
           openLoading = false;
@@ -2318,7 +2108,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
     });
   }
 
-  /// Web `TruncationHint`.
   RaftWorkspaceNode? hint(String dir, int depth) {
     final cut = snapshot.truncation[dir];
     if (cut == null) return null;
@@ -2348,7 +2137,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
         bold: f['name'] == 'memory.md',
         hidden: f['isHidden'] == true,
         selected: f['isDirectory'] != true && openFile == f['path'],
-        // Web `node.isSymlink`: shown, never opened.
         symlinkLabel: f['isDirectory'] != true && f['isSymlink'] == true
             ? raftText(context, 'Link — not opened in the workspace viewer')
             : null,
@@ -2369,8 +2157,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
   Map<String, dynamic>? _imageFrom;
   Uint8List? _imageBytes;
 
-  /// `isWorkspaceImagePreview`: a binary file the server sent base64 with an
-  /// `image/*` type, decoded once per read.
   Uint8List? get _openImage {
     final meta = openMeta;
     if (meta == null) return null;
@@ -2400,7 +2186,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
       preview: openFile == null
           ? null
           : RaftWorkspaceFilePreview(
-              // The phone shows the pane alone and closes it with the arrow.
               onBack: wide ? null : () => setState(() => openFile = null),
               embedded: true,
               path: openFile!,
@@ -2423,7 +2208,6 @@ class _AgentWorkspaceTabState extends State<AgentWorkspaceTab>
       showPath: !widget.hosted,
       nodes: [...nodes('', 0), ?hint('', 0)],
       loading: loading,
-      // Web: fixed catalog messages, not the server's text.
       error: loadError == null ? null : errorText,
       errorFinal: loadError != null && errorFinal,
       showHidden: showHidden,

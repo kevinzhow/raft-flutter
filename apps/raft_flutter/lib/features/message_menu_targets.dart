@@ -7,10 +7,6 @@ import 'external_sender.dart';
 import 'forward_messages_dialog.dart';
 import 'message_select_text_sheet.dart';
 
-/// The message menu entries that act beyond the row itself (Web v1.24
-/// MessageItem.tsx:2866-2876 Forward, 3782-3842 Mark as Unread and Select
-/// Text; messageMenuMarkUnread.ts, threadUnreadHold.ts). A null id or a false
-/// flag leaves its entry out of the menu.
 class MessageMenuTargets {
   const MessageMenuTargets._({
     required this.threadChannelId,
@@ -21,8 +17,6 @@ class MessageMenuTargets {
     required this.selectText,
   });
 
-  /// [threadPanel]: the row is in a thread panel (its parent or a reply).
-  /// [active]: the conversation is the one presented (the toolbar's gate).
   factory MessageMenuTargets.of(
     BuildContext context,
     WorkspaceController w,
@@ -42,16 +36,11 @@ class MessageMenuTargets {
     final channel = w.channel;
     return MessageMenuTargets._(
       threadChannelId: own is String ? own : null,
-      // In a thread panel every row offers the thread's own Mark as Unread
-      // (useEnclosingThreadMarkUnread); in a list, a row whose thread the
-      // person follows. Both only for a followed thread.
       markThread: threadPanel
           ? (parent != null && followed.isFollowing(parent)
                 ? w.threadChannelId
                 : null)
           : (followed.isFollowing(message.id) && own is String ? own : null),
-      // The sidebar row's Mark as Unread, from a channel's or DM's list; not
-      // in a channel the person has not joined (the sidebar has no row).
       markConversation:
           threadPanel || channel == null || channel.json['joined'] == false
           ? null
@@ -65,14 +54,10 @@ class MessageMenuTargets {
     );
   }
 
-  /// The message's thread channel (Unfollow's target), when known.
   final String? threadChannelId;
   final String? markThread, markConversation;
   final bool dm, forward, selectText;
 
-  /// Runs [choice] when it is one of these entries. Mark as Unread is one
-  /// `POST /channels/{id}/unread` and a count reload, as Web's; a failure
-  /// leaves the reloaded counts and no message, as Web's.
   Future<void> run(
     BuildContext context,
     WorkspaceController w,

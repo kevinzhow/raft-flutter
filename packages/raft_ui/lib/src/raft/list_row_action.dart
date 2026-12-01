@@ -6,8 +6,6 @@ import '../theme.dart';
 import '../recipes/recipes.g.dart';
 import 'button_color_transition.dart';
 
-/// The input and hover/press layer of ListRow, for an existing composed row or
-/// thumbnail that supplies its own layout. Nested actions keep their gestures.
 class RaftListRowAction extends StatelessWidget {
   const RaftListRowAction({
     super.key,

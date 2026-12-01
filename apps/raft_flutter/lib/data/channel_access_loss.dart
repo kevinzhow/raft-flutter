@@ -1,14 +1,3 @@
-// Channels this person can no longer read (Web store/channelAccessLoss.ts at
-// v1.24.0-source.1), per signed-in person and server:
-//
-// - lost: removed from a private or shared channel while it was open. Marked
-//   only by an answer about that channel; the open channel stops asking
-//   GET /messages/sync for it (the heartbeat would ask forever) and the shell
-//   shows "You're no longer in this channel" (WP-SHELL, `layout.main`).
-// - unavailable: a link opened a conversation `GET /channels/:id` refused.
-//
-// [clear] drops both when the channel comes back (`channel:updated` with
-// `joined`, a sync `scope` added) or a check answers it can be read.
 import 'package:flutter/foundation.dart';
 import 'package:raft_client/raft_client.dart';
 
@@ -18,13 +7,9 @@ class ChannelAccessLoss extends ChangeNotifier {
 
   static final _of = Expando<ChannelAccessLoss>('channel access loss');
 
-  /// The marks of [client]'s signed-in person on its current server.
   static ChannelAccessLoss of(RaftClient client) =>
       _of[client] ??= ChannelAccessLoss._(client);
 
-  /// The server's answers that mean "this channel, for this person"
-  /// (routes/channelAccessDenial.ts, `GET /channels/:id`). They carry no
-  /// code, so the body tells them from every other 403/404.
   static const denials = {
     403: {'Access denied', 'You do not have access to this channel'},
     404: {'Channel not found or not visible', 'Channel not found'},
@@ -58,15 +43,12 @@ class ChannelAccessLoss extends ChangeNotifier {
     return channelId != null && _unavailable.contains(channelId);
   }
 
-  /// A read about [channelId] failed: mark it lost when the answer says so.
   void noteReadError(String? channelId, Object error) {
     _synchronize();
     if (channelId == null || !isDenial(error) || !_lost.add(channelId)) return;
     notifyListeners();
   }
 
-  /// Opening [channelId] answered: null when it could be read, else the
-  /// error. Only a denial marks it; any other answer clears an earlier mark.
   void noteOpenResult(String channelId, Object? error) {
     _synchronize();
     final changed = error != null && isDenial(error)
@@ -81,9 +63,6 @@ class ChannelAccessLoss extends ChangeNotifier {
     if (a || b) notifyListeners();
   }
 
-  /// A sync `scope` change for one channel. Removed is a membership change,
-  /// not always lost access (a public channel stays readable), so the
-  /// channel is read once and marked only if that read is refused.
   Future<void> applyScopeChange(String channelId, String op) async {
     if (op == 'added') return clear(channelId);
     try {

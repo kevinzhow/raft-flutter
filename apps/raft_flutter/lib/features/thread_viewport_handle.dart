@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-/// Actions on the currently mounted thread timeline.
 class ChatViewportHandle {
   Object? _owner;
   VoidCallback? _jump;

@@ -3,11 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'anchored_popup.dart';
 import 'dismiss_scope.dart';
 
-/// Caller-controlled popover lifetime with the shared Raft popup placement.
-///
-/// The caller retains its controller, focus node, trigger, popup contents and
-/// activation authority. This adapter paints nothing and adds no menu items or
-/// selection semantics. The popup's own component owns its keyboard traversal.
 class RaftPopoverAnchor extends StatefulWidget {
   const RaftPopoverAnchor({
     super.key,
@@ -37,7 +32,6 @@ class RaftPopoverAnchor extends StatefulWidget {
   final Widget? child;
   final double gap, collisionPadding;
 
-  /// Web `align="end"`: the popup's right edge on the trigger's.
   final bool alignRight;
   final bool centerVertically;
   final bool flipVertically;
@@ -49,7 +43,6 @@ class RaftPopoverAnchor extends StatefulWidget {
 }
 
 class _RaftPopoverAnchorState extends State<RaftPopoverAnchor> {
-  // Observes descendant ownership; never becomes a focus target itself.
   final _popupFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
 
   @override
@@ -70,7 +63,6 @@ class _RaftPopoverAnchorState extends State<RaftPopoverAnchor> {
           current == null ||
           current == FocusManager.instance.rootScope ||
           current.context?.mounted != true;
-      // A destination that claimed focus while dismissing the popup wins.
       if (lostOwner &&
           trigger?.context?.mounted == true &&
           trigger!.canRequestFocus) {
@@ -88,7 +80,6 @@ class _RaftPopoverAnchorState extends State<RaftPopoverAnchor> {
     builder: widget.builder,
     child: widget.child,
     overlayBuilder: (context, info) => Positioned.fill(
-      // The system back gesture closes the popover, not the page under it.
       child: RaftBackDismiss(
         onDismiss: widget.controller.close,
         child: RaftAnchoredPopup(

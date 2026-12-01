@@ -19,11 +19,8 @@ class SourceServerUnread {
   final bool pushMuted;
 }
 
-/// ServerUnreadSummary.ts: only the proven Activity count may paint a menu row.
-/// This owner is independent of the current server's accepted inbox total.
 class SourceServerUnreadStore extends ChangeNotifier {
   SourceServerUnreadStore(this.workspace) {
-    // The summary is a RisingWave read: a stale answer re-reads through here.
     _freshness.register(RwSurface.summary, refresh);
   }
   final WorkspaceController workspace;
@@ -52,35 +49,21 @@ class SourceServerUnreadStore extends ChangeNotifier {
   Future<void>? _inFlight;
   String? _inFlightScope;
 
-  /// Sidebar.tsx's 2-minute catch-all sweep: the socket cannot tell the
-  /// selected server about the other servers, so their badges are re-read on
-  /// this interval (live edges refresh sooner).
   static const sweepInterval = Duration(minutes: 2);
   RaftForegroundPeriodic? _sweep;
   StreamSubscription<RaftEvent>? _prefsEvents;
   late final _afterRead = ServerSummaryReadRefresh(() => unawaited(refresh()));
 
-  /// Armed by the first read, which the shell starts once the member and
-  /// servers are known (Sidebar.tsx's effect needs both): the interval sweep
-  /// and the server-level notification-prefs refresh
-  /// (`SERVER_NOTIFICATION_PREFS_UPDATED_EVENT`: channel-level prefs do not
-  /// touch the summary).
   void _keepFresh() {
     if (_disposed) return;
-    // Stops while the app is hidden or paused, like every other poll; the
-    // resume refresh and live edges catch up.
     _sweep ??= RaftForegroundPeriodic(
       sweepInterval,
       () => unawaited(refresh()),
     );
     _prefsEvents ??= workspace.client.events.listen((event) {
-      // Web v1.24 socketBridge `activity:changed`: object rows of a server
-      // changed for this person; the cross-server summary reads again.
       if (objectActivityChangedServer(event) != null) {
         return unawaited(refresh());
       }
-      // Web serverUnreadSummaryRefresh: a read frame reads the summary 300 ms
-      // later, a burst as one request.
       if (event.name == 'read_state:updated' &&
               ServerSummaryReadRefresh.acceptsSingle(event.payload) ||
           event.name == 'read_state:updated_bulk') {
@@ -92,15 +75,10 @@ class SourceServerUnreadStore extends ChangeNotifier {
     });
   }
 
-  /// The time source of the freshness guard; tests that pump fake time
-  /// replace it.
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
   static const freshness = Duration(seconds: 5);
 
-  /// Sidebar.tsx reloads the summary when the window gains focus or becomes
-  /// visible: the same on return to the foreground, unless it was read within
-  /// [freshness] (rapid app switches, or the resume handshake's own refresh).
   Future<void> refreshOnResume() {
     final at = _startedAt;
     if (_disposed ||
@@ -111,7 +89,6 @@ class SourceServerUnreadStore extends ChangeNotifier {
     return refresh();
   }
 
-  /// Concurrent callers share one read (Web `coalesce`).
   Future<void> refresh() {
     synchronize();
     _keepFresh();
@@ -152,7 +129,6 @@ class SourceServerUnreadStore extends ChangeNotifier {
       _accepted = next;
       notifyListeners();
     } catch (_) {
-      // Source serverStore.ts699–720 retains accepted values on refresh error.
     } finally {
       _reading--;
     }
@@ -172,8 +148,6 @@ class SourceServerUnreadStore extends ChangeNotifier {
   }
 }
 
-// Number(row.unreadCount) validates only the legacy-summary receipt. It does
-// not make that broader count eligible to paint an Activity badge.
 num _sourceNumber(Object? value) => switch (value) {
   null => 0,
   num v => v,

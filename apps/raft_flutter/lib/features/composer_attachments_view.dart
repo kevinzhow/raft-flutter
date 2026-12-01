@@ -11,15 +11,9 @@ import '../data/upload_reorder.dart';
 import '../data/workspace_controller.dart';
 import 'limit_notice.dart' show formatUploadSize;
 
-// Web MessageInput pending attachments (SortableAttachment + failed-upload
-// rows) over the controller's per-draft-scope uploads. Presentation is
-// raft_ui's `RaftComposerAttachments`; this file only maps upload state.
-
-/// Web `isBillingUploadQuotaError`.
 bool isBillingUploadQuotaError(String? error) =>
     error != null && error.contains('Monthly file upload quota exceeded');
 
-/// The view model of one draft, with fixed copy localized.
 RaftComposerAttachment composerAttachmentFor(
   BuildContext context,
   UploadDraft draft, {
@@ -50,7 +44,6 @@ RaftComposerAttachment composerAttachmentFor(
         ? draft.bytes
         : null,
     status: status,
-    // Web clamps a live progress event to 1..99 and shows "Uploading" at 0.
     progress: draft.progress > 0
         ? (draft.progress * 100).round().clamp(1, 99)
         : 0,
@@ -64,8 +57,6 @@ RaftComposerAttachment composerAttachmentFor(
   );
 }
 
-/// The `ComposerAttachments` slot for the composer of [thread]'s scope, or
-/// null while nothing is pending.
 Widget? composerAttachmentsFor(
   BuildContext context,
   WorkspaceController w, {
@@ -96,12 +87,10 @@ Widget? composerAttachmentsFor(
       final draft = byId[item.id];
       if (draft != null) onPreview(draft);
     },
-    // Web `SortableAttachment`: chips drag into a new send order.
     onReorder: (ids) {
       final scope = w.draftScope(thread: thread);
       final keys = [for (final id in ids) ?int.tryParse(id)];
       if (scope == null || !reorderUploadDrafts(drafts, keys)) return;
-      // Staged files are persisted in the new order.
       if (drafts.any((d) => d.local != null)) {
         unawaited(w.composer.saveScope(scope));
       }
@@ -110,12 +99,8 @@ Widget? composerAttachmentsFor(
   );
 }
 
-/// Why the files of a draft keep Send from going out, in Web's precedence.
 enum ComposerSendBlock { checking, uploading, notAttached, failed }
 
-/// The block [drafts] impose on sending now, or null when they allow it. The
-/// send title, the blocked-send notice and the notice's lifetime all read this
-/// one derivation, so they cannot disagree.
 ComposerSendBlock? composerSendBlockOf(List<UploadDraft> drafts) {
   if (drafts.any((d) => d.checking)) return ComposerSendBlock.checking;
   if (drafts.any((d) => d.error == null && d.id == null && !d.queued)) {
@@ -128,8 +113,6 @@ ComposerSendBlock? composerSendBlockOf(List<UploadDraft> drafts) {
   return null;
 }
 
-/// Web `message.composer.*` title for the send action while files are not
-/// sendable, or null when none applies.
 String? composerSendBlockTitle(
   BuildContext context,
   List<UploadDraft> drafts,
@@ -143,7 +126,6 @@ String? composerSendBlockTitle(
   null => null,
 };
 
-/// Web `handleSubmit`: the notice a blocked send leaves in the banner.
 String? composerSendBlockNotice(
   BuildContext context,
   List<UploadDraft> drafts,
@@ -167,10 +149,6 @@ String? composerSendBlockNotice(
   null => null,
 };
 
-/// Raises the blocked-send notice for the composer of [thread]. The notice is
-/// derived from the uploads that caused it: it disappears when they finish,
-/// are removed or retried into a different state, when the draft is sent, and
-/// when the channel changes - nothing needs to clear it.
 void raiseComposerSendBlockNotice(
   BuildContext context,
   WorkspaceController w, {
@@ -185,8 +163,6 @@ void raiseComposerSendBlockNotice(
   );
 }
 
-/// Web `notAttachedCopy`: the short line on a refused file's failed cover and
-/// the whole reason (its tooltip and accessible description).
 ({String label, String detail}) notAttachedCopy(
   BuildContext context, {
   required NotAttachedReason reason,
@@ -198,8 +174,6 @@ void raiseComposerSendBlockNotice(
     NotAttachedReason.size => raftText(context, 'Too large'),
     NotAttachedReason.count => raftText(context, 'Too many'),
     NotAttachedReason.empty => raftText(context, 'Empty'),
-    // Web message.composer.notAttached.unchecked; the English key collides
-    // with the Linux dependency probe's wording.
     NotAttachedReason.unchecked => raftTextZh(context, 'Not checked', '无法检查'),
   };
   if (reason == NotAttachedReason.count) {
@@ -231,8 +205,6 @@ void raiseComposerSendBlockNotice(
     'size': formatUploadSize(context, size),
     'limit': formatUploadSize(context, maxBytes),
   };
-  // Over Pro's ceiling too, on Free: say both, so upgrading isn't mistaken for
-  // the way out.
   return (
     label: label,
     detail: freePlan

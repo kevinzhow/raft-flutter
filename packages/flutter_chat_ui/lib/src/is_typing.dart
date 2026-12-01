@@ -2,22 +2,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart';
 import 'package:provider/provider.dart';
 
-/// An animated indicator showing three dots bouncing, typically used to show
-/// that another user is typing.
 class IsTypingIndicator extends StatefulWidget {
-  /// Size of each dot.
   final double size;
 
-  /// Color of the dots. Defaults to the theme's `onSurface` color.
   final Color? color;
 
-  /// Duration of a single bounce animation cycle for a dot.
   final Duration? duration;
 
-  /// Horizontal spacing between the dots.
   final double spacing;
 
-  /// Creates an animated typing indicator.
   const IsTypingIndicator({
     super.key,
     this.size = 6,
@@ -39,8 +32,6 @@ class _IsTypingIndicatorState extends State<IsTypingIndicator>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Reduced motion: the dots hold still instead of bouncing for as long as
-    // someone is typing.
     final reduced = MediaQuery.disableAnimationsOf(context);
     if (reduced == _reduced) return;
     _reduced = reduced;

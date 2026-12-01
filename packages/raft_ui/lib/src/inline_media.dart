@@ -1,6 +1,3 @@
-// Web inline audio / video attachment cards (MessageItem.tsx
-// InlineVideoAttachmentCard, InlineAudioAttachmentCard, InlineAudioPlayer).
-// The app owns the media: URL, download, decoding, play state.
 import 'dart:math' as math;
 
 import 'hover_region.dart';
@@ -20,18 +17,6 @@ import 'tooltip.dart';
 
 enum RaftInlineMediaState { idle, loading, failed, ready }
 
-/// The video card (Web InlineVideoAttachmentCard): a black 16:9 box whose
-/// video is letterboxed (`object-contain`), so a portrait clip keeps its
-/// aspect between black bars. The poster is the first decoded frame (the
-/// paused video surface) or [poster] (a server thumbnail) beneath it.
-///
-/// Controls follow the native `<video controls>` Web renders: a centred Play
-/// button while paused (on hover with a mouse, always on touch), a bottom bar
-/// (play / pause, time, seek, volume) on hover, while paused after the first
-/// play, or for a few seconds after a tap on touch; clicking the picture
-/// toggles playback. The corner action opens the full preview. While loading
-/// a spinner shows, and a failure reads as the codec warning with a download
-/// action.
 class RaftInlineVideo extends StatefulWidget {
   const RaftInlineVideo({
     super.key,
@@ -57,32 +42,22 @@ class RaftInlineVideo extends StatefulWidget {
   final RaftInlineMediaState state;
   final String filename;
 
-  /// The failed state's message, already localized and specific to the cause
-  /// (proxy unreachable, expired link, ...). Null reads as Web's codec
-  /// warning.
   final String? failureMessage;
 
-  /// Failed state actions beside Download: reopen the media (signs the link
-  /// again) and open Settings > Network. A null callback hides the action.
   final VoidCallback? onRetry, onNetworkSettings;
 
-  /// The decoded video surface (state ready).
   final Widget? video;
 
-  /// Server thumbnail shown until the video surface has a frame.
   final Widget? poster;
   final bool playing, buffering;
   final Duration position, duration;
 
-  /// 0..100 like the native player.
   final double volume;
 
-  /// Touch input (controls without hover). Defaults to the mobile platforms.
   final bool? touch;
   final VoidCallback? onTogglePlay, onOpenPreview, onDownload;
   final ValueChanged<Duration>? onSeek;
 
-  /// 0..100.
   final ValueChanged<double>? onVolume;
 
   @override
@@ -95,9 +70,6 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
   bool get ready =>
       widget.state == RaftInlineMediaState.ready && widget.video != null;
 
-  /// Warning icon, the cause and the actions the user can take. With only the
-  /// Download action this is Web's failed card; a card with more actions
-  /// drops the icon so a phone-width card (140 px tall) still fits.
   Widget _failedBody(BuildContext context, RaftTokens t) {
     TextStyle style(double alpha, FontWeight weight) => TextStyle(
       fontFamily: t.headingFont,
@@ -173,8 +145,6 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
       ],
     );
     if (!extra) return body;
-    // A phone-width card is 140 px tall: a long cause and three actions shrink
-    // to fit rather than overflow.
     return LayoutBuilder(
       builder: (context, constraints) => FittedBox(
         fit: BoxFit.scaleDown,
@@ -204,7 +174,6 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
         child: RaftSpinner(size: 24, inverse: true),
       ),
       RaftInlineMediaState.failed => Center(
-        // `max-w-[256px] px-4`: the padding is inside the 256 px box.
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 256),
           child: Padding(
@@ -221,8 +190,6 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
         ),
       ),
     };
-    // A tap while the player is still being prepared is kept (the card queues
-    // the play), so the picture reacts in every state but failed.
     final interactive = widget.state != RaftInlineMediaState.failed;
     return Align(
       alignment: Alignment.centerLeft,
@@ -305,8 +272,6 @@ class _RaftInlineVideoState extends State<RaftInlineVideo> {
   }
 }
 
-/// `aspect-video` as the browser lays it out: 16:9 with the height snapped to
-/// a whole pixel (a 440 px card is 248 px tall, not 247.5).
 class _CardBox extends StatelessWidget {
   const _CardBox({required this.child});
   final Widget child;
@@ -326,22 +291,6 @@ class _CardBox extends StatelessWidget {
   );
 }
 
-/// The video card on a phone (no inline player): the poster at the video's own
-/// shape with a play button in the middle and the length in a corner. A tap
-/// anywhere on it opens the media viewer, which plays the video.
-///
-/// The box takes [aspectRatio] (width over height of the displayed picture;
-/// 16:9 while the shape is unknown) at the card's width, capped at
-/// [maxHeightFraction] of the screen height; a taller picture is cropped to
-/// fill (cover), never squeezed. Without a [poster] (none yet, or it could not
-/// be read) the box is a neutral placeholder, not black, and keeps the play
-/// button.
-///
-/// [heroTag] / [heroEnabled] put the picture on the card-to-viewer flight (see
-/// [RaftMediaHero]); the flight shows [poster] only, never a player.
-/// Why a video card shows no preview (Web `useRefreshingMediaUrl`'s
-/// `InlineMediaFailure`): the link or network failed (Retry helps), or the
-/// platform cannot decode the file (only Download does).
 enum RaftVideoPreviewFailure { unavailable, unsupported }
 
 class RaftVideoPosterCard extends StatelessWidget {
@@ -363,29 +312,22 @@ class RaftVideoPosterCard extends StatelessWidget {
   final String filename;
   final ImageProvider? poster;
 
-  /// The preview could not be made: the card says so and offers Retry (when
-  /// the failure is [RaftVideoPreviewFailure.unavailable]) and Download.
   final RaftVideoPreviewFailure? failure;
   final VoidCallback? onRetry, onDownload;
 
-  /// Width over height of the displayed picture, when known.
   final double? aspectRatio;
   final Duration? duration;
 
-  /// The upload is still running: a spinner instead of the play button.
   final bool loading;
   final VoidCallback? onOpen;
   final Object? heroTag;
   final bool heroEnabled;
   final double maxHeightFraction;
 
-  /// The shape used while the real one is unknown.
   static const defaultAspect = 16 / 9;
 
-  /// The card never grows wider than this (Web `max-w-[448px]`).
   static const maxCardWidth = 448.0;
 
-  /// The box for a card [width] wide: the picture's shape, capped in height.
   static Size boxFor(
     double width,
     double? aspectRatio, {
@@ -525,8 +467,6 @@ class RaftVideoPosterCard extends StatelessWidget {
     );
   }
 
-  /// Web `MessageVideoPreviewFallback` with the failure content: a warning, what
-  /// went wrong, then Retry and Download to view.
   Widget _failed(
     BuildContext context,
     RaftTokens t,
@@ -614,7 +554,6 @@ class RaftVideoPosterCard extends StatelessWidget {
   }
 }
 
-/// The round play button over a poster.
 class _PlayDisc extends StatelessWidget {
   const _PlayDisc();
 
@@ -647,8 +586,6 @@ String raftAudioTimestamp(Duration value) {
   return '${total ~/ 60}:${(total % 60).toString().padLeft(2, '0')}';
 }
 
-/// The audio card: icon + filename + download over the player (or its loading
-/// / failed placeholder).
 class RaftInlineAudio extends StatelessWidget {
   const RaftInlineAudio({
     super.key,
@@ -671,11 +608,8 @@ class RaftInlineAudio extends StatelessWidget {
   final bool playing;
   final Duration position, duration;
 
-  /// The failed state's message, already localized and specific to the cause.
-  /// Null keeps the one-line "Download to view" placeholder.
   final String? failureMessage;
 
-  /// 0..1.
   final double volume;
   final VoidCallback? onDownload, onTogglePlay, onRetry, onNetworkSettings;
   final ValueChanged<Duration>? onSeek;
@@ -689,8 +623,6 @@ class RaftInlineAudio extends StatelessWidget {
     final downloadLabel = raftFormat(context, 'Download {filename}', {
       'filename': filename,
     });
-    // Download button: `border border-line-muted bg-layer-panel` (no Brutal
-    // override).
     Widget square(double size, Widget child) => Container(
       width: size,
       height: size,
@@ -865,8 +797,6 @@ class RaftInlineAudio extends StatelessWidget {
         : GestureDetector(
             key: const Key('audio-placeholder'),
             behavior: HitTestBehavior.opaque,
-            // Idle: the player was released (or not prepared yet); a tap prepares
-            // it and plays.
             onTap: state == RaftInlineMediaState.failed
                 ? onDownload
                 : state == RaftInlineMediaState.idle
@@ -935,9 +865,6 @@ class RaftInlineAudio extends StatelessWidget {
   }
 }
 
-/// Web `AudioPreviewBody` (modal variant): the `max-w-xl` bordered panel card
-/// with the 40 px music badge, name and "Audio file" over the audio rails, in
-/// the viewer's canvas.
 class RaftAudioPreview extends StatelessWidget {
   const RaftAudioPreview({
     super.key,
@@ -954,7 +881,6 @@ class RaftAudioPreview extends StatelessWidget {
   final bool playing;
   final Duration position, duration;
 
-  /// 0..1.
   final double volume;
   final VoidCallback? onTogglePlay;
   final ValueChanged<Duration>? onSeek;
@@ -965,8 +891,6 @@ class RaftAudioPreview extends StatelessWidget {
     final t = RaftTokens.of(context);
     final line = t.colors['line-muted']!;
     final strong = t.strong;
-    // Centred when the card fits; scrolls when it does not (landscape, large
-    // text, a short window).
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -1157,8 +1081,6 @@ class _AudioPlayer extends StatelessWidget {
                 ),
               ),
               ConstrainedBox(
-                // 76px is a minimum: a larger text size widens the label
-                // instead of cutting it.
                 constraints: const BoxConstraints(minWidth: 76),
                 child: Text(
                   timeLabel,
@@ -1211,7 +1133,6 @@ class _AudioPlayer extends StatelessWidget {
   }
 }
 
-/// The audio rails: a bordered track with a flat fill and a square thumb.
 class _RailSlider extends StatelessWidget {
   const _RailSlider({
     super.key,
@@ -1301,9 +1222,6 @@ class _RailSlider extends StatelessWidget {
   }
 }
 
-/// Web MessageItem attachment area: the image gallery, then the inline videos
-/// and the inline audio cards (each `space-y-2`), then every other attachment
-/// as a wrapping group of cards; 8px between groups.
 class RaftAttachmentStack extends StatelessWidget {
   const RaftAttachmentStack({
     super.key,

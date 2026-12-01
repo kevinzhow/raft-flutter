@@ -2,26 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'sized_image.dart';
 
-/// Which pose Ottie takes (raft-ui `OtterIndicator` `status`).
 enum RaftOtterStatus { wait, process, error }
 
-/// raft-ui `OtterIndicator` (0.95.3): Ottie resting, quietly typing or tilting
-/// its head with a question mark. Decorative: the nearby status text says what
-/// it means. This is the still pose the Web shows under reduced motion (the
-/// loop frames are not animated here, so it never wakes an idle app).
-///
-/// The art is one 3x2 sprite sheet per pose (`wait` is a single frame); the
-/// first frame is the resting / typing pose, the last the tilted one.
 class RaftOtterIndicator extends StatelessWidget {
   const RaftOtterIndicator({super.key, required this.status, this.size = 40});
   final RaftOtterStatus status;
 
-  /// The square box, 40 or larger.
   final double size;
 
   static const _package = 'raft_ui';
 
-  /// The art, decoded no larger than the box it fills.
   static Widget _art(String asset, double width, double height, BoxFit fit) =>
       RaftSizedImage(
         // ignore: raft_lints/avoid_raw_image_decode -- Bundled brand art handed straight to RaftSizedImage, so it decodes at the display size.
@@ -56,8 +46,6 @@ class RaftOtterIndicator extends StatelessWidget {
         BoxFit.contain,
       ),
       RaftOtterStatus.process => _frame('assets/otter/process.webp', 0, 0),
-      // The tilted frame replaces the top of the resting one; the question mark
-      // is drawn on top (`r-otter-indicator__question`).
       RaftOtterStatus.error => Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
@@ -74,7 +62,6 @@ class RaftOtterIndicator extends StatelessWidget {
               angle: 10 * 3.14159265 / 180,
               child: Text(
                 '?',
-                // Part of the drawing: it scales with Ottie, not with the text.
                 textScaler: TextScaler.noScaling,
                 style: TextStyle(
                   // ds-allow: raft-ui `r-otter-indicator__question`: 11.4 of the 48 viewBox

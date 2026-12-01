@@ -1,4 +1,3 @@
-/// Resolves sidebar pin identities to actual conversation IDs, including DMs.
 Set<String> historyPinnedChannels(
   Map<String, dynamic> preferences,
   Iterable<Map<String, dynamic>> conversations,

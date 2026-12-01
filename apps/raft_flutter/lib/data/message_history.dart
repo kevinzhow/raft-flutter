@@ -11,7 +11,6 @@ import 'history_memory.dart';
 import 'reading_positions.dart';
 import 'history_gaps.dart';
 
-/// Receiver authority for persisted rows. A saved role never grants access.
 class MessageHistoryScope {
   const MessageHistoryScope({
     required this.origin,
@@ -27,7 +26,6 @@ class MessageHistoryScope {
   List<String> get key => [origin, principal, server, channel];
 }
 
-/// Fixed-width decimal keys preserve unsigned 64-bit ordering on every host.
 String historySequenceKey(Object? value) {
   if (value is int && (value < 0 || value > 9007199254740991)) {
     throw const FormatException('Message sequence must be an exact decimal.');
@@ -45,7 +43,6 @@ String historySequenceKey(Object? value) {
 
 final historyMaxSequence = (BigInt.one << 64) - BigInt.one;
 
-/// A completed local page, including its proven older boundary.
 class LocalMessageHistoryPage {
   LocalMessageHistoryPage(
     Iterable<Map<String, dynamic>> rows, {
@@ -58,7 +55,6 @@ class LocalMessageHistoryPage {
   final bool hasMore, historyLimited;
   final DateTime verifiedAt;
 
-  /// Reply previews of the parents in [rows], by parent message id.
   final Map<String, dynamic> summaries;
   Map<String, dynamic> get page => {
     'messages': rows,
@@ -68,7 +64,6 @@ class LocalMessageHistoryPage {
   };
 }
 
-/// Request metadata belongs to the client object, never to the server payload.
 class MessageHistoryPage extends MapBase<String, dynamic> {
   MessageHistoryPage(
     Map<String, dynamic> page, {
@@ -94,7 +89,6 @@ class MessageHistoryPage extends MapBase<String, dynamic> {
   final String? target;
   final DateTime? verifiedAt;
 
-  /// Receiver-owned rows that existed before this response was presented.
   final Map<String, Map<String, dynamic>> heldBeforeAdmission;
   String get queryKey => historyQueryKey(
     before: before,
@@ -135,13 +129,11 @@ HistoryReadKey historyReadKey(
   queryKey,
 );
 
-/// Optional device capability. Existing in-memory cache doubles keep working.
 abstract interface class MessageHistoryProvider {
   bool get messageHistoryEnabled;
   MessageHistoryStorage get messageHistory;
 }
 
-/// Persistent accepted projections and proven page ranges, independent of UI.
 abstract interface class MessageHistoryStorage {
   HistoryReadPolicy get reads;
   HistoryCapacity get capacity;
@@ -166,15 +158,11 @@ abstract interface class MessageHistoryStorage {
   );
   Future<int> migrateLegacy(MessageHistoryScope scope, {int limit = 4});
 
-  /// Reply previews follow their parent rows: stored only for a live row,
-  /// and removed with it. The network page remains the authority.
   Future<void> saveSummaries(
     MessageHistoryScope scope,
     Map<String, dynamic> summaries,
   );
 
-  /// Orders receiver events, including asynchronous parent-scope resolution.
-  /// This queue is separate from the database queue to avoid nested writes.
   HistoryReceiverQueue get receiver;
   Future<MessageHistoryScope?> knownScope(
     String origin,
@@ -183,7 +171,6 @@ abstract interface class MessageHistoryStorage {
     String channel,
   );
 
-  /// Oldest retained body per authorized conversation, for reconnect checks.
   Future<List<(MessageHistoryScope, BigInt)>> savedRanges(
     String origin,
     String principal,
@@ -209,7 +196,6 @@ abstract interface class MessageHistoryStorage {
     int radius = 15,
   });
 
-  /// Resolve a late HTTP response against already committed live projections.
   Future<Map<String, dynamic>> reconcilePage(
     MessageHistoryScope scope,
     Map<String, dynamic> page, {
@@ -219,10 +205,7 @@ abstract interface class MessageHistoryStorage {
     bool focused = false,
   });
 
-  /// Commit after the receiver admitted the response through its scope ticket.
   Future<void> acceptPage(MessageHistoryPage page);
-  /// [live] marks rows that arrived on a connected socket: each one extends
-  /// the saved tail it follows instead of leaving a gap before it.
   Future<bool> acceptEvents(
     MessageHistoryScope scope,
     Iterable<Map<String, dynamic>> rows, {
@@ -231,7 +214,6 @@ abstract interface class MessageHistoryStorage {
     bool live = false,
   });
 
-  /// Compatibility snapshots are imported without inventing continuity.
   Future<void> importWindow(
     String origin,
     String principal,
@@ -249,7 +231,6 @@ abstract interface class MessageHistoryStorage {
   );
 }
 
-/// A retention operation retired an in-flight read. Retry with a fresh fence.
 class HistoryReadRetired implements Exception {
   const HistoryReadRetired();
 }
@@ -435,7 +416,6 @@ class HistoryReceiverQueue {
   }
 
   Future<T> run<T>(Future<T> Function() action) {
-    // A new message or replay is an ordering barrier between edit batches.
     _edits.clear();
     return _append(action);
   }
@@ -466,8 +446,6 @@ class HistoryReceiverQueue {
       }),
     );
     return batch.done = _append(() async {
-      // One fixed positive deadline; continuous input cannot postpone it.
-      // This waits outside the database queue, so local reads stay available.
       await batch.ready.future;
       if (identical(_edits[key], batch)) _edits.remove(key);
       try {

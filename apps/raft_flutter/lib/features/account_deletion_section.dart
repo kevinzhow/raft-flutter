@@ -1,13 +1,9 @@
-// Settings > Account > Danger zone: Delete Account (Web features/settings/
-// account/DeleteAccountSection.tsx), the last thing on the page. Its button
-// opens the Delete Account page (/s/<slug>/settings/account/delete).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 class AccountDeleteSection extends StatelessWidget {
   const AccountDeleteSection({super.key, required this.onOpen});
 
-  /// Opens the Delete Account page, keeping the query.
   final VoidCallback onOpen;
 
   @override

@@ -1,13 +1,3 @@
-// raft-ui `InboxItem` (0.95.3), compact density: the only one Web v1.24 mounts
-// (InboxRow.tsx, ObjectInboxRow.tsx). A list cell: the row is a grid of
-// leading tile, text and actions, its fill an 8px-inset rounded cell; one
-// trigger covers it (the Tab stop and the semantics label); the actions are
-// separate stops that fade in on hover or focus (always shown on touch).
-//
-// Reads the generated `inbox_item` / `inbox_item_skeleton` recipes. Left out
-// on purpose (nothing Flutter mounts needs them): the selection checkbox
-// slot, the `context`/`message` slots, the trailing
-// unread pixel (hidden in compact) and the roomy density.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
@@ -52,16 +42,6 @@ raft.RaftInboxItemRecipeStyle _resolve(
   );
 }
 
-/// One Activity list row. [leading] is the 36x36 tile (an icon tile or an
-/// avatar), [leadingBadge] the 14x14 corner mark on it. [title], [body] and
-/// [timestamp] take the recipe's text style; [timestamp] only shows while the
-/// row is hovered or keyboard-focused (never on touch). [marks] are the small
-/// hint-coloured status items after the body. [actions] fade in on hover and
-/// focus, and are always shown on touch.
-///
-/// [semanticLabel] is the one name of the row (title, body and time in words);
-/// the trigger carries it and [onOpen]. [onOpen] null or [disabled] makes the
-/// row inert.
 class RaftInboxItem extends StatefulWidget {
   const RaftInboxItem({
     super.key,
@@ -94,56 +74,36 @@ class RaftInboxItem extends StatefulWidget {
   final Widget title;
   final Widget? leading, leadingBadge, timestamp, body, metadata;
 
-  /// The recipe's caption below the heading, separate from the activity body.
   final Widget? subtitle;
   final List<Widget> marks, actions;
 
-  /// Web `data-active`: the row open in the detail pane.
   final bool selected;
 
-  /// The row owns the current popup. Keep its cell fill and actions visible.
   final bool popupOpen;
 
-  /// Web `data-unread`: the title is bold and foreground.
   final bool unread;
   final bool disabled;
   final VoidCallback? onOpen;
   final FocusNode? focusNode;
 
-  /// `ActivityRowTime`: a row under a day old shows its short time ("now",
-  /// "3m", "2h") at rest, on touch too; only an older row's clock is revealed
-  /// by hover or keyboard focus (never on touch). `true` is the former.
   final bool timestampAtRest;
 
-  /// Draw the timestamp in InboxItemTrailing, centered beside the content.
   final bool timestampTrailing;
 
-  /// The time in words ("Today at 5:20 PM"), a [RaftTooltip] on the shown
-  /// timestamp. Mouse only.
   final String? timestampTooltip;
 
-  /// Web `data-located` (`useLocated`): the row a jump landed on is washed
-  /// `info-soft`, held 1.2 s and faded out by 2 s. The caller clears it after
-  /// [raftLocatedDuration]; the fade is the component's.
   final bool located;
 
-  /// Press-and-hold (touch) and right click (mouse), with the global position
-  /// the row menu opens at.
   final ValueChanged<Offset>? onLongPress, onSecondaryTap;
 
-  /// Screen-reader-only actions on the row's trigger, by label (Web's phone
-  /// Done: a visually hidden button for assistive technology). Each is a
-  /// `CustomSemanticsAction`; nothing is drawn.
   final Map<String, VoidCallback> semanticActions;
 
   @override
   State<RaftInboxItem> createState() => _RaftInboxItemState();
 }
 
-/// raft-ui `LOCATED_MS`.
 const Duration raftLocatedDuration = Duration(milliseconds: 2000);
 
-/// The open triggers of mounted rows: Up and Down move between these.
 final Expando<bool> _rowTriggers = Expando<bool>('RaftInboxItem trigger');
 
 class _InboxRowWidth extends InheritedWidget {
@@ -196,8 +156,6 @@ class _RaftInboxItemState extends State<RaftInboxItem>
     super.dispose();
   }
 
-  /// Up and Down on a row's trigger focus the previous or next row's, across
-  /// day groups (Web `moveRowFocus`): plain keys only, never the actions.
   KeyEventResult _moveRow(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
@@ -252,7 +210,6 @@ class _RaftInboxItemState extends State<RaftInboxItem>
         widget.timestamp != null &&
         (widget.timestampAtRest ||
             (!touch && (_hovered || (_focusWithin && keyboard))));
-    // `--inbox-item-actions-room`: 40 with a mouse while revealed, 44 on touch.
     final room = !hasLine || !hasActions
         ? 0.0
         : touch
@@ -340,7 +297,6 @@ class _RaftInboxItemState extends State<RaftInboxItem>
                   child: AnimatedBuilder(
                     animation: _located,
                     builder: (context, _) {
-                      // Held to 1.2 s, then faded out by 2 s.
                       final fade = MediaQuery.disableAnimationsOf(context)
                           ? (_located.value < .6 ? 1.0 : 0.0)
                           : (1 - (_located.value - .6) / .4).clamp(0.0, 1.0);
@@ -549,8 +505,6 @@ class _RaftInboxItemState extends State<RaftInboxItem>
                       child: AnimatedOpacity(
                         opacity: revealed ? 1 : 0,
                         duration: duration,
-                        // Web keeps the resting actions in the accessibility
-                        // tree (opacity 0, still focusable).
                         alwaysIncludeSemantics: true,
                         child: IgnorePointer(
                           key: const ValueKey('inbox-item-actions'),
@@ -634,8 +588,6 @@ class _Leading extends StatelessWidget {
   }
 }
 
-/// `InboxItemListGroup` (+ `InboxItemListHeading`): a heading over the rows of
-/// a group with the list's 2px gap; consecutive groups are 6px apart.
 class RaftInboxItemListGroup extends StatelessWidget {
   const RaftInboxItemListGroup({
     super.key,
@@ -650,7 +602,6 @@ class RaftInboxItemListGroup extends StatelessWidget {
   final String? heading;
   final List<Widget> children;
 
-  /// `first:mt-0`: the first group of a list has no top margin.
   final bool first;
 
   @override
@@ -720,9 +671,6 @@ Widget _inboxSkeletonTextBar({
   bool mono = false,
 }) {
   final fontSize = style.fontSize!;
-  // CSS vertical-align: middle centers the inline box half an x-height above
-  // the line baseline. These are the OS/2 sxHeight / unitsPerEm values of the
-  // bundled Space Grotesk and Space Mono faces used by the recipe's slots.
   final xHeight = fontSize * (mono ? .496 : .486);
   final height = fontSize * .75;
   final top = (baseline ?? raftCssBaseline(style)) - (xHeight + height) / 2;
@@ -741,9 +689,6 @@ Widget _inboxSkeletonTextBar({
   );
 }
 
-/// `InboxItemSkeleton` (compact, leading, line): a disabled row of bars with
-/// the loaded row's padding and line heights, so nothing moves when the
-/// content arrives. [index] is the row's zero-based position in its group.
 class RaftInboxItemSkeleton extends StatelessWidget {
   const RaftInboxItemSkeleton({super.key, this.index = 0});
   final int index;
@@ -851,11 +796,6 @@ class RaftInboxItemSkeleton extends StatelessWidget {
   }
 }
 
-/// `InboxItemStatus`: a task conversation's state, last in the marks before the
-/// count. The word is a [RaftTaskStatusBadge]; in a row narrower than 320 it is
-/// the status icon alone (`itemStatusPixel`) with the word in a tooltip. The
-/// word is also the row's accessible name, which the caller composes into
-/// `RaftInboxItem.semanticLabel` (the row's content is excluded from semantics).
 class RaftInboxItemStatus extends StatelessWidget {
   const RaftInboxItemStatus({
     super.key,
@@ -865,7 +805,6 @@ class RaftInboxItemStatus extends StatelessWidget {
   final RaftMessageTaskStatus status;
   final String label;
 
-  /// `@max-[320px]/inbox-item-row`.
   static const double pixelBreakpoint = 320;
 
   @override

@@ -2,12 +2,6 @@ import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
 
-/// Sidebar order I/O, request fencing and serialized section updates.
-///
-/// The source workspace owns this repository and shares it with borrowed pages.
-/// Its existing order projection stays on the controller during migration;
-/// callbacks preserve direct field assignments and presentation-local defaults.
-/// Reloads use the controller's public entrypoint so overrides still apply.
 class SidebarRepository {
   SidebarRepository(
     this.client, {
@@ -67,14 +61,9 @@ class SidebarRepository {
       _setOrder(Map<String, dynamic>.from(value));
       _saveDevice(_order());
       _changed();
-    } catch (_) {
-      /* Cached order remains usable while offline. */
-    }
+    } catch (_) {}
   }
 
-  /// Publish optimistically, then serialize versioned section writes.
-  /// A failed current write restores its previous projection; conflicts reload.
-  /// Returns the acknowledged order for this write, or null on failure.
   Future<Map<String, dynamic>?> update(Map<String, dynamic> updates) async {
     final id = _serverId() ?? client.serverId;
     if (id == null || _isDisposed()) return null;
@@ -109,7 +98,6 @@ class SidebarRepository {
         final acknowledged = {...next, ...reply};
         if (queued) _confirmedVersion = reply['sectionsVersion'] as num?;
         if (queued && sequence != _sectionSeq) {
-          // Keep the newer queued write's optimistic order; adopt versions.
           _setOrder({
             ..._order(),
             if (reply['sectionsVersion'] != null)
@@ -140,7 +128,6 @@ class SidebarRepository {
     if (!sections) return perform(0, null, false);
     final sequence = ++_sectionSeq;
     _confirmedVersion ??= previous['sectionsVersion'] as num?;
-    // An idle queue sends immediately; followers use its confirmed version.
     final run = _sectionsInFlight == 0
         ? perform(sequence, _confirmedVersion, true)
         : _sectionTail.then((_) => perform(sequence, _confirmedVersion, true));

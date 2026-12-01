@@ -11,25 +11,6 @@ import 'media_failure.dart';
 import 'media_probe.dart';
 import 'video_frame_probe.dart';
 
-/// Windows and Linux: the first picture of a video through a one-off, muted,
-/// paused libmpv player (media_kit), the engine that plays video there.
-///
-/// How the picture is made: the player has no video output (`vo=null`, so no
-/// window, no GL, no Xvfb needed), decodes the first frame while paused, and
-/// mpv's `screenshot-to-file` writes it as a JPEG (mpv encodes, at
-/// `screenshot-jpeg-quality`). The longest edge is limited by an mpv video
-/// filter, so a 1080p frame is scaled before it is encoded. The screenshot
-/// applies the container rotation on Linux; Windows carries it in EXIF
-/// orientation. Nothing is decoded or encoded in Dart.
-///
-/// Only the byte ranges libmpv needs are read: the demuxer buffer is tiny
-/// (`demuxer-max-bytes`, no read-ahead, no cache), so a moov-first file costs
-/// the header plus the first key frame, and a moov-last file one more ranged
-/// read at the end. [probe] gives up past `maxBytes` (the stream position the
-/// demuxer reached) or `timeout`.
-///
-/// One player lives per probe and it is always disposed: after a frame, a
-/// failure, a timeout and a [cancel].
 class MpvVideoFrameProbe implements VideoFrameProbe {
   MpvVideoFrameProbe({
     MpvFrameSession Function()? sessionFactory,
@@ -38,12 +19,10 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
 
   final MpvFrameSession Function() _sessionFactory;
 
-  /// How often the probe looks at its player.
   final Duration pollInterval;
 
   final _active = <String, _Probe>{};
 
-  /// Probes still running (a leak check for tests and the integration run).
   @visibleForTesting
   int get activeCount => _active.length;
 
@@ -56,7 +35,6 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     Duration timeout = const Duration(seconds: 20),
     int maxBytes = 16 * 1024 * 1024,
   }) async {
-    // A second probe under the same id replaces the first.
     final previous = _active[id];
     final active = _active[id] = _Probe();
     if (previous != null) previous.cancel();
@@ -97,8 +75,6 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     final clock = Stopwatch()..start();
     MpvFrameSession? session;
 
-    /// Races [work] with the cancel request and the time budget, so a stuck
-    /// libmpv call cannot hold the probe past either.
     Future<T> guarded<T>(Future<T> work) {
       final left = timeout - clock.elapsed;
       if (left <= Duration.zero) {
@@ -166,8 +142,6 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
         if (snap.hasSize) {
           final jpeg = await guarded(session.grab());
           if (jpeg != null) {
-            // The rotation (a property of the decoded frame) and the duration
-            // are final only now: read them after the picture.
             final done = await guarded(session.snapshot(settled: true));
             final size = displaySize(done.width, done.height, done.rotation);
             return VideoFrameInfo(
@@ -186,8 +160,6 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
       _log('raft.media: frame probe ${error.kind.name} ${error.message ?? ''}');
       rethrow;
     } on Object catch (error) {
-      // A libmpv or file-system error: the frame is not available here.
-      // Only the type of a libmpv or file-system error is logged (its text can carry a path or URL).
       _log('raft.media: frame probe failed ${error.runtimeType}');
       throw const VideoFrameException(VideoFrameFailure.failed, 'player error');
     } finally {
@@ -202,16 +174,12 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     }
   }
 
-  /// The failure libmpv reported: the log text first; when it names no cause,
-  /// one tiny ranged request through the same proxy decision
-  /// ([MediaDiagnosis]). Only an expired signature has its own class.
   Future<VideoFrameException> _classify(
     _Probe active,
     MpvFrameSession session,
     Uri url,
     Map<String, String> headers,
   ) async {
-    // The log is asynchronous: the cause line can land just after the failure.
     await Future<void>.delayed(const Duration(milliseconds: 150));
     if (active.cancelled) {
       return const VideoFrameException(VideoFrameFailure.cancelled);
@@ -239,7 +207,6 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
     return failureOf(found);
   }
 
-  /// Only 401, 403 and 410 (an expired signature) have a class of their own.
   @visibleForTesting
   static VideoFrameException failureOf(MediaFailure found) =>
       VideoFrameException(
@@ -249,24 +216,18 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
         found.kind.name,
       );
 
-  /// The displayed size of a picture stored as [width] x [height] with the
-  /// container asking for [rotation] degrees: 90 and 270 swap the sides.
   @visibleForTesting
   static (int, int) displaySize(int width, int height, int rotation) =>
       normalizeRotation(rotation) % 180 == 0
       ? (width, height)
       : (height, width);
 
-  /// [degrees] folded into 0, 90, 180 or 270 (the nearest right angle).
   @visibleForTesting
   static int normalizeRotation(int degrees) {
     final folded = ((degrees % 360) + 360) % 360;
     return (((folded + 45) ~/ 90) * 90) % 360;
   }
 
-  /// The mpv `vf` that limits the longest edge of the stored picture to
-  /// [maxEdge] and never enlarges it. The container rotation does not change
-  /// which edge is longest, and the screenshot applies it afterwards.
   @visibleForTesting
   static String scaleFilter(int maxEdge) {
     final edge = maxEdge < 16 ? 16 : maxEdge;
@@ -283,7 +244,6 @@ class MpvVideoFrameProbe implements VideoFrameProbe {
   }
 }
 
-/// Bookkeeping of one running probe: cancel request and completion.
 class _Probe {
   bool cancelled = false;
   final _cancelListeners = <void Function()>[];
@@ -300,8 +260,6 @@ class _Probe {
     _cancelListeners.clear();
   }
 
-  /// Calls [listener] when the probe is cancelled (at once when it already
-  /// is); the result removes it again.
   void Function() onCancel(void Function() listener) {
     if (cancelled) {
       listener();
@@ -317,7 +275,6 @@ class _Probe {
   }
 }
 
-/// What a session is asked to open.
 @immutable
 class MpvFrameRequest {
   const MpvFrameRequest({
@@ -331,8 +288,6 @@ class MpvFrameRequest {
   final int maxEdge, maxBytes;
 }
 
-/// What the probe sees of a session at one moment. [width] and [height] are
-/// the stored picture size (before [rotation]).
 @immutable
 class MpvFrameSnapshot {
   const MpvFrameSnapshot({
@@ -345,56 +300,31 @@ class MpvFrameSnapshot {
   final int width, height, rotation;
   final Duration duration;
 
-  /// How far into the file the demuxer has read (a stand-in for the bytes
-  /// read, which libmpv does not report).
   final int streamPosition;
   bool get hasSize => width > 0 && height > 0;
 }
 
-/// One libmpv player used once. The seam of [MpvVideoFrameProbe]: tests pass
-/// a fake; [LibmpvFrameSession] is the real one.
 abstract interface class MpvFrameSession {
-  /// libmpv said the input cannot be played (see [isPlaybackFailure]).
   bool get failed;
 
-  /// The input has no picture to show (an audio-only file).
   bool get noVideo;
 
-  /// The libmpv text since [open] that a failure is classified from.
   String get evidence;
   Future<void> open(MpvFrameRequest request);
 
-  ///
-  /// [settled]: the picture is out, so read the final values from libmpv
-  /// itself (the state stream can lag behind it).
   Future<MpvFrameSnapshot> snapshot({bool settled = false});
 
-  /// The JPEG of the current picture, or null when there is none yet.
   Future<Uint8List?> grab();
 
-  /// Stops the player and frees everything it holds. Idempotent.
   Future<void> dispose();
 }
 
-/// A libmpv instance kept between probes (see [LibmpvPlayerPool]).
 abstract interface class PooledPlayer {
-  /// Stops what it plays, closes its connection and forgets the last probe.
   Future<void> reset();
 
-  /// Ends the instance for good.
   Future<void> dispose();
 }
 
-/// The libmpv players of the frame probe, kept between probes.
-///
-/// Creating and disposing a media_kit `Player` per probe was measured on
-/// Linux: every instance runs its own Lua script VMs and ends 5 s after
-/// `dispose`, resident memory grew about 40 MB per probe and, once the dying
-/// instances overlapped, the next `Player` never finished initialising (the
-/// probe hung). Reusing a player is flat (60 probes: +28 MB, stable threads).
-/// So a probe leases a player, the pool stops it after the probe and keeps up
-/// to [maxIdle] of them for [idleFor], then disposes them. A player that
-/// fails to reset is disposed instead of reused.
 class LibmpvPlayerPool<T extends PooledPlayer> {
   LibmpvPlayerPool(
     this._create, {
@@ -403,7 +333,6 @@ class LibmpvPlayerPool<T extends PooledPlayer> {
     this.settle = const Duration(seconds: 3),
   });
 
-  /// The pool of the app.
   static final LibmpvPlayerPool<LibmpvPlayer> shared = LibmpvPlayerPool(
     LibmpvPlayer.new,
   );
@@ -414,15 +343,12 @@ class LibmpvPlayerPool<T extends PooledPlayer> {
   final _idle = <T>[];
   Timer? _timer;
 
-  /// Players alive: idle ones plus those leased.
   int get alive => _idle.length + _leased;
   int get idleCount => _idle.length;
   int _leased = 0;
 
-  /// How many players were ever created and ended (tests, diagnostics).
   int created = 0, ended = 0;
 
-  /// An idle player, or a new one.
   T acquire() {
     _timer?.cancel();
     _timer = null;
@@ -437,7 +363,6 @@ class LibmpvPlayerPool<T extends PooledPlayer> {
     return player;
   }
 
-  /// Gives [player] back. Reused when [reusable] and it resets cleanly.
   Future<void> release(T player, {bool reusable = true}) async {
     var keep = reusable && _idle.length < maxIdle;
     if (keep) {
@@ -476,15 +401,12 @@ class LibmpvPlayerPool<T extends PooledPlayer> {
   Future<void> _end(T player) async {
     ended++;
     try {
-      // A player stuck in its start-up never answers; do not wait for it.
       await player.dispose().timeout(settle);
     } on Object {
       // best effort
     }
   }
 
-  /// Ends the idle players now (app shutdown, sign-out, tests). Players of
-  /// running probes come back to the pool when their probe ends.
   Future<void> drain() async {
     _timer?.cancel();
     _timer = null;
@@ -492,18 +414,13 @@ class LibmpvPlayerPool<T extends PooledPlayer> {
   }
 }
 
-/// A media_kit player configured for taking one picture of a video.
 class LibmpvPlayer implements PooledPlayer {
   LibmpvPlayer() {
     MediaKit.ensureInitialized();
     player = Player(
       configuration: const PlayerConfiguration(
-        // The video's own http(s) URL is streamed (mpv does its own
-        // networking, through the proxy decision); nothing else.
         protocolWhitelist: ['file', 'http', 'https', 'tcp', 'tls', 'crypto'],
         libass: false,
-        // No video output: no window, no GL context. mpv still decodes the
-        // first frame and can write it with `screenshot-to-file`.
         vo: 'null',
         muted: true,
         bufferSize: 2 * 1024 * 1024,
@@ -517,7 +434,6 @@ class LibmpvPlayer implements PooledPlayer {
   late final Player player;
   final _subscriptions = <StreamSubscription<dynamic>>[];
 
-  /// The probe using the player now.
   LibmpvFrameSession? sink;
   bool _disposed = false;
 
@@ -528,8 +444,6 @@ class LibmpvPlayer implements PooledPlayer {
     sink = null;
     if (_disposed) throw StateError('disposed');
     await native.command(['stop']);
-    // The log is asynchronous: let the last lines of the probe land before
-    // the next one starts listening.
     await Future<void>.delayed(const Duration(milliseconds: 80));
   }
 
@@ -546,7 +460,6 @@ class LibmpvPlayer implements PooledPlayer {
   }
 }
 
-/// The media_kit/libmpv [MpvFrameSession]: one lease of a [LibmpvPlayer].
 class LibmpvFrameSession implements MpvFrameSession {
   LibmpvFrameSession([LibmpvPlayerPool<LibmpvPlayer>? pool])
     : _pool = pool ?? LibmpvPlayerPool.shared;
@@ -567,8 +480,6 @@ class LibmpvFrameSession implements MpvFrameSession {
   @override
   String get evidence => _recent.join('\n');
 
-  /// Only the lines about opening the input; decoder and output lines are
-  /// about the machine and would colour the class.
   static bool _evidence(String prefix) =>
       prefix == 'ffmpeg' ||
       prefix == 'stream' ||
@@ -582,10 +493,8 @@ class LibmpvFrameSession implements MpvFrameSession {
     _recent.add(text);
   }
 
-  /// libmpv's error stream (also fires for harmless errors; text only).
   void error(String text) => _remember(text);
 
-  /// One libmpv log line of this probe's player.
   void log(PlayerLog event) {
     if (_evidence(event.prefix)) _remember(event.text);
     if (event.text.toLowerCase().contains(
@@ -610,9 +519,6 @@ class LibmpvFrameSession implements MpvFrameSession {
     final native = player.native;
     final url = request.url;
     _maxEdge = request.maxEdge < 16 ? 16 : request.maxEdge;
-    // Small and read-ahead free: the first picture needs the container header
-    // and the first key frame, not the file. The demuxer limit is soft (it
-    // always reads what the first packet needs).
     final buffer = request.maxBytes < 2 * 1024 * 1024
         ? request.maxBytes
         : 2 * 1024 * 1024;
@@ -629,21 +535,16 @@ class LibmpvFrameSession implements MpvFrameSession {
       ('demuxer-max-back-bytes', '0'),
       ('demuxer-readahead-secs', '0'),
       ('network-timeout', '8'),
-      // No audio in, no audio out; no subtitles.
       ('aid', 'no'),
       ('sid', 'no'),
       ('ao', 'null'),
       ('audio-display', 'no'),
-      // A one-off software decode of one picture; no GPU decoder start-up.
       ('hwdec', 'no'),
       ('vd-lavc-threads', '1'),
       ('framedrop', 'vo'),
       ('hr-seek', 'yes'),
       ('screenshot-format', 'jpg'),
       ('screenshot-jpeg-quality', '80'),
-      // The shipped Windows libmpv lacks scale and transpose filters. Clear
-      // the pooled player's size and suppress automatic pixel rotation;
-      // grab() bounds the picture and records its rotation in JPEG metadata.
       (
         'vf',
         Platform.isWindows
@@ -660,8 +561,6 @@ class LibmpvFrameSession implements MpvFrameSession {
       ),
       ('start', 'none'),
       ('pause', 'yes'),
-      // media_kit starts without a video track (nothing displays); this
-      // probe is the video.
       ('vid', 'auto'),
     ];
     for (final (name, value) in properties) {
@@ -675,7 +574,6 @@ class LibmpvFrameSession implements MpvFrameSession {
       return;
     }
     _dir = dir;
-    // From here on this probe owns the player's log.
     failed = false;
     noVideo = false;
     _recent.clear();
@@ -685,8 +583,6 @@ class LibmpvFrameSession implements MpvFrameSession {
 
   @override
   Future<MpvFrameSnapshot> snapshot({bool settled = false}) async {
-    // The picture's own properties, read from libmpv: a pooled player keeps
-    // the state of its last probe in `player.state`.
     final width = int.tryParse(await _read('video-params/w')) ?? 0;
     if (width <= 0) {
       return MpvFrameSnapshot(
@@ -727,11 +623,9 @@ class LibmpvFrameSession implements MpvFrameSession {
     try {
       if (Platform.isWindows && !await _sizeFrame(player.native)) return null;
       if (file.existsSync()) file.deleteSync();
-      // Fails (and is retried by the probe) until mpv has shown its first frame.
       await player.native.command(['screenshot-to-file', file.path, 'video']);
       if (!file.existsSync()) return null;
       final bytes = await file.readAsBytes();
-      // JPEG start-of-image marker.
       if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) return null;
       if (!Platform.isWindows) return bytes;
       final rotation = int.tryParse(await _read('video-params/rotate')) ?? 0;
@@ -741,9 +635,6 @@ class LibmpvFrameSession implements MpvFrameSession {
     }
   }
 
-  /// Uses libswscale through mpv itself, without an optional FFmpeg filter.
-  /// Do not encode until the output has changed size: a paused, reused
-  /// player can still expose its previous frame while reconfiguring.
   Future<bool> _sizeFrame(NativePlayer native) async {
     var width = int.tryParse(await _read('video-params/w')) ?? 0;
     var height = int.tryParse(await _read('video-params/h')) ?? 0;
@@ -771,9 +662,6 @@ class LibmpvFrameSession implements MpvFrameSession {
         int.tryParse(await _read('video-out-params/h')) == height;
   }
 
-  /// The Windows library also lacks the transpose filter used by vo=null.
-  /// EXIF orientation lets the image codec display the bounded JPEG upright,
-  /// without decoding, rotating or re-encoding its pixels in Dart.
   static Uint8List _orientJpeg(Uint8List bytes, int rotation) {
     final orientation = switch (MpvVideoFrameProbe.normalizeRotation(
       rotation,
@@ -784,7 +672,6 @@ class LibmpvFrameSession implements MpvFrameSession {
       _ => 1,
     };
     if (orientation == 1) return bytes;
-    // APP1 Exif, big-endian TIFF, one SHORT Orientation entry and no next IFD.
     // dart format off
     final exif = [
       0xff, 0xd8, 0xff, 0xe1, 0, 34,
@@ -810,8 +697,6 @@ class LibmpvFrameSession implements MpvFrameSession {
     if (_disposed) return;
     _disposed = true;
     final player = _player;
-    // A start-up still running must end before the player can go to the next
-    // probe; one that never does makes the player unfit for reuse.
     var clean = true;
     final opening = _opening;
     if (opening != null) {

@@ -14,16 +14,12 @@ import 'workspace_cache.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// Web `buildThreadParentContextRequest`: the thread panel renders only the
-/// parent, so it asks for no surrounding window (the default is 15 each side).
 Map<String, dynamic> threadParentQuery(String parentChannelId) => {
   'channelId': parentChannelId,
   'before': 0,
   'after': 0,
 };
 
-/// Transport and local paging use the same admitted projections. Request
-/// metadata is held in a Dart object and never added to the server protocol.
 class MessageHistoryPages {
   static MessageHistoryPage savedContext(
     WorkspaceMessageHost host,
@@ -230,8 +226,6 @@ class MessageHistoryPages {
       before: before,
       after: after,
       limit: limit,
-      // Explicit gap repair verifies the missing interval with the server;
-      // returning the same local page would leave its proof unchanged.
       localFirst: localFirst && !gap,
       ticket: w.messageHistoryTicket(
         thread ? w.threadParentChannelId ?? id : id,
@@ -294,8 +288,6 @@ class MessageHistoryPages {
           initial.isNotEmpty &&
           remoteRows is List &&
           remoteRows.isEmpty) {
-        // An empty response has no row IDs for the reconciliation loop below.
-        // Publish its committed deletions too, while preserving newer events.
         final stored = await device.projections(
           page.scope,
           initial.keys.cast<String>(),
@@ -311,8 +303,6 @@ class MessageHistoryPages {
           }
         }
       }
-      // A stored edit can arrive after load reconciled but before admission.
-      // Publish that projection only while no later in-memory event owns it.
       final merged = await device.reconcilePage(
         page.scope,
         page,
@@ -372,9 +362,6 @@ class MessageHistoryPages {
       if (cause is HistoryCapacityExceeded) return true;
       if (request.current && w.device.writable) {
         if (cause is HistoryReadRetired) {
-          // The receiver can have admitted this page before its write fence.
-          // Restore held versions and drop newly presented, unchanged page
-          // projections. Later live edits retain their own authority.
           final restore = <Map<String, dynamic>>[];
           for (final row in page['messages'] as List) {
             final key = row['id'] as String;
@@ -536,7 +523,6 @@ class MessageHistoryPages {
         reason = HistoryReadReason.evicted;
       }
     } catch (_) {
-      // A full/unavailable device never prevents a successful remote read.
       return current() ? wire() : const {'messages': <dynamic>[]};
     }
     if (!current()) return const {'messages': <dynamic>[]};

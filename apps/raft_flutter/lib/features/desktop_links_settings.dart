@@ -6,9 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../platform/linux_uri_scheme.dart';
 import 'appearance_section.dart';
 
-/// Linux AppImage only: whether `raft://` links (invites, shared messages)
-/// open this app. The packaged launcher registers itself; an AppImage
-/// installs nothing, so this is where the member sees and changes it.
 class DesktopLinksSettings extends StatefulWidget {
   const DesktopLinksSettings({super.key, this.service});
   final LinuxUriSchemeRegistration? service;
@@ -30,7 +27,6 @@ class _DesktopLinksSettingsState extends State<DesktopLinksSettings>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The handler may have been changed in the system settings meanwhile.
     if (state == AppLifecycleState.resumed) unawaited(service.refresh());
   }
 
@@ -46,8 +42,6 @@ class _DesktopLinksSettingsState extends State<DesktopLinksSettings>
     builder: (context, _) {
       final r = RaftAppearanceSectionRecipe(RaftTokens.of(context));
       final other = service.status == LinuxSchemeStatus.otherHandler;
-      // English only: the zh wording must come from Web's catalog, which has
-      // no counterpart for this Linux AppImage setting (needs owner wording).
       const label = 'Open raft:// links with this app';
       const description =
           'Invite and share links that start with raft:// open Raft, even when it is not running.';

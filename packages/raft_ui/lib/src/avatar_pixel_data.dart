@@ -1,4 +1,3 @@
-// Artwork palette is avatar-specific source data, independent of theme tokens.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
@@ -135,11 +134,8 @@ final raftPixelAvatarSeries = List<(String, List<String>)>.unmodifiable([
 const raftReservedPixelAvatarKeys = <String>['finch', 'mug', 'ottie'];
 const raftDefaultPixelAvatarKey = 'robot';
 
-/// The reserved key every personal assistant carries (`pixel:ottie`).
 const raftOttieAvatarKey = 'ottie';
 
-/// Matches JavaScript UTF-16 hashString + mulberry32, including overflow.
-/// A key this build does not know draws the default avatar, never nothing.
 RaftPixelAvatarData raftPixelAvatarData(String key) {
   if (!key.startsWith('random:')) {
     return raftPixelAvatarPresets[key] ??

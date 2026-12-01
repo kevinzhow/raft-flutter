@@ -3,10 +3,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:raft_client/system_proxy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Persists Settings > Network. Everything but the password is in
-/// SharedPreferences; the password is in secure storage, with the same options
-/// as the session store (Android `resetOnError: false`, so one Keystore error
-/// can never wipe the stored credentials).
 class ProxySettingsStore {
   ProxySettingsStore({
     SharedPreferences? preferences,
@@ -50,10 +46,7 @@ class ProxySettingsStore {
     if (username.isNotEmpty) {
       try {
         password = await _secure.read(key: passwordKey) ?? '';
-      } catch (_) {
-        // A Keystore that is momentarily unavailable: the stored value is kept
-        // (resetOnError is false); this run has no credentials to send.
-      }
+      } catch (_) {}
     }
     return ProxySettings(
       mode: mode,
@@ -65,7 +58,6 @@ class ProxySettingsStore {
     );
   }
 
-  /// True when a password is stored (without reading it into the UI).
   Future<bool> hasPassword() async {
     try {
       return (await _secure.read(key: passwordKey) ?? '').isNotEmpty;
@@ -74,8 +66,6 @@ class ProxySettingsStore {
     }
   }
 
-  /// Saves [settings]. With [keepPassword] the stored password is left as it
-  /// is (the page never reads it back into a text field).
   Future<void> save(ProxySettings settings, {bool keepPassword = false}) async {
     final prefs = await _prefs;
     await prefs.setString(modeKey, settings.mode.name);

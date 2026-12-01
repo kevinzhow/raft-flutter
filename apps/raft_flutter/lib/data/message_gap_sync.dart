@@ -8,10 +8,6 @@ import 'message_history.dart';
 import 'message_history_pages.dart';
 import 'workspace_messages.dart';
 
-/// Source messageStore `syncGap` (Web v1.24.0-source.1): one visible scope
-/// reads `GET /messages/sync` from its window tail, or lower where a live
-/// row shown across a seq jump still has its hole unconfirmed
-/// ([LiveGapFill]), and merges what it returns into the held window.
 abstract final class MessageGapSync {
   static Future<bool> run(
     WorkspaceMessages m,
@@ -20,14 +16,12 @@ abstract final class MessageGapSync {
     bool Function()? allowed,
   }) async {
     if (allowed?.call() == false) return false;
-    // A channel this person was removed from: its sync is refused each time.
     if (ChannelAccessLoss.of(m.transport.client).isLost(id)) return true;
     final fill = LiveGapFill.of(m.ledger);
     final tail = m.messageWindows.newestVisibleSequence(id);
     final owed = fill.owedSince(id);
     var cursor = since ?? (owed != null && owed < tail ? owed : tail);
     if (cursor == BigInt.zero) return true;
-    // One read per scope at a time: one asked for meanwhile runs after it.
     if (fill.joinInFlight(id, cursor)) return true;
     final read = fill.start(id), from = cursor, synced = <String>{};
     var outcome = GapReadOutcome.abandoned;
@@ -112,7 +106,6 @@ abstract final class MessageGapSync {
     } on RaftApiException catch (e) {
       outcome = GapReadOutcome.failed;
       ChannelAccessLoss.of(m.transport.client).noteReadError(id, e);
-      // Lost access is decided by the channel read and its revocation path.
       if (request.current &&
           owner != null &&
           (e.status == 403 || e.status == 404)) {
@@ -123,8 +116,6 @@ abstract final class MessageGapSync {
       outcome = GapReadOutcome.failed;
       return false;
     } finally {
-      // A read for a channel that is no longer on screen fills nothing: its
-      // window is read again when it opens.
       if (outcome == GapReadOutcome.abandoned && !request.current) {
         fill.clear(id);
       }

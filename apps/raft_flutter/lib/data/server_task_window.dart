@@ -5,28 +5,23 @@ import 'resource_snapshot_cache.dart';
 import 'server_page_window.dart';
 import 'task_board_reconcile.dart';
 
-/// What one task event does to an accepted board.
 sealed class TaskEventEffect {
   const TaskEventEffect();
 }
 
-/// Another server's event: the board stays, and nothing is revalidated.
 class TaskEventIgnored extends TaskEventEffect {
   const TaskEventIgnored();
 }
 
-/// A task event that does not name one task, or a reconnect: revalidate.
 class TaskEventUnrecognized extends TaskEventEffect {
   const TaskEventUnrecognized();
 }
 
-/// One task, patched by id. Null deletes it.
 class TaskEventPatch extends TaskEventEffect {
   const TaskEventPatch(this.patches);
   final Map<String, Map<String, dynamic>?> patches;
 }
 
-/// Mutable lanes or list that [patchTaskBoard] updates in place.
 class TaskBoardSlice {
   TaskBoardSlice({
     required this.lanes,
@@ -46,8 +41,6 @@ class TaskBoardSlice {
 Map<String, dynamic>? _taskRecord(Object? raw) =>
     raw is Map && raw['id'] is String ? Map<String, dynamic>.from(raw) : null;
 
-/// Same classification the mounted page uses: another server is ignored,
-/// a named task is patched, and anything else asks for a revalidation.
 TaskEventEffect classifyTaskEvent(
   RaftEvent event, {
   required String? serverId,
@@ -91,8 +84,6 @@ TaskEventEffect classifyTaskEvent(
   return TaskEventPatch(patches);
 }
 
-/// Apply live task facts (null = deleted) to the board lanes or the list.
-/// Unchanged rows keep their objects. Returns whether the board changed.
 bool patchTaskBoard(
   Map<String, Map<String, dynamic>?> patches,
   TaskBoardSlice slice, {
@@ -170,8 +161,6 @@ bool patchTaskBoard(
   return true;
 }
 
-/// The one accepted workspace Tasks window. While a page is attached it only
-/// stores the board; while none is, it patches by id and never fetches.
 class ServerTaskWindow extends ServerPageWindow {
   ServerTaskWindow({
     required super.client,
@@ -227,7 +216,6 @@ class ServerTaskWindow extends ServerPageWindow {
   }
 }
 
-/// Keeps [current] when the account and client are the same window.
 ServerTaskWindow holdServerTaskWindow(
   ResourceSnapshotCache cache, {
   required Object client,

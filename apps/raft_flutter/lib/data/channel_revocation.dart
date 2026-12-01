@@ -2,7 +2,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'thread_search.dart' show WorkspaceThreadIdentity;
 
-/// Related private scopes captured before any ledger or summary is cleared.
 class ChannelRevocationPlan {
   ChannelRevocationPlan.discover({
     required this.channelId,

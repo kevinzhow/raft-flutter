@@ -12,36 +12,33 @@ import 'web_drop_item.dart';
 
 typedef RawDropListener = void Function(DropEvent);
 
-/// Result of [DesktopDrop.resolveLinuxDrop].
 class LinuxDropResolution {
   const LinuxDropResolution(this.paths, {this.error});
   final List<String> paths;
 
-  /// Set when the drag offered files but none could be read.
   final String? error;
 }
 
-/// Parses a `text/uri-list` payload: `file://` URIs become local paths, other
-/// schemes are kept as is, and lines without a scheme (portal keys, plain
-/// text) are dropped.
 List<String> parseLinuxUriList(String text) {
-  return const LineSplitter().convert(text).map((e) {
-    try {
-      final uri = Uri.tryParse(e);
-      if (uri == null || !uri.hasScheme) {
-        // No scheme = likely a portal key
+  return const LineSplitter()
+      .convert(text)
+      .map((e) {
+        try {
+          final uri = Uri.tryParse(e);
+          if (uri == null || !uri.hasScheme) {
+            return '';
+          }
+          if (uri.scheme == 'file') {
+            return uri.toFilePath();
+          }
+          return e;
+        } catch (error, stacktrace) {
+          debugPrint('failed to parse linux path: $error $stacktrace');
+        }
         return '';
-      }
-      if (uri.scheme == 'file') {
-        return uri.toFilePath();
-      }
-      // smb://, http://, etc. - keep as-is (not portal keys)
-      return e;
-    } catch (error, stacktrace) {
-      debugPrint('failed to parse linux path: $error $stacktrace');
-    }
-    return '';
-  }).where((e) => e.isNotEmpty).toList();
+      })
+      .where((e) => e.isNotEmpty)
+      .toList();
 }
 
 class DesktopDrop {
@@ -71,36 +68,30 @@ class DesktopDrop {
     });
   }
 
-  /// macOS: Attempt to start security-scoped access for a bookmarked URL.
-  ///
-  /// Pass the [DropItem.extraAppleBookmark] bytes from a dropped file that
-  /// originated outside the app container. Returns `true` if access began.
-  ///
-  /// If [bookmark] is empty, this function returns `false` and does not
-  /// invoke the platform call. Promise files written under your container do
-  /// not require security-scoped access.
-  Future<bool> startAccessingSecurityScopedResource(
-      {required Uint8List bookmark}) async {
+  Future<bool> startAccessingSecurityScopedResource({
+    required Uint8List bookmark,
+  }) async {
     if (bookmark.isEmpty) return false;
     Map<String, dynamic> resultMap = {};
     resultMap["apple-bookmark"] = bookmark;
     final bool? result = await _channel.invokeMethod(
-        "startAccessingSecurityScopedResource", resultMap);
+      "startAccessingSecurityScopedResource",
+      resultMap,
+    );
     if (result == null) return false;
     return result;
   }
 
-  /// macOS: Stop security-scoped access previously started.
-  ///
-  /// If [bookmark] is empty, this function returns `true` and does not
-  /// invoke the platform call, acting as a no-op.
-  Future<bool> stopAccessingSecurityScopedResource(
-      {required Uint8List bookmark}) async {
+  Future<bool> stopAccessingSecurityScopedResource({
+    required Uint8List bookmark,
+  }) async {
     if (bookmark.isEmpty) return true;
     Map<String, dynamic> resultMap = {};
     resultMap["apple-bookmark"] = bookmark;
     final bool result = await _channel.invokeMethod(
-        "stopAccessingSecurityScopedResource", resultMap);
+      "stopAccessingSecurityScopedResource",
+      resultMap,
+    );
     return result;
   }
 
@@ -166,20 +157,19 @@ class DesktopDrop {
         break;
 
       case "performOperation_linux":
-        // gtk notify 'exit' before 'performOperation'.
         final text = (call.arguments as List<dynamic>)[0] as String;
         final offset = ((call.arguments as List<dynamic>)[1] as List<dynamic>)
             .cast<double>();
         final paths = parseLinuxUriList(text);
-        _notifyEvent(DropDoneEvent(
-          location: Offset(offset[0], offset[1]),
-          files: paths.map((e) => DropItemFile(e)).toList(),
-          rawText: text,
-        ));
+        _notifyEvent(
+          DropDoneEvent(
+            location: Offset(offset[0], offset[1]),
+            files: paths.map((e) => DropItemFile(e)).toList(),
+            rawText: text,
+          ),
+        );
         break;
       case "performOperation_linux_sources":
-        // RAFT PATCH: the native side read both `text/uri-list` and the
-        // portal key of the same drag. Choose between them here.
         final args = call.arguments as List<dynamic>;
         final uriText = args[0] as String;
         final portalKey = args[1] as String;
@@ -188,17 +178,16 @@ class DesktopDrop {
           uriText: uriText,
           portalKey: portalKey,
         );
-        _notifyEvent(DropDoneEvent(
-          location: Offset(sourcesOffset[0], sourcesOffset[1]),
-          files: resolved.paths.map((e) => DropItemFile(e)).toList(),
-          rawText: uriText.isNotEmpty ? uriText : portalKey,
-          error: resolved.error,
-        ));
+        _notifyEvent(
+          DropDoneEvent(
+            location: Offset(sourcesOffset[0], sourcesOffset[1]),
+            files: resolved.paths.map((e) => DropItemFile(e)).toList(),
+            rawText: uriText.isNotEmpty ? uriText : portalKey,
+            error: resolved.error,
+          ),
+        );
         break;
       case "performOperation_portal":
-        // The portal target carries a one-time transfer key instead of
-        // file paths. Resolve it against org.freedesktop.portal.FileTransfer
-        // so consumers receive paths they can open directly.
         final portalText = (call.arguments as List<dynamic>)[0] as String;
         final portalOffset =
             ((call.arguments as List<dynamic>)[1] as List<dynamic>)
@@ -208,12 +197,14 @@ class DesktopDrop {
           portalKey: portalText,
         );
         final paths = resolved.paths;
-        _notifyEvent(DropDoneEvent(
-          location: Offset(portalOffset[0], portalOffset[1]),
-          files: paths.map((e) => DropItemFile(e)).toList(),
-          rawText: portalText,
-          error: resolved.error,
-        ));
+        _notifyEvent(
+          DropDoneEvent(
+            location: Offset(portalOffset[0], portalOffset[1]),
+            files: paths.map((e) => DropItemFile(e)).toList(),
+            rawText: portalText,
+            error: resolved.error,
+          ),
+        );
         break;
       case "performOperation_web":
         final results = (call.arguments as List)
@@ -231,36 +222,21 @@ class DesktopDrop {
     }
   }
 
-  /// The production resolver (a DBus call), for tests that exercise it.
   @visibleForTesting
   static Future<List<String>> realPortalResolver(String key) =>
       _resolvePortalFiles(key);
 
-  /// Portal transfer resolver; replaced in tests.
   @visibleForTesting
   Future<List<String>> Function(String key) portalResolver =
       _resolvePortalFiles;
 
-  /// Whether this process is a Flatpak app, where host `file://` paths from
-  /// the drag are not readable and the document portal must be preferred.
   @visibleForTesting
   bool Function() inFlatpak = _defaultInFlatpak;
 
-  /// Whether a path from the URI list can be read by this process.
   @visibleForTesting
   bool Function(String path) pathExists = (path) =>
       FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound;
 
-  /// RAFT PATCH: picks the files of a Linux drop that carried a
-  /// `text/uri-list` payload, an `application/vnd.portal.filetransfer` key,
-  /// or both.
-  ///
-  /// * Normal (not Flatpak) receivers read the URI list directly when the
-  ///   paths exist; the portal is only asked when no readable URI was offered.
-  /// * Flatpak receivers ask the portal first.
-  /// * A failing or empty portal falls back to the URI list (and the other way
-  ///   round); [LinuxDropResolution.error] is set only when nothing was
-  ///   resolved although the drag offered something.
   @visibleForTesting
   Future<LinuxDropResolution> resolveLinuxDrop({
     required String uriText,
@@ -301,12 +277,6 @@ class DesktopDrop {
       Platform.environment.containsKey('FLATPAK_ID') ||
       File('/.flatpak-info').existsSync();
 
-  /// Resolves an XDG FileTransfer portal key into document-portal paths.
-  ///
-  /// RetrieveFiles exports each dropped file for this application and
-  /// returns paths under /run/user/$UID/doc that are readable both inside
-  /// and outside a Flatpak sandbox. Failures throw (RAFT PATCH; upstream
-  /// swallowed them into an empty list).
   static Future<List<String>> _resolvePortalFiles(String key) async {
     DBusClient? client;
     try {
@@ -321,8 +291,7 @@ class DesktopDrop {
       if (result.values.isEmpty || result.values.first is! DBusArray) {
         return const [];
       }
-      return (result.values.first as DBusArray)
-          .children
+      return (result.values.first as DBusArray).children
           .map((value) => value.asString())
           .toList();
     } finally {

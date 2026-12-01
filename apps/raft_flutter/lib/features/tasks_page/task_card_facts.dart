@@ -1,8 +1,3 @@
-// What a Tasks page card says after its title and its status: the number of
-// messages in the task's conversation, who has it (or Unassigned), and when it
-// was last updated. Web v1.24 components/task/tasksPage/TasksPageRowParts.tsx
-// (TaskActivityTime, TaskCardReplies, TaskCardFacts).
-
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -12,11 +7,6 @@ import '../../data/workspace_controller.dart';
 import '../message_task_list.dart';
 import 'tasks_page_model.dart';
 
-/// "12m ago" / "12 分钟前": as short as it gets, in steps of minutes under an
-/// hour, hours under a day, then days (Web `formatShortRelativeTime`: `style:
-/// narrow`, `numeric: always`; a clock a little behind reads as just now, and
-/// the zh output gets a space between the digits and the CJK). Null for a time
-/// that is not one.
 String? shortRelativeTime(String? at, DateTime now, {required bool zh}) {
   final date = at == null || at.isEmpty ? null : DateTime.tryParse(at);
   if (date == null) return null;
@@ -37,19 +27,12 @@ String? shortRelativeTime(String? at, DateTime now, {required bool zh}) {
   }}';
 }
 
-/// The days an open task has gone without an update before it turns stale
-/// (what a screen reader hears after the time).
 final staleDays = staleAfter.inDays;
 
-/// Web `TaskActivityTime`: when the task was last updated, short and in the
-/// mono face, the full date and time in its tooltip. An open task nobody has
-/// updated for three days shows it in the warning ink, with no words on
-/// screen; a screen reader hears "no update for 3 days" after the time.
 class TaskActivityTime extends StatelessWidget {
   const TaskActivityTime({super.key, required this.task, this.now});
   final Map<String, dynamic> task;
 
-  /// Test seam: the clock.
   final DateTime? now;
 
   @override
@@ -97,17 +80,12 @@ class TaskActivityTime extends StatelessWidget {
   }
 }
 
-/// Web `TaskCardReplies`: the unread pixel and the number of messages in the
-/// task's discussion, inline after a card's title; nothing when there is
-/// neither.
 Widget? taskCardReplies(WorkspaceController w, Map<String, dynamic> task) {
   final row = messageTaskChipRow(w, task);
   if (row.replyCount <= 0 && !row.unread) return null;
   return RaftTaskReplyCount(task: row);
 }
 
-/// Web `TaskCardFacts`: a card's read-only facts after its status: who has it
-/// (or Unassigned), and when it was last updated.
 class TaskCardFacts extends StatelessWidget {
   const TaskCardFacts({
     super.key,
@@ -124,8 +102,6 @@ class TaskCardFacts extends StatelessWidget {
     final t = RaftTokens.of(context);
     final row = messageTaskChipRow(controller, task);
     final assigned = row.assigneeName != null;
-    // The time keeps its room; the assignee takes what is left and goes when
-    // it cannot show an avatar and a letter.
     final who = assigned
         ? RaftTaskAssignee(task: row)
         : Text(
@@ -150,8 +126,6 @@ class TaskCardFacts extends StatelessWidget {
                     ),
             ),
           ),
-          // The time is never wider than the facts' own room (a card too
-          // narrow for it clips the time rather than overflowing).
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: box.maxWidth),
             child: TaskActivityTime(task: task, now: now),

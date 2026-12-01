@@ -7,49 +7,22 @@ import 'markdown_cjk_emphasis.dart';
 import 'markdown_math.dart';
 import 'message_ref_target.dart';
 
-/// How a Markdown source is parsed (Web `MarkdownContent` density and the
-/// `MessageItem` pipeline).
-enum RaftMarkdownMode {
-  /// Documents keep CommonMark indented code blocks.
-  document,
+enum RaftMarkdownMode { document, compact, message }
 
-  /// Compact prose: an indented line is prose, not code (Web
-  /// `remarkDisableIndentedCode`).
-  compact,
-
-  /// A message body: compact, plus the syntaxes the message passes need to
-  /// tell escapes, angle-bracket refs, single-tilde strikethrough and lazy
-  /// block quote lines apart (Web `remarkMessageTokens`,
-  /// `repairGeneratedMarkdown`).
-  message,
-}
-
-/// Stands before a character that was written as a backslash escape (`\<`).
-/// The parser drops the backslash and merges the pieces of text around it, so
-/// the message passes find the escape through this private-use mark and remove
-/// it ([raftStripEscapeMarks]).
 const raftEscapeMark = '\uE7A1';
 
 String raftStripEscapeMarks(String text) =>
     text.contains(raftEscapeMark) ? text.replaceAll(raftEscapeMark, '') : text;
 
-/// Text a message pass has already decided about (Web `messageToken` span):
-/// later passes do not match inside it.
 class RaftClaimedText extends md.Text {
   RaftClaimedText(super.text);
 }
 
-/// Attribute set on a link written as `[label](<target>)` or `<scheme:target>`:
-/// only these forms are refs (`[x](#general)` is not).
 const raftAngleLinkAttribute = 'raft-angle';
 
-/// Web 1.24 `isRetiredResourceRef`: `<computer:…>` / `<app:…>` belonged to the
-/// dropped composer resource references. Such text, well-formed or not, is
-/// never a link, chip or mention.
 bool raftIsRetiredResourceRef(String target) =>
     RegExp(r'^\s*(?:computer|app):', caseSensitive: false).hasMatch(target);
 
-/// Attribute set on `del` written with a single tilde.
 const raftSingleTildeAttribute = 'raft-single-tilde';
 
 const _splitTag = 'raft-split';
@@ -138,10 +111,6 @@ class _RaftAutolinkSyntax extends md.AutolinkSyntax {
 
 final _fenceLine = RegExp(r'^ {0,3}(?:`{3,}[^`]*|~{3,}.*)$');
 
-/// Block quote that ends where Web's `splitLazyBlockquoteContinuation` ends
-/// it: `> quote` followed by an unquoted line. CommonMark pulls that line into
-/// the quote; writers (and LLMs) mean a new paragraph, so the lines from the
-/// first unquoted one on leave the quote.
 class _RaftBlockquoteSyntax extends md.BlockSyntax {
   const _RaftBlockquoteSyntax();
 
@@ -215,7 +184,6 @@ md.ExtensionSet _extensions(RaftMarkdownMode mode) {
       _RaftAutolinkSyntax(),
       _RaftStrikethroughSyntax(),
     ],
-    // Web 1.24 remarkRaftMath and remark-cjk-friendly, in every mode.
     RaftMathTextSyntax(),
     ...raftCjkEmphasisSyntaxes(),
     RaftBareUrlSyntax(),
@@ -228,7 +196,6 @@ md.ExtensionSet _extensions(RaftMarkdownMode mode) {
       ...gfm.blockSyntaxes,
     ], inline);
   }
-  // The standard block syntaxes without the indented code block.
   return md.ExtensionSet([
     const RaftMathFlowSyntax(),
     ...gfm.blockSyntaxes,
@@ -248,7 +215,6 @@ md.ExtensionSet _extensions(RaftMarkdownMode mode) {
   ], inline);
 }
 
-/// Parses [source] into the base tree: before any ref or search pass.
 List<md.Node> raftParseMarkdown(String source, RaftMarkdownMode mode) {
   final nodes = md.Document(
     extensionSet: _extensions(mode),
@@ -261,7 +227,6 @@ List<md.Node> raftParseMarkdown(String source, RaftMarkdownMode mode) {
   return _htmlAsParagraphs(_unwrapSplits(_dedentProse(nodes)), true);
 }
 
-/// An element with the same tag and attributes over [children].
 md.Element raftCopyElement(md.Element element, List<md.Node> children) =>
     (element is RaftMarkdownHeadingElement
           ? RaftMarkdownHeadingElement(
@@ -289,8 +254,6 @@ List<md.Node> _unwrapSplits(List<md.Node> nodes) {
   return out;
 }
 
-/// Raw HTML a user typed is shown as the text they typed (Web
-/// `remarkRawHtmlAsText`); a block of HTML becomes a paragraph.
 List<md.Node> _htmlAsParagraphs(List<md.Node> nodes, bool blockLevel) {
   final out = <md.Node>[];
   for (final node in nodes) {
@@ -312,8 +275,6 @@ List<md.Node> _htmlAsParagraphs(List<md.Node> nodes, bool blockLevel) {
 
 final _lineIndent = RegExp(r'\n[ \t]+');
 
-/// With indented code off, an indented line is a paragraph line: the spaces
-/// that would have made it code are not text (CommonMark strips them).
 List<md.Node> _dedentProse(List<md.Node> nodes, [bool prose = false]) => [
   for (final (i, node) in nodes.indexed)
     if (node is md.Text && prose)
@@ -331,8 +292,6 @@ List<md.Node> _dedentProse(List<md.Node> nodes, [bool prose = false]) => [
       node,
 ];
 
-/// An ATX heading's source line, kept out of rendered HTML attributes. The
-/// value travels with prepared ASTs parsed in the lazy document's isolate.
 class RaftMarkdownHeadingElement extends md.Element {
   RaftMarkdownHeadingElement(super.tag, super.children, this.sourceLine);
   final int sourceLine;

@@ -1,6 +1,3 @@
-// Web ExternalIdentityDetailPanel body (components/profile/
-// ExternalIdentityDetailPanel.tsx): the provider workspace row and the
-// identity block of a provider-owned message author.
 import 'package:flutter/material.dart';
 
 import 'list_items.dart';
@@ -24,10 +21,8 @@ class RaftExternalIdentityBody extends StatelessWidget {
   });
   final String name, subtitle, projectionLabel;
 
-  /// AvatarSlot `profile-hero` (type app).
   final Widget avatar;
 
-  /// "From" eyebrow of the source row, shown only with a [workspaceName].
   final String? fromLabel, workspaceName;
   final String? sourceLabel, postedAs;
 
@@ -159,9 +154,6 @@ class RaftExternalIdentityBody extends StatelessWidget {
   }
 }
 
-/// `AvatarSlot type="app"` initials fallback: the first two characters of the
-/// name in bold (muted); 24px in the profile tile, 14px
-/// elsewhere.
 class RaftExternalInitials extends StatelessWidget {
   const RaftExternalInitials({
     super.key,
@@ -191,7 +183,6 @@ class RaftExternalInitials extends StatelessWidget {
   }
 }
 
-/// The profile panel's surface (`bg-layer-panel`).
 class RaftProfilePanelSurface extends StatelessWidget {
   const RaftProfilePanelSurface({super.key, required this.child});
   final Widget child;

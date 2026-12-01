@@ -15,21 +15,6 @@ import '../platform/video_frame_scheduler.dart';
 import 'attachment_image_loader.dart';
 import 'attachment_shape.dart';
 
-/// The picture and the shape of a video card.
-///
-/// The poster is the attachment's server `thumbnail` rendition, loaded like an
-/// image card's (persisted per account and counted in Settings > Storage,
-/// decoded at the card's size, kept across rebuilds). A message that carries no
-/// `thumbnailUrl` (an upload from the CLI) falls back to the first frame of the
-/// video itself: read once through [VideoFrameProbe] (ranged reads, never the
-/// file), stored in the same private namespace as the `poster-frame` rendition
-/// next to a tiny `video-shape` entry (size, rotation, length), so the next
-/// view of the card has both at once and a server thumbnail added later wins
-/// (it has its own rendition and is looked at first).
-///
-/// The read starts only for a card that has been near the viewport for
-/// [settle], is cancelled when the card leaves it, runs at most twice at a time
-/// app-wide ([VideoFrameScheduler]) and is not tried again after a failure.
 class VideoCardPoster {
   VideoCardPoster({
     required this.controller,
@@ -49,44 +34,32 @@ class VideoCardPoster {
   final AttachmentFiles files;
   final bool Function() authorized;
 
-  /// Whether the card is within `margin` of the viewport.
   final bool Function({double margin}) nearViewport;
   final void Function() onChanged;
 
-  /// The probe of this card; the platform's when null.
   final VideoFrameProbe? probeOverride;
   final VideoFrameScheduler scheduler;
 
   VideoFrameProbe? get probe => probeOverride ?? VideoFrameProbe.platform;
 
-  /// A card must be near the viewport this long before its frame is read: a
-  /// fast scroll past a column of clips reads none of them.
   static const settle = Duration(milliseconds: 250);
 
-  /// Room around the viewport inside which a read goes on; leaving it cancels.
   static const startMargin = 160.0, keepMargin = 480.0;
 
-  /// The picture longest edge asked of the platform.
   static const frameEdge = 960;
 
   WorkspaceAttachmentImageLease? _lease;
   AttachmentImageKey? _leaseKey;
 
-  /// The thumbnail key this card is bound to, and a counter that ends async
-  /// work started for an earlier binding.
   AttachmentImageKey? _boundKey;
   int _epoch = 0;
   ImageProvider? image;
   bool disposed = false;
 
-  /// The shape from the message itself, else the remembered or read one.
   VideoShape? shape;
 
-  /// The first frame could not be read (the card says so, see [failure]).
   bool failed = false;
 
-  /// Whether the file is one the platform cannot decode (Download is the only
-  /// help) or the read failed for a reason a Retry can fix.
   bool unsupported = false;
 
   RaftVideoPreviewFailure? get failure => !failed
@@ -95,8 +68,6 @@ class VideoCardPoster {
       ? RaftVideoPreviewFailure.unsupported
       : RaftVideoPreviewFailure.unavailable;
 
-  /// Retry on a failed card: forgets the failure and reads the frame again,
-  /// which signs the link again (Web `useRefreshingMediaUrl.retry`).
   void retry() {
     if (disposed || !failed) return;
     _sessions.frameFailed.remove(_mediaKey);
@@ -108,7 +79,6 @@ class VideoCardPoster {
     onChanged();
   }
 
-  /// A frame read is queued or running for this card.
   bool get reading => _job != null;
   VideoFrameJob<VideoFrameInfo>? _job;
   Timer? _settleTimer;
@@ -121,12 +91,9 @@ class VideoCardPoster {
   Map<String, dynamic> get _meta => metadata();
   String get _mediaKey => attachmentMediaKey(_meta);
 
-  /// The message's own size (width and height), when valid.
   static VideoShape? declaredShape(Map<String, dynamic> metadata) =>
       attachmentDeclaredShape(metadata);
 
-  /// Binds to the current metadata and the logical [box] the poster is decoded
-  /// for. Cheap when nothing changed.
   void sync({required Size box, required double devicePixelRatio}) {
     final id = _meta['id'];
     if (id is! String || disposed) return;
@@ -153,8 +120,6 @@ class VideoCardPoster {
         key,
         authorized: authorized,
         bestAvailable: true,
-        // Only the thumbnail: never the (video) original, whatever the
-        // status; no poster is a normal outcome.
         load: (cancel) async {
           if (url == null) throw const StaleAttachmentImage();
           return await files.image(url, cancel: cancel);
@@ -173,7 +138,6 @@ class VideoCardPoster {
               }
             },
             onError: (Object _) {
-              // No thumbnail anywhere: the video's own first frame.
               if (!disposed && identical(_lease, lease) && url == null) {
                 unawaited(_startFrame());
               }
@@ -219,12 +183,9 @@ class VideoCardPoster {
     channelId: channelId(),
   );
 
-  // ---- the video's own first frame -----------------------------------------
-
   Future<void> _startFrame() async {
     if (disposed || !authorized()) return;
     final epoch = _epoch;
-    // The stored shape (size, rotation, length) first: it fixes the box.
     unawaited(_readShape());
     if (_sessions.frameFailed.contains(_mediaKey)) {
       failed = true;
@@ -259,9 +220,6 @@ class VideoCardPoster {
     }
   }
 
-  /// A shape learnt from the file or the disk. The message's own size, when it
-  /// has one, still decides the box: only the length and a missing size are
-  /// taken from [learnt].
   void _remember(VideoShape learnt, {required bool persist}) {
     _sessions.rememberShape(_mediaKey, learnt);
     final declared = declaredShape(_meta);
@@ -286,9 +244,6 @@ class VideoCardPoster {
     }
   }
 
-  /// Called when the card moved relative to the viewport (scroll, layout):
-  /// starts a waiting read once the card has been near for [settle], cancels a
-  /// queued or running one when the card is far.
   void gate() {
     if (disposed) return;
     if (_job != null) {
@@ -340,7 +295,6 @@ class VideoCardPoster {
           },
           onError: (Object error) {
             if (disposed || !identical(_lease, lease)) return;
-            // Ours leaving (scrolled away, released) is not a failure.
             if (error is StaleAttachmentImage) return;
             if (error is VideoFrameException &&
                 error.kind == VideoFrameFailure.cancelled) {
@@ -348,7 +302,6 @@ class VideoCardPoster {
             }
             _sessions.frameFailed.add(_mediaKey);
             failed = true;
-            // The probe's reason picks the card's wording; it is never shown.
             // ignore: raft_lints/avoid_caught_exception_text -- Compared with two fixed reasons, not displayed.
             final reason = error is VideoFrameException ? error.message : null;
             unsupported =
@@ -366,8 +319,6 @@ class VideoCardPoster {
     }
   }
 
-  /// The loader of the `poster-frame` rendition: the first frame as JPEG bytes
-  /// (which the repository stores and decodes), the shape remembered on the way.
   Future<Uint8List> _extract(CancelToken cancel) async {
     final platform = probe;
     if (platform == null) {
@@ -388,7 +339,6 @@ class VideoCardPoster {
         try {
           return await read(source.url!);
         } on VideoFrameException catch (error) {
-          // The signature expired between signing and the read: sign once more.
           if (error.kind != VideoFrameFailure.expired ||
               source.refresh == null ||
               job.cancelled) {
@@ -432,7 +382,6 @@ class VideoCardPoster {
     lease?.release();
   }
 
-  /// Gives back the poster's lease and stops any read.
   void release() {
     _epoch++;
     _boundKey = null;

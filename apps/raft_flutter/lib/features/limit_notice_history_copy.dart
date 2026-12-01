@@ -1,15 +1,9 @@
 // Generated from Web v1.24 en.ts `upgradeDialog.history.hint*` (historyLimitHint in
-// components/billing/upgradeGateCopy.ts): the ICU plurals split per form, so each
-// English sentence is a literal catalog key (count one/other x agentTries 0/one/other).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Which conversation the history window hid messages in (Web `HistoryLimitContext`).
 enum HistoryLimitScope { channel, thread, conversation }
 
-/// The line under the title of the history notice. [count] is already formatted
-/// for the locale; [one] is `count == 1`; [capped] reads "over {count}"; [agentTries]
-/// is how often the server's agents reached behind the window in the past 7 days.
 String historyLimitCountedHint(
   BuildContext context, {
   required HistoryLimitScope scope,
@@ -168,7 +162,6 @@ String historyLimitCountedHint(
   };
 }
 
-/// "The message you opened was sent on {date}": [date] is formatted by the caller.
 String historyLimitTargetHint(
   BuildContext context, {
   required String date,

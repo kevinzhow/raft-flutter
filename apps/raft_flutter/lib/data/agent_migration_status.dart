@@ -1,8 +1,3 @@
-// Web components/agentMigration/useAgentMigrationStatus + realtime.ts for the
-// agent detail panel: the agent's latest migration, read once, re-read on a
-// migration push for this agent, a reconnect or the rooms rejoin, and every 2s
-// (foreground only) while it is active so a missed push cannot leave it stale.
-
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -26,7 +21,6 @@ bool agentPlacesWithoutSource(
 
 class AgentMigrationStatus extends ChangeNotifier {
   AgentMigrationStatus(this.w, this.agentId) {
-    // A revisit shows the last accepted status at its first frame.
     final cached = w.agentTabCache.peek(_cacheKey);
     if (cached is Map<String, dynamic>) migration = cached;
     _events = w.client.events.listen(_event);
@@ -36,17 +30,12 @@ class AgentMigrationStatus extends ChangeNotifier {
   final WorkspaceController w;
   final String agentId;
 
-  /// Web `realtime.ts` `pollMs`.
   static const pollInterval = Duration(seconds: 2);
 
-  /// The latest migration; empty when the agent has none (or none is known).
   Map<String, dynamic> migration = const {};
 
-  /// The last read failed. The accepted migration is kept.
   bool failed = false;
 
-  /// What the failed read threw (Web `statusError` source); null while the
-  /// last read succeeded.
   Object? error;
 
   String get _cacheKey => 'migration-status/$agentId';
@@ -55,7 +44,6 @@ class AgentMigrationStatus extends ChangeNotifier {
   int _request = 0;
   bool _reading = false, _disposed = false;
 
-  /// Web `isActiveMigrationState(notice.state)`.
   bool get active => migrationPhase(migration['state'] as String?) == 'active';
 
   void _event(RaftEvent e) {

@@ -1,7 +1,5 @@
 import 'package:raft_sync/raft_sync.dart' show canonicalUint64, maxSafeInteger;
 
-/// Marker-bound pending Done bridge from Source inboxStore. Its lifetime ends
-/// after the owned reconciliation; it is never persisted as a completed fact.
 class ActivityDoneState {
   final _requests = <String, int>{};
   final _markers = <String, String>{};
@@ -15,9 +13,6 @@ class ActivityDoneState {
     return id is String && id.isNotEmpty ? '$kind:$id' : null;
   }
 
-  /// Normalize row evidence from the authority union, using the shared uint64
-  /// parser and the ledger's safe-number boundary. Display/storage frontiers
-  /// cannot substitute for absent, corrupt or incomplete read-state evidence.
   static String? marker(Map row) {
     final frontier = row['readState'];
     if (frontier is! Map || frontier['kind'] != 'present') return null;

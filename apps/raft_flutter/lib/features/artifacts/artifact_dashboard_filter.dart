@@ -52,7 +52,6 @@ class _ArtifactDashboardFilterState extends State<ArtifactDashboardFilter> {
       controller: menu,
       anchorKey: anchor,
       collisionPadding: widget.authors ? RaftSpace.x4 : RaftSpace.x2,
-      // ArtifactFilterCombobox fixes the vertical side and shifts horizontally.
       flipVertically: widget.authors,
       scrollChild: widget.authors,
       childFocusNode: focus,

@@ -1,6 +1,3 @@
-// The single Button entry point. All visual states of the Raft look resolve
-// the current raft-ui Button recipe; compatibility wrappers delegate their
-// interaction to this component.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show SemanticsRole;
 
@@ -24,7 +21,6 @@ import '../control_typography.dart';
 import '../tokens/tokens.dart';
 export 'button_colors.dart';
 
-/// `variant` axis of `buttonVariants`. `accent` and `primary` are the same pink sticker.
 enum RaftButtonVariant {
   primary,
   accent,
@@ -63,7 +59,6 @@ enum RaftButtonVariant {
   };
   bool get isTransparent => this == ghost || this == onFrame || this == link;
 
-  /// The former generated recipe axis.
   static RaftButtonVariant fromRecipe(RaftButtonRecipeVariant v) => switch (v) {
     RaftButtonRecipeVariant.primary => primary,
     RaftButtonRecipeVariant.default_ => standard,
@@ -90,7 +85,6 @@ enum RaftButtonVariant {
   };
 }
 
-/// `size` axis of `buttonVariants`: `xs`, `sm` and `md` are all 32px; `xl` is the 52px full-width CTA.
 enum RaftButtonSize {
   xs,
   sm,
@@ -125,9 +119,6 @@ enum RaftButtonSize {
 bool _usesTextLink(RaftButtonSize size, RaftButtonVariant variant) =>
     size == RaftButtonSize.inline || variant == RaftButtonVariant.link;
 
-// raft-ui 0.8 retired Button link/inline in favour of TextLink. Keep the old
-// public entry points on the same interaction/surface until their family
-// migration, and resolve both metrics and paint through this one bridge.
 Map<String, RaftSlotStyle> _resolveButtonSlots({
   required RaftButtonSize size,
   required RaftButtonVariant variant,
@@ -146,7 +137,6 @@ Map<String, RaftSlotStyle> _resolveButtonSlots({
   );
 }
 
-/// The geometry of one size (and the on-frame compound that makes xs/sm/md 36px).
 class RaftButtonMetrics {
   const RaftButtonMetrics({
     required this.height,
@@ -168,8 +158,6 @@ class RaftButtonMetrics {
   final RaftTypeStyle text;
   final bool square;
 
-  /// Component-specific values refine a size without selecting another size
-  /// axis. A caller chooses its semantic component; the pack supplies numbers.
   RaftButtonMetrics forComponent(RaftTokens t, String? component) {
     if (component == null) return this;
     final padding = t.size('space.${component}Inline', fallback: paddingX);
@@ -190,8 +178,6 @@ class RaftButtonMetrics {
     );
   }
 
-  /// Size axes from current Web and actual a57b9dab recipe probes.
-  /// Physical height overrides never choose a different typography axis.
   static RaftButtonMetrics of(
     RaftButtonSize size,
     RaftButtonVariant variant,
@@ -227,9 +213,6 @@ class RaftButtonMetrics {
   }
 }
 
-/// raft-ui Button, shared by text, icon, composer and dialog actions.
-/// [uiVariant] and [uiSize] select the source axes. The earlier parameters are
-/// compatibility aliases; new callers can pass [child] for composed content.
 class RaftButton extends StatelessWidget {
   const RaftButton({
     super.key,
@@ -295,8 +278,6 @@ class RaftButton extends StatelessWidget {
     this.legacyPadding,
   });
 
-  /// Migration constructors: current Button variants. No Material input
-  /// implementation remains.
   const RaftButton.text({
     Key? key,
     Widget? child,
@@ -399,12 +380,8 @@ class RaftButton extends StatelessWidget {
   final double? gap, glyphSize, disabledOpacity;
   final RaftOpacityCompositing opacityCompositing;
 
-  /// Product positioning around the painted border box, e.g. a popup anchor.
-  /// Runs inside interaction so hit testing/semantics track the same surface.
   final Widget Function(BuildContext, Widget)? surfaceBuilder;
 
-  /// Explicit product class overrides for composed controls (reaction chips,
-  /// picker triggers). Their input and rendering still belong to Button.
   final RaftSlotStyle Function(
     BuildContext,
     RaftInteractionState,
@@ -514,7 +491,6 @@ class RaftButton extends StatelessWidget {
         if (inlineEnd) RaftRecipeStates.iconInlineEnd,
         if (MediaQuery.disableAnimationsOf(context))
           RaftRecipeStates.motionReduce,
-        // `in-data-stacked:`: a footer row that did not fit (stacked-actions).
         if (RaftStackedActions.of(context)) 'ancestor:data-stacked',
       ],
     );
@@ -526,8 +502,6 @@ class RaftButton extends StatelessWidget {
     );
     var recipeRoot =
         slots['root'] ?? RaftSlotStyle(const {}, const {}, const [], tokens);
-    // Theme-authored structural roles refine the source shape without selecting
-    // another Button variant. Every rounded source size uses rounded-control.
     final shapeRadius = recipeRoot.borderRadius;
     final textLink = _usesTextLink(resolvedSize, resolvedVariant);
     final radius = textLink ? null : t.themeValues?.geometry['radius.control'];
@@ -548,8 +522,6 @@ class RaftButton extends StatelessWidget {
             'border-$side-width': CssNum(stroke, 'px'),
       },
     );
-    // Blink floors fractional CSS border widths to device pixels. Keep that
-    // projection in Button for every variant, including the social outline;
     // generated recipes retain the specified 1.5px value.
     final widths = recipeRoot.borderWidth;
     recipeRoot = recipeRoot.copyWith(
@@ -573,8 +545,6 @@ class RaftButton extends StatelessWidget {
       },
     );
     var root = styleBuilder?.call(context, state, recipeRoot) ?? recipeRoot;
-    // Theme-authored variant colour roles remain independent of the source's
-    // motion and edge axes. The built-in look uses the generated overlay.
     if (!textLink &&
         t.option('button.hoverSurface', or: 'overlay') == 'variant') {
       final colors = RaftButtonColors.themed(
@@ -604,8 +574,6 @@ class RaftButton extends StatelessWidget {
             resolvedVariant,
             t,
           ).forComponent(t, metricsKey);
-    // Migrated icon actions keep the product's explicit box overrides (for
-    // example an avatar trigger); the Button size still supplies its recipe.
     final fixedHeight =
         physicalHeight ??
         (legacyConstraints?.hasBoundedHeight == true
@@ -745,11 +713,6 @@ class RaftButton extends StatelessWidget {
         ],
       ],
     );
-    // The source content slot stays in layout while its loading indicator
-    // overlays it; no state-dependent width/height or live duplicate label.
-    // The source content slot only provides inline-flex, inherited gap and
-    // loading visibility. Row + Visibility implement those declarations
-    // without another text/opacity/transform layer overriding the control.
     content = Visibility.maintain(visible: !busy, child: content);
     content = Stack(
       alignment: Alignment.center,

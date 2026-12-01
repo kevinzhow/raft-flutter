@@ -1,26 +1,7 @@
-// The fit of raft-ui `FitToolbar` as pure functions: which steps each item has
-// taken at a width, and how the toolbar lays out in them. The widget
-// (fit_toolbar.dart) measures every form of every item once and calls
-// [raftFit]; nothing here touches the widget tree.
-//
-// Port of raft-ui 0.95.3 `fit-toolbar.mjs` `measure` (:99-205) and `fits`
-// (:60-97):
-//  * every run starts from nothing taken, so the outcome depends on the width
-//    and the content only (no hysteresis);
-//  * one order for the whole toolbar: ascending number first, the last item
-//    first on a tie, an item's own steps in enum order;
-//  * the `label` and `plus` steps of the items of one group at one number are
-//    taken together;
-//  * after the loop, a step an item of a group that wrapped later gave up is
-//    given back when the toolbar still fits ("a wrapped group gets back what
-//    its items gave before it wrapped").
 import 'dart:math' as math;
 
-/// The ways an item gives way, in the order an item takes them (`STEPS`).
 enum RaftFitStep { label, more, collapse, wrap, plus }
 
-/// What a toolbar entry (an item, a group or the search) declares: step ->
-/// order number, in DOM order of the toolbar.
 class RaftFitEntry {
   const RaftFitEntry(
     this.id, {
@@ -33,19 +14,15 @@ class RaftFitEntry {
   final Object id;
   final Map<RaftFitStep, int> steps;
 
-  /// The group an item sits in (null for a group or the search itself).
   final Object? groupId;
 
-  /// In a group's pinned `end`: its steps are not given back.
   final bool pinned;
 
-  /// A group that never wraps (`firstLine`).
   final bool firstLine;
 }
 
 typedef RaftFitTaken = Map<Object, Set<RaftFitStep>>;
 
-/// The steps taken, ids in `more` in DOM order, whether any group wrapped.
 class RaftFitPlan {
   const RaftFitPlan(this.taken, this.more, this.wrapping);
   final RaftFitTaken taken;
@@ -69,8 +46,6 @@ class _Batch {
   final List<RaftFitEntry> members;
 }
 
-/// Takes steps one at a time, in their order, until [fits] says the toolbar
-/// fits, then gives back what a later-wrapped group's items gave first.
 RaftFitPlan raftFitPlan(
   List<RaftFitEntry> entries, {
   required bool Function(RaftFitTaken taken) fits,
@@ -89,7 +64,6 @@ RaftFitPlan raftFitPlan(
       queue.add(_Queued(entry, step, order, i));
     }
   }
-  // Ascending order; the last item first on a tie; one item's steps by enum.
   queue.sort((a, b) {
     final byOrder = a.order.compareTo(b.order);
     if (byOrder != 0) return byOrder;
@@ -182,13 +156,6 @@ RaftFitPlan raftFitPlan(
   );
 }
 
-// ---------------------------------------------------------------------------
-// The width model: what a toolbar looks like in a set of taken steps.
-
-/// One control of a group and the widths of its forms. [label] is the width
-/// once its label has gone (null: it has no such form), [plus] the width of
-/// its + form. [isMore] is the toolbar's More button: shown only while an item
-/// is in More.
 class RaftFitLeafSpec {
   const RaftFitLeafSpec(
     this.id, {
@@ -221,8 +188,6 @@ sealed class RaftFitNodeSpec {
   final Object id;
 }
 
-/// `FitToolbarGroup`: a row of leaves, or (scroll) a row that scrolls with
-/// [endWidth] of pinned `end` after it.
 class RaftFitGroupSpec extends RaftFitNodeSpec {
   const RaftFitGroupSpec(
     super.id, {
@@ -240,8 +205,6 @@ class RaftFitGroupSpec extends RaftFitNodeSpec {
   final double endWidth;
 }
 
-/// `FitToolbarSearch`: fills the rest of its line, at least [minWidth]; from
-/// [collapseOrder] on a [buttonWidth] icon button (order first) and a spacer.
 class RaftFitSearchSpec extends RaftFitNodeSpec {
   const RaftFitSearchSpec(
     super.id, {
@@ -255,7 +218,6 @@ class RaftFitSearchSpec extends RaftFitNodeSpec {
 
 enum RaftFitSlotKind { group, search, searchButton, spacer }
 
-/// One element of a line with the width the layout gives it.
 class RaftFitSlot {
   const RaftFitSlot(this.id, this.kind, this.width);
   final Object id;
@@ -266,18 +228,12 @@ class RaftFitSlot {
 class RaftFitLayout {
   const RaftFitLayout(this.lines, this.fits);
 
-  /// The first line, then one line per wrapped group.
   final List<List<RaftFitSlot>> lines;
   final bool fits;
 }
 
 const double _tolerance = .5;
 
-/// Lays the toolbar out in [taken] at [width]: the first line holds the
-/// search, the groups that did not wrap and More; each wrapped group takes a
-/// line of its own below. [fits] is the `fits` of the Web: nothing pokes out
-/// of a line, a scroll group's first control is whole, and a scroll group that
-/// could still wrap does not yet scroll.
 RaftFitLayout raftFitLayout(
   List<RaftFitNodeSpec> nodes,
   RaftFitTaken taken, {
@@ -312,8 +268,6 @@ RaftFitLayout raftFitLayout(
     return first + endPart(g, leaves.length);
   }
 
-  // The first line, as elements in their order; a collapsed search's button
-  // goes to the front (`order-first`).
   final fixed = <RaftFitSlot>[];
   final order = <_El>[];
   var buttons = 0;
@@ -393,8 +347,6 @@ RaftFitLayout raftFitLayout(
     }
     final avail = width.isFinite ? width - gaps - fixedSum : double.infinity;
     if (avail + _tolerance < minSum) fits = false;
-    // Scroll groups: shrink toward their first control when short, grow into
-    // the line when no search takes the rest.
     final scrolls = [
       for (final e in order)
         if (e.slot == null && !e.search) e,
@@ -502,15 +454,12 @@ class _El {
   final RaftFitGroupSpec? group;
 }
 
-/// The result of [raftFit]: the steps taken and the layout they give.
 class RaftFitResult {
   const RaftFitResult(this.plan, this.layout);
   final RaftFitPlan plan;
   final RaftFitLayout layout;
 }
 
-/// The whole fit: the steps taken at [width] and the layout in them.
-/// [hasMore] says the toolbar has a More button, [allowWrap] that it wraps.
 RaftFitResult raftFit(
   List<RaftFitNodeSpec> nodes, {
   required double width,

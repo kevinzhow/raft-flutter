@@ -1,7 +1,3 @@
-// Browser `File.type` for a picked file name. Web MessageInput shows it as
-// the file card's meta line and decides image previews from it
-// (`isPreviewableImageFile`): the browser derives it from the extension, and
-// leaves it empty for unknown ones.
 const _mimeByExtension = <String, String>{
   'png': 'image/png',
   'jpg': 'image/jpeg',
@@ -39,8 +35,7 @@ const _mimeByExtension = <String, String>{
   'xls': 'application/vnd.ms-excel',
   'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'ppt': 'application/vnd.ms-powerpoint',
-  'pptx':
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'mp3': 'audio/mpeg',
   'wav': 'audio/wav',
   'ogg': 'audio/ogg',
@@ -55,14 +50,12 @@ const _mimeByExtension = <String, String>{
   'apk': 'application/vnd.android.package-archive',
 };
 
-/// The MIME type a browser reports for [filename], or `''` when unknown.
 String composerMimeType(String filename) {
   final dot = filename.lastIndexOf('.');
   if (dot < 0 || dot == filename.length - 1) return '';
   return _mimeByExtension[filename.substring(dot + 1).toLowerCase()] ?? '';
 }
 
-/// Web `isPreviewableImageFile`: any `image/*` except SVG gets a thumbnail.
 bool isPreviewableImageMime(String mime) {
   final type = mime.split(';').first.trim().toLowerCase();
   return type.startsWith('image/') && type != 'image/svg+xml';

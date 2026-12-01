@@ -11,19 +11,7 @@ import '../platform/incoming_share_staging.dart';
 import '../platform/native_sharing.dart' show IncomingSharedFile;
 import 'forward_composer_page.dart' show forwardTargetIcon;
 
-/// How the page shows a copy that is still running when the user is ready.
-///
-/// Both styles turn Continue into a progress block with Cancel when it is
-/// pressed before the copy finished; they differ in what the file card shows
-/// before that. One constant so the other option is a one-word change.
-enum IncomingShareWaitStyle {
-  /// Option B: each file chip of "Add shared content" carries its own progress
-  /// bar and error, and Continue stays available.
-  card,
-
-  /// Option A: chips stay plain; only Continue shows progress.
-  button,
-}
+enum IncomingShareWaitStyle { card, button }
 
 const incomingShareWaitStyle = IncomingShareWaitStyle.card;
 
@@ -44,13 +32,8 @@ class IncomingSharePicker extends StatefulWidget {
   final bool Function() valid;
   final Future<void> Function(RaftRecord, IncomingShareTarget) onContinue;
 
-  /// Background copy of the shared files. The picker shows its per-item
-  /// progress and closes if the copy fails; null when nothing is copied.
   final IncomingShareStaging? staging;
 
-  /// Device-cached destinations painted before the network answers. A seed is
-  /// only ever shown: it is replaced by the fresh directory, and hand-off
-  /// waits for that revalidation before it adds anything.
   final FutureOr<List<IncomingShareTarget>?> Function(RaftRecord server)?
   cachedTargets;
   @override
@@ -63,8 +46,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
   StreamSubscription<RaftEvent>? events;
   IncomingShareTarget? selected;
 
-  /// Web's single-select forward flow: choosing a row opens the second page
-  /// ("Add shared content"), whose action is Continue.
   bool review = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when Continue starts and when a destination row is tapped (the only ways into the review step).
   String? handoffError;
@@ -74,21 +55,14 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Load error with Retry: cleared when a load starts or when a server read succeeds with no server; retry calls load.
   String? error;
 
-  /// Notices above the rows. "No longer available" describes a dropped
-  /// selection, so it ends when the user picks another destination; "could
-  /// not be loaded" describes a failed refresh and ends when one succeeds
-  /// (see [load]).
   final CauseNotice notice = CauseNotice();
   static const _lostNotice = 'The selected destination is no longer available.';
   static const _refreshFailedNotice = 'Conversations could not be loaded.';
 
-  /// [loading]: no row to show yet. Rows are a device seed (or stale after an
-  /// authority event) while a check is pending; [revalidating] is that state.
   bool loading = false, busy = false;
   int request = 0, _checks = 0;
   bool get revalidating => _checks > 0;
 
-  /// Settles when every check started so far has finished. Never throws.
   Future<void> validation = Future.value();
   @override
   void initState() {
@@ -115,25 +89,19 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
     } else {
       loading = true;
     }
-    // The server list shown first is the device's; membership is re-read now.
     revalidateServers();
   }
 
   void stagingChanged() {
     if (!mounted) return;
-    // A failed copy stays on the page: the file that failed shows why, and
-    // Continue is unavailable until the user leaves.
     setState(() {});
   }
 
-  /// Leaves the page and abandons a hand-off that is still waiting; the host
-  /// stops the copy, checks nothing further and removes the staged files.
   void cancel() {
     widget.staging?.cancel();
     Navigator.of(context).pop(false);
   }
 
-  /// Runs [body] as one pending check: hand-off waits for all of them.
   Future<void> _check(Future<void> Function() body) {
     _checks++;
     final done = body().whenComplete(() {
@@ -145,16 +113,12 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
     return settled;
   }
 
-  /// Authority changed: keep what is on screen but re-read it. A row the fresh
-  /// directory no longer offers is dropped with a notice.
   void refreshAuthority() {
     revalidateServers();
     final current = server;
     if (current != null) load(current, keepSelection: true);
   }
 
-  /// Membership: a server the account no longer belongs to leaves the picker
-  /// (with its destinations and selection); a changed role reloads them.
   Future<void> revalidateServers() => _check(() async {
     try {
       final next = await widget.client.servers();
@@ -174,7 +138,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
       }
       final alternative = next.firstOrNull;
       if (alternative != null) {
-        // The selected destination's server is gone.
         final lost = current != null && selected != null;
         load(alternative);
         if (lost) {
@@ -184,8 +147,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
         request++;
         setState(() {
           if (selected != null) _raiseLost();
-          // Nothing to load: the read that just succeeded supersedes an
-          // earlier "could not be loaded" error.
           error = null;
           server = null;
           selected = null;
@@ -195,7 +156,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
         });
       }
     } catch (_) {
-      // Offline: the device's list stays; hand-off re-reads membership.
       if (mounted && server == null && targets.isEmpty) {
         setState(() {
           loading = false;
@@ -211,8 +171,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
   Future<void> load(RaftRecord next, {bool keepSelection = false}) {
     final ticket = ++request;
     final same = server?.id == next.id;
-    // Seed from the device synchronously when the source can: the first frame
-    // already lists the cached destinations.
     final seed = same ? null : widget.cachedTargets?.call(next);
     final seeded = seed is List<IncomingShareTarget> ? seed : null;
     setState(() {
@@ -240,9 +198,7 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
               loading = false;
             });
           }
-        } catch (_) {
-          // A missing device copy only means a spinner until the read ends.
-        }
+        } catch (_) {}
       }
       try {
         final rows = await incomingShareTargets(widget.client, next);
@@ -250,7 +206,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
         setState(() {
           targets = rows;
           loading = false;
-          // The refresh worked: a failed-refresh notice is over.
           if (notice.message == _refreshFailedNotice) notice.clear();
           final held = selected;
           if (held != null) {
@@ -268,8 +223,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
           loading = false;
           if (targets.isEmpty ||
               e is RaftApiException && (e.status == 403 || e.status == 404)) {
-            // Refused or nothing to show: no destination of this server stays
-            // selectable on the strength of the device copy.
             targets = [];
             selected = null;
             review = false;
@@ -339,8 +292,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
     super.dispose();
   }
 
-  /// Web `getForwardTargets`: most recent activity first, then by label.
-  /// Destinations that have no conversation yet (a new DM) follow.
   List<IncomingShareTarget> get ordered {
     final query = search.text.trim().toLowerCase();
     int time(IncomingShareTarget t) {
@@ -360,7 +311,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
       });
   }
 
-  /// The share, as the second line of the target page.
   String summary(BuildContext context) {
     final raw = widget.staging?.raw;
     final files = raw?.files.length ?? 0;
@@ -379,8 +329,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
     );
   }
 
-  /// Compact copy progress of the targets page (the file card is not visible
-  /// there): `Preparing 1 of 3 files · 4.2 / 30.1 MB`, by bytes.
   Widget progress(BuildContext context) => ValueListenableBuilder(
     valueListenable: widget.staging!.overall,
     builder: (context, bytes, _) => RaftProgressBar(
@@ -394,7 +342,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
     ),
   );
 
-  /// What the user reads when the copy failed: the file and the reason.
   String? stagingError(BuildContext context) {
     final staging = widget.staging;
     if (staging == null || !staging.failed) return null;
@@ -436,7 +383,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
     };
   }
 
-  /// Short reason under a failed chip.
   String fileError(BuildContext context, IncomingShareFileProgress file) =>
       switch (file.failure) {
         IncomingShareFailureReason.tooLarge => raftText(
@@ -467,8 +413,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
           IncomingShareFileState.failed => RaftForwardShareFileState.failed,
         };
 
-  /// The block above Continue while it waits: the copy first (by bytes), then
-  /// the checks and the hand-off. Null when nothing is pending.
   RaftForwardWait? wait(BuildContext context) {
     final staging = widget.staging;
     if (!busy) return null;
@@ -499,8 +443,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
       canPop: !second || busy,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) {
-          // Leaving while a hand-off waits abandons it (a finished hand-off
-          // pops with true).
           if (busy && result != true) widget.staging?.cancel();
         } else if (second) {
           setState(() => review = false);
@@ -615,7 +557,6 @@ class _IncomingSharePickerState extends State<IncomingSharePicker> {
                     ? channel!.json['peerAvatarUrl'] as String
                     : null,
               ),
-              // Web `targetPickerLabel`: channels show the bare name.
               label: channel != null && channel.type != 'dm'
                   ? channel.name
                   : row.label,

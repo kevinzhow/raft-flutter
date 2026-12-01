@@ -1,8 +1,3 @@
-// Web components/agentMigration/AgentMigrationSection.tsx: the "Agent
-// migration" section of the agent detail panel: the action, the live progress
-// of the agent's migration, and the dialogs the action leads to (start,
-// upgrade to Pro, cancel).
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,7 +20,6 @@ import 'agent_migration_start_dialog.dart';
 import 'billing_view.dart' show RaftBillingPlans;
 import 'management_support.dart';
 
-/// The move and its progress for a managed agent, or the cloud arrival notice.
 class AgentMigrationSection extends StatefulWidget {
   const AgentMigrationSection({
     super.key,
@@ -38,18 +32,13 @@ class AgentMigrationSection extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// A cloud agent: the section only shows the end of the move that brought
-  /// the agent to the cloud (while it switches, and for a day after).
   final bool arrivalOnly;
   final Map<String, dynamic> agent;
 
-  /// Every computer of the server (empty while the list is in flight).
   final List<Map<String, dynamic>> machines;
 
-  /// Clock for the free-trial Pro gate and the notice (tests freeze it).
   final DateTime Function()? now;
 
-  /// Opens a Web page in the browser; the platform launcher when null.
   final Future<bool> Function(Uri uri)? openExternal;
   @override
   State<AgentMigrationSection> createState() => _AgentMigrationSectionState();
@@ -62,15 +51,11 @@ class _AgentMigrationSectionState
 
   String get _agentId => '${widget.agent['id']}';
 
-  /// The agent's migration: read, pushed, and polled while it runs.
   late AgentMigrationStatus _status;
 
-  /// Web `useServerStore().billing`: GET /billing/subscription. Null until a
-  /// read lands; a failed read leaves it as it was.
   Map<String, dynamic>? billing;
   bool loadingBilling = false;
 
-  /// Web `billingChecking`: Migrate waits for the first billing answer.
   bool get billingChecking => billing == null && loadingBilling;
   bool get _placesWithoutSource =>
       agentPlacesWithoutSource(widget.agent, arrivalOnly: widget.arrivalOnly);
@@ -83,19 +68,14 @@ class _AgentMigrationSectionState
         ),
       );
 
-  /// The migration the cancel dialog shows and whether it can still be
-  /// cancelled: they follow every read while the dialog is open.
   final _live = ValueNotifier<Map<String, dynamic>>({});
   final _cancellable = ValueNotifier<bool>(true);
   int _planRevision = 0;
 
-  /// Web `watchedActiveRef`: the run this section saw active.
   String? _watchedRef;
 
-  /// Web `watchedHostedSwitchRef`: the move to the cloud whose switch was seen.
   String? _watchedHostedSwitch;
 
-  /// Whether the cloud is offered as a target (flag + provider probe).
   late final HostedRuntimeAvailability _hosted = HostedRuntimeAvailability(
     w,
     migration: true,
@@ -152,19 +132,12 @@ class _AgentMigrationSectionState
     if (mounted) setState(() {});
   }
 
-  /// Web `watchedActiveRef`: completion broadcasts no agent update, so when
-  /// this section watched a run finish it re-reads the agent directory (the
-  /// Computer row, the computer's agent list and the fleet grouping follow).
-  /// A canceled or failed end is covered too: a post-flip cancel leaves the
-  /// agent on the target computer.
   void _observe() {
     final migration = _status.migration;
     _live.value = migration;
     _cancellable.value = canCancelMigration(migration);
     final phase = migrationPhase(migration['state'] as String?);
     final ref = migration['migrationRef'];
-    // The agent turns into a cloud agent at the switch (before completion), so
-    // the directory is re-read once when that is seen.
     if (isHostedMigration(migration) &&
         _has(migration['flippedAt']) &&
         !widget.arrivalOnly &&
@@ -182,7 +155,6 @@ class _AgentMigrationSectionState
     }
   }
 
-  /// Web `server:plan-updated` reloads billing.
   void _planChanged() {
     if (_planRevision == w.planRevision) return;
     _planRevision = w.planRevision;
@@ -191,7 +163,6 @@ class _AgentMigrationSectionState
 
   static bool _has(Object? value) => value is String && value.isNotEmpty;
 
-  /// Web `loadBilling`: a failed read just leaves the gate undecided.
   Future<void> loadBilling() async {
     if (w.server == null || widget.arrivalOnly) return;
     final generation = w.client.generation;
@@ -229,9 +200,6 @@ class _AgentMigrationSectionState
     );
   }
 
-  /// Web AgentMigrationDialog "Open Computer Settings" / "Open Computers":
-  /// recovery happens on the Computers page, opened in the browser so the
-  /// dialog (and the chosen target) stays put for the retry.
   Future<void> _openComputers(String? computerId) async {
     final slug = w.server?.string('slug') ?? '';
     if (slug.isEmpty) return;
@@ -243,7 +211,6 @@ class _AgentMigrationSectionState
         launchUrl(uri, mode: LaunchMode.externalApplication));
   }
 
-  /// Web AgentMigrationUpgradeDialog: "Upgrade" opens Plan & Billing.
   Future<void> _showUpgrade() async {
     final viewPlans = await scopedDialog<bool>(
       (_) => RaftConfirmDialog(
@@ -258,7 +225,6 @@ class _AgentMigrationSectionState
     w.setSection('billing');
   }
 
-  /// Web `openMigration`: a known non-Pro plan gets the upgrade prompt.
   Future<void> migrate() async {
     if (requiresUpgrade) {
       await _showUpgrade();
@@ -274,7 +240,6 @@ class _AgentMigrationSectionState
     var proRequired = false;
     var placed = false;
     final generation = w.client.generation, sourceAuthority = authority;
-    // One start for both targets: a computer, or the cloud.
     Future<void> begin(
       BuildContext dialogContext,
       Map<String, dynamic> data,
@@ -298,9 +263,6 @@ class _AgentMigrationSectionState
             dialogContext.mounted) {
           Navigator.of(dialogContext).pop(false);
         }
-        // Web handleProRequired: the server is the authority on the
-        // plan. Closing the form without an error hands over to the
-        // upgrade prompt below.
         if (isMigrationProPlanRequiredError(e)) {
           proRequired = true;
           return;
@@ -344,14 +306,8 @@ class _AgentMigrationSectionState
     await _status.reload();
   }
 
-  /// Web AgentMigrationCancelDialog `MAX_CANCEL_ATTEMPTS`: a running migration
-  /// bumps its revision at every step, so the revision the dialog opened with
-  /// is often stale by the time it is confirmed.
   static const maxCancelAttempts = 3;
 
-  /// Submits the cancellation for the migration shown in the dialog. A stale
-  /// rejection re-reads the status and retries for the same migration while it
-  /// is still cancellable; anything else refreshes and is surfaced.
   Future<void> _submitCancel(int generation, String sourceAuthority) async {
     if (!accepts(generation) || sourceAuthority != authority) {
       throw StateError('The active server changed. Reopen this form.');
@@ -419,8 +375,6 @@ class _AgentMigrationSectionState
               current['targetMachineId'],
             ),
           }).text(context);
-          // A move to the cloud is canceled only before the switch, and only
-          // the source computer has to confirm.
           final hosted = isHostedMigration(current);
           return RaftConfirmDialog(
             title: 'Cancel migration?',
@@ -476,7 +430,6 @@ class _AgentMigrationSectionState
     final canRetry = migrationPhase(migration['state'] as String?) == 'failed';
     final statusError = _status.error;
     final arrival = widget.arrivalOnly;
-    // A cloud agent keeps the section only to show the end of its move.
     if (arrival &&
         !hostedShowsArrival(migration, (widget.now ?? DateTime.now)())) {
       return const SizedBox.shrink();
@@ -504,8 +457,6 @@ class _AgentMigrationSectionState
                 ],
               ),
             ),
-            // What migration does matters before one exists; once a
-            // migration is shown, its block says it.
             if (!arrival &&
                 (!shown || phase == 'completed' || phase == 'canceled')) ...[
               const SizedBox(height: RaftSpace.x1),
@@ -573,8 +524,6 @@ class _AgentMigrationSectionState
             ),
           ),
         if (error != null) RaftErrorBanner(error!, small: true),
-        // While a migration runs, the progress block owns the only action
-        // (Cancel).
         if (!active && !arrival)
           Align(
             alignment: Alignment.centerRight,

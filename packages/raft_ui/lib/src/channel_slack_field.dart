@@ -1,7 +1,3 @@
-// Web ChannelSlackBridgeField (components/channel/ChannelSlackBridgeField.tsx):
-// the channel's Slack Bridge pick as a section: a heading with the provider
-// badge, a line on what it does, then the Slack channel select. The app adapter
-// owns the provisioning snapshot and applies the choice with the channel.
 import 'package:flutter/material.dart';
 
 import 'dialog_card.dart';
@@ -10,8 +6,6 @@ import 'localization.dart';
 import 'select_field.dart';
 import 'theme.dart';
 
-/// One entry of the Slack channel select; [value] is the Slack channel id, or
-/// '' for "Do not connect to Slack".
 @immutable
 class RaftSlackChannelOption {
   const RaftSlackChannelOption({
@@ -21,8 +15,6 @@ class RaftSlackChannelOption {
   });
   final String value, label;
 
-  /// False for a Slack channel that is paired already or that the Raft app has
-  /// not joined.
   final bool enabled;
 }
 
@@ -40,7 +32,6 @@ class RaftChannelSlackField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final bool enabled;
 
-  /// A host that is not a run of sections (the create dialog): no top rhythm.
   final bool compact;
 
   @override

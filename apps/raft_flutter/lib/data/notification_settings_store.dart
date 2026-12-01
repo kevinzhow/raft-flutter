@@ -1,14 +1,3 @@
-// Source: packages/web/src/store/notificationSettingsStore.ts and
-// notifications/NotificationRuntime.tsx at v1.24.0-source.1 (1d689caf).
-//
-// The unified notification settings of one signed-in account
-// (docs/contracts/notifications.md §2): the account settings (pause, quiet
-// hours, preview, sound, phone alerts, followed-thread replies), every
-// server's level, and each loaded server's explicit channel / thread levels.
-// Written only through the notification API; realtime
-// `notification_prefs:updated` frames (type account / server / channel /
-// thread) are folded in with stale versions dropped. Account data: it is not
-// cleared by a server or channel switch, only when the principal changes.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -51,8 +40,6 @@ class ServerExplicitLevelState {
   }
 }
 
-/// A plain [Listenable] (not a ChangeNotifier): one store lives as long as
-/// its [RaftClient] and is never disposed by a widget.
 class NotificationSettingsStore implements Listenable {
   NotificationSettingsStore(this.client, {NotificationSettingsApi? api})
     : api = api ?? NotificationSettingsApi(client) {
@@ -64,11 +51,9 @@ class NotificationSettingsStore implements Listenable {
     'notificationSettings',
   );
 
-  /// The one store of [client]'s account (created on first use).
   static NotificationSettingsStore of(RaftClient client) =>
       _stores[client] ??= NotificationSettingsStore(client);
 
-  /// The store of [client] when one exists, without creating it.
   static NotificationSettingsStore? peek(RaftClient client) => _stores[client];
 
   @visibleForTesting
@@ -84,14 +69,10 @@ class NotificationSettingsStore implements Listenable {
   NotificationAccountSettings? account;
   bool accountLoaded = false;
 
-  /// Server levels (`server_members.server_push_mode`).
   final Map<String, NotificationLevel> serverLevels = {};
 
-  /// Explicit (non-default) channel / thread levels per server.
   final Map<String, ServerExplicitLevelState> explicit = {};
 
-  /// Last version applied per `server:<id>` / `channel:<id>` / `thread:<id>`
-  /// (prefsVersion of the level frames) and `account`.
   final Map<String, int> scopeVersions = {};
 
   int _accountRequest = 0;
@@ -113,8 +94,6 @@ class NotificationSettingsStore implements Listenable {
     }
   }
 
-  /// Signed out, or another account on this client: nothing of the previous
-  /// account's settings stays.
   bool _checkPrincipal() {
     final user = client.user?.id;
     if (user == _principal) return true;
@@ -129,8 +108,6 @@ class NotificationSettingsStore implements Listenable {
         _checkPrincipal();
         applyPrefsUpdate(event.payload);
       case 'connected':
-        // Another device may have changed them while this one was away
-        // (Web NotificationRuntime: on every socket (re)connect).
         _checkPrincipal();
         unawaited(loadAccount());
         final server = client.serverId;
@@ -170,7 +147,6 @@ class NotificationSettingsStore implements Listenable {
 
   final Map<String, Future<void>> _levelLoads = {};
 
-  /// One read per server at a time (callers share an in-flight one).
   Future<void> loadServerLevels(String serverId) =>
       _levelLoads[serverId] ??= _loadServerLevels(serverId)
           .whenComplete(() => _levelLoads.remove(serverId));
@@ -194,8 +170,6 @@ class NotificationSettingsStore implements Listenable {
 
   bool levelsLoaded(String serverId) => explicit[serverId]?.loaded == true;
 
-  /// PATCH /me/notification-settings, sending back the held version. A 409
-  /// reloads what the other device saved.
   Future<PatchAccountSettingsResult> patchAccount(
     Map<String, dynamic> patch,
   ) async {
@@ -226,8 +200,6 @@ class NotificationSettingsStore implements Listenable {
     return result;
   }
 
-  /// A server's level: the loaded one, else the legacy boolean on the
-  /// server row (muted = none), else the default `all`.
   NotificationLevel serverLevel(String serverId, {RaftRecord? row}) {
     final loaded = serverLevels[serverId];
     if (loaded != null) return loaded;
@@ -236,7 +208,6 @@ class NotificationSettingsStore implements Listenable {
         : NotificationLevel.all;
   }
 
-  /// The explicit level of a channel or thread (null = `default`).
   NotificationLevel? explicitLevel(String serverId, String scope, String id) {
     final server = explicit[serverId];
     return scope == 'channel' ? server?.channels[id] : server?.threads[id];
@@ -269,9 +240,6 @@ class NotificationSettingsStore implements Listenable {
     _changed();
   }
 
-  /// PUT /notification-levels: optimistic; only the latest request may
-  /// settle what is shown, and a failure restores the server's last
-  /// confirmed value unless a realtime frame arrived meanwhile.
   Future<bool> setLevel({
     required String scope,
     required String id,
@@ -326,9 +294,6 @@ class NotificationSettingsStore implements Listenable {
     }
   }
 
-  /// A `notification_prefs:updated` frame with a `type` of account / server
-  /// / channel / thread, or the legacy server frame (boolean
-  /// `prefs.serverPushMuted` only). True when applied.
   bool applyPrefsUpdate(Object? payload) {
     if (payload is! Map) return false;
     final type = payload['type'];
@@ -349,7 +314,6 @@ class NotificationSettingsStore implements Listenable {
     final serverId = payload['serverId'], scopeId = payload['scopeId'];
     if (serverId is! String || scopeId is! String) return false;
     if (type != 'server' && type != 'channel' && type != 'thread') {
-      // The untyped frame: a legacy server mute, or the Activity mute.
       final prefs = payload['prefs'];
       if (type == null && prefs is Map && prefs['serverPushMuted'] is bool) {
         noteLegacyServerMuted(serverId, prefs['serverPushMuted'] as bool);
@@ -378,8 +342,6 @@ class NotificationSettingsStore implements Listenable {
     return true;
   }
 
-  /// muted = none; unmuted moves a held `none` back to `all` and keeps
-  /// `mentions`.
   void noteLegacyServerMuted(String serverId, bool muted) {
     final held = serverLevels[serverId];
     final next = muted
@@ -392,8 +354,6 @@ class NotificationSettingsStore implements Listenable {
     _changed();
   }
 
-  /// `notificationLevel` read off channel / thread payloads. Unversioned, so
-  /// a scope a realtime frame already set is left alone.
   void seedLevelsFromPayloads(
     String serverId,
     String scope,
@@ -401,7 +361,6 @@ class NotificationSettingsStore implements Listenable {
   ) {
     var changed = false;
     for (final row in rows) {
-      // null = no explicit level; absent (an older server) is skipped.
       if (row.notificationLevel != null &&
           !isLevelSetting(row.notificationLevel)) {
         continue;
@@ -420,8 +379,6 @@ class NotificationSettingsStore implements Listenable {
     if (changed) _changed();
   }
 
-  /// Seeds a server's channel levels from channel rows (their v1.24
-  /// `notificationLevel`); rows of an older server carry none.
   void seedChannels(String serverId, Iterable<RaftRecord> channels) =>
       seedLevelsFromPayloads(serverId, 'channel', [
         for (final c in channels)

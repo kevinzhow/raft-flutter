@@ -10,17 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/server_error_code.dart';
 import '../data/user_error.dart';
 
-/// An invite the app was asked to open: its token and, for a full link, the
-/// Raft server it names.
 @immutable
 class InviteLink {
   const InviteLink(this.token, {this.origin});
   final String token;
   final String? origin;
 
-  /// `/join/<token>`, `/?invite=<token>` (a Web invite link, or the same path
-  /// delivered by a deep link such as `raft://v1/join/<token>`). Null for any
-  /// other location.
   static InviteLink? fromLocation(Uri location) {
     String? token;
     final segments = location.pathSegments;
@@ -42,7 +37,6 @@ class InviteLink {
     return InviteLink(token.trim(), origin: origin);
   }
 
-  /// What the Join workspace dialog accepts: an invite link or the bare code.
   static InviteLink? fromInput(String input) {
     final text = input.trim();
     if (text.isEmpty) return null;
@@ -57,8 +51,6 @@ class InviteLink {
   }
 }
 
-/// Opens the invite page from anywhere in the app (the Join workspace dialog):
-/// the app root listens and shows it.
 class InviteRequests extends ChangeNotifier {
   InviteRequests._();
   static final InviteRequests instance = InviteRequests._();
@@ -76,9 +68,6 @@ class InviteRequests extends ChangeNotifier {
   }
 }
 
-/// `storePendingInvite` / `takePendingInviteRedirectPath`: the token of an
-/// invite the member left to sign in or register, resumed once the account is
-/// ready.
 class PendingInvite {
   PendingInvite._();
   static const _key = 'raft.pending-invite';
@@ -95,19 +84,11 @@ class PendingInvite {
   }
 }
 
-/// What `POST /auth/accept-invite` joined.
 class InviteJoined {
   const InviteJoined(this.serverId, this.serverName);
   final String serverId, serverName;
 }
 
-/// InviteAcceptPage.tsx: loads the invite (anonymously, the link is the
-/// credential), shows who invited the member and what is inside, and either
-/// joins (signed in) or sends the member to sign in / register (signed out).
-/// The invite details already read this session, so the page that comes back
-/// after the member signs in or registers paints at once and revalidates.
-/// Holds the public invite info only, in memory, and under a digest of the
-/// token: the link itself is the credential and is never kept here.
 class InviteInfoMemory {
   InviteInfoMemory._();
   static const _limit = 8;
@@ -148,14 +129,10 @@ class InviteAcceptView extends StatefulWidget {
   final String token;
   final bool signedIn;
 
-  /// `GET /auth/invite-info?token=`.
   final Future<Map<String, dynamic>> Function() loadInfo;
 
-  /// `POST /auth/accept-invite` with the accepted agreement, if any.
   final Future<InviteJoined> Function(String? agreementId) accept;
 
-  /// Opens the joined server; false while the refreshed server list does not
-  /// have it yet (the page then offers Continue).
   final Future<bool> Function(String serverId) onEnter;
   final VoidCallback onSignIn, onCreateAccount, onGoToRaft;
   final String? server;
@@ -198,7 +175,6 @@ class _InviteAcceptViewState extends State<InviteAcceptView> {
       info = data;
     } on RaftApiException catch (e) {
       if (!mounted || token != widget.token) return;
-      // A failed revalidation keeps the details on screen; the link is gone.
       if (info != null && e.status != 404) {
         setState(() => loading = false);
         return;
@@ -263,16 +239,13 @@ class _InviteAcceptViewState extends State<InviteAcceptView> {
       });
       await widget.onEnter(result.serverId);
     } on RaftApiException catch (e) {
-      // An answer for an invite the page no longer shows says nothing here.
       if (!mounted || token != widget.token) return;
       final fresh = e.details['agreement'];
       if ((serverErrorIs(e, 'agreement_required') ||
               serverErrorIs(e, 'agreement_changed')) &&
           fresh is Map) {
-        // The agreement to accept changed: show the current one.
         setState(() => info = {...?info, 'agreement': fresh});
       } else {
-        // InviteAcceptPage: the server's own text, else the localized fallback.
         setState(
           () => error = userErrorText(
             e,

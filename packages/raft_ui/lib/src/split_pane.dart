@@ -2,12 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'adaptive_workspace.dart' show RaftPanelResizeHandle;
 
-/// Two columns side by side with a drag handle on the edge between them: the
-/// [start] column is [width] wide, between [minWidth] and [maxWidth], and the
-/// [end] column takes the rest (Web `useResizablePanel` with `direction:
-/// "right"`, e.g. the agent workspace's file tree). The live width is kept
-/// here while the person drags; the host stores it when the drag ends
-/// ([onWidthChanged]), and a changed [width] from the host replaces it.
 class RaftSplitPane extends StatefulWidget {
   const RaftSplitPane({
     super.key,
@@ -53,7 +47,6 @@ class _RaftSplitPaneState extends State<RaftSplitPane> {
           Expanded(child: widget.end),
         ],
       ),
-      // The strip straddles the dividing line and takes no layout width.
       Positioned(
         left: width - RaftPanelResizeHandle.hitExtent / 2,
         top: 0,

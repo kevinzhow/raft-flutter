@@ -11,8 +11,6 @@ String linuxDependencyName(LinuxDependency feature) => switch (feature) {
   LinuxDependency.poppler => 'PDF previews',
 };
 
-/// Feature-local remediation composed from existing design-system controls.
-/// Retrying belongs to the feature so success restores its actual content.
 class LinuxDependencyNotice extends StatelessWidget {
   const LinuxDependencyNotice({
     super.key,

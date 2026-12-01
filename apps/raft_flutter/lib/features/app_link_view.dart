@@ -304,7 +304,6 @@ class _AppLinkChipState extends State<AppLinkChip> {
         openOnKeyboardFocus: false,
         surface: false,
         width: null,
-        // PopoverContent uses a 4px gap and 5px viewport collision padding.
         sideOffset: RaftScale.spacing,
         collisionPadding: 5,
         child: chip,
@@ -678,7 +677,6 @@ class _LinkCard extends StatelessWidget {
                   child: RaftCssText(
                     heldStatus ??
                         raftText(context, pending ? 'In progress' : 'Working…'),
-                    // Web Text.Sans size="small" keeps text-sm leading-5.
                     style: tokens
                         .scale(
                           RaftTypeScale.callout,

@@ -66,8 +66,6 @@ extension HistorySql on GeneratedDatabase {
       );
 }
 
-/// Additive tables share the workspace connection and its ordered purge queue.
-/// The legacy schema version stays readable by the previous client version.
 class SqliteMessageHistory implements MessageHistoryStorage {
   SqliteMessageHistory(
     this.db,
@@ -93,8 +91,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   final Future<int?> Function(String)? historyAvailableSpace;
   final _memoryZone = Zone.current;
   final _bodyProofs = HistoryBodyProofs();
-  // Database IO and batch codecs run on workers; delay migration between chunks
-  // without waiting for animations to stop.
   final _migrationTimer = RaftIdleTimer(yieldToAnimation: false);
   final _migrations = <(String, String), MessageHistoryScope>{};
   Future<void>? _opening;
@@ -260,9 +256,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     }
   }
 
-  // Previous-version deletion triggers cascade to additive history; new-version
-  // shadow writes use raft_history_compat_write so the 120-window LRU never
-  // evicts accepted per-message history.
   static const _schema = [
     '''CREATE TABLE IF NOT EXISTS raft_history_rows (
       origin TEXT NOT NULL, principal TEXT NOT NULL, server TEXT NOT NULL,
@@ -594,7 +587,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     [o, p, s, rev],
   );
 
-  /// Called inside the cache's ordered operation, never through a second queue.
   Future<void> revokeChannelNow(
     String origin,
     String principal,
@@ -855,7 +847,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       final marker = await _scope(scope, create: !updateOnly);
       if (marker == null) return false;
       final revision = await _revision(scope, advance: true);
-      // A partial update can omit seq; merge it with the persisted projection.
       final values = rows.toList();
       final old = await _existing(scope, values.map((m) => '${m['id']}'));
       final materialized = <Map<String, dynamic>>[];
@@ -904,15 +895,12 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     }),
   );
 
-  /// Live room messages arrive in order, so a proved tail extends directly to
-  /// the new row instead of leaving a sparse-sequence gap.
   Future<BigInt> _extendTail(
     MessageHistoryScope scope,
     BigInt tail,
     Map<String, dynamic> row,
   ) async {
     final next = BigInt.parse('${row['seq']}');
-    // A row the device declined to keep cannot be covered by the proof.
     final flush =
         await db.sqlFirst(
               'SELECT 1 FROM raft_history_rows WHERE $_where AND message_id=? AND tombstone=0',
@@ -1138,8 +1126,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         'AND lower_key<=? AND upper_key>=?',
         [...scope.key, historySequenceKey(BigInt.zero), target],
       );
-      // Present retained tail rows without converting unproven sparse gaps into
-      // a complete cached pagination read.
       return _finishPage(
         scope,
         [for (final r in rows.take(limit)) r.read<String>('payload')],
@@ -1150,7 +1136,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         damaged: damaged,
       );
     }
-    // Disjoint intervals: the nearest preceding lower bound is the only match.
     final range = await db.sqlFirst(
       'SELECT lower_key,upper_key,verified FROM raft_history_ranges '
       'WHERE $_where AND lower_key<=? ORDER BY lower_key DESC LIMIT 1',
@@ -1173,7 +1158,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
             (forward
                 ? hi.compareTo(latest) < 0
                 : BigInt.parse(lo) > BigInt.zero));
-    // A short fragment before an unproven gap is not a complete requested page.
     if (!fragments && rows.length < limit && hasMore) return null;
     return _finishPage(
       scope,
@@ -1212,7 +1196,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
   Future<void> _touchIds(MessageHistoryScope scope, List<Object?> ids) async {
     if (ids.isEmpty) return;
     final stamp = now().millisecondsSinceEpoch;
-    // Repeated paints/reads do not cause a write for every cache hit.
     await db.sqlExec(
       'UPDATE raft_history_rows SET touched=? WHERE $_where AND touched<? '
       'AND message_id IN (${sqlPlaceholders(ids.length)})',
@@ -1247,7 +1230,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
       if (cur != null && cur.read<int>('revision') > requestedRevision) {
         if (cur.read<int>('tombstone') == 0) {
           final saved = (await decodeCacheMap(cur.read<String>('payload')))!;
-          // A blanked body never outranks the server's row.
           merged.add(historyBodyDamaged(saved) ? row : saved);
         }
       } else {
@@ -1305,7 +1287,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
               ((existing['permissionFloor'] as int?) ?? 0) > page.revision)) {
         return;
       }
-      // Validate the payload before creating/updating scope or clearing denials.
       final remote = page.remotePage ?? page;
       final raw = remote['messages'];
       if (raw is! List) return;
@@ -1413,8 +1394,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
         );
         await HistoryShadows(db).refresh(scope);
       }
-      // The page is authoritative for parents it carries; absent field on older
-      // servers says nothing either way.
       final wireSummaries = remote['threadSummariesByParentMessageId'];
       if (wireSummaries is Map && scope.parentMessage == null) {
         await SqliteHistorySummaries.write(
@@ -1554,7 +1533,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     return true;
   }
 
-  /// Rollback snapshot keeps its 500-row bound and legacy window-count policy.
   Future<void> writeWindow(
     String origin,
     String principal,
@@ -1667,7 +1645,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
 
     final present = await markerWindow();
     if (present != null) return present;
-    // Blanked rows are a cache miss; the rollback snapshot must not stand in.
     if (damaged) return null;
     final legacy = await readLegacy(origin, principal, server, kind, id);
     if (legacy is! Map) return null;
@@ -1701,7 +1678,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     return await markerWindow() ?? Map<String, dynamic>.from(legacy);
   });
 
-  /// Single SELECT on a read executor; cannot observe partial writes.
   Future<CommittedHistoryWindow?> peekCommittedWindow(
     String origin,
     String principal,
@@ -1723,7 +1699,6 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     );
   }
 
-  /// Retain IDs only while queued. LRU maintenance must not delay first paint.
   void touchCommittedWindow(
     MessageHistoryScope scope,
     List<String> ids, {
@@ -1733,9 +1708,7 @@ class SqliteMessageHistory implements MessageHistoryStorage {
     unawaited(
       order(() async {
         if (!_closed && current()) await _touchIds(scope, ids);
-      }).catchError((Object _) {
-        // Best-effort LRU; the read is already accepted.
-      }),
+      }).catchError((Object _) {}),
     );
   }
 }

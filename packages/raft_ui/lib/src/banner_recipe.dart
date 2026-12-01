@@ -39,7 +39,6 @@ RaftBannerRecipeStyle raftBannerSlots(
     _ => t.size('space.bannerInline', fallback: 12),
   };
   final blockPad = switch (size) {
-    // `has-[>banner-action,>banner-close]:py-[calc((--banner-button - 1lh)/2 + 4px)]`
     RaftBannerRecipeSize.sm =>
       hasButton ? ((t.desktop ? 34 : 32) - bodyLine) / 2 + 4 : 8.0,
     RaftBannerRecipeSize.lg => 14.0,

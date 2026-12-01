@@ -11,28 +11,19 @@ import 'message_selection.dart';
 import '../data/thread_unread_by_parent.dart';
 import '../data/workspace_controller.dart';
 
-/// Where a message row is relative to what the timeline shows right now
-/// (Web `MessagePlacement`).
 enum RowPlacement { above, visible, below }
 
-/// The loaded window, to place unread threads whose parent row is not built
-/// (Web `LoadedMessageRange`).
 class LoadedRange {
   const LoadedRange({this.oldestAt, this.newestAt, this.hasNewer = false});
   final DateTime? oldestAt, newestAt;
 
-  /// Newer messages exist past the loaded ones (reading history).
   final bool hasNewer;
 }
 
-/// The unread followed threads of a channel on either side of the viewport, in
-/// jump order: [below] top to bottom, [above] top to bottom.
 class ThreadJumpTargets {
   const ThreadJumpTargets(this.above, this.below);
   final List<Map<String, dynamic>> above, below;
 
-  /// Web: "Below first: the nearest one below. Only when none is below: the
-  /// earliest above."
   Map<String, dynamic>? get nearestBelow => below.firstOrNull;
   Map<String, dynamic>? get earliestAbove => above.firstOrNull;
 }
@@ -40,13 +31,6 @@ class ThreadJumpTargets {
 DateTime? _time(Object? value) =>
     value is String ? DateTime.tryParse(value) : null;
 
-/// Web `ThreadUnreadJumpPill`: a parent that is on screen already shows its
-/// unread replies, so only the threads whose parent is above or below the
-/// viewport count for the pill. [measured] holds the rows that are built.
-/// A parent that is not built is placed by time against the rows that are in
-/// view ([viewTop], [viewBottom] are the first and last visible row times);
-/// without any, Web's rule: past the newest loaded message while newer ones
-/// exist is below, anything else is older history above.
 ThreadJumpTargets placeJumpTargets(
   List<Map<String, dynamic>> threads,
   Map<String, RowPlacement> measured,
@@ -96,22 +80,15 @@ RowPlacement _placeUnbuilt(
   if (at != null) {
     if (viewBottom != null && at.isAfter(viewBottom)) return RowPlacement.below;
     if (viewTop != null && at.isBefore(viewTop)) return RowPlacement.above;
-    // Inside the span of the rows in view: it is on screen even when no row
-    // of it is built (a hidden message, say).
     if (viewTop != null && viewBottom != null) return RowPlacement.visible;
   }
   final newest = range.newestAt;
   if (range.hasNewer && newest != null && at != null && at.isAfter(newest)) {
     return RowPlacement.below;
   }
-  // Not loaded and not newer: older history above (or an older server
-  // without the parent time).
   return RowPlacement.above;
 }
 
-/// The built message rows under [scope] against its viewport (a row is
-/// `message-wrapper-<id>`): their placement, and the ids of those in view in
-/// top-to-bottom order.
 ({Map<String, RowPlacement> placements, List<String> visible})
 measureTimelineRows(Element scope) {
   final placements = <String, RowPlacement>{};
@@ -150,18 +127,6 @@ measureTimelineRows(Element scope) {
   return (placements: placements, visible: [for (final v in visible) v.id]);
 }
 
-/// The timeline's bottom controls: "Back to Bottom" and, in a channel with
-/// unread followed threads, the one jump pill (Web 1.24 ThreadUnreadJumpPill.tsx:95).
-/// - threads below the viewport: "Next unread thread (N)" beside "Back to
-///   bottom" goes to the nearest one below;
-/// - only above: "Earliest unread thread (N)" at the top goes to the topmost.
-/// Repeated clicks walk the channel top to bottom; N (every unread thread of
-/// the channel) shrinks as threads are read, and the cross stops the pill until
-/// N changes. A click scrolls to the parent and flashes it; it does not open
-/// the thread. Nothing is remembered between clicks.
-///
-/// Place in the timeline Stack: the built rows are measured against their
-/// viewport (Web `useMessagePlacement`, an IntersectionObserver).
 class ChatBottomControls extends StatefulWidget {
   const ChatBottomControls({
     super.key,
@@ -178,14 +143,11 @@ class ChatBottomControls extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The loaded messages, oldest first.
   final List<RaftMessage> rows;
   final bool hasNewer, showBottom, thread;
   final Listenable scroll;
   final MessageSelection? selection;
 
-  /// New messages behind the viewport: "N new messages" (a thread panel's
-  /// shorter copy, ThreadPanel.tsx:2619) in place of "Back to Bottom".
   final int bottomCount;
   final VoidCallback onBottom;
   final ValueChanged<String>? onLoadedJump;
@@ -211,7 +173,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
 
   RaftChannel? get _channel => w.channel;
 
-  /// Channels only: not a DM, not a thread, not the thread panel.
   bool get _eligible {
     final channel = _channel;
     return !widget.thread &&
@@ -249,7 +210,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
       oldWidget.controller.followedThreads.removeListener(_changed);
       w.followedThreads.addListener(_changed);
     }
-    // The rows may have changed: look again (Web `renderKey`).
     final key =
         '${widget.rows.length}:${widget.rows.firstOrNull?.id}:'
         '${widget.rows.lastOrNull?.id}';
@@ -269,8 +229,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
   }
 
   void _changed() {
-    // The session starts the list; this covers a surface opened before the
-    // flag arrived.
     if (_eligible) w.followedThreads.ensure();
     if (mounted) setState(() {});
     _scheduleMeasure();
@@ -291,7 +249,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
       if (!mounted) return;
       // ignore: raft_lints/avoid_unreviewed_idle_work -- Single post-frame read of the laid-out rows after a rebuild.
       WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-      // A rebuild with no frame pending would never run the callback.
       // ignore: raft_lints/avoid_unreviewed_idle_work -- Requests the one frame the read above waits for.
       WidgetsBinding.instance.ensureVisualUpdate();
     });
@@ -301,7 +258,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
     if (!mounted) return;
     Element? scope;
     context.visitAncestorElements((element) {
-      // The typing line's inset wraps these controls in a stack of its own.
       if (element.widget is Stack &&
           element.widget.key != agentTypingInsetKey) {
         scope = element;
@@ -395,7 +351,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
         await w.conversationReads.markAllRead(threadId);
       }
     } catch (_) {
-      // Navigation renders its own failure. This action can be tried again.
     } finally {
       if (mounted && _pendingJump == request) {
         setState(() {
@@ -464,7 +419,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
               ),
       );
     }
-    // The first unread thread (the flag arriving, a reply) is measured once.
     if (threads.isEmpty) {
       _measuredOnce = false;
     } else if (!_measuredOnce) {
@@ -482,8 +436,6 @@ class _ChatBottomControlsState extends State<ChatBottomControls> {
         _dismissed?.channel == _channel!.id && _dismissed?.count == total;
     final below = dismissed ? null : targets.nearestBelow;
     final above = dismissed || below != null ? null : targets.earliestAbove;
-    // Positioned.fill's own Stack hit-tests only its pills: the timeline
-    // underneath keeps every other pointer event.
     return Positioned.fill(
       child: Stack(
         children: [

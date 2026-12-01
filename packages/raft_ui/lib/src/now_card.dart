@@ -12,13 +12,6 @@ import 'raft/ui_tokens.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// Web `AgentNowCard`: what the agent is doing now (Ottie, then a headline or
-/// the profile's status chip, the step it is on and who the turn answers) and,
-/// on the profile, the last few turns one line each. The adapter owns every
-/// word and the turn rows; this lays them out.
-///
-/// With [onOpenEyebrow] the heading is a button with a chevron (the profile's
-/// "Recent activity" that opens the Activity tab).
 class RaftNowCard extends StatelessWidget {
   const RaftNowCard({
     super.key,
@@ -31,20 +24,15 @@ class RaftNowCard extends StatelessWidget {
     this.rows = const [],
   });
 
-  /// Ottie's pose.
   final RaftOtterStatus otter;
 
-  /// The first line: a bold headline, or the status chip row.
   final Widget lead;
 
-  /// The heading above Ottie.
   final String? eyebrow;
   final VoidCallback? onOpenEyebrow;
 
-  /// The step it is on, then the turn it answers; one line each, cut at the end.
   final String? step, focus;
 
-  /// The recent turns, one line each, under a hairline.
   final List<Widget> rows;
 
   static Widget _target(BuildContext context, Widget child) =>
@@ -75,8 +63,6 @@ class RaftNowCard extends StatelessWidget {
                         key: const ValueKey('agent-now-open-activity'),
                         kind: RaftControlKind.textLink,
                         visualHeight: 20,
-                        // The Web heading keeps its own box; a finger still
-                        // gets the native target through RaftTouchTarget.
                         minimumTargetSize: 0,
                         onPressed: onOpenEyebrow,
                         child: Row(
@@ -160,8 +146,6 @@ class RaftNowCard extends StatelessWidget {
   }
 }
 
-/// One recent turn of the profile's Now card (`RecentTurnRow`): the time, who
-/// woke it, what it did, and the badges that need a look.
 class RaftNowTurnRow extends StatelessWidget {
   const RaftNowTurnRow({
     super.key,
@@ -184,8 +168,6 @@ class RaftNowTurnRow extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         // ds-allow: Web `gap-2`
         spacing: 8,
-        // A row that does not fit reflows onto a second line instead of
-        // clipping (the Web row clips its tail).
         // ds-allow: Web `gap-2`
         runSpacing: 2,
         children: [
@@ -201,7 +183,6 @@ class RaftNowTurnRow extends StatelessWidget {
           ),
           if (trigger != null)
             ConstrainedBox(
-              // Web `max-w-[45%]`.
               constraints: BoxConstraints(maxWidth: box.maxWidth * .45),
               child: RaftCssText(
                 trigger!,

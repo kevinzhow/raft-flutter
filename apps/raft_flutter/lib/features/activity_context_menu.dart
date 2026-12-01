@@ -2,34 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Web inboxContextMenuPosition.ts places the popup using these dimensions
-/// before the recipe's minimum width and its action rows determine the size.
 const activityContextMenuPlacement = Size(184, 96);
 
-/// Identifies a command offered by an Activity row menu.
-enum ActivityContextAction {
-  toggleRead,
-  done,
-  follow,
-  unfollow,
+enum ActivityContextAction { toggleRead, done, follow, unfollow, mute, unmute }
 
-  /// Mute Activity / Unmute Activity (R39); the page saves it (no undo toast:
-  /// only the swipe's Mute has one).
-  mute,
-  unmute,
-}
-
-/// Web `canToggleActivityRowRead`: every row but an unfollowed thread's (it no
-/// longer counts unread), and an object row only while it is unread (the
-/// contract has no Mark as unread for it).
 bool canToggleActivityRowRead(Map<String, dynamic> row) {
   if (row['kind'] == 'object') return ((row['unreadCount'] as num?) ?? 0) > 0;
   return row['kind'] != 'thread' || row['isFollowing'] != false;
 }
 
-/// Web `canToggleActivityMute` (`channelDomain.ts`): a DM only where the server
-/// says it can be muted (a DM with an App bot, `activityMuteSupported`), and a
-/// stored mute keeps its Unmute; a joined channel, private or joint channel.
 bool canToggleActivityMute(RaftChannel? channel) {
   if (channel == null) return false;
   if (channel.type == 'dm') {
@@ -40,12 +21,6 @@ bool canToggleActivityMute(RaftChannel? channel) {
       channel.json['joined'] == true;
 }
 
-/// Builds the Web InboxContextMenu with the existing design system menu.
-///
-/// Every row has Done. A channel, or a DM with an App bot, offers Mute
-/// Activity / Unmute Activity when [muteChannel] (the row's stored channel)
-/// can be muted. An unfollowed thread offers Follow without a read toggle; an
-/// object row only "Mark as read", and only while unread.
 Widget buildActivityContextMenu(
   BuildContext context,
   Map<String, dynamic> row, {
@@ -56,9 +31,7 @@ Widget buildActivityContextMenu(
 }) {
   final thread = row['kind'] == 'thread';
   final following = row['isFollowing'] != false;
-  // InboxContextMenu `showsUnread`: a count, or the marked-unread flag.
   unread ??= (row['unreadCount'] as num? ?? 0) > 0;
-  // Mute is for a channel or DM row only (not a thread's or a mention's).
   final mutable = row['kind'] == 'channel' || row['kind'] == 'dm';
   muteChannel = mutable ? muteChannel : null;
   final muted = muteChannel?.flag('activityMuted') == true;
@@ -87,7 +60,6 @@ Widget buildActivityContextMenu(
           key: const ValueKey('activity-menu-done'),
           onPressed: () => onAction(ActivityContextAction.done),
         ),
-        // The message menu's Unfollow / Follow icons: the bell is Mute's.
         if (thread)
           RaftMessageContextMenuItem(
             label: raftText(context, following ? 'Unfollow' : 'Follow'),

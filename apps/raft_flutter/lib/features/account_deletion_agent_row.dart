@@ -1,21 +1,3 @@
-// One agent row of Delete Account (Web features/settings/account/
-// AccountDeletionAgentRow.tsx, accountDeletionMove.ts, v7): the person's
-// agents on one of their computers, or on one server otherwise, and what
-// becomes of them. They go to the server's owner (the personal assistant is
-// archived); nothing here holds up the deletion (other members' agents on the
-// computer do: they are Needs action rows). On the person's own computer,
-// which is deleted on the deletion date, the new owner runs them on another
-// computer, so the row also offers, optionally:
-//
-// - Move to another computer: the existing dialog
-//   ([AgentMigrationStartDialog]), only where the server's plan can move
-//   agents (an unknown plan does not hide it, the server decides). It reads
-//   the agent and the target computers from the current server, so on another
-//   server it opens Delete Account there with the dialog (`?move=<agentId>`).
-// - Archive: the DELETE every Archive sends, confirmed as Archive confirms.
-//
-// With more than one of the person's agents on it, each action is a menu of
-// them. Either reads the list again.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -34,16 +16,12 @@ import 'agent_migration_presentation.dart';
 import 'agent_migration_start_dialog.dart';
 import 'billing_view.dart' show RaftBillingPlans;
 
-/// Agent names shown in a row before "and N more".
 const accountDeletionNamesShown = 5;
 
-/// The query that opens Move to another computer for an agent on arrival
-/// (Web `MOVE_AGENT_PARAM`).
 const accountDeletionMoveParam = 'move';
 
 typedef _RowAgent = ({String id, String name});
 
-/// One optional action: a button for a single agent, else a menu of them.
 class _AgentAction extends StatelessWidget {
   const _AgentAction({
     super.key,
@@ -57,7 +35,6 @@ class _AgentAction extends StatelessWidget {
   final RaftGlyph glyph;
   final String label;
 
-  /// After the label, in the button.
   final String? badge;
   final void Function(_RowAgent agent) onChoose;
 
@@ -75,7 +52,6 @@ class _AgentAction extends StatelessWidget {
       trailingGlyph: menu ? RaftGlyph.chevronDown : null,
       onPressed: onPressed,
       leading: null,
-      // Web `{icon}{label}{badge}<ChevronDown/>`: the tag is in the button.
       child: badge == null
           ? null
           : Row(
@@ -130,16 +106,11 @@ class AccountDeletionAgentRow extends StatefulWidget {
   final WorkspaceController controller;
   final AccountDeletionAgentGroup group;
 
-  /// An agent whose Move to another computer opens on arrival (`?move=`), if
-  /// it is in this row.
   final String? autoMoveAgentId;
   final VoidCallback onAutoMoveHandled;
 
-  /// An agent moved or archived: read the list again.
   final VoidCallback onChanged;
 
-  /// Opens Delete Account on another server with that agent's move (Web
-  /// `moveAgentElsewhereHref`); null hides Move there.
   final void Function(AccountDeletionServer server, String agentId)?
   onMoveElsewhere;
   final bool first;
@@ -156,7 +127,6 @@ class _AccountDeletionAgentRowState extends State<AccountDeletionAgentRow> {
 
   bool get onCurrentServer => w.server?.id == group.server.id;
 
-  /// Web: the current server's billing plan, else the server list's.
   Object? get plan =>
       (onCurrentServer
               ? w.server
@@ -174,8 +144,6 @@ class _AccountDeletionAgentRowState extends State<AccountDeletionAgentRow> {
     return agent == null || agent['deletedAt'] != null ? null : agent;
   }
 
-  /// Arrived from another server's row (`?move=`): its move is open while the
-  /// query names one of the person's agents here, once that agent has loaded.
   String? get autoMoveId =>
       group.computer != null &&
           widget.autoMoveAgentId != null &&
@@ -309,8 +277,6 @@ class _AccountDeletionAgentRowState extends State<AccountDeletionAgentRow> {
     final rowAgents = [
       for (final agent in agents) (id: agent.id, name: agent.name),
     ];
-    // Moving needs the agent in this server's store; on another server the
-    // row links there.
     final canMove = computer != null && moveOffered;
     final movable = canMove
         ? [
@@ -367,8 +333,6 @@ class _AccountDeletionAgentRowState extends State<AccountDeletionAgentRow> {
                     agents: movable,
                     glyph: RaftGlyph.monitor,
                     label: tr('Move to another computer'),
-                    // Moving is a Pro feature: the neutral tag the agent's
-                    // migration section shows.
                     badge: tr('Pro'),
                     onChoose: (agent) {
                       final stored = storeAgent(agent.id);
@@ -394,9 +358,6 @@ class _AccountDeletionAgentRowState extends State<AccountDeletionAgentRow> {
   }
 }
 
-/// Move to another computer from Delete Account (Web `MoveAgentDialog`): the
-/// existing dialog for an agent of the current server. True once a move was
-/// started (the list is read again).
 Future<bool> showAccountDeletionMove(
   BuildContext context,
   WorkspaceController w,
@@ -452,8 +413,6 @@ Future<bool> showAccountDeletionMove(
       },
     ),
   );
-  // Web handleProRequired: the server is the authority on the plan; the
-  // dialog closes and the upgrade prompt takes over.
   if (proRequired && context.mounted) w.setSection('billing');
   return started;
 }

@@ -1,5 +1,3 @@
-/// Measured extents around a stable origin. Older pages append to the reverse
-/// side; newer pages append to the forward side. Neither rebuilds old sums.
 class TimelineExtentIndex {
   TimelineExtentIndex(int count, double Function(int) estimate)
     : _forward = _ExtentSums(count, estimate);

@@ -110,14 +110,6 @@ class ChannelFilesRequestFailure implements Exception {
   final ChannelFilesFailure failure;
 }
 
-/// Server/channel-access-owned in-memory projection. No disk persistence or
-/// resolved signed capabilities; backend thumbnail projection stays in this
-/// live view only.
-///
-/// The controller keeps one store per channel across Files tab visits. A reload
-/// of an already loaded list keeps the rows on screen and replaces them in
-/// place; only an authority change (identity, role, channel access) or a 403
-/// empties it.
 class SourceChannelFilesStore extends ChangeNotifier {
   SourceChannelFilesStore({
     required this.channelId,
@@ -132,11 +124,8 @@ class SourceChannelFilesStore extends ChangeNotifier {
   bool _disposed = false;
   bool loading = false, loadingMore = false;
 
-  /// A first page was accepted under the current authority. While true the
-  /// rows are shown even when a refresh is in flight or fails.
   bool loaded = false;
 
-  /// First read with nothing to show yet (the only "Loading files" state).
   bool get initialLoading => loading && !loaded;
   ChannelFilesFailure? error;
   String? nextCursor;
@@ -167,7 +156,6 @@ class SourceChannelFilesStore extends ChangeNotifier {
     loaded = false;
   }
 
-  /// Evicted from the controller cache: drop rows and refuse every request.
   void retire() {
     if (_disposed) return;
     _authority = null;
@@ -177,15 +165,11 @@ class SourceChannelFilesStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pull to refresh (Web `refreshFiles`): the first page again, swapped in
-  /// when it arrives. False when it could not be read: the rows stay and the
-  /// caller says so (no error state replaces them).
   Future<bool> refresh() async {
     await load();
     return !_failed;
   }
 
-  // The last first-page read of this store failed (kept rows or not).
   bool _failed = false;
 
   Future<void> load({bool more = false}) async {
@@ -225,16 +209,12 @@ class SourceChannelFilesStore extends ChangeNotifier {
       if (next is String && (next.isEmpty || (more && next == cursor))) {
         throw const FormatException('Invalid files cursor.');
       }
-      // A refreshed row identical to the one on screen keeps its instance, so
-      // mounted rows (and their thumbnails) are not rebuilt or reloaded.
       final known = {for (final file in _files) file.id: file};
       final page = (data['files'] as List).map((raw) {
         final file = SourceChannelFileEntry.parse(raw);
         final old = known[file.id];
         return old != null && old.sameAs(file) ? old : file;
       }).toList();
-      // Direct rows must belong to the requested channel; thread rows require
-      // the backend-projected parent/thread source metadata, not guessed IDs.
       if (page.any(
         (file) =>
             file.channelId != file.sourceChannelId ||
@@ -270,7 +250,6 @@ class SourceChannelFilesStore extends ChangeNotifier {
     } on FormatException {
       if (current()) {
         if (!more) _failed = true;
-        // A page that fails validation is never merged into accepted rows.
         if (!more) {
           _files = const [];
           nextCursor = null;
@@ -292,9 +271,6 @@ class SourceChannelFilesStore extends ChangeNotifier {
     }
   }
 
-  /// A refreshed first page replaces the rows it covers in place. Rows the
-  /// member already paged in beyond it stay (with their cursor) so a refresh
-  /// never shortens or jumps the list.
   void _replaceFirstPage(
     List<SourceChannelFileEntry> page,
     String? pageCursor,

@@ -15,9 +15,6 @@ import 'provider_edit_dialog.dart';
 import 'runtime_form_hint.dart';
 import 'runtime_form_status_copy.dart';
 
-/// Web `runtimeFormUnavailableMessageId`: the catalog message for a failed
-/// form-definition read. The server's own text is never shown here; the
-/// failure `code` picks the Built-in copy, anything else is the refresh hint.
 String runtimeFormLoadErrorText(Object error) {
   final code = error is RaftApiException ? error.details['code'] : null;
   logUserError(error, where: 'runtime form definition');
@@ -28,20 +25,12 @@ String runtimeFormLoadErrorText(Object error) {
   };
 }
 
-/// `Accept-Language` for the form reads: the app's display language (what the
-/// UI is showing), not the system's. Web `htmlLangForLocale`.
 String runtimeFormLanguageTag(BuildContext context) =>
     Localizations.localeOf(context).languageCode == 'zh' ? 'zh-CN' : 'en';
 
-/// 409 `form_revision_stale` (`recovery: refetch_form`): the server's form
-/// build moved on since this form was fetched; refetch the whole form and
-/// never merge options across builds.
 bool isFormRevisionStale(Object error) =>
     error is RaftApiException && error.details['code'] == 'form_revision_stale';
 
-/// Web CreateAgentDialog / AgentDetailPanel `issues` handling: every issue whose
-/// pointer is `/formValues/<key>` marks that field with the server's error text
-/// (else the issue code).
 Map<String, String> runtimeFormIssueErrors(Object error, {String? fallback}) {
   if (error is! RaftApiException) return const {};
   final issues = error.details['issues'];
@@ -58,9 +47,6 @@ Map<String, String> runtimeFormIssueErrors(Object error, {String? fallback}) {
   };
 }
 
-/// The loaded form cannot be used by this client (a required capability it
-/// lacks, or a v3 rule it cannot evaluate): Web `status: "unsupported"`, shown
-/// as unavailable with create and save blocked, and no retry that could help.
 class _UnavailableForm implements Exception {
   const _UnavailableForm();
 }
@@ -71,8 +57,6 @@ typedef _FetchedForm = ({
   Map<String, Map<String, dynamic>> sources,
 });
 
-/// Protocol-v2 runtime form state for one computer + runtime (create) or one
-/// agent (edit). Shared by [RuntimeFormDialog] and the create-agent dialog.
 class RuntimeFormController extends ChangeNotifier {
   RuntimeFormController(
     this.w, {
@@ -86,44 +70,29 @@ class RuntimeFormController extends ChangeNotifier {
   final String machineId, runtimeId;
   final String? agentId;
 
-  /// The app's display language as a BCP 47 tag (`en`, `zh-CN`), sent as
-  /// `Accept-Language` on every form read: the server writes the field labels,
-  /// hints and generic option names in it. Never the system language.
   String? language;
 
-  /// Whether results may still be applied (authority unchanged, still mounted).
   final bool Function() valid;
   bool get editing => agentId != null;
   late final base =
       '/servers/${w.server!.id}/machines/$machineId/runtime-forms/v2/${Uri.encodeComponent(runtimeId)}';
   RuntimeForm? definition;
 
-  /// `uiSchema.layout.advanced` keys: rendered behind the Advanced disclosure.
   Set<String> advanced = {};
   Map<String, Map<String, dynamic>> sources = {};
   Map<String, dynamic> values = {};
 
-  /// The values as loaded (edit): what "changed" is measured against.
   Map<String, dynamic> initialValues = {};
   Map<String, String> validation = {};
 
-  /// Field messages from a failed save (server `issues`), keyed by field.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when any field value changes; the controller is disposed with the dialog.
   Map<String, String> serverErrors = {};
   final mapProblems = <String, String>{};
   final editors = <String, TextEditingController>{};
   bool loading = true, disposed = false;
 
-  /// The runtime has no usable form on this client (Web
-  /// `RUNTIME_FORM_V2_UNAVAILABLE`): a runtime whose admission row has no v2
-  /// marker ([markUnavailable]), or a form that needs capabilities this client
-  /// lacks. The editor and the create dialog render
-  /// `agent.runtimeConfig.schemaUnavailable` and keep create and save blocked
-  /// (no definition); [error] stays null, so no Retry is offered.
   bool unavailable = false;
 
-  /// A runtime row without the v2 marker: nothing to load. Sets [unavailable]
-  /// and settles [loading] without any request.
   void markUnavailable() {
     _generation++;
     definition = null;
@@ -133,13 +102,8 @@ class RuntimeFormController extends ChangeNotifier {
     _notify();
   }
 
-  /// Bumped on every whole-form (re)install: a response that belongs to an
-  /// earlier generation (a retry still in flight across a reload) is dropped
-  /// instead of being merged into the newer form.
   int _generation = 0;
 
-  /// Whole-form refetches caused by a stale revision after the form was
-  /// installed (the first load has its own single attempt).
   int _staleReloads = 0;
   // ignore: raft_lints/avoid_imperative_notice_state -- Controller load error: cleared when load restarts (Try again) or completes; dialog submit error: cleared when the next submit starts; both are disposed with the dialog.
   String? error;
@@ -167,8 +131,6 @@ class RuntimeFormController extends ChangeNotifier {
           }, () => w.query(path, query: query));
   }
 
-  /// The display language changed: the form's copy is the server's, so the
-  /// form is fetched again (the user's values are kept).
   Future<void> useLanguage(String tag) async {
     final before = language;
     language = tag;
@@ -186,9 +148,6 @@ class RuntimeFormController extends ChangeNotifier {
     RuntimeForm? form,
   }) async {
     final owner = (form ?? definition)!;
-    // A revisioned form echoes its token: the server answers within the
-    // capability range the form declared, or says the form is stale. An
-    // unrevisioned form keeps the plain direct-option protocol.
     final query = <String, dynamic>{
       if (refresh) 'refresh': 1,
       'formRevision': ?owner.revision,
@@ -201,11 +160,7 @@ class RuntimeFormController extends ChangeNotifier {
         ),
       );
     } catch (e) {
-      // A stale revision always propagates: the caller refetches the form.
       if (isFormRevisionStale(e)) rethrow;
-      // Per-source status is always supported (Web `unreachableSource`): a
-      // failed source marks only its own field unavailable and retryable,
-      // never the whole form.
       final ref = owner.sourceRefs[id]!;
       return {
         ...ref,
@@ -221,17 +176,12 @@ class RuntimeFormController extends ChangeNotifier {
     }
   }
 
-  /// Fetches the form and all its option sources: one consistent build. A
-  /// source answering 409 `form_revision_stale` fails the fetch with that
-  /// error (see [isFormRevisionStale]).
   Future<_FetchedForm> _fetch() async {
     final raw = await _read(editing ? '/agents/$agentId/runtime-form' : base);
     final form = RuntimeForm.parse(raw);
     if (form == null) {
       throw const RaftApiException('The runtime form could not be read.');
     }
-    // Checked before any option source is loaded: an unavailable form is not
-    // rendered at all.
     if (!form.supported) throw const _UnavailableForm();
     final advanced = {
       for (final f in form.fields)
@@ -247,12 +197,6 @@ class RuntimeFormController extends ChangeNotifier {
     );
   }
 
-  /// Loads the definition and its option sources. [seed] pre-fills values the
-  /// user already chose before the runtime was known (e.g. env vars).
-  ///
-  /// The form may go stale between its own fetch and its option sources (the
-  /// server's build changed, e.g. a feature flag flipped): the whole form is
-  /// then fetched once more; a second stale answer is a form-level error.
   Future<void> load({Map<String, dynamic> seed = const {}}) async {
     final generation = ++_generation;
     loading = true;
@@ -270,10 +214,6 @@ class RuntimeFormController extends ChangeNotifier {
       }
       final (:form, advanced: nextAdvanced, sources: nextSources) = fetched;
       if (disposed || !valid() || generation != _generation) return;
-      // Publish the definition only together with its sources, values and
-      // editors: the fields render whenever `definition` is set, and any
-      // rebuild in between (the dialog's entrance animation ticks every
-      // frame while option sources load) would find no editor for a field.
       var nextValues = form.initial(nextSources);
       for (final entry in seed.entries) {
         final f = form.fields.where((f) => f.key == entry.key).firstOrNull;
@@ -304,8 +244,6 @@ class RuntimeFormController extends ChangeNotifier {
       _notify();
     } catch (e) {
       if (disposed || generation != _generation) return;
-      // Nothing may be edited or submitted against a form that failed to load
-      // consistently.
       definition = null;
       loading = false;
       error = runtimeFormLoadErrorText(e);
@@ -313,23 +251,16 @@ class RuntimeFormController extends ChangeNotifier {
     }
   }
 
-  /// The user's current values in dependency order, to survive a refetch.
   Map<String, dynamic> _draft() => {
     for (final f in definition?.dependencyOrder ?? const <RuntimeField>[])
       if (values.containsKey(f.key)) f.key: values[f.key],
   };
 
-  /// A source answered 409 `form_revision_stale`: the form in hand is
-  /// known-stale. Drop to loading, so nothing can be edited or submitted
-  /// against it, and refetch the whole form once (the user's values are kept);
-  /// a second stale answer is a form-level error. Returns false for any other
-  /// error.
   Future<bool> _recoverFromStale(Object e) async {
     if (!isFormRevisionStale(e)) return false;
     if (_staleReloads < 1) {
       _staleReloads++;
       final draft = _draft();
-      // Retire every callback from this form before starting recovery.
       _generation++;
       definition = null;
       await load(seed: draft);
@@ -381,17 +312,11 @@ class RuntimeFormController extends ChangeNotifier {
     }
   }
 
-  /// Marks [key] with [message] (a failure that belongs to that field).
   void failField(String key, String message) {
     serverErrors = {...serverErrors, key: message};
     _notify();
   }
 
-  /// Re-requests one option source (`?refresh=1` when [refresh]: for a
-  /// Computer-reported list that also bypasses the Computer's model-list
-  /// cache). The sources keyed by this source's field (v3: a reasoning effort
-  /// keyed by model) follow, once it answers, without asking the Computer
-  /// again (Web `reloadSource` / `dependentsOf`).
   Future<void> retry(String id, {bool refresh = true}) async {
     final form = definition;
     final generation = _generation;
@@ -420,10 +345,6 @@ class RuntimeFormController extends ChangeNotifier {
     ]);
   }
 
-  /// Re-requests every option source of the current form (without a probe
-  /// refresh), e.g. after a saved provider was edited: the connection labels
-  /// and availability come from the server on each request. The user's values
-  /// stay as they are.
   Future<void> refreshSources() async {
     final form = definition;
     if (form == null) return;
@@ -436,19 +357,16 @@ class RuntimeFormController extends ChangeNotifier {
       _notify();
     } catch (e) {
       if (disposed || generation != _generation) return;
-      // Anything else leaves the sources already shown in place.
       await _recoverFromStale(e);
     }
   }
 
-  /// Keys whose value differs from the loaded one.
   Set<String> get changedKeys => {
     for (final key in {...values.keys, ...initialValues.keys})
       if (jsonEncode(values[key]) != jsonEncode(initialValues[key])) key,
   };
   bool get valuesChanged => changedKeys.isNotEmpty;
 
-  /// Field problems (empty when submittable); stores them for display.
   Map<String, String> validate() {
     final problems = definition!.validate(sources, values, editing: editing);
     for (final f in definition!.fields) {
@@ -462,8 +380,6 @@ class RuntimeFormController extends ChangeNotifier {
     return problems;
   }
 
-  /// Edit: a blank API key can no longer keep the stored one because a field
-  /// it is bound to changed. Save stays disabled until a new key is entered.
   bool get reentryBlocked {
     final form = definition;
     return editing &&
@@ -474,7 +390,6 @@ class RuntimeFormController extends ChangeNotifier {
   bool reentryRequired(RuntimeField f) =>
       editing && definition?.secretReentryRequired(f, sources, values) == true;
 
-  /// Required values still missing (Web: Create stays disabled, no error).
   bool get missingRequired {
     if (definition == null) return true;
     return definition!
@@ -484,7 +399,6 @@ class RuntimeFormController extends ChangeNotifier {
   }
 
   Map<String, dynamic> get submission => {
-    // Echoes the protocol the loaded form speaks (2 or 3).
     'formDefinitionRef': {
       'protocolVersion': definition!.protocolVersion,
       'runtimeId': runtimeId,
@@ -500,7 +414,6 @@ String? runtimeFieldError(
 }) => switch (code) {
   'required' => raftText(context, 'This field is required.'),
   'invalid_map' => raftText(context, 'Enter one unique KEY=value per line.'),
-  // The field's source status line already says why, with its retry.
   'source_unavailable' => null,
   'invalid_url' => raftText(
     context,
@@ -515,8 +428,6 @@ String? runtimeFieldError(
     context,
     'This saved provider is unavailable. Select another provider.',
   ),
-  // v3: the value is an unavailable entry (a saved connection, or a model on
-  // a list-only source): shown selected, pick another to save.
   'option_unavailable' => raftText(
     context,
     savedConnection
@@ -530,10 +441,6 @@ String? runtimeFieldError(
   _ => null,
 };
 
-/// The v2/v3 fields as StableField rows (Web RuntimeFormV2Fields); advanced
-/// layout fields sit behind the Advanced disclosure. A form the client cannot
-/// use ([RuntimeFormController.unavailable]) shows the unavailable notice in
-/// its place.
 class RuntimeFormFields extends StatefulWidget {
   const RuntimeFormFields({
     super.key,
@@ -549,20 +456,14 @@ class RuntimeFormFields extends StatefulWidget {
   final bool hideAdvanced;
   final double rowGap;
 
-  /// Opens a link in a field's hint outside the app.
   final RuntimeFormLinkOpener openLink;
 
-  /// Rows rendered before the runtime fields (same rhythm).
   final List<Widget> leading;
   @override
   State<RuntimeFormFields> createState() => _RuntimeFormFieldsState();
 }
 
 class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
-  /// Renderer convention: Advanced opens whenever a visible field in it has a
-  /// value (on edit, or once one is set), so a value in effect is never
-  /// collapsed out of sight. Opened once per appearance; the user may collapse
-  /// it.
   bool moreOpen = false, sawAdvancedValue = false;
   RuntimeFormController get c => widget.form;
 
@@ -575,16 +476,12 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     if (c.language == null) {
       c.language = tag;
     } else if (c.language != tag) {
-      // The language switched under an open form: its copy is the server's,
-      // so it is fetched again (after this build; the user's values stay).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(c.useLanguage(tag));
       });
     }
   }
 
-  /// Web `savedConnections.onEdit`: the selected connection's edit dialog.
-  /// Saving refreshes the option sources, so the field shows its new name.
   Future<void> editSavedProvider(String fieldKey, String connectionId) async {
     if (editingProvider || !c.valid()) return;
     editingProvider = true;
@@ -637,16 +534,11 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
       return const SizedBox.shrink();
     }
     if (f.kind == 'unsupported' && !f.required) return const SizedBox.shrink();
-    // Saved provider connections (`provider.saved_connection`): a field the
-    // selected connection owns is the connection's, not the user's. Disabled,
-    // "Provided by ...", never required, never submitted.
     final connected = d.connectionActive(c.sources, c.values);
     final ownedNow = connected && f.connectionOwned;
     final selectedConnection = d.selectedConnection(f, c.sources, c.values);
     final managed = ownedNow ? managedPlaceholder(d) : null;
     final serverError = c.serverErrors[f.key];
-    // Edit: a blank secret keeps the stored one, unless a field it is bound to
-    // changed; then a new one is required, said at once (Save is disabled).
     final reentry = c.reentryRequired(f);
     final secretKept = c.editing && f.kind == 'secret' && !reentry;
     final error =
@@ -670,7 +562,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         : serverHint == null
         ? null
         : runtimeFormHintPlain(serverHint);
-    // Server hint copy may carry inline Markdown links (https only).
     final linkedHint =
         !ownedNow &&
             !secretKept &&
@@ -679,15 +570,9 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
             runtimeFormHintHasLinks(serverHint)
         ? serverHint
         : null;
-    // Web `RuntimeFormV2FieldControl`: a list the server describes is searched
-    // in a combobox (a field that takes typed text too); only a derived list
-    // (reasoning effort) is a plain select, and a dependent field whose
-    // current parent takes free text is a plain text input.
     final searchable =
         f.kind == 'select' ||
         (f.kind == 'dependent_select' && !d.freeText(f, c.sources, c.values));
-    // A stored value the current list no longer offers (a retired model, a
-    // removed connection) stays selected, marked, until another is picked.
     final text = c.values[f.key] is String ? c.values[f.key] as String : '';
     final unlisted =
         searchable &&
@@ -732,8 +617,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         enabled: !widget.busy,
         items: [
           if (unlisted)
-            // The value is an `unavailableOptions` entry: shown selected, by
-            // its own label and reason.
             RaftComboboxItem(
               text,
               unavailableSelected?['label'] is String &&
@@ -757,9 +640,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               group: runtimeOptionGroup(context, o),
               enabled: o['unavailable'] != true,
             ),
-          // `OptionSource.unavailableOptions`: a disabled group after the
-          // list, by the server's `group` else "Not available on this
-          // computer"; the reason wraps, never truncated.
           for (final o in d.unavailableOptions(f, c.sources))
             if (o['value'] != text &&
                 !choices.any((listed) => listed['value'] == o['value']))
@@ -781,7 +661,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               ),
         ],
         onSelected: (id) => c.change(f, id),
-        // A field that takes typed text offers the typed value as is.
         customLabel: custom
             ? (typed) => raftFormat(context, 'Use “{value}”', {'value': typed})
             : null,
@@ -801,16 +680,10 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
         onChanged: (v) => c.changeText(f, v),
       );
     }
-    // v3 keeps a bound connection that is not selectable in
-    // `unavailableOptions`: its pencil still opens it.
     final connectionId =
         (selectedConnection?['connectionId'] ??
                 unavailableSelected?['connectionId'])
             as String?;
-    // Every field bound to an option source gets a refresh action: it
-    // re-requests the source with `?refresh=1` (for a Computer-reported list
-    // that also bypasses the Computer's model-list cache). A non-live source
-    // with a retryable status already shows "Retry" below the control.
     final sourceId = f.kind == 'derived_select' ? null : f.sourceId;
     final showRefresh = sourceId != null && status?.retryable != true;
     final refreshing = sourceId != null && c.retrying.contains(sourceId);
@@ -852,8 +725,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
               open: widget.openLink,
             ),
       error: error,
-      // The pencil for the selected saved connection: operators who manage
-      // provider connections only (Web `capabilities.manageExternalAuth`).
       labelAccessory: pencil == null && refresh == null
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [?refresh, ?pencil]),
@@ -884,7 +755,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     );
   }
 
-  /// "Provided by ..." for the fields the selected saved connection owns.
   String managedPlaceholder(RuntimeForm d) {
     final option = d.fields
         .map((f) => d.selectedConnection(f, c.sources, c.values))
@@ -900,8 +770,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
     });
   }
 
-  /// Option `group` (`provider.saved_connection`): saved connections first,
-  /// then direct setup.
   String? runtimeOptionGroup(BuildContext context, Map<String, dynamic> o) =>
       switch (o['group']) {
         'saved' => raftText(context, 'Saved providers'),
@@ -935,8 +803,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
       ];
       final rows = [
         ...widget.leading,
-        // A form this client cannot use blocks create and save (no
-        // definition) and says why; never a Retry that could not help.
         if (c.unavailable && d == null)
           RaftAgentBanner(
             key: const ValueKey('runtime-form-unavailable'),
@@ -966,8 +832,6 @@ class _RuntimeFormFieldsState extends State<RuntimeFormFields> {
   );
 }
 
-/// Runtime form for an existing agent (edit), or the mounted Cindy onboarding
-/// screen. Both use the same authority-fenced protocol-v2 fields.
 class RuntimeFormDialog extends StatefulWidget {
   const RuntimeFormDialog({
     super.key,
@@ -1031,7 +895,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
       description.text = 'Onboarding agent';
     }
     if (widget.onboarding) {
-      // The directory's computers paint at once; the read revalidates them.
       if (w.services.entityDirectory
           .state(WorkspaceEntityKind.computers)
           .loaded) {
@@ -1047,8 +910,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // The first read needs the display language, which is not available in
-    // initState.
     if (formLoadStarted || widget.onboarding) return;
     formLoadStarted = true;
     form.language = runtimeFormLanguageTag(context);
@@ -1129,8 +990,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
       }
     } catch (e) {
       if (mounted) {
-        // Web: `data.error ?? failedCreate` (edit: `runtimeConfigInvalid`),
-        // plus a message on each field the server's `issues` point at.
         final fallback = editing
             ? 'Runtime config is invalid.'
             : 'Failed to create agent';
@@ -1200,8 +1059,6 @@ class _RuntimeFormDialogState extends State<RuntimeFormDialog> {
                   form: form,
                   busy: busy,
                   leading: [
-                    // Web `RuntimeFormUnavailableNotice`: a failed load offers
-                    // Retry (the whole form again); a failed save is only said.
                     if (error != null)
                       RaftAgentBanner(
                         status: RaftAgentBannerStatus.warning,

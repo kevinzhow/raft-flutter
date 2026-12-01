@@ -14,16 +14,6 @@ class RaftSelectionChangedNotification extends Notification {
   const RaftSelectionChangedNotification();
 }
 
-/// [SelectionArea] whose touch selection ends with the next touch elsewhere.
-///
-/// Flutter keeps a touch selection (highlight, handles) until the same text is
-/// tapped again: only Web unfocuses a [SelectableRegion] on an outside tap. The
-/// message timeline hides the platform toolbar, so a phone user has no Copy /
-/// Clear button either, and the selection stays on screen like a stuck desktop
-/// hover. A touch or stylus press outside every selectable region clears it.
-/// The shared [SelectableRegion] tap group keeps taps on the selection handles
-/// and on other selectable regions "inside". Mouse and trackpad keep Flutter's
-/// desktop behaviour (the selection stays until replaced).
 class RaftSelectionArea extends StatefulWidget {
   const RaftSelectionArea({
     super.key,
@@ -36,8 +26,6 @@ class RaftSelectionArea extends StatefulWidget {
   final ValueChanged<SelectedContent?>? onSelectionChanged;
   final SelectableRegionContextMenuBuilder? contextMenuBuilder;
 
-  /// Web `MessageSelectionShortcut`: a mouse selection here shows Quote / Copy
-  /// beside it.
   final RaftSelectionShortcut? shortcut;
 
   static Widget _platformToolbar(
@@ -45,17 +33,10 @@ class RaftSelectionArea extends StatefulWidget {
     SelectableRegionState state,
   ) => RaftTextSelectionToolbar.selectableRegion(context, state);
 
-  /// The platform Copy / Select all toolbar for a touch selection, nothing
-  /// for a mouse or trackpad. For areas whose desktop right-click belongs to
-  /// the host (a message row's action menu) but whose phone selection still
-  /// needs its Copy / Select all toolbar: the host hides the platform
-  /// toolbar everywhere, so without this a long-press selection on a phone
-  /// has no way to copy.
   static Widget touchToolbarOnly(
     BuildContext context,
     SelectableRegionState state,
   ) {
-    // The density scope falls back to the platform (phones are touch).
     return RaftDensityScope.of(context) == RaftDensity.touch
         ? _platformToolbar(context, state)
         : const SizedBox.shrink();
@@ -66,8 +47,6 @@ class RaftSelectionArea extends StatefulWidget {
 }
 
 class _RaftSelectionAreaState extends State<RaftSelectionArea> {
-  /// Context inside the area: its [SelectableRegionState] is the nearest
-  /// ancestor state (no per-row GlobalKey).
   BuildContext? inside;
 
   Timer? shortcutTimer;
@@ -110,10 +89,6 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
     shortcutTimer = Timer(raftSelectionShortcutDelay, showShortcut);
   }
 
-  /// The pair beside the selection: the platform toolbar's own layout, placed
-  /// from the selection's anchors, as an overlay of its own (the region only
-  /// shows its toolbar for a right click or a long press, which belong to the
-  /// message menu).
   void showShortcut() {
     final shortcut = widget.shortcut, state = region, context = inside;
     if (shortcut == null ||
@@ -151,7 +126,6 @@ class _RaftSelectionAreaState extends State<RaftSelectionArea> {
     HardwareKeyboard.instance.addHandler(escapeShortcut);
   }
 
-  /// Web: Escape closes the pair (it never consumes the key).
   bool escapeShortcut(KeyEvent event) {
     if (event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape) {

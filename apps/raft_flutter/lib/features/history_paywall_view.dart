@@ -1,9 +1,3 @@
-// Web `components/message/HistoryPaywall.tsx` host side: what the Free plan's
-// history cutoff hides at the start of a channel, DM, thread or task
-// conversation (the counted card, a faded glimpse, target mode for a jump
-// behind the window), and the one paid action: Upgrade to Pro opens the Web
-// billing page with the history gate. The visuals are raft_ui's
-// [RaftHistoryPaywall]; this file picks the sentences and the data.
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_client/raft_client.dart';
@@ -16,11 +10,8 @@ import '../data/workspace_controller.dart';
 import 'sender_avatar_projection.dart';
 import 'workspace_web_billing.dart';
 
-/// Web `HistoryPaywallScope`: the words differ by where the count sits in the
-/// zh sentence, so each scope has its own keys.
 enum HistoryPaywallScope { channel, dm, thread, task }
 
-/// Web `historyPaywallPlace`: a DM, a thread shown as a channel, or a channel.
 HistoryPaywallScope historyPaywallScopeOf(RaftChannel? channel) =>
     switch (channel?.string('type')) {
       'dm' => HistoryPaywallScope.dm,
@@ -36,7 +27,6 @@ String _plural(
   Map<String, Object?> values,
 ) => raftFormat(context, count == 1 ? one : other, values);
 
-/// Web `titleFor` + `message.historyPaywall.*`: the card's title.
 String historyPaywallTitle(
   BuildContext context, {
   required HistoryPaywallScope scope,
@@ -148,7 +138,6 @@ String historyPaywallTitle(
         );
 }
 
-/// The card of a jump to a message behind the window (target mode).
 ({String title, String description}) historyPaywallTargetText(
   BuildContext context, {
   required HistoryPaywallScope scope,
@@ -219,20 +208,14 @@ String historyPaywallTitle(
   );
 }
 
-/// The days the plan shows (Web `FREE_HISTORY_DAYS`: only Free is cut).
 int historyPaywallDays(WorkspaceController w) {
   final limit = planHistoryLimit(w.server?.string('plan')).days;
   return limit < 0 ? 30 : limit;
 }
 
-/// The one paid action of every history surface: the Web's billing page with
-/// the history gate (Web: the upgrade dialog). Web's dialog cannot fail to
-/// open; the browser can, and that is said, not swallowed.
 Future<void> openHistoryUpgrade(BuildContext context, WorkspaceController w) =>
     openWebBillingOrToast(context, w, gate: WebBillingGate.history);
 
-/// Web `DateDivider recentHistory`: the first day divider under the paywall
-/// reads "Last 30 days · day".
 String historyDividerLabel(
   BuildContext context,
   WorkspaceController w,
@@ -245,9 +228,6 @@ String historyDividerLabel(
       })
     : day;
 
-/// Web `HistoryPaywall`: reads what the store holds for the open channel (or
-/// thread) and draws it. [allHidden]: nothing sits in the window. [recentDivider]:
-/// visible messages follow and no date divider says "last N days" (threads).
 class RaftHistoryPaywallView extends StatelessWidget {
   const RaftHistoryPaywallView({
     super.key,
@@ -262,14 +242,10 @@ class RaftHistoryPaywallView extends StatelessWidget {
   final WorkspaceController controller;
   final bool thread, allHidden, recentDivider;
 
-  /// The channel's empty body: the card sits on the composer, scrollable when
-  /// tall (Web `ScrollArea` with `mt-auto`).
   final bool fill;
 
-  /// The thread panel's gutter around an all-hidden paywall.
   final bool inset;
 
-  /// Web `showsHiddenTarget`: a jump to a message behind the window.
   static bool showsTarget(WorkspaceController w) =>
       w.messageDomain.contextLoadError != null &&
       w.client.hiddenHistory.targetOf(w.channel?.id) != null;
@@ -281,13 +257,10 @@ class RaftHistoryPaywallView extends StatelessWidget {
         : null;
   }
 
-  /// The paywall leads the channel's list: target mode, or the start of what
-  /// the plan shows (`getHistoryTopState == history_limited`).
   static bool atTop(WorkspaceController w) =>
       showsTarget(w) ||
       !w.messageDomain.state.hasMore && w.messageDomain.state.historyLimited;
 
-  /// Nothing in the window and the cutoff is why (not an empty channel).
   static bool hidesAll(WorkspaceController w) =>
       w.messageDomain.state.historyLimited ||
       w.messageDomain.contextLoadError == MessageContextLoadError.beyondHistory;
@@ -438,8 +411,6 @@ RaftHiddenMessagePreview _preview(
   avatar: _avatar(w, m),
 );
 
-/// Web `HiddenAvatar`: only what the page carried (an external projection is
-/// an app avatar, an agent an agent one, anyone else a person).
 Widget _avatar(
   WorkspaceController w,
   HiddenHistoryMessage m, {

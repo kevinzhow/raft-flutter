@@ -13,8 +13,6 @@ import 'text_scaling.dart';
 import 'space.dart';
 import 'theme.dart';
 
-/// How much of an attachment's bytes has arrived. Pure data: the app owns the
-/// transfer, raft_ui only draws it.
 @immutable
 class RaftTransferProgress {
   const RaftTransferProgress({
@@ -23,8 +21,6 @@ class RaftTransferProgress {
     this.percentOnly = false,
   });
 
-  /// Progress reported only as a percentage (a WebView page load: byte counts
-  /// are unknown). 0 is still waiting; the label is `40%`, never byte sizes.
   const RaftTransferProgress.percent(int percent)
     : received = percent < 0
           ? 0
@@ -34,18 +30,13 @@ class RaftTransferProgress {
       total = 100,
       percentOnly = true;
 
-  /// Nothing received and no length known: the URL or first byte is pending.
   static const connecting = RaftTransferProgress();
   final int received;
 
-  /// Declared length; null or non-positive when the server did not send one.
   final int? total;
 
-  /// [received] / [total] are percent points, not bytes.
   final bool percentOnly;
 
-  /// The same progress with [fallback] (e.g. the attachment's `sizeBytes`)
-  /// standing in for an unknown total.
   RaftTransferProgress withFallbackTotal(int? fallback) =>
       total != null && total! > 0 || fallback == null || fallback <= 0
       ? this
@@ -53,15 +44,12 @@ class RaftTransferProgress {
 
   bool get hasTotal => total != null && total! > 0;
 
-  /// Waiting for the first byte (the URL or the connection is pending).
   bool get waiting => received <= 0;
 
-  /// 0..1, or null (indeterminate) while waiting or when the total is unknown.
   double? get fraction => waiting || !hasTotal
       ? null
       : (received / total!).clamp(0.0, 1.0).toDouble();
 
-  /// `1.2 / 3.4 MB` (units follow the total), or `1.2 MB` without a total.
   String get sizeLabel => percentOnly
       ? '$received%'
       : formatTransferSizes(received, hasTotal ? total : null);
@@ -76,7 +64,6 @@ class RaftTransferProgress {
   int get hashCode => Object.hash(received, total, percentOnly);
 }
 
-/// `1.2 / 3.4 MB`: both numbers use the unit of the larger one.
 String formatTransferSizes(int received, int? total) {
   const kb = 1024, mb = 1024 * 1024;
   final reference = total ?? received;
@@ -91,38 +78,26 @@ String formatTransferSizes(int received, int? total) {
       : '${n(math.min(received, total))} / ${n(total)} $unit';
 }
 
-/// Dimensions and colors of the transfer bar, per theme family.
 class RaftTransferRecipe {
   RaftTransferRecipe(this.tokens);
   final RaftTokens tokens;
 
-  /// Bar flush with the bottom edge of an image tile or stage.
   double get edgeHeight => 4;
 
-  /// Standalone bar of a file preview.
   double get inlineHeight => 6;
   double get rule => 2;
   Color get fill => tokens.accent;
   Color get danger => tokens.colors['danger']!;
   Color get dangerForeground => tokens.colors['danger-foreground']!;
 
-  /// Danger text on a plain surface (file card, preview panel).
   Color get dangerText => tokens.colors['danger-strong'] ?? danger;
   Color track({required bool onImage}) => (onImage
       ? Colors.black.withValues(alpha: .35)
       : tokens.muted.withValues(alpha: .18));
 }
 
-enum RaftTransferBarStyle {
-  /// Full-bleed, square-ended strip along the bottom edge of an image.
-  edge,
+enum RaftTransferBarStyle { edge, inline }
 
-  /// Standalone, bordered / rounded bar.
-  inline,
-}
-
-/// Thin determinate bar; [value] null is indeterminate (a segment sweeps).
-/// Painting is the only per-update work: no layout, no rebuild of siblings.
 class RaftTransferBar extends StatefulWidget {
   const RaftTransferBar({
     super.key,
@@ -223,8 +198,6 @@ class _BarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final h = size.height, w = size.width;
     final bounds = Offset.zero & size;
-    // Inline bars are pills; edge strips are flush (the tile clips the
-    // corners).
     final pill = !edge;
     final trackShape = RRect.fromRectAndRadius(
       bounds,
@@ -274,13 +247,9 @@ class _BarPainter extends CustomPainter {
       old.frozenSegment != frozenSegment;
 }
 
-/// Neutral reserved box of an image whose bytes are in flight (or failed):
-/// the surface with a quiet picture glyph, under the bottom-edge bar.
 class RaftTransferPlaceholder extends StatelessWidget {
   const RaftTransferPlaceholder({super.key, this.onDark = false});
 
-  /// On a dark stage (the image viewer): a translucent white box and glyph
-  /// instead of the cream / muted fill of the light surfaces.
   final bool onDark;
   @override
   Widget build(BuildContext context) {
@@ -310,7 +279,6 @@ class RaftTransferPlaceholder extends StatelessWidget {
   }
 }
 
-/// Small overlay label: a dark translucent pill. Danger variant is filled with the danger color.
 class RaftTransferChip extends StatelessWidget {
   const RaftTransferChip({
     super.key,
@@ -363,11 +331,6 @@ class RaftTransferChip extends StatelessWidget {
   }
 }
 
-/// Bottom-edge progress of an image tile or stage (Option A): a thin bar flush
-/// with the bottom edge and a small `1.2 / 3.4 MB` chip above it. Place it in a
-/// `Stack(fit: StackFit.expand)` over the picture. Only this overlay rebuilds
-/// when [progress] changes; it never takes pointer events, so the tile's own
-/// tap (open / retry) keeps working.
 class RaftImageTransferOverlay extends StatelessWidget {
   const RaftImageTransferOverlay({
     super.key,
@@ -378,9 +341,6 @@ class RaftImageTransferOverlay extends StatelessWidget {
   }) : failed = false,
        onRetry = null;
 
-  /// The failed state: a full red bar and "Download failed · tap to retry".
-  /// With [onRetry] the bottom band holding the chip is a focusable button
-  /// (the rest of the surface keeps its own tap).
   const RaftImageTransferOverlay.failed({
     super.key,
     this.inset = 8,
@@ -390,20 +350,15 @@ class RaftImageTransferOverlay extends StatelessWidget {
        labelPrefix = null,
        failed = true;
 
-  /// Null value: not on the network (queued, or served from the disk cache),
-  /// so nothing is drawn.
   final ValueListenable<RaftTransferProgress?>? progress;
 
-  /// Stands in for an unknown content length (the attachment's size).
   final int? fallbackTotal;
 
-  /// Prefix of the numeric label, already localized (e.g. "Original image").
   final String? labelPrefix;
   final bool failed;
   final double inset;
   final VoidCallback? onRetry;
 
-  /// Height of the retry hit band (the chip, its inset and the bar fit in it).
   static const retryBand = 48.0;
 
   @override
@@ -487,9 +442,6 @@ class RaftImageTransferOverlay extends StatelessWidget {
   }
 }
 
-/// Download panel of a file preview (PDF, document, text): file head, bar,
-/// `1.7 / 2.8 MB · 62%` and Cancel. [failed] swaps in the red bar and a retry
-/// action. Only the bar and the size line rebuild per update.
 class RaftFileTransferPanel extends StatelessWidget {
   const RaftFileTransferPanel({
     super.key,
@@ -503,7 +455,6 @@ class RaftFileTransferPanel extends StatelessWidget {
   });
   final String filename;
 
-  /// Secondary line under the name, e.g. `PDF · 2.8 MB`.
   final String meta;
   final ValueListenable<RaftTransferProgress?> progress;
   final int? fallbackTotal;
@@ -578,7 +529,6 @@ class RaftFileTransferPanel extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  // The file tile is a minimum: it grows with the type badge.
                   constraints: BoxConstraints(
                     minWidth: RaftScaled.extent(context, 72, fontSize: 9),
                     minHeight: RaftScaled.extent(context, 88, fontSize: 9),
@@ -603,7 +553,6 @@ class RaftFileTransferPanel extends StatelessWidget {
                 const SizedBox(height: 14),
                 Text(
                   filename,
-                  // The name wraps fully above the default text size.
                   maxLines: grows ? null : 2,
                   overflow: grows ? TextOverflow.clip : TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -638,8 +587,6 @@ class RaftFileTransferPanel extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 8),
-          // Size line and Cancel / Retry: side by side at the default text
-          // size, stacked above it so neither is squeezed.
           if (grows)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,9 +608,6 @@ class RaftFileTransferPanel extends StatelessWidget {
   }
 }
 
-/// A file preview whose content is still arriving, drawn on the preview body
-/// surface: the file panel (head, bar, `62%` or `1.7 / 2.8 MB · 62%`, Cancel)
-/// centred and opaque, so it can also cover a platform view that is loading.
 class RaftPreviewTransferStage extends StatelessWidget {
   const RaftPreviewTransferStage({
     super.key,
@@ -687,8 +631,6 @@ class RaftPreviewTransferStage extends StatelessWidget {
     );
     return ColoredBox(
       color: t.panel,
-      // Above the default text size the panel can outgrow the stage: it
-      // scrolls instead of overflowing (still centred when it fits).
       child: RaftScaled.grows(context)
           ? LayoutBuilder(
               builder: (context, box) => SingleChildScrollView(

@@ -1,5 +1,3 @@
-// Source 1d689caf34442247cab70580d7feac1b8c302d60:
-// packages/web/src/utils/taskConversation.ts (normalizeTaskConversationRow).
 Map<String, dynamic> normalizeTaskConversationRow(Map<String, dynamic> row) {
   if (row['kind'] != 'task' &&
       (row['conversationKind'] != 'task' || row['parentMessageId'] == '')) {

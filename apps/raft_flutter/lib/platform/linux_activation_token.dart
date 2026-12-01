@@ -2,11 +2,6 @@ import 'dart:async';
 
 import 'package:dbus/dbus.dart';
 
-/// The `ActivationToken(id, token)` signal of org.freedesktop.Notifications
-/// (spec 1.3). A desktop sends it just before `ActionInvoked` when a banner is
-/// clicked; the token is what lets a Wayland compositor (and KWin's focus
-/// stealing prevention) raise and focus the window that handles the click. The
-/// notification plugin does not surface it, so it is read here.
 class LinuxActivationTokens {
   LinuxActivationTokens({
     Stream<String>? tokens,
@@ -23,7 +18,6 @@ class LinuxActivationTokens {
   String? _token;
   DateTime? _at;
 
-  /// Starts listening on the session bus; failures only mean no token.
   void start() {
     if (_subscription != null) return;
     try {
@@ -44,9 +38,7 @@ class LinuxActivationTokens {
               _remember(signal.values[1].asString());
             }
           }, onError: (Object _) {});
-    } catch (_) {
-      // No session bus: clicks still work, only without a focus token.
-    }
+    } catch (_) {}
   }
 
   Completer<void>? _arrival;
@@ -57,10 +49,6 @@ class LinuxActivationTokens {
     _arrival?.complete();
   }
 
-  /// The token of the click being handled, once: null when the desktop sent
-  /// none or it is too old to belong to this click. The signal and the click
-  /// travel on different connections, so a click can be seen first; [wait]
-  /// covers that gap.
   Future<String?> take({
     Duration wait = const Duration(milliseconds: 150),
   }) async {

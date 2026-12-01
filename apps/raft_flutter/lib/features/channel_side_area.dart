@@ -1,6 +1,3 @@
-// Web v1.24 ChannelSideArea and rowPlan: desktop side columns stand beside
-// the conversation. They give way to their content floors, clip to 160, then
-// share the rightmost column as tabs. Compact layouts cover the conversation.
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -22,10 +19,8 @@ import 'channel_side_web_preview.dart';
 import 'channel_side_web_preview_panel.dart';
 import 'source_channel_files_view.dart';
 
-/// The chat keeps this much beside the columns (Web `MAIN_COLUMN_MIN_WIDTH`).
 const channelSideChatMinWidth = 360.0;
 
-/// A column may be shrunk to this (Web's 160 clip) and no further.
 const channelSideColumnClip = 160.0;
 
 typedef PlacedChannelSideColumn = ({
@@ -200,9 +195,6 @@ List<double> _solveChannelSideWidths(
   return widths;
 }
 
-/// Whether [context] is inside a [ChannelSideArea]: only there do Tasks and
-/// Files open as cards, so a conversation panel elsewhere (the Search /
-/// Activity detail pane) keeps its Tasks and Files tabs.
 bool insideChannelSideArea(BuildContext context) =>
     context.getInheritedWidgetOfExactType<_ChannelSideAreaScope>() != null;
 
@@ -224,25 +216,18 @@ class ChannelSideArea extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The channel column: header and chat. It stays where it is.
   final Widget child;
 
-  /// How much of [child]'s top is the channel header: a floating or covering
-  /// column starts under it. 0 where the header stands above this widget.
   final double headerExtent;
 
-  /// Opens a task (the workspace's task surface).
   final void Function(
     Map<String, dynamic> task,
     Future<void> Function() reload,
   )?
   onOpenTask;
 
-  /// Wraps each card's head (the drag handle that moves sections; the drag
-  /// agent's hook).
   final ChannelSideHeadWrapper? headWrapper;
 
-  /// Replaces a card's body (tests).
   final Widget Function(BuildContext context, ChannelSideSection section)?
   bodyOf;
 
@@ -314,7 +299,6 @@ class _ChannelSideAreaState extends State<ChannelSideArea> {
     if (oldWidget.controller != w) bind();
   }
 
-  /// The page that opened last is the one showing where only one fits.
   void previewChanged() {
     if (preview.page != null && preview.openedAt != previewOpenedAt) {
       store.focus(ChannelSideCards.appCardKey);
@@ -328,7 +312,6 @@ class _ChannelSideAreaState extends State<ChannelSideArea> {
     super.dispose();
   }
 
-  /// Every card's head carries the grip that moves its section.
   Widget _wrapHead(
     BuildContext context,
     ChannelSideSection section,
@@ -439,7 +422,6 @@ class _ChannelSideAreaState extends State<ChannelSideArea> {
       child: child,
     );
     final chat = _Inert(key: _chatKey, inert: covering, child: widget.child);
-    // Web suspends section moves while a unit is expanded.
     drag.sync(
       store: store,
       area: context,
@@ -687,12 +669,10 @@ class _ChannelSideAreaState extends State<ChannelSideArea> {
                 channelId: channelId,
                 compact: true,
                 formatCreatedAt: media.formatter(context).shortDateTime,
-                // Web formatCompactDate, the full time in its tooltip.
                 formatCompactDate: media.formatter(context).compactDate,
                 formatFullDate: media.formatter(context).mediumDateTime,
                 acquireImage: media.acquireImage,
                 peekImage: media.peekImage,
-                // Covering the chat, the message it jumps to would stay hidden.
                 beforeOpenSource: mode == ChannelSideMode.overlay
                     ? (_) {
                         for (final card in ChannelSideCards.open(w)) {
@@ -710,7 +690,6 @@ class _ChannelSideAreaState extends State<ChannelSideArea> {
               (widget.headWrapper ?? _wrapHead)(context, section, header),
         );
       case ChannelSideSection.artifact:
-        // The page's panel has the head every card has of its own.
         return body ??
             WebPreviewPanel(
               store: preview,
@@ -779,8 +758,6 @@ class _ChannelSideAreaState extends State<ChannelSideArea> {
   }
 }
 
-/// The chat under a cover can't be reached: no focus, no pointer, nothing read
-/// out (Web `inert`). The widgets stay in the tree (the chat is not rebuilt).
 class _Inert extends StatelessWidget {
   const _Inert({super.key, required this.inert, required this.child});
   final bool inert;
@@ -796,9 +773,6 @@ class _Inert extends StatelessWidget {
   );
 }
 
-/// Covering the chat, focus goes into the card (Web `useCoveringFocus`) and,
-/// once it stops covering, back to what had it. The system Back closes what
-/// covers before it leaves the channel, as the header's Back does.
 class _CoverFocus extends StatefulWidget {
   const _CoverFocus({required this.onBack, required this.child});
   final VoidCallback onBack;

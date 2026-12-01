@@ -5,11 +5,6 @@ import 'package:raft_client/raft_client.dart' show RaftChannel, RaftMessage;
 import '../data/read_receipts.dart';
 import '../data/workspace_controller.dart';
 
-/// Web MentionLink #693: whether an @mentioned agent has read [message], for
-/// the marker on its mention. Only the human who sent the message sees it
-/// (`agentReadBadgesEnabled`), only for agents, and only where the server
-/// reports per-peer read frontiers: `null` draws
-/// nothing, never "unread".
 bool? agentMentionRead(
   WorkspaceController w,
   RaftMessage message,
@@ -51,9 +46,6 @@ String? agentMentionReadRevision(WorkspaceController w, RaftMessage message) {
   return revision.isEmpty ? null : revision.toString();
 }
 
-/// Whether [message] may carry read markers: its sender is the viewer, a
-/// human, in a channel that has read frontiers (Web
-/// `isReadReceiptScopeEligible`: the accepted detail decides which peers count.
 bool agentReadEligible(
   RaftChannel? channel,
   RaftMessage message,
@@ -73,8 +65,6 @@ class _ReadFrontierRequests {
 final _asked = Expando<_ReadFrontierRequests>('read receipt scopes asked');
 final _watched = Expando<bool>('read receipts watched');
 
-/// Reads the channel's read frontiers once per session, and repaints the rows
-/// when they arrive or move.
 void watchReadFrontiers(WorkspaceController w, String channelId) {
   final receipts = w.readReceipts;
   if (_watched[w] != true) {

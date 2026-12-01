@@ -1,11 +1,3 @@
-// Large Content Viewer (Apple's UILargeContentViewerInteraction).
-//
-// Fixed chrome stops growing at RaftTextScaling.chromeMaxScale, so at large
-// text sizes its labels are smaller than the user asked for. While the bound is
-// engaged, pressing and holding such an item shows its icon and label large in
-// the middle of the screen; sliding the finger over a sibling item in the same
-// RaftLargeContentScope shows that sibling; lifting the finger on an item
-// activates it. A normal tap still activates the item directly.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -15,8 +7,6 @@ import 'package:flutter/services.dart';
 import 'text_scaling.dart';
 import 'theme.dart' show RaftTokens;
 
-/// Groups the items of one bar (tab bar, channel tabs) so the viewer follows
-/// the finger from one item to the next.
 class RaftLargeContentScope extends StatefulWidget {
   const RaftLargeContentScope({super.key, required this.child});
 
@@ -49,13 +39,6 @@ class _ScopeData extends InheritedWidget {
   bool updateShouldNotify(_ScopeData old) => old.controller != controller;
 }
 
-/// One fixed-chrome item that offers the Large Content Viewer.
-///
-/// Wrap the item (the widget that handles taps) in this. [onActivate] runs
-/// when the finger is lifted on the item after a long press; give it the same
-/// action as the item's tap. The press only starts while an enclosing
-/// [RaftChrome] is bounding the text scale, so at normal sizes the item behaves
-/// exactly as before.
 class RaftLargeContentViewer extends StatefulWidget {
   const RaftLargeContentViewer({
     super.key,
@@ -66,13 +49,10 @@ class RaftLargeContentViewer extends StatefulWidget {
     this.enabled = true,
   });
 
-  /// The text shown large (and read by screen readers).
   final String label;
 
-  /// Builds the icon at [size] logical pixels; null shows the label only.
   final Widget Function(BuildContext context, double size)? iconBuilder;
 
-  /// Called when the finger is lifted on this item after the viewer opened.
   final VoidCallback? onActivate;
 
   final bool enabled;
@@ -174,10 +154,6 @@ class _RaftLargeContentViewerState extends State<RaftLargeContentViewer> {
   }
 }
 
-/// Lets a touch target that extends beyond the item's box (the 48dp expander
-/// inside Raft controls) keep working through the viewer's gesture detector:
-/// hits up to the touch-target size around the item are forwarded to the
-/// child at the nearest point inside it.
 class _ForwardOutsideHits extends SingleChildRenderObjectWidget {
   const _ForwardOutsideHits({required super.child});
 
@@ -211,7 +187,6 @@ class _RenderForwardOutsideHits extends RenderProxyBox {
   }
 }
 
-/// What the viewer shows.
 @immutable
 class _Shown {
   const _Shown(this.item, this.label, this.icon, this.content);
@@ -221,7 +196,6 @@ class _Shown {
   final TextScaler content;
 }
 
-/// The items of a bar and the one overlay they share.
 class _ViewerController {
   final Set<_RaftLargeContentViewerState> items = {};
   final ValueNotifier<_Shown?> _shown = ValueNotifier<_Shown?>(null);

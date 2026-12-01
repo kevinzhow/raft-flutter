@@ -1,9 +1,4 @@
 import 'overlays/dialog.dart' show RaftDialog;
-// Web `member/InviteHumanDialog.tsx`: the "Invite human" DialogCard (`max-w-lg`)
-// with the By email / By link segmented control, one row per invitee (email
-// Input + optional role Select + remove), "Add another", the join-link field
-// with its limits, and Cancel / Send invites. Presentation only: the app owns
-// requests, billing gates and navigation.
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
 import 'label.dart';
@@ -21,7 +16,6 @@ import 'recipes/button_variants.g.dart';
 import 'select_field.dart';
 import 'theme.dart';
 
-/// One invite row: the typed [email] and its [role] (`member` or `guest`).
 class RaftInvitee {
   RaftInvitee({this.email = '', this.role = 'member'}) : id = _next++;
   static int _next = 0;
@@ -29,7 +23,6 @@ class RaftInvitee {
   String email, role;
 }
 
-/// State of the join link the By link tab shows.
 class RaftInviteLink {
   const RaftInviteLink({
     this.loading = false,
@@ -62,12 +55,10 @@ class RaftInviteHumanDialog extends StatefulWidget {
   final VoidCallback onClose;
   final bool canOfferGuest;
 
-  /// Sends `(email, role)` for every filled row; throws to show the error.
   final Future<void> Function(List<(String, String)> invites) onSend;
   final RaftInviteLink link;
   final VoidCallback? onCopyLink, onRevokeLink;
 
-  /// Apply: `(maxUsesChoice, expiryChoice)` as the Select values.
   final void Function(String maxUses, String expiry)? onApplyLink;
   final String initialTab;
   final String? seatLimitMessage;
@@ -84,7 +75,6 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next send starts; the dialog state is dropped when it closes.
   String? error;
 
-  /// The last send had no email: the prompt holds only while no row has one.
   bool emailRequired = false;
   String maxUses = 'unlimited', expiry = 'never';
   final _linkController = TextEditingController();
@@ -92,7 +82,6 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
   TextEditingController controllerFor(RaftInvitee i) =>
       controllers.putIfAbsent(i.id, () {
         final c = TextEditingController(text: i.email);
-        // The seat-limit banner follows the typed rows, so a change rebuilds.
         c.addListener(() {
           if (i.email == c.text) return;
           i.email = c.text;
@@ -146,8 +135,6 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // Guest invitations consume no paid seat: only a filled row asking for a
-    // seat-consuming role trips the email path (`emailInviteSeatLimitReached`).
     final seatReached =
         widget.seatLimitMessage != null &&
         tab == 'email' &&
@@ -160,7 +147,6 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
                 'Enter at least one email, or copy the invite link above.',
               )
             : null);
-    // Web `Modal`: full-window backdrop, `p-4` frame, centred column.
     return RaftModalBackdrop(
       child: Material(
         type: MaterialType.transparency,
@@ -172,7 +158,6 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // `space-y-4`
               if (shownError != null && !seatReached) ...[
                 RaftErrorBanner(shownError, bold: true),
                 const SizedBox(height: 16),
@@ -190,8 +175,6 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
                 ),
                 const SizedBox(height: 16),
               ],
-              // `member.invite.agentReachHint`: any member can DM and direct
-              // every agent in the server, so the dialog says so up front.
               RaftBanner(
                 key: const ValueKey('invite-agent-reach-hint'),
                 status: RaftBannerRecipeStatus.info,
@@ -258,9 +241,7 @@ class _RaftInviteHumanDialogState extends State<RaftInviteHumanDialog> {
     );
   }
 
-  /// The Web's `FIELD_LABEL_CLASS` label (13/18 600 ink-2) is a [RaftLabel].
   Widget _fieldLabel(BuildContext context, RaftTokens t, String text) {
-    // `mb-1.5` under the label.
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: RaftLabel(text),

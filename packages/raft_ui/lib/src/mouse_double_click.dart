@@ -3,16 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-/// A DOM `dblclick` for pointer devices. Counts primary mouse / trackpad
-/// presses without a double-tap recognizer, so the first click is never held
-/// back; touch and stylus are ignored and keep their single-tap behaviour.
-///
-/// [onDoubleClick] runs once the second click has finished dispatching, after
-/// the child's own tap for that click (as the browser orders `click` before
-/// `dblclick`).
 class RaftMouseDoubleClick extends StatefulWidget {
-  /// True while the second click of a double-click is being dispatched, so a
-  /// tap handler can skip it (`event.detail >= 2`). Touch never sets it.
   static bool get secondClick => _secondClick;
   static bool _secondClick = false;
 

@@ -10,17 +10,6 @@ import 'private_route_guard.dart';
 import 'create_agent_dialog.dart';
 import 'created_agent_toast.dart';
 
-/// Web CreateAgentDialog: computer, name, description, runtime and the
-/// runtime's protocol-v2 fields in one dialog (zero computers shows the
-/// "Connect a computer first" branch). A required computer never silently
-/// falls back to a different computer.
-///
-/// Once the dialog has closed, an agent created from the sidebar, the Members
-/// page or a Computer gets a "Created {name}" toast whose View opens its DM
-/// and profile (Web `showCreatedAgentToast`). Not for a first agent, an action
-/// card, onboarding, or a create that [stayOnCreate] (a channel's Add members
-/// create, which joins the agent there; by default whenever
-/// [autoJoinChannelName] is set).
 Future<Map<String, dynamic>?> showManagedAgentForm(
   BuildContext context,
   WorkspaceController w, {
@@ -45,9 +34,6 @@ Future<Map<String, dynamic>?> showManagedAgentForm(
       authority == workspaceAuthority(w) &&
       w.can('createAgents');
   if (!context.mounted || !current()) return null;
-  // The dialog opens at once. The computer list comes from the workspace
-  // directory's copy (revalidated in place); only a directory that cannot
-  // provide it is fetched, behind the already-open dialog.
   Map<String, dynamic>? created;
   var firstAgent = true;
   await showRaftForm<bool>(
@@ -91,9 +77,6 @@ Future<Map<String, dynamic>?> showManagedAgentForm(
   return agent;
 }
 
-/// Supplies [CreateAgentDialog] with the account's computers: the directory
-/// copy at the first frame (a stable-size loading card only when nothing is
-/// local yet), then in-place updates from the directory (status, runtimes).
 class _ManagedAgentFormHost extends StatefulWidget {
   const _ManagedAgentFormHost({
     required this.controller,
@@ -157,7 +140,6 @@ class _ManagedAgentFormHostState extends State<_ManagedAgentFormHost> {
   Future<void> load() async {
     final mine = ++ticket;
     if (mounted && failure != null) setState(() => failure = null);
-    // Quiet revalidation of the copy shown (or the first read).
     await w.services.entityDirectory.refresh(WorkspaceEntityKind.computers);
     if (!mounted || mine != ticket || machines != null) return;
     try {
@@ -167,7 +149,6 @@ class _ManagedAgentFormHostState extends State<_ManagedAgentFormHost> {
         Navigator.of(context).maybePop();
         return;
       }
-      // The endpoint answers `{machines: [...]}` or a bare array (Web accepts both).
       final rows = result is Map ? result['machines'] : result;
       setState(() => machines = filtered(rows is List ? rows : const []));
     } catch (e) {

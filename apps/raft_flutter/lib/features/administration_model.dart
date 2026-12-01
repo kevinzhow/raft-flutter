@@ -1,8 +1,3 @@
-// Pure ports of the Web Administration rules (raft-source 26f77ef):
-// utils/serverAdminSettings.ts (owner/admin principals, candidates, role
-// options, removal) and shared serverPermissions.ts canChangeMemberRole.
-
-/// shared/serverPermissions.ts `canChangeMemberRole`.
 bool canChangeMemberRole(String? actor, String? target, String next) {
   if (actor == null || target == null) return false;
   if (actor == 'owner') return true;
@@ -10,14 +5,10 @@ bool canChangeMemberRole(String? actor, String? target, String next) {
   return false;
 }
 
-/// shared/serverPermissions.ts `canChangeAgentMemberRole` (v1.24): as
-/// [canChangeMemberRole], plus an admin demoting an admin agent to member (an
-/// agent is not a peer).
 bool canChangeAgentMemberRole(String? actor, String? target, String next) =>
     canChangeMemberRole(actor, target, next) ||
     (actor == 'admin' && target == 'admin' && next == 'member');
 
-/// `ServerAdminSettingsPrincipal`: a human member or an agent.
 class AdminPrincipal {
   const AdminPrincipal({
     required this.agent,
@@ -32,7 +23,6 @@ class AdminPrincipal {
   final String id, name, role;
   final String? displayName, email, avatarUrl;
 
-  /// `getAdminPrincipalKey`.
   String get key => '${agent ? 'agent' : 'human'}:$id';
 
   static String? _string(Object? v) => v is String && v.isNotEmpty ? v : null;
@@ -51,7 +41,6 @@ class AdminPrincipal {
     );
   }
 
-  /// `toAgentPrincipal`: only agents with an admin/member server role.
   static AdminPrincipal? agentRow(Map<String, dynamic> m) {
     final role = m['serverRole'];
     if (m['deletedAt'] != null || m['id'] is! String) return null;
@@ -68,7 +57,6 @@ class AdminPrincipal {
 
   String get _sortLabel => displayName ?? (agent ? '@$name' : name);
 
-  /// `getAdminPrincipalLabel` (agents) / `getMemberLabel` (humans).
   String get label =>
       displayName ??
       (agent
@@ -77,7 +65,6 @@ class AdminPrincipal {
           ? name
           : email ?? 'Unknown member');
 
-  /// Picker option text.
   String get optionLabel => agent
       ? '${displayName ?? (name.isEmpty ? 'Unknown member' : '@$name')} · Agent'
       : email == null
@@ -91,7 +78,6 @@ class AdminPrincipal {
     _ => role,
   };
 
-  /// `getPrincipalSubtitle`.
   String get subtitle => agent
       ? 'Agent · ${roleLabel(role)}'
       : email == null
@@ -101,7 +87,6 @@ class AdminPrincipal {
 
 int _compare(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
 
-/// `getAdminPrincipals`: owners, then admins (humans and agents), by label.
 List<AdminPrincipal> adminPrincipals(
   List<AdminPrincipal> members,
   List<AdminPrincipal> agents,
@@ -117,7 +102,6 @@ List<AdminPrincipal> adminPrincipals(
       return _compare(l._sortLabel, r._sortLabel);
     });
 
-/// `getAdminCandidatePrincipals`.
 List<AdminPrincipal> adminCandidates(
   List<AdminPrincipal> members,
   List<AdminPrincipal> agents,
@@ -134,7 +118,6 @@ List<AdminPrincipal> adminCandidates(
   ),
 ]..sort((l, r) => _compare(l._sortLabel, r._sortLabel));
 
-/// `getAdminPrincipalRoleOptions`.
 List<String> adminRoleOptions(String? actor, AdminPrincipal principal) {
   if (principal.agent) {
     return principal.role == 'admin' ||
@@ -150,7 +133,6 @@ List<String> adminRoleOptions(String? actor, AdminPrincipal principal) {
   ];
 }
 
-/// `canRemoveAdminPrincipal`.
 bool canRemoveAdmin(String? actor, AdminPrincipal principal, int ownerCount) {
   if (principal.agent) {
     return principal.role == 'admin' &&

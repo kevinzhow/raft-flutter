@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
 
-/// Local reads and each reason for a wire read are counted separately.
 enum HistoryReadReason {
   local,
   missing,
@@ -25,8 +24,6 @@ typedef HistoryReadKey = (
   String,
 );
 
-/// Coalesces identical wire reads and permits one stale-range check per
-/// foreground visit. A verification date never expires a saved message.
 class HistoryReadPolicy {
   HistoryReadPolicy({DateTime Function()? now}) : now = now ?? DateTime.now;
   final DateTime Function() now;

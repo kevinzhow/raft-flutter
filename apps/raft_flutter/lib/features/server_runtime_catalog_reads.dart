@@ -3,12 +3,6 @@ import 'package:flutter/foundation.dart';
 import '../data/server_runtime_catalog.dart';
 import '../data/workspace_controller.dart';
 
-/// The shared per-server runtime catalog reads (Web `useServerRuntimeCatalog`
-/// and `serverRuntimeCatalogCache`): a list names a runtime on each of its
-/// rows and each row asks, so concurrent readers share one request and a
-/// settled answer (a catalog, or null for an old server or any error) is
-/// reused for a minute. The server answers per user: a sign-out or a switch of
-/// workspace (the client's generation) starts from no reads.
 class ServerRuntimeCatalogReads extends ChangeNotifier {
   ServerRuntimeCatalogReads._(this._w);
 
@@ -16,7 +10,6 @@ class ServerRuntimeCatalogReads extends ChangeNotifier {
     'server runtime catalog',
   );
 
-  /// The reads of [workspace]; one per workspace session, disposed with it.
   static ServerRuntimeCatalogReads of(WorkspaceController workspace) =>
       _of[workspace] ??= _sessionReads(workspace);
   static ServerRuntimeCatalogReads _sessionReads(WorkspaceController w) {
@@ -25,10 +18,8 @@ class ServerRuntimeCatalogReads extends ChangeNotifier {
     return reads;
   }
 
-  /// `CATALOG_REUSE_MS`.
   static const reuse = Duration(seconds: 60);
 
-  /// Tests pin the clock.
   @visibleForTesting
   DateTime Function() now = DateTime.now;
 
@@ -57,12 +48,9 @@ class ServerRuntimeCatalogReads extends ChangeNotifier {
         : null;
   }
 
-  /// The settled answer, so a row built after the read renders it at once;
-  /// null while it loads, for an old server and after any error.
   ServerRuntimeCatalog? settled(String? serverId) =>
       serverId == null ? null : _reusable(serverId)?.catalog;
 
-  /// Reads (or joins the read of) this server's catalog. Never throws.
   Future<ServerRuntimeCatalog?> read(String serverId) {
     final existing = _reusable(serverId);
     if (existing != null) return existing.promise;
@@ -88,9 +76,6 @@ class ServerRuntimeCatalogReads extends ChangeNotifier {
     return entry.promise;
   }
 
-  /// Web `useRuntimeDeprecatedHere()`: `(runtimeId) => deprecated` as the
-  /// current server answers it; the bundled flag until the catalog arrives.
-  /// Starts the shared read when none is in flight.
   bool Function(String runtimeId) deprecatedHere() {
     final serverId = _w.server?.id;
     if (serverId != null) read(serverId);

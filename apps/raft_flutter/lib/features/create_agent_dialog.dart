@@ -1,7 +1,4 @@
-// Create agent dialog — Web packages/web/src/features/agent/CreateAgentDialog.tsx
-// (DialogCard, capacity Banner, COMPUTER / NAME / DESCRIPTION StableFields,
 // RuntimeConfigFields: the grouped RUNTIME select + the runtime's protocol-v2
-// fields, Cancel / Create footer) and its zero-computer branch.
 
 import 'dart:math' as math;
 
@@ -27,7 +24,6 @@ import 'computer_runtime_sign_in_notice.dart';
 import 'runtime_usage_chip.dart' show canViewRuntimeUsage;
 import 'runtime_picker_rows.dart';
 
-/// shared MAX_AGENT_DESCRIPTION_LENGTH.
 const createAgentDescriptionLimit = 3000;
 
 const _reservedAgentNames = {
@@ -43,7 +39,6 @@ const _reservedAgentNames = {
   'reminders',
 };
 
-/// shared validateAgentNameReason → web formatAgentNameValidationError copy.
 String? createAgentNameError(BuildContext context, String name) {
   final trimmed = name.trim();
   const label = 'Agent name';
@@ -64,7 +59,6 @@ String? createAgentNameError(BuildContext context, String name) {
       'max': '32',
     });
   }
-  // NAME_REGEX = /^[\p{L}][\p{L}\p{N}_-]*$/u
   if (!RegExp(r'^\p{L}[\p{L}\p{N}_-]*$', unicode: true).hasMatch(trimmed)) {
     return raftText(
       context,
@@ -105,42 +99,26 @@ class CreateAgentDialog extends StatefulWidget {
   final String? initialRuntimeId;
   final VoidCallback? onSwitchServer;
 
-  /// Channel Add members create entry: the channel the new agent joins right
-  /// after it is created. Shows the persistent "Will join #channel
-  /// automatically" line until submit (Web `autoJoinChannelName`); the caller
-  /// does the joining in [onCreated] and keeps the dialog open with
-  /// [closeOnCreated] false when it owns what happens next.
   final String? autoJoinChannelName;
 
-  /// Already localized note under the name field about what the caller did to
-  /// the prefilled [initialName] (Web `prefilledNameNote`).
   final String? prefilledNameNote;
 
-  /// An `agent:create` card's `hosting` / `model`: preselects the cloud.
   final String? initialHosting, initialHostedModel;
 
-  /// Source of the suggested name and the random pixel avatar (tests pin it).
   final math.Random? random;
 
-  /// `GET /servers/:id/machines` rows the user may create on.
   final List<Map<String, dynamic>> machines;
   final String? initialMachineId, requiredMachineId;
   final String? initialName, initialDescription, actionCardMessageId;
   final int? actionCardConfirmationVersion;
   final void Function(Map<String, dynamic>)? onCreated;
 
-  /// After [onCreated], with what only the dialog knows: whether this was the
-  /// server's first agent (Web `wasFirstAgent`, counted before the create call;
-  /// onboarding always is). The Created toast is not for a first agent.
   final void Function(
     Map<String, dynamic> agent, {
     required bool wasFirstAgent,
   })?
   onCreatedDetail;
 
-  /// The lowest Computer (daemon) version the agent being created needs
-  /// (Web `minimumDaemonVersion`): an older or unknown-version Computer is
-  /// disabled in the picker and a line under it says why.
   final String? minimumDaemonVersion;
 
   /// Zero-computer branch CTA ("Connect a Computer").
@@ -161,7 +139,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   final name = TextEditingController(), description = TextEditingController();
   late final math.Random random = widget.random ?? math.Random();
 
-  /// The "Cloud agent" choice of the Computer picker.
   late final HostedCreateChoice hosted = HostedCreateChoice(
     w,
     enabled: !widget.onboarding && widget.requiredMachineId == null,
@@ -170,18 +147,13 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     prefilledModel: widget.initialHostedModel,
   );
 
-  /// The last computer and runtime created with on this server (Web
-  /// `rememberedConfig`); null for onboarding, which never uses it.
   CreateAgentLastConfig? remembered;
   String? machineId, runtime;
 
-  /// The server's admission rows for the selected computer, all of them (the
-  /// picker groups them; `canSelectInThisContext` decides what can be picked).
   List<Map<String, dynamic>> runtimeOptions = [];
   RuntimeFormController? form;
   Map<String, dynamic>? billing;
 
-  /// Show all supported belongs to the computer it was asked for: another
   /// computer starts collapsed again (Web `showAllRuntimesFor`).
   String? showAllFor;
   bool busy = false, validationAttempted = false;
@@ -191,8 +163,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   String? error;
   int machineTicket = 0;
 
-  /// A failed runtime rescan: it describes the computer it ran on, so it ends
-  /// with a retry, a successful rescan or a switch to another computer.
   late final rescanError = CauseNotice(scope: () => machineTicket);
   late final runtimeOptionsError = CauseNotice(scope: () => machineTicket);
 
@@ -206,8 +176,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     remembered = widget.onboarding
         ? null
         : CreateAgentLastConfig.read(w.server?.id);
-    // A fresh create starts with a suggested first name like `Leo`; a prefill
-    // (even an empty one) keeps what the caller gave.
     name.text = widget.onboarding
         ? 'Cindy'
         : widget.initialName ??
@@ -215,7 +183,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     description.text = widget.onboarding
         ? 'Onboarding agent'
         : widget.initialDescription ?? '';
-    // An invalid prefill reports from the first render (task #1139 E-state).
     validationAttempted = name.text.isNotEmpty && _nameReasonInvalid(name.text);
     machineId = initialMachineId();
     w.addListener(authorityChanged);
@@ -231,9 +198,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       m['status'] == 'online' &&
       machineMeetsDaemonRequirement(m, widget.minimumDaemonVersion);
 
-  /// Web `selectedMachineId`'s initial value: the required computer, the
-  /// caller's suggestion, the last one used, else an online computer of the
-  /// viewer's own before any other. Nothing is chosen when none is usable.
   String? initialMachineId() {
     final byId = {for (final m in widget.machines) m['id']: m};
     final required = widget.requiredMachineId;
@@ -253,8 +217,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   @override
   void didUpdateWidget(CreateAgentDialog oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // The computer list arrives or changes in place (Web's one-shot waiter):
-    // nothing chosen yet, so choose now; a choice the person made stays.
     if (machineId == null && widget.machines != oldWidget.machines) {
       final next = initialMachineId();
       if (next != null &&
@@ -268,8 +230,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     if (mounted) setState(() {});
   }
 
-  /// Names already used on this server by agents or human members, so a
-  /// suggested name avoids them (Web `takenAgentNames`).
   List<String> takenAgentNames() => [
     for (final a in w.services.entityDirectory.rows(WorkspaceEntityKind.agents))
       if (a['deletedAt'] == null && a['name'] is String) a['name'] as String,
@@ -279,8 +239,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       if (m['name'] is String) m['name'] as String,
   ];
 
-  /// Web `agents.length === 0` (before the create call): the server's first
-  /// agent gets no Created toast.
   bool get noAgentsYet => !w.services.entityDirectory
       .rows(WorkspaceEntityKind.agents)
       .any((a) => a['deletedAt'] == null);
@@ -323,12 +281,9 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       if (currentAuthority && value is Map) {
         setState(() => billing = Map<String, dynamic>.from(value));
       }
-    } catch (_) {
-      // Web loadBilling: a failed summary just leaves the banner off.
-    }
+    } catch (_) {}
   }
 
-  /// shared getBillingCapacityLimitState(capacity, usage, "agent").
   ({String label, num usage, num limit})? get capacityReached {
     final capacity = billing?['capacity'], usage = billing?['usage'];
     if (capacity is! Map || usage is! Map) return null;
@@ -349,7 +304,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   }
 
   /// The admission rows of runtimes this build knows (Web: `getRuntimeInfo(id)
-  /// ?.supported`), in the server's order.
   List<Map<String, dynamic>> _supportedRows(Object? catalog) => [
     for (final o
         in (catalog is Map ? catalog['options'] as List? ?? [] : [])
@@ -364,7 +318,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   ];
 
   /// Web `pickCreateAgentRuntime`: onboarding prefers Claude, Codex, Grok and
-  /// Built-in; a create restores the last runtime when it is still offered.
   String pickRuntime() {
     final available = _availableRuntimes;
     String? firstSupported(Iterable<String> ids) => ids
@@ -484,7 +437,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       valid: () => currentAuthority,
       language: runtimeFormLanguageTag(context),
     );
-    // Web `runtimeHasFormV2`: a row without the v2 marker has no form here.
     final row = runtimeOptions.where((o) => o['runtimeId'] == id).firstOrNull;
     if (row?['runtimeFormV2'] == null) {
       next.markUnavailable();
@@ -497,8 +449,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     });
   }
 
-  /// Web `rememberedConfig` write after a successful create: only the
-  /// computer and runtime; the runtime's server form owns its defaults.
   void rememberConfig() {
     final id = machineId, selected = runtime;
     if (widget.onboarding || id == null || selected == null) return;
@@ -508,7 +458,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
   bool get createDisabled {
     final f = form;
     if (hosted.active) {
-      // A cloud agent needs a name and, while it loads, the model list.
       return capacityReached != null ||
           hosted.loading ||
           name.text.trim().isEmpty;
@@ -547,8 +496,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       error = null;
     });
     try {
-      // Counted before the create call mutates the directory (Web
-      // `wasFirstAgent`): onboarding is first-agent territory by definition.
       final wasFirstAgent = widget.onboarding || noAgentsYet;
       final created = await w.command(
         'POST',
@@ -558,7 +505,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
           'description': description.text.trim(),
           if (!cloud) ...{'machineId': machineId, 'runtime': runtime},
           if (widget.onboarding) 'onboarding': true,
-          // Web: Cindy gets the mug, every other new agent a random preset.
           'avatarUrl': widget.onboarding
               ? 'pixel:mug'
               : 'pixel:${raftAgentAvatarChoices[random.nextInt(raftAgentAvatarChoices.length)]}',
@@ -584,8 +530,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       }
     } catch (e) {
       if (mounted) {
-        // Web: `data.error || agent.create.failedCreate`, and each `issues`
-        // pointer marks its runtime-form field.
         setState(() {
           f?.serverErrors = runtimeFormIssueErrors(
             e,
@@ -633,9 +577,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     ],
   );
 
-  /// Web `machineOptions`: `name (hostname)` plus " · Offline" and
-  /// " · Update required"; an offline computer, one the action card did not
-  /// ask for and one whose daemon is too old are disabled.
   RaftAgentSelectOption<String> computerOption(
     BuildContext context,
     Map<String, dynamic> m,
@@ -658,9 +599,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
     );
   }
 
-  /// The runtime field's rows (Web `runtimePickerRows`): one per admission row
-  /// this build knows. Onboarding keeps one flat list with suffixes; a create
-  /// groups them by whether they can run on this computer right now.
   List<RaftAgentSelectOption<String>> runtimePickerOptions(
     BuildContext context,
   ) {
@@ -735,7 +673,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       );
     }
     hosted.noComputers = widget.machines.isEmpty;
-    // With no computer, the cloud (where offered) is the place to run.
     if (widget.machines.isEmpty && !hosted.offered) {
       return PopScope(canPop: !busy, child: needsComputer(context));
     }
@@ -759,7 +696,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       if (capacity != null)
         RaftAgentBanner(
           status: RaftAgentBannerStatus.warning,
-          // Web uses the warning Banner recipe without caller overrides.
           description: raftFormat(
             context,
             '{limitLabel} reached ({usage}/{limit} on {planName} plan).',
@@ -775,7 +711,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
               Localizations.maybeLocaleOf(context)?.languageCode == 'zh'
               ? ''
               : ' ',
-          // Web: onClose(); nav.toSettings("billing").
           onAction: () {
             if (busy) return;
             close();
@@ -786,8 +721,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         RaftAgentBanner(
           status: RaftAgentBannerStatus.warning,
           description: shownError,
-          // Web isQuotaError: the server's "... limit reached" text gets an
-          // inline View Plans link to Settings > Billing.
           action: shownError.contains('limit reached') ? 'View plans' : null,
           onAction: shownError.contains('limit reached')
               ? () {
@@ -883,7 +816,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
       RaftStableField(
         label: 'Runtime',
         required: true,
-        // Web `runtimeBelowDescription`: signed out is said, never enforced.
         belowDescription: RuntimeSignInNotice(
           controller: w,
           serverId: w.server?.id,
@@ -915,7 +847,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
         ),
       ),
     ];
-    // A cloud agent has no runtime: that field is the last row.
     if (cloud) leading.removeLast();
     if (widget.onboarding) {
       Widget fields() => f == null
@@ -987,7 +918,6 @@ class _CreateAgentDialogState extends State<CreateAgentDialog> {
               RaftAgentDialogButton(
                 label: 'Create',
                 primary: true,
-                // CreateAgentDialog.tsx2103 caller; other primary buttons keep defaults.
                 foreground: tokens.dark
                     ? tokens.colors['foreground-inverse']
                     : null,

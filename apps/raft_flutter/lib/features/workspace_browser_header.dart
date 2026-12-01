@@ -9,8 +9,6 @@ import 'workspace_history_controls.dart';
 import 'paused_notifications_indicator.dart';
 import 'system_notification_center.dart';
 
-/// Shared browser/native workspace header composition; the workspace supplies navigation actions and
-/// the quick switcher owns the search anchor across openings.
 class WorkspaceBrowserHeader extends StatelessWidget {
   const WorkspaceBrowserHeader({
     super.key,

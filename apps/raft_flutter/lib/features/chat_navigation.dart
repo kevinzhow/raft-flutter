@@ -6,7 +6,6 @@ import '../data/raft_permalink.dart';
 import '../data/workspace_controller.dart';
 import 'quoted_message_preview.dart';
 
-/// The actions owned by a surface that presents a borrowed timeline.
 class ChatNavigationScope extends InheritedWidget {
   const ChatNavigationScope({
     super.key,
@@ -46,7 +45,6 @@ typedef ChatProfileOpener = void Function(
   Map<String, dynamic>? externalAuthor,
 });
 
-/// Route owners for a timeline mounted with its own message window.
 class ChatNavigation {
   const ChatNavigation({
     required this.workspace,

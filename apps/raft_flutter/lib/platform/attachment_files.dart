@@ -10,8 +10,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'attachment_http.dart';
 import 'cache_staging.dart';
 
-/// Attachment URLs are capabilities. They live only in an active transfer,
-/// never in preferences, logs, or the workspace database.
 class AttachmentFiles {
   AttachmentFiles({
     Dio? dio,
@@ -28,25 +26,16 @@ class AttachmentFiles {
        _dio = dio ?? AttachmentHttp.shared,
        _stagingDirectory = stagingDirectory ?? cacheStagingDirectory;
   final Dio _dio;
-  // Test hosts can exercise the Android MethodChannel save protocol.
   final bool _androidSave;
   final Future<String?> Function(String, String)? pickDestination;
 
-  /// Artifact downloads create a new Android document before transferring.
-  /// Remove that empty/partial document when the transfer does not complete.
-  /// Ordinary attachment destinations retain their existing default behavior.
   final bool discardIncompleteDestination;
   final Future<void> Function(String destination)? discardDestination;
 
-  /// Whether this device has a photo library to save an image into (the
-  /// Android gallery through MediaStore, iOS Photos). Phone layouts offer it
-  /// from the image viewer's long-press menu.
   final bool gallerySupported;
 
-  /// Test hook: receives `(path, filename, mimeType)` instead of the host.
   final Future<String?> Function(String, String, String)? writeToGallery;
 
-  /// Label of the long-press item that saves into [gallerySupported]'s library.
   static String get galleryLabel =>
       Platform.isIOS ? 'Save to Photos' : 'Save to Gallery';
   final Future<Directory> Function() _stagingDirectory;
@@ -72,8 +61,6 @@ class AttachmentFiles {
     return uri;
   }
 
-  /// [onProgress] receives dio's `(received, total)`; `total` is -1 when the
-  /// server sends no length. The caller throttles; this is called per chunk.
   Future<Uint8List> image(
     String url, {
     required CancelToken cancel,
@@ -88,8 +75,6 @@ class AttachmentFiles {
     return Uint8List.fromList(result.data!);
   }
 
-  /// Prompts before transferring. A cancelled picker makes no network request.
-  /// Files remain private and temporary until the complete download succeeds.
   Future<String?> save({
     required String url,
     required String filename,
@@ -179,8 +164,6 @@ class AttachmentFiles {
       );
       discarded = result.discarded;
       if (!result.committed) return null;
-      // A native commit won the cancellation race: preserve the complete file
-      // and return success even if Cancel arrived while its reply was in flight.
       completed = true;
       return destination;
     } finally {
@@ -200,8 +183,6 @@ class AttachmentFiles {
     }
   }
 
-  /// Saves a local file (a copy the attachment cache holds) through the same
-  /// picker as [save], without any download. The source is only read.
   Future<String?> saveFile({
     required File source,
     required String filename,
@@ -226,7 +207,6 @@ class AttachmentFiles {
     return destination;
   }
 
-  /// Saves a reviewed rendered export through the actual platform picker.
   Future<String?> saveBytes({
     required Uint8List bytes,
     required String filename,
@@ -271,11 +251,6 @@ class AttachmentFiles {
     }
   }
 
-  /// Saves an image into the device photo library (Android: MediaStore
-  /// `Pictures/Raft`, no picker; iOS: Photos, add-only). The file keeps its
-  /// name and type. Returns the library location, or null when the user
-  /// declined (iOS permission) or the scope ended. The bytes are staged in
-  /// private temporary storage first.
   Future<String?> saveToGallery({
     required Uint8List bytes,
     required String filename,
@@ -320,8 +295,6 @@ class AttachmentFiles {
     String? saveToken,
   }) async {
     if (_androidSave || Platform.isMacOS) {
-      // macOS publishes bytes atomically into the user-selected destination.
-      // File.copy would carry private cache quarantine metadata into it.
       final result = await channel.invokeMethod<Object?>('writeSaved', {
         'uri': destination,
         'path': source.path,

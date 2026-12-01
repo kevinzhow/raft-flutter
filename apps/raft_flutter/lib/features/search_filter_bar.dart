@@ -4,11 +4,6 @@ import 'package:raft_ui/raft_ui.dart';
 import 'resource_filters.dart';
 import 'task_selection_filter.dart';
 
-/// Source MessageSearchPage filter chips: From, Scope, Channel, Time, Sort and
-/// "Clear all". The Search page and the Cmd/Ctrl+K overlay both render them
-/// (Source shows the same component in both); each owns the surrounding row
-/// and what a change does. The widget mutates [filters] in place, then calls
-/// [onChanged].
 class SearchFilterBar extends StatelessWidget {
   const SearchFilterBar({
     super.key,
@@ -29,24 +24,17 @@ class SearchFilterBar extends StatelessWidget {
   final ResourceFilters filters;
   final List<ResourceSender> senders;
 
-  /// Channel and DM id -> label (`#name` / `@name`) the Channel filter lists.
   final Map<String, String> conversations;
   final List<RaftComboboxItem>? channelOptions;
 
-  /// Open filter menus; the owner closes them with its dialogs, and opening
-  /// one closes the others.
   final Set<MenuController> menus;
 
-  /// Sort needs a query (Source disables the chip without one).
   final bool queryIsEmpty;
 
-  /// Identity of the data the chips act on; a stale scope is ignored.
   final String scope;
   final bool Function() valid;
   final VoidCallback onChanged;
 
-  /// Label of the chip that replaces the Channel picker once a channel is
-  /// chosen (Source: `#name` with an X; a click clears it).
   final String Function(String id)? channelLabel;
   final RaftGlyph Function(String id)? channelGlyph;
   final String? scopeConversation;
@@ -59,8 +47,6 @@ class SearchFilterBar extends StatelessWidget {
   };
   static const sorts = {'relevance': 'Relevant', 'recent': 'Recent'};
 
-  /// Web `search.sortRecent` is 最新; the shared "Recent" catalog entry is the
-  /// other 最近.
   static String choiceLabel(BuildContext context, String source) =>
       source == 'Recent'
       ? raftTextZh(context, source, '最新')
@@ -255,8 +241,6 @@ class SearchFilterBar extends StatelessWidget {
         }
       },
     );
-    // Web SearchFilterBar: one FitToolbar line. The chips are a scroll group
-    // with Clear all pinned at its end; Sort is its own first-line group.
     return RaftFitToolbar(
       semanticLabel: raftText(context, 'Search filters'),
       children: [

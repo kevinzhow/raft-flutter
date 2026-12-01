@@ -1,7 +1,5 @@
 import 'package:flutter_chat_core/flutter_chat_core.dart' as chat;
 
-/// A verified boundary-only extension of immutable presented message versions.
-/// Interior edits, deletions and reordering use the general reconciliation path.
 class TimelineBoundaryChange {
   const TimelineBoundaryChange(this.before, this.after);
   final int before, after;

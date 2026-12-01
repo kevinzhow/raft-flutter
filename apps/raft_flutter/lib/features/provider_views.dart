@@ -59,8 +59,6 @@ class _ProviderConnectionsState
     return true;
   }
 
-  /// ProviderConnectionsSettings never shows the server's text: each action
-  /// fails with its own `settings.providers.*` message.
   Future<T> _web<T>(String message, Future<T> Function() action) =>
       withWebError(
         message,
@@ -181,8 +179,6 @@ class _ProviderConnectionsState
     );
   }
 
-  /// Web ManagedConnectionRow `handleToggle`: `PATCH {enabled}`, then the
-  /// catalog is read again.
   Future<void> toggle(Map<String, dynamic> connection) =>
       _web('The provider connection could not be updated.', () async {
         await w.client.patch(
@@ -218,13 +214,9 @@ class _ProviderConnectionsState
     if (!mounted) return;
     String? detachId, openAgentId;
     final sourceAuthority = authority;
-    // The dialog opens at once and fills in when the list answers.
     await scopedDialog<void>(
       (dialog) => _LoadedDialog<Map<String, dynamic>>(
         load: () async {
-          // The runtime words come from this server's catalog (Antigravity is
-          // not deprecated where its OAR switch is on): the rows wait for it
-          // so they render once, final.
           final reads = ServerRuntimeCatalogReads.of(w);
           final serverId = w.server?.id;
           final catalog = serverId == null ? null : reads.read(serverId);
@@ -323,8 +315,6 @@ class _ProviderConnectionsState
     }
   }
 
-  /// The online Built-in Pi computers (the directory's copy when it has been
-  /// read, else the machines list) and the provider's model names.
   Future<({List<Map<String, dynamic>> candidates, List<String> models})>
   _verificationInputs(Map<String, dynamic> connection) async {
     final directory = w.services.entityDirectory;
@@ -336,8 +326,6 @@ class _ProviderConnectionsState
               await w.client.get('/servers/${w.server!.id}/machines'),
             )['machines'],
           );
-    // Ordered like the sidebar: this device, mine, the rest (Web
-    // `orderMachinesLikeSidebar`).
     final candidates = orderMachinesLikeSidebar(
       machines.where(
         (m) =>
@@ -347,7 +335,6 @@ class _ProviderConnectionsState
       userId: w.client.user?.id,
     );
     if (candidates.isEmpty) {
-      // Web `settings.providers.verifyNoComputers`.
       throw const RaftUserError(
         'No online Computer with the Built-in runtime is connected.',
       );
@@ -371,8 +358,6 @@ class _ProviderConnectionsState
     final generation = w.client.generation, sourceAuthority = authority;
     Map<String, dynamic> result = {};
     String? requestId, requestFingerprint;
-    // The form opens at once; its computer and model choices fill in when the
-    // inputs are read.
     final submitted =
         await scopedDialog<bool>(
           form: true,
@@ -479,8 +464,6 @@ class _ProviderConnectionsState
                                 dialogContext.mounted) {
                               Navigator.of(dialogContext).pop(false);
                             }
-                            // Web `settings.providers.verifyError`; 401/403 stay
-                            // untouched for the page's authority handling.
                             if (e is RaftUserError ||
                                 e is RaftApiException &&
                                     const [401, 403].contains(e.status)) {
@@ -533,7 +516,6 @@ class _ProviderConnectionsState
   }
 
   Future<void> history(Map<String, dynamic> connection) async {
-    // The dialog opens at once and fills in when the receipts answer.
     await scopedDialog<void>(
       (dialog) => _LoadedDialog<List<Map<String, dynamic>>>(
         load: () async => managementRows(
@@ -599,7 +581,6 @@ class _ProviderConnectionsState
     );
   }
 
-  /// ProviderConnectionsSettings renders nothing while the feature is off.
   @override
   Widget build(BuildContext context) => !enabled && !loading
       ? const SizedBox.shrink()
@@ -711,15 +692,11 @@ class _ProviderConnectionsState
         );
 }
 
-/// The English source text for a dialog's failed read: the caller's own
-/// message (`RaftUserError`) or [fallback]; never the exception text.
 String _loadFailure(Object failure, [String fallback = raftGenericErrorText]) {
   logUserError(failure, where: 'provider dialog read');
   return failure is RaftUserError ? failure.message : fallback;
 }
 
-/// Opens a dialog at once: [builder] gets no data (and, once the read failed,
-/// the [failure]) until [load] answers, then the data.
 class _LoadedDialog<T> extends StatefulWidget {
   const _LoadedDialog({required this.load, required this.builder});
   final Future<T> Function() load;

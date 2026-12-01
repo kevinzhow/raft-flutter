@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:raft_ui/raft_ui.dart' show RaftIdleTimer;
 
-/// Coalesces compatibility snapshots without making them a message authority.
-/// Registration captures the receiver's outer zone before any database work.
 class HistorySnapshotWrites {
   static final _owners = Expando<_SnapshotWrites>();
   static void attach(Object owner) =>
@@ -66,8 +64,6 @@ class _SnapshotWrites {
 
   Future<void> writeNow(Object key, Future<void> Function() write) {
     if (closed) return Future<void>.value();
-    // A normal snapshot supersedes an older queued edit snapshot. Serialize
-    // it after any snapshot already writing, so old content cannot land last.
     final job = jobs.remove(key) ?? _SnapshotJob(write);
     job.write = write;
     if (jobs.isEmpty) timer.cancel();

@@ -1,20 +1,12 @@
-// Web components/agent/ActivityOperatorEvents.tsx + operatorEventsTimeline.ts
-// (#proj-runtime:#51): what people did to an agent (start, stop, restart,
-// reset, Stop Current Turn, migration, model change) and Raft's own restarts,
-// as thin system lines between the Activity overview's turns. Three or more in
-// a row fold into one line; Raft's own restarts are fainter and name no one.
 // `GET /agents/:id/operator-events` is manager-only: a 403 (or an older server
-// without the route) leaves the overview with the turns alone.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 
-/// `OPERATOR_EVENTS_FOLD_AT`: runs of this many lines or more fold.
 const operatorEventsFoldAt = 3;
 
-/// The kinds the overview words (`AgentOperatorEventKind`).
 const _kinds = {
   'start',
   'stop',
@@ -28,7 +20,6 @@ const _kinds = {
   'system_restart',
 };
 
-/// One `AgentOperatorEventView`.
 class AgentOperatorEvent {
   const AgentOperatorEvent({
     required this.id,
@@ -39,14 +30,11 @@ class AgentOperatorEvent {
     this.details = const {},
   });
 
-  /// Epoch ms.
   final num at;
   final String id, kind;
 
-  /// `actor.kind == system`: Raft's own restart, named to no one.
   final bool system;
 
-  /// A user actor's name; null is a person the server no longer names.
   final String? actorName;
   final Map<String, String> details;
 
@@ -75,7 +63,6 @@ class AgentOperatorEvent {
     );
   }
 
-  /// `data.events` of a page, any order; absent or malformed is none.
   static List<AgentOperatorEvent> parsePage(Object? result) => [
     if (result is Map)
       for (final e in result['events'] as List? ?? const [])
@@ -83,7 +70,6 @@ class AgentOperatorEvent {
   ];
 }
 
-/// Web `operatorEventText`.
 String operatorEventText(BuildContext context, AgentOperatorEvent event) {
   final actor = event.system
       ? ''
@@ -122,7 +108,6 @@ String operatorEventText(BuildContext context, AgentOperatorEvent event) {
   };
 }
 
-/// One segment of the overview in time order: a run of turns or a run of events.
 sealed class OverviewSegment<T> {
   const OverviewSegment();
 }
@@ -137,10 +122,6 @@ class EventsSegment<T> extends OverviewSegment<T> {
   final List<AgentOperatorEvent> events;
 }
 
-/// Web `interleaveOperatorEvents`: [turns] (oldest first) and [events] (any
-/// order) as segments in time order: each run of events sits before the first
-/// turn that started after it. Events after the last turn come back in
-/// `after`, for the caller to place before or after the running turn.
 ({List<OverviewSegment<T>> segments, List<AgentOperatorEvent> after})
 interleaveOperatorEvents<T>(
   List<T> turns,
@@ -166,9 +147,6 @@ interleaveOperatorEvents<T>(
   return (segments: segments, after: pending.sublist(index));
 }
 
-/// Reads the page the overview asks for: `since` only while earlier turns are
-/// still unloaded (the events as far back as the oldest held turn), else all.
-/// Null when the server refuses or has no such route (turns alone).
 Future<List<AgentOperatorEvent>?> loadOperatorEvents(
   WorkspaceController w,
   String agentId, {
@@ -197,12 +175,10 @@ class _EventLine extends StatelessWidget {
       timestamp: agentTimeFormatter(context, controller).clock(event.at),
       content: operatorEventText(context, event),
     );
-    // Raft's own restarts are fainter than a person's action.
     return event.system ? Opacity(opacity: .6, child: line) : line;
   }
 }
 
-/// One run of consecutive events, oldest first.
 class OperatorEventLines extends StatefulWidget {
   const OperatorEventLines({
     super.key,

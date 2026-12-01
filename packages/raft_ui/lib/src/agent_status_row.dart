@@ -1,8 +1,3 @@
-// Web AgentStatusBadge (v1.24.0, features/agent/AgentStatusBadge.tsx): the
-// agent profile's status chip with the quiet actions beside it. A soft Badge
-// holds the presence light and the words; Retry and Change model are text
-// links; delivery / wake counts are a mono hint after them. Presentation only:
-// the app decides which words, light and links apply and owns every action.
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart'
@@ -19,10 +14,8 @@ import 'theme.dart';
 import 'tokens/tokens.dart';
 import 'tooltip.dart';
 
-/// The chip's wash (raft-ui `Badge` variants, Web `PRESENCE_CHIP_VARIANT`).
 enum RaftAgentStatusTone { success, busy, warning, muted, information }
 
-/// The presence light in the chip (`StatusDot`).
 enum RaftAgentStatusLight { online, busy, error, offline, external }
 
 class RaftAgentStatusRow extends StatelessWidget {
@@ -43,44 +36,30 @@ class RaftAgentStatusRow extends StatelessWidget {
     this.body,
   });
 
-  /// A readiness chip's own link (Web `agent-readiness-link`, a TextLink to
-  /// the verification portal): [linkLabel] opens through [onLink].
   final String? linkLabel;
   final VoidCallback? onLink;
 
-  /// The readiness sentence under the chip row (Web `agent-readiness-detail`,
-  /// callout, muted). Null draws nothing.
   final String? body;
 
-  /// The chip's words, already localized. Also its tooltip unless [tooltip].
   final String text;
   final String? tooltip;
   final RaftAgentStatusTone tone;
   final RaftAgentStatusLight light;
 
-  /// A sentence (revoked Computer access): the chip wraps instead of cutting.
   final bool wrap;
 
-  /// The chip is a button (Computer offline / update required open that
-  /// Computer, where the steps are).
   final VoidCallback? onOpenChip;
 
-  /// Retry (the menu's Restart): says "Restarting…" and is disabled while it
-  /// runs ([retrying]). Null hides it.
   final VoidCallback? onRetry;
   final bool retrying;
 
-  /// Change model: opens the agent's model setting. Null hides it.
   final VoidCallback? onChangeModel;
 
-  /// The mono hint after the links (delivery / wake counts).
   final String? detail;
 
   static RaftBadgeRecipeVariant _variant(RaftAgentStatusTone tone) =>
       switch (tone) {
         RaftAgentStatusTone.success => RaftBadgeRecipeVariant.success,
-        // The Working chip has its own wash (`fill`), the variant only names
-        // the family.
         RaftAgentStatusTone.busy => RaftBadgeRecipeVariant.accent,
         RaftAgentStatusTone.warning => RaftBadgeRecipeVariant.warning,
         RaftAgentStatusTone.muted => RaftBadgeRecipeVariant.muted,
@@ -128,7 +107,6 @@ class RaftAgentStatusRow extends StatelessWidget {
         key: key,
         label: raftText(context, label),
         onPressed: onPressed,
-        // Web: the DS TextLink, quiet beside the chip.
         variant: RaftTextLinkVariant.muted,
       );
       return touch ? RaftTouchTarget(child: button) : button;
@@ -136,8 +114,6 @@ class RaftAgentStatusRow extends StatelessWidget {
 
     final links = <Widget>[
       if (linkLabel != null && onLink != null)
-        // `whitespace-nowrap`: one line; in a window too narrow for it the
-        // link shrinks to fit instead of overflowing.
         LayoutBuilder(
           builder: (context, box) => ConstrainedBox(
             constraints: BoxConstraints(maxWidth: box.maxWidth),
@@ -183,15 +159,12 @@ class RaftAgentStatusRow extends StatelessWidget {
                   .copyWith(fontWeight: FontWeight.w400),
             ),
           );
-    // A panel mid-transition can hand the row no width at all: draw nothing
-    // rather than a chip that cannot fit its light.
     final sentence = body;
     return LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth < 24) return const SizedBox.shrink();
         final row = _layout(chip, links, hint);
         if (sentence == null) return row;
-        // `flex flex-col gap-1`: the chip row, then the sentence.
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,

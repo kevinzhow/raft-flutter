@@ -7,7 +7,6 @@ import '../data/message_history_pages.dart';
 import '../data/workspace_controller.dart';
 import 'computer_detail_view.dart' show computerFileSize;
 
-/// Account-wide history capacity, separate from attachment storage.
 class MessageHistorySettings extends StatefulWidget {
   const MessageHistorySettings({
     super.key,
@@ -82,8 +81,6 @@ class _MessageHistorySettingsState extends State<MessageHistorySettings> {
         measuring = false;
       });
     } catch (_) {
-      // Metering is advisory. Reopening or a capacity change reads it again;
-      // neither message correctness nor a capacity choice depends on it.
       if (mounted && read == _read) setState(() => measuring = false);
     }
   }

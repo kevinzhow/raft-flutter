@@ -1,15 +1,5 @@
-// Web utils/agentDiagnosticInfo.ts `buildAgentDiagnosticInfo`: the text of
-// "Copy diagnostic info" and of the runtime error banner's Copy info. An
-// external agent runs outside Raft (no Computer, daemon or managed status), so
-// its text carries the external facts of `GET /agents/:id/external-diagnostics`
-// instead: provisioning, presence, reported status, push webhook, cursor pulls
-// and account connections.
-
-/// `EXTERNAL_AGENT_ONLINE_WINDOW_MS`.
 const externalAgentOnlineWindowMs = 120000;
 
-/// `GET /agents/:id/external-diagnostics` carries a view with these parts; a
-/// body without them (an older server) counts as unavailable.
 Map<String, dynamic>? admittedExternalDiagnostics(Object? value) {
   if (value is! Map ||
       value['presence'] is! Map ||
@@ -132,7 +122,6 @@ List<String> _externalLines({
       'pushLastDeliveryAtUtc: ${_isoString(push['lastDeliveryAt'])}',
       'pushLastAttemptAtUtc: ${_isoString(push['lastAttemptAt'])}',
       'pushLastError: ${push['lastError'] ?? 'none'}',
-      // Web v1.24: the recovery state is added only when the server sent one.
       if (push['recovery'] case final String recovery when recovery.isNotEmpty)
         'pushRecovery: $recovery',
     ]);
@@ -147,8 +136,6 @@ List<String> _externalLines({
   return lines;
 }
 
-/// [title] is the catalog line `agent.diagnosticInfo.title`; [activity] is the
-/// agent's current activity, [lastActivityAtMs] the newest activity-log row.
 String buildAgentDiagnosticInfo({
   required Map agent,
   required String title,

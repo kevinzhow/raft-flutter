@@ -7,8 +7,6 @@ import 'package:raft_ui/raft_ui.dart';
 import 'attachment_html_linux_geometry.dart';
 import 'attachment_html_webview_events.dart';
 
-/// The GTK3 system renderer owns the native widget and ephemeral context. The
-/// SDK owns all layout, comment and overlay recipes; uploaded HTML owns neither.
 class LinuxAttachmentHtmlWebView extends StatefulWidget {
   const LinuxAttachmentHtmlWebView({
     super.key,
@@ -77,7 +75,6 @@ class _LinuxHtmlState extends State<LinuxAttachmentHtmlWebView> {
               widget.events.onProgress?.call(percent.clamp(0, 100));
             }
           case 'navigation':
-            // Only the native trusted main-frame link fence can emit this.
             final url = event['url'];
             if (loaded && !failed && url is String && url.length <= 8192) {
               widget.events.onNavigation(url);
@@ -109,19 +106,13 @@ class _LinuxHtmlState extends State<LinuxAttachmentHtmlWebView> {
     controller = null;
     geometry?.dispose();
     geometry = null;
-    // Cancel stream delivery synchronously, but never delay the native stop
-    // behind asynchronous subscription bookkeeping. Controller disposal closes
-    // the stream after its actual native dispose request completes.
     unawaited(subscription?.cancel());
     subscription = null;
     if (old == null) return;
     try {
       await old.dispose();
       onDisposed?.call();
-    } catch (_) {
-      // Native teardown errors must not resurrect a retired document or leak
-      // signed preview URLs through the global application error surface.
-    }
+    } catch (_) {}
   }
 
   @override

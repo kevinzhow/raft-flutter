@@ -1,8 +1,5 @@
 part of 'task_chip_list.dart';
 
-/// Web `TaskRowSelection` (components/task/TaskChipList.tsx): rows that can be
-/// selected on the Tasks page. Facts and one callback; the app owns the
-/// selection (its anchor, the range, the scope).
 @immutable
 class RaftTaskRowSelection {
   const RaftTaskRowSelection({
@@ -11,20 +8,15 @@ class RaftTaskRowSelection {
     required this.onSelect,
   });
 
-  /// Something is selected: every row shows its box and a tap selects.
   final bool selecting;
   final bool Function(String taskId) isSelected;
 
-  /// The row was picked: [range] with Shift (a run from the last pick), else
-  /// a toggle.
   final void Function(RaftTaskChipRow task, {required bool range}) onSelect;
 }
 
-/// Tailwind `inset-ring-2`: the keyboard focus ring of a row.
 const double _focusRingWidth = 2;
 const double _pageRowEndInset = 12;
 
-// The compact badge's baseline is the bottom of its centred status SVG.
 double _compactStatusBaselineInset(
   RaftTokens tokens,
   RaftMessageTaskStatus status,
@@ -48,24 +40,8 @@ Color _pageListHairline(RaftTokens t, [Color? fill]) {
   );
 }
 
-/// The list's own width under which a row is narrow (Web `@max-md/tasks`,
-/// 28rem of the page's `@container/tasks`): the channel moves into the
-/// trailing group and the status keeps only its pixel.
 const double raftTaskPageNarrowWidth = 448;
 
-/// Web v1.24 `TaskChipList` `variant="page"` (components/task/TaskChipList.tsx,
-/// compactRow.ts `COMPACT_LIST_PAGE`): the Tasks page's list, a box as wide as
-/// the page with rows edge to edge, no chevron (a row opens the task beside the
-/// list). With [selection] a row is a list cell: a check box in a left gutter
-/// (on hover with a pointer, on every row while something is selected, on a
-/// selected row), the title wrapping, the trailing group (channel, assignee,
-/// status, time) wrapping as a whole onto a second line where the row is too
-/// narrow for both.
-///
-/// Gestures (touch and pointer follow [RaftInteraction], never the width):
-/// Cmd/Ctrl-click toggles, Shift-click asks for a range, any tap while
-/// selecting toggles instead of opening, a long press by touch selects,
-/// Enter/Space opens (selects while selecting).
 class RaftTaskPageList extends StatelessWidget {
   const RaftTaskPageList({
     super.key,
@@ -83,31 +59,21 @@ class RaftTaskPageList extends StatelessWidget {
   });
   final List<RaftTaskChipRow> tasks;
 
-  /// Wraps each row (its id and the row), for what the app marks a row with
-  /// (the task slot's focus return). The row's key stays on the row.
   final Widget Function(String taskId, Widget row)? rowWrap;
   final ValueChanged<RaftTaskChipRow> onOpen;
   final bool showStatus;
 
-  /// Across channels: the number names its channel (`#design:#25`).
   final bool showChannel;
 
-  /// False where every row's assignee is the reader (Assigned to me).
   final bool showAssignee;
 
-  /// Say [unassignedLabel] where nobody has the task.
   final bool showUnassigned;
 
-  /// Web `task.filter.unassigned`, translated by the app (the shared
-  /// catalog's "Unassigned" is another action's copy).
   final String? unassignedLabel;
 
-  /// The task open beside the list: its row takes the selected-cell fill.
   final String? currentTaskId;
   final RaftTaskRowSelection? selection;
 
-  /// The title takes the row's remaining width and wraps (breaking anywhere);
-  /// false keeps it on one line, cut.
   final bool wrapTitle;
 
   @override
@@ -200,8 +166,6 @@ class _PageRowState extends State<_PageRow> {
 
   RaftTaskRowSelection? get _selection => widget.list.selection;
 
-  /// A click (a tap, Enter, Space) on the row: selects while selecting, with
-  /// Cmd/Ctrl or Shift; else opens.
   void _activate() {
     final sel = _selection;
     if (sel != null) {
@@ -249,13 +213,10 @@ class _PageRowState extends State<_PageRow> {
         : Color.alphaBlend(overlay, base);
 
     final boxShown = selecting || selected;
-    // `pl-3 md:pointer-fine:pl-2` and the 20px box: the gutter at the cell's
-    // inner start, as tall as the row.
     final gutterWidth = sel == null ? 0.0 : (t.desktop ? 8.0 : 12.0) + 20;
     final gutter = sel == null
         ? null
         : GestureDetector(
-            // The gutter around the box opens the task, as the rest of the row.
             behavior: HitTestBehavior.opaque,
             onTap: _activate,
             child: Padding(
@@ -331,8 +292,6 @@ class _PageRowState extends State<_PageRow> {
                 padding: EdgeInsetsDirectional.only(start: gutterWidth),
                 child: RaftInteractive(
                   semanticLabel: open,
-                  // The status is an icon alone where the list is narrow: say
-                  // it after the label.
                   semanticValue: list.showStatus
                       ? raftText(context, raftTaskStatusLabel(task.status))
                       : null,
@@ -344,7 +303,6 @@ class _PageRowState extends State<_PageRow> {
                     key: ValueKey('tasks-page-row-open-${task.id}'),
                     position: DecorationPosition.foreground,
                     decoration: BoxDecoration(
-                      // `focus-visible:inset-ring-2 inset-ring-ink`.
                       border: state.focusVisible
                           ? Border.all(color: t.ink, width: _focusRingWidth)
                           : null,
@@ -483,8 +441,6 @@ class _PageRowContent extends StatelessWidget {
         Wrap(
           key: const ValueKey('message-task-chip-meta'),
           alignment: WrapAlignment.end,
-          // Give the desktop pixel badge the text line's descent so their
-          // bottom alignment matches the source flex baseline.
           crossAxisAlignment: compactStatus && !scaled
               ? WrapCrossAlignment.end
               : WrapCrossAlignment.center,
@@ -537,11 +493,6 @@ class _PageRowContent extends StatelessWidget {
       list.unassignedLabel ?? 'Unassigned';
 }
 
-/// The page row's flex-wrap line (compactRow.ts `COMPACT_ROW_BODY`): the
-/// number, the title group taking the rest of the line, and the trailing group
-/// at the right, all on the first baseline. The trailing group wraps, whole,
-/// onto a second line (still at the right) when the line cannot hold it beside
-/// a readable title ([basis] wide).
 class _RowFlow extends MultiChildRenderObjectWidget {
   const _RowFlow({
     required super.children,
@@ -652,8 +603,6 @@ class _RenderRowFlow extends RenderBox
     final loose = BoxConstraints(maxWidth: width);
     final leadSize = measure(lead, loose);
     final trailConstraints = BoxConstraints(
-      // The compact desktop flex group is shrink-0. In a clipped column it
-      // stays on one line, beyond the row's edge if necessary.
       maxWidth: _wrapTrailing ? width + _pageRowEndInset : double.infinity,
     );
     final trailSize = measure(trail, trailConstraints);

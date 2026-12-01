@@ -1,6 +1,3 @@
-// The agent profile's status chip, drawn: Web v1.24.0 AgentStatusBadge.tsx.
-// agent_status_state.dart decides which words, light and links apply; this
-// formats them in the viewer's language and owns the Retry request.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -12,17 +9,11 @@ import 'agent_metadata_projection.dart';
 import 'agent_status_state.dart';
 import 'computer_readiness_copy.dart';
 
-/// `formatActivityTextDescriptor`: a catalog source is localized, a raw server
-/// string is shown as it came.
 String agentStatusDescriptorText(
   BuildContext context,
   AgentActivityDescriptor d,
 ) => d.raw ? d.source : raftFormat(context, d.source, d.values);
 
-/// `formatPauseRetryTime`: when a paused agent's next automatic try starts
-/// (`pauseRetryAtMs`): the clock if that is today, otherwise the date and the
-/// clock, in the viewer's zone. Null when there is no time or it has passed
-/// (the try is due; the copy says "later" until the server reports it).
 String? agentPauseRetryTime(
   SourceTimeFormatter formatter,
   int atMs,
@@ -35,7 +26,6 @@ String? agentPauseRetryTime(
       : formatter.shortDateTime(at);
 }
 
-/// The chip row of one agent's profile header.
 class AgentStatusChipView extends StatefulWidget {
   const AgentStatusChipView({
     super.key,
@@ -48,18 +38,13 @@ class AgentStatusChipView extends StatefulWidget {
   });
   final AgentStatusChip chip;
 
-  /// The agent's own runtime, for a readiness reason on its own login.
   final String? runtimeId;
 
-  /// Descriptor of the chip's tooltip when it differs from its words.
   final AgentActivityDescriptor? tooltip;
 
-  /// Restarts the agent (`POST /agents/:id/reset {mode: restart}`); a throw is
-  /// the failure toast. Null: the viewer may not restart it.
   final Future<void> Function()? onRetry;
   final VoidCallback? onChangeModel;
 
-  /// Opens the Computer (Computer offline / update required).
   final VoidCallback? onOpenComputer;
 
   @override
@@ -82,9 +67,6 @@ class _AgentStatusChipViewState extends State<AgentStatusChipView> {
     }
   }
 
-  /// Web AgentStatusBadge's readiness branch: the title, "{scope}: {text}" as
-  /// its tooltip and (for viewers who see details) the sentence under it, the
-  /// portal link and Retry (a verification only).
   Widget _readinessRow(BuildContext context, AgentStatusChip chip, Map r) {
     final copy = formatReadiness(
       context,

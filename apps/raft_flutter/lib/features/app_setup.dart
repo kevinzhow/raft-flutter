@@ -5,9 +5,6 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart';
 
-/// `normalizeAppSetupUrl` (packages/shared appSetup.ts): empty is "no setup
-/// page"; otherwise an HTTPS URL (or loopback HTTP) of at most 2000 characters,
-/// without credentials or a fragment. Throws [FormatException] otherwise.
 String? normalizeAppSetupUrl(Object? raw) {
   if (raw == null || raw == '') return null;
   if (raw is! String || raw.length > 2000) {
@@ -21,8 +18,6 @@ String? normalizeAppSetupUrl(Object? raw) {
   return value;
 }
 
-/// `isSafeOAuthReturnUrl`: a navigable web URL; local HTTP stays available for
-/// development.
 bool isSafeAppSetupUrl(String value) {
   final uri = Uri.tryParse(value);
   if (uri == null || !uri.hasAuthority || uri.host.isEmpty) return false;
@@ -32,13 +27,11 @@ bool isSafeAppSetupUrl(String value) {
       !uri.hasFragment;
 }
 
-/// An App declares a setup page (`app.setupUrl` is set).
 bool hasAppSetup(Map<String, dynamic> app) {
   final url = app['setupUrl'];
   return url is String && url.isNotEmpty;
 }
 
-/// The host a setup URL opens, or null for a URL that is not a safe one.
 String? appSetupDomain(Object? url) {
   try {
     final value = normalizeAppSetupUrl(url);
@@ -51,7 +44,6 @@ String? appSetupDomain(Object? url) {
 }
 
 /// `GET /integrations/clients/:id/setup`: the configuration progress of one
-/// installation, separate from every installation permission.
 class AppSetupState {
   const AppSetupState({
     required this.status,
@@ -65,7 +57,6 @@ class AppSetupState {
 
   bool get complete => status == 'complete';
 
-  /// Null for a body the Web client would reject.
   static AppSetupState? parse(Object? raw) {
     if (raw is! Map) return null;
     final status = raw['status'];
@@ -95,9 +86,6 @@ class AppSetupState {
   }
 }
 
-/// AppSetupPanel: the per-installation setup state of an installed App.
-/// Returning from the App only refreshes; completion is written by the App's
-/// own back end. A different server or app gets a fresh state.
 class AppSetupPanel extends StatefulWidget {
   AppSetupPanel({
     required WorkspaceController this.controller,
@@ -107,8 +95,6 @@ class AppSetupPanel extends StatefulWidget {
        serverId = null,
        super(key: ValueKey('app-setup:${controller.server?.id}:$clientId'));
 
-  /// An installation chosen outside the active workspace (a private App
-  /// invite). Reads do not change the current account or server selection.
   AppSetupPanel.forServer({
     required RaftClient this.client,
     required String this.serverId,
@@ -191,7 +177,6 @@ class _AppSetupPanelState extends State<AppSetupPanel>
   @override
   Widget build(BuildContext context) {
     final s = state;
-    // A finished read of "no setup required" leaves nothing to show.
     if (s?.status == 'not_required') return const SizedBox.shrink();
     return RaftAppSetupPanel(
       failed: failed,

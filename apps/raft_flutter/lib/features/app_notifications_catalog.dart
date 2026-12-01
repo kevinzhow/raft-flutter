@@ -1,4 +1,3 @@
-/// Pinned mounted App Notifications permission catalog.
 const appNotificationGroups = [
   "server",
   "agent",
@@ -31,7 +30,6 @@ const appNotificationEventGroups = <String, List<String>>{
   "computer.agent_stopped": ["computer", "agent"],
 };
 
-/// AppNotificationsControls.tsx GROUP_META labels (English catalog).
 const appNotificationGroupLabels = <String, String>{
   "server": "Server",
   "agent": "Agent",
@@ -40,7 +38,6 @@ const appNotificationGroupLabels = <String, String>{
   "agent_reminder_write": "Agent reminders",
 };
 
-/// AppNotificationsControls.tsx EVENT_LABEL_ID (English catalog).
 const appNotificationEventLabels = <String, String>{
   "server.member_added": "Member added",
   "server.member_removed": "Member removed",

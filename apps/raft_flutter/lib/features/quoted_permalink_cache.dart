@@ -4,15 +4,8 @@ import 'package:raft_client/raft_client.dart';
 import '../data/raft_permalink.dart';
 import '../data/workspace_controller.dart';
 
-/// What a quoted message permalink resolved to. A null [target] means the
-/// server answered but the message is not readable (deleted, no access).
 typedef QuotedPermalinkResult = ({RaftMessage? target, bool archived});
 
-/// Resolved quoted permalinks of one workspace, so a row that mounts again
-/// (scroll, channel switch) shows its card in the first frame. Web
-/// QuotedMessagePermalinkPreview fetches on every mount; this keeps the
-/// result and refreshes it in the background at most once per
-/// [refreshAfter] per link. Emptied when the account or server changes.
 class QuotedPermalinkCache {
   QuotedPermalinkCache._(this.w);
 
@@ -29,7 +22,6 @@ class QuotedPermalinkCache {
   @visibleForTesting
   DateTime Function() now = DateTime.now;
 
-  /// Insertion order is recency: a read moves its entry to the end.
   final _entries =
       <String, ({QuotedPermalinkResult result, DateTime fetchedAt})>{};
   final _pending = <String, Future<QuotedPermalinkResult?>>{};
@@ -50,7 +42,6 @@ class QuotedPermalinkCache {
     _pending.clear();
   }
 
-  /// The last result for [link], or null when it never loaded here.
   QuotedPermalinkResult? peek(RaftPermalink link) {
     _enterScope();
     final key = _key(link);
@@ -60,9 +51,6 @@ class QuotedPermalinkCache {
     return entry.result;
   }
 
-  /// The result for [link]: the cached one while it is fresh, otherwise one
-  /// request (shared by concurrent callers). Throws when the request fails
-  /// and nothing is cached; returns null when the scope changed meanwhile.
   Future<QuotedPermalinkResult?> load(RaftPermalink link) {
     _enterScope();
     final key = _key(link);
@@ -102,7 +90,6 @@ class QuotedPermalinkCache {
       );
     } catch (_) {
       if (scope != _current) return null;
-      // A failed refresh keeps the last answer.
       final cached = _entries[key];
       if (cached == null) rethrow;
       return cached.result;

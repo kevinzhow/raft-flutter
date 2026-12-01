@@ -1,6 +1,3 @@
-// Small Web-parity parts of the list pages (Search home, SelectionPopover,
-// Tasks loading, Search load more) so the product pages compose them instead of
-// restyling Material widgets.
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -16,9 +13,6 @@ import 'localization.dart';
 import 'system_inset.dart';
 import 'theme.dart';
 
-/// MessageSearchPage home heading: `mb-2 flex items-center justify-between
-/// gap-3 px-1` over a SectionEyebrow with a 12px glyph (`gap-1.5`) and text
-/// actions (`gap-3`).
 class RaftSearchHomeHeading extends StatelessWidget {
   const RaftSearchHomeHeading({
     super.key,
@@ -55,8 +49,6 @@ class RaftSearchHomeHeading extends StatelessWidget {
   }
 }
 
-/// `text-[11px] font-bold text-foreground-muted` (brutal black/45) text action
-/// of the Search History heading.
 class RaftSearchHomeAction extends StatelessWidget {
   const RaftSearchHomeAction({
     super.key,
@@ -93,16 +85,12 @@ class RaftSearchHomeAction extends StatelessWidget {
   }
 }
 
-/// TasksPanel loading: five `SkeletonRow` cards (`gap-2 rounded border p-3`,
-/// lines w-1/2 and w-3/4) in the `p-4` viewport.
 class RaftTaskLoadingList extends StatelessWidget {
   const RaftTaskLoadingList({super.key});
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // v1.21.23 TaskCardSkeleton: a Card (`rounded-container`, hairline) in the
-    // `px-5 py-4` viewport; the pre-theme looks drew a 4px-radius muted box.
     return ListView(
       primary: false,
       physics: const NeverScrollableScrollPhysics(),
@@ -141,8 +129,6 @@ class RaftTaskLoadingList extends StatelessWidget {
   }
 }
 
-/// SelectionPopover row leading slot (`size-5`): a 20px avatar, or the empty
-/// reserved slot of the sentinel rows ("Assigned to me", "Unassigned").
 class RaftSelectionPopoverAvatarSlot extends StatelessWidget {
   const RaftSelectionPopoverAvatarSlot({
     super.key,
@@ -167,14 +153,6 @@ class RaftSelectionPopoverAvatarSlot extends StatelessWidget {
   );
 }
 
-/// Search home history tag (Web `MessageSearchPage` `search-history-tag`): an
-/// outlined chip of a 12px clock, the query and a remove button that is
-/// revealed on hover / focus (pointer) or while editing (touch).
-///
-/// The label takes the Android Chinese control profile
-/// ([RaftControlTypography]) like every single-line control label, so the CJK
-/// ink sits on the chip centre. The chip is [RaftSearchHomeRecipe.tagHeight]
-/// at least; a taller line box grows it.
 class RaftSearchHistoryTag extends StatefulWidget {
   const RaftSearchHistoryTag({
     super.key,
@@ -186,7 +164,6 @@ class RaftSearchHistoryTag extends StatefulWidget {
   });
   final String query;
 
-  /// Touch layout: the remove button exists only while [editing].
   final bool touch, editing;
   final VoidCallback onPressed, onRemove;
 
@@ -277,9 +254,6 @@ class _RaftSearchHistoryTagState extends State<RaftSearchHistoryTag> {
   }
 }
 
-/// MessageSearchPage's footer under the results: `flex flex-col items-center
-/// gap-2 px-4 py-4` around the incomplete note and the paging button (or the
-/// failed-page warning).
 class RaftSearchFooter extends StatelessWidget {
   const RaftSearchFooter({super.key, required this.children});
   final List<Widget> children;
@@ -295,8 +269,6 @@ class RaftSearchFooter extends StatelessWidget {
   );
 }
 
-/// `text-center text-caption text-foreground-hint`: the note that says how far
-/// an incomplete search got.
 class RaftSearchNote extends StatelessWidget {
   const RaftSearchNote(this.text, {super.key});
   final String text;
@@ -317,8 +289,6 @@ class RaftSearchNote extends StatelessWidget {
   }
 }
 
-/// An empty search state with room around it (`py-16`), and the failed-page
-/// warning under it when the next page could not be read.
 class RaftSearchEmptyFrame extends StatelessWidget {
   const RaftSearchEmptyFrame({super.key, required this.child, this.footer});
   final Widget child;

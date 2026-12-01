@@ -1,13 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 
-/// Paints [child] at a device-pixel-aligned position.
-///
-/// Blink keeps fractional layout (a `leading-[16.5px]` line, `items-center`
-/// half pixels) but snaps every box edge to a physical pixel when it paints;
-/// Flutter paints the fraction, anti-aliasing borders into two grey rows.
-/// This wrapper reproduces the snap for a block: the paint origin moves to
-/// `round(global * dpr) / dpr` (round half up), the layout is untouched.
 class RaftCssPixelSnap extends SingleChildRenderObjectWidget {
   const RaftCssPixelSnap({super.key, super.child, this.devicePixelRatio});
 
@@ -41,7 +34,6 @@ class _RenderCssPixelSnap extends RenderProxyBox {
     final child = this.child;
     if (child == null) return;
     final global = localToGlobal(Offset.zero);
-    // A panel mid-transition (scaled to nothing) has no finite position.
     if (!global.dx.isFinite || !global.dy.isFinite) {
       context.paintChild(child, offset);
       return;
@@ -54,10 +46,6 @@ class _RenderCssPixelSnap extends RenderProxyBox {
   }
 }
 
-/// A bordered box whose four edges are snapped to physical pixels when it
-/// paints (Blink snaps `left`/`right`/`top`/`bottom` of every box separately,
-/// so a 144.27px wide chip at x=186.27 paints from 186 to 331). The layout is
-/// untouched: give [child] padding that already includes [borderWidth].
 class RaftCssSnappedBox extends SingleChildRenderObjectWidget {
   const RaftCssSnappedBox({
     super.key,

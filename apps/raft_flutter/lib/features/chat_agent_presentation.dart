@@ -8,15 +8,9 @@ import 'agent_metadata_projection.dart' show agentActivityText;
 import 'message_reference_directory.dart';
 import 'private_route_guard.dart';
 
-/// Spec working-agents timing: an agent stays listed for [graceMs] after it
-/// goes idle, and is dropped when no signal came for [signalExpiryMs].
 const liveAgentGraceMs = 5000;
 const liveAgentSignalExpiryMs = 90000;
 
-/// One agent's current work. [createdAt] is the newest signal's timestamp,
-/// [startedAt] when the agent started working (kept while it keeps working or
-/// pauses within the grace period) and orders the list; [idleAt] is set while
-/// the agent is in the grace period after going idle.
 class LiveAgentWork {
   const LiveAgentWork(
     this.agentId,
@@ -30,13 +24,11 @@ class LiveAgentWork {
   final int createdAt, startedAt;
   final int? idleAt;
 
-  /// Still listed at [now] (ms since epoch).
   bool listedAt(int now) => idleAt == null
       ? now - createdAt < liveAgentSignalExpiryMs
       : now - idleAt! < liveAgentGraceMs &&
             now - createdAt < liveAgentSignalExpiryMs;
 
-  /// When this entry stops being listed if nothing else happens.
   int get expiresAt => idleAt == null
       ? createdAt + liveAgentSignalExpiryMs
       : (idleAt! + liveAgentGraceMs).clamp(
@@ -54,16 +46,6 @@ class LiveAgentWork {
   );
 }
 
-/// Source liveAgentActivity.ts: only real working/thinking signals, terminal
-/// clear, heartbeat refresh in place, bounded 20 items and 90s safety expiry,
-/// plus the Raft Design System's working-agents rules: the list is ordered by
-/// when each agent started and keeps that order while the work goes on; an
-/// agent that goes idle stays for a 5 second grace period (agents pause
-/// between steps); an agent that stops (error, offline) leaves at once.
-/// Directory authority and sender IDs come from current permission-checked GET.
-/// Like Source useClearLiveAgentActivityOnServerChange, items are server-level:
-/// they clear only on a server-level identity change ([directoryAuthority]),
-/// never on a channel switch, thread open or channel capability refresh.
 class ChatAgentPresentation extends ChangeNotifier {
   ChatAgentPresentation(this.w, this.directory, {DateTime Function()? clock})
     : clock = clock ?? DateTime.now {
@@ -76,8 +58,6 @@ class ChatAgentPresentation extends ChangeNotifier {
 
   static final _shown = Expando<ChatAgentPresentation>('live agent activity');
 
-  /// The live activity the shell shows for [w] (the most recent one bound),
-  /// for surfaces below it (the typing line) that say who works here.
   static ChatAgentPresentation? shownFor(WorkspaceController w) => _shown[w];
   final WorkspaceController w;
   final MessageReferenceDirectory directory;
@@ -87,8 +67,6 @@ class ChatAgentPresentation extends ChangeNotifier {
   String? scope;
   bool ended = false;
 
-  /// Every tracked agent in the order it started (including entries whose
-  /// grace period or signal window has passed but have not been pruned yet).
   List<LiveAgentWork> items = [];
   final sequences = <String, BigInt>{};
   String _publishedSignature = '';
@@ -96,7 +74,6 @@ class ChatAgentPresentation extends ChangeNotifier {
 
   int get _now => clock().millisecondsSinceEpoch;
 
-  /// The agents shown now, in the order they started.
   List<LiveAgentWork> get working {
     final now = _now;
     return [
@@ -105,8 +82,6 @@ class ChatAgentPresentation extends ChangeNotifier {
     ];
   }
 
-  /// Everything the UI shows, so a heartbeat or an expired-but-hidden entry
-  /// never republishes.
   String get _signature => [
     for (final item in working)
       '${item.agentId}\u0000${item.text}\u0000${item.activity}',
@@ -120,9 +95,6 @@ class ChatAgentPresentation extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// What the agent's sidebar / Home row shows in place of its runtime, or
-  /// null (an external agent keeps its runtime: its presence is estimated and
-  /// the activity can outlive it).
   String? _rowText(String agentId) {
     final row = agent(agentId);
     if (row == null ||
@@ -133,7 +105,6 @@ class ChatAgentPresentation extends ChangeNotifier {
     return working.where((i) => i.agentId == agentId).firstOrNull?.text;
   }
 
-  /// A listenable for one agent's row text; stays valid until [dispose].
   ValueListenable<String?> rowText(String agentId) =>
       _rowTexts.putIfAbsent(agentId, () => ValueNotifier(_rowText(agentId)));
 
@@ -147,11 +118,8 @@ class ChatAgentPresentation extends ChangeNotifier {
     return value is String && value.trim().isNotEmpty ? value.trim() : null;
   }
 
-  /// The directory facts the presented items were last checked against.
   Object? checked;
 
-  /// Runs on every workspace and directory notification; notifies only when
-  /// the presented items or the identities they render actually change.
   void changed() {
     if (ended) return;
     final next = directoryAuthority(w);
@@ -207,7 +175,6 @@ class ChatAgentPresentation extends ChangeNotifier {
     if (timestamp > now + 300000) return;
     final index = items.indexWhere((i) => i.agentId == id);
     if (activity == 'working' || activity == 'thinking') {
-      // A signal that is already past the safety window never invents a row.
       if (now - timestamp >= liveAgentSignalExpiryMs) return;
       final detail = '${data['detail'] ?? ''}'
           .replaceAll(RegExp(r'\s+'), ' ')
@@ -224,8 +191,6 @@ class ChatAgentPresentation extends ChangeNotifier {
       final refreshOnly =
           data['isHeartbeat'] == true || data['isRefreshOnly'] == true;
       if (index >= 0) {
-        // In place: the agent keeps its start time and its place in the list
-        // while it keeps working, or resumes within the grace period.
         final old = items[index];
         items[index] = LiveAgentWork(
           id,
@@ -240,11 +205,8 @@ class ChatAgentPresentation extends ChangeNotifier {
       }
     } else if (index >= 0) {
       if (activity == 'online') {
-        // Idle: agents pause between steps, so the row stays for the grace
-        // period (from the first idle signal).
         if (items[index].idleAt == null) items[index] = items[index].idle(now);
       } else {
-        // Stopped (error, offline): it leaves at once.
         items.removeAt(index);
       }
     }
@@ -252,7 +214,6 @@ class ChatAgentPresentation extends ChangeNotifier {
     if (_signature != _publishedSignature) _publish();
   }
 
-  /// Arms one timer for the next entry to leave (grace end or signal expiry).
   void _schedule() {
     expiry?.cancel();
     if (ended || items.isEmpty) return;
@@ -268,8 +229,6 @@ class ChatAgentPresentation extends ChangeNotifier {
     final now = _now;
     items = items.where((i) => i.listedAt(now)).toList();
     _schedule();
-    // The signature already filters by the clock, so an expired entry that was
-    // displayed changes it even before the list is pruned.
     if (_signature != _publishedSignature) _publish();
   }
 

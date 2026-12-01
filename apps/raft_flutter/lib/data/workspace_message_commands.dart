@@ -13,11 +13,6 @@ import 'thread_window_snapshot.dart';
 import 'user_error.dart';
 import 'workspace_messages.dart';
 
-/// Web `isThreadAbsentLookupError` (threadStore.ts): only the route's explicit
-/// "no thread for this message" 404 means an empty thread. A 404 carrying a
-/// `code` is absent only for `THREAD_NOT_FOUND`; without a `code` the legacy
-/// error text decides. Every other failure (a lost parent channel is also a
-/// 404) is a load error with Retry.
 bool isThreadAbsentLookupError(Object? error) {
   if (error is! RaftApiException || error.status != 404) return false;
   if (error.details.containsKey('code')) {
@@ -26,7 +21,6 @@ bool isThreadAbsentLookupError(Object? error) {
   return error.message == 'No thread found for this message';
 }
 
-/// Existing commands operations on the receiver-local message domain.
 class WorkspaceThreadCommands {
   WorkspaceThreadCommands(this.m);
   final WorkspaceMessages m;
@@ -37,8 +31,6 @@ class WorkspaceThreadCommands {
     return m.messageWindows.createThread(createThread);
   }
 
-  /// The thread's channel, created on the first durable send (a task's own
-  /// conversation through its task).
   Future<String?> createThread() => createThreadChannel(m);
 
   Future<void> openThread(
@@ -53,9 +45,6 @@ class WorkspaceThreadCommands {
     acceptedParent: parent,
   );
 
-  /// Opens a real thread identity independently of its parent metadata.
-  /// [initialThreadChannelId] is the accepted inbox row's existing channel;
-  /// Source opens that channel immediately without a resolution lookup.
   Future<void> openThreadIdentity({
     required String parentChannelId,
     required String parentMessageId,
@@ -178,13 +167,11 @@ class WorkspaceThreadCommands {
         final parent = rows
             .where((row) => row['id'] == parentMessageId)
             .firstOrNull;
-        // Independently fetched parent metadata is not an accepted outer window.
         final liveParent = m.presentation.channel?.id == parentChannelId
             ? m.messages.where((row) => row.id == parentMessageId).firstOrNull
             : null;
         final resolved =
             liveParent ?? (parent == null ? null : RaftMessage(parent));
-        // A background revalidation never takes away a shown parent.
         if (resolved != null || m.state.threadParent == null) {
           m.state.threadParent = resolved;
         }
@@ -208,7 +195,6 @@ class WorkspaceThreadCommands {
     Future<void> resolveReplies() async {
       try {
         if (m.state.threadChannelId == null) {
-          // A task conversation not created yet opens empty (no lookup).
           if (taskId != null) return;
           dynamic info;
           try {
@@ -216,8 +202,6 @@ class WorkspaceThreadCommands {
               '/channels/$parentChannelId/threads/$parentMessageId',
             );
           } on RaftApiException catch (e) {
-            // Only the route's explicit "no thread for this message" 404 is an
-            // empty thread; any other failure raises the in-panel Retry.
             if (!isThreadAbsentLookupError(e)) rethrow;
           }
           if (!request.current) return;
@@ -296,10 +280,7 @@ class WorkspaceThreadCommands {
           m.state.threadResolutionLoading = false;
           m.context.changed();
         }
-        // A cached window stays readable when its revalidation fails.
         if (request.current && cached == null) {
-          // ThreadPanel's in-panel "Couldn't load this thread" + Retry; Web raises
-          // no workspace-level error for it.
           m.state.threadResolutionError = userErrorText(
             e,
             fallback: "Couldn't load this thread",
@@ -315,8 +296,6 @@ class WorkspaceThreadCommands {
       }
     }
 
-    /// A tail thread with no window in memory paints its on-device window
-    /// (previous visit or previous process) while the lookup revalidates.
     Future<void> restoreDiskWindow() async {
       if (cached != null && !cached.contextWindow || focusedMessageId != null) {
         return;
@@ -373,8 +352,6 @@ class WorkspaceThreadCommands {
 
     await restoreDiskWindow();
     if (!request.current) return;
-    // Source threadStore opens an accepted inbox row's known channel directly,
-    // without a lookup. Parent metadata and focused replies load independently.
     final replies = resolveReplies();
     unawaited(resolveParent());
     await replies;

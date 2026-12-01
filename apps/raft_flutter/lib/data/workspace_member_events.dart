@@ -2,9 +2,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'workspace_session_bindings.dart';
 
-/// Server membership events share one authority-recovery path. A peer's
-/// departure changes the entity directory only; self events must also refresh
-/// server membership, channels and DMs, as Web refreshMembersForServer does.
 void consumeWorkspaceMemberEvent(
   RaftEvent event, {
   required RaftClient client,

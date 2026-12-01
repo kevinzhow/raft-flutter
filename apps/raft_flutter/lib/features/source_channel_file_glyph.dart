@@ -1,6 +1,3 @@
-// Exact installed lucide-react 0.575.0 geometry (ISC).
-// Source files: map-pin.js, ellipsis-vertical.js, video.js, archive.js.
-// Reuse packages/raft_ui/LICENSE-LUCIDE; no replacement Material glyphs.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 

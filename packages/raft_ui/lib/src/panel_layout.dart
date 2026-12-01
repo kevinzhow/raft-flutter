@@ -1,11 +1,3 @@
-// Panel chrome shared by the Web detail panels (AgentDetailPanel,
-// HumanDetailPanel, MachineDetailPanel): the canonical PanelHeader row, its
-// PanelAction buttons, the scrollable underline Tabs strip and the section
-// typography (SectionEyebrow / SectionHeader / InfoRow).
-//
-// Geometry and colour come from the generated raft-ui recipes (panelHeader,
-// panelAction, tabs) and, for classes written directly in Web JSX, from the
-// Tailwind classes cited next to each value (packages/web/src paths).
 import 'interaction.dart';
 import 'hover_region.dart';
 
@@ -39,14 +31,8 @@ import 'large_content_viewer.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// The panel ink: the semantic token (the Web `theme-brutal:text-black/<n>`
-/// overrides do not apply).
 Color raftPanelInk(RaftTokens t, double brutalAlpha, Color elegant) => elegant;
 
-/// raft-ui `PanelTitle` as the profile detail block uses it (Web v1.21.12
-/// `<PanelTitle className="min-w-0 text-foreground-muted
-/// theme-brutal:text-black theme-brutal:text-lg">`): the panel-header recipe's
-/// `title` slot with the muted ink.
 TextStyle raftPanelTitleStyle(RaftTokens t) {
   final rt = RaftRecipeTokens(t);
   final slot = RaftPanelHeaderRecipe.resolve(
@@ -62,10 +48,6 @@ TextStyle raftPanelTitleStyle(RaftTokens t) {
   return style.copyWith(color: t.colors['foreground-muted']);
 }
 
-/// AgentDetailPanel.tsx InfoRow (Web v1.21.12): `grid
-/// grid-cols-[7.75rem_minmax(0,1fr)] items-start gap-x-4`; the term is `flex
-/// min-h-5 items-center gap-1.5 text-[13px] text-foreground-hint`, the value
-/// `text-sm text-foreground-muted`.
 class RaftInfoRow extends StatelessWidget {
   const RaftInfoRow({
     super.key,
@@ -85,8 +67,6 @@ class RaftInfoRow extends StatelessWidget {
     ).copyWith(color: t.colors['foreground-muted']),
   );
 
-  /// The term: `text-[13px] text-foreground-hint`.
-  /// `text-[13px]` sets no line height, so the body's 1.5 ratio is inherited.
   static TextStyle labelStyle(RaftTokens t) => raftCssText.merge(
     RaftTypography.body(
       t,
@@ -96,7 +76,6 @@ class RaftInfoRow extends StatelessWidget {
     ),
   );
 
-  /// The term: the DescriptionList term (footnote, medium, hint).
   static TextStyle termStyleOf(BuildContext context) {
     final t = RaftTokens.of(context);
     return raftCssText.merge(
@@ -108,7 +87,6 @@ class RaftInfoRow extends StatelessWidget {
     );
   }
 
-  /// The details: the DescriptionList details (callout, regular, foreground).
   static TextStyle detailsStyleOf(BuildContext context) {
     final t = RaftTokens.of(context);
     return raftCssText.merge(
@@ -120,18 +98,15 @@ class RaftInfoRow extends StatelessWidget {
     );
   }
 
-  /// [detailsStyleOf] in the mono face (`font-mono`).
   static TextStyle monoStyleOf(BuildContext context) =>
       detailsStyleOf(context)
           .copyWith(fontFamily: RaftTokens.of(context).monoFont);
 
-  /// [detailsStyleOf] in `text-foreground-muted`.
   static TextStyle mutedStyleOf(BuildContext context) {
     final t = RaftTokens.of(context);
     return detailsStyleOf(context).copyWith(color: t.ui.foregroundMuted);
   }
 
-  /// [detailsStyleOf] in `text-foreground-hint`.
   static TextStyle hintStyleOf(BuildContext context) {
     final t = RaftTokens.of(context);
     return detailsStyleOf(context).copyWith(color: t.ui.foregroundHint);
@@ -143,9 +118,6 @@ class RaftInfoRow extends StatelessWidget {
   }
 }
 
-/// Bare inline icon button: `text-foreground-placeholder
-/// theme-brutal:text-black/40 hover:text-foreground-strong
-/// theme-brutal:hover:text-black` (pencil / help affordances).
 class RaftInlineIconButton extends StatefulWidget {
   const RaftInlineIconButton({
     super.key,
@@ -160,7 +132,6 @@ class RaftInlineIconButton extends StatefulWidget {
   final double size;
   final VoidCallback? onPressed;
 
-  /// Resting colour (hover keeps the strong ink); null is the placeholder ink.
   final Color? color;
   @override
   State<RaftInlineIconButton> createState() => _RaftInlineIconButtonState();
@@ -196,8 +167,6 @@ class _RaftInlineIconButtonState extends State<RaftInlineIconButton> {
   }
 }
 
-/// raft-ui PanelAction (panelAction recipe): bordered square icon action of
-/// the panel header (`& > svg` 14px in brutal).
 class RaftPanelAction extends StatelessWidget {
   const RaftPanelAction({
     super.key,
@@ -217,12 +186,8 @@ class RaftPanelAction extends StatelessWidget {
   final bool desktopBar;
   final FocusNode? focusNode;
 
-  /// Use the responsive PanelAction recipe for headers with its edge spacing.
   final bool responsiveRecipe;
 
-  /// Minimum touch target for touch input. Web's boxed action is
-  /// 24x28 (Brutal) / 32x32 (Elegant); the visual and layout stay as Web
-  /// draws them and the hit area is extended around it.
   final double minHitExtent;
   @override
   Widget build(BuildContext context) {
@@ -347,11 +312,8 @@ class RaftPanelAction extends StatelessWidget {
   );
 }
 
-/// Every corner rounded by [radius].
 BorderRadius raftRoundedBorder(double radius) => BorderRadius.circular(radius);
 
-// Source global index.css focus-visible outline: 2px, offset 2px.
-// Pointer focus keeps the generated resting surface and geometry unchanged.
 class RaftCssFocusOutline extends CustomPainter {
   const RaftCssFocusOutline({
     required this.enabled,
@@ -361,8 +323,6 @@ class RaftCssFocusOutline extends CustomPainter {
     this.offset = 2,
   });
 
-  /// The same ring with every corner [radius] (a circle: half the side, or
-  /// any larger value).
   RaftCssFocusOutline.rounded({
     required this.enabled,
     required this.color,
@@ -395,12 +355,6 @@ class RaftCssFocusOutline extends CustomPainter {
       old.offset != offset;
 }
 
-/// Title/meta flow of the real raft-ui PanelHeaderContent slot.
-///
-/// The generated recipe supplies its column/row direction and spacing. Callers
-/// resolve `has:>data-slot=panel-meta` when [meta] is present so desktop Elegant
-/// aligns the two CSS line boxes on their alphabetic baseline. One Flex owner
-/// remains mounted when the theme or viewport changes.
 class RaftPanelHeaderContent extends StatelessWidget {
   const RaftPanelHeaderContent({
     super.key,
@@ -410,8 +364,6 @@ class RaftPanelHeaderContent extends StatelessWidget {
     this.inline = false,
   });
 
-  /// `flex-row items-baseline gap-2` on the content (a page head that names
-  /// the page with its number beside it: Web TasksPage), whatever the recipe.
   final bool inline;
   final RaftSlotStyle style;
   final Widget heading;
@@ -470,10 +422,6 @@ class RaftPanelHeaderContent extends StatelessWidget {
   }
 }
 
-/// raft-ui PanelHeader as composed by Web `components/ui/PanelHeader.tsx`
-/// (AppPanelHeader): back action, identity icon slot, title (+ suffix) and
-/// subtitle, right-aligned actions.
-/// Web panelHeadEdges plus PanelActions' overhang, shared by every native head.
 EdgeInsets raftPanelHeaderEdges(
   BuildContext context, {
   bool hasBack = false,
@@ -541,62 +489,37 @@ class RaftPanelHeaderBar extends StatelessWidget {
     this.desktopBar = false,
   });
 
-  /// Use the v1.24 fine-pointer column margin and bar-button overhang.
   final bool desktopBar;
 
-  /// A control before the title, after Back (a side card's fold chevron).
   final Widget? leading;
 
-  /// The subtitle beside the title on one baseline, in the mono meta hint ink
-  /// (Web `PanelHeaderContent className="flex-row items-baseline gap-2"` with
-  /// `text-mono-meta text-foreground-hint`: the server Tasks page's head).
   final bool inlineMeta;
 
-  /// The page surface under this header; null keeps the recipe fill.
   final Color? background;
   final String title;
   final String? subtitle;
 
-  /// Web `subtitleClassName={PROFILE_HANDLE_SIZE_CLASS}` (agent / human
-  /// profile headers): the `@handle` subtitle reads at 15px mono in elegant;
-  /// brutal keeps its own (already mono) meta.
   final bool profileHandle;
 
-  /// AppPanelHeader `titleSuffix`: a node inline after the title (outside the
-  /// truncating title), e.g. `Badge.Experimental`.
   final Widget? titleSuffix;
 
-  /// AppPanelHeader `titleSlot`: replaces the title/meta stack (the search
-  /// field of MessageSearchPage).
   final Widget? titleSlot;
 
-  /// Content for a header whose metadata includes controls.
   final Widget? metaSlot;
 
-  /// Overrides the recipe's left inset (ActivityInboxPanel's `pl-3`).
   final double? leftPadding;
 
   final EdgeInsets? contentInsets;
 
-  /// Content inset of the host column. Frameless edge actions overhang this
-  /// margin by the PanelAction recipe's icon inset.
   final double? columnMargin;
 
-  /// A 1px `border-line-muted` rule under the header (the Activity header's
-  /// `border-b`; the canonical desktop header has none).
   final bool bottomRule;
   final Border? bottomBorder;
 
-  /// The header sits on raft-ui `ProfilePanelBody` (`dark:bg-layer-card`), whose
-  /// own fill the transparent header shows through in Elegant dark.
   final bool profileBody;
 
-  /// Pre-wrapped identity (AvatarSlot context="panel-header"), rendered in
-  /// the PanelHeaderIcon cell.
   final Widget? iconSlot;
 
-  /// AppPanelHeader `iconAlwaysVisible`: identity panels (Agent / Human /
-  /// Machine detail) keep the icon below md; other surfaces hide it.
   final bool iconAlwaysVisible;
   final VoidCallback? onBack;
   final Key? backKey;
@@ -690,7 +613,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
             ],
             if (leading != null) ...[leading!, SizedBox(width: gap)],
             if (iconSlot != null && (!narrow || iconAlwaysVisible)) ...[
-              // PanelHeaderIcon[icon-kind=avatar] retains a transparent used 1px edge.
               Padding(
                 padding: iconAlwaysVisible
                     // ignore: raft_lints/off_grid_spacing -- Actual Web AvatarSlot header outer 37 encloses a 35px avatar with its transparent used edge.
@@ -778,8 +700,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
     );
     final gap = s.header.columnGap ?? s.header.length('gap') ?? 12;
     final narrow = width < RaftLayoutMetrics.desktopBreakpoint;
-    // Above the default text size the header height is a minimum and the
-    // title / subtitle wrap, so the bar grows with its text.
     final grows = RaftScaled.grows(context);
     final lines = grows ? null : 1;
     final barPadding =
@@ -815,7 +735,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
                   border:
                       bottomBorder ??
                       Border(
-                        // Brutal `border-b-2 border-black` (pure black, not ink).
                         bottom: BorderSide(
                           color: t.colors['line-muted']!,
                           width: 1,
@@ -823,9 +742,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
                       ),
                 )
           : (profileBody)
-          // Web v1.21.12 PROFILE_HEADER_SURFACE_CLASS (elegant only):
-          // `border-b border-line-muted` on the header; the 1px is inside the
-          // header's height. Brutal keeps the recipe's own 2px rule.
           ? s.header
                 .decoration(rt)
                 .copyWith(
@@ -848,8 +764,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
             SizedBox(width: gap),
           ],
           if (leading != null) ...[leading!, SizedBox(width: gap)],
-          // PanelHeaderIcon is `hidden md:flex` unless the surface is an
-          // identity panel (`iconAlwaysVisible`).
           if (iconSlot != null && (!narrow || iconAlwaysVisible)) ...[
             SizedBox.square(
               dimension: iconAlwaysVisible
@@ -943,8 +857,6 @@ class RaftPanelHeaderBar extends StatelessWidget {
         ],
       ),
     );
-    // The surface the user sees: the recipe's own fill, else (transparent
-    // header) the profile body it sits on.
     final fill = background ?? s.header.decoration(rt).color;
     final shown = fill != null && fill.a != 0
         ? fill
@@ -969,18 +881,10 @@ class RaftPanelTab<T> {
   final String label;
   final RaftGlyph? glyph;
 
-  /// Product SVG artwork (for example raft-ui ChatIcon), resolved with the
-  /// tab recipe's SVG dimensions, colour and stroke width.
   final Widget Function(double size, Color color, double strokeWidth)?
   iconBuilder;
 }
 
-/// The detail-panel tab strip: raft-ui Tabs `variant="underline"` ([RaftTabButton]) inside a
-/// horizontally scrollable row (AgentDetailPanel.tsx ~3070: Tabs root
-/// `border-b theme-brutal:border-b-2 border-line-muted theme-brutal:border-black
-/// bg-layer-panel`, list `max-w-full theme-brutal:border-0
-/// theme-brutal:bg-layer-panel`, tab `h-7`, icon size 12). The active tab is
-/// scrolled to the centre like the Web layout effect.
 class RaftPanelTabBar<T> extends StatefulWidget {
   const RaftPanelTabBar({
     super.key,
@@ -994,8 +898,6 @@ class RaftPanelTabBar<T> extends StatefulWidget {
   final ValueChanged<T> onChanged;
 
   /// `SortableTabsList onReorder`: a tab dragged onto another takes its place;
-  /// receives the whole new order. A pointer drags at once, a finger after a
-  /// long press (so the strip still scrolls). Null keeps the tabs fixed.
   final ValueChanged<List<T>>? onReorder;
   @override
   State<RaftPanelTabBar<T>> createState() => _RaftPanelTabBarState<T>();
@@ -1008,10 +910,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
   @override
   void initState() {
     super.initState();
-    // Web scrolls the active tab into view on mount and again a frame later
-    // (`scrollActiveTabIntoView` + requestAnimationFrame): a route page that
-    // mounts on a non-default tab has no extent on its first frame, so it also
-    // re-centres while the strip's extent settles (until the user scrolls).
     WidgetsBinding.instance.addPostFrameCallback((_) => center());
   }
 
@@ -1056,8 +954,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
     scroll.jumpTo(target.clamp(0, scroll.position.maxScrollExtent));
   }
 
-  // Fixed chrome: label text is bounded (RaftChrome) and a long press shows the
-  // tab large (Large Content Viewer) once the bound hides growth.
   @override
   Widget build(BuildContext context) =>
       RaftChrome(child: RaftLargeContentScope(child: _strip(context)));
@@ -1065,9 +961,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
   Widget _strip(BuildContext context) {
     final grows = RaftScaled.grows(context);
     final t = RaftTokens.of(context);
-    // ConversationPanelTabs (0.7.0): the default TabsList variant is the yellow
-    // sticker row (`px-5 py-2`, `gap-0.5`, h-8 tabs); the pre-theme looks keep
-    // the underline row (panelTabs.style).
     final sticker = t.option('panelTabs.style', or: 'sticker') == 'sticker';
     final narrowStrip =
         MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
@@ -1096,8 +989,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
               child: Row(
                 children: [
                   for (var i = 0; i < widget.tabs.length; i++) ...[
-                    // raft-ui `TabsList variant="underline"`: `gap-5`; the
-                    // default (sticker) list is `gap-0.5`.
                     if (i > 0) SizedBox(width: sticker ? 2 : 20),
                     _reorderable(widget.tabs[i], _tab(widget.tabs[i])),
                   ],
@@ -1142,7 +1033,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
     );
   }
 
-  /// The tab being dragged over (its drop side is marked).
   T? dropTarget;
 
   List<T> _moved(T moving, T onto) {
@@ -1158,8 +1048,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
     if (onReorder == null) return child;
     final t = RaftTokens.of(context);
     final touch = RaftInteraction.of(context).touch;
-    // The lifted tab: its label on a raised chip (the tab itself stays in
-    // place, so its key is never built twice).
     final feedback = Material(
       color: Colors.transparent,
       child: Container(
@@ -1239,19 +1127,6 @@ class _RaftPanelTabBarState<T> extends State<RaftPanelTabBar<T>> {
       );
 }
 
-/// The header/section icon actions of the detail panels (AgentProfileOverflowMenu
-/// trigger, ThreadOverflowMenu trigger, CopyableCodeAction, HumanDetailPanel
-/// message action, panel close).
-///
-/// `panelAction.surface` picks the drawing. `ghost` is raft-ui 0.7.0
-/// `PanelAction` (`panelActionBase`: `h-11 min-w-11 rounded-control
-/// border-[1.5px] border-transparent bg-transparent text-foreground
-/// hover:bg-fill-pressed active:bg-fill-pressed focus-visible:shadow-focus`,
-/// svg 22px, and `md:h-8 md:min-w-8` with an 18px svg): the shared ghost
-/// Button at `icon-lg` below `md` and `icon-md` from it, so size, glyph,
-/// radius, colours and focus ring all come from the pack. `outline` is the
-/// pre-theme look, `<Button size="icon-sm" variant="outline">` resolved from
-/// the generated `buttonVariants` recipe (a57b9dab).
 class RaftPanelIconButton extends StatelessWidget {
   const RaftPanelIconButton({
     super.key,
@@ -1267,23 +1142,17 @@ class RaftPanelIconButton extends StatelessWidget {
   });
   final RaftGlyph glyph;
 
-  /// Product artwork instead of [glyph], built with the icon size and the
-  /// recipe colour (`DirectMessageIcon`).
   final Widget Function(double size, Color color)? icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final double iconSize;
 
-  /// Overlay anchor at the painted button, including recipe hover/press
-  /// translation. CSS menus use the trigger's transformed border box.
   final LayerLink? anchorLink;
   final GlobalKey? anchorKey;
   final FocusNode? focusNode;
   final VoidCallback? onKeyboardActivate;
   @override
   Widget build(BuildContext context) {
-    // Fixed chrome: at large text sizes a long press shows the icon and label
-    // large (Large Content Viewer).
     return RaftChrome(
       child: RaftLargeContentViewer(
         label: tooltip,
@@ -1333,18 +1202,11 @@ class RaftPanelIconButton extends StatelessWidget {
   }
 }
 
-/// Distance from the top of a CSS line box to its baseline as Blink lays it
-/// out: the font's ascent and descent are rounded to whole pixels and the
-/// half-leading `(line-height - (ascent + descent)) / 2` is floored onto the
-/// ascent. [style] must carry fontSize and height (line-height / size).
 double raftCssBaseline(TextStyle style) =>
     _cssBaselineCache.putIfAbsent(style, () => _measureCssBaseline(style));
 
-// Measured once per text style; message rows ask on every build/layout.
 final _cssBaselineCache = raftTextMetricsCache<TextStyle, double>();
 
-/// A text-metrics memo cleared whenever the engine's fonts change, so a
-/// measurement taken before a font loaded is never reused afterwards.
 Map<K, V> raftTextMetricsCache<K, V>() {
   final cache = <K, V>{};
   PaintingBinding.instance.systemFonts.addListener(cache.clear);
@@ -1368,9 +1230,6 @@ double _measureCssBaseline(TextStyle style) {
   return a + ((lineHeight - (a + d)) / 2).floorToDouble();
 }
 
-/// An `inline-flex` box of [height] whose text (style [childText], centred
-/// by `items-center`) is baseline-aligned in a line of [lineText]: the line
-/// box grows below/above exactly as Blink's inline layout does.
 class RaftCssInlineBox extends StatelessWidget {
   const RaftCssInlineBox({
     super.key,
@@ -1384,9 +1243,6 @@ class RaftCssInlineBox extends StatelessWidget {
   final double height;
   final Widget child;
 
-  /// [height] is the child's minimum (CSS `min-height` / `height: auto`): a
-  /// taller child (a larger text scale, a taller control line box) grows the
-  /// box instead of being squeezed into it.
   final bool minHeight;
   @override
   Widget build(BuildContext context) {
@@ -1420,19 +1276,6 @@ class RaftCssInlineBox extends StatelessWidget {
   }
 }
 
-/// Text laid out and painted like a Blink line box (measured with
-/// tool/parity-baseline-probe.cjs on the parity Chromium):
-///
-/// * each line box is exactly `font-size * line-height` tall (Flutter rounds
-///   a paragraph's line heights to whole pixels);
-/// * the baseline sits at `round(ascent) + floor((lineHeight - (round(ascent)
-///   + round(descent))) / 2)` inside the line box (font hhea metrics);
-/// * the painted baseline is snapped to a whole CSS pixel of the page
-///   (round half up), as Blink snaps the text paint origin.
-///
-/// Flutter draws the paragraph at its own (unrounded) baseline; this widget
-/// shifts the paint by the difference. Layout of the surrounding boxes is
-/// unchanged apart from the exact line-box height.
 class RaftCssText extends StatelessWidget {
   const RaftCssText(
     this.data, {
@@ -1471,15 +1314,8 @@ class RaftCssText extends StatelessWidget {
   final bool? softWrap;
   final StrutStyle? strutStyle;
 
-  /// A single-line control label: on Android/Windows + Chinese it takes
-  /// [RaftControlTypography], and its optical line box replaces the CSS
-  /// baseline snap (which would undo the correction).
   final bool controlLabel;
 
-  /// Paints the shared hyperlink underline ([RaftUnderlines]). With a plain
-  /// string the whole label is underlined in [underlineColor] (default: the
-  /// text colour); with [RaftCssText.rich] it only enables painting of the
-  /// [RaftUnderlineSpan]s the caller put in [span].
   final bool underline;
   final Color? underlineColor;
 
@@ -1525,17 +1361,11 @@ class RaftCssText extends StatelessWidget {
     return RaftCssLineBox(
       style: effective,
       textScaler: MediaQuery.textScalerOf(context),
-      // Inside the line box, so the stroke shares the baseline snap shift.
       child: underline ? RaftUnderlines(child: text) : text,
     );
   }
 }
 
-/// CSS line-box geometry and paint-baseline alignment for a text-bearing child.
-///
-/// This keeps the real editable child, including its selection, caret, input
-/// connection and hit coordinates, while sharing [RaftCssText]'s baseline
-/// calculation. The child must use [style]'s line height.
 class RaftCssLineBox extends SingleChildRenderObjectWidget {
   const RaftCssLineBox({
     super.key,
@@ -1549,10 +1379,8 @@ class RaftCssLineBox extends SingleChildRenderObjectWidget {
   final TextStyle style;
   final TextScaler textScaler;
 
-  /// Widget spans retain the paragraph's fractional layout baseline.
   final bool hasInlineWidgets;
 
-  /// Disables baseline snapping inside a box that already snaps its paint.
   final bool snapBaseline;
 
   final bool physicalBaseline;
@@ -1610,8 +1438,6 @@ class _BlinkMetrics {
       });
 }
 
-// A retained repaint boundary may paint before an offscreen route ancestor
-// has completed layout. Its transform can depend on a size that is not ready.
 double _laidOutGlobalTop(RenderBox box) {
   for (
     RenderObject? ancestor = box.parent;
@@ -1679,9 +1505,6 @@ class _RenderCssLineBox extends RenderProxyBox {
   _BlinkMetrics get _metrics =>
       _BlinkMetrics.of(_style, _textScaler, _baselineScale);
 
-  /// A control label on a Chinese platform profile keeps Flutter's own
-  /// proportional baseline: the Blink even-leading baseline (and its snap)
-  /// would move the ink back to where the font draws it too high.
   bool get _optical =>
       RaftControlTypography.isControlStyle(_style) &&
       (_style.height == RaftControlTypography.androidChineseLineHeight ||
@@ -1701,22 +1524,12 @@ class _RenderCssLineBox extends RenderProxyBox {
     size = constraints.constrain(
       Size(c.size.width, _lines * _metrics.lineHeight),
     );
-    // SkParagraph reports the fractional even-leading baseline but draws the
-    // glyphs at that baseline rounded to a whole logical pixel (measured: a
-    // 12/20 Hanken line reports 14.182 and paints at 14, a 14/20 line reports
-    // 14.879 and paints at 15). Align the painted baseline, not the reported
-    // one, or every snapped line lands up to half a pixel off Chromium's.
     final reported = c.getDistanceToBaseline(TextBaseline.alphabetic) ?? 0;
-    // SkParagraph lays out widget spans against the fractional baseline.
-    // Move the attached controls by the same amount as their layout baseline.
     _flutterBaseline = _hasInlineWidgets
         ? reported
         : (reported + 0.5).floorToDouble();
   }
 
-  // Inside a baseline query the child is asked with getDistanceToActualBaseline;
-  // getDistanceToBaseline would re-enter the baseline assertion when an ancestor
-  // (an inline line box, a baseline Row) is measuring this label.
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) => _optical
       ? child?.getDistanceToActualBaseline(baseline)
@@ -1735,8 +1548,6 @@ class _RenderCssLineBox extends RenderProxyBox {
     final flutter = _flutterBaseline;
     if (!_snapBaseline) return _metrics.baseline - flutter;
     final top = _laidOutGlobalTop(this);
-    // Kept-alive sliver children can paint their own repaint boundary while
-    // their ancestor has no screen transform. Align locally until attached.
     if (!top.isFinite) return _metrics.baseline - flutter;
     final chrome =
         ((top + _metrics.baseline) * _baselineScale + .5).floorToDouble() /
@@ -1775,10 +1586,6 @@ class _RenderCssLineBox extends RenderProxyBox {
   }
 }
 
-/// A horizontal CSS border retains its fractional layout position, while
-/// Chromium snaps the border's paint edge to a whole CSS pixel. This is the
-/// same distinction as [RaftCssText]'s line-box geometry versus paint origin.
-/// The caller reserves [width] in its layout; this wrapper only paints it.
 class RaftCssTopBorder extends SingleChildRenderObjectWidget {
   const RaftCssTopBorder({
     super.key,
@@ -1829,10 +1636,6 @@ class _RenderCssTopBorder extends RenderProxyBox {
   }
 }
 
-/// A decorated box painted like Chromium's pixel-snapped border box: layout
-/// keeps its fractional geometry (a `leading-relaxed` line is 19.5px) while
-/// the background, border and shadow land on whole device pixels (each edge
-/// rounds half up). Children are not moved.
 class RaftSnappedDecoratedBox extends StatelessWidget {
   const RaftSnappedDecoratedBox({
     super.key,
@@ -1849,7 +1652,6 @@ class RaftSnappedDecoratedBox extends StatelessWidget {
   final Widget? child;
   @override
   Widget build(BuildContext context) {
-    // Like Container: reserve border space and clip only the child.
     final content = Padding(
       padding: padding.add(decoration.padding),
       child: child,

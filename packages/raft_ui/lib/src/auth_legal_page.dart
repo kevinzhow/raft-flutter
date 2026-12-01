@@ -1,7 +1,3 @@
-// Web v1.21.23 SocialAuthCallbackPage `needsLegalAcceptance`: after a social
-// sign-in the server can ask for an explicit acceptance of the current terms
-// before it creates the account. Presentation only: the app keeps the
-// one-time sign-in code and sends it again with the acceptance.
 import 'package:flutter/widgets.dart';
 
 import 'auth_page.dart';
@@ -23,14 +19,11 @@ class RaftAuthLegalPage extends StatelessWidget {
     this.error,
   });
 
-  /// "Google", "GitHub" or "Apple": the page is "{provider} sign-in".
   final String providerLabel;
   final bool accepted, busy;
 
-  /// The terms changed since the account accepted them (`TERMS_CHANGED`).
   final bool changed;
 
-  /// A failed attempt to finish (already localized).
   final String? error;
   final ValueChanged<bool> onAccepted;
   final VoidCallback onContinue, onBack, onTerms, onPrivacy;
@@ -46,7 +39,6 @@ class RaftAuthLegalPage extends StatelessWidget {
               )
             : null);
     return RaftAuthShell(
-      // Native only: Web leaves through the browser's own navigation.
       overlayLink: RaftAuthTextLink(
         key: const Key('legal-back'),
         label: raftText(context, 'Back to sign in'),
@@ -80,8 +72,6 @@ class RaftAuthLegalPage extends StatelessWidget {
             variant: RaftControlVariant.accent,
             onPressed: accepted && !busy ? onContinue : null,
           ),
-          // Web v1.24 SocialAuthCallbackPage: the usage-data notice under
-          // Continue.
           const SizedBox(height: 16),
           const RaftAuthUsageDataNotice(),
         ],

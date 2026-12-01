@@ -1,15 +1,7 @@
 import 'package:raft_ui/raft_ui.dart';
 
-// Card messages (Web 1.24 RFC 082, components/message/messageCardRead.ts and
-// shared messageCard.ts): the card is `actionMetadata.card` of a message
-// whose kind is `message-card`, read with the stored-card schema every time
-// it arrives. A message this client cannot draw (another kind, a card it
-// cannot read, a revision it does not understand) is drawn as its `content`,
-// the fallback text: never a blank card.
-
 const messageCardKind = 'message-card';
 
-/// A card this client can draw.
 typedef ReadMessageCard = ({
   RaftCardHeader? header,
   RaftCardElement root,
@@ -48,7 +40,6 @@ String _text(Object? value, int min, int max) {
   return value;
 }
 
-/// Refuses a key the schema has no place for (`z.strictObject`).
 Map<String, dynamic> _object(Object? value, Set<String> keys) {
   if (value is! Map) _invalid();
   for (final key in value.keys) {
@@ -78,8 +69,6 @@ DateTime _time(Object? value) {
   return DateTime.parse(value);
 }
 
-/// A public HTTPS URL: no credentials, port, fragment or IP literal, a
-/// dotted host, at most 2000 characters (shared `publicPreviewUrl`).
 Uri? publicCardUrl(String raw) {
   final url = Uri.tryParse(raw);
   if (url == null ||
@@ -124,7 +113,6 @@ RaftCardHeader _header(Object? value) {
   );
 }
 
-/// The card to draw for a message's `actionMetadata`; null: draw `content`.
 ReadMessageCard? readMessageCard(
   Object? actionMetadata, {
   RaftCardButton? Function(Map<String, dynamic> props)? linkButton,

@@ -167,7 +167,6 @@ class RaftField extends StatelessWidget {
                 ),
               ),
               if (labelAction != null)
-                // Reached after the control in focus order.
                 FocusTraversalOrder(
                   order: const NumericFocusOrder(2),
                   child: labelAction!,
@@ -442,7 +441,6 @@ class _RaftTextInputState extends State<RaftTextInput>
     if (widget.controller == null) {
       caretToEnd();
     } else {
-      // Avoid notifying caller's controller listeners during build.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) caretToEnd();
       });

@@ -12,8 +12,6 @@ Future<String?> _nativeIdentity(String path) =>
     const MethodChannel('app.raft/desktop-window')
         .invokeMethod<String>('directoryIdentity', path);
 
-/// Primary-created lease. A child can use this exact root but cannot submit
-/// another path as cleanup authority. Identity uncertainty always retains it.
 class DesktopOwnedCache {
   DesktopOwnedCache._(this.root, this.identity, this.marker, this._identify);
   final Directory root;
@@ -49,8 +47,6 @@ class DesktopOwnedCache {
           .writeAsString(marker, flush: true);
       return DesktopOwnedCache._(root, id, marker, probe);
     } catch (error, stack) {
-      // No authority is guessed after an incomplete creation/identity check.
-      // Keep the exact owned candidate and record a diagnostic for inspection.
       LocalErrorDiagnostics.shared.capture(error, stack);
       rethrow;
     }
@@ -100,9 +96,6 @@ class DesktopOwnedCache {
           await ownerFile.readAsString() != marker) {
         return _retain('marker_changed');
       }
-      // Move into a new primary-only namespace first. The child never receives
-      // this path. A replacement raced at the old name is verified after rename
-      // and restored/retained; it cannot become recursive deletion authority.
       quarantine = await Directory(p.dirname(root.path))
           .createTemp('raft-cache-retired-');
       final moved = await root.rename(p.join(quarantine.path, 'cache'));
@@ -115,8 +108,6 @@ class DesktopOwnedCache {
         }
         return _retain('identity_changed');
       }
-      // Native removal is confirmed before the broker calls this. Directory
-      // recursion unlinks contained symlinks and never follows their targets.
       await moved.delete(recursive: true);
       await quarantine.delete();
       _retainedRoot = null;
@@ -130,7 +121,6 @@ class DesktopOwnedCache {
   }
 }
 
-/// Engine-local directory access. Retiring never falls back to primary paths.
 class DesktopChildCache {
   DesktopChildCache(this.root);
   final Directory root;

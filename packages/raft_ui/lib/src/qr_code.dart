@@ -3,19 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// QR Code Model 2 encoder, a line-for-line port of the `uqr` package the Web
-/// client uses (itself Nayuki's reference "QR Code generator library"):
-/// numeric / alphanumeric / byte segment selection, error correction level
-/// L by default without boosting, automatic mask choice by the standard
-/// penalty score. Same input, same options -> the same module matrix as
-/// `encode(url, { border: 1 })` in MobileDownloadQr.tsx.
 class RaftQrMatrix {
   RaftQrMatrix._(this.size, this.modules, this.version, this.mask);
 
-  /// Modules per side, border included.
   final int size;
 
-  /// `modules[y][x]`, true = dark.
   final List<List<bool>> modules;
   final int version, mask;
 
@@ -43,7 +35,6 @@ class RaftQrMatrix {
   }
 }
 
-/// Error correction level: [ordinal, format bits].
 enum RaftQrEcc {
   low(0, 1),
   medium(1, 0),
@@ -84,7 +75,6 @@ void _appendBits(int value, int length, List<int> bits) {
 class _Segment {
   _Segment(this.mode, this.chars, this.data);
 
-  /// [mode indicator, char count bits for versions 1-9, 10-26, 27-40].
   final List<int> mode;
   final int chars;
   final List<int> data;
@@ -477,8 +467,6 @@ class _Qr {
   }
 }
 
-/// Paints a [RaftQrMatrix] into its box, one module per `1/size` of the side
-/// (the Web SVG `viewBox="0 0 size size"` with `shape-rendering: crispEdges`).
 class RaftQrCodePainter extends CustomPainter {
   RaftQrCodePainter(this.matrix, this.color);
   final RaftQrMatrix matrix;
@@ -490,7 +478,6 @@ class RaftQrCodePainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..isAntiAlias = false;
-    // crispEdges: each module edge snaps to the device pixel grid.
     double snap(double v) => v.roundToDouble();
     for (var y = 0; y < matrix.size; y++) {
       for (var x = 0; x < matrix.size; x++) {

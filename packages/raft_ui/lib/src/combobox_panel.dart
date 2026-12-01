@@ -16,22 +16,16 @@ import 'recipes/combobox.g.dart';
 import 'space.dart';
 import 'theme.dart';
 
-/// Drives a [RaftComboboxPanel] whose search input lives elsewhere (the field
-/// itself, like Web's `RuntimeChoiceCombobox`): the host owns [query] and
-/// forwards the keys its input receives to [handleKey].
 class RaftComboboxController {
   final TextEditingController query = TextEditingController();
   KeyEventResult Function(KeyEvent event)? _handler;
 
-  /// Arrow keys move the highlight over enabled rows, Enter chooses it and
-  /// Escape dismisses; anything else is ignored.
   KeyEventResult handleKey(KeyEvent event) =>
       _handler?.call(event) ?? KeyEventResult.ignored;
 
   void dispose() => query.dispose();
 }
 
-/// One row of a [RaftComboboxPanel.items] panel.
 class RaftComboboxItem {
   const RaftComboboxItem(
     this.id,
@@ -47,39 +41,25 @@ class RaftComboboxItem {
     this.wrapDescription = false,
   });
 
-  /// What [RaftComboboxPanel.onSelected] receives (the option's value).
   final String id;
   final String label;
 
-  /// Second line that is part of the option's name (for example "Not in the
-  /// current list"). Searchable.
   final String? description;
 
-  /// Second line that only helps the eye (the stored id of a named option).
-  /// Shown when there is no [description]; not part of the name.
   final String? hint;
   final Widget? leading;
 
-  /// The gap within a label that includes a leading mark.
   final double? leadingGap;
 
-  /// Extra searchable text (the option's stored value).
   final String? keywords;
 
-  /// Heading above the first row of each run of equal groups.
   final String? group;
   final RaftGlyph? glyph;
   final bool enabled;
 
-  /// Opt in: the [description] wraps instead of ending in an ellipsis. For a
-  /// disabled row whose description is the reason it cannot be picked (Web
-  /// `RuntimeChoiceCombobox`: a disabled option's description wraps).
   final bool wrapDescription;
 }
 
-/// Case-insensitive match on what a person may remember: the name, the stored
-/// id, the group or the description. Each space-separated word must appear in
-/// one of them, so "gpt sol" finds "GPT 6.1 Sol".
 bool raftComboboxItemMatches(RaftComboboxItem item, String query) {
   final words = query
       .toLowerCase()
@@ -94,18 +74,9 @@ bool raftComboboxItemMatches(RaftComboboxItem item, String query) {
   return words.every((word) => fields.any((text) => text.contains(word)));
 }
 
-/// Searchable, single-selection popup composed from the public Combobox slots.
-/// The host owns anchoring, current options, permission checks and dismissal.
-///
-/// The default constructor lists plain `id -> label` options matched by a
-/// substring of the label. [RaftComboboxPanel.items] lists grouped rows with
-/// descriptions and disabled rows, matched word by word
-/// ([raftComboboxItemMatches]), and can offer the typed text as a custom value.
 class RaftComboboxPanel extends StatefulWidget {
-  /// The width of the Web conversation and author filter popup.
   static const filterWidth = 320.0;
 
-  /// Filter popups keep a one-rem gutter even when their width is capped.
   static double filterWidthForViewport(double viewportWidth) =>
       (viewportWidth - RaftSpace.x4 * 2).clamp(0.0, filterWidth).toDouble();
 
@@ -155,7 +126,6 @@ class RaftComboboxPanel extends StatefulWidget {
 
   final String label;
 
-  /// The catalog text shown when no row matches the typed query.
   final String? emptyLabel;
   final Map<String, String> options;
   final List<RaftComboboxItem>? items;
@@ -165,30 +135,21 @@ class RaftComboboxPanel extends StatefulWidget {
   final bool enabled;
   final bool snapToDevicePixels;
 
-  /// With [onCustom]: a typed text that matches no row is offered as one more
-  /// row labelled `customLabel(typed)`; choosing it calls `onCustom(typed)`.
   final String Function(String typed)? customLabel;
   final ValueChanged<String>? onCustom;
 
-  /// The row that is the field's current value (not offered as custom text).
   final String? currentId;
   final bool autofocus;
 
-  /// Whether Enter commits the first enabled row as soon as results appear.
   final bool highlightFirst;
 
-  /// Disable local matching when the results already come from a search API.
   final bool filterLocally;
 
-  /// Draw the Combobox separator between consecutive named groups.
   final bool separateGroups;
 
-  /// The caller's input in the existing ComboboxInputGroup recipe.
   final Widget? input;
   final Widget? footer;
 
-  /// The search input is the host's: no header and no search box, only the
-  /// rows, filtered by `controller.query`.
   final RaftComboboxController? controller;
   @override
   State<RaftComboboxPanel> createState() => _RaftComboboxPanelState();
@@ -258,7 +219,6 @@ class _RaftComboboxPanelState extends State<RaftComboboxPanel> {
     super.dispose();
   }
 
-  /// The rows the query leaves, then the "use what I typed" row.
   List<RaftComboboxItem> get _rows {
     final text = query.text.trim();
     final all = _all;
@@ -305,7 +265,6 @@ class _RaftComboboxPanelState extends State<RaftComboboxPanel> {
         var next = active < 0
             ? (down ? 0 : choices.length - 1)
             : (active + (down ? 1 : -1)) % choices.length;
-        // Disabled rows are listed but never highlighted.
         while (!choices[next].enabled) {
           next = (next + (down ? 1 : -1)) % choices.length;
         }
@@ -384,7 +343,6 @@ class _RaftComboboxPanelState extends State<RaftComboboxPanel> {
                       autofocus: widget.autofocus,
                       enabled: widget.enabled,
                       style: input,
-                      // A recipe without vertical padding centres the line in its box.
                       textAlignVertical: r.input.padding.vertical == 0
                           ? TextAlignVertical.center
                           : null,
@@ -583,7 +541,6 @@ class _RaftComboboxPanelState extends State<RaftComboboxPanel> {
                                     ],
                                   ),
                                 );
-                                // Current Web uses disabled ink, not a second opacity layer.
                                 return row;
                               },
                             ),
@@ -613,9 +570,6 @@ class _RaftComboboxPanelState extends State<RaftComboboxPanel> {
   }
 }
 
-/// `ComboboxGroupLabel`: the heading above a group of options (Web groups the
-/// runtime form's saved and direct providers this way). Not an option: it takes
-/// no focus and no taps.
 class RaftComboboxGroupLabel extends StatelessWidget {
   const RaftComboboxGroupLabel(this.label, {super.key});
   final String label;

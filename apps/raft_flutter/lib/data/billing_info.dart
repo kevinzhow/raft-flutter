@@ -1,13 +1,8 @@
-// Web store/billingInfo.ts (BillingInfo, GET /billing/subscription) and
-// utils/billingControls.ts (getBillingControlsState), read from the wire map.
-// The app only shows this: every paid action opens the Web (web_billing.dart).
-
 num? _num(Object? v) => v is num && v.isFinite ? v : null;
 Map<String, dynamic>? _map(Object? v) =>
     v is Map ? Map<String, dynamic>.from(v) : null;
 DateTime? _time(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
-/// `BillingControlsStateInput` -> `BillingControlsState`.
 typedef RaftBillingControls = ({
   bool hasEntitlingSubscription,
   bool canCheckout,
@@ -15,13 +10,9 @@ typedef RaftBillingControls = ({
   bool canOpenPortal,
 });
 
-/// `isInternalBillingPlan`.
 bool isInternalBillingPlan(String? plan) =>
     plan == 'founder' || plan == 'partner';
 
-/// `getBillingControlsState`: prepaid Pro is renewed, never changed in Stripe
-/// or put under a subscription; an AppSumo license (or one reserved for the
-/// server) is managed outside Stripe.
 RaftBillingControls billingControls({
   String? source,
   bool appsumoBillingReserved = false,
@@ -45,7 +36,6 @@ RaftBillingControls billingControls({
   );
 }
 
-/// `SubscriptionInfo`.
 class BillingSubscription {
   const BillingSubscription({
     required this.status,
@@ -58,7 +48,6 @@ class BillingSubscription {
   final bool cancelAtPeriodEnd;
 }
 
-/// `PrepaidEntitlement`: prepaid Pro time that makes the server Pro.
 class BillingPrepaid {
   const BillingPrepaid({
     required this.endsAt,
@@ -71,7 +60,6 @@ class BillingPrepaid {
   final int seatQuantity;
 }
 
-/// `BillingInfo.appsumo`.
 class BillingAppsumo {
   const BillingAppsumo({
     required this.tier,
@@ -84,7 +72,6 @@ class BillingAppsumo {
   final num maxHostedJointChannels, hostedJointChannels;
 }
 
-/// `BillingInfo.fileUploadQuota`.
 class BillingUploadQuota {
   const BillingUploadQuota({
     required this.month,
@@ -97,7 +84,6 @@ class BillingUploadQuota {
   final num limitBytes, remainingBytes;
 }
 
-/// `BillingInfo`: the part of GET /billing/subscription the overview reads.
 class BillingInfo {
   const BillingInfo({
     required this.plan,

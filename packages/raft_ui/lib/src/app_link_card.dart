@@ -55,7 +55,6 @@ class RaftAppLinkChip extends StatelessWidget {
             hovered: state.hovered,
             focusVisible: state.focusVisible,
             pressed: state.pressed,
-            // The generated :has() atom represents any supported leading mark.
             extra: [
               'has:>svg>data-slot=spinner>data-slot=message-reference-icon',
             ],
@@ -80,7 +79,6 @@ class RaftAppLinkChip extends StatelessWidget {
             .copyWith(fontFamily: t.monoFont);
         final gap = recipe.root.columnGap ?? RaftScale.spacing;
         final scaler = MediaQuery.textScalerOf(context);
-        // The reference suffix's relative top is (suffix em - chip em) / 4.
         final suffixTop =
             (scaler.scale(suffixStyle.fontSize ?? chipSize) -
                 scaler.scale(chipSize)) /
@@ -139,8 +137,6 @@ class RaftAppLinkChip extends StatelessWidget {
   }
 }
 
-/// Registration image for an app link. An authorization prompt uses the
-/// connected-app sticker instead of the generic preview glyph.
 class RaftAppLinkLogo extends StatelessWidget {
   const RaftAppLinkLogo({
     super.key,
@@ -315,8 +311,6 @@ class RaftAppLinkCard extends StatelessWidget {
   }
 }
 
-/// Presentation of an app's preview authorization. The caller owns the
-/// decision, pending requests and any persisted preferences.
 class RaftAppLinkAuthorizationCard extends StatelessWidget {
   const RaftAppLinkAuthorizationCard({
     super.key,

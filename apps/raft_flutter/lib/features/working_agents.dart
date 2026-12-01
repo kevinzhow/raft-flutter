@@ -8,10 +8,6 @@ import 'composer_directory.dart' show cachedChannelRoster, channelRosterChanges;
 import 'route_transition_gate.dart';
 import 'sender_avatar_projection.dart';
 
-/// The working agents as raft_ui draws them: avatar artwork from the
-/// permission-scoped directory, what each one is doing localized, in the order
-/// they started. [only] keeps the agents whose ids are in the set (a channel's
-/// members).
 List<RaftWorkingAgent> workingAgentEntries(
   BuildContext context,
   ChatAgentPresentation activities,
@@ -52,9 +48,6 @@ RaftWorkingAgent? _entry(
   );
 }
 
-/// The summary at the top of the screen: faces and a count, opening Working
-/// now. Hidden when nobody is working or the personal "Live agent activity"
-/// preference is off. Data and visibility only; the parts are raft_ui's.
 class NativeWorkingAgentsSummary extends StatelessWidget {
   const NativeWorkingAgentsSummary({
     super.key,
@@ -84,9 +77,6 @@ class NativeWorkingAgentsSummary extends StatelessWidget {
   );
 }
 
-/// Builds a channel header's working line: only the agents that are members of
-/// [channelId] count, and nothing shows until the channel's roster is known or
-/// when the personal "Live agent activity" preference is off.
 class NativeChannelWorkingAgents extends StatelessWidget {
   const NativeChannelWorkingAgents({
     super.key,

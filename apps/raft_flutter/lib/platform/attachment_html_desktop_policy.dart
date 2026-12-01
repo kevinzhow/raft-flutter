@@ -3,8 +3,6 @@ import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_pla
 
 import 'attachment_html_webview_events.dart';
 
-/// The same server-isolated preview as the Web iframe, with no desktop
-/// browser capabilities added to the uploaded document.
 class DesktopHtmlPolicy {
   DesktopHtmlPolicy(this.uri, this.events);
 
@@ -53,12 +51,8 @@ class DesktopHtmlPolicy {
     if (url == uri.toString() || !started && url == 'about:blank') {
       return NavigationActionPolicy.ALLOW;
     }
-    // Same-document fragments are harmless; external navigation must come
-    // from a real gesture before the owner's URL policy can open a browser.
     final target = Uri.tryParse(url);
     final fragment = target?.replace(fragment: '') == uri.replace(fragment: '');
-    // WebView2's pinned adapter serializes its native link classification,
-    // derived from IsUserInitiated, rather than Android's hasGesture field.
     final gesture =
         action.isRedirect != true &&
         (action.hasGesture ??
@@ -77,7 +71,6 @@ class DesktopHtmlPolicy {
     controllerFromPlatform: (controller) => controller,
     webViewEnvironment: environment,
     initialSettings: settings,
-    // Start blank. The owner locks down the renderer before loading the URL.
     onWebViewCreated: (controller) => onCreated(controller),
     shouldOverrideUrlLoading: (_, action) => navigation(action),
     onLoadStop: (_, url) {

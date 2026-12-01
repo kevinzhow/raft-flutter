@@ -4,13 +4,9 @@ import 'recipe_surface.dart';
 import 'recipes/kbd.g.dart';
 import 'theme.dart';
 
-/// raft-ui `Kbd`: a key cap such as `Esc`, an arrow or Return, painted from the `kbd` recipe
-/// (`min-w-4 rounded-[3px] px-1 font-mono text-mono-meta text-foreground-hint inset-ring-line-hairline`).
-/// A decoration of the keyboard hint, not a control: it carries no semantics.
 class RaftKbd extends StatelessWidget {
   const RaftKbd(this.keys, {super.key});
 
-  /// The key's glyph or name (`↑`, `↵`, `Esc`).
   final String keys;
 
   @override

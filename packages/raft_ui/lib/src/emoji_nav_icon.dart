@@ -1,9 +1,5 @@
 part of 'icons.dart';
 
-/// One category button icon of emoji-picker-react's `CategoryNav.svg` sprite
-/// (a 20-unit cell scaled to [size], 30 in the picker). [category] is the
-/// package key (`smileys_people`, ..., `suggested`); [state] one of `normal`,
-/// `active`, `darkNormal`, `darkActive`.
 class RaftEmojiNavIcon extends StatelessWidget {
   const RaftEmojiNavIcon(
     this.category, {

@@ -11,11 +11,8 @@ import 'workspace_sends.dart';
 import 'reading_positions.dart';
 export 'reading_positions.dart' show ReadingAnchor;
 
-/// Explicit synchronous event/local write. Delayed responses use an issued ticket.
 const liveWindowWrite = MessageWindowRequest._(null, null);
 
-/// Accepted message windows for one workspace receiver. Transport, session
-/// authorization and read-receipt execution remain with the caller.
 class WorkspaceMessageWindows {
   WorkspaceMessageWindows({
     required this.authority,
@@ -32,8 +29,6 @@ class WorkspaceMessageWindows {
   final _windows = <ConversationWindowScope, _ProjectedConversationWindow>{};
   bool _disposed = false;
 
-  /// Session authorization stays a read port. The owner captures its own
-  /// ledger and window epochs and checks both again at every write boundary.
   MessageWindowRequest request({
     bool? thread,
     required bool Function() allowed,
@@ -57,8 +52,6 @@ class WorkspaceMessageWindows {
   bool _writable(MessageWindowRequest request) =>
       !_disposed && (identical(request, liveWindowWrite) || _admits(request));
 
-  /// Accept canonical row versions and their visible membership together.
-  /// A rejected operation cannot change either side of the window.
   void acceptRows(
     MessageWindowRequest request,
     String id,
@@ -69,8 +62,11 @@ class WorkspaceMessageWindows {
   }) {
     if (!_writable(request)) return;
     final accepted = rows.toList();
-    ledger.ingest(accepted, expectedGeneration: ledger.generation,
-      complete: authoritative);
+    ledger.ingest(
+      accepted,
+      expectedGeneration: ledger.generation,
+      complete: authoritative,
+    );
     reveal(
       request,
       id,
@@ -79,7 +75,6 @@ class WorkspaceMessageWindows {
     );
   }
 
-  /// Applies a thread page only through this window owner's request ticket.
   ThreadPageBoundary acceptThreadPage(
     MessageWindowRequest request,
     String id,
@@ -113,6 +108,7 @@ class WorkspaceMessageWindows {
     ledger.revokeChannel(id);
     clearReadingAnchor(id);
   }
+
   void reveal(
     MessageWindowRequest request,
     String id,
@@ -134,8 +130,6 @@ class WorkspaceMessageWindows {
           .map((row) => presented(row).seq)
           .fold(BigInt.zero, (latest, seq) => seq > latest ? seq : latest);
 
-  /// Retained canonical rows beyond the visible frontier fill a missed live
-  /// event gap. The session decides when to revalidate it over the transport.
   bool fillWindowGap(String id, String liveId) {
     final visible = visibleIds[id];
     if (visible == null || visible.isEmpty) return false;
@@ -157,8 +151,6 @@ class WorkspaceMessageWindows {
 
   void hideWindow(String id) => visibleIds.remove(id);
 
-  /// The session reducer feeds canonical events through MessageLedger's epoch
-  /// checks. Window responses additionally admit membership here with a ticket.
   final ledger = MessageLedger();
   final visibleIds = <String, Set<String>>{};
   final _accepted = <String, AcceptedMessageWindow>{};
@@ -176,7 +168,6 @@ class WorkspaceMessageWindows {
   void clearReadingAnchor(String id) => _anchors.clear(id);
   Iterable<ConversationWindowSnapshot> get retainedSnapshots =>
       _windows.values.map((window) => window.snapshot);
-  // Canonical row versions are replaced, never mutated. Each keeps one wrapper.
   RaftMessage presented(Map<String, dynamic> row) =>
       _presentedRows[row] ??= RaftMessage(row);
 
@@ -234,8 +225,6 @@ class WorkspaceMessageWindows {
     }
   }
 
-  /// Only an accepted in-memory tail under current session facts follows live
-  /// rows. Disk-only and context windows are revalidated when opened.
   bool retainsLiveTail(String id) {
     final held = _accepted[id];
     final facts = authority((channelId: id, parentMessageId: null));
@@ -272,9 +261,16 @@ class WorkspaceMessageWindows {
   ) {
     if (_writable(request)) {
       _threads[parentId] = value;
-      _accepted.putIfAbsent(value.threadChannelId, () => AcceptedMessageWindow(
-        value.authority ?? '', value.hasMore, value.token,
-        value.historyLimited, value.contextWindow ? true : null));
+      _accepted.putIfAbsent(
+        value.threadChannelId,
+        () => AcceptedMessageWindow(
+          value.authority ?? '',
+          value.hasMore,
+          value.token,
+          value.historyLimited,
+          value.contextWindow ? true : null,
+        ),
+      );
     }
   }
 
@@ -297,7 +293,8 @@ class WorkspaceMessageWindows {
     (_, thread) => thread.parentChannelId == id || thread.threadChannelId == id,
   );
 
-  void saveReadingAnchor(String id, ReadingAnchor anchor) => _anchors.save(id, anchor);
+  void saveReadingAnchor(String id, ReadingAnchor anchor) =>
+      _anchors.save(id, anchor);
   ReadingAnchor? takeReadingAnchor(String id) => _anchors.take(id);
 
   bool beginTailRevalidation(String id) {
@@ -334,12 +331,15 @@ class WorkspaceMessageWindows {
     final token = authority(scope);
     if (token == null) return null;
     _retireIncompatible(scope, token);
-    return holdWindow<_ProjectedConversationWindow>(_windows, scope, layout,
-        (held) => held.retire(), () => _ProjectedConversationWindow(
-          scope, token, _read(scope), this));
+    return holdWindow<_ProjectedConversationWindow>(
+      _windows,
+      scope,
+      layout,
+      (held) => held.retire(),
+      () => _ProjectedConversationWindow(scope, token, _read(scope), this),
+    );
   }
 
-  /// Called after existing state mutations; only changed windows publish.
   void synchronize() {
     if (_disposed) return;
     for (final window in dueWindows(ledger, _windows, _threads)) {
@@ -379,8 +379,6 @@ class WorkspaceMessageWindows {
 
   ConversationWindowSnapshot _read(ConversationWindowScope scope) {
     final main = scope.parentMessageId == null;
-    // The active presentation already reads rows and pending sends from this
-    // owner. Reuse that complete snapshot instead of copying its fields again.
     if (layout(scope).$1) return presentation(!main);
     final facts = authority(scope);
     final held = matchingThread(
@@ -454,15 +452,12 @@ class _ProjectedConversationWindow extends ConversationWindow
   }
 }
 
-/// One immutable pending visit binds its receiver-issued request to its rows.
 typedef PendingMessageContext = ({
   String channelId,
   MessageWindowRequest request,
   bool retainRows,
 });
 
-/// A window request cannot outlive its receiver, accepted ledger generation or
-/// selected window epoch. Session/navigation permission facts are checked live.
 class MessageWindowRequest {
   const MessageWindowRequest._(this._owner, this._allowed);
 
@@ -471,6 +466,4 @@ class MessageWindowRequest {
   bool get current => _owner?._admits(this) ?? identical(this, liveWindowWrite);
 }
 
-/// Existing session/navigation, canonical generation, reply token, resource
-/// permission and server permission facts. No Controller is retained here.
 typedef MessageWindowAuthority = (String, int, String, String, String);

@@ -4,26 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'device_preferences.dart';
 
-// The hover toolbar's reaction button shows the person's most-used reaction
-// (Web 1.24 reactionFavorite.ts, Feishu-style): a click adds it, resting on the
-// button opens every reaction. Usage is counted per user, per device, best
-// effort: a storage failure only falls back to 👍.
-
 const defaultFavoriteReaction = '👍';
 
-/// Kept emoji; past it the least-used (then oldest) is dropped.
 const reactionUsageLimit = 32;
 
-/// One emoji's use count and the order of its last use (higher is newer).
 typedef ReactionUsageEntry = ({int count, int lastUsedAt});
 typedef ReactionUsage = Map<String, ReactionUsageEntry>;
 
-/// The storage key for one person on one server origin (Web keys
-/// `raft:reaction-usage:<userId>` in the origin's own localStorage).
 String reactionUsageStorageKey(String origin, String userId) =>
     'raft:reaction-usage:${jsonEncode([origin, userId])}';
 
-/// Reads stored usage; anything malformed counts as no usage.
 ReactionUsage parseReactionUsage(String? raw) {
   if (raw == null || raw.isEmpty) return {};
   try {
@@ -51,7 +41,6 @@ String encodeReactionUsage(ReactionUsage usage) => jsonEncode({
     key: {'count': value.count, 'lastUsedAt': value.lastUsedAt},
 });
 
-/// Most count wins; a tie goes to the most recent; no usage means 👍.
 String pickFavoriteReaction(ReactionUsage usage) {
   var favorite = defaultFavoriteReaction;
   ReactionUsageEntry? best;
@@ -66,8 +55,6 @@ String pickFavoriteReaction(ReactionUsage usage) {
   return favorite;
 }
 
-/// One more use of [emoji]. Past [reactionUsageLimit] emoji the least-used
-/// other one (the oldest among equals) goes, so a new emoji can still come in.
 ReactionUsage addReactionUsage(ReactionUsage usage, String emoji, int now) {
   final next = {
     ...usage,
@@ -86,8 +73,6 @@ ReactionUsage addReactionUsage(ReactionUsage usage, String emoji, int now) {
   return next;
 }
 
-/// This run's counts per person, read from storage on first use: a toolbar
-/// reads the favorite each time it shows, so that read stays in memory.
 final _usageCache = <String, ReactionUsage>{};
 
 ReactionUsage _read(String key) {
@@ -98,7 +83,6 @@ ReactionUsage _read(String key) {
   }
 }
 
-/// Counts one more [emoji] (a reaction the person added, from anywhere).
 void recordReactionUsage(String origin, String? userId, String emoji) {
   if (userId == null || userId.isEmpty) return;
   final key = reactionUsageStorageKey(origin, userId);
@@ -111,9 +95,7 @@ void recordReactionUsage(String origin, String? userId, String emoji) {
   Future<void> write(SharedPreferences preferences) async {
     try {
       await preferences.setString(key, encodeReactionUsage(next));
-    } catch (_) {
-      // Best effort: the next launch just doesn't learn from this reaction.
-    }
+    } catch (_) {}
   }
 
   final loaded = DevicePreferences.current;
@@ -124,13 +106,10 @@ void recordReactionUsage(String origin, String? userId, String emoji) {
   }
 }
 
-/// The favorite as of now. A toolbar reads it when it shows and keeps it
-/// while it shows, so the button never changes under the pointer.
 String currentFavoriteReaction(String origin, String? userId) {
   if (userId == null || userId.isEmpty) return defaultFavoriteReaction;
   final key = reactionUsageStorageKey(origin, userId);
   return pickFavoriteReaction(_usageCache[key] ??= _read(key));
 }
 
-/// Tests: forget this run's counts, as a new launch would.
 void resetReactionUsageCacheForTests() => _usageCache.clear();

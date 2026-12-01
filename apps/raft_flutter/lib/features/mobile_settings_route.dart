@@ -1,7 +1,5 @@
 part of 'workspace_view.dart';
 
-/// A live widget tree per platform route, borrowing the workspace's accepted
-/// data. Historical routes keep their location, not an image of the page.
 class _MobileWorkspaceRoute extends StatefulWidget {
   const _MobileWorkspaceRoute({required this.host, required this.location});
   final _WorkspaceViewState host;
@@ -13,8 +11,6 @@ class _MobileWorkspaceRoute extends StatefulWidget {
 class _MobileWorkspaceRouteState extends State<_MobileWorkspaceRoute> {
   Widget? content;
 
-  /// Active on the previous build. The route rebuilds once when this flips
-  /// so tickers and focus follow the page that is on screen.
   bool routeWasActive = false;
 
   WorkspaceController get source => widget.host.w;

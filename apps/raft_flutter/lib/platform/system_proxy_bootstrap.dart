@@ -8,9 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'proxy_settings_store.dart';
 import 'system_proxy_channel.dart';
 
-/// Installs the platform resolver, the process-wide `HttpOverrides` and the
-/// saved Settings choice, then warms the cache for [origins]. Bounded: a slow
-/// OS lookup delays start-up by at most a couple of seconds and never fails it.
 Future<void> startSystemProxy({
   SharedPreferences? preferences,
   Iterable<String> origins = const [],
@@ -26,9 +23,7 @@ Future<void> startSystemProxy({
           .load()
           .timeout(const Duration(seconds: 3)),
     );
-  } catch (_) {
-    // Unreadable settings leave "use the system proxy" in force.
-  }
+  } catch (_) {}
   await service.warm([
     for (final origin in origins)
       if (Uri.tryParse(origin) case final uri? when uri.host.isNotEmpty) uri,

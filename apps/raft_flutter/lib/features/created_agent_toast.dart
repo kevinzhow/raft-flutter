@@ -1,8 +1,3 @@
-// Web features/agent/createdAgentToast.ts: the receipt for an agent created
-// from the sidebar, the Members page or a Computer. The person stays where
-// they were; View takes them to the agent: its DM in the middle (the existing
-// one, else one opened now, as Message on a profile does) and its profile
-// beside it, where the profile is a side panel.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -18,9 +13,6 @@ String _name(Map<String, dynamic> agent) {
   return '${agent['name'] ?? ''}';
 }
 
-/// Shows "Created {name}" with View. Call it once the create dialog has closed
-/// (no toast with an action over a modal), with a context of the page that
-/// opened it. Nothing is shown when that page has gone.
 void showCreatedAgentToast(
   BuildContext context,
   WorkspaceController w,
@@ -46,8 +38,6 @@ void showCreatedAgentToast(
   );
 }
 
-/// View on the toast. A navigation of the person's own while the DM is being
-/// opened means they went on: nothing moves.
 Future<void> viewCreatedAgent(
   BuildContext context,
   WorkspaceController w,
@@ -55,7 +45,6 @@ Future<void> viewCreatedAgent(
   required String? serverId,
   required Object authority,
 }) async {
-  // Another server or account now: its stores are not this agent's.
   bool onServer() =>
       context.mounted &&
       w.server?.id == serverId &&
@@ -64,7 +53,6 @@ Future<void> viewCreatedAgent(
   final id = agent['id'];
   if (id is! String) return;
   final revision = w.navigationRevision;
-  // Read before the first await: the context is only used while mounted.
   final compact = RaftAdaptiveWorkspace.compactOf(context);
   final name = _name(agent);
   w.closeThread();
@@ -99,8 +87,6 @@ Future<void> viewCreatedAgent(
   if (!onServer() || revision != w.navigationRevision) return;
   await w.jumpToMessage(dmId, null);
   if (!context.mounted || !onServer()) return;
-  // Where the profile would be its own page over the DM (a phone), only the
-  // DM opens, so the composer the DM focuses stays in view.
   if (!compact) {
     w.openProfile(RaftProfileKind.agent, id);
   }

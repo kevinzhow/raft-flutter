@@ -213,9 +213,7 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
         replyTo: widget.reply?.id,
       );
       if (mounted && widget.store.current) setState(() => _recipients = value);
-    } catch (_) {
-      // The preview is advisory. The post always rechecks its audience.
-    }
+    } catch (_) {}
   }
 
   void _save() {
@@ -699,14 +697,10 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
     );
     final input = slots.input;
     var style = input.text(tokens, base: DefaultTextStyle.of(context).style);
-    // The CSS body's fine-pointer tier keeps report facts on their own lines.
-    // Continue using the recipe for the font family's ink and other properties.
     if (reporting && t.desktop) {
       final body = t.typeSlot('body');
       style = style.copyWith(fontSize: body.fontSize, height: body.height);
     }
-    // CSS extends the toolbar into the box's side padding. Give the editor
-    // that padding back while keeping the toolbar inside its hit bounds.
     final margin = slots.toolbar.margin;
     return RaftTapSlopHost(
       child: RaftRecipeBox(
@@ -726,8 +720,6 @@ class _ArtifactCommentComposerState extends State<ArtifactCommentComposer> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: input.minHeight!,
-                  // The editor scrolls within its viewport so enlarged text
-                  // leaves the toolbar reachable in the comments sheet.
                   maxHeight: input.maxHeight!,
                 ),
                 child: Semantics(

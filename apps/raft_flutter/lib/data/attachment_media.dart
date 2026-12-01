@@ -30,11 +30,6 @@ class WorkspaceAttachmentImageLease {
   }
 }
 
-/// Owns attachment resources shared by all presentations of one workspace.
-///
-/// Session identity and message-history admission stay with the workspace.
-/// This owner receives their current facts through callbacks, and never
-/// selects a server, loads a conversation or owns the API client.
 class AttachmentMedia {
   AttachmentMedia({
     required this._scope,
@@ -57,7 +52,6 @@ class AttachmentMedia {
   final bool Function(String? channelId) _isRevoked;
   final bool Function(AttachmentImageKey key) _retainedByHistory;
 
-  /// Persistent bytes for inline/list image previews (null: memory only).
   final AttachmentImageByteStore? imageStore;
   AttachmentImageRepository? _images;
   final _imageAuthorities =
@@ -75,7 +69,6 @@ class AttachmentMedia {
   int get retainedImageCount => _images?.entryCount ?? 0;
   int get retainedImageEncodedBytes => _images?.encodedByteCount ?? 0;
 
-  /// Diagnostics forwarded by the controller's existing test facade.
   int get debugUrlRequests => _urlRequests;
   AttachmentUrlCache get debugUrls => _urls;
 
@@ -86,8 +79,6 @@ class AttachmentMedia {
         !_admitsImages()) {
       return false;
     }
-    // A freshly accepted Files row is an independent permission projection.
-    // Its active owner never grants authority through a cached URL or count.
     return _imageAuthorities[key]?.values.any((admitted) => admitted()) ==
             true ||
         _retainedByHistory(key);
@@ -118,8 +109,6 @@ class AttachmentMedia {
       maxActiveDecodedBytes: budgets.attachmentImageActiveDecodedBytes,
       maxEncodedBytes: budgets.attachmentImageEncodedBytes,
     );
-    // Decoded bitmaps are rebuildable from the byte store: let go of the
-    // unleased ones under memory pressure and while the app is hidden.
     _removeImageReporter = RaftMemoryRelease.instance.addReporter(
       'attachmentImages',
       () =>
@@ -163,8 +152,6 @@ class AttachmentMedia {
     }
   }
 
-  /// Synchronous lookup: a lease on the already decoded image for [key], or
-  /// null when it is not retained (or no longer authorized). Never loads.
   WorkspaceAttachmentImageLease? peekImage(
     AttachmentImageKey key, {
     required bool Function() authorized,
@@ -181,15 +168,11 @@ class AttachmentMedia {
     return WorkspaceAttachmentImageLease(lease, releaseAuthority);
   }
 
-  /// The persistent attachment cache, when this owner has one (the
-  /// installed app cache by default; tests with a fake byte store have none).
   AttachmentDiskCache? get diskCache {
     final store = imageStore;
     return store is AttachmentDiskCache ? store : null;
   }
 
-  /// Persistent key of a derived entry (`file`, `preview`, `html`) of
-  /// [metadata]'s attachment for the current account and server.
   AttachmentImageStoreKey cacheKey(
     Map<String, dynamic> metadata,
     String kind, {
@@ -201,8 +184,6 @@ class AttachmentMedia {
     kind: kind,
   );
 
-  /// True when [key]'s source bytes are already stored on this device, so
-  /// nothing needs to be signed or fetched for them.
   Future<bool> stored(AttachmentImageKey key) async {
     final disk = diskCache;
     if (disk == null) return false;
@@ -213,11 +194,6 @@ class AttachmentMedia {
     }
   }
 
-  /// The signed URL of attachment [id]. Reuses a fresh cached URL and joins a
-  /// request already in flight; otherwise asks the API once. [disposition]
-  /// null sends no disposition (server default). `attachment` URLs are
-  /// one-shot downloads and are never retained. [channelId] ties the entry to
-  /// its channel so revocation drops it.
   Future<String> url(
     String id, {
     String? disposition = 'inline',
@@ -239,8 +215,6 @@ class AttachmentMedia {
     }
     if (refresh) _urls.invalidate(id, disposition: disposition ?? '');
     if (coalesce && disposition == 'inline') {
-      // Many tiles asking at once (a screenful of images) share one batch
-      // request instead of sending one request each.
       return _urls.resolveCoalesced(
         id,
         scope: scope,
@@ -266,22 +240,15 @@ class AttachmentMedia {
     return url;
   }
 
-  /// A transfer rejected [id]'s cached URL (expired): forget it.
   void invalidateUrl(String id) {
     _urls.invalidate(id);
   }
 
-  /// `POST /attachments/urls` (1..50 ids) for the visible tiles that need a
-  /// signed URL in this frame (images without a server thumbnail). Foreground
-  /// work: a user-visible load, never speculative.
   Future<dynamic> _fetchAttachmentUrls(List<String> ids) {
     _urlRequests++;
     return _post('/attachments/urls', data: {'attachmentIds': ids});
   }
 
-  /// Whether document/media previews are enabled on the server. The flag is
-  /// per server, so a short per-scope memory removes a serial round trip from
-  /// every preview open; a failed read is never remembered.
   Future<bool> previewEnabled() async {
     final scope = _scope();
     final at = _previewGateAt;
@@ -300,7 +267,6 @@ class AttachmentMedia {
     return enabled;
   }
 
-  /// Rechecks accepted identity and image authority before observers rebuild.
   void synchronize() {
     final scope = _scope();
     _images?.synchronize(scope);
@@ -308,7 +274,6 @@ class AttachmentMedia {
     playerSessions.synchronize(scope);
   }
 
-  /// Drops rebuildable idle data without disturbing a held image or player.
   void trimRebuildable() {
     _images?.trimIdle();
     _urls.dropResolved();
@@ -316,7 +281,6 @@ class AttachmentMedia {
     playerSessions.forgetFrames();
   }
 
-  /// Removes a revoked channel's media, including warm bytes not decoded yet.
   void revokeChannel(String channelId) {
     _images
       ?..synchronize(_scope())
@@ -333,7 +297,6 @@ class AttachmentMedia {
     }
   }
 
-  /// Captures the revoked identity before the session resets its selection.
   void purgeIdentity(String origin, String principal, String serverId) {
     final store = imageStore;
     if (store != null) {
@@ -347,7 +310,6 @@ class AttachmentMedia {
     }
   }
 
-  /// Stops callbacks before releasing resources. Borrowed pages never call it.
   void dispose() {
     if (_disposed) return;
     _disposed = true;

@@ -5,8 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'design_primitives.dart';
 import 'theme.dart';
 
-/// ConversationOutline: density and placement shared by the rail, popover
-/// and drawer. The host owns the rows and what selecting one does.
 abstract final class RaftThreadOutlineMetrics {
   static const timelineInset = EdgeInsetsDirectional.only(end: 36);
   static const railMinWidth = 360.0;
@@ -38,8 +36,6 @@ abstract final class RaftThreadOutlineMetrics {
   static BorderRadius get tickCorners => BorderRadius.circular(tick.height);
 }
 
-/// Keeps the outline gutter inside the timeline viewport so the active
-/// search-row fill can reach it while message content stays clear of the rail.
 class RaftThreadOutlineGutter extends InheritedWidget {
   const RaftThreadOutlineGutter({
     super.key,

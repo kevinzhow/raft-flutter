@@ -4,15 +4,8 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'markdown_scrollbar.dart';
 import 'tooltip.dart' show RaftTooltip;
 
-// Formulas in Markdown (Web 1.24 task #775, components/markdown/InlineMath,
-// DisplayMath, mathFormula.ts): rendered as KaTeX does with `throwOnError:
-// false`, `trust: false` (flutter_math has no \href, \url or HTML
-// extensions at all).
-
-/// KaTeX's `.katex { font-size: 1.21em }`.
 const raftMathFontScale = 1.21;
 
-/// KaTeX's `errorColor` for a formula it cannot parse.
 // ds-allow: KaTeX 0.19 default errorColor (#cc0000), the Web's error text.
 const raftMathErrorColor = Color(0xFFCC0000);
 
@@ -24,7 +17,6 @@ MathOptions _options(
   final size = style.fontSize ?? 14;
   return MathOptions(
     style: display ? MathStyle.display : MathStyle.text,
-    // The reader's text size applies to the formula as to the text around it.
     fontSize: MediaQuery.textScalerOf(context).scale(size) * raftMathFontScale,
     color: style.color ?? DefaultTextStyle.of(context).style.color!,
   );
@@ -36,13 +28,10 @@ Widget _error(String source, TextStyle style) => Text(
   textScaler: TextScaler.noScaling,
 );
 
-/// An inline formula (`$…$`, or `$$…$$` within a line), on the baseline of
-/// the text around it. Its source is its tooltip (Web `title`) and label.
 class RaftInlineMath extends StatelessWidget {
   const RaftInlineMath({super.key, required this.source, required this.style});
   final String source;
 
-  /// The surrounding text's style (size and colour).
   final TextStyle style;
 
   @override
@@ -68,16 +57,12 @@ class RaftInlineMath extends StatelessWidget {
   }
 }
 
-/// The span an inline formula takes in a paragraph.
 InlineSpan raftInlineMathSpan(String source, TextStyle style) => WidgetSpan(
   alignment: PlaceholderAlignment.baseline,
   baseline: TextBaseline.alphabetic,
   child: RaftInlineMath(source: source, style: style),
 );
 
-/// A block formula (`$$` on its own lines): centred, 1em above and below
-/// (KaTeX `.katex-display`); a formula wider than the text scrolls sideways,
-/// as a wide Markdown table does.
 class RaftDisplayMath extends StatefulWidget {
   const RaftDisplayMath({super.key, required this.source, required this.style});
   final String source;

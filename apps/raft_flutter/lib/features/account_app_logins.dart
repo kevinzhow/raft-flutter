@@ -1,13 +1,3 @@
-// Web v1.24.0 Settings › Account › Apps you signed in to with Raft
-// (features/settings/account/AppLoginsSection.tsx, AppLoginRow.tsx; RFC 079
-// phase 3a): the account-mode Apps that know who the person is, each with
-// Revoke → confirm → DELETE /me/app-logins/:clientId.
-//
-// The section renders only while the list has an entry; a failed load renders
-// nothing either. The Revoke that opened the dialog goes with its row, so a
-// revoke moves focus to the next row's Revoke (the one before it after the
-// last row), or to [AppLoginsSection.emptiedFocus] when the section goes with
-// the last one. The dialog opens on Cancel.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -26,7 +16,6 @@ class AppLoginsSection extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// Where focus goes when revoking the last App removes the section.
   final FocusNode? emptiedFocus;
 
   @override
@@ -52,14 +41,11 @@ class _AppLoginsState extends State<AppLoginsSection> {
     super.dispose();
   }
 
-  /// Web `useEffect`: read once on mount; a failure leaves the section hidden.
   Future<void> load() async {
     try {
       final list = await client.listAppLogins();
       if (mounted) setState(() => logins = list);
-    } catch (_) {
-      // Nothing to show: the section stays hidden.
-    }
+    } catch (_) {}
   }
 
   FocusNode focusFor(String clientId) => revokeFocus.putIfAbsent(
@@ -94,12 +80,10 @@ class _AppLoginsState extends State<AppLoginsSection> {
           try {
             await client.revokeAppLogin(login.clientId);
           } catch (_) {
-            // The dialog shows this and stays open; the row stays.
             throw RaftUserError(failure);
           }
           if (!mounted) return;
           final index = logins.indexWhere((l) => l.clientId == login.clientId);
-          // The next row's Revoke, else the one before it (none: the last App).
           final neighbour = index < 0
               ? null
               : index + 1 < logins.length
@@ -129,7 +113,6 @@ class _AppLoginsState extends State<AppLoginsSection> {
     if (revoked != true || !mounted) return;
     final target = after ?? widget.emptiedFocus;
     if (target == null) return;
-    // The dialog gives focus back as its route leaves; the row it named is gone.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && target.context != null) target.requestFocus();
     });
@@ -145,7 +128,6 @@ class _AppLoginsState extends State<AppLoginsSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // SectionHeader `mb-1`, then the description `mb-3`.
           const RaftSettingsSectionHeader(
             label: 'Apps you signed in to with Raft',
             glyph: RaftGlyph.logIn,
@@ -181,7 +163,6 @@ class _AppLoginsState extends State<AppLoginsSection> {
   }
 }
 
-/// One App the person signed in to: logo, name, when, and Revoke.
 class _AppLoginRow extends StatelessWidget {
   const _AppLoginRow({
     super.key,
@@ -208,9 +189,6 @@ class _AppLoginRow extends StatelessWidget {
       interactive: false,
       semanticLabel: login.name,
       children: [
-        // AvatarSlot `list-row` `type="app"`: the logo, else the initials, in
-        // the human sticker (AvatarSlot passes `type="human"` to Avatar for
-        // everything but an agent).
         RaftAvatar(
           name: login.name,
           uiSize: RaftAvatarSize.md,

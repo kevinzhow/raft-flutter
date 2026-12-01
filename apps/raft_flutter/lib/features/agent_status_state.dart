@@ -1,30 +1,14 @@
-// The agent profile's status chip: which words, light and links it shows.
-// Pure logic, no widgets; the host formats the descriptors and draws them.
-//
-// Source: Web v1.24.0 packages/web/src/features/agent/AgentStatusBadge.tsx
-// (the chain), store/agentStore.ts resolveAgentDisplayState (blocked and
-// likely-online), utils/agentBlockedState.ts, utils/activity.ts
-// (credentialInvalidReasonOf, agentNeedsManualRestart,
-// formatCredentialInvalidText).
-//
-// The readiness branch (utils/readinessCopy.ts readinessHolds / readinessLight)
-// is decided here; its words come from computer_readiness_copy.dart. Not here
-// (another package owns it): the paused personal assistant chip.
 import '../data/runtime_error.dart' show isRuntimeErrorCode;
 import 'computer_readiness_copy.dart' show readinessLimitWaitCodes;
 import 'agent_metadata_catalog.dart' show sourceAgentActivities;
 import 'agent_metadata_projection.dart';
 
-/// Web `AgentBlockedState`: why an agent is held from running, as the status
-/// UI shows it.
 enum AgentBlockedState {
   computerTooOld,
   computerAccessRevoked,
   computerOffline,
 }
 
-/// Web `agentBlockedState(blockedReason)`: the server's `blockedReason`. An
-/// unknown computer version reads like a too-old one.
 AgentBlockedState? agentBlockedStateOf(Object? blockedReason) =>
     switch (blockedReason) {
       'computer_access_revoked' => AgentBlockedState.computerAccessRevoked,
@@ -33,17 +17,11 @@ AgentBlockedState? agentBlockedStateOf(Object? blockedReason) =>
       _ => null,
     };
 
-/// Offline states that keep their own words while the Computer is offline:
-/// the server paused automatic wakes, so only a manual start lifts them.
 const _ownOfflineDetailKinds = {
   'wake_crash_loop_blocked',
   'terminal_failure_paused',
 };
 
-/// Web `agentHeldByOfflineComputer`: its Computer is offline and a person did
-/// not stop it (a Computer shutdown keeps the agent's own `status`; a person's
-/// Stop is `stopped`). An error keeps its own words. [activity] and
-/// [detailKind] are null while the agent has no activity state.
 bool agentHeldByOfflineComputer({
   required String status,
   required String? activity,
@@ -55,17 +33,8 @@ bool agentHeldByOfflineComputer({
   return !(detailKind != null && _ownOfflineDetailKinds.contains(detailKind));
 }
 
-/// Web `CredentialHoldReason`.
 const credentialHoldReasons = {'user_reauth', 'user_model_access', 'billing'};
 
-/// Web `credentialInvalidReasonOf`: why an agent cannot run until someone
-/// fixes its provider credential, from typed data only (never the text).
-///
-/// - Its own error: the stored runtime error while the live activity is that
-///   error (the same message). `requiredAction` first, else its class:
-///   AuthError is a rejected sign-in, BillingError an exhausted balance.
-/// - Held for another agent's error on the same sign-in: the idle status
-///   carries `credentialHold`.
 String? credentialInvalidReasonOf({
   required String activity,
   required String activityDetail,
@@ -94,25 +63,17 @@ String? credentialInvalidReasonOf({
   };
 }
 
-/// Detail kinds of an agent that stays down until someone starts it by hand,
-/// though its chip is not the error light (the server projects them offline).
 const _manualStartDetailKinds = {
   'runtime_unavailable',
   'wake_crash_loop_blocked',
   'terminal_failure_paused',
 };
 
-/// Failed starts a restart cannot get out of: it resumes the same session,
-/// which fails again. Only Reset Session does.
 const _restartCannotFixSpawnFailures = {
   'session_needs_reset',
   'session_runtime_mismatch',
 };
 
-/// Web `agentNeedsManualRestart`: the agent cannot run until someone restarts
-/// it, so the chip offers Retry to whoever may restart it. Never for an agent
-/// that is simply offline or stopped, one online or at work, one only guessed
-/// online, an external agent, or one whose Computer is blocked.
 bool agentNeedsManualRestart({
   required String activity,
   required String? activityDetailKind,
@@ -126,7 +87,6 @@ bool agentNeedsManualRestart({
 }) {
   if (isExternal || blocked != null || likelyOnline) return false;
   if (credentialReason != null) return true;
-  // Every error but a rate limit: a restart cannot lift a limit.
   if (activity == 'error') return runtimeErrorClass != 'RateLimitError';
   if (!_manualStartDetailKinds.contains(activityDetailKind)) return false;
   if (spawnFailureReason == null) return true;
@@ -134,8 +94,6 @@ bool agentNeedsManualRestart({
       !_restartCannotFixSpawnFailures.contains(spawnFailureReason);
 }
 
-/// Web `formatCredentialInvalidText`: the status text naming the runtime or
-/// model. [runtimeName] and [modelLabel] are the viewer's display names.
 AgentActivityDescriptor credentialInvalidDescriptor(
   String reason, {
   required String runtimeName,
@@ -157,15 +115,10 @@ AgentActivityDescriptor credentialInvalidDescriptor(
   }
 }
 
-/// Web `readinessHolds`: the server's readiness says the agent cannot work
-/// now (blocked) or must wait.
 bool readinessHolds(Object? readiness) =>
     readiness is Map &&
     (readiness['state'] == 'blocked' || readiness['state'] == 'waiting');
 
-/// Web `readinessLight`: a Computer offline is stone like any offline; a block
-/// or a limit wait is orange (error); a wait in progress (the Computer
-/// restarting or updating) is yellow (busy).
 ({AgentChipTone tone, AgentChipLight light}) readinessLight(Map readiness) {
   final primary = readiness['primary'];
   final code = primary is Map ? primary['code'] : null;
@@ -179,13 +132,10 @@ bool readinessHolds(Object? readiness) =>
   return (tone: AgentChipTone.busy, light: AgentChipLight.busy);
 }
 
-/// The chip's wash, as raft-ui `Badge` variants (Web `PRESENCE_CHIP_VARIANT`).
 enum AgentChipTone { success, busy, warning, muted, information }
 
-/// The presence light inside the chip (`StatusDot`).
 enum AgentChipLight { online, busy, error, offline, external }
 
-/// What the profile header chip shows.
 class AgentStatusChip {
   const AgentStatusChip({
     required this.text,
@@ -202,34 +152,24 @@ class AgentStatusChip {
     this.showReadinessDetail = false,
   });
 
-  /// The readiness this chip reads (its words are the readiness copy, which
-  /// needs the viewer's language: the host formats them). [showReadinessDetail]
-  /// adds the sentence and the portal link for the viewers who see details.
   final Map? readiness;
   final bool showReadinessDetail;
 
-  /// The chip's words (also its tooltip unless [tooltip]).
   final AgentActivityDescriptor text;
   final AgentActivityDescriptor? tooltip;
   final AgentChipTone tone;
   final AgentChipLight light;
   final AgentBlockedState? blocked;
 
-  /// `credentialInvalidReasonOf`'s reason, when the chip names one.
   final String? credentialReason;
 
-  /// Retry (restart) and Change model links beside the chip.
   final bool showRetry, showChangeModel;
 
-  /// The mono hint after the chip: `delivery_unconsumed` /
-  /// `wake_crash_loop_blocked` counts.
   final AgentActivityDescriptor? detail;
   final bool likelyOnline;
 
-  /// A revoked Computer access is a sentence: the chip wraps it.
   bool get wraps => blocked == AgentBlockedState.computerAccessRevoked;
 
-  /// Computer offline or update required: the chip opens that Computer.
   bool get opensComputer =>
       blocked == AgentBlockedState.computerOffline ||
       blocked == AgentBlockedState.computerTooOld;
@@ -249,9 +189,6 @@ AgentChipLight _lightOf(String activity) => switch (activity) {
   _ => AgentChipLight.offline,
 };
 
-/// Whether the row carries an activity state of its own (Web: the agent has an
-/// `agentActivities` entry). Without one a row that is `active` reads "Likely
-/// online".
 bool agentHasActivityState(Map row, {Map? live}) {
   bool known(Map? m) =>
       m != null &&
@@ -260,10 +197,7 @@ bool agentHasActivityState(Map row, {Map? live}) {
   return known(live) || known(row);
 }
 
-/// The error's code (a closed list), only while the activity is an error and
-/// only a known one: a newer server's code is none. Web `activityErrorCode`.
 String? agentActivityErrorCode(Map row, {Map? live, String? activity}) {
-  // The live frame's own code wins; a frame without one falls back to the row.
   final state =
       live != null &&
           (live.containsKey('activityErrorCode') ||
@@ -275,7 +209,6 @@ String? agentActivityErrorCode(Map row, {Map? live, String? activity}) {
   return isRuntimeErrorCode(code) ? code as String : null;
 }
 
-/// The typed counts line of `delivery_unconsumed` / `wake_crash_loop_blocked`.
 AgentActivityDescriptor? _carrierDetail(Map row, String? detailKind) {
   AgentActivityDescriptor key(String s, Map<String, Object?> v) =>
       (source: s, values: v, raw: false);
@@ -310,9 +243,6 @@ AgentActivityDescriptor? _carrierDetail(Map row, String? detailKind) {
   return null;
 }
 
-/// Everything the chip chain reads. [activity] / [detailKind] / [detail] are
-/// the row's current activity (`agentRowAmbientDisplay`), [spawnFailureText]
-/// the typed failed-start text that stands in for the daemon's detail.
 class AgentStatusInput {
   const AgentStatusInput({
     required this.row,
@@ -332,17 +262,13 @@ class AgentStatusInput {
     this.readiness,
   });
 
-  /// The agent row's readiness (null from a server that does not send it).
   final Map? readiness;
   final Map row;
   final String activity, detailKind, detail;
   final bool hasActivityState, machineOffline, showDetail;
 
-  /// The viewer may restart (the reset route's `controlAgentRuntime`, the
-  /// agent not archived, its Computer online).
   final bool canRestart;
 
-  /// The viewer may open the agent's model setting.
   final bool canOpenModelSettings;
   final String runtimeName;
   final String Function(String model) modelLabel;
@@ -351,9 +277,6 @@ class AgentStatusInput {
   final String? spawnFailureText;
 }
 
-/// The chip chain of a managed agent, in Web's order: held by its Computer
-/// (blocked), likely online, an invalid credential, then the activity text
-/// (an error without detail reads as its code's title).
 AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
   AgentActivityDescriptor key(String s) =>
       (source: s, values: const {}, raw: false);
@@ -381,9 +304,6 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
       blocked: blocked,
     );
   }
-  // The server's readiness, when the agent cannot work now and its Computer is
-  // not already shown as the blocker: the first broken link in words, whose
-  // problem it is and who fixes it. Retry only for a verification.
   final readiness = i.readiness;
   if (readiness != null && readinessHolds(readiness)) {
     final light = readinessLight(readiness);
@@ -417,8 +337,6 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
     credentialHold: i.row['credentialHold'],
     lastRuntimeError: typed,
   );
-  // Held or not, it cannot run until someone acts: the error light. The reason
-  // is a detail of the error, for the viewers who see details only.
   final chipActivity = credentialReason != null ? 'error' : i.activity;
   final text = credentialReason != null
       ? (i.showDetail
@@ -451,8 +369,6 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
         spawnFailurePaused: spawn?['autoRestartPaused'] == true,
         runtimeErrorClass: typed is Map ? typed['errorClass'] as String? : null,
       );
-  // The runtime cannot use the model, or the context no longer fits it:
-  // another model is a way out.
   final showChangeModel =
       i.showDetail &&
       i.canOpenModelSettings &&
@@ -469,17 +385,11 @@ AgentStatusChip resolveAgentStatusChip(AgentStatusInput i) {
   );
 }
 
-/// Web `externalSetupNeedsSignIn`: no credential it can sign in with: never
-/// connected, its login token expired, or every one revoked.
 bool externalSetupNeedsSignIn(String? setupState) =>
     setupState == 'waiting_for_login' ||
     setupState == 'login_token_expired' ||
     setupState == 'disconnected';
 
-/// The chip of an external agent (AgentStatusBadge's external branch):
-/// presence is its credential seen within the online window; managers also see
-/// the setup state. [lastSeenRelative] is "3 minutes ago" for an agent that is
-/// not online but was seen; [hasStatus] says the setup status was read.
 AgentStatusChip resolveExternalStatusChip({
   required bool online,
   required bool showDetail,
@@ -490,7 +400,6 @@ AgentStatusChip resolveExternalStatusChip({
 }) {
   AgentActivityDescriptor key(String s, [Map<String, Object?> v = const {}]) =>
       (source: s, values: v, raw: false);
-  // Not signed in yet is something a person must do: the error light.
   final needsSetup = externalSetupNeedsSignIn(setupState);
   var text = key('External');
   AgentActivityDescriptor? tooltip;

@@ -39,22 +39,17 @@ class SourceChannelFilesView extends StatefulWidget {
   });
   final WorkspaceController controller;
   final String channelId;
-  // Actual useTimeFormatter.formatShortDateTime: preferred IANA zone, locale,
-  // short month/day + two-digit hour/minute + chosen12/24h; not host-local UTC.
   final String Function(String instant) formatCreatedAt;
   final ValueChanged<SourceChannelFileEntry>? beforeOpenSource;
   final ChannelFileThumbnailBuilder? thumbnailBuilder;
   final SourceChannelImageAcquire? acquireImage;
   final SourceChannelImagePeek? peekImage;
 
-  /// The Files card's compact rows (see [SourceChannelFilesProjectionView]).
   final bool compact;
   final String Function(String instant)? formatCompactDate, formatFullDate;
 
-  /// Opens an Artifact row; default: the Artifact viewer.
   final void Function(ArtifactCard)? onOpenArtifact;
 
-  /// The conversation's Artifacts above the files (workspace_artifacts_v0).
   final bool showArtifacts;
   @override
   State<SourceChannelFilesView> createState() => _SourceChannelFilesState();
@@ -81,8 +76,6 @@ class _SourceChannelFilesState extends State<SourceChannelFilesView> {
     dependenciesReady = true;
   }
 
-  /// The controller-owned per-channel store outlives this view; this view only
-  /// listens to it and asks for a background refresh on every open.
   void bind() {
     store = widget.controller.channelFilesStore(widget.channelId);
     actions = SourceChannelFilesActions(
@@ -99,7 +92,6 @@ class _SourceChannelFilesState extends State<SourceChannelFilesView> {
         widget.controller,
         widget.channelId,
       );
-      // The flag arrives after the first frame: read when it turns on.
       artifactSession = ArtifactSession.of(widget.controller)
         ..addListener(artifactsFlagChanged);
     }
@@ -115,14 +107,12 @@ class _SourceChannelFilesState extends State<SourceChannelFilesView> {
     setState(() {});
   }
 
-  // The projection listens to the store itself; only revoke open actions here.
   void storeChanged() => actions.sync();
 
   void changed() {
     if (!mounted) return;
     final owned = widget.controller.channelFilesStore(widget.channelId);
     if (!identical(owned, store)) {
-      // The cache dropped this store (identity change): follow its successor.
       release(widget.controller);
       bind();
       setState(() {});
@@ -212,7 +202,6 @@ class _SourceChannelFilesState extends State<SourceChannelFilesView> {
 
   @override
   Widget build(BuildContext context) =>
-      // Visible only for the open channel; never reuse a list for another one.
       widget.controller.channel?.id != widget.channelId
       ? const SizedBox.shrink()
       : SourceChannelFilesProjectionView(
@@ -264,14 +253,12 @@ SourceChannelFileGlyph channelFileType(SourceChannelFileEntry file) {
   return SourceChannelFileGlyph.other;
 }
 
-/// Product AvatarListRow/SurfaceListItem overrides, NOT generic FileRow chrome.
 class SourceChannelFilesRecipe {
   const SourceChannelFilesRecipe(this.tokens);
   final RaftTokens tokens;
   EdgeInsets get listInset => const EdgeInsets.all(12);
   double get listGap => 8;
 
-  /// The compact list has no gap: its rows carry their own hairlines.
   double listGapFor({required bool compact}) => compact ? 0 : listGap;
   Duration get hoverTransition => const Duration(milliseconds: 150);
   EdgeInsets get rowInset =>
@@ -389,24 +376,15 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
       onOpenSource;
   final ChannelFileThumbnailBuilder? thumbnailBuilder;
 
-  /// The conversation's Artifacts, above the files (null: none shown).
   final ConversationArtifactsStore? artifacts;
   final void Function(ArtifactCard)? onOpenArtifact;
 
-  /// The Files card's compact row (Web `variant: "compact"`): one line per
-  /// file, hairlines between rows, no card per row.
   final bool compact;
 
-  /// A compact row's time (Web `formatCompactDate`): the clock today, the
-  /// month and day this year, the ISO date before. Default: [formatCreatedAt].
   final String Function(String)? formatCompactDate;
 
-  /// The full date and time a compact time gives on hover.
   final String Function(String)? formatFullDate;
 
-  /// Pull to refresh (Web `usePagePullToRefresh`): the first page again,
-  /// swapped in when it arrives; a failure keeps the rows and toasts. By
-  /// finger only: the Web hook answers a finger, on a phone width.
   Future<void> _refresh(BuildContext context) async {
     final ok = await store.refresh();
     if (!ok && context.mounted) {
@@ -424,7 +402,6 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
     child: child,
   );
 
-  /// A state with no list (empty, error) still answers a pull.
   Widget _stateView(BuildContext context, Widget content) => _pullable(
     context,
     LayoutBuilder(
@@ -447,8 +424,6 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
       builder: (context, _) {
         if (!store.authorized) return const SizedBox.shrink();
         final shown = artifacts?.status ?? ConversationArtifactsStatus.hidden;
-        // Web: the files never wait for the Artifacts; with no files the list
-        // waits, so it does not flash empty.
         if (store.initialLoading ||
             (store.files.isEmpty &&
                 shown == ConversationArtifactsStatus.loading)) {
@@ -474,7 +449,6 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
                     color: t.colors['danger'],
                   ),
                 ),
-                // Explicit native recovery action; source error branch has no retry.
                 RaftTextButton(
                   label: raftText(context, 'Retry'),
                   onPressed: () => store.load(),
@@ -615,7 +589,6 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
                 compact ? EdgeInsets.zero : recipe.listInset,
               ),
               itemCount: artifactRows + store.files.length + (footer ? 1 : 0),
-              // Compact rows carry their own hairlines.
               separatorBuilder: (_, _) =>
                   SizedBox(height: recipe.listGapFor(compact: compact)),
               itemBuilder: (context, index) {
@@ -623,8 +596,6 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
                 index -= artifactRows;
                 if (index == store.files.length) {
                   return Padding(
-                    // Source closes the p-3 FilesList before its p-4 footer.
-                    // Our single scrollable has already inserted listGap.
                     padding: EdgeInsets.fromLTRB(
                       16,
                       compact
@@ -679,8 +650,6 @@ class SourceChannelFilesProjectionView extends StatelessWidget {
   }
 }
 
-/// The mounted source row uses a plain, naturally sized button. A fixed-height
-/// generic control clips wrapped metadata and changes the source content flow.
 class ChannelFileOpen extends StatefulWidget {
   const ChannelFileOpen({
     super.key,
@@ -693,7 +662,6 @@ class ChannelFileOpen extends StatefulWidget {
   final VoidCallback onPressed;
   final Widget child;
 
-  /// The card row's thumbnail height; a compact row sets its own.
   final double minHeight;
   @override
   State<ChannelFileOpen> createState() => _ChannelFileOpenState();
@@ -786,7 +754,6 @@ class _FileFocusOutline extends CustomPainter {
 }
 
 /// The row's "⋯" menu: Jump to original message and Download file (Web
-/// ChannelFileOverflowMenu). The card row and the compact row share it.
 class ChannelFileOverflowMenu extends StatelessWidget {
   const ChannelFileOverflowMenu({
     super.key,
@@ -798,8 +765,6 @@ class ChannelFileOverflowMenu extends StatelessWidget {
   final SourceChannelFileEntry file;
   final VoidCallback onOpenSource, onDownload;
 
-  /// In a compact row the touch target hangs outside the row's line instead
-  /// of making the row taller (Web: the button's negative margin).
   final bool compact;
 
   @override
@@ -903,9 +868,6 @@ class _FileRowState extends State<SourceChannelFileRow> {
               left: 0,
               bottom: 0,
               child: Container(
-                // 28x14 is a minimum: a taller line box (Android Chinese
-                // control profile, larger text) grows the tag instead of
-                // clipping the extension.
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 14),
                 decoration: BoxDecoration(
                   color: badge,
@@ -1040,8 +1002,6 @@ class _FileRowState extends State<SourceChannelFileRow> {
   }
 }
 
-/// Shared lease provider is reused across virtualized mounts; never Image.memory
-/// a borrowed encoded buffer, which would create a different decode cache key.
 class SourceChannelFileThumbnail extends StatefulWidget {
   const SourceChannelFileThumbnail({
     super.key,
@@ -1069,7 +1029,6 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
     if (!adoptReady()) unawaited(load());
   }
 
-  /// A thumbnail the host already holds decoded is in the first frame.
   bool adoptReady() {
     final peek = widget.peekImage;
     if (peek == null) return false;
@@ -1109,13 +1068,7 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
     }
     final attempt = ++ticket;
     try {
-      // Source's <img> accepts inline SVG thumbnails as well as raster URLs.
-      // Render the same authorized metadata; it never enters the HTTP loader
-      // or the controller's shared raster leases.
       final thumbnail = widget.file.metadata['thumbnailUrl'];
-      // Browsers also accept the common `;utf8` SVG data-URL shorthand.
-      // Uri.data requires the formal charset parameter; only normalize this
-      // encoding spelling for decoding, without changing stored metadata.
       final uri = thumbnail is String
           ? Uri.tryParse(
               thumbnail.replaceFirst(
@@ -1142,9 +1095,7 @@ class _FileThumbnailState extends State<SourceChannelFileThumbnail> {
         return;
       }
       setState(() => lease = next);
-    } catch (_) {
-      /* Real icon fallback; never log capability/attachment payload. */
-    }
+    } catch (_) {}
   }
 
   @override

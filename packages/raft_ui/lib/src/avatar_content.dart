@@ -8,8 +8,6 @@ import 'human_pixel_avatar.dart';
 import 'icons.dart';
 import 'sized_image.dart';
 
-/// Image/artwork only. The product retains its authorized identity projection,
-/// origin resolution, semantic identity label, and theme-specific avatar frame.
 enum RaftAvatarContentKind { human, agent, server, app }
 
 class RaftAvatarContent extends StatelessWidget {
@@ -26,17 +24,11 @@ class RaftAvatarContent extends StatelessWidget {
   final String name;
   final RaftAvatarContentKind kind;
 
-  /// Authorized adapter-resolved public URL; never an attachment capability.
   final String? uploadedUrl, gravatarUrl;
 
-  /// An agent's parsed source pixel key, e.g. robot or random:seed (no pixel:
-  /// prefix). For a person, their built avatar's stored value
-  /// (`pixel-human:v1:...`), drawn from its recipe (Web PersonAvatar).
   final String? pixelKey;
   final Widget? fallback;
 
-  /// Optional controlled provider for deterministic decode/error tests.
-  /// Production defaults to [RaftAvatarImageProvider] (public, no authentication headers).
   final ImageProvider<Object> Function(String url)? imageProviderBuilder;
 
   static bool isUploadedHumanAvatar(String? url) {
@@ -60,7 +52,6 @@ class RaftAvatarContent extends StatelessWidget {
   Widget _image(String url, Widget placeholder, Widget Function() failure) =>
       RaftSizedImage(
         key: ValueKey('avatar-content-image-$url'),
-        // Decodes at the slot's extent x devicePixelRatio, not the upload size.
         image: imageProviderBuilder?.call(url) ?? RaftAvatarImageProvider(url),
         avatar: true,
         fit: BoxFit.cover,
@@ -69,8 +60,6 @@ class RaftAvatarContent extends StatelessWidget {
             : FilterQuality.medium,
         width: double.infinity,
         height: double.infinity,
-        // Keep the previous frame while a replacement resolves; decoded
-        // images come from the shared ImageCache on remount.
         gaplessPlayback: true,
         excludeFromSemantics: true,
         frameBuilder: (context, child, frame, loadedSynchronously) =>
@@ -105,8 +94,6 @@ class RaftAvatarContent extends StatelessWidget {
       final pixel = RaftPixelAvatar(
         avatarKey: pixelKey ?? raftDefaultPixelAvatarKey,
       );
-      // `pixel:ottie` is every personal assistant's avatar: the otter art, with
-      // the sprite as the fallback (AgentAvatar in PixelAvatar.tsx).
       if (pixelKey == raftOttieAvatarKey) {
         return RaftSizedImage(
           // ignore: raft_lints/avoid_raw_image_decode -- Bundled brand art handed straight to RaftSizedImage, so it decodes at the display size.
@@ -128,8 +115,6 @@ class RaftAvatarContent extends StatelessWidget {
           ? _image(uploadedUrl!, empty, () => empty)
           : empty;
     }
-    // A person's stored photo, else the avatar they built, else the User
-    // placeholder (a photo that fails to load is the placeholder too).
     final built = pixelKey;
     final person = isHumanAvatarUrl(built)
         ? RaftHumanPixelAvatar(avatarUrl: built!, fallback: empty)
@@ -143,8 +128,6 @@ class RaftAvatarContent extends StatelessWidget {
   }
 }
 
-/// Source eight-by-eight artwork. A key this build does not know (an avatar
-/// added after it shipped) draws the default avatar rather than nothing.
 class RaftPixelAvatar extends StatelessWidget {
   const RaftPixelAvatar({super.key, required this.avatarKey});
   final String avatarKey;

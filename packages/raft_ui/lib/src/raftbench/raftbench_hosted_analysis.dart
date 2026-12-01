@@ -1,6 +1,3 @@
-// RaftBench "Patterns and improvements" (Web raftbench/HostedAnalysis.tsx):
-// enable / disable, the finding index, progress and coverage, the findings,
-// the service agent, agent access, and the sources and start date.
 import 'package:flutter/material.dart';
 
 import '../../raft_ui.dart';
@@ -21,10 +18,8 @@ class RaftbenchHostedAnalysis extends StatelessWidget {
   final RaftbenchHostedPanel controller;
   final bool allowed;
 
-  /// Open the agent's profile (Web `nav.toAgent`).
   final void Function(String agentId) onOpenAgent;
 
-  /// Open a cited message in the thread panel (Web `EvidenceChip`).
   final RaftbenchOpenEvidence onOpenEvidence;
 
   @override
@@ -71,8 +66,6 @@ class _Analysis extends StatelessWidget {
         data == null ||
         c.saving ||
         (!data.enabled && (selected.isEmpty || invalid));
-    // Plain block flow: each block carries its own `mt-*` (nothing collapses
-    // away at the top of the padded body).
     Widget at(double top, Widget child) => Padding(
       padding: EdgeInsets.only(top: top),
       child: child,
@@ -156,8 +149,6 @@ class _Analysis extends StatelessWidget {
     );
   }
 
-  /// `ErrorLine`: the failure with its diagnostic code, and for a 401 / 403 the
-  /// reason to try something else.
   Widget _error(RaftbenchType ty, String code, {required bool load}) => Builder(
     builder: (context) {
       String tr(String s) => raftText(context, s);
@@ -194,9 +185,6 @@ class _Analysis extends StatelessWidget {
     },
   );
 
-  /// `<details>` "Reading progress and coverage": the cumulative read count,
-  /// the source coverage, the model and cadence, provisioning, the busy bar and
-  /// the skipped chunks.
   Widget _coverageDetails(
     BuildContext context,
     RaftTokens t,
@@ -699,8 +687,6 @@ class _Analysis extends StatelessWidget {
   }
 }
 
-/// The channel checkboxes: `grid grid-cols-1 gap-2 sm:grid-cols-2`, scrolling
-/// past `max-h-44`.
 class _ChannelGrid extends StatelessWidget {
   const _ChannelGrid({
     required this.controller,

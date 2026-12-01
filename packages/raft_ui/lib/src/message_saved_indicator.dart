@@ -7,8 +7,6 @@ import 'recipe_surface.dart';
 import 'recipes/message_footer.g.dart';
 import 'theme.dart';
 
-/// Web `MessageItemSavedIndicator`: the "Saved" badge in a saved message's
-/// footer row. Pressing it removes the message from Saved.
 class RaftMessageSavedIndicator extends StatelessWidget {
   const RaftMessageSavedIndicator({super.key, this.onPressed});
   final VoidCallback? onPressed;
@@ -23,7 +21,6 @@ class RaftMessageSavedIndicator extends StatelessWidget {
         .where((k) => k.contains('svg'))
         .firstOrNull;
     final svg = svgKey == null ? null : slot.target(svgKey);
-    // `[&_svg]:size-3.5`.
     final iconSize = svg?.length('width') ?? 14;
     return RaftInteractive(
       key: const Key('message-saved-badge'),

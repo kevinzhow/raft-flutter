@@ -1,9 +1,3 @@
-// Task v2 dialog on a phone (Web v1.24 TaskConversationDialog / TaskHeadPullDown):
-// the head is the conversation's first row and scrolls away with it; while it
-// is out of view the bar names the task's state, and selecting it pulls the
-// head down again over the messages without losing the place in the
-// discussion. Off a phone the head stays pinned above the conversation, at
-// most 45% of the dialog (it scrolls inside itself beyond that).
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -19,14 +13,10 @@ import 'task.dart' show RaftTaskStatus;
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 
-/// Whether the task head's inline row intersects the discussion viewport.
 class RaftTaskHeadVisibility extends ValueNotifier<bool> {
   RaftTaskHeadVisibility() : super(true);
 }
 
-/// Web `TaskHeadInView`: the head as a timeline row, reporting whether any of
-/// it is on screen. Out of view is read from the head's edge against the
-/// viewport that holds it, including timelines with a center sliver.
 class RaftTaskHeadInView extends StatefulWidget {
   const RaftTaskHeadInView({
     super.key,
@@ -85,8 +75,6 @@ class _RaftTaskHeadInViewState extends State<RaftTaskHeadInView> {
     if (viewport == null || scroll == null || !scroll.hasContentDimensions) {
       return;
     }
-    // A centered viewport stops painting skipped slivers. Its reveal offset
-    // still locates the inline head even when it lies before that paint range.
     final leading = viewport.getOffsetToReveal(box, 0).offset;
     widget.visibility.value =
         scroll.pixels < leading + box.size.height &&
@@ -97,9 +85,6 @@ class _RaftTaskHeadInViewState extends State<RaftTaskHeadInView> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The bar's summary of the task once the head has scrolled away: "Task #7",
-/// its status and its assignee, with a chevron; it opens and closes the
-/// head's panel (Web `task-modal-bar-summary`).
 class RaftTaskBarSummary extends StatelessWidget {
   const RaftTaskBarSummary({
     super.key,
@@ -113,13 +98,10 @@ class RaftTaskBarSummary extends StatelessWidget {
   });
   final String label, status;
 
-  /// The assignee's name; null while unassigned.
   final String? assignee;
   final bool assigneeIsAgent, open;
   final VoidCallback onToggle;
 
-  /// The toggle's focus, owned by the host: closing the panel returns focus
-  /// here (Web `barRef.focus()`).
   final FocusNode? focusNode;
 
   @override
@@ -157,8 +139,6 @@ class RaftTaskBarSummary extends StatelessWidget {
                   status: status,
                 ),
                 if (name != null)
-                  // The avatar, named for screen readers; the name beside it
-                  // only where the bar has room for it whole (Web `@[22rem]`).
                   Semantics(
                     label: name,
                     child: SizedBox.square(
@@ -211,10 +191,6 @@ class RaftTaskBarSummary extends StatelessWidget {
   }
 }
 
-/// Hangs [panel] from the bar ([link] is the bar's target) over the
-/// conversation while [open]. The full-page drawer consumes outside taps
-/// within the conversation. In the standalone modal, the messages remain
-/// interactive and a press or scroll start dismisses the panel.
 Widget raftTaskPullDownHost({
   required LayerLink link,
   required bool open,
@@ -261,11 +237,8 @@ Widget raftTaskPullDownHost({
   ),
 );
 
-/// How far up (px) a drag that starts on the panel must travel to close it.
 const _swipeCloseDistance = 40.0;
 
-/// The panel: focus moves into it when it opens (so Escape closes it, not
-/// the dialog around it).
 class _PullDownPanel extends StatefulWidget {
   const _PullDownPanel({
     required this.maxHeight,
@@ -283,8 +256,6 @@ class _PullDownPanel extends StatefulWidget {
 class _PullDownPanelState extends State<_PullDownPanel> {
   final focus = FocusNode(debugLabel: 'task head pull-down');
   final scroll = ScrollController();
-  // A touch that started on the panel: where, and whether its content was at
-  // its end (up is the panel's own scroll until then).
   Offset? swipeFrom;
   bool swipeAtEnd = false;
 
@@ -345,10 +316,6 @@ class _PullDownPanelState extends State<_PullDownPanel> {
   );
 }
 
-/// The messages under the pull-down: a press ([onClose]: a tap puts focus
-/// where the reader meant) or a scroll start ([onScrollClose]) closes it.
-/// The wrappers stay in the tree whether or not it is open, so opening it
-/// never rebuilds (and rewinds) the messages.
 Widget raftTaskPullDownDismiss({
   required bool open,
   required VoidCallback onClose,
@@ -368,8 +335,6 @@ Widget raftTaskPullDownDismiss({
   ),
 );
 
-/// Off a phone the head is pinned above the conversation. In the Tasks
-/// column the 45% cap resolves against the frame, including its bar.
 Widget raftTaskPinnedHead({
   required Widget? head,
   required Widget child,

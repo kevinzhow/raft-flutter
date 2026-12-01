@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'raft/pixel_spinner.dart';
 import 'theme.dart';
 
-/// Touch refresh for an always-scrollable vertical list. The owner supplies
-/// the refresh and retains its rows while the read runs.
 class RaftPullToRefresh extends StatefulWidget {
   const RaftPullToRefresh({
     super.key,

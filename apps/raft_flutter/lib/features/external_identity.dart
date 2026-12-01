@@ -7,16 +7,12 @@ import '../data/workspace_controller.dart';
 import 'external_mentions.dart' show restoreExternalMentionProfile;
 import 'public_avatar_url.dart';
 
-/// Web `formatExternalProviderLabel`: Slack is named, any other provider
-/// shows as sent; blank is none.
 String? externalProviderLabel(BuildContext context, String? provider) {
   final value = provider?.trim();
   if (value == null || value.isEmpty) return null;
   return value.toLowerCase() == 'slack' ? raftText(context, 'Slack') : value;
 }
 
-/// Web `EXTERNAL_ACTOR_KIND_MESSAGE_IDS` (unknown kinds read as
-/// "External participant").
 String externalActorKindLabel(BuildContext context, String? kind) =>
     raftText(context, switch (kind) {
       'human' => 'Human',
@@ -26,7 +22,6 @@ String externalActorKindLabel(BuildContext context, String? kind) =>
       _ => 'External participant',
     });
 
-/// Web `message.externalIdentity.providerAndKind`, or just the kind.
 String externalIdentitySubtitle(
   BuildContext context,
   String? provider,
@@ -37,8 +32,6 @@ String externalIdentitySubtitle(
   return label == null ? kind : '$label · $kind';
 }
 
-/// Web ExternalIdentityDetailPanel: the detail of a provider-owned message
-/// author inside the profile side panel.
 class ExternalIdentityDetailPanel extends StatelessWidget {
   const ExternalIdentityDetailPanel({
     super.key,
@@ -52,7 +45,6 @@ class ExternalIdentityDetailPanel extends StatelessWidget {
   final Map<String, dynamic> profile;
   final VoidCallback onClose;
 
-  /// Page-stack back (phone); without it the desktop panel shows a close.
   final VoidCallback? onBack;
   final bool showCompactClose;
 
@@ -144,9 +136,6 @@ class ExternalIdentityDetailPanel extends StatelessWidget {
   }
 }
 
-/// The attribution of an external author whose panel was restored from a
-/// URL: the frozen payload when this session opened it, else the message's
-/// own `externalAuthor` read back from its context window.
 class ExternalProfileSource extends StatefulWidget {
   const ExternalProfileSource({
     super.key,
@@ -160,12 +149,9 @@ class ExternalProfileSource extends StatefulWidget {
   final WorkspaceController controller;
   final String messageId, channelId;
 
-  /// [messageId] is a projection id (`external-mention:`), read from the
-  /// channel roster instead of a message.
   final bool isMention;
   final Widget Function(Map<String, dynamic> profile) builder;
 
-  /// Shown while the message is read (or when it carries no attribution).
   final Widget Function(bool failed) fallback;
 
   @override
@@ -222,9 +208,6 @@ class _ExternalProfileSourceState extends State<ExternalProfileSource> {
     }
   }
 
-  /// Web `restoreExternalMentionProfileFromUrl`: a mention whose roster entry
-  /// cannot be read (or is gone) closes the panel, but only while the address
-  /// still names this profile.
   void closeStale() {
     final here = widget.controller.location.profile;
     if (here != null &&

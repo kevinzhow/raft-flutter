@@ -6,9 +6,6 @@ import 'workspace_message_host.dart';
 
 final _pendingTaskBuckets = Expando<Map<String, Future<dynamic>>>();
 
-/// Source taskStore.loadTasks440–467 coalesces mounted consumers of the same
-/// parent-channel bucket. This shares only a currently pending HTTP request;
-/// each consumer still owns its acceptance and authority checks.
 Future<dynamic> readSourceTaskBucket(
   WorkspaceMessageHost host,
   String channelId, {

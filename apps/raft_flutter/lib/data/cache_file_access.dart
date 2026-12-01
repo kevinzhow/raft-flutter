@@ -1,7 +1,5 @@
 import 'dart:async';
 
-/// Tracks only active file lookups. Reads of unrelated entries never join the
-/// mutation queue; deletion drains the handles for the paths it removes.
 class CacheFileAccess {
   final _active = <String, Set<CacheFileLookup>>{};
   final _writing = <String>{};
@@ -18,8 +16,6 @@ class CacheFileAccess {
     return lookup;
   }
 
-  /// Called inside the mutation queue. An atomic replacement must not race
-  /// an existing reader's Windows handle or timestamp update.
   Future<T> write<T>(String path, Future<T> Function() task) async {
     _writing.add(path);
     try {
@@ -33,8 +29,6 @@ class CacheFileAccess {
     }
   }
 
-  /// The caller first removes these paths from its index. Invalidation is
-  /// synchronous: a late lookup cannot return or restore revoked content.
   Future<void> invalidateWhere(bool Function(String) matches) {
     final pending = <Future<void>>[];
     for (final entry in _active.entries) {

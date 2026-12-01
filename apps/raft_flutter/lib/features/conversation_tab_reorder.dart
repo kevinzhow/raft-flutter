@@ -1,12 +1,6 @@
-// Web ChatPanel `SortableTabsList`: the Chat / Tasks / Files tabs can be
-// dragged into another order; the whole new order is saved as
-// `sidebarOrder.channelPanelTabOrder`. A pointer drags at once; a finger needs
-// a long press so the strip still scrolls and swipes between tabs.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// The whole order after [moving] is dropped onto [onto] (`arrayMove`): it
-/// takes the place of [onto]; an unchanged or unknown pair leaves [order] as is.
 List<RaftConversationTabId> movedConversationTab(
   List<RaftConversationTabId> order,
   RaftConversationTabId moving,
@@ -19,7 +13,6 @@ List<RaftConversationTabId> movedConversationTab(
   return next;
 }
 
-/// The `RaftConversationTabs.reorderWrapper` for [order].
 Widget Function(Widget child, RaftConversationTab tab, int index)
 conversationTabReorder({
   required List<RaftConversationTabId> order,
@@ -60,8 +53,6 @@ class _TabSlotState extends State<_TabSlot> {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final id = widget.tab.id;
-    // The lifted tab: its label on a raised chip (the tab itself stays put).
-    // It floats in the overlay, so its text carries its own style.
     final feedback = Container(
       // ds-allow: the floating drag chip has no raft_ui recipe; it mirrors the tab's own padding
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),

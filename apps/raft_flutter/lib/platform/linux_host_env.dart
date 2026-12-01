@@ -1,22 +1,9 @@
-/// The environment host programs (xdg-mime, update-desktop-database, a browser
-/// or file manager) must see when Raft runs from an AppImage.
-///
-/// AppRun prepends the image's libraries and GIO/GTK data to the process
-/// environment so Raft finds them; a host program that inherits them loads the
-/// image's libraries and fails or misbehaves. AppRun exports the original
-/// values (tool/appimage.py `host_environment_capture`) as
-/// `RAFT_APPIMAGE_HOST_<NAME>` plus `RAFT_APPIMAGE_HOST_<NAME>_SET`: `x` when
-/// the variable existed on the host (even as an empty string), empty when it
-/// was unset. A plain `RAFT_HOST_<NAME>` value is also honoured. Without any
-/// of them (an older AppRun) the polluted variables are dropped and entries
-/// under `$APPDIR` are stripped from path lists.
 library;
 
 const _hostPrefix = 'RAFT_APPIMAGE_HOST_';
 const _plainHostPrefix = 'RAFT_HOST_';
 const _setSuffix = '_SET';
 
-/// Variables AppRun rewrites for the image.
 const linuxPollutedVariables = <String>[
   'PATH',
   'LD_LIBRARY_PATH',
@@ -27,8 +14,6 @@ const linuxPollutedVariables = <String>[
   'GDK_PIXBUF_MODULE_FILE',
 ];
 
-/// Removed when no host value can be restored: they only ever point into the
-/// image. PATH is handled separately (it is filtered, not dropped).
 const _droppedWithoutHostValue = <String>[
   'LD_LIBRARY_PATH',
   'GIO_MODULE_DIR',
@@ -38,20 +23,15 @@ const _droppedWithoutHostValue = <String>[
   'GDK_PIXBUF_MODULE_FILE',
 ];
 
-/// Always removed: they describe the AppImage runtime itself.
 const _runtimeVariables = <String>['APPDIR', 'APPIMAGE', 'ARGV0', 'OWD'];
 
-/// Path lists that may carry image directories even when the host value is
-/// unknown.
 const _pathLists = <String>['PATH', 'XDG_DATA_DIRS', 'XDG_CONFIG_DIRS'];
 
-/// A copy of [environment] suitable for host child processes.
 Map<String, String> linuxHostEnvironment(Map<String, String> environment) {
   final env = Map<String, String>.of(environment);
   final appDir = environment['APPDIR'] ?? '';
   final restored = <String>{};
 
-  // Current contract: <NAME>_SET says whether the host had the variable.
   for (final key in environment.keys) {
     if (!key.startsWith(_hostPrefix) || !key.endsWith(_setSuffix)) continue;
     final name = key.substring(
@@ -66,8 +46,6 @@ Map<String, String> linuxHostEnvironment(Map<String, String> environment) {
       env.remove(name);
     }
   }
-  // Value-only exports (no _SET marker): restore a non-empty value, for the
-  // variables AppRun is known to rewrite.
   for (final prefix in const [_hostPrefix, _plainHostPrefix]) {
     for (final entry in environment.entries) {
       final key = entry.key;
@@ -89,7 +67,6 @@ Map<String, String> linuxHostEnvironment(Map<String, String> environment) {
     }
   }
 
-  // Older AppRun: nothing to restore, so drop what points into the image.
   for (final name in _droppedWithoutHostValue) {
     if (!restored.contains(name)) env.remove(name);
   }

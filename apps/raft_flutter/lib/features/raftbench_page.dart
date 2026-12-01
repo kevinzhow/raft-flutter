@@ -1,6 +1,3 @@
-// RaftBench (Web raftbench/RaftBenchPage.tsx): the owner / admin page behind
-// the `raftbench_overview_v0` rollout. Tasks and cost, AI conversation
-// insights per channel, and the collapsed legacy phrase rules.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,9 +12,6 @@ import '../data/raftbench_rules_controller.dart';
 import '../data/workspace_controller.dart';
 import 'management_support.dart' show pageIdentity;
 
-/// The page and its gates: owner / admin only (the server role, never staff
-/// access), then the server flag. A page that was confirmed on stays open when
-/// a later evaluation cannot be determined, with new reads paused.
 class RaftbenchPage extends StatefulWidget {
   const RaftbenchPage({
     super.key,
@@ -28,8 +22,6 @@ class RaftbenchPage extends StatefulWidget {
   final WorkspaceController controller;
   final RaftbenchFlagController flag;
 
-  /// The clock the page reads (windows, the default start date); tests and
-  /// the parity harness freeze it.
   final DateTime Function()? now;
 
   @override
@@ -46,7 +38,6 @@ class _RaftbenchPageState extends State<RaftbenchPage> {
     super.initState();
     widget.flag.addListener(_changed);
     w.addListener(_changed);
-    // Web refreshes the rollout every 30 s, on focus and on visibility.
     _refresh = RaftForegroundPeriodic(const Duration(seconds: 30), () {
       if (canUseRaftBench(w.server?.string('role'))) {
         widget.flag.refresh(force: false);
@@ -77,8 +68,6 @@ class _RaftbenchPageState extends State<RaftbenchPage> {
     }
     final flag = widget.flag;
     if (!flag.pageEnabled) {
-      // A flag that has not resolved yet shows nothing rather than flashing
-      // "not enabled" (the first frame is the final one).
       if (!flag.resolved) {
         return const RaftbenchBlankPage();
       }
@@ -175,9 +164,6 @@ class _AdminPageState extends State<_AdminPage> {
     unawaited(w.jumpToMessage(channel, message));
   }
 
-  /// Web `EvidenceChip.open`: a cited top-level message opens its thread; a
-  /// `#channel:shortId` reply resolves its parent through the message context
-  /// and opens focused on the reply. False when the thread no longer resolves.
   Future<bool> _openEvidence(
     String channelId,
     String target,
@@ -199,7 +185,6 @@ class _AdminPageState extends State<_AdminPage> {
         query: {'channelId': channelId},
       );
     } catch (_) {
-      // Web lets the failure surface unhandled: the chip stays a link.
       return true;
     }
     final map = context is Map ? context : const {};
@@ -233,7 +218,6 @@ class _AdminPageState extends State<_AdminPage> {
   Widget build(BuildContext context) {
     final choices = options;
     final ids = {for (final o in choices) o.value};
-    // A chosen channel that is no longer a candidate leaves the scope empty.
     final scope = channelId == raftbenchWorkspaceScope
         ? raftbenchWorkspaceScope
         : ids.contains(channelId)
@@ -247,7 +231,6 @@ class _AdminPageState extends State<_AdminPage> {
     );
     final membership = ([...ids]..sort()).join(',');
     final managerScope = '${pageIdentity(w)}|$scope|$membership';
-    // Web keys HostedAnalysis by the same scope: a new scope starts afresh.
     if (hostedScope != managerScope) {
       hosted?.dispose();
       hostedScope = managerScope;

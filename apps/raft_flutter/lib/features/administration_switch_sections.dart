@@ -1,8 +1,3 @@
-// Administration sections whose one Switch applies at once (Web v1.24.0
-// features/settings/administration/SystemChannelsSection.tsx,
-// MemberPermissionsSection.tsx, ServerTranslationSection.tsx, on
-// components/settings/ImmediateSetting.tsx): no Save button; a failure shows
-// under the row and the Switch goes back to the stored value.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -12,14 +7,11 @@ import '../data/workspace_controller.dart';
 import 'administration_immediate.dart';
 import 'administration_support.dart';
 
-/// Rebuild helper: a `setState` that survives an unmounted state.
 mixin _Refresh<T extends StatefulWidget> on State<T> {
   void refresh() {
     if (mounted) setState(() {});
   }
 }
-
-// ------------------------------------------------------------ System Channels
 
 class AdminSystemChannelsSection extends StatefulWidget {
   const AdminSystemChannelsSection({super.key, required this.w});
@@ -33,8 +25,6 @@ class _SystemChannelsState extends State<AdminSystemChannelsSection>
   WorkspaceController get w => widget.w;
   late final hideAllSave = ImmediateSave(refresh);
 
-  /// The switch shows the change while it is on its way, then the channel
-  /// list's answer.
   bool? pending;
 
   bool get currentHidden => !w.channels.any((c) => c.name == 'all');
@@ -54,7 +44,6 @@ class _SystemChannelsState extends State<AdminSystemChannelsSection>
   Future<bool> saveHidden(bool checked) async {
     pending = checked;
     final saved = await hideAllSave.run(() async {
-      // #all has dedicated hide/restore endpoints; they need no channel id.
       await w.command(
         'POST',
         '/channels/system/all/${checked ? 'hide' : 'restore'}',
@@ -66,9 +55,6 @@ class _SystemChannelsState extends State<AdminSystemChannelsSection>
     return saved;
   }
 
-  /// Hiding #all takes it away from everyone, so it is confirmed first, with
-  /// the same confirmation as the channel's own settings; bringing it back is
-  /// at once.
   void changed(bool checked) {
     if (!checked) {
       unawaited(saveHidden(false));
@@ -105,8 +91,6 @@ class _SystemChannelsState extends State<AdminSystemChannelsSection>
     ),
   );
 }
-
-// ------------------------------------------------------------ Member Permissions
 
 class AdminMemberPermissionsSection extends StatefulWidget {
   const AdminMemberPermissionsSection({super.key, required this.w});
@@ -151,9 +135,6 @@ class _MemberPermissionsState extends State<AdminMemberPermissionsSection>
     return saved;
   }
 
-  /// Hiding the directory changes what every member sees, and it can be turned
-  /// back: it applies at once with Undo on a toast. Showing it again needs no
-  /// Undo.
   Future<void> changed(bool checked) async {
     final serverId = w.server?.id;
     final saved = await saveHideHumans(checked);
@@ -189,8 +170,6 @@ class _MemberPermissionsState extends State<AdminMemberPermissionsSection>
   }
 }
 
-// ------------------------------------------------------------ Translation
-
 class AdminTranslationSection extends StatefulWidget {
   const AdminTranslationSection({super.key, required this.w});
   final WorkspaceController w;
@@ -202,8 +181,6 @@ class _TranslationState extends State<AdminTranslationSection> with _Refresh {
   WorkspaceController get w => widget.w;
   late final enabledSave = ImmediateSave(refresh);
 
-  /// The switch shows the change while it is on its way; a failure puts the
-  /// stored value back.
   bool? pending;
 
   @override
@@ -227,7 +204,6 @@ class _TranslationState extends State<AdminTranslationSection> with _Refresh {
         '/servers/${w.server!.id}/translation-settings',
         data: {'translationEnabled': checked},
       );
-      // Message rows follow the accepted gate without a reload.
       w.services.translations.adoptServerSettings(response);
     }, (e) => adminApiError(e, 'Failed to update server translation setting'));
     pending = null;
@@ -235,9 +211,6 @@ class _TranslationState extends State<AdminTranslationSection> with _Refresh {
     return saved;
   }
 
-  /// Turning translation off stops it for every member, and it can be turned
-  /// back on: it applies at once with Undo on a toast. Turning it on needs
-  /// none.
   Future<void> changed(bool checked) async {
     final serverId = w.server?.id;
     final saved = await saveEnabled(checked);

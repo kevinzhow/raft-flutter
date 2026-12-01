@@ -1,5 +1,3 @@
-/// Mounted Web messageSyncDomain.ts compatibility domain. Message sequence is
-/// sparse per channel; the existing socket resume transport owns replay repair.
 library;
 
 import 'core.dart';
@@ -22,8 +20,6 @@ class MessageSync {
           ..removeWhere((id, _) => ids.contains(id)),
   );
 
-  /// Replace retained body copies after an authoritative read. This does not
-  /// hydrate new scopes or change applied sequences, epochs or repair state.
   void replaceBodies(String channel, Iterable<Map<String, dynamic>> values) {
     if (!channelIds.contains(channel)) return;
     core.projectState('messages', channel, (state) {
@@ -56,8 +52,6 @@ class MessageSync {
     ],
   );
 
-  /// Null means a duplicate/regression; a missing sequence keeps the legacy
-  /// fallback, exactly as the mounted Web consumer does.
   Map<String, dynamic>? consumeNew(Map<String, dynamic> row) {
     final value = row['seq'];
     final seq = value is int && value > 0 && value <= maxSafeInteger
@@ -89,8 +83,6 @@ Map<String, dynamic> mergeMessageProjection(
   Map<String, dynamic> incoming,
 ) {
   final merged = <String, dynamic>{...?previous, ...incoming};
-  // Canonical manifest's shared-null-preserve policy. Partial task updates
-  // must not erase loaded text/author/attachments or the existing commentRef.
   if (previous?['commentRef'] != null && incoming['commentRef'] == null) {
     merged['commentRef'] = previous!['commentRef'];
   }

@@ -29,7 +29,6 @@ typedef FeedbackAttachmentLoader = Future<Uint8List> Function(
   String attachmentId,
 );
 
-/// Picks image attachments (the Web `<input type=file accept=...>`).
 typedef FeedbackFilePicker = Future<List<SourceFeedbackFile>> Function();
 
 const _imageTypes = {
@@ -40,8 +39,6 @@ const _imageTypes = {
   'webp': 'image/webp',
 };
 
-/// The host picker restricted to FEEDBACK_ATTACHMENT_TYPES. Files over the
-/// size limit are not read; the store reports them by name.
 Future<List<SourceFeedbackFile>> pickFeedbackImages() async {
   final files = await selectImages(
     typeGroup: XTypeGroup(
@@ -70,8 +67,6 @@ Future<List<SourceFeedbackFile>> pickFeedbackImages() async {
   return picked;
 }
 
-/// Account-owned My Feedback workspace: inbox, New feedback, the ticket
-/// conversation with its reply composer, and Close ticket.
 class SourceFeedbackView extends StatefulWidget {
   const SourceFeedbackView({
     super.key,
@@ -83,12 +78,8 @@ class SourceFeedbackView extends StatefulWidget {
   final WorkspaceController controller;
   final ValueChanged<int>? onUnreadChanged;
 
-  /// The web origin a copied ticket link points at (Web `shareableWebOrigin`);
-  /// defaults to the one the connected server's web app lives on.
   final Uri? frontendOrigin;
 
-  /// `/settings/feedback/ticket/:id` deep link (the Report Issue dialog's
-  /// "View ticket"): the ticket opens once the inbox is read.
   final String? initialTicketId;
   @override
   State<SourceFeedbackView> createState() => _SourceFeedbackViewState();
@@ -98,9 +89,6 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
   late SourceFeedbackStore store;
   StreamSubscription<RaftEvent>? session;
 
-  /// The inbox's first page as the last visit accepted it (this session, in
-  /// memory): painted at the first frame while the store's own read runs, so
-  /// a revisit shows rows instead of a skeleton.
   static const _inboxKey = 'feedback:inbox';
   List<SourceFeedbackTicket> seed = const [];
   List<SourceFeedbackTicket> _remembered = const [];
@@ -126,8 +114,6 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
     );
   }
 
-  /// Account/server identity only: the inbox survives channel switches and
-  /// thread opens (Source feedback store is account-owned).
   String? authority() {
     final w = widget.controller;
     final user = w.client.user;
@@ -152,9 +138,6 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
     }
   }
 
-  /// handsFeedbackTransport writes: multipart `FormData` (fields +
-  /// `attachments`) or JSON, upload progress capped below 1 until the
-  /// response, and cancellation tied to the store's abort handle.
   Future<dynamic> post(
     String path, {
     Map<String, dynamic>? json,
@@ -232,7 +215,6 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
   void changed() {
     if (!mounted) return;
     if (store.syncAuthority()) {
-      // Another account/server/role: the previous page is not its inbox.
       setState(() => seed = const []);
       _remembered = const [];
       unawaited(store.loadList());
@@ -291,7 +273,6 @@ class _SourceFeedbackViewState extends State<SourceFeedbackView> {
 String _status(String status, String? closure) => switch (status) {
   'in_progress' => 'In progress',
   'resolved' => 'Resolved',
-  // FeedbackStatusChip: closed as completed reads Resolved.
   'closed' when closure == 'completed' => 'Resolved',
   'closed' => 'Closed',
   _ => 'Open',
@@ -306,7 +287,6 @@ String? _reason(String? reason) => switch (reason) {
   _ => null,
 };
 
-/// useSafeError: the closed transport error set, never server text.
 String _errorCopy(SourceFeedbackError error) => switch (error) {
   SourceFeedbackError.unavailable => "Couldn't load feedback. Try again.",
   SourceFeedbackError.unauthorized =>
@@ -374,21 +354,14 @@ List<RaftFeedbackPendingFile> _pending(List<SourceFeedbackPending> items) => [
     ),
 ];
 
-// Original provider.js16–20 formats new Date(number): epoch milliseconds,
-// local timezone, medium date (including year), short localized time.
 bool _dateSymbolsReady = false;
 String _date(BuildContext context, int milliseconds) {
   if (!_dateSymbolsReady) {
-    // intl's local provider installs its bundled symbol tables synchronously;
-    // the returned completed Future performs no network or file operations.
     unawaited(initializeDateFormatting());
     _dateSymbolsReady = true;
   }
   final zh = Localizations.localeOf(context).languageCode == 'zh';
   final value = DateTime.fromMillisecondsSinceEpoch(milliseconds);
-  // Intl.DateTimeFormat(dateStyle medium, timeStyle short): en joins the
-  // date and time with ", " ("Oct 3, 2026, 10:00 AM").
-  // Chromium's Intl separates the time and day period with a plain space.
   return (zh
           ? DateFormat.yMMMd('zh_CN').add_jm().format(value)
           : '${DateFormat.yMMMd('en').format(value)}, '
@@ -398,10 +371,6 @@ String _date(BuildContext context, int milliseconds) {
 
 String _size(int bytes) => '${(bytes / 1024).ceil()} kB';
 
-/// Transport-independent presentation of [SourceFeedbackStore] (widget
-/// tests drive it with fake transports). The Settings host supplies the
-/// "Feedback" panel header above it; the workspace is raft_ui's hands-feedback
-/// port (inbox, New feedback form, ticket conversation, close dialog).
 class SourceFeedbackProjectionView extends StatefulWidget {
   const SourceFeedbackProjectionView({
     super.key,
@@ -413,17 +382,11 @@ class SourceFeedbackProjectionView extends StatefulWidget {
   });
   final SourceFeedbackStore store;
 
-  /// The open ticket's shareable address (the header's Copy link); null hides
-  /// the action.
   final String? Function(String ticketId)? ticketLink;
   final FeedbackFilePicker? pickFiles;
 
-  /// Reads a ticket's attachment with the session (Web `openAttachment`);
-  /// without it the sent attachments stay plain rows.
   final FeedbackAttachmentLoader? loadAttachment;
 
-  /// The previous visit's first inbox page, shown instead of the skeleton
-  /// until the store's own read lands.
   final List<SourceFeedbackTicket> inboxSeed;
 
   @override
@@ -476,7 +439,6 @@ class _SourceFeedbackProjectionViewState
     super.dispose();
   }
 
-  /// FeedbackTicket refreshes on window focus.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -493,7 +455,6 @@ class _SourceFeedbackProjectionViewState
     );
   }
 
-  /// Store -> controllers, the dialog route and announcements.
   void sync() {
     if (!mounted) return;
     final nextRoute = store.route;
@@ -564,8 +525,6 @@ class _SourceFeedbackProjectionViewState
     );
   }
 
-  /// FeedbackTicketLinkAction: copies the ticket's link at once (no request),
-  /// then says so; a refused clipboard says so too.
   Future<void> _copyLink(String url) async {
     var copied = true;
     try {
@@ -583,9 +542,6 @@ class _SourceFeedbackProjectionViewState
 
   int _previewRequest = 0;
 
-  /// Web `openAttachment`: the screenshot is read with the session, then
-  /// shown in the lightbox; a failure says so and shows nothing. The latest
-  /// tap wins, and an answer for another account or screen is dropped.
   Future<void> _openSent(String ticketId, SourceFeedbackAttachment file) async {
     final request = ++_previewRequest;
     try {
@@ -608,7 +564,6 @@ class _SourceFeedbackProjectionViewState
     }
   }
 
-  /// Web `openPendingAttachment`: a picked screenshot, before it is sent.
   void _openPending(String id) {
     _previewRequest++;
     for (final item in [...store.newAttachments, ...store.replyAttachments]) {
@@ -680,8 +635,6 @@ class _SourceFeedbackProjectionViewState
       };
 
   Widget _inbox(BuildContext context) {
-    // Nothing accepted yet but the previous visit's page is known: show it
-    // while the first read runs (no skeleton, no jump when rows are replaced).
     final seeded =
         store.tickets.isEmpty &&
         store.listLoading &&
@@ -753,7 +706,6 @@ class _SourceFeedbackProjectionViewState
     for (final ticket in rows)
       RaftFeedbackTicketRow(
         id: ticket.id,
-        // User content: first line only, never a dictionary lookup.
         title: ticket.title,
         date: _date(context, ticket.updatedAt),
         problem: ticket.kind != 'feedback',

@@ -6,7 +6,6 @@ import 'message_history_pages.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// Adapter for existing body owners. The pool stores no message authority.
 class MessageHistoryMemory {
   static final _uncachedSamples = Expando<RaftIdleTimer>();
 
@@ -21,7 +20,6 @@ class MessageHistoryMemory {
     if (memory != null) {
       memory.samplePosition(owner, capture);
     } else if (sampleWithoutStorage) {
-      // The visible thread row also drives the live outline without a cache.
       final timer = _uncachedSamples[owner] ??= RaftIdleTimer(
         yieldToAnimation: false,
       );
@@ -92,9 +90,6 @@ class MessageHistoryMemory {
         main == w.presentation.channel?.id &&
         thread == w.state.threadChannelId;
     if (principal == null || server == null || !current()) return result;
-    // Resolve retained window snapshots once, then index their rows once.
-    // Re-reading every snapshot for every channel makes a long session's
-    // maintenance quadratic and repeatedly rebuilds inactive projections.
     final snapshots = w.messageWindows.retainedSnapshots.toList();
     final retained = <String, List<Map<String, dynamic>>>{};
     void retain(Map<String, dynamic> row) {
@@ -166,8 +161,6 @@ class MessageHistoryMemory {
                 ?.key;
       final membership = w.messageWindows.accepted[id];
       final displayed = w.messageWindows.rows(id);
-      // Restored contexts may coexist with a cached tail before a view reports
-      // geometry. An absent/stale view anchor cannot select that hidden tail.
       if (active &&
           displayed.isNotEmpty &&
           displayed.length <= storage.memory.activeLimit &&

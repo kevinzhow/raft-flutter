@@ -1,7 +1,3 @@
-// Agent / member dialogs of the Web `components/agent` and `components/member`
-// folders: the radio mark of raft-ui `RadioGroupItem` and `ResetAgentDialog`.
-// Values come from the generated recipes; Tailwind classes written in the JSX
-// are resolved in comments.
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
@@ -23,9 +19,6 @@ import 'settings_controls.dart';
 import 'settings_layout.dart' show RaftSettingsText;
 import 'theme.dart';
 
-/// Web `ResetAgentDialog`: [ConfirmDialog] (`max-w-md`) holding a radio group
-/// of restart / reset-session / full-reset, a warning banner for the full reset
-/// and a confirm button that follows the chosen mode.
 class RaftResetAgentDialog extends StatefulWidget {
   const RaftResetAgentDialog({
     super.key,
@@ -37,7 +30,6 @@ class RaftResetAgentDialog extends StatefulWidget {
   final String agentName;
   final bool canFullReset, memberRuntimeOnly;
 
-  /// Runs the reset for `restart`, `session` or `full`.
   final Future<void> Function(String mode) onConfirm;
   @override
   State<RaftResetAgentDialog> createState() => _RaftResetAgentDialogState();
@@ -81,8 +73,6 @@ class _RaftResetAgentDialogState extends State<RaftResetAgentDialog> {
   @override
   void didUpdateWidget(RaftResetAgentDialog old) {
     super.didUpdateWidget(old);
-    // The chosen mode can leave the list (e.g. Full Reset once the viewer
-    // loses permission while the dialog is open): fall back to the default.
     if (!options.any((o) => o.$1 == mode)) mode = 'restart';
   }
 
@@ -116,7 +106,6 @@ class _RaftResetAgentDialogState extends State<RaftResetAgentDialog> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Product composition classes are extracted from ResetAgentDialog;
           RaftRadioGroup<String>(
             value: mode,
             onChanged: (next) => setState(() => mode = next),
@@ -167,10 +156,6 @@ class _RaftResetAgentDialogState extends State<RaftResetAgentDialog> {
   }
 }
 
-/// Web `AgentProfileEditDialog`: one profile field (display name, description
-/// or role) in a `max-w-lg` Dialog with Cancel / Save (`accent`, enabled once
-/// the staged value differs). Saving runs [onSave]; a failure is shown as a
-/// warning banner in the body.
 class RaftAgentProfileEditDialog extends StatefulWidget {
   const RaftAgentProfileEditDialog({
     super.key,
@@ -183,15 +168,12 @@ class RaftAgentProfileEditDialog extends StatefulWidget {
     this.roleOptions = const [],
   });
 
-  /// `displayName`, `description` or `role`.
   final String field;
   final String displayName, description, namePlaceholder;
   final String? role;
 
-  /// Roles the viewer may assign: (id, label).
   final List<(String, String)> roleOptions;
 
-  /// Receives the changed field only.
   final Future<void> Function(Map<String, dynamic> fields) onSave;
   @override
   State<RaftAgentProfileEditDialog> createState() =>
@@ -214,9 +196,6 @@ class _RaftAgentProfileEditDialogState
     super.dispose();
   }
 
-  /// `requestClose` of AgentProfileEditDialog.tsx: nothing while saving, a
-  /// dirty draft asks before it is discarded. The X, Cancel, Escape, Back
-  /// and an outside press all run it.
   Future<void> requestClose() async {
     if (saving || confirming) return;
     if (!dirty) {
@@ -272,7 +251,6 @@ class _RaftAgentProfileEditDialogState
       if (mounted) {
         setState(() {
           saving = false;
-          // Web: `data.error || agent.detail.editProfile.saveFailed`.
           error = RaftErrorScope.of(context)(
             e,
             fallback: 'Could not save changes. Try again.',
@@ -282,7 +260,6 @@ class _RaftAgentProfileEditDialogState
     }
   }
 
-  /// `FormField` label `mb-1` plus the Field root's recipe `gap`.
   double fieldGap(RaftTokens t) =>
       4 +
       (field_recipe.RaftFieldRecipe.resolve(

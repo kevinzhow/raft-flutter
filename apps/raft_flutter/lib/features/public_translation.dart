@@ -1,9 +1,3 @@
-// Message translation on the Public server page (Web PublicServerPage.tsx
-// `useTranslationBatch(..., {skipSettingsLoad: true})` and translationStore
-// `publicServerProjection`): the server's gate comes with the public readback,
-// requests go to `POST /public/servers/:slug/message-translations:batch`, and
-// a signed-out visitor keeps the preferences in the browser
-// (`raft:public-translation-preferences:v1`) instead of the account.
 import 'dart:async';
 import 'dart:convert';
 
@@ -15,12 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/message_translation_store.dart';
 import '../data/workspace_cache.dart';
 
-/// Web `PUBLIC_TRANSLATION_PREFERENCES_KEY`.
 const publicTranslationPreferencesKey =
     'raft:public-translation-preferences:v1';
 
-/// The preference fields a signed-out visitor keeps locally (Web
-/// `writePublicTranslationPreferences`).
 const publicTranslationPreferenceFields = [
   'preferredLanguage',
   'preferredTimezone',
@@ -29,10 +20,7 @@ const publicTranslationPreferenceFields = [
   'preferredTimeFormat',
 ];
 
-/// A signed-out visitor's translation preferences, kept on this device.
 class PublicLocalPreferences extends ChangeNotifier {
-  /// The record the translation store reads; replaced (never mutated) on a
-  /// change so its memo can follow identity.
   Map<String, dynamic> json = const {};
   bool _disposed = false;
 
@@ -50,12 +38,9 @@ class PublicLocalPreferences extends ChangeNotifier {
         };
         notifyListeners();
       }
-    } catch (_) {
-      // Unreadable: the defaults.
-    }
+    } catch (_) {}
   }
 
-  /// Merges [fields] and saves; a null value clears the preference.
   Future<void> update(Map<String, Object?> fields) async {
     json = {...json, ...fields};
     notifyListeners();
@@ -66,9 +51,7 @@ class PublicLocalPreferences extends ChangeNotifier {
           for (final key in publicTranslationPreferenceFields) key: json[key],
         }),
       );
-    } catch (_) {
-      // Not saved: the choice still holds for this visit.
-    }
+    } catch (_) {}
   }
 
   @override
@@ -83,8 +66,6 @@ class PublicLocalPreferences extends ChangeNotifier {
   }
 }
 
-/// The session facts the translation store needs when there is no workspace:
-/// a visitor reading a public server owns nothing on the device.
 class PublicTranslationAuthority implements MessageTranslationAuthority {
   PublicTranslationAuthority(this.client);
   @override
@@ -108,9 +89,6 @@ class PublicTranslationAuthority implements MessageTranslationAuthority {
   void saveTranslationGate(String serverId, Map<String, dynamic>? gate) {}
 }
 
-/// Web `getPublicPersonalSettingsTabIds`: which personal Settings tabs a
-/// public-page visitor gets. Language & Region only where the server offers
-/// translation.
 List<String> publicPersonalSettingsTabs({
   required bool authenticated,
   required bool translationEnabled,
@@ -120,8 +98,6 @@ List<String> publicPersonalSettingsTabs({
   'appearance',
 ];
 
-/// Web MessageItem `TranslationIndicator` for [message]: the status line
-/// under a translated message, or null.
 Widget? publicTranslationStatus(
   BuildContext context,
   MessageTranslationStore store,

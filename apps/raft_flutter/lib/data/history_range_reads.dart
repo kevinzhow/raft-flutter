@@ -1,6 +1,5 @@
 import 'history_gaps.dart';
 
-/// Metadata from a complete, accepted page; never retains an HTTP body.
 class HistoryRangeProof {
   const HistoryRangeProof(
     this.lower,
@@ -34,8 +33,6 @@ class HistoryRangeProof {
   }
 }
 
-/// One reconnect/online-window generation. Completed coverage and in-flight
-/// acceptance share a lifetime, so a transport completion alone proves nothing.
 class HistoryRangeReads {
   static final _owners = Expando<HistoryRangeReads>();
   static HistoryRangeReads of(Object owner) =>

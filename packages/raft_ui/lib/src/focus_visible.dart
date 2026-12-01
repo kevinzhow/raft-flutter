@@ -2,8 +2,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// CSS focus-visible is keyboard modality, not Flutter's mouse/traditional
-/// focus mode. This process-local tracker stores no account or product state.
 class RaftFocusVisible extends ChangeNotifier {
   static final shared = RaftFocusVisible();
   bool keyboard = true;
@@ -16,7 +14,6 @@ class RaftFocusVisible extends ChangeNotifier {
 
   void addRingListener(VoidCallback listener) {
     acquire();
-    // A pointer can open a view before its first Composer mounts.
     (_ringModality ??= _RingModality(
       _clock,
       _lastInput,
@@ -74,8 +71,6 @@ class RaftFocusVisible extends ChangeNotifier {
 
 enum _InputModality { virtual, pointer, keyboard }
 
-/// raft-ui 0.95.3's focus-ring gate. Editing keys leave pointer modality
-/// in place while the editor keeps focus, even when the field is focus-visible.
 class _RingModality extends ChangeNotifier {
   _RingModality(this._clock, this._lastInput, bool keyboard) {
     if (_lastInput != null) {
@@ -171,8 +166,6 @@ class _RingModality extends ChangeNotifier {
         _setMode(_InputModality.keyboard);
       }
     } else if (_lastInput == null || now - _lastInput! > _causeWindow) {
-      // Focus without a recent input includes assistive technology and
-      // programmatic focus. Keep the indicator available in both cases.
       _setMode(_InputModality.virtual);
     }
   }

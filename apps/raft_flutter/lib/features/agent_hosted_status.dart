@@ -1,12 +1,3 @@
-// Web components/agent/HostedRuntimeStatus.tsx: what the profile's External
-// setup shows for a cloud agent instead of the manual setup steps. The
-// provisioning state as a status chip (setting up / running / syncing /
-// setup failed / removing / removed), "Runs in the cloud" and "Free for a
-// limited time", the provider's last error, and Retry. After the provider
-// refused the picked model (`retryNeedsModel`) a retry names the model again
-// (never silently the default). While the provider is still working the
-// panel re-reads the agent's external status every 5 seconds
-// (`HOSTED_RUNTIME_POLL_MS`).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -34,8 +25,6 @@ class AgentHostedRuntimeStatus extends StatefulWidget {
   final String agentId;
   final HostedRuntimeSummary summary;
 
-  /// A fresher `GET /agents/:id/external-status` (a poll, or the read after a
-  /// retry): the profile adopts it.
   final void Function(Map<String, dynamic> status) onStatus;
 
   @override
@@ -112,13 +101,11 @@ class _AgentHostedRuntimeStatusState extends State<AgentHostedRuntimeStatus> {
       final status = await _read();
       if (status != null && mounted) widget.onStatus(status);
     } catch (_) {
-      // The next tick tries again; a failed poll shows nothing.
     } finally {
       _polling = false;
     }
   }
 
-  /// `HostedModelsList` once the retry's list is in.
   String? get _pickedModel {
     final view = models.view;
     return view != null && view.locked ? null : _modelPick;
@@ -184,7 +171,6 @@ class _AgentHostedRuntimeStatusState extends State<AgentHostedRuntimeStatus> {
               label: tr(describe.label),
               appearance: RaftBadgeRecipeAppearance.soft,
               variant: switch (describe.tone) {
-                // Web v1.24 `variant="busy"`: the Working chip's wash.
                 HostedStateTone.primary => RaftBadgeRecipeVariant.accent,
                 HostedStateTone.success => RaftBadgeRecipeVariant.success,
                 HostedStateTone.warning => RaftBadgeRecipeVariant.warning,
@@ -202,8 +188,6 @@ class _AgentHostedRuntimeStatusState extends State<AgentHostedRuntimeStatus> {
                 },
               ),
             ),
-            // The provider's name is not shown to people: a cloud agent
-            // "runs in the cloud".
             RaftBadge(
               key: const ValueKey('hosted-runtime-location'),
               label: tr('Runs in the cloud'),

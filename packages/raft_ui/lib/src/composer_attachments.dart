@@ -1,8 +1,3 @@
-// Presentation of the Web MessageInput pending attachments
-// (packages/web/src/components/message/MessageInput.tsx: SortableAttachment,
-// `<ComposerAttachments>` and the failed-upload alert rows) over the raft-ui
-// `composerAttachment` recipe. The app owns the upload lifecycle and passes a
-// view model; this file never reads files, network or controllers.
 import 'hover_region.dart';
 
 import 'dart:typed_data';
@@ -26,11 +21,8 @@ import 'tooltip.dart';
 import 'sized_image.dart';
 import 'reorderable_wrap.dart';
 
-/// Web `PendingFile.uploadStatus`: `validating` is the local selection check
-/// that runs before any transfer, `queued` is not shown separately.
 enum RaftComposerAttachmentStatus { checking, uploading, ready, failed }
 
-/// One pending file as Web `SortableAttachment` / the failure row shows it.
 @immutable
 class RaftComposerAttachment {
   const RaftComposerAttachment({
@@ -48,45 +40,26 @@ class RaftComposerAttachment {
   });
   final String id, name;
 
-  /// Browser `file.type`; empty falls back to the localized "file".
   final String mimeType;
 
-  /// Bytes of a previewable raster image (Web `preview` object URL), or null
-  /// for the file card.
   final Uint8List? preview;
   final RaftComposerAttachmentStatus status;
 
-  /// Whole percent 0..100 (Web `uploadProgress`).
   final int progress;
   final String? error;
 
-  /// Web `uploadCanRetry !== false`.
   final bool canRetry;
 
-  /// Web `isBillingUploadQuotaError`: the failed file stays a chip (with the
-  /// failed overlay) and the banner carries the message.
   final bool quotaBlocked;
 
-  /// Web `failedReason` (SortableAttachment / AttachmentChipBody): a file the
-  /// selection check refused for a reason no plan changes stays on its chip
-  /// (not in an alert row); [failedLabel] is the short line on its failed
-  /// cover and [failedDetail] the whole reason (tooltip and semantics).
   final String? failedLabel, failedDetail;
 
-  /// Failed files except quota errors and refused files leave the chip list
-  /// for an alert row.
   bool get inFailureRow =>
       status == RaftComposerAttachmentStatus.failed &&
       !quotaBlocked &&
       failedLabel == null;
 }
 
-/// Lets a subtree paint and hit-test outside the box it occupies in layout
-/// (CSS overflow that is not clipped): the remove badge of a chip sits at
-/// `top:-6 right:-6`, and Flutter hit tests stop at the parent's size. The
-/// child is laid out [overhang] larger on each affected side and shifted back,
-/// so the box taking part in the parent's layout is unchanged while hover and
-/// taps reach the overhanging part.
 class _Overhang extends SingleChildRenderObjectWidget {
   const _Overhang({required this.overhang, super.child});
   final EdgeInsets overhang;
@@ -163,8 +136,6 @@ class _RenderOverhang extends RenderShiftedBox {
   }
 }
 
-/// `ComposerAttachments` plus the failed-upload alert rows, inside the
-/// MessageInput `flex-col gap-2` column.
 class RaftComposerAttachments extends StatelessWidget {
   const RaftComposerAttachments({
     super.key,
@@ -176,13 +147,10 @@ class RaftComposerAttachments extends StatelessWidget {
   });
   final List<RaftComposerAttachment> items;
 
-  /// Web `handleAttachmentDragEnd`: the chips were dragged into a new order
-  /// (ids of every chip, in order). Null leaves them fixed.
   final ValueChanged<List<String>>? onReorder;
   final ValueChanged<RaftComposerAttachment> onRemove;
   final ValueChanged<RaftComposerAttachment>? onRetry;
 
-  /// Opens the local preview of a ready image (Web `openDraftImagePreview`).
   final ValueChanged<RaftComposerAttachment>? onPreview;
 
   static const double gap = 8;
@@ -200,10 +168,6 @@ class RaftComposerAttachments extends StatelessWidget {
     if (chips.isEmpty && failures.isEmpty) return const SizedBox.shrink();
     final t = RaftTokens.of(context);
     final root = _style(t, image: false, touch: false).attachments;
-    // Each chip's layout box carries the 6px its remove badge overhangs
-    // (top and right), so hover and taps reach the badge; the gaps shrink by
-    // the same 6px and [_Overhang] shifts the whole slot back, which leaves
-    // the CSS geometry (`flex flex-wrap gap-2`) unchanged.
     final hang = chips.isEmpty ? EdgeInsets.zero : _overhangInset;
     return _Overhang(
       overhang: hang,
@@ -290,9 +254,6 @@ class _AttachmentChipState extends State<_AttachmentChip> {
 
   RaftComposerAttachment get item => widget.item;
 
-  /// raft-ui 0.7 `composerAttachment`: a `fill-muted` card with a hairline
-  /// (file 176x64 / image 64x64), a bare ink-bordered remove square that is
-  /// always visible, and `layer-card` washes for checking / uploading / failed.
   Widget _buildRaft(BuildContext context, RaftTokens t) {
     final ui = t.ui;
     final image = item.preview != null;
@@ -334,7 +295,6 @@ class _AttachmentChipState extends State<_AttachmentChip> {
           : item.mimeType;
       body = Container(
         width: 176,
-        // `h-16`: a minimum, so larger text never overflows the chip.
         constraints: const BoxConstraints(minHeight: 64),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(

@@ -1,6 +1,3 @@
-// Web App.tsx ServerAccessDeniedPage: the page an unknown or forbidden
-// `/s/<slug>` shows before it redirects to the user's own server. Presentation
-// only: the app owns the fallback server, the 3 second timer and navigation.
 import 'package:flutter/material.dart';
 
 import 'components.dart';
@@ -11,11 +8,6 @@ import 'page_tokens.dart';
 import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 
-/// `flex min-h-0 flex-1 items-center justify-center bg-layer-canvas px-4
-/// font-display safe-top safe-bottom theme-brutal:bg-brutal-cream` around one
-/// `max-w-md` Card (`p-6`): "Server not found" h1, the redirect sentence
-/// (the fallback server name in bold, or "your server list") and one outline
-/// button.
 class RaftServerAccessDeniedPage extends StatelessWidget {
   const RaftServerAccessDeniedPage({
     super.key,
@@ -23,10 +15,8 @@ class RaftServerAccessDeniedPage extends StatelessWidget {
     this.serverName,
   });
 
-  /// The fallback server's name; null when the user has none to go to.
   final String? serverName;
 
-  /// "Go to my server" / "Choose a server".
   final VoidCallback onContinue;
 
   @override
@@ -110,7 +100,6 @@ class RaftServerAccessDeniedPage extends StatelessWidget {
                 minHeight: box.hasBoundedHeight ? box.maxHeight : 0,
               ),
               child: Padding(
-                // `px-4 safe-top safe-bottom` (`.safe-bottom` = inset + 1rem).
                 padding: EdgeInsets.fromLTRB(
                   16 + safe.left,
                   safe.top,
@@ -133,8 +122,6 @@ class RaftServerAccessDeniedPage extends StatelessWidget {
     );
   }
 
-  /// Splits an ICU-style `before<name></name>after` catalog string around the
-  /// bold server name.
   static InlineSpan _withName(String template, String name, TextStyle bold) {
     const marker = '<name></name>';
     final at = template.indexOf(marker);

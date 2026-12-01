@@ -1,13 +1,6 @@
-// Moving an agent to the cloud (Web v1.21.23, `targetKind: "hosted"`): what
-// differs from a move between computers. There is no target computer to start
-// on; the cloud checks the uploaded files, the user reviews what moves and
-// confirms the switch, and a cancel is only possible before the switch. Web
-// sources: components/agentMigration/{state,presentation,errors,
-// HostedMigrationReview,MigrationProgressPanel}.tsx.
 import '../data/migration_error.dart';
 import 'agent_migration_presentation.dart';
 
-/// `AGENT_MIGRATION_TARGET_KINDS`: a move to the cloud has no target computer.
 bool isHostedMigration(Map<String, dynamic> migration) =>
     migration['targetKind'] == 'hosted';
 
@@ -18,8 +11,6 @@ Map<String, dynamic>? _hostedReview(Map<String, dynamic> migration) =>
     ? Map<String, dynamic>.from(migration['hosted'] as Map)
     : null;
 
-/// `isHostedReviewPending`: the review is built and waits for the user's
-/// confirm (or cancel).
 bool isHostedReviewPending(Map<String, dynamic> migration) {
   final review = _hostedReview(migration);
   return isHostedMigration(migration) &&
@@ -28,14 +19,12 @@ bool isHostedReviewPending(Map<String, dynamic> migration) {
       !_has(review?['reviewConfirmedAt']);
 }
 
-/// `AgentMigrationHostedImportSummary` of the pending review, else null.
 Map<String, dynamic>? hostedReviewSummary(Map<String, dynamic> migration) {
   if (!isHostedReviewPending(migration)) return null;
   final summary = _hostedReview(migration)?['importSummary'];
   return summary is Map ? Map<String, dynamic>.from(summary) : null;
 }
 
-/// state.ts HOSTED_MIGRATION_PROGRESS_STEPS.
 const hostedMigrationProgressSteps = <String>[
   'Prepare and upload',
   'Check files',
@@ -44,7 +33,6 @@ const hostedMigrationProgressSteps = <String>[
   'Running in the cloud',
 ];
 
-/// `hostedMigrationProgressStep`: 0-based; the steps' length once completed.
 int hostedMigrationProgressStep(Map<String, dynamic> migration) {
   final state = migration['state'];
   if (migrationPhase(state as String?) == 'completed') {
@@ -62,16 +50,12 @@ int hostedMigrationProgressStep(Map<String, dynamic> migration) {
   return 0;
 }
 
-/// `canCancelMigration` after the switch: a cloud agent already runs in the
-/// cloud and there is no computer to hand it back to.
 bool hostedCancelRefused(Map<String, dynamic> migration) =>
     isHostedMigration(migration) &&
     (_has(migration['flippedAt']) ||
         migration['state'] == 'arriving' ||
         migration['state'] == 'starting');
 
-/// presentation.ts HOSTED_ARRIVAL_ATTENTION_IDS: after the switch a move to
-/// the cloud can stall without ending (a retry may still finish it).
 const _attentionCopy = <String, String>{
   'HOSTED_IMPORT_FAILED': "The cloud couldn't import the workspace files. This can still finish, and the Raft team has been alerted. If you contact support, include the migration ID.",
   'HOSTED_IMPORT_STALLED': "The cloud still hasn't imported the workspace files, long after the switch. This can still finish, and the Raft team has been alerted. If you contact support, include the migration ID.",
@@ -80,8 +64,6 @@ const _attentionCopy = <String, String>{
   'HOSTED_PROVIDER_MISMATCH': "The cloud found this agent under a different account than Raft expected, a configuration problem on Raft's side. The Raft team has been alerted. If you contact support, include the migration ID.",
 };
 
-/// `hostedArrivalAttentionReason`: why a switched move to the cloud needs
-/// attention, or null while it is fine or over.
 String? hostedArrivalAttentionReason(Map<String, dynamic> migration) {
   if (!isHostedMigration(migration) ||
       (migration['state'] != 'arriving' && migration['state'] != 'starting')) {
@@ -91,7 +73,6 @@ String? hostedArrivalAttentionReason(Map<String, dynamic> migration) {
   return reason is String && _attentionCopy.containsKey(reason) ? reason : null;
 }
 
-/// Where the migration goes: the target computer, or the cloud.
 Object migrationNoticeTargetLabel(
   List<Map<String, dynamic>> machines,
   Map<String, dynamic> migration,
@@ -101,9 +82,6 @@ Object migrationNoticeTargetLabel(
 
 const _agentNotCreated = 'HOSTED_AGENT_NOT_CREATED';
 
-/// presentation.ts `migrationFailurePresentation` for a move to the cloud
-/// where it differs, else null: the cloud never set the agent up (so Raft put
-/// it back), or the agent switched but did not finish setting up.
 MigrationPresentation? hostedFailureOverride(
   Map<String, dynamic> migration,
   List<Map<String, dynamic>> machines,
@@ -135,8 +113,6 @@ MigrationPresentation? hostedFailureOverride(
   return null;
 }
 
-/// The upload from the source is the only transfer that can drop in a move to
-/// the cloud.
 MigrationPresentation? hostedTransportLost(
   Map<String, dynamic> migration,
   Object source,
@@ -156,8 +132,6 @@ MigrationPresentation? hostedTransportLost(
   );
 }
 
-/// presentation.ts `migrationNoticePresentation` for a move to the cloud
-/// where it differs from a computer move; null falls back to the shared copy.
 MigrationNoticePresentation? hostedNoticePresentation(
   Map<String, dynamic> migration,
   Object source,
@@ -238,8 +212,6 @@ MigrationNoticePresentation? hostedNoticePresentation(
   return null;
 }
 
-/// MigrationProgressPanel `HOSTED_HEADER_IDS`: the English header of a move
-/// to the cloud (`{target}` is not used).
 String hostedPanelHeader(Map<String, dynamic> migration) {
   final state = migration['state'] as String?;
   final phase = migrationPhase(state);
@@ -255,7 +227,6 @@ String hostedPanelHeader(Map<String, dynamic> migration) {
   return phase == 'active' ? 'Moving to the cloud' : 'Move to the cloud';
 }
 
-/// `HostedMigrationReview` skip reasons (`AgentMigrationHostedSkipReason`).
 String hostedSkipReasonLabel(String? reason) => switch (reason) {
   'symlink' => 'Symbolic links',
   'git' => 'Git data (.git)',
@@ -269,12 +240,8 @@ String hostedSkipReasonLabel(String? reason) => switch (reason) {
   _ => 'Other reasons',
 };
 
-/// How long a finished move to the cloud stays on the cloud agent's profile.
 const hostedArrivalVisible = Duration(hours: 24);
 
-/// `showsHostedArrival`: a cloud agent shows the migration section only for
-/// the move that brought it there: while it is switching, and for a day after
-/// it ends.
 bool hostedShowsArrival(Map<String, dynamic> migration, DateTime now) {
   if (migration.isEmpty ||
       !isHostedMigration(migration) ||

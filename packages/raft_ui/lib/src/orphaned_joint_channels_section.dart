@@ -1,7 +1,3 @@
-// Web components/settings/OrphanedJointChannelsSection.tsx (Settings > Server):
-// the joint channels this server holds that nobody here is in, each with a
-// Disconnect button. Presentation only: the app owns the list, the capability
-// check and the disconnect request.
 import 'package:flutter/material.dart';
 
 import 'error_presentation.dart';
@@ -14,8 +10,6 @@ import 'settings_controls.dart' show RaftSettingsRecipeButton;
 import 'settings_layout.dart';
 import 'theme.dart';
 
-/// One orphaned joint channel; [metadata] and [disconnectLabel] are formatted
-/// by the app (`Connected with {servers} · …`, `Disconnect {name}`).
 class RaftOrphanedJointChannelRow {
   const RaftOrphanedJointChannelRow({
     required this.id,
@@ -26,11 +20,6 @@ class RaftOrphanedJointChannelRow {
   final String id, name, metadata, disconnectLabel;
 }
 
-/// `<section className="mb-6">`: SectionHeader (GitBranch icon, label, count),
-/// the footnote description, an optional warning banner and a Card of
-/// hairline-ruled rows (`px-4 py-3`, `sm:min-h-11`): the `#name` and metadata,
-/// and an outline Disconnect button (`w-full` on a phone, `sm:w-auto` from
-/// 640px).
 class RaftOrphanedJointChannelsSection extends StatelessWidget {
   const RaftOrphanedJointChannelsSection({
     super.key,
@@ -42,12 +31,9 @@ class RaftOrphanedJointChannelsSection extends StatelessWidget {
   });
   final List<RaftOrphanedJointChannelRow> rows;
 
-  /// `settings.orphanedJointChannels.description`, formatted with the server.
   final String description;
   final ValueChanged<String> onDisconnect;
 
-  /// `disabled={confirming !== null}`: every button, while the confirmation is
-  /// open.
   final bool disabled;
   final String? error;
 

@@ -1,4 +1,3 @@
-// Web features/channel/ChannelMembers.tsx roster and staged membership adapter.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,16 +27,12 @@ import 'agent_metadata_catalog.dart' show sourceAgentActivities;
 import 'agent_metadata_projection.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 
-/// Web `ChannelMembers` participant count: agents + humans + Slack bridge
-/// participants (`externalMembers`).
 int channelRosterCount(dynamic roster) {
   int length(String key) =>
       roster is Map && roster[key] is List ? (roster[key] as List).length : 0;
   return length('humans') + length('agents') + length('externalMembers');
 }
 
-/// Web `isLocalMember`: a roster row belongs to this server unless it names
-/// another `serverId` than the channel's.
 bool isLocalChannelMember(Map<String, dynamic> member, RaftChannel channel) {
   final channelServer = channel.json['serverId'];
   final memberServer = member['serverId'];
@@ -48,11 +43,6 @@ bool isLocalChannelMember(Map<String, dynamic> member, RaftChannel channel) {
       memberServer == channelServer;
 }
 
-/// Web `useChannelMembers` + `useAgentDisplayState`: the roster snapshot with
-/// the canonical directory row (live activity, `lastSeenAt`) laid over it,
-/// resolved by [resolveAgentAmbientDisplay]. Without a live activity a
-/// managed stopped agent reads "Stopped" and an external agent silent for more
-/// than 120 s reads offline.
 AgentAmbientDisplay channelMemberAgentDisplay(
   Map<String, dynamic> roster, {
   Map? directory,
@@ -65,7 +55,6 @@ AgentAmbientDisplay channelMemberAgentDisplay(
   final activity = row['activityKind'] ?? row['activity'];
   final status = row['status'] is String ? row['status'] as String : 'offline';
   final external = row['external'] == true || row['runtime'] == 'external';
-  // A snapshot `offline` of a stopped agent is the absence of activity.
   final live =
       sourceAgentActivities.contains(activity) &&
       !(status == 'stopped' && !external && activity == 'offline');
@@ -96,8 +85,6 @@ RaftAvatarPresence channelMemberDisplayPresence(AgentAmbientDisplay display) =>
       },
     );
 
-/// Agent activity for the compact-list badge: the live directory row over the
-/// roster snapshot, else `agentStatusFallbackActivity(status)`.
 RaftAvatarPresence? channelMemberPresence(
   Map<String, dynamic> json, {
   Map? directory,
@@ -106,8 +93,6 @@ RaftAvatarPresence? channelMemberPresence(
   channelMemberAgentDisplay(json, directory: directory, now: now),
 );
 
-/// Header trigger: `Button size="sm" className="min-w-7 gap-1 px-1.5"` with
-/// `Users size={14}` and the mono participant count.
 class ChannelMembersButton extends StatefulWidget {
   const ChannelMembersButton({
     super.key,
@@ -126,7 +111,6 @@ class _ChannelMembersButtonState extends State<ChannelMembersButton> {
   @override
   void initState() {
     super.initState();
-    // The roster the composer read when the channel opened is shown at once.
     final roster = cachedChannelRoster(widget.controller, widget.channel.id);
     if (roster != null) {
       count =
@@ -223,8 +207,6 @@ class ChannelMembers extends StatefulWidget {
   final RaftChannel channel;
   final bool page;
 
-  /// Opens the create-agent dialog (the existing one); returns the created
-  /// agent row, or null when the dialog was dismissed.
   final Future<Map<String, dynamic>?> Function(
     BuildContext context,
     WorkspaceController w, {
@@ -232,12 +214,9 @@ class ChannelMembers extends StatefulWidget {
   })
   createAgentForm;
 
-  /// The page is mounted inside the desktop settings drawer (Web `OverflowSheet
-  /// bare`), so back from the roster returns to the drawer root.
   final bool embedded;
   final VoidCallback? onClose;
 
-  /// The settings drawer's dashed add tile lands directly in the add view.
   final bool startInAdd;
 
   static Future<void> show(
@@ -252,7 +231,6 @@ class ChannelMembers extends StatefulWidget {
       controller.navigation.navigate(
         controller.location.withQuery({
           'channelPage': '${RaftChannelPage.members.name}:${channel.id}',
-          // The drawer's dashed + tile lands straight in the add view.
           if (startInAdd) 'channelPageAdd': '1',
         }),
       );
@@ -289,7 +267,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
       if (!_inChannel.contains('${c.kind}:${c.id}')) c,
   ];
 
-  /// Agent rows (presence, profile seed) from the workspace directory.
   Map<String, Map<String, dynamic>> get agentRows => {
     for (final a in w.services.entityDirectory.rows(WorkspaceEntityKind.agents))
       '${a['id']}': a,
@@ -300,21 +277,14 @@ class _ChannelMembersState extends State<ChannelMembers> {
     for (final a in agents) 'agent:${a['id']}',
   };
 
-  /// The channel roster is the only per-channel read: it shows from the
-  /// composer's prefetched copy at the first frame (loading only on a true
-  /// cold open). Candidates and agent rows come from the workspace directory
-  /// and never hold the roster back.
   bool rosterKnown = false, adding = false;
   int rosterEpoch = 0;
   bool get loading => !rosterKnown || (addView && !_feed.ready);
   late bool addView = widget.startInAdd;
 
-  /// A failed add / role change (cleared by the next attempt, by a change to
-  /// the selection and by leaving the add view).
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next add or role change starts, the add selection changes or the add view is left.
   String? error;
 
-  /// A failed roster read: it ends with the next roster that loads.
   final loadError = CauseNotice();
   final selected = <String>{};
   final failedChoices = <String>{};
@@ -322,8 +292,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
 
   String? roleChanging;
 
-  /// The members page's profile stack top (`kind:id`): a row opens its member's
-  /// profile as the page's second level (`ProfilePanel presentation="embedded"`).
   ({String kind, String id})? profile;
 
   @override
@@ -339,8 +307,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
     }
     _feed.addListener(_directoryChanged);
     w.services.entityDirectory.addListener(_directoryChanged);
-    // Source useChannelMembers: a member change in this channel re-reads the
-    // roster in place, so a newly joined agent appears while the view is open.
     _events = w.client.events.listen(_event);
     ChannelRosterInvalidations.of(w.client).addListener(_rosterInvalidated);
     load();
@@ -426,7 +392,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
 
   Future<void> load() async {
     final version = ++_loadVersion;
-    // The authority the roster is read under (a later reduction drops it).
     final readUnder = channel;
     try {
       final roster = await w.query('/channels/${readUnder.id}/members');
@@ -470,24 +435,16 @@ class _ChannelMembersState extends State<ChannelMembers> {
   bool get canAdd =>
       w.can('addChannelMembers', resource: channel) && !channel.archived;
 
-  /// The created agent that could not join this channel (Web
-  /// `pendingJoinAgent`): the banner stays until the roster holds it.
   ({String id, String name})? pendingJoin;
   bool retryingJoin = false;
 
-  /// The search text doubles as the new agent's suggested name; the leading
-  /// "@" is display notation, so it is dropped (Web `createAgentPrefillName`).
   String get createAgentName =>
       search.text.trim().replaceFirst(RegExp(r'^@'), '');
 
-  /// The name carries over only from the promoted (no-hit) entry: a generic
-  /// "Create Agent" row never smuggles the search text into the dialog.
   bool get createPromoted =>
       createAgentName.isNotEmpty &&
       !candidates.any((c) => c.matches(search.text));
 
-  /// "Create Agent": the existing create-agent dialog, then the new agent
-  /// joins this channel.
   Future<void> createAgent() async {
     if (adding || !w.can('createAgents') || !canAdd) return;
     final created = await widget.createAgentForm(
@@ -503,9 +460,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
     );
   }
 
-  /// The same atomic batch as "Add selected" for every way a created agent
-  /// reaches this channel. A failure stages it in the selection too, so the
-  /// banner's retry and "Add selected" both finish the join.
   Future<void> joinCreatedAgent(String id, String name) async {
     setState(() => retryingJoin = true);
     try {
@@ -568,7 +522,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
     } catch (_) {
       if (current() && addView) {
         setState(() {
-          // The batch is atomic. Keep each unresolved choice available.
           failedChoices
             ..clear()
             ..addAll(choices);
@@ -598,8 +551,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
     search.clear();
   }
 
-  /// `useChannelMemberRemoval`: stage the target, then the destructive
-  /// ConfirmDialog runs the same DELETE.
   Future<void> requestRemove(String kind, String id, String name) async {
     if (channel.archived || isAllChannel) {
       return;
@@ -620,7 +571,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
         actionSize: RaftButtonRecipeSize.xs,
         onConfirm: () => removeNow(kind, id),
       ),
-      // Web opens it from the members Modal: its scrim stacks on that one's.
       overModal: true,
     );
   }
@@ -633,7 +583,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
     await load();
   }
 
-  /// `changeMemberRole`: PATCH the member's channel role, then reload.
   Future<void> changeRole(String kind, String id, String role) async {
     final key = '$kind:$id';
     setState(() {
@@ -663,9 +612,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
 
   bool get isAllChannel => channel.name == 'all' && channel.type == 'channel';
 
-  /// `renderMemberActions` role action: shown behind the flag for a member
-  /// whose channel role the viewer may change (`canChangeChannelRole`), or to
-  /// explain why a server owner/admin cannot be demoted.
   ({String nextRole, bool protectedDemote})? _roleAction(
     String kind,
     String id,
@@ -694,8 +640,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
         effective != 'member';
     final canChange =
         !channel.archived && !isAllChannel && m['canChangeChannelRole'] == true;
-    // Web 1.24 MemberRoleActions.tsx:48 (`channel_manager_role_actions_v0`
-    // is retired; the channel's own capability decides the explanation).
     if (!(canChange || canExplain)) return null;
     return (
       nextRole: effective == 'member' ? 'admin' : 'member',
@@ -737,8 +681,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
     final origin = w.client.origin;
     final canRemove =
         w.can('removeChannelMembers', resource: channel) && !channel.archived;
-    // Web `renderExternalRow`: a Slack bridge participant is read-only (no
-    // profile, no actions) with the provider tag and `@handle`.
     RaftMemberRowData externalRow(Map<String, dynamic> m) {
       final id = '${m['id']}';
       final candidate = ChannelMemberCandidate(
@@ -801,11 +743,7 @@ class _ChannelMembersState extends State<ChannelMembers> {
       final presence = display == null
           ? null
           : channelMemberDisplayPresence(display);
-      // Web: a joint partner's member can't be removed from this server.
       final local = isLocalChannelMember(m, channel);
-      // `effectiveChannelRole ?? serverRole`: owner / admin inheritance and an
-      // explicit channel grant share the one user-facing Channel Admin label
-      // (MemberRoleTag); a plain member shows nothing.
       final serverRole = '${m['serverRole'] ?? m['role'] ?? 'member'}';
       final role =
           '${m['effectiveChannelRole'] ?? (kind == 'agent' ? serverRole : m['role'] ?? 'member')}';
@@ -993,7 +931,6 @@ class _ChannelMembersState extends State<ChannelMembers> {
       onToggle: (key) => setState(() {
         if (!selected.remove(key)) selected.add(key);
         failedChoices.remove(key);
-        // Web toggleCandidate: the add failure described the old selection.
         error = null;
       }),
       canCreateAgent: w.can('createAgents'),

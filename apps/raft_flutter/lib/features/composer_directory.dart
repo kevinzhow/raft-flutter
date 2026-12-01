@@ -14,8 +14,6 @@ import 'sender_avatar_projection.dart';
 import 'external_mentions.dart';
 import 'route_transition_gate.dart';
 
-/// One channel roster as returned by `/channels/:id/members`, together with
-/// the channel authority it was read under.
 class _ComposerRoster {
   const _ComposerRoster(this.channel, this.humans, this.agents, this.externals);
   final Map<String, dynamic> channel;
@@ -28,19 +26,12 @@ Map<String, dynamic> _channelAuthority(RaftChannel channel) => {
   'channelCapabilities': channel.json['channelCapabilities'],
 };
 
-/// Server-scoped composer data shared by every composer over the same entity
-/// directory (main chat, thread, borrowed editors): per-channel rosters.
-/// Everything is cleared only when the
-/// server-level identity ([directoryAuthority]) changes; a roster is dropped
-/// when its channel authority is reduced. Revalidation keeps the accepted
-/// roster until the replacement is accepted; stale responses are rejected.
 class _ComposerShared extends ChangeNotifier {
   String? authority;
   int epoch = 0, revision = 0, _ticket = 0;
   final rosters = <String, _ComposerRoster>{};
   final _pending = <String, (int, Future<void>)>{};
 
-  /// Adopts [next]; returns true when the previous identity's data was cleared.
   bool sync(String next) {
     if (authority == next) return false;
     authority = next;
@@ -56,8 +47,6 @@ class _ComposerShared extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Drops [channel]'s roster when its membership/capabilities were reduced
-  /// since the roster was read. Returns true when an entry was dropped.
   bool validate(RaftChannel channel) {
     final roster = rosters[channel.id];
     if (roster == null ||
@@ -113,7 +102,6 @@ class _ComposerShared extends ChangeNotifier {
         );
         _changed();
       } catch (error) {
-        /* A failed roster never expands private channel authority. */
         if (current() &&
             error is RaftApiException &&
             [401, 403, 404].contains(error.status)) {
@@ -131,9 +119,6 @@ class _ComposerShared extends ChangeNotifier {
 
 final _sharedComposerData = Expando<_ComposerShared>('composer directory');
 
-/// The channel roster the composer already read when the channel opened
-/// (Source useChannelMembers prefetch), for surfaces that show it at their
-/// first frame (the settings drawer's members strip). Null until read.
 ({List<Map<String, dynamic>> humans, List<Map<String, dynamic>> agents})?
 cachedChannelRoster(WorkspaceController w, String channelId) {
   final roster =
@@ -141,8 +126,6 @@ cachedChannelRoster(WorkspaceController w, String channelId) {
   return roster == null ? null : (humans: roster.humans, agents: roster.agents);
 }
 
-/// The Slack participants of the roster [cachedChannelRoster] returns (empty
-/// until that roster is read), for the settings drawer's members strip.
 List<Map<String, dynamic>> cachedChannelRosterExternals(
   WorkspaceController w,
   String channelId,
@@ -152,12 +135,9 @@ List<Map<String, dynamic>> cachedChannelRosterExternals(
         ?.externals ??
     const [];
 
-/// Notifies when a channel roster is read, replaced or dropped, for surfaces
-/// that derive from [cachedChannelRoster] (the channel header's working line).
 Listenable channelRosterChanges(WorkspaceController w) =>
     _sharedComposerData[w.services.entityDirectory] ??= _ComposerShared();
 
-/// Accepted channel-scoped provider members. Never uses the server directory.
 List<Map<String, dynamic>> cachedExternalMembers(
   WorkspaceController w,
   String id,
@@ -178,10 +158,6 @@ List<Map<String, dynamic>> cachedExternalMembers(
   return shared.rosters[channel.id]?.externals ?? const [];
 }
 
-/// Keeps a roster another surface just read (the channel members page) as the
-/// shared per-channel copy, so the next surface that shows it (the members
-/// page, the settings strip, the composer) paints it at its first frame.
-/// Ignored when the channel is not in the workspace or its authority moved.
 void rememberChannelRoster(
   WorkspaceController w,
   RaftChannel channel, {
@@ -201,14 +177,6 @@ void rememberChannelRoster(
   shared._changed();
 }
 
-/// Autocomplete projection. People come from the shared, server-scoped entity
-/// directory (Source agentStore/serverStore members) and are available at the
-/// first frame; only the channel roster (Source useChannelMembers: in-channel
-/// grouping and private/joint eligibility) is per channel. Rosters are read
-/// when a channel is opened, cached per channel and revalidated in place, so
-/// an open popup never reflows while data is replaced. Private/joint surfaces
-/// use only their current membership projection. Computer and app references
-/// are retired (server v1.24.0, Web 1.24), so no resource is suggested.
 class ComposerDirectory extends ChangeNotifier {
   ComposerDirectory(this.w, {this.agentPresentation, this.thread = false})
     : _shared = _sharedComposerData[w.services.entityDirectory] ??=
@@ -223,17 +191,11 @@ class ComposerDirectory extends ChangeNotifier {
   final _ComposerShared _shared;
   StreamSubscription<RaftEvent>? events;
 
-  /// Web ThreadPanel `mentionChannelId={parentChannelId}`: a thread composer
-  /// suggests from the thread's SOURCE channel (roster, private/joint
-  /// eligibility, in-channel grouping), not from the channel the main pane
-  /// has open, and ranks the thread's recent speakers first.
   final bool thread;
 
-  /// The channel whose roster scopes these suggestions.
   RaftChannel? get scopeChannel =>
       thread ? w.messageDomain.threadSourceChannel : w.channel;
 
-  /// Borrow the chat's existing authorized activity adapter; never owns it.
   final MessageAgentPresentation? agentPresentation;
   String? scope, channelId;
   Object? stamp, checked;
@@ -242,8 +204,6 @@ class ComposerDirectory extends ChangeNotifier {
   List<RaftComposerSuggestion> get suggestions => [
     ...people,
     for (final c in w.channels)
-      // Web `channelAutocompleteCandidates`: archived channels stay listed
-      // (`GET /channels?archived=include`) with an `archived` Badge.
       if (['channel', 'private', 'joint'].contains(c.type))
         RaftComposerSuggestion(
           type: 'channel',
@@ -263,8 +223,6 @@ class ComposerDirectory extends ChangeNotifier {
     if (channel != null) _shared.validate(channel);
     if (channel?.id != channelId) {
       channelId = channel?.id;
-      // Source MessageInput/ChatPanel read the roster when the channel opens;
-      // a visited channel shows its cached roster and revalidates in place.
       if (channel != null) {
         // ignore: raft_lints/avoid_unreviewed_idle_work -- One-shot roster load after the channel changes; the callback starts a request and never re-arms.
         Timer.run(() {
@@ -276,7 +234,6 @@ class ComposerDirectory extends ChangeNotifier {
       }
     }
     final recency = threadRecency(channel);
-    // Agent presence patches leave every input below unchanged.
     final inputs = (
       authority,
       channel?.id,
@@ -304,9 +261,6 @@ class ComposerDirectory extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Web `buildRecentParticipantRanks`: sender ids of the thread's messages,
-  /// newest speaker first. Only a thread over a non-DM channel prioritises
-  /// them (ThreadPanel `isChannelThreadInput`). Returns a cheap change token.
   Object? threadRecency(RaftChannel? channel) {
     final id = w.threadChannelId;
     if (!thread || channel == null || channel.type == 'dm' || id == null) {
@@ -344,11 +298,8 @@ class ComposerDirectory extends ChangeNotifier {
     if (event.name == 'channel:removed') return _shared.drop(id);
     final channel = scopeChannel;
     if (channel?.id == id) unawaited(_shared.loadRoster(w, channel!));
-    // Another cached channel revalidates when it is opened again.
   }
 
-  /// Source MessageInput allCandidates: current user, server members, agents,
-  /// then the channel roster (which only marks/extends existing entries).
   List<RaftComposerSuggestion> build(
     String authority,
     RaftChannel channel, {
@@ -356,8 +307,6 @@ class ComposerDirectory extends ChangeNotifier {
   }) {
     final entries = <String, RaftComposerSuggestion>{};
     final memberIds = <String>{};
-    // Source MessageInput lists server humans without a description; only the
-    // channel roster (and agents) carry one.
     void add(
       Iterable<Map<String, dynamic>> raw,
       String type, {
@@ -494,8 +443,6 @@ class ComposerDirectory extends ChangeNotifier {
   }
 }
 
-/// Web MentionCandidateAvatar: `AvatarSlot context="compact-list"`; muted
-/// (not in channel) is `!border-black/40 opacity-60`.
 class _ComposerCandidateAvatar extends StatelessWidget {
   const _ComposerCandidateAvatar({
     required this.directory,
@@ -542,8 +489,6 @@ class _ComposerCandidateAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => QuietListenableBuilder(
-    // Live presence is signalled per agent; the presentation itself notifies
-    // only whole-directory changes.
     listenable: switch (directory.agentPresentation) {
       final presentation? when type == 'agent' => Listenable.merge([
         presentation,
@@ -609,10 +554,6 @@ Widget _avatar(
   );
 }
 
-/// Web `getMentionCandidateServerLabel` input: a roster row names its source
-/// server (`serverName || serverSlug`) only when it belongs to another server
-/// than the viewed one; directory agents carry theirs as given. A later row
-/// replaces an earlier one entirely, so a local roster row clears the label.
 String? mentionServerLabel(
   Map<String, dynamic> row, {
   required String? currentServerId,

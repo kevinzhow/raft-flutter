@@ -1,7 +1,3 @@
-// The run and findings block of the "Patterns and improvements" panel (Web
-// HostedAnalysis.tsx): window, status, failure or partial reasons, the
-// findings (flat and paged, or grouped by kind) with their evidence chips and
-// the Agree / Inaccurate votes.
 import 'package:flutter/material.dart';
 
 import '../../raft_ui.dart';
@@ -23,11 +19,8 @@ const _kindText = {
   'successful_practice': 'Practice worth reusing',
 };
 
-/// The label of a pattern kind, as an English catalog key.
 String raftbenchKindLabel(String kind) => _kindText[kind] ?? 'Unknown';
 
-/// Splits an evidence target (Web `parseEvidenceTarget`): `#channel` cites a
-/// top-level message, `#channel:shortId` a reply in that message's thread.
 ({String channelName, String? threadShortId}) raftbenchParseEvidenceTarget(
   String target,
 ) {
@@ -39,8 +32,6 @@ String raftbenchKindLabel(String kind) => _kindText[kind] ?? 'Unknown';
   );
 }
 
-/// Which option an evidence target names: Web matches the channel name
-/// (without `#` and without a `:shortId`) against the option labels.
 RaftbenchOption? raftbenchEvidenceSource(
   List<RaftbenchOption> options,
   RaftbenchEvidenceRef ref,
@@ -321,7 +312,6 @@ class _Finding extends StatelessWidget {
   final RaftbenchPattern pattern;
   final RaftbenchFeedback? feedback;
 
-  /// Inside a kind group the kind heading is the group's.
   final bool grouped;
   final RaftbenchHostedPanel controller;
   final RaftbenchOpenEvidence onOpenEvidence;
@@ -448,9 +438,6 @@ class _Finding extends StatelessWidget {
   }
 }
 
-/// A cited message (Web `EvidenceChip`): a link chip that opens the message in
-/// the thread panel, or a static muted chip with a tooltip when the source is
-/// not among the readable channels or no longer resolves.
 class _EvidenceChip extends StatefulWidget {
   const _EvidenceChip({
     super.key,

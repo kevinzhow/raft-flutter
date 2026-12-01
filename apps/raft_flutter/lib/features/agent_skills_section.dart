@@ -5,20 +5,9 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 
-/// How fresh the Computer's skill list is (Web `AgentSkills` `SkillsData.state`).
-enum AgentSkillsState {
-  /// The Computer answered in time (older servers send no state).
-  ok,
-
-  /// The Computer did not answer in time: its last list, possibly out of date.
-  stale,
-
-  /// No list in time: the server sent empty lists.
-  unavailable,
-}
+enum AgentSkillsState { ok, stale, unavailable }
 
 /// `GET /agents/:id/skills` body: `{global, workspace, state}` (Web
-/// `parseSkillsData`: lists that are not lists are empty, an unknown state is ok).
 class AgentSkillsAnswer {
   const AgentSkillsAnswer({
     this.global = const [],
@@ -47,20 +36,12 @@ class AgentSkillsAnswer {
   final AgentSkillsState state;
 }
 
-/// Last accepted answer of one agent's skills, kept in the controller's
-/// server-bound cache: a revisit shows it at its first frame and the read
-/// refreshes it in place.
 class _SkillsSnapshot {
   AgentSkillsAnswer? answer;
 
-  /// A read the member asked for again failed (never the server's text).
   bool failed = false;
 }
 
-/// Web AgentSkills `embedded`: the "Skills" section of the profile. The list
-/// can be fresh, stale (the Computer's last list with a Retry link) or
-/// unavailable (an error with Retry); a failed read says so in catalog text,
-/// never in the server's.
 class AgentSkillsSection extends StatefulWidget {
   const AgentSkillsSection({
     super.key,
@@ -98,8 +79,6 @@ class _AgentSkillsSectionState extends State<AgentSkillsSection> {
     }
   }
 
-  /// A refresh in the background keeps a list already shown; the member's own
-  /// Retry takes whatever the read says (Web `fetchSkills`).
   Future<void> _read({required bool explicit}) async {
     final ticket = ++_ticket;
     final held = snapshot;
@@ -117,7 +96,6 @@ class _AgentSkillsSectionState extends State<AgentSkillsSection> {
       failed = true;
     }
     if (!mounted || ticket != _ticket || !identical(held, snapshot)) {
-      // Left the page: a good answer still warms the cache for the revisit.
       if (answer != null && answer.state != AgentSkillsState.unavailable) {
         held.answer = answer;
       }
@@ -154,7 +132,6 @@ class _AgentSkillsSectionState extends State<AgentSkillsSection> {
     return RaftSkillsSection(
       global: _items(answer?.global ?? const []),
       workspace: _items(answer?.workspace ?? const []),
-      // Only a first read waits; a refresh never blanks the list.
       loading: answer == null && !snapshot.failed && _reading,
       error: snapshot.failed
           ? raftText(context, 'Failed to load skills')

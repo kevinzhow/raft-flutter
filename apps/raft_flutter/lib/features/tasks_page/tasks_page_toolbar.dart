@@ -1,15 +1,3 @@
-// The Tasks page's toolbar, the toolbar over a list (Raft DS: Patterns,
-// Responsive), on the shared fit toolbar: 我的 / 全部 with their numbers, the
-// search filling the line, the filters Channel, Status, Creator and Assignee
-// (the applied first, Clear all at their end), then the sort, List / Board
-// and New task. As the page narrows they give way in the rule's steps
-// (LIST_TOOLBAR_STEP): the sort and the view to icons, the filters to icons,
-// the filters to a scrolling second line with their words back, New task to
-// +, the scope to a Select, the sort and the view into More, and last an
-// empty search to its button. Both tabs take every filter.
-//
-// Source: Web v1.24 components/task/tasksPage/TasksPageToolbar.tsx,
-// components/ui/listToolbar.ts and ListToolbarParts.tsx.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,8 +11,6 @@ import '../sender_avatar_projection.dart';
 import '../task_selection_filter.dart';
 import 'tasks_page_model.dart';
 
-/// The give-way steps of a list's toolbar (listToolbar.ts
-/// `LIST_TOOLBAR_STEP`).
 const tasksToolbarDisplayLabels = 10;
 const tasksToolbarFilterLabels = 20;
 const tasksToolbarFiltersWrap = 30;
@@ -33,11 +19,8 @@ const tasksToolbarScopeSelect = 50;
 const tasksToolbarDisplayMore = 60;
 const tasksToolbarSearchButton = 70;
 
-/// The search waits this long after the last key before it reads.
 const tasksSearchDebounce = Duration(milliseconds: 250);
 
-/// One person or agent a task can be created by or assigned to (Web
-/// `useTaskIdentityOptions`), sorted by label.
 @immutable
 class TaskIdentityOption {
   const TaskIdentityOption({
@@ -49,13 +32,10 @@ class TaskIdentityOption {
     this.avatarUrl,
   });
 
-  /// `user:<id>` / `agent:<id>`, the filters' encoding.
   final String key, type, id, label, handle;
   final String? avatarUrl;
 }
 
-/// The people and agents of the workspace's author directory, a live agent
-/// that is not another person's personal assistant (`isSearchableAgent`).
 List<TaskIdentityOption> taskIdentityOptions(WorkspaceController w) {
   final directory = w.services.entityDirectory;
   final me = w.client.user?.id;
@@ -95,8 +75,6 @@ List<TaskIdentityOption> taskIdentityOptions(WorkspaceController w) {
   return options;
 }
 
-/// A filter picker as a toolbar item: it gives its label up at the
-/// [tasksToolbarFilterLabels] step and shows the count chosen after it.
 class _FilterItem extends RaftFitItem {
   _FilterItem({
     required this.itemKey,
@@ -192,9 +170,6 @@ class _FilterItem extends RaftFitItem {
   }
 }
 
-/// The scope at the start of the line (Mine / All): a segmented control,
-/// each segment with its count, giving way to a Select at the
-/// [tasksToolbarScopeSelect] step.
 class _ScopeItem extends RaftFitItem {
   _ScopeItem({
     required this.tab,
@@ -226,9 +201,6 @@ class _ScopeItem extends RaftFitItem {
     final t = RaftTokens.of(context);
     final line = t.desktop ? RaftDesktopMetrics.controlHeight : 32.0;
     if (form == RaftFitForm.full) {
-      // The track is taller than the line's controls: it hangs into the air
-      // above and below (`-my-[3px]`), the line stays as tall as the controls.
-      // (The segment is the line's height; the track adds 3px around it.)
       final track = line + 6;
       return Align(
         widthFactor: 1,
@@ -292,8 +264,6 @@ class _ScopeItem extends RaftFitItem {
   }
 }
 
-/// List / Board: a segmented control with the icons alone from the first
-/// step (each word stays its name and tooltip).
 class _ViewItem extends RaftFitItem {
   _ViewItem({required this.view, required this.onChanged, required this.label})
     : super(labelOrder: tasksToolbarDisplayLabels);
@@ -373,7 +343,6 @@ class TasksPageToolbar extends StatefulWidget {
   final ValueChanged<TasksPageTab> onTabChange;
   final Map<TasksPageTab, int?> tabCounts;
 
-  /// The search as the page holds it (untrimmed).
   final String query;
   final ValueChanged<String> onQueryChange;
   final PageFilters filters;
@@ -387,11 +356,8 @@ class TasksPageToolbar extends StatefulWidget {
   final TasksPageView view;
   final ValueChanged<TasksPageView> onViewChange;
 
-  /// Null: the person may not create tasks here (a Guest).
   final VoidCallback? onNewTask;
 
-  /// The page's side padding around the line (16, or the surface inset from
-  /// 28rem of page).
   final double sideInset;
 
   @override
@@ -412,8 +378,6 @@ class _TasksPageToolbarState extends State<TasksPageToolbar> {
   @override
   void didUpdateWidget(TasksPageToolbar old) {
     super.didUpdateWidget(old);
-    // The address changed the search (Clear): the field shows it, unless a
-    // typed one is still waiting to be read.
     if (widget.query != old.query &&
         _debounce == null &&
         _search.text != widget.query) {
@@ -428,8 +392,6 @@ class _TasksPageToolbarState extends State<TasksPageToolbar> {
     super.dispose();
   }
 
-  /// The search as typed: shown at once, read once typing pauses; emptied
-  /// (the ×, Esc) it reads at once.
   void _typed(String value) {
     _debounce?.cancel();
     _debounce = null;
@@ -603,7 +565,6 @@ class _TasksPageToolbarState extends State<TasksPageToolbar> {
         ),
       ),
     ];
-    // The applied first, so they are in view before any scrolling.
     final ordered = [
       for (final (applied, item) in filterItems)
         if (applied) item,

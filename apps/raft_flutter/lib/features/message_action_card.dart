@@ -53,9 +53,6 @@ final _formDrafts =
 Map<String, dynamic> _map(dynamic value) =>
     value is Map ? Map<String, dynamic>.from(value) : {};
 
-/// Source isActionCardReadOnlyInServer (shared/actionCards.ts): an absent
-/// `sourceServerId` is an older server (not read-only); an explicit `null` is
-/// an unavailable card owner and a foreign id is a history copy.
 bool actionCardReadOnlyInServer(
   Map<String, dynamic> metadata,
   String? viewerServerId,
@@ -64,8 +61,6 @@ bool actionCardReadOnlyInServer(
     (metadata['sourceServerId'] == null ||
         metadata['sourceServerId'] != viewerServerId);
 
-/// The thread's parent channel as the wire carries it
-/// (`conversationContext.parentChannelId`), null outside a thread.
 String? messageParentChannelId(Map<String, dynamic> message) {
   final context = message['conversationContext'];
   final id = context is Map ? context['parentChannelId'] : null;
@@ -91,13 +86,9 @@ class _MessageActionCardState extends State<MessageActionCard> {
   Map<String, dynamic>? responseMetadata;
   bool busy = false;
   String? openingAuthority;
-  // Why the last confirm failed. Bound to the card state it failed in: once
-  // the card moves on (executed elsewhere, a new confirmation version, another
-  // workspace) the message no longer describes it. A new confirm clears it.
   final CauseNotice errorNotice = CauseNotice();
   String? get error => errorNotice.message;
 
-  /// Raises [message] for as long as the card is in the state it failed in.
   void raiseError(String message, String authority) {
     final state = metadata['state'], version = metadata['confirmationVersion'];
     errorNotice.raise(
@@ -269,7 +260,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
   void initState() {
     super.initState();
     w.addListener(changed);
-    // Names in the summary resolve through the server directories.
     w.services.entityDirectory.addListener(changed);
   }
 
@@ -329,9 +319,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
         '/actions/${widget.message.id}/event',
         data: {'eventType': name, 'metadata': {}},
       );
-    } catch (_) {
-      /* Best-effort product event; never author execute_success. */
-    }
+    } catch (_) {}
   }
 
   Future<void> apply(
@@ -387,7 +375,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
     String authority,
     dynamic version,
   ) async {
-    // A created resource is retained even if synchronizing the card fails.
     try {
       await apply('mark-executed', {
         'result': result,
@@ -407,8 +394,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
   }
 
   Future<List<Map<String, dynamic>>> people() async {
-    // The workspace directory already holds both lists (same endpoints), so
-    // the form opens at once; only a directory that never loaded is fetched.
     final directory = w.services.entityDirectory;
     final loaded =
         directory.state(WorkspaceEntityKind.members).loaded &&
@@ -442,7 +427,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
     ];
   }
 
-  /// A product dialog on the Web `Modal` layer (it paints its own backdrop).
   Future<bool?> modal(
     String authority,
     Widget Function(BuildContext) builder,
@@ -503,7 +487,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
         );
         return;
       }
-      // A best-effort product event never gates the dialog.
       unawaited(event('action_card.open'));
       if (!mounted || !current(authority)) return;
       if (type == 'agent:create') {
@@ -580,7 +563,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
       final agents = <String>{
         ...(snapshot['initialAgents'] as List? ?? []).whereType<String>(),
       };
-      // Only current visible directory identities can become submissions.
       users.removeWhere(
         (id) =>
             !candidates.any((p) => p['actorType'] == 'user' && p['id'] == id),
@@ -683,11 +665,7 @@ class _MessageActionCardState extends State<MessageActionCard> {
       );
       if (accepted != true && !submitted) await event('action_card.dismiss');
     } catch (e) {
-      // Closing "Verify it's you" is not a failure (Web
-      // isSecondFactorStepUpCancelled): nothing ran.
       if (current(authority) && !isSecondFactorStepUpCancelled(e)) {
-        // Web ActionCard: the server's text, else `actionCard.reconfirmationFailed`
-        // / `actionCard.executeFailed`.
         setState(
           () => raiseError(
             userErrorText(
@@ -737,8 +715,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
   List<String> _list(Object? value) =>
       value is List ? value.whereType<String>().toList() : const [];
 
-  /// ActionTitleLine: the localized title split into its flex items (text
-  /// pieces and `<n>` chunks), each trimmed like a collapsed anonymous item.
   List<String> _titleParts(BuildContext context) {
     String f(String template, Map<String, Object?> values) =>
         raftFormat(context, template, values);
@@ -1729,8 +1705,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
     return _resultAction(context);
   }
 
-  /// ResultLink of an installed Marketplace App that needs setup: the
-  /// "Continue setup" button, when the setup page is a safe web URL.
   Widget? _resultAction(BuildContext context) {
     final result = _map(metadata['result']);
     final url = result['setupUrl'];
@@ -1756,7 +1730,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
     );
   }
 
-  /// ResultLink: `→ ...` for the resource the execute step produced.
   String? _resultText(BuildContext context) {
     final result = _map(metadata['result']);
     if (result.isEmpty) return null;
@@ -1916,7 +1889,6 @@ class _MessageActionCardState extends State<MessageActionCard> {
       'integration:recover_app_owner': 'Recover App Owner',
     };
     final details = <({String label, String value})>[];
-    // Only server-designated safe fields and known non-secret action summaries.
     if (presentation['displayItems'] is List) {
       for (final item
           in (presentation['displayItems'] as List).whereType<Map>()) {

@@ -135,57 +135,32 @@ class ResourceView extends StatefulWidget {
   final Future<void> Function(String, String?) onMessage;
   final VoidCallback? onBack;
 
-  /// A bottom-bar tab root on a phone: the tab root header, no back action.
   final bool mobileRoot;
   final DateTime Function()? clock;
   final String? initialQuery;
 
-  /// Explicit channel search entry. Consumers key the view by entry identity;
-  /// saved global search state is not restored over this initial filter.
   final String? initialSearchChannelId;
 
-  /// ChatPanel channel-search entry waits for a committed nonempty query.
-  /// Source MessageSearchPage defer=1; manual filter-only searches are unchanged.
   final bool initialSearchDeferUntilQuery;
 
   final SearchMemoryStore? searchMemory;
   final bool restoreSearchState;
 
-  /// Cmd/Ctrl+K while this Search page is showing (Source
-  /// `SEARCH_FOCUS_REQUEST_EVENT`): focus the field and select its text.
   final Listenable? searchFocusRequests;
   final Future<void> Function(SearchEntity)? onSearchEntity;
 
-  /// Typed Source search hits retain thread and parent identities for the
-  /// owning route. Embedded consumers may keep the ordinary message callback.
   final Future<void> Function(Map<String, dynamic>)? onSearchMessage;
 
-  /// Source's committed query URL writer. IME composition stays in the input;
-  /// embedded search consumers may omit URL ownership.
   final SearchQueryCommit? onSearchQueryCommitted;
   final Future<void> Function(Map<String, dynamic>)? onActivityItem;
 
-  /// Canonical navigation for a second pointer click on the same Activity item.
-  ///
-  /// The first click opens the preview immediately. A second list click within
-  /// the system double-click window upgrades that original conversation only
-  /// when both clicks identify the same item. A different item opens at once.
-  /// Custom embedded consumers without this callback keep immediate onOpen.
   final Future<void> Function(Map<String, dynamic>)? onActivityCanonical;
 
-  /// The item currently open in the desktop master-detail preview (the
-  /// location's content target); null on a phone or when nothing is open.
-  /// The matching Activity row paints the persistent selected state, which
-  /// therefore follows the location, not click timing or list order.
   final DesktopContentTarget? activitySelectedTarget;
   final bool compactActivitySidebar;
 
-  /// Server-wide Activity total from an accepted window, independent of filter.
-  /// Null retires the projection after an explicit authority denial.
   final ValueChanged<int?>? onActivityUnreadAccepted;
 
-  /// Accepted Activity response for an independent scoped unread data owner.
-  /// Includes real row frontiers; null retires it after an authority denial.
   final void Function(Map? window, {bool firstPage})? onActivityWindowAccepted;
   @override
   State<ResourceView> createState() => _ResourceViewState();
@@ -233,17 +208,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       searchAgents = [],
       searchComputers = [];
 
-  /// Row presentation (Saved/Activity/Search senders) reads the workspace's
-  /// shared, preloaded author directory: rows paint their final author at
-  /// once and a page reset or catalog refresh never blanks them.
   MessageReferenceDirectory? authorDirectory;
   List<Map<String, dynamic>> get rowAgents =>
       authorDirectory?.agents ?? searchAgents;
   List<Map<String, dynamic>> get rowPeople =>
       authorDirectory?.members ?? searchPeople;
 
-  /// A row first painted before the directory settled keeps the label it was
-  /// painted with (no author-name swap), until the directory identity changes.
   final paintedSenders = <String, String>{};
   String? paintedSendersAuthority;
 
@@ -309,12 +279,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Applies the stored Search state before the first frame when the device
-  /// store can answer synchronously, so a revisit opens on its query (and the
-  /// results it already holds) instead of the home page. Returns false when
-  /// nothing is restored here; [activateSearchMemory] then restores it once
-  /// the store has been read. A restored sender needs the people catalog, so
-  /// it takes the asynchronous path.
   bool restoreSearchMemorySync() {
     final personal = memoryScope;
     if (personal == null ||
@@ -351,7 +315,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (!accepts(scope) || memoryScope?.key != personal.key) return;
     final untouched = before == jsonEncode(currentSearchState.toJson());
     if (restored) {
-      // The first frame already carries the restored state and its load.
       setState(() => memoryReadyKey = personal.key);
       saveSearchState();
       if (untouched) {
@@ -385,8 +348,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (restoring) {
       lastPublishedQuery = query.text.trim();
       widget.onSearchQueryCommitted?.call(lastPublishedQuery!);
-      // Only a restored state asks for its own read; a page that already
-      // loaded what it was opened with keeps it (and its cached window).
       if (jsonEncode(currentSearchState.toJson()) != before) await load();
     }
   }
@@ -510,16 +471,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   final activityDoneState = ActivityDoneState();
   bool loading = true;
 
-  /// The failure came from the blocking first read (no list on screen yet).
   bool errorWhileLoading = false;
 
-  /// Web `showLoadFailed`: no rows and a failed load shows the failed state,
-  /// never the empty one.
   bool get activityLoadFailed => error != null && rows.isEmpty && !loading;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when a load starts or succeeds, on authority change and on initialQuery change; set only for the accepted scope/request.
   String? error;
 
-  /// Why the last Search read failed (Source `classifySearchFailure`).
   QuickSwitcherFailure? searchFailureKind;
   String filter = 'all';
   ResourceFilters advanced = ResourceFilters();
@@ -530,21 +487,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   int? activityAllCount;
   int activityFacetRequest = 0;
 
-  /// The Filter menu's choice (Web `activityFilterOf`); Activity's [filter]
-  /// holds its name, so every list identity keyed on [filter] tells a scope
-  /// from the read filters.
   ActivityFilterChoice get activityChoice => ActivityFilterChoice.parse(filter);
 
-  /// Only the unscoped inbox (All, Unread, Mentions) feeds the shared
-  /// attention window; Pinned, Saved and Artifacts never do.
   bool get globalInbox => !activityChoice.isScope;
 
-  /// The Activity facets held beside the rows (object counts, settled counts).
   ActivityPageState get activityFacets => ActivityPageState.of(this);
   ActivityUnreadSnapshotStore get activityUnreadSnapshots =>
       ActivityUnreadScope.of(w).snapshots;
 
-  /// Done / Unfollow / Mute with their Undo, for every route to them.
   void bindActivityUndo() {
     final undo = ActivityUndo(
       ActivityUndoDeps(
@@ -572,7 +522,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     activityFacets.open.dispose();
   }
 
-  /// Rows out of the list while their Done / Unfollow waits out its Undo.
   List<Map<String, dynamic>> activityUndoShown(
     List<Map<String, dynamic>> base,
   ) {
@@ -587,7 +536,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         : base;
   }
 
-  /// What the phone's Activity re-tap works with (Web `useActivityNextUnread`).
   ActivityRetapHost activityRetapHost() => ActivityRetapHost(
     scroll: () => listScroll,
     context: context,
@@ -608,8 +556,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   bool extraFilters = false;
   int? totalCount;
 
-  /// Saved rows behind the plan's history window (`historyHidden.count` of
-  /// the first page); the page says how many in a banner.
   SavedPageState get savedFacets => SavedPageState.of(this);
   int get historyHiddenCount => savedFacets.hiddenCount;
   set historyHiddenCount(int value) => savedFacets.hiddenCount = value;
@@ -624,29 +570,19 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   final Map<String, String?> laneCursors = {};
   final Set<String> laneBusy = {};
 
-  /// Bumped whenever the lanes are replaced rather than revalidated; a lane
-  /// page requested before that never appends to the replacement.
   int laneGeneration = 0;
 
-  /// Live task facts (by id; null = deleted) received while a task window was
-  /// in flight. They are newer than that response and are applied over it.
   final taskTouched = <String, Map<String, dynamic>?>{};
   String? cursor;
   bool hasMore = false;
   int requestGeneration = 0;
 
-  /// The list request currently owning [rows]; a realtime reconcile queues one
-  /// trailing request behind it rather than superseding its ready response.
   int? activeLoad;
   bool activeAppend = false;
   bool trailingReconcile = false;
 
-  /// Request shape (path and filters, without the window) of accepted [rows].
   String? rowsView;
 
-  /// Legacy Activity, Saved and Search keep the accepted window of each
-  /// recently visited filter/query, so switching back shows it at once and
-  /// revalidates it in place instead of blanking (Source keeps these stores).
   final viewWindows = <String, ResourceViewWindow>{};
   static const maxViewWindows = 8;
 
@@ -654,8 +590,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ['search', 'saved', 'activity'].contains(widget.section) &&
       widget.channelId == null;
 
-  /// Request shape (path and filters, without the window) the list would load
-  /// now; the same key [rowsView] records for accepted rows.
   String? get listView => listViewFor(filter);
 
   String? listViewFor(String filter) {
@@ -677,9 +611,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return ResourceFilters.viewKey(path, params);
   }
 
-  /// [listView] with the relative time window's clock-derived `after`/`before`
-  /// replaced by the chosen range, so the identity of a view (and the scroll
-  /// offset stored under it) survives rebuilds while the clock moves.
   String? get scrollView {
     final view = listView;
     if (view == null || widget.section != 'search') return view;
@@ -690,8 +621,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return jsonEncode([decoded[0], params, advanced.timeRange]);
   }
 
-  /// Remember the accepted [rows] under [rowsView] before another view
-  /// replaces them.
   void stashViewWindow() {
     final view = rowsView;
     if (!cachesViewWindows || view == null) return;
@@ -707,16 +636,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Activity rows advanced by live messages beyond their accepted window.
   final activityLocalFrontiers = <String, BigInt>{};
 
-  /// Source inboxStore inboxLocalReadSuppressedMarkers: rows this principal
-  /// just opened present read against any response that predates the read.
   final activityReadMarkers =
       <String, ({BigInt frontier, DateTime until, int? versionAtRead})>{};
 
-  /// Activity and Saved keep their accepted list in the workspace across
-  /// navigation, including where the list was scrolled.
   bool get snapshotted =>
       ['activity', 'saved'].contains(widget.section) &&
       widget.channelId == null;
@@ -746,7 +670,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (listUpdates.scrolled(scroll.position) && mounted) setState(() {});
   }
 
-  /// Reading position and "N new updates" pill of the Activity/Saved list.
   final listUpdates = ResourceListUpdates();
 
   void observeListUpdates() {
@@ -785,18 +708,13 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// The server Tasks page and each channel's Tasks tab keep their board and
-  /// list across navigation (Source's task store is per server and channel).
   bool get taskSnapshotted => widget.section == 'tasks';
 
-  /// Workspace Tasks only. Its accepted board is the session window, not the
-  /// `tasks` snapshot slot. A channel tab keeps `tasks:<channelId>`.
   bool get serverTaskPage =>
       widget.section == 'tasks' && widget.channelId == null;
 
   bool get savedPage => widget.section == 'saved' && widget.channelId == null;
 
-  /// Snapshot slot of this page; the identity binding includes the channel.
   String get snapshotSection => widget.channelId == null
       ? widget.section
       : '${widget.section}:${widget.channelId}';
@@ -806,7 +724,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   bool restoreTaskSnapshot() {
     TaskSnapshot? snapshot;
     if (serverTaskPage) {
-      // The workspace page no longer reads the `tasks` slot.
       snapshot = takeServerPage<TaskSnapshot>(
         w.resourceSnapshots,
         serverTasksPage,
@@ -819,14 +736,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         identityAuthority,
       );
       if (snapshot != null && !acceptsTaskChannel) {
-        // A channel lost while the tab was away never shows its cached tasks.
         w.resourceSnapshots.remove(snapshotSection);
         snapshot = null;
       }
     }
     taskListOffset = snapshot?.listOffset ?? 0;
     taskBoardOffset = snapshot?.boardOffset ?? 0;
-    // Children unmount before this state disposes; track the offsets live.
     taskListScroll = ScrollController(initialScrollOffset: taskListOffset)
       ..addListener(() {
         final scroll = taskListScroll;
@@ -842,7 +757,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         }
       });
     if (snapshot == null) return false;
-    // The user's layout survives; the viewport default applies only once.
     initializedTaskLayout = true;
     taskLayout = snapshot.layout;
     filter = snapshot.filter;
@@ -866,7 +780,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ..clear()
       ..addAll(snapshot.collapsed);
     loading = false;
-    // Channels lost while the page was away never reappear from the cache.
     refilterRows(lostChannels(snapshot.channelAccess, acceptedAccess));
     return true;
   }
@@ -918,7 +831,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (window.attached > 0) window.detach();
   }
 
-  /// Search keeps the results of its recently used queries across visits.
   bool get searchSnapshotted =>
       widget.section == 'search' && widget.channelId == null;
 
@@ -931,7 +843,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     viewWindows
       ..clear()
       ..addAll(snapshot.windows);
-    // Channels lost while the page was away never reappear from the cache.
     refilterRows(lostChannels(snapshot.channelAccess, acceptedAccess));
   }
 
@@ -970,7 +881,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
     final usable = snapshot != null;
     listOffset = usable ? snapshot.scrollOffset : 0;
-    // Track live offsets: children unmount before the owner is disposed.
     if (usable && widget.section == 'activity') {
       filter = snapshot.filter;
       activityScrollOffsets.addAll(snapshot.sectionScrollOffsets);
@@ -1000,7 +910,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ..addAll(snapshot.viewWindows);
     inboxSerial = snapshot.inboxSerial;
     loading = false;
-    // Channels lost while the page was away never reappear from the cache.
     refilterRows(lostChannels(snapshot.channelAccess, acceptedAccess));
     patchKnownActivityReads();
     return true;
@@ -1047,13 +956,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     w.resourceSnapshots.write(widget.section, snapshot);
   }
 
-  /// Id of the newest shared-inbox window this page has presented.
   int inboxSerial = 0;
 
-  /// The window the Activity badge's store accepted since this page last
-  /// presented one, when it answers this page's current request shape. Web's
-  /// list reads the same inboxStore `items` the badge counts, so opening
-  /// Activity paints the arrival that lit the badge on the first frame.
   Map<String, dynamic>? sharedInboxSeed() {
     if (!activityPage ||
         listView != SourceActivityUnreadStore.defaultInboxView) {
@@ -1062,10 +966,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return _services.activityUnreadIfBound?.windowSince(inboxSerial);
   }
 
-  /// The Activity badge's store, whose own reads (the retries that wait for
-  /// the server's inbox to list a new message, and the immediate read on
-  /// return to the foreground) are presented here as they are accepted, rather
-  /// than read a second time.
   SourceActivityUnreadStore? sharedInbox;
 
   void bindActivitySources() {
@@ -1077,7 +977,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   void sharedInboxChanged() {
-    // A read of this page in flight is at least as new as the store's.
     if (!mounted || activeLoad != null) return;
     final seed = sharedInboxSeed();
     if (seed != null) {
@@ -1091,8 +990,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   bool get activityPage => widget.section == 'activity';
   WorkspaceServices get _services => w.services;
 
-  /// Source serverTaskPages: the server-wide Tasks page (board and list alike)
-  /// walks one cursor per status lane; only a channel's tasks load whole.
   bool get lanePaged =>
       widget.section == 'tasks' &&
       (taskLayout == 'board' || widget.channelId == null);
@@ -1115,8 +1012,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   final dragFeedbackRevision = ValueNotifier<int>(0);
   final _authorityCache = ResourceAuthorityCache();
 
-  /// Principal, server, role and page identity. A change here retires every
-  /// accepted row; a channel-only change re-filters rows in place instead.
   String get identityAuthority => jsonEncode([
     w.client.origin,
     w.client.generation,
@@ -1153,8 +1048,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       facts['visibility'] == 'private' ||
       ['private', 'dm', 'joint', 'thread'].contains(facts['type']);
 
-  /// Channels whose rows can no longer be shown: removed from the directory,
-  /// denied by capability, or a private conversation the principal left.
   Set<String> lostChannels(
     Map<String, Map<String, dynamic>> previous,
     Map<String, Map<String, dynamic>> next,
@@ -1179,8 +1072,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return lost;
   }
 
-  /// Drop exactly the rows that disclose a lost channel; keep every other row
-  /// object (and the scroll position, loaded pages and open row state).
   void refilterRows(Set<String> lost) {
     if (lost.isEmpty) return;
     bool keep(Map row) => !rowChannelIds(row).any(lost.contains);
@@ -1329,7 +1220,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           pinned: w.sidebarOrder['pinned'],
           savedRevision: w.savedRevision,
         )) {
-      // Pinned and Saved follow the sidebar's pins and the saves made.
       unawaited(load(keep: true, quietErrors: rows.isNotEmpty));
     }
     if (acceptedAuthority == authority) {
@@ -1339,8 +1229,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final identity = identityAuthority, access = channelAccess;
     final sameIdentity = identity == acceptedIdentity;
     final previousAccess = acceptedAccess;
-    // A replacement window in flight under the previous facts is retired
-    // below; it is reissued where its view is still wanted.
     final replacing = activeLoad != null && !activeAppend;
     acceptedAuthority = authority;
     acceptedIdentity = identity;
@@ -1350,9 +1238,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     closeDialogs();
     if (sameIdentity &&
         ['activity', 'saved', 'tasks', 'search'].contains(widget.section)) {
-      // Channel facts changed under the same principal and role. Only rows of
-      // a channel that is actually no longer visible leave; the rest (and the
-      // query, filters, loaded pages and scroll position) stay on screen.
       final lost = {...revoked, ...lostChannels(previousAccess, access)};
       if (widget.section == 'search') {
         searchAuthorityChanged(lost, replacing: replacing);
@@ -1364,12 +1249,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           rowsView != null &&
           acceptsTaskChannel &&
           !channelsGained(previousAccess, access)) {
-        // Source keeps the task store live through task events; a channel
-        // that only changed or left needs no lane reload.
         return;
       }
-      // A first window still in flight keeps its skeleton until this
-      // replacement request settles.
       unawaited(load(keep: true, quietErrors: rows.isNotEmpty));
       return;
     }
@@ -1393,7 +1274,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     load();
   }
 
-  /// A channel newly listed or joined can add rows no loaded window has.
   bool channelsGained(
     Map<String, Map<String, dynamic>> previous,
     Map<String, Map<String, dynamic>> next,
@@ -1403,16 +1283,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         before['joined'] != true && entry.value['joined'] == true;
   });
 
-  /// Source MessageSearchPage keeps its query, filters and results across
-  /// channel directory changes (they are not inputs of its search request).
-  /// Only hits in channels that can no longer be seen leave.
   void searchAuthorityChanged(Set<String> lost, {required bool replacing}) {
     final filtered = advanced.channelId;
     final filterLost = filtered != null && lost.contains(filtered);
     setState(() {
       refilterRows(lost);
       if (filterLost && widget.initialSearchChannelId == filtered) {
-        // An explicit channel search never falls back to a global one.
         initialSearchUnavailable = true;
       }
     });
@@ -1455,9 +1331,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// The Web `ContextMenuPopup` / base-ui ContextMenu: a transparent dismiss
-  /// backdrop and a popup placed at the pointer, never a centred modal.
-  /// [rowKey] keeps that row in its popup-open state while the menu is up.
   Future<V?> scopedMenu<V>(
     String scope,
     Offset at,
@@ -1514,8 +1387,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         var revoked = const <String>{};
         if (event.name != 'channel:updated') {
           if (id is String) {
-            // Fail closed before the directory refresh lands, but only for a
-            // conversation whose visibility depends on membership.
             if (privateLike(acceptedAccess[id])) revoked = {id};
           } else {
             acceptedIdentity = null;
@@ -1527,8 +1398,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }
       if (['search', 'saved'].contains(widget.section) &&
           catalogEvent(event.name, machines: widget.section == 'search')) {
-        // Refresh the identity directory without clearing it or the user's
-        // sender filter; high-frequency presence events do not touch it.
         final scope = authority;
         catalogTimer?.cancel();
         catalogTimer = Timer(const Duration(milliseconds: 150), () {
@@ -1556,8 +1425,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           event,
           client.serverId,
         ),
-        // Source catchUpServerTasksOnReconnect: events missed while the
-        // socket was down are recovered by revalidating the loaded lanes.
         'tasks' => event.name.startsWith('task:') || event.name == 'connected',
         'agents' => event.name.startsWith('agent:'),
         'computers' =>
@@ -1593,17 +1460,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     'machine:status',
   };
 
-  /// Events that can change the sender catalog: agent and member identities,
-  /// and (Search only, whose catalog lists computers by name, hostname and
-  /// OS) the machine list. Presence and machine status never change them.
   bool catalogEvent(String name, {required bool machines}) =>
       !presenceEvents.contains(name) &&
       (name.startsWith('agent:') ||
           (machines && name.startsWith('machine:')) ||
           name.startsWith('server:member'));
 
-  /// message:updated is merge-only: patch the matching saved/search row by
-  /// message id instead of reloading the page.
   void patchMessage(Object? payload) {
     final next = mergeSavedRow(
       rows,
@@ -1630,9 +1492,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     });
   }
 
-  /// Source taskRealtimeSync: task:created/updated/deleted upsert, move or
-  /// remove the single task by id. False when the payload does not identify
-  /// a task, so the caller revalidates the loaded windows instead.
   bool patchTasks(RaftEvent event) {
     switch (classifyTaskEvent(event, serverId: w.client.serverId)) {
       case TaskEventIgnored():
@@ -1640,7 +1499,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       case TaskEventUnrecognized():
         return false;
       case TaskEventPatch(:final patches):
-        // A window in flight predates these facts; they are applied over it.
         taskTouched.addAll(patches);
         final before = rows;
         applyTaskPatches(patches);
@@ -1649,7 +1507,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Whether [task] belongs to this page and its current view.
   bool taskBelongs(Map<String, dynamic> task) {
     if (!raftTaskStatuses.contains(task['status'])) return false;
     if (!lanePaged && filter != 'all' && task['status'] != filter) {
@@ -1659,12 +1516,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return serverTaskBelongs(w, task);
   }
 
-  /// The accepted task with [id], wherever it is shown.
   Map<String, dynamic>? taskById(Object? id) =>
       id is! String ? null : rows.where((row) => row['id'] == id).firstOrNull;
 
-  /// Apply live task facts (null = deleted) to the board lanes or the list
-  /// in place. Unchanged rows keep their objects. Callers rebuild.
   void applyTaskPatches(Map<String, Map<String, dynamic>?> patches) {
     final slice = TaskBoardSlice(
       lanes: lanes,
@@ -1686,9 +1540,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     dragFeedbackRevision.value++;
   }
 
-  /// Source socketBridge background reset: never blanks accepted rows and
-  /// never supersedes a list request in flight; one trailing reconcile runs
-  /// after it with the then-loaded window width.
   Future<void> reconcile() {
     if (activeLoad != null) {
       trailingReconcile = true;
@@ -1697,12 +1548,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return load(keep: true, quietErrors: true);
   }
 
-  /// A scope's rows are the server's pick (pins, saves): live facts reach them
-  /// through the reconcile that follows, not by inserting rows here.
   bool get activityRowsLive =>
       widget.section == 'activity' && globalInbox && rows.isNotEmpty;
 
-  /// Apply live Activity facts before the canonical reconcile.
   void patchActivity(RaftEvent event) {
     final payload = event.payload;
     if (!activityRowsLive || payload is! Map) return;
@@ -1725,7 +1573,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// HTTP read receipts also advance the ledger, without a socket echo.
   void patchKnownActivityReads({Map<String, int> facts = const {}}) {
     if (!activityRowsLive) return;
     final known = applyKnownReads(rows, facts: facts);
@@ -1748,8 +1595,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     });
   }
 
-  /// Source applyTaskToInboxItems: a task fact overlays the thread rows whose
-  /// parent message is the task's message.
   void patchActivityTasks(Object? payload) {
     if (!activityRowsLive || payload is! Map) return;
     final tasks = [
@@ -1796,9 +1641,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     });
   }
 
-  /// Known read frontiers (Source applyKnownReadStateProjectionsToItems):
-  /// rows fully read by this principal present no unread; the Unread view
-  /// drops them.
   ({List<Map<String, dynamic>> rows, int cleared, int removed}) applyKnownReads(
     List<Map<String, dynamic>> source, {
     Map<String, int> facts = const {},
@@ -1834,8 +1676,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       final held = scope == null
           ? null
           : w.conversationReads.queue.receipt(scope);
-      // A cursor already known when Read was pressed cannot prove that this
-      // write persisted. Only a newer version/ACK can retire that local intent.
       if (marker != null &&
           (intentVersion != null &&
                   stateVersion is int &&
@@ -1868,7 +1708,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             (projected['unreadCount'] as num? ?? 0).toInt();
         if (filter == 'unread' &&
             (projected['unreadCount'] as num? ?? 0) == 0) {
-          // Read is a signal: the Unread list keeps the row, shown read.
           if (key != null) activityUnreadSnapshots.noteRead([key]);
           removed++;
           continue;
@@ -1879,7 +1718,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return (rows: changed ? next : source, cleared: cleared, removed: removed);
   }
 
-  /// Stable per-view item identity used to merge windows and keep row objects.
   String? rowKey(Map row) => switch (widget.section) {
     'activity' => activityItemKey(row),
     'saved' => row['messageId'] is String ? 'saved:${row['messageId']}' : null,
@@ -1902,17 +1740,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     query.text = widget.initialQuery ?? '';
     lastPublishedQuery = widget.initialQuery ?? '';
     lastSearchEditingValue = query.value;
-    // The Search page re-queries when an IME composition commits. Every other
-    // section shares `query` for its own filter field (Activity find, Saved,
-    // Tasks); there the listener would drop the rows and queue a second load.
     if (widget.section == 'search') {
       query.addListener(searchCompositionCommitted);
     }
     if (widget.section == 'search') {
       widget.searchFocusRequests?.addListener(focusSearchField);
-      // Source MessageSearchPage focuses the field on mount (and selects a
-      // restored query). A touch screen keeps the keyboard down until a tap,
-      // at any width; a pointer window focuses it at any width.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && RaftInteraction.of(context).pointer) {
           focusSearchField();
@@ -1947,14 +1779,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ),
     );
     if (widget.section == 'activity') {
-      // Web restores the server's last Filter choice (sync, so the first
-      // frame is the final one) and starts the visit and the re-tap.
       filter = ActivityFilterPreference.read(w.server?.id).name;
       activityFacets.leaveVisit = ActivityUnreadScope.of(w).visit.enter();
       activityFacets.unregisterRetap = ActivityRetap.of(w)
           .register(activityRetapHost());
       bindActivityUndo();
-      // The pins and saves as of now are what a later change is measured from.
       activityFacets.reload.changed(
         choice: ActivityFilterChoice.all,
         pinned: w.sidebarOrder['pinned'],
@@ -1964,12 +1793,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final restored = restoreSnapshot();
     final seed = sharedInboxSeed();
     if (seed != null) {
-      // The badge's window is accepted data: present it before any request,
-      // then revalidate in place.
       unawaited(load(keep: true, quietErrors: true, seed: seed));
       unawaited(load(keep: true, quietErrors: true));
     } else if (restored) {
-      // Cached rows are on screen at once; revalidate them in place.
       unawaited(load(keep: true, quietErrors: true));
     } else {
       load();
@@ -2003,8 +1829,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   void sectionActivityChanged() {
-    // Activity gates reads, not task-list presentation. Observe the notifier
-    // directly so switching sections does not rebuild this unchanged list.
     tabActive = sectionActivity?.value.enabled ?? true;
     if (tabActive && reloadWhenActive) {
       reloadWhenActive = false;
@@ -2115,10 +1939,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     super.dispose();
   }
 
-  /// [keep] revalidates in place: accepted rows stay on screen (no loading
-  /// skeleton), the request spans the loaded window and the response merges
-  /// by item key. [quietErrors] retains the accepted window on a transient
-  /// failure, as Source's background reset does.
   bool tabActive = true, reloadWhenActive = false;
 
   Future<void> load({
@@ -2186,7 +2006,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final cached = wanted == null ? null : viewWindows[wanted];
     if (cached != null &&
         !(widget.section == 'activity' && activityFollowState.busy)) {
-      // A view shown before returns at once and revalidates in place.
       setState(() {
         stashViewWindow();
         viewWindows.remove(wanted);
@@ -2235,8 +2054,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     try {
       if (lanePaged) {
         final boardView = jsonEncode([taskPath, 'board']);
-        // Source loadServerTaskStatusPage: a background revalidation spans
-        // each lane's loaded window instead of resetting it to one page.
         final revalidate = keep && rowsView == boardView;
         final windows = {
           for (final status in raftTaskStatuses)
@@ -2311,11 +2128,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           : widget.section == 'activity'
           ? activityPageSize
           : 30;
-      // Source requestLimit: a background reset spans the loaded window.
       final windowSize = keep && seed == null
           ? rows.length.clamp(pageSize, 100).toInt()
           : pageSize;
-      // A background revalidation of the task list spans its loaded pages.
       final taskListWindow = widget.section == 'tasks' && keep
           ? rows.length.clamp(50, 100).toInt()
           : 50;
@@ -2418,7 +2233,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             incoming: accepted,
             current: rows,
             hasMore: value is Map && value['hasMore'] == true,
-            // Source preserveLoadedInboxTail: unfiltered newest-first only.
             preserveTail:
                 rows.length > windowSize &&
                 (widget.section == 'saved' ||
@@ -2438,7 +2252,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (unreadDelta != 0 &&
             value is Map &&
             value['totalUnreadCount'] is num) {
-          // Every consumer of this window sees the locally known reads.
           value = {
             ...value,
             'totalUnreadCount':
@@ -2447,8 +2260,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           };
         }
         if (activityWindow && value is Map) {
-          // Publish the projected rows with their projected total. Sending
-          // raw rows with the adjusted total would apply the same ACK twice.
           value = {...value, 'items': nextRows};
         }
         setState(() {
@@ -2526,7 +2337,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }
       if (activeLoad == request) {
         activeLoad = null;
-        // A failed quiet refresh has no data/loading rebuild of its own.
         if (activityPage && accepts(scope, request)) {
           setState(() {});
         }
@@ -2552,8 +2362,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       if (!accepts(scope)) return;
       await w.refreshUnread();
       if (!accepts(scope)) return;
-      // Source taskStore applies the task a mutation returns (or removes the
-      // deleted one) instead of reloading every lane.
       final deleted = RegExp(r'^/tasks/([^/]+)$').firstMatch(path)?.group(1);
       final task = result is Map && result['task'] is Map
           ? Map<String, dynamic>.from(result['task'] as Map)
@@ -2569,7 +2377,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         setState(() => applyTaskPatches(patch));
         return;
       }
-      // Revalidate in place: an accepted list never blanks behind its own
       // mutation (Mark all read, Remove saved message, task status).
       await load(keep: rows.isNotEmpty);
     } catch (e) {
@@ -2577,9 +2384,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Source savedStore `unsaveMessage`: the row, the page totals and the
-  /// sidebar badge go at once; a failed request restores them (Source then
-  /// reloads, which also reconciles the list).
   Future<void> removeSaved(Map<String, dynamic> row, String scope) {
     return unsaveSavedRow(
       accepts: () => accepts(scope),
@@ -2604,9 +2408,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         : t.sidebar;
   }
 
-  /// The server Tasks page with task v2 on is its own page (Web TasksRoute
-  /// shows TasksPage, else TasksPanel): it reads through its own store, so
-  /// this loader stays quiet. The flag still loading (or off): this page.
   bool get tasksPageV2 =>
       serverTaskPage && TaskV2ConversationsFlag.of(w).enabled;
 
@@ -2632,11 +2433,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget buildResource(BuildContext context) {
     final t = RaftTokens.of(context);
     if (snapshotted) observeListUpdates();
-    // ThreadsInbox mounts ActivityInboxPanel with `theme-brutal:!border-l`.
     final activityEdge = widget.section == 'activity';
-    // Shared edge rule (RaftPanelEdge): the Activity panel keeps its line
-    // beside the navigation column, except on the full-width phone page and
-    // when the column is on the right (it draws that line).
     final BoxDecoration? surface = activityEdge
         ? BoxDecoration(
             color: resourceSurface,
@@ -2645,14 +2442,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
               RaftPanelEdgeStyle.activityInbox,
             ),
           )
-        // SavedPanel: `bg-layer-canvas-muted theme-brutal:bg-white`.
         : widget.section == 'saved'
         ? BoxDecoration(color: resourceSurface)
         : widget.section == 'search'
         ? searchSlots(context).frame.decoration(rui.RaftRecipeTokens(t))
-        // TasksPanelViewport is `dark:bg-transparent`: Elegant dark shows the
-        // mounted ancestor, ConversationPanelContent's card in a channel tab
-        // and the canvas-muted page surface on the Tasks page.
         : widget.section == 'tasks' && t.dark
         ? BoxDecoration(
             color: widget.channelId != null
@@ -2667,8 +2460,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           )
         : buildBody(context);
     final box = Container(decoration: surface, child: bodyChild);
-    // The page surface (and the Activity edge) is the column's top surface
-    // under a transparent header, so it continues under the status bar.
     final body = surface == null
         ? box
         : RaftStatusBarSource(
@@ -2799,9 +2590,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (widget.section == 'search') searchFilters(),
         if (widget.section == 'saved' && extraFilters) advancedFilters(),
         if (widget.section == 'tasks') taskFilters(),
-        // Web Inbox and Saved render no error line when the first read fails:
-        // the (empty) list stays as is.
-        // Search shows its failure as a card inside the results instead.
         if (error != null &&
             !(widget.section == 'search' && searchFailureKind != null) &&
             !(widget.section == 'activity' && rows.isEmpty) &&
@@ -2818,7 +2606,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget resourceResults(BuildContext context) {
     final results = resourceResultsPager(context);
     if (widget.section != 'search') return results;
-    // SearchShellViewport: `bg-layer-panel` (transparent in dark, Brutal white).
     final t = RaftTokens.of(context);
     final fill = t.option('listGroup.frame', or: 'framed') == 'plain'
         ? BoxDecoration(color: t.canvas)
@@ -2845,8 +2632,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   Widget resourceResultsPager(BuildContext context) {
     final scope = authority, view = filter;
-    // Inside each pager page: a wrapper outside PageView would receive the
-    // horizontal pager's notifications instead of this vertical list's.
     final results = RaftPullToRefresh(
       enabled:
           mobileActivityRefresh ||
@@ -2858,8 +2643,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           : Future.value(),
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        // A blank tap has no item identity and ends double-click recognition.
-        // Nested card actions win their tap arena; filters/details are outside.
         onTap: widget.section == 'activity' && activityGestureCurrent
             ? () => setState(clearActivityGesture)
             : null,
@@ -2896,8 +2679,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     ]);
   }
 
-  /// SavedPanel `refreshSaved`: a phone pull loads the list again in place; a
-  /// failure keeps the rows and says so in a warning toast.
   Future<void> refreshSaved(String scope) async {
     if (!accepts(scope)) return;
     final failures = savedLoadFailures;
@@ -2914,7 +2695,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Web `firstLoad`: nothing read yet, so no count and no empty state.
   bool get savedFirstLoad =>
       loading && rows.isEmpty && historyHiddenCount == 0 && !savedRefreshing;
 
@@ -2922,8 +2702,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       ? SavedHistoryBanner(
           count: historyHiddenCount,
           listEmpty: rows.isEmpty,
-          // Web HistoryWindowBanner: paywallUpgrade("history_30d", "saved").
-          // Payment is on the Web; a browser that cannot open says so.
           onUpgrade: () => unawaited(
             openWebBillingOrToast(context, w, gate: WebBillingGate.history),
           ),
@@ -2933,8 +2711,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget resourceResultsBody(BuildContext context) {
     final scope = authority;
     final searchHomeNow = atSearchHome;
-    // Search keeps its summary, entity matches and a messages skeleton while
-    // the first read is in flight (Source `showInitialSkeleton`).
     final searching =
         loading &&
         visibleRows.isEmpty &&
@@ -3010,8 +2786,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 child: widget.section == 'saved' && historyHiddenCount > 0
                     ? savedBanner()
                     : widget.section == 'activity' || widget.section == 'saved'
-                    // ui/EmptyState: Inbox and Saved share the product empty
-                    // state (recipe icon tile, title, copy).
                     ? RaftProductEmptyState(
                         title: widget.section == 'saved'
                             ? raftText(context, 'No saved messages yet')
@@ -3076,8 +2850,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
   }
 
-  /// Activity/Saved rows newest first. Rows keep their element when rows land
-  /// above them, and the reading anchor keeps the reader's row in place.
   Widget resourceList() {
     final shown = visibleRows;
     final list = widget.section == 'activity'
@@ -3104,8 +2876,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                     ).listInset
                   : const EdgeInsets.all(16),
             ),
-            // SavedPanel loads the next page when its sentinel comes
-            // within `rootMargin: 240px` of the scroller.
             scrollCacheExtent: widget.section == 'saved'
                 ? const ScrollCacheExtent.pixels(240)
                 : null,
@@ -3136,7 +2906,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         : list;
   }
 
-  /// The Activity scroller: day groups, the phone's pinned filter row, swipe.
   Widget activityList(List<Map<String, dynamic>> shown) {
     final scope = authority;
     final phone = activityPhoneBar;
@@ -3307,8 +3076,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         await widget.onSearchEntity!(entity);
         return;
       }
-      // The DM is usually already in the sidebar: open it at once; only a
-      // first conversation asks the server to create it.
       final existing = w.dms
           .where(
             (c) =>
@@ -3338,8 +3105,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  // TextField.onChanged omits an IME commit whose text is unchanged. Source's
-  // composition-end effect still writes the committed query in that case.
   void searchCompositionCommitted() {
     final previous = lastSearchEditingValue, next = query.value;
     lastSearchEditingValue = next;
@@ -3381,14 +3146,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     });
   }
 
-  /// No query and no filter yet: history and frequent destinations.
   bool get atSearchHome =>
       widget.section == 'search' &&
       query.text.trim().isEmpty &&
       (!advanced.hasSearchFilter || widget.initialSearchDeferUntilQuery);
 
-  /// Selectable results in order: destinations, then messages (Source
-  /// `selectableResults`).
   List<String> get searchKeys => [
     ...visibleSearchEntities.map((e) => e.key),
     ...?query.apps?.hits.map(SearchAppResults.keyOf),
@@ -3399,9 +3161,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   Widget wrapSearchResult(String key, Widget child) => query.anchor(key, child);
 
-  /// Re-tapping this page's phone tab scrolls its list to the top; Search
-  /// focuses its field once it is there (Web `useTabRootScroll`). Activity's
-  /// next-unread step replaces this handler (INBOX).
   void bindRetap() {
     final tab = TabRootRetapScope.of(context);
     final here =
@@ -3411,7 +3170,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     retapBinding.bind(
       here ? tab : null,
       () => switch (tab) {
-        // Web activityRetap: the next unread row, then back to the top.
         'activity' => unawaited(ActivityRetap.of(w).trigger()),
         'tasks' => retapScroll(taskListScroll),
         'search' => retapScroll(searchScroll, atTop: focusSearchField),
@@ -3420,8 +3178,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// Cmd/Ctrl+K on the Search page and its first frame (Source
-  /// `focusSearchInput`): focus the field and select what it holds.
   void focusSearchField() {
     if (!mounted) return;
     queryFocus.requestFocus();
@@ -3433,11 +3189,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Source `handleRailKeyDown`, scoped to the Search page subtree so it runs
-  /// wherever focus sits inside it (field, filter chips, a result), and never
-  /// once focus moves to a conversation beside it. Up/Down move the cursor
-  /// (repeating while held), Escape leaves Search. IME composition owns every
-  /// key it is using.
   KeyEventResult searchKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     if (query.value.composing.isValid && !query.value.composing.isCollapsed) {
@@ -3525,7 +3276,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             focusNode: queryFocus,
             matchCssBorderScale: true,
             phoneTabRoot: mobile && widget.mobileRoot,
-            // search.placeholder: the shortcut hint follows on desktop.
             hint: conversation != null
                 ? raftFormat(context, 'Search in {conversation}', {
                     'conversation': conversation,
@@ -3567,7 +3317,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
   }
 
-  /// raft-ui `search` recipe slots (SearchShellRoot / Filters / Viewport).
   rui.RaftSearchRecipeStyle searchSlots(BuildContext context) {
     final t = RaftTokens.of(context);
     return rui.RaftSearchRecipe.resolve(
@@ -3580,9 +3329,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   Widget searchFilters() {
     final scope = authority;
-    // SearchShellFilters (raft-ui search `filtersRow`): brutal `px-4 py-3
-    // border-b-2 border-black bg-white`, elegant `border-b bg-layer-panel px-3
-    // py-2 max-md:pl-5 max-md:pr-3.5` (transparent in dark).
     final t = RaftTokens.of(context);
     final plain = t.option('listGroup.frame', or: 'framed') == 'plain';
     final recipe = RaftSearchRecipe(t, mobile: !t.desktop);
@@ -3623,9 +3369,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// The unscoped inbox window the shared attention owner is fed from. A
-  /// scope's own totals stay the scope's: [scoped] windows only refresh the
-  /// accepted items, groups and the unfiltered count.
   void acceptActivityFacets(
     Map value,
     List<Map<String, dynamic>> items, {
@@ -3689,8 +3432,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Web `setFilter`: the Filter menu's choice. It is remembered per server,
-  /// shows the choice's last accepted window at once and revalidates it.
   void chooseActivityFilter(ActivityFilterChoice next) {
     final scope = authority;
     if (!accepts(scope) || filter == next.name) return;
@@ -3711,10 +3452,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     load();
   }
 
-  /// Web `isPhoneTabRoot`: the filter bar is the scroller's first child.
   bool get activityPhoneBar => RaftAdaptiveWorkspace.compactOf(context);
 
-  /// The list (not its loading, failed or empty state) is what the body shows.
   bool get activityShowsList =>
       !(loading && visibleRows.isEmpty) &&
       !activityLoadFailed &&
@@ -3730,10 +3469,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     onMarkAllRead: () => unawaited(markAllRead(scope)),
   );
 
-  /// Web `useSettledValue` of the counts line: the numbers change only when
-  /// the page of the shown filter has settled.
   void settleActivityCounts() => activityFacets.counts.settle(
-    // A failed load has settled too: Web reads "0 in progress · 0 unread".
     loaded:
         (rowsView != null && rowsView == listView && !loading) ||
         activityLoadFailed,
@@ -3744,7 +3480,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     activeUnreadHint: totalUnreadCount ?? 0,
   );
 
-  /// Web `showMarkAllRead`: settled unread (objects included) above zero.
   bool get activityShowsMarkAllRead =>
       (activityFacets.counts.known
           ? activityFacets.counts.unread
@@ -3756,7 +3491,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Future<void> markAllRead(String scope) {
     if (!accepts(scope)) return Future.value();
     return activityMarkAllRead(w, () {
-      // Read is a signal: under Unread the rows read here stay, shown read.
       activityUnreadSnapshots.noteRead([
         for (final row in rows) ?activityItemKey(row),
       ]);
@@ -3789,7 +3523,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }),
       subtitle: switch (widget.section) {
         'tasks' => '$count ${raftText(context, 'channel tasks')}',
-        // No count before the list is read: the line's box stays, empty.
         'saved' when savedFirstLoad => '\u00a0',
         'saved' =>
           '$count ${raftText(context, count == 1 ? 'saved item' : 'saved items')}',
@@ -3816,8 +3549,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         'activity' => RaftGlyph.activity,
         _ => RaftGlyph.search,
       }),
-      // TasksPanel's server-mode header has no back button or actions; the
-      // Saved/Activity PanelHeaders only carry onMobileBack.
       onBack: mobile && widget.section != 'tasks'
           ? (widget.onBack ?? () {})
           : null,
@@ -3831,8 +3562,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// Whether [row] is the item open in the preview, else the row a double
-  /// click on the Activity entry marked as the first unread.
   bool activityRowSelected(Map<String, dynamic> row) {
     final target = widget.activitySelectedTarget;
     return widget.section == 'activity' &&
@@ -3861,15 +3590,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       upgradeActivityGesture(key);
       return;
     }
-    // Restart from what is displayed, so read rows above the new item do not
-    // collapse and move its second-click target during the new time window.
     final shown = List<Map<String, dynamic>>.of(visibleRows);
     final heights = activityGestureCurrent
         ? Map<String, double>.of(activityGestureHeights)
         : <String, double>{};
     clearActivityGesture();
     if (!pointer) {
-      // Keyboard and semantic activation never continue a mouse gesture.
       unawaited(openConversation(row, scope));
       return;
     }
@@ -3881,8 +3607,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     activityGestureHeights = heights;
     if (key != null && height != null) activityGestureHeights[key] = height;
     activityGestureInterval = doubleClickInterval;
-    // Preview selects its detail synchronously. Only list retention expires;
-    // neither cache restoration nor a request waits for this timer.
     unawaited(openConversation(row, scope));
     activityGestureRevision = w.navigationRevision;
     activityActivation = Timer(activityGestureInterval!, () {
@@ -3896,16 +3620,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (!activityGestureCurrent || activityGestureKey != key) return;
     final canonical = widget.onActivityCanonical;
     if (canonical == null) return;
-    // The item identity owns the double click, independent of changed bounds.
-    // Keep the original unread/mention focus even after its read badge clears.
     final original = activityGestureRow!;
     setState(clearActivityGesture);
     unawaited(canonical(Map<String, dynamic>.from(original)));
   }
 
-  /// Source ThreadsInbox handleOpen / double-click: opening an unread row
-  /// marks its scope read. The row presents read at once; the persisted
-  /// read-all and its ledger receipt follow.
   void markActivityRead(
     Map<String, dynamic> row,
     String scope, {
@@ -3918,7 +3637,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         rows.where((candidate) => rowKey(candidate) == key).firstOrNull ?? row;
     final scopeId = activityScopeId(current);
     final unread = (current['unreadCount'] as num? ?? 0).toInt();
-    // A row marked unread with no count is read like any unread row (Web).
     if (scopeId == null ||
         (unread <= 0 && !activityRowMarkedUnread(w, current))) {
       return;
@@ -3960,8 +3678,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (unreadView) activityUnreadSnapshots.noteRead([key]);
     final acceptWindow = widget.onActivityWindowAccepted;
     final acceptUnread = widget.onActivityUnreadAccepted;
-    // The read marker above keeps a response that predates this read from
-    // re-presenting the row; in-flight windows stay valid.
     setState(() {
       rows = unreadView
           ? rows.where((item) => rowKey(item) != key).toList()
@@ -4013,12 +3729,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       );
     } catch (_) {
       if (!identity.current(controller.client)) return;
-      // A Mark as Read the person asked for (menu, swipe) says it failed, as
-      // Web's `toggleActivityRowRead` does; opening a row does not.
       if (report && mounted) {
         showRaftToast(context, "Couldn't mark it as read. Try again.");
       }
-      // Source forgets the suppression and refreshes the inbox in background.
       if (mounted) activityReadMarkers.remove(key);
       await controller.conversationReads.reconcileUnread();
       if (mounted && accepts(scope)) await load(keep: true, quietErrors: true);
@@ -4092,8 +3805,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           : null;
       return '${agent?['displayName'] ?? agent?['name'] ?? person?['displayName'] ?? person?['name'] ?? row['senderDisplayName'] ?? row['senderName'] ?? ''}';
     });
-    // The avatar kind is the message-carried sender type, never "found in the
-    // directory yet".
     final projection = projectSenderAvatar(
       origin: w.client.origin,
       senderId: senderId,
@@ -4182,11 +3893,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// ThreadsInbox `activity-context-menu` (`ContextMenuPopup`, inline width 184
-  /// bounded by the current recipe's 240 minimum): Mark as
-  /// Read / Mark as Unread (not for an unfollowed thread), Done and, for
-  /// threads, Unfollow / Follow. The list row uses `active` for the detail
-  /// pane only. Opening the pointer menu leaves that row state alone.
   Future<void> activityMenu(
     Map<String, dynamic> row,
     String scope,
@@ -4209,7 +3915,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             unawaited(toggleActivityRead(row, scope, unread));
           } else if (action == ActivityContextAction.mute ||
               action == ActivityContextAction.unmute) {
-            // The menu's Mute is immediate and silent (no Undo toast).
             if (channel != null) {
               unawaited(
                 activityFacets.undo?.mute(
@@ -4228,8 +3933,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }, placementSize: activityContextMenuPlacement);
   }
 
-  /// Menu "Mark as read" reads the row's scope. A complete unread ACK projects
-  /// through the shared owner; only an unprojectable reply needs an inbox read.
   Future<void> toggleActivityRead(
     Map<String, dynamic> row,
     String scope,
@@ -4253,8 +3956,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (!projected) await load(keep: true, quietErrors: true);
   }
 
-  /// The Activity row at [index] of [rows]: the list form, always (Web's
-  /// `activity_conversation_list_v0` is retired; no pinned-first sections).
   Widget listedActivityCard(
     List<Map<String, dynamic>> rows,
     int index,
@@ -4278,11 +3979,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     stableSender: stableSender,
   );
 
-  /// The stored channel a row's Mute acts on (a channel, or a DM).
   RaftChannel? activityMuteChannel(Map<String, dynamic> row) {
     final id = row['channelId'];
     if (id is! String) return null;
-    // A DM row's channel is a stored DM (Web `dmChannel`), never a channel.
     return switch (row['kind']) {
       'channel' => w.channels.where((c) => c.id == id).firstOrNull,
       'dm' => w.dms.where((c) => c.id == id).firstOrNull,
@@ -4290,8 +3989,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     };
   }
 
-  /// Done and Unfollow wait out their Undo on every route; the rest is the
-  /// page's own.
   void activityRowAction(
     Map<String, dynamic> row,
     String action,
@@ -4312,9 +4009,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// The object (Artifact) write of a row: Done, or read on open
-  /// (`ObjectActivityApi`, the one request Web sends). A refusal brings the
-  /// row back with the list's own refresh and, for read, says so.
   Future<void> writeActivityObject(
     Map<String, dynamic> row,
     String scope,
@@ -4345,7 +4039,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     await writeActivityObject(row, scope, 'read');
   }
 
-  /// An Artifact row opens its viewer and reads (Web `openObjectRow`).
   void openActivityObject(Map<String, dynamic> row, String scope) {
     if (!accepts(scope)) return;
     final target = artifactActivityTarget(row);
@@ -4405,7 +4098,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
   }
 
-  /// `task.status.emptyGroup`: "No {status} tasks"
   String _emptyLaneLabel(BuildContext context, String status) => raftFormat(
     context,
     'No {status} tasks',
@@ -4420,17 +4112,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     for (final row in visibleRows) {
       groups[row['status']]?.add(row);
     }
-    // Virtualize individual cards, not entire status groups. A large group
-    // otherwise rebuilds and lays out hundreds of offscreen cards when the
-    // pager changes its accepted selection/TickerMode.
     return ColoredBox(
       color: taskViewportFill(t),
       child: CustomScrollView(
         controller: taskListScroll,
         slivers: [
           SliverPadding(
-            // Elegant tasksPanel viewport `max-md:pl-5 max-md:pr-3.5` on top
-            // of `p-4` (Brutal resets it).
             padding: raftScrollPadding(
               context,
               MediaQuery.sizeOf(context).width < 768 &&
@@ -4502,7 +4189,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// Shared-directory label for an entry that carries no sender name.
   String directorySenderLabel(dynamic id, dynamic type) {
     final row = type == 'agent'
         ? rowAgents.where((a) => a['id'] == id).firstOrNull
@@ -4582,8 +4268,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         searchPeople = people;
         searchAgents = agents;
         searchComputers = computers;
-        // A refreshed directory keeps the user's sender filter (with the
-        // current label when that sender is still listed).
         if (advanced.sender case final selected?) {
           advanced.sender = options[selected.key] ?? advanced.sender;
         }
@@ -4597,10 +4281,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       if (!accepts(scope) || ticket != catalogRequest) return;
       catalogScope = null;
       if (['saved', 'activity'].contains(widget.section)) {
-        // Saved and Activity entries are authorized by their own endpoint. The optional
-        // identity directory can fail independently (Source falls back to the
-        // entry name); it must not finish a pending saved-page request or
-        // restart its infinite-scroll sentinel or finish an Activity request.
         setState(() {
           searchPeople = [];
           searchAgents = [];
@@ -4815,8 +4495,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     String scope,
   ) async {
     if (!accepts(scope)) return;
-    // A menu opened on a row that was since advanced or reconciled acts on the
-    // row currently accepted for the same conversation.
     final itemKey = rowKey(row);
     final current = rows
         .where(
@@ -4875,7 +4553,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
     if (action == 'done') {
       final key = ActivityDoneState.key(row)!;
-      // Done here takes a kept row out of the Unread list at once.
       final restoreKept = activityItemKey(row) == null
           ? null
           : activityUnreadSnapshots.take(activityItemKey(row)!);
@@ -4886,8 +4563,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       final acceptWindow = widget.onActivityWindowAccepted;
       final acceptUnread = widget.onActivityUnreadAccepted;
       final unread = (row['unreadCount'] as num? ?? 0).toInt();
-      // Source intent removes the exact accepted row synchronously. Retire
-      // earlier requests before they can compare or clear the pending marker.
       requestGeneration++;
       activityFacetRequest++;
       setState(() {
@@ -4931,9 +4606,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         await w.client.request('POST', mutation.path, data: mutation.data);
         if (!accepts(scope) || !activityDoneState.accepts(key, ticket)) return;
         if (row['kind'] == 'thread') {
-          // Source threadStore853–883 always persists the human-self read-all
-          // after this fenced Done ACK. It neither waits for this write nor
-          // publishes another refresh: Done owns the awaited refresh below.
           unawaited(
             SourceReadAllTransport.of(w.client)
                 .threadDone(
@@ -4943,8 +4615,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 .then<void>((_) {}, onError: (Object _, StackTrace _) {}),
           );
         }
-        // Refresh first while suppression remains armed, then retire it.
-        // A genuinely newer authority marker is exempt during this refresh.
         await load(keep: true);
         if (!accepts(scope) || !activityDoneState.accepts(key, ticket)) return;
         activityDoneState.finish(key, ticket);
@@ -4973,7 +4643,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       try {
         await w.client.request('POST', mutation.path, data: mutation.data);
         if (!accepts(scope) || !activityFollowState.accepts(id, ticket)) return;
-        // Source ThreadsInbox mutates through threadStore.followedThreads.
         final parentId = row['parentMessageId'];
         if (row['conversationKind'] == 'task') {
           _services.followedThreads.acknowledgeTask(
@@ -4999,8 +4668,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                       0)
                   .toInt()
             : 0;
-        // ThreadsInbox success keeps this row; it does not immediately reload
-        // an eventually consistent inbox and undo the accepted POST.
         setState(() {
           activityFollowState.acknowledge(
             current ?? row,
@@ -5030,7 +4697,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         if (e is RaftApiException && [401, 403].contains(e.status)) {
           fail(e, scope);
         } else {
-          // Source preserves the previous follow state and reconciles failure.
           await load(keep: true);
         }
       } finally {
@@ -5046,9 +4712,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     );
   }
 
-  /// Web `showActivityUnreadSnapshot`: under Unread every row the list has
-  /// shown that was then read stays, shown read, until the list changes, the
-  /// visit ends or it reloads.
   List<Map<String, dynamic>> unreadSnapshotRows(
     List<Map<String, dynamic>> rows,
   ) => activityUnreadSnapshots.shown(
@@ -5123,15 +4786,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       }, MediaQuery.sizeOf(context).width),
       tokens: rt,
     ).toolbar;
-    // TasksPanelToolbar > `flex flex-wrap items-center gap-2`.
     return Container(
       padding: toolbar.padding,
       decoration: toolbar.decoration(rt),
       child: SizedBox(
         width: double.infinity,
         child: Padding(
-          // The mobile CSS grid keeps its 8px column gap even with an empty
-          // auto track. Desktop switches to flex and has no reserved track.
           padding: EdgeInsets.only(
             right:
                 MediaQuery.sizeOf(context).width <
@@ -5162,7 +4822,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                       final options = field == 'Channel'
                           ? channelOptions
                           : <String, String>{
-                              // IdentityFilterChip: "me" first, then Unassigned.
                               if (self != null)
                                 'user:${self.id}': raftTextZh(
                                   context,
@@ -5230,8 +4889,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                       );
                     },
                   ),
-                // TasksPanel.tsx: "New Task" (Plus 12) is channel mode only;
-                // task v2's Tasks page has it too (TasksPageToolbar.tsx).
                 if ((widget.channelId != null || v2) &&
                     w.server?.string('role') != 'guest')
                   RaftNewTaskButton(
@@ -5298,8 +4955,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           'cursor': cursor,
         },
       );
-      // A background revalidation keeps the lane's cursor; a replaced lane
-      // (or a new authority) never receives this page.
       if (!accepts(scope) ||
           lane != laneGeneration ||
           laneCursors[status] != cursor) {
@@ -5314,7 +4969,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           ...?lanes[status],
           ...(page['tasks'] as List)
               .map((r) => Map<String, dynamic>.from(r))
-              // Newer live facts win over this page.
               .where(
                 (r) =>
                     !taskTouched.containsKey(r['id']) ||
@@ -5343,8 +4997,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  /// Task actions resolve the accepted task by id: a background refresh
-  /// replaces row objects, never the task a drag or menu refers to.
   bool canMoveTask(Map<String, dynamic> row, String scope, String next) {
     final current = taskById(row['id']);
     if (!accepts(scope) ||
@@ -5395,15 +5047,11 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           );
   }
 
-  /// TasksPanelViewport `bg-layer-canvas-muted theme-brutal:bg-white
-  /// dark:bg-transparent`: dark shows the ancestor surface (see build).
   Color taskViewportFill(RaftTokens t) =>
       t.option('listGroup.frame', or: 'framed') == 'plain'
       ? t.canvas
       : (t.dark ? t.sidebar.withAlpha(0) : t.sidebar);
 
-  /// TasksPanel channel mode with no task at all: the centred EmptyState
-  /// (`sortedTasks.length === 0 && isChannelMode`) instead of empty lanes.
   Widget channelTasksEmpty() {
     final filtered = !taskAdvanced.isEmpty;
     return RaftProductEmptyPanel(
@@ -5503,8 +5151,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     return ListView.separated(
       key: PageStorageKey(('task-lane', snapshotSection, status)),
       primary: false,
-      // The column supplies a finite maximum height. Shrinking preserves the
-      // short-lane geometry while the sliver still mounts only visible cards.
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       itemCount: (empty ? 1 : tasks.length) + (more ? 1 : 0),
@@ -5550,8 +5196,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 'Conversation')
             .toString();
     if (section == 'tasks') {
-      // A task row always carries its status (TaskCard requires it); a row
-      // without one is skipped rather than rendered as Todo.
       final rowStatus = row['status'];
       if (rowStatus is! String || rowStatus.isEmpty) {
         return const SizedBox.shrink();
@@ -5565,7 +5209,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         key: ValueKey('task-${row['id']}'),
         title: name,
         number: '${row['taskNumber'] ?? row['number'] ?? ''}',
-        // TaskCard shows the channel chip only on the server-wide page.
         channel: widget.channelId != null ? '' : '${row['channelName'] ?? ''}',
         status: status,
         description: '${row['descriptionPreview'] ?? row['description'] ?? ''}',
@@ -5587,7 +5230,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                 scope,
               ),
       );
-      // Closing the task beside the list puts focus back on its card.
       final slotKey = ValueKey('task-slot-row-${row['id']}');
       return TaskSlotRow(key: slotKey, taskId: row['id'], child: card);
     }
@@ -5604,8 +5246,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final channelId = widget.channelId;
     if (channelId != null &&
         w.channels.any((c) => c.id == channelId && c.joined && !c.archived)) {
-      // TasksPanel channel mode: CreateTaskDialog (title rows, no channel
-      // picker or description).
       await scopedDialog<void>(
         scope,
         (dialogContext) => CreateTaskDialog.forChannel(
@@ -5709,13 +5349,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       parent: w,
       row: row,
       valid: () => accepts(scope),
-      // The resource bucket gets its authoritative order/filter result again;
-      // task mutations cannot leave a closed modal's card at the old status.
       onMutationAccepted: () async {
         if (accepts(scope)) await load(keep: rows.isNotEmpty);
       },
       onFailure: (cause) {
-        // Authorization failures revoke the entire accepted resource scope.
         if (cause is RaftApiException && [401, 403].contains(cause.status)) {
           fail(cause, scope);
         }
@@ -5728,8 +5365,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       result = await scopedDialog<String>(scope, (context) {
         return SourceTaskSurface(
           owner: owner,
-          // The board dialog is its own modal: no task slot / billing page
-          // behind it (references fall back to their read-only summary).
           onTask: null,
           onViewBilling: null,
           onClose: () => closeOwnedDialog(context, scope),
@@ -5770,8 +5405,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 }
 
-/// Web `peerDisplayName || peerName` of the DM/channel [id] in [channels];
-/// null when the channel is unknown or carries neither (ThreadsInbox.tsx:324).
 String? _peerLabelFor(Iterable<RaftChannel> channels, Object? id) {
   if (id == null) return null;
   for (final c in channels) {
@@ -5782,9 +5415,6 @@ String? _peerLabelFor(Iterable<RaftChannel> channels, Object? id) {
   return null;
 }
 
-/// Activity channel/DM card title. A DM row resolves the peer through the DM
-/// channel list (the inbox `channelName` is only the other user's handle);
-/// everything else keeps `channelName`.
 String activityRowTitle(Map<String, dynamic> row, Iterable<RaftChannel> dms) {
   final fallback =
       row['channelName'] ??
@@ -5798,8 +5428,6 @@ String activityRowTitle(Map<String, dynamic> row, Iterable<RaftChannel> dms) {
   return peer ?? (name is String && name.isNotEmpty ? name : '$fallback');
 }
 
-/// Thread card subtitle: `@peer` for a thread under a DM, `#parent` otherwise
-/// (inboxChannelFilter.ts itemFilterChannelLabel).
 String activityThreadSubtitle(
   Map<String, dynamic> row,
   Iterable<RaftChannel> channels,
@@ -5810,7 +5438,6 @@ String activityThreadSubtitle(
   return '@${peer ?? name}';
 }
 
-/// Grouped Activity header title: the parent channel (peer name for a DM).
 String? activityGroupTitle(
   Map<String, dynamic> first,
   Iterable<RaftChannel> channels,

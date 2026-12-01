@@ -13,9 +13,6 @@ import 'text_scaling.dart' show RaftChrome;
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftRadius;
 
-/// Raft Design System "Working agents" (decision 0006): working agents are
-/// shown where they appear. These parts are presentation only; the caller owns
-/// which agents are working, their order, authorized avatar artwork and text.
 @immutable
 class RaftWorkingAgent {
   const RaftWorkingAgent({
@@ -27,35 +24,25 @@ class RaftWorkingAgent {
 
   final String id, name;
 
-  /// What the agent is doing, already localized ("Editing Flow.tsx · #25",
-  /// or its state: Thinking…, Working…).
   final String text;
 
-  /// Authorized artwork inside the avatar frame (pixel art or an image).
   final Widget avatar;
 }
 
-/// "2 agents working": the summary's accessible name and the channel line.
 String raftWorkingAgentsLabel(BuildContext context, int count) => raftFormat(
   context,
   count == 1 ? '{count} agent working' : '{count} agents working',
   {'count': count},
 );
 
-/// The most faces a summary or a channel line shows; the rest only count.
 const raftWorkingFaceLimit = 3;
 
 const _faceExtent = 19.0, _faceOverlap = 5.0;
 
-/// Up to three overlapping 19px faces, each over the one before by 5px. The
-/// faces are decoration: hidden from assistive technology. A face that joins
-/// after the first frame slides in and fades over about 200ms (it just appears
-/// with reduced motion); nothing else moves while the work goes on.
 class RaftWorkingFaces extends StatefulWidget {
   const RaftWorkingFaces({super.key, required this.agents, this.still = false});
   final List<RaftWorkingAgent> agents;
 
-  /// No entrance either (Web `WorkingFaces still`: the agent typing line).
   final bool still;
 
   @override
@@ -108,7 +95,6 @@ class _RaftWorkingFacesState extends State<RaftWorkingFaces> {
                   animate:
                       !widget.still && !reduced && joined.contains(faces[i].id),
                   child: DecoratedBox(
-                    // A panel-colour ring separates the overlapping circles.
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       boxShadow: [BoxShadow(color: t.panel, spreadRadius: 1)],
@@ -140,7 +126,6 @@ class _FaceIn extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 200),
-      // ease-slide
       curve: const Cubic(.22, 1, .36, 1),
       child: child,
       builder: (context, value, child) => Opacity(
@@ -154,9 +139,6 @@ class _FaceIn extends StatelessWidget {
   }
 }
 
-/// The summary: up to three faces and the count, which opens Working now.
-/// Hidden (no zero) when nobody is working. Its accessible name is the full
-/// sentence ("2 agents working").
 class RaftWorkingSummary extends StatefulWidget {
   const RaftWorkingSummary({
     super.key,
@@ -167,16 +149,10 @@ class RaftWorkingSummary extends StatefulWidget {
   });
   final bool onFrame;
 
-  /// The agent typing line's form (Web 1.24 AgentTypingLine in a channel):
-  /// still faces and this sentence ("3 agents working here", "Niko is
-  /// typing… · 2 others working") as the trigger, Working now opening
-  /// upward from the line, aligned to its start.
   final String? sentence;
 
-  /// Working agents in the order they started.
   final List<RaftWorkingAgent> agents;
 
-  /// Selecting a row opens the agent's page.
   final ValueChanged<String>? onOpenAgent;
 
   @override
@@ -206,7 +182,6 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
   @override
   void didUpdateWidget(RaftWorkingSummary old) {
     super.didUpdateWidget(old);
-    // Nobody is working any more: the summary and its popover go away.
     if (widget.agents.isEmpty) open = false;
   }
 
@@ -266,8 +241,6 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
             ),
           );
         },
-        // The typing line sits 16px in from the conversation's edges (Web
-        // `inset-x-5` with the trigger's `-mx-1`).
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: widget.sentence != null ? 16 : 0,
@@ -290,7 +263,6 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
                       onFrame: widget.onFrame,
                       selected: open,
                       onPressed: () => setOpen(!open),
-                      // The count is fixed chrome: bounded at 1.35x like badges.
                       child: RaftChrome(
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -319,8 +291,6 @@ class _RaftWorkingSummaryState extends State<RaftWorkingSummary> {
   }
 }
 
-/// The typing line's trigger: still faces and the sentence, underlined on
-/// hover (Web `group-hover:underline`), `text-footnote text-foreground-muted`.
 class _LineButton extends StatelessWidget {
   const _LineButton({
     required this.agents,
@@ -391,7 +361,6 @@ class _LineButton extends StatelessWidget {
   }
 }
 
-/// A ghost, small button around [child] with the summary's accessible name.
 class _SummaryButton extends StatelessWidget {
   const _SummaryButton({
     required this.label,
@@ -442,7 +411,6 @@ class _WorkingNowPlacement extends SingleChildLayoutDelegate {
   const _WorkingNowPlacement(this.anchor, {this.above = false});
   final Rect anchor;
 
-  /// Upward from [anchor], aligned to its start (the typing line).
   final bool above;
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -462,7 +430,6 @@ class _WorkingNowPlacement extends SingleChildLayoutDelegate {
           .toDouble();
       return Offset(left, anchor.top - 4 - childSize.height);
     }
-    // Aligned to the end of the summary, kept 8px inside the window.
     final left = (anchor.right - childSize.width)
         .clamp(8.0, math.max(8.0, size.width - childSize.width - 8))
         .toDouble();
@@ -474,7 +441,6 @@ class _WorkingNowPlacement extends SingleChildLayoutDelegate {
       old.anchor != anchor || old.above != above;
 }
 
-/// The Working now popover: a 300px list with one row per working agent.
 class RaftWorkingNow extends StatelessWidget {
   const RaftWorkingNow({super.key, required this.agents, this.onOpenAgent});
   final List<RaftWorkingAgent> agents;
@@ -541,8 +507,6 @@ class RaftWorkingNow extends StatelessWidget {
   }
 }
 
-/// One Working now row: the agent's 27px avatar with its still yellow light,
-/// its name in bold and what it is doing on up to two lines.
 class RaftWorkingNowRow extends StatelessWidget {
   const RaftWorkingNowRow({super.key, required this.agent, this.onPressed});
   final RaftWorkingAgent agent;
@@ -621,8 +585,6 @@ class RaftWorkingNowRow extends StatelessWidget {
   }
 }
 
-/// The start of a channel header's subtitle: up to three faces and
-/// "2 agents working". The caller adds " · " and the description.
 class RaftWorkingLine extends StatelessWidget {
   const RaftWorkingLine({super.key, required this.agents, required this.style});
   final List<RaftWorkingAgent> agents;

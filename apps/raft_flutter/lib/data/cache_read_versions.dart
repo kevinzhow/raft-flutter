@@ -1,5 +1,3 @@
-/// Invalidates committed reads synchronously when a purge is requested.
-/// Pending purges also reject reads that start before the disk deletion runs.
 class CacheReadVersions {
   int _revision = 0;
   bool _closed = false;
@@ -7,7 +5,6 @@ class CacheReadVersions {
 
   int get ticket => _revision;
 
-  /// Build queued-work guards outside the async read's body-bearing frame.
   bool Function() validator(
     int ticket,
     String origin,

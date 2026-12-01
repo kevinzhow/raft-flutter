@@ -1,11 +1,3 @@
-// Agent "Report issue" (Web components/agent/ReportIssueDialog.tsx +
-// feedback/agentIssueTicket.ts + feedback/transcriptRequestState.ts +
-// utils/feedbackExportBundle.ts): the app side of RaftReportIssueDialog. It
-// reads the DM history, builds the diagnostic bundle, files it through the
-// feedback-export worker (scope attestation -> create -> upload -> complete),
-// asks the agent's computer for its session record and opens the product
-// feedback ticket. The entry only exists when the build names a feedback
-// export worker (Web `VITE_FEEDBACK_EXPORT_URL`, here `RAFT_FEEDBACK_EXPORT_URL`).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
@@ -22,29 +14,23 @@ import '../data/raft_location.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 
-/// The build's feedback export worker (Web `VITE_FEEDBACK_EXPORT_URL`).
 const reportIssueBuildUrl = String.fromEnvironment('RAFT_FEEDBACK_EXPORT_URL');
 const _appVersion = String.fromEnvironment(
   'RAFT_APP_VERSION',
   defaultValue: 'development',
 );
 const _commitSha = String.fromEnvironment('RAFT_COMMIT_SHA');
-// Same default as the computer setup commands and the announcement host.
 const _deploymentEnv = String.fromEnvironment(
   'RAFT_DEPLOYMENT_ENV',
   defaultValue: 'production',
 );
 
-/// Web `VITE_FEEDBACK_EXPORT_URL?.replace(/\/+$/, "")`.
 String reportIssueExportUrl([String raw = reportIssueBuildUrl]) =>
     raw.trim().replaceFirst(RegExp(r'/+$'), '');
 
-/// Web `FEEDBACK_EXPORT_ENABLED`: the Report Issue entry is only offered when
-/// the build names a feedback export worker.
 bool reportIssueEnabled([String raw = reportIssueBuildUrl]) =>
     reportIssueExportUrl(raw).isNotEmpty;
 
-/// TRANSCRIPT_REQUEST_CONFIRM_CAP_MS: measured from the start of the request.
 const reportIssueTranscriptConfirmCap = Duration(seconds: 10);
 
 class ReportIssueHttpResponse {
@@ -61,7 +47,6 @@ class ReportIssueHttpResponse {
   }
 }
 
-/// The calls to the feedback export worker and its storage (fetch in Web).
 abstract class ReportIssueTransport {
   Future<ReportIssueHttpResponse> send(
     String method,
@@ -101,7 +86,6 @@ class _DioReportIssueTransport implements ReportIssueTransport {
   }
 }
 
-/// Web `readNestedErrorMessage`.
 String? _nestedMessage(Object? value) {
   if (value is! Map) return null;
   final direct = value['error'] ?? value['message'];
@@ -109,7 +93,6 @@ String? _nestedMessage(Object? value) {
   return _nestedMessage(value['data']);
 }
 
-/// The submission, separated from the dialog so it can be exercised alone.
 class ReportIssueSession {
   ReportIssueSession({
     required this.controller,
@@ -132,17 +115,14 @@ class ReportIssueSession {
   final String? dmChannelId;
   final String exportUrl, locale;
 
-  /// Live activity buffer of the agent (Web `getActivityLog`).
   final List<Map<String, dynamic>>? activityLog;
 
-  /// Client environment of the bundle's `browser` block.
   final Map<String, dynamic> browser;
   final String Function(String source) translate;
   final ReportIssueTransport transport;
   final DateTime Function() now;
   final Duration confirmCap;
 
-  /// Session record request state; null until a request started.
   final transcriptState = ValueNotifier<RaftTranscriptRequestState?>(null);
 
   String get agentId => '${agent['id']}';
@@ -161,10 +141,7 @@ class ReportIssueSession {
     'name': agentLabel,
   });
 
-  /// Web `describeApiFailure`: `HTTP {status}: {detail}` for a server answer.
   String _apiFailure(Object error) {
-    // The detail is the server's own error text or `Unknown error`; a raw
-    // exception is logged, never put in the report dialog.
     final detail = translate(
       userErrorText(error, fallback: 'Unknown error', where: 'report issue'),
     );
@@ -205,7 +182,6 @@ class ReportIssueSession {
     return 'slock-feedback-export-${safe.isEmpty ? 'agent' : safe}-$stamp.json';
   }
 
-  /// Web `ReportIssueDialog.handleSubmit`.
   Future<RaftReportIssueReceipt> submit(RaftReportIssueOptions options) async {
     if (exportUrl.isEmpty) {
       throw RaftReportIssueFailure(
@@ -394,9 +370,6 @@ class ReportIssueSession {
     final transcriptRequested =
         options.includeSessionTranscript && machineIdValue != null;
     if (transcriptRequested) {
-      // Started before the ticket and never awaited by the submission. The
-      // answer push is matched to this report from here on: it can arrive
-      // before the request's 202.
       _listenForAnswer(reportId);
       _startTranscriptRequest(
         () => controller.command(
@@ -438,13 +411,11 @@ class ReportIssueSession {
 
   final _tickets = <String, _TicketRequest>{};
 
-  /// Retry with the submission id of the first attempt (the server dedupes).
   Future<String?> retryTicket(RaftReportIssueReceipt receipt) async {
     final request = _tickets[receipt.reportId];
     return request == null ? null : _fileTicket(request);
   }
 
-  /// Web `fileTicket`: null on any failure, the bundle is already uploaded.
   Future<String?> _fileTicket(_TicketRequest request) async {
     try {
       final data = await controller.client.request(
@@ -465,8 +436,6 @@ class ReportIssueSession {
     }
   }
 
-  /// Web `startTranscriptRequest`: `pending` immediately, `request_unconfirmed`
-  /// after the cap without an answer, a later answer still updates the state.
   void _startTranscriptRequest(Future<dynamic> Function() send) {
     if (_disposed) return;
     _accept(RaftTranscriptRequestState.pending);
@@ -484,8 +453,6 @@ class ReportIssueSession {
       sent
           .then<RaftTranscriptRequestState>(
             (_) => RaftTranscriptRequestState.requested,
-            // An HTTP status means the server answered non-2xx; none means the
-            // answer never arrived.
             onError: (Object e) => e is RaftApiException && e.status != null
                 ? RaftTranscriptRequestState.requestFailed
                 : RaftTranscriptRequestState.requestUnconfirmed,
@@ -498,7 +465,6 @@ class ReportIssueSession {
     );
   }
 
-  /// Web `acceptTranscriptRequestState`: an answer from the computer is final.
   void _accept(RaftTranscriptRequestState incoming) {
     if (_disposed) return;
     transcriptState.value = raftNextTranscriptRequestState(
@@ -510,8 +476,6 @@ class ReportIssueSession {
   StreamSubscription<RaftEvent>? _answers;
 
   /// Web `sessionRecordAnswerFor`: the answer a `feedback_report:session_record`
-  /// push carries for [requestedReportId]; null for another report, none
-  /// requested, or a payload that is not a known answer.
   static RaftTranscriptRequestState? sessionRecordAnswerFor(
     Object? payload,
     String? requestedReportId,
@@ -528,8 +492,6 @@ class ReportIssueSession {
     };
   }
 
-  /// Listens for the computer's answer from [reportId] on, until the session is
-  /// disposed (the dialog or its result closing).
   void _listenForAnswer(String reportId) {
     unawaited(_answers?.cancel());
     _answers = controller.client.events.listen((event) {
@@ -539,7 +501,6 @@ class ReportIssueSession {
     });
   }
 
-  /// Web `handleCopyReportReference`.
   Future<void> copyReference(RaftReportIssueReceipt receipt) {
     final lines = [
       'reportId: ${receipt.reportId}',
@@ -568,14 +529,12 @@ class _TicketRequest {
   final String message, feedbackReportId, submissionId, locale;
 }
 
-/// `{name}` substitution on an already translated string.
 String raftFormatPlain(String text, Map<String, Object?> values) =>
     text.replaceAllMapped(
       RegExp(r'\{([a-zA-Z0-9_]+)\}'),
       (m) => values.containsKey(m[1]) ? '${values[m[1]]}' : m[0]!,
     );
 
-/// `snapshotAgentMachine` + `buildFeedbackExportBundle`.
 Map<String, dynamic> buildFeedbackExportBundle({
   required String generatedAt,
   required String appVersion,
@@ -640,14 +599,12 @@ Map<String, dynamic> buildFeedbackExportBundle({
         'entries': durableTrajectoryLog,
       },
     },
-    // Deprecated v1 aliases kept for external/debug tooling.
     'activityLog': ephemeralActivityBuffer,
     'trajectoryLog': durableTrajectoryLog,
     'browser': browser,
   };
 }
 
-/// The client facts of the bundle's `browser` block.
 Map<String, dynamic> reportIssueBrowserFacts(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -663,8 +620,6 @@ Map<String, dynamic> reportIssueBrowserFacts(BuildContext context) {
   };
 }
 
-/// Opens the dialog over the workspace (Web `showReportDialog`). [authorized]
-/// closes it when the account, workspace or the agent's access changes.
 Future<void> showReportIssueDialog(
   BuildContext context, {
   required WorkspaceController controller,
@@ -691,7 +646,6 @@ Future<void> showReportIssueDialog(
     browser: reportIssueBrowserFacts(context),
     transport: transport,
   );
-  // A form: a bottom sheet below 768, a centered dialog from 768.
   final route = raftFormRoute<void>(
     context,
     builder: (dialogContext) => RaftReportIssueDialog(

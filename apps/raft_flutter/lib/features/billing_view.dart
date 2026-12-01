@@ -19,19 +19,12 @@ import 'workspace_web_billing.dart';
 
 export '../data/billing_plans.dart' show RaftBillingPlans;
 
-/// Settings > Plan & Billing (Web v1.24 BillingTabContent + PlanSection):
 /// GET /billing/subscription and /servers/:id/usage, shown as the overview
-/// cards. The app only shows the plan, seats, usage and payment-method
-/// status; every button that would pay or change billing opens the Web's
 /// Plan & Billing page ([WorkspaceWebBilling.openWebBilling]). The page
-/// renders its last accepted projection at once on a revisit and revalidates
-/// in the background; a plan update (`server:plan-updated`) reloads it.
 class BillingView extends StatefulWidget {
   const BillingView({super.key, required this.controller, this.now});
   final WorkspaceController controller;
 
-  /// Clock for the downgrade notice and the prepaid reminder (tests and
-  /// parity freeze it).
   final DateTime Function()? now;
   @override
   State<BillingView> createState() => _BillingState();
@@ -52,7 +45,6 @@ class _BillingState extends ManagementState<BillingView> {
     w.addListener(reloadOnPlanUpdate);
   }
 
-  /// Web `server:plan-updated`: patch the plan, then reload billing and usage.
   int seenPlanRevision = 0;
   void reloadOnPlanUpdate() {
     if (!mounted || w.planRevision == seenPlanRevision) return;
@@ -89,8 +81,6 @@ class _BillingState extends ManagementState<BillingView> {
     return true;
   }
 
-  /// serverStore loadUsage + loadBilling: each read fails on its own and
-  /// keeps the value it had (Web leaves the store field untouched).
   @override
   Future<void> loadData(int request, int generation) async {
     final server = w.server;
@@ -113,8 +103,6 @@ class _BillingState extends ManagementState<BillingView> {
     if (!accepts(generation, request)) return;
     billing = results[0] ?? billing;
     usage = results[1] ?? usage;
-    // Renewing prepaid Pro is gated by the server's pro_prepaid flag; only a
-    // prepaid server needs to know it.
     if (billing?['source'] == 'prepaid') {
       final enabled = await _prepaidFlag(server.id);
       if (!accepts(generation, request)) return;
@@ -143,7 +131,6 @@ class _BillingState extends ManagementState<BillingView> {
         }
       }
     } on RaftApiException catch (e) {
-      // Unknown is not permission: only a denial turns the flag off.
       if ([401, 403].contains(e.status)) return false;
     } catch (_) {}
     return null;
@@ -155,7 +142,6 @@ class _BillingState extends ManagementState<BillingView> {
       openWebBillingOrToast(context, w, gate: gate);
 
   Future<void> _compare() async {
-    // The pricing page, in the browser like every page that leaves Raft.
     final opened = await openInBrowser(
       Uri.parse(RaftBillingPlans.comparePlansUrl),
     );
@@ -171,8 +157,6 @@ class _BillingState extends ManagementState<BillingView> {
   @override
   Widget build(BuildContext context) {
     final server = w.server;
-    // The skeleton only until there is something to show: a reload keeps the
-    // page in place.
     if (server == null || (loading && (billing == null || usage == null))) {
       return const BillingOverviewLoading();
     }

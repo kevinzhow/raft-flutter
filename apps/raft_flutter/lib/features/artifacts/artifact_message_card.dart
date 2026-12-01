@@ -1,13 +1,3 @@
-// The cards under a message for the Artifacts its text links to.
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactMessageRefs,
-// ArtifactMessageCard,ArtifactCardExcerpt}.tsx at v1.24.0-source.1: one
-// card per Artifact reference in the text, in order; while any is loading,
-// one skeleton in the card's shape; `ok` is its card, `deleted` the gray
-// card (title, who deleted it and when; nothing opens); unavailable or a
-// failed read adds nothing (the link in the text is all a reader who can't
-// see it gets). Behind workspace_artifacts_v0. Covers drawn from publish
-// check screenshots and publisher images are not drawn (docs/parity.md).
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -15,14 +5,11 @@ import '../icu_message.dart';
 import 'artifact_models.dart';
 import 'artifact_text.dart';
 
-/// Web MessageEmbed size `item`: at most 400 px wide off a phone.
 const artifactCardMaxWidth = 400.0;
 
-/// Web FilePreview (`size-8`) and the excerpt's frame height before it fades.
 const _tileSize = 32.0;
 const _excerptMaxHeight = 120.0;
 
-/// Web `px-3 py-2.5` / `gap-2.5`.
 const _inset = EdgeInsets.fromLTRB(
   RaftSpace.x3,
   RaftSpace.x2 + RaftSpace.half,
@@ -47,8 +34,6 @@ class _CardBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Web MessageEmbed size `item`: the card surface, hairline, container
-    // radius; pressing it opens the Artifact.
     Widget box = onTap == null
         ? RaftCard(padding: EdgeInsets.zero, clip: true, child: child)
         : Semantics(
@@ -77,7 +62,6 @@ class _CardBox extends StatelessWidget {
   }
 }
 
-/// The kind's file tile (Web `KindGlyph`: FilePreview with its badge).
 class ArtifactKindTile extends StatelessWidget {
   const ArtifactKindTile({super.key, required this.kind});
   final ArtifactKind kind;
@@ -120,7 +104,6 @@ class ArtifactKindTile extends StatelessWidget {
   }
 }
 
-/// A small outline badge ("v3", "Updated").
 class ArtifactBadge extends StatelessWidget {
   const ArtifactBadge(this.text, {super.key, this.accent = false});
   final String text;
@@ -158,7 +141,6 @@ class ArtifactBadge extends StatelessWidget {
   }
 }
 
-/// One Artifact's card (Web `OkCard`).
 class ArtifactMessageCard extends StatelessWidget {
   const ArtifactMessageCard({
     super.key,
@@ -409,7 +391,6 @@ class ArtifactMessageCard extends StatelessWidget {
   }
 }
 
-/// The gray card of a deleted Artifact (Web `ArtifactDeletedCard`).
 class ArtifactDeletedCard extends StatelessWidget {
   const ArtifactDeletedCard({super.key, required this.deleted});
   final ArtifactDeleted deleted;
@@ -459,8 +440,6 @@ class ArtifactDeletedCard extends StatelessWidget {
   }
 }
 
-/// One skeleton in the card's shape while any card of the message loads
-/// (Web `ArtifactMessageCardLoading`).
 class ArtifactMessageCardLoading extends StatelessWidget {
   const ArtifactMessageCardLoading({super.key});
 
@@ -474,7 +453,6 @@ class ArtifactMessageCardLoading extends StatelessWidget {
   );
 }
 
-/// The cards for a message's Artifact links (Web `ArtifactMessageRefs`).
 class ArtifactMessageRefs extends StatelessWidget {
   const ArtifactMessageRefs({
     super.key,

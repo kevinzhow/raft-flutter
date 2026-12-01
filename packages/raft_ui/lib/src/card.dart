@@ -1,9 +1,3 @@
-// raft-ui `Card` (`card.recipe.ts`): the one card shell. A flat `layer-card`
-// box with a `line-hairline` outline and the container radius. [RaftCard] is
-// the plain shell (a panel of content, a dialog surface); [RaftCard.item] is the
-// product's SurfaceListItem (the same card as a row that can be selected or
-// hovered); `variant: option` is the selectable choice inside a form.
-
 import 'hover_region.dart';
 
 import 'package:flutter/material.dart';
@@ -21,7 +15,6 @@ import 'theme.dart';
 export 'recipes/card.g.dart' show RaftCardRecipeVariant;
 
 class RaftCard extends StatefulWidget {
-  /// The card root with [padding] (default none).
   const RaftCard({
     super.key,
     required this.child,
@@ -40,8 +33,6 @@ class RaftCard extends StatefulWidget {
        selectedBackground = null,
        interactive = null;
 
-  /// Web `SurfaceListItem`: the card as a row with `px-4 py-3`, selectable
-  /// ([selected]) and hovered when [interactive] (default: when [onTap]).
   const RaftCard.item({
     super.key,
     required this.child,
@@ -63,35 +54,21 @@ class RaftCard extends StatefulWidget {
   final Widget child;
   final RaftCardRecipeVariant variant;
 
-  /// Content padding; null is none for the plain card, `px-4 py-3` for
-  /// [RaftCard.item] and 12 for `variant: option`.
   final EdgeInsets? padding;
   final double? maxWidth;
 
-  /// The card is a dialog's surface. Web draws every dialog on raft-ui's
-  /// `DialogSurface` (`bg-layer-popover`).
-  /// An explicit [background] still wins.
   final bool dialog;
 
-  /// Call-site `bg-*` override of the Card fill (on an item: of the unselected,
-  /// unhovered surface, e.g. MachineAgentList `bg-layer-canvas-muted`).
   final Color? background;
 
-  /// Item only: a call-site `bg-*` that also wins over the selected fill (the
-  /// MachineAgentList bulk bar).
   final Color? selectedBackground;
 
-  /// Call-site `overflow-hidden`: the content is clipped to the rounded box.
   final bool clip;
 
-  /// Call-site `border-transparent`: the border keeps its width (and takes
-  /// its layout space) but paints nothing.
   final bool transparentBorder;
 
-  /// Item only: marks the row selected.
   final bool selected;
 
-  /// Item only: hover affordance; defaults to `onTap != null`.
   final bool? interactive;
 
   final VoidCallback? onTap;
@@ -216,7 +193,6 @@ class _RaftCardState extends State<RaftCard> {
       final base = widget.selected
           ? (widget.selectedBackground ?? ui['info-soft'])
           : (widget.background ?? ui.layerCard);
-      // `hover:overlay-medium` (raft-ui 0.95.3 styles.css; renamed from press-overlay): the wash laid over the resting fill.
       final fill = hover && !widget.selected
           ? Color.alphaBlend(ui.fillPressed, base)
           : base;
@@ -255,8 +231,6 @@ class _RaftCardState extends State<RaftCard> {
       tokens: rt,
     ).root;
     {
-      // A user pack that opts out of `surfaceItem.style: raft`: the Card
-      // classes with the `raft` style's selected fill and hover wash.
       final classes = [
         ...card.classes.where(
           (name) =>
@@ -302,17 +276,6 @@ class _RaftCardState extends State<RaftCard> {
     );
   }
 
-  /// Web ServerSelector option (`variant: option`): raft-ui `Card variant="option"` rendered as a
-  /// `<button class="w-full text-left">`. The raft-ui option recipe itself has
-  /// no hover, active or focus styles, so a touch client would show no response
-  /// at all. This is the design-system interactive form of that card: the
-  /// recipe box plus [RaftInteractive] states, with the same treatment the
-  /// other interactive cards use (the [RaftCard.item] hover) and a pressed
-  /// fill. The 48dp hit area comes from [RaftInteractive] on touch density.
-  ///
-  /// - hover: `border-line-strong shadow-raft-sm`.
-  /// - pressed: filled with the muted canvas.
-  /// - focus-visible: a 2px ring.
   Widget _buildOption(BuildContext context) {
     final t = RaftTokens.of(context);
     final rt = t.recipeTokens;

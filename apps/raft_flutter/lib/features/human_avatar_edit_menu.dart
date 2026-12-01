@@ -6,15 +6,8 @@ import '../data/workspace_controller.dart';
 import 'human_avatar_builder_dialog.dart';
 import 'human_avatar_flag.dart';
 
-/// Your own avatar where you can change it (Web `HumanAvatarEditMenu`:
-/// Settings > Account, your profile, account setup): the avatar itself is the
-/// button, with the pencil veil, and opens a menu: "Upload a photo" ([onUpload]
 /// chooses a file and stores it the way that page does) and "Build an avatar"
-/// (the builder, which saves on its own). There is no Remove: to change an
 /// avatar you upload or build another (product decision). "Build an avatar",
-/// the builder's only way in, shows only while `human_avatar_builder_v0` is on
-/// for the current server (off with no [workspace], e.g. account setup before
-/// joining one).
 class HumanAvatarEditMenu extends StatefulWidget {
   const HumanAvatarEditMenu({
     super.key,
@@ -29,21 +22,15 @@ class HumanAvatarEditMenu extends StatefulWidget {
 
   final RaftClient client;
 
-  /// The stored avatar: where the builder opens.
   final String? avatarUrl;
 
-  /// What the button shows (the avatar in its frame; a photo not uploaded
-  /// yet, say).
   final Widget avatar;
 
-  /// "Upload a photo": choose a file and store it. Not called while [busy].
   final VoidCallback onUpload;
   final WorkspaceController? workspace;
 
-  /// An upload in flight: the veil stays up and the menu is off.
   final bool busy;
 
-  /// After the builder saved.
   final VoidCallback? onBuilt;
 
   @override
@@ -67,7 +54,6 @@ class _HumanAvatarEditMenuState extends State<HumanAvatarEditMenu> {
   @override
   Widget build(BuildContext context) {
     final label = raftText(context, 'Change avatar');
-    // While a photo is saving the avatar says so (it is off until then).
     final triggerLabel = widget.busy
         ? raftText(context, 'Uploading avatar')
         : label;
@@ -111,9 +97,6 @@ class _HumanAvatarEditMenuState extends State<HumanAvatarEditMenu> {
 
 const double _circle = 999;
 
-/// The avatar with Web's `AvatarEditVeil` over it: the scrim (`layer-backdrop`)
-/// with a pencil in HUD ink covering the avatar to its corners, shown on hover,
-/// on keyboard focus and the whole time an upload is in flight.
 class _AvatarEditTrigger extends StatelessWidget {
   const _AvatarEditTrigger({
     required this.avatar,

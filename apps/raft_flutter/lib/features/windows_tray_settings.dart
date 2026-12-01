@@ -3,7 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../platform/windows_tray.dart';
 
-/// A device preference read back from the runner, including after a failed save.
 class WindowsTraySettings extends StatefulWidget {
   const WindowsTraySettings({super.key, this.tray});
   final WindowsTray? tray;

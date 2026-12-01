@@ -3,10 +3,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
 
-/// Web `DeleteServerConfirmDialog`: the one delete-server confirmation (type
-/// the slug to confirm), shared by the Settings danger zone and the blocking
-/// server-setup footer so both doors to the same irreversible action ask the
-/// same question. Deletes the current workspace when confirmed.
 Future<void> confirmDeleteServer(
   BuildContext context,
   WorkspaceController w,
@@ -14,8 +10,6 @@ Future<void> confirmDeleteServer(
   final server = w.server;
   if (server == null) return;
   final matches = ValueNotifier(false);
-  // ConfirmDialog onConfirm: the delete runs in the dialog (Deleting…), which
-  // stays open with the error when it fails.
   await RaftConfirmDialog.show(
     context,
     RaftConfirmDialog(
@@ -40,9 +34,6 @@ Future<void> confirmDeleteServer(
   matches.dispose();
 }
 
-/// SetupSessionFooter "Delete this server": owners only (Web
-/// `useServerPermissions().isOwner`), and not while the step is busy. Null
-/// hides the link.
 VoidCallback? setupDeleteServerAction(
   BuildContext context,
   WorkspaceController w, {
@@ -51,8 +42,6 @@ VoidCallback? setupDeleteServerAction(
     ? () => confirmDeleteServer(context, w)
     : null;
 
-/// The setup surfaces' session links ("Switch server", owner-only "Delete this
-/// server"); null when neither applies.
 Widget? setupSessionActions(
   BuildContext context,
   WorkspaceController w, {
@@ -66,13 +55,9 @@ Widget? setupSessionActions(
         showDeleteServer: setupShowsDeleteServer(w),
       );
 
-/// Whether the setup footer shows the link at all (it stays visible, dimmed,
-/// while a step is busy).
 bool setupShowsDeleteServer(WorkspaceController w) =>
     w.server?.string('role') == 'owner';
 
-/// DangerZoneSection delete confirmation body: `space-y-4`, warning copy
-/// with the bold server name, then "Type `slug` to confirm:" over SlugInput.
 class _DeleteServerConfirm extends StatefulWidget {
   const _DeleteServerConfirm({
     required this.name,
@@ -145,7 +130,6 @@ class _DeleteServerConfirmState extends State<_DeleteServerConfirm> {
         ),
         const SizedBox(height: RaftSpace.x4),
         Text.rich(
-          // CSS gives the inline mono span the paragraph's 20px line box.
           strutStyle: chip
               ? null
               : StrutStyle.fromTextStyle(prompt, forceStrutHeight: true),
@@ -165,7 +149,6 @@ class _DeleteServerConfirmState extends State<_DeleteServerConfirm> {
           placeholder: widget.slug,
           mono: true,
           autofocus: true,
-          // Inherits the confirm copy's `text-foreground-muted`.
           textColor:
               t.colors['foreground-confirm-input'] ??
               RaftConfirmDialog.messageStyle(t).color,

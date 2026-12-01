@@ -5,7 +5,6 @@ import 'package:raft_ui/raft_ui.dart' show RaftIdleTimer;
 
 import 'message_history.dart';
 
-/// Size is serialized UTF-8 across distinct retained row versions, not RSS.
 typedef HistoryBodyProof = ({String id, int bytes, bool durable});
 typedef HistoryMemoryProof = Future<List<HistoryBodyProof>> Function(
   MessageHistoryScope scope,
@@ -45,8 +44,6 @@ class HistoryMemoryPort {
   final Iterable<String> Function()? selected;
 }
 
-/// One budget for every receiver sharing a device cache. The durable store
-/// proves current body versions before this policy asks an owner to release.
 class HistoryMemoryPool {
   HistoryMemoryPool(
     this.prove, {
@@ -115,8 +112,6 @@ class HistoryMemoryPool {
     changed();
   }
 
-  /// Samples geometry at most five times a second during scrolling. No idle
-  /// polling or repeated work remains after the requested sample completes.
   void samplePosition(Object owner, VoidCallback sample) {
     if (_closed || _samples.containsKey(owner)) return;
     final timer = _samples[owner] = RaftIdleTimer(yieldToAnimation: false);
@@ -124,10 +119,6 @@ class HistoryMemoryPool {
       () => timer.start(const Duration(milliseconds: 200), () {
         _samples.remove(owner);
         sample();
-        // Position alone changes no retained body or byte budget. Data changes
-        // and direction changes already request maintenance when it is needed.
-        // An in-flight proof may have captured the previous anchor. Retry that
-        // existing work once rather than leaving an over-budget window stale.
         if (_running) _dirty = true;
       }),
     );
@@ -150,9 +141,6 @@ class HistoryMemoryPool {
   Future<void> maintain() {
     final running = _maintenance;
     if (running != null) {
-      // A caller that joins an older proof also waits for changes that made
-      // that capture stale. Returning the old future can leave every new body
-      // retained until the next timer despite the caller awaiting cleanup.
       return running.then((_) async {
         if (_dirty && !_closed) await maintain();
       });
@@ -251,12 +239,9 @@ class HistoryMemoryPool {
               ),
             );
           }
-          // No ordered database operation or worker is held across this yield.
           await Future<void>.delayed(const Duration(milliseconds: 1));
         }
       }
-      // First honor conversation/row limits, then release distant idle bodies
-      // before active ones to meet the shared serialized-byte target.
       candidates.sort((a, b) {
         final preferred = (a.preferred ? 1 : 0).compareTo(b.preferred ? 1 : 0);
         if (preferred != 0) return preferred;

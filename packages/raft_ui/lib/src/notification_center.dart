@@ -12,7 +12,6 @@ import 'recipes/notification_center.g.dart';
 import 'space.dart';
 import 'theme.dart';
 
-/// Pure status roles from raft-ui 0.5.52; the mounted app emits the first three.
 enum RaftNotificationKind { error, warning, info, success }
 
 @immutable
@@ -28,7 +27,6 @@ class RaftNotificationAction {
   final bool primary, enabled;
 }
 
-/// Display data only. The caller supplies current, authorized actions and order.
 @immutable
 class RaftNotificationEntry {
   const RaftNotificationEntry({
@@ -45,18 +43,12 @@ class RaftNotificationEntry {
   final RaftNotificationKind kind;
   final RaftGlyph? glyph;
 
-  /// Mounted Web glyphs override the generic status foreground with strong.
-  /// The adapter supplies that theme role; the status fill remains unchanged.
   final Color? iconForeground;
   final String? body;
   final Widget? bodyContent;
   final List<RaftNotificationAction> actions;
 }
 
-// Tier 1: original utility geometry and canonical OKLCH atoms, not samples.
-// Geometry: NotificationCenter.tsx35–77 and raft-ui index.mjs14717–15131.
-// Colors: foundation.css371–373,449–459,489–492. Conversion receipt is in
-// reports/raft-notification-center-audit/notification-atoms.json.
 abstract final class _NotificationPrimitives {
   static const double width = 320, height = 288, icon = 35, glyph = 18;
   static const double itemInset = 12, headerGap = 8, bodyGap = 2;
@@ -76,8 +68,6 @@ abstract final class _NotificationPrimitives {
   static const double actionFont = 11, actionLine = 16.5, actionHorizontal = 8;
 }
 
-// Tier 2: semantic mappings. Missing shared muted state roles are derived from
-// the original dark washes; -soft has different OKLCH and must not substitute.
 class _NotificationSemantics {
   const _NotificationSemantics(this.tokens);
   final RaftTokens tokens;
@@ -117,7 +107,6 @@ class _NotificationSemantics {
       }]!;
 }
 
-/// Tier 3: mounted notification recipe, distinct from generic menu geometry.
 class RaftNotificationRecipe {
   const RaftNotificationRecipe(this.tokens);
   final RaftTokens tokens;
@@ -154,8 +143,6 @@ class RaftNotificationRecipe {
       tokens.scale(tokens.typeSlot('callout'), color: tokens.muted);
 }
 
-/// Controlled, noninteractive attention mark. The bell owns its count semantics.
-/// Source Status attention/md: no pulse is requested by the mounted trigger.
 class RaftNotificationAttention extends StatelessWidget {
   const RaftNotificationAttention({super.key, required this.count});
   final int count;
@@ -181,7 +168,6 @@ class RaftNotificationAttention extends StatelessWidget {
   }
 }
 
-/// Pure mounted surface. The app owns placement, authority, data and dismissal.
 class RaftNotificationCenter extends StatefulWidget {
   const RaftNotificationCenter({
     super.key,
@@ -198,7 +184,6 @@ class RaftNotificationCenter extends StatefulWidget {
     this.autofocus = false,
   });
 
-  /// The mounted Web uses a 320px desktop popup and 8px mobile gutters.
   static double popupWidth(double viewportWidth, {required bool mobile}) =>
       (viewportWidth - 16).clamp(
         0,
@@ -211,8 +196,6 @@ class RaftNotificationCenter extends StatefulWidget {
   final double width, height;
   final VoidCallback? onDismiss;
 
-  /// At keyboard opening, focus the first enabled action, or this surface if
-  /// none exists. Later data updates retain the person's current focus.
   final bool autofocus;
   @override
   State<RaftNotificationCenter> createState() => _RaftNotificationCenterState();
@@ -228,9 +211,6 @@ class _RaftNotificationCenterState extends State<RaftNotificationCenter> {
   void initState() {
     super.initState();
     if (!widget.autofocus) return;
-    // Bind once to the first enabled action at keyboard opening. Retain its
-    // identity across updates; a newly appended/reordered row must not take
-    // focus from the action the person is currently using.
     for (final entry in widget.entries) {
       for (final action in entry.actions) {
         if (!action.enabled || action.onPressed == null) continue;
@@ -294,8 +274,6 @@ class _RaftNotificationCenterState extends State<RaftNotificationCenter> {
               width: widget.width,
               height: widget.height,
               child: ClipRRect(
-                // The surface's own corner (`rounded-container`): a smaller clip
-                // lets the opaque rows paint over the ring at the corners.
                 borderRadius: popup.borderRadius ?? r.radius,
                 child: Column(
                   children: [
@@ -347,9 +325,6 @@ class _RaftNotificationCenterState extends State<RaftNotificationCenter> {
                         child: widget.entries.isEmpty
                             ? _empty(context, r)
                             : Semantics(
-                                // Scrollable contributes its own semantics
-                                // node. The actual list belongs inside it so
-                                // every list item has a list parent.
                                 container: true,
                                 explicitChildNodes: true,
                                 role: SemanticsRole.list,
@@ -412,14 +387,12 @@ class _RaftNotificationCenterState extends State<RaftNotificationCenter> {
   }
 
   Widget _empty(BuildContext context, RaftNotificationRecipe r) => Padding(
-    // Preserve EmptyState root and the mounted app's nested body insets.
     key: const Key('notification-center-empty'),
     padding: _NotificationPrimitives.emptyOuterInset,
     child: Padding(
       padding: _NotificationPrimitives.emptyInnerInset,
       child: Column(
         children: [
-          // Web layout/NotificationCenter.tsx:61 `<CheckCircle2 size={36} />`.
           RaftIcon(
             RaftGlyph.checkCircle2,
             size: _NotificationPrimitives.emptyGlyph,
@@ -457,8 +430,6 @@ class _NotificationRow extends StatelessWidget {
   final String? openingActionLabel;
   @override
   Widget build(BuildContext context) {
-    // raft-ui DEFAULT_STATUS_ICON (0.5.52 dist/index.mjs:14438); its lucide-react
-    // 1.55.0 is the same build the Web imports, so one geometry serves both.
     final glyph =
         entry.glyph ??
         switch (entry.kind) {
@@ -594,8 +565,6 @@ class _NotificationActionRecipe extends RaftControlRecipe {
       super.backgroundFor(hovered: hovered);
 }
 
-// Native drawing of Status's inset 0 .5px 1px white/55% shadow.
-// The recipe is source-derived; platform raster equivalence still needs capture.
 class _NotificationAttentionInsetPainter extends CustomPainter {
   const _NotificationAttentionInsetPainter();
   @override

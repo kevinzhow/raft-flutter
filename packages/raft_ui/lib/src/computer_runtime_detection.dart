@@ -1,8 +1,3 @@
-// The runtime detection notice of the Computer detail page (Web
-// MachineDetailPanel `machine-runtime-detection`, task #1268): while the
-// daemon is still detecting, or when detection did not finish, the runtime
-// list below is the last confirmed one; the notice says so, and offers the
-// recovery (Rescan runtimes) to whoever may use it.
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
@@ -11,8 +6,6 @@ enum RaftRuntimeDetectionStatus { pending, incomplete }
 
 enum RaftRuntimeDetectionReason { deadline, childFailed, cancelled }
 
-/// The server's explicit detection state of one Computer. [unfinishedLabels]
-/// are the display names of the runtimes that were not checked.
 class RaftRuntimeDetection {
   const RaftRuntimeDetection({
     required this.status,
@@ -24,8 +17,6 @@ class RaftRuntimeDetection {
   final RaftRuntimeDetectionReason reason;
 }
 
-/// A rescan request that was refused or failed. [forbidden] is the 403 that
-/// has its own message.
 class RaftRuntimeRescanFailure implements Exception {
   const RaftRuntimeRescanFailure({this.forbidden = false});
   final bool forbidden;
@@ -40,10 +31,8 @@ class RaftRuntimeDetectionNotice extends StatefulWidget {
   });
   final RaftRuntimeDetection detection;
 
-  /// The creator or someone with the Edit Machines capability.
   final bool canRescan;
 
-  /// Throws [RaftRuntimeRescanFailure] when the request did not go through.
   final Future<void> Function() rescan;
 
   @override
@@ -68,7 +57,6 @@ class _RaftRuntimeDetectionNoticeState
     } catch (_) {
       next = _Rescan.failed;
     }
-    // Never written after unmount (Web useRuntimeRescan).
     if (mounted) setState(() => state = next);
   }
 

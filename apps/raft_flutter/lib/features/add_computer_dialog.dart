@@ -1,6 +1,3 @@
-// Add Computer flow for the Computers rail `+`: registration, connection
-// watch and naming requests behind raft_ui RaftAddComputerDialog (the port of
-// Web AddMachineDialog.tsx + ComputerCommandGuide.tsx).
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -13,7 +10,6 @@ import '../data/workspace_entity_directory.dart';
 import 'computer_connection_match.dart';
 import 'computer_setup_commands.dart';
 
-/// Opens the Add Computer flow the Web mounts from the Computers rail `+`.
 Future<void> showAddComputerDialog(
   BuildContext context,
   WorkspaceController w, {
@@ -94,13 +90,10 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
     if (route?.isActive == true) route!.navigator?.removeRoute(route);
   }
 
-  /// Watch the accepted directory, including an event accepted while the
-  /// registration HTTP response was still pending.
   void _directoryChanged() {
     if (!current) return;
     final rows = w.services.entityDirectory.rows(WorkspaceEntityKind.computers);
     if (connected case final selected?) {
-      // Latch identity, not a snapshot of a partially hydrated online row.
       final latest = rows
           .where((row) => row['id'] == selected['id'])
           .firstOrNull;
@@ -138,10 +131,6 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
     );
   }
 
-  /// Freeze the baseline when the dialog opens, before the command can cause
-  /// a socket update: Web's `useComputerConnectionWatch` snapshots during the
-  /// render that starts the attempt so the new row cannot poison it. Nothing
-  /// is registered on the server until a computer actually connects.
   void _freezeBaseline() {
     baseline = [
       for (final row in w.services.entityDirectory.rows(
@@ -149,7 +138,6 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
       ))
         Map<String, dynamic>.from(row),
     ];
-    // Dropped-event fallback: Web reloads machines every 3 s while waiting.
     poll = RaftForegroundPeriodic(
       const Duration(seconds: 3),
       _recoverConnection,
@@ -187,7 +175,6 @@ class _AddComputerDialogState extends State<AddComputerDialog> {
         force: true,
       ),
     );
-    // Web `nav.toMachine(machineId)` after Done.
     if (id != null) widget.onOpenComputer?.call(id);
   }
 

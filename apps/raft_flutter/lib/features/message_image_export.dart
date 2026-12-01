@@ -24,10 +24,8 @@ import 'message_screenshot_boundary.dart';
 import 'private_route_guard.dart';
 import 'screenshot_budget.dart';
 
-/// How long the render waits for its images; Web `SelectScreenshotTimeoutError`.
 const _captureTimeout = Duration(seconds: 10);
 
-/// Web `message.share.selectionTooLong`, `renderEmpty` and `renderTimedOut`.
 const _tooLong = RaftUserError(
   'This selection is too long for one image. Select fewer messages and try again.',
 );
@@ -36,8 +34,6 @@ const _renderEmpty = RaftUserError(
 );
 const _renderTimedOut = RaftUserError('Rendering timed out after 10s');
 
-/// A reviewed full-content artifact is kept only in memory until the user
-/// chooses a real save/share action. No signed capability enters the PNG.
 Future<bool?> previewMessageImage(
   BuildContext context,
   WorkspaceController w, {
@@ -200,8 +196,6 @@ Future<bool?> previewMessageImage(
         ),
       );
     }
-    // The ancestor's opacity keeps the clone unobtrusive; its own boundary
-    // retains the original opaque conversation surface for rasterization.
     entry = OverlayEntry(
       builder: (_) => Positioned(
         top: 0,
@@ -448,8 +442,6 @@ class _MessageImageReviewState extends State<MessageImageReview> {
         } else {
           await sharing.shareFiles(leases, 'image/png');
         }
-        // Android chooser completion does not prove recipient delivery. Keep
-        // the reviewed image and selection available on dismissal/cancellation.
       } else {
         final indices = all ? Iterable<int>.generate(pages.length) : [page];
         for (final index in indices) {
@@ -482,8 +474,6 @@ class _MessageImageReviewState extends State<MessageImageReview> {
     }
   }
 
-  /// Web `handleCopyImage`: the PNG on the clipboard; the button then reads
-  /// "Copied" until the next attempt.
   Future<void> copyImage() async {
     if (busy || !current) return;
     setState(() {
@@ -520,8 +510,6 @@ class _MessageImageReviewState extends State<MessageImageReview> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
-    // Web Lightbox: Escape (the route handles it), Ctrl/Cmd+W and a press on
-    // the backdrop close it; none of them while the export runs.
     child: CallbackShortcuts(
       bindings: {
         if (pages.length > 1) ...{

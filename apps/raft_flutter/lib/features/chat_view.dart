@@ -99,8 +99,6 @@ import 'channel_activity_session.dart';
 
 export 'thread_viewport_handle.dart';
 
-/// Opens a task from a message (footer chip, in-body `#N` reference) in the
-/// host's task slot; [refresh] re-reads the message's task facts afterwards.
 typedef ChatTaskOpener = void Function(
   Map<String, dynamic> task,
   Future<void> Function() refresh,
@@ -121,15 +119,11 @@ class RaftChatView extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// ChatPanel's archived banner "Unarchive" link (Web `setOverflowOpen(true)`):
-  /// opens the channel settings the header gear opens.
   final VoidCallback? onOpenChannelSettings;
 
-  /// HistoryLimitBanner's "View billing" link (Web `nav.toSettings("billing")`).
   final VoidCallback? onViewBilling;
   final bool thread;
 
-  /// Source TaskModalHead is an independent task subject above the replies.
   final Widget? threadParentSlot;
   final bool hideThreadParent;
   final ChatSelectionHandle? selectionHandle;
@@ -149,7 +143,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   OverlayEntry? reactionPicker;
   String? pickerMessageId, pickerAuthority;
 
-  /// Message whose context menu is open (row shows its popup-open state).
   String? menuMessageId;
   Timer? pickerCloseTimer;
   late MessageSelection selection;
@@ -218,12 +211,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   bool atBottom = true, returningLatest = false;
 
-  /// Channels keep their bottom edge (latest end) fixed; threads their top.
   bool get bottomAnchored => !widget.thread;
 
-  /// The timeline's center: rows from [centerFirst] on (or after
-  /// [centerAfter]) are in the forward sliver, older rows in the history
-  /// sliver. Only an explicit jump moves it ([centerEpoch]).
   String? centerFirst, centerAfter;
   int centerEpoch = 0, lastCenterIndex = 0;
 
@@ -240,7 +229,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return lastCenterIndex = (at ?? lastCenterIndex).clamp(0, list.length);
   }
 
-  /// Keeps the center on a surviving row when its row leaves the window.
   void retainCenter(List<chat.Message> before, Set<String> kept) {
     String? survivor(int from, int step) {
       for (var i = from; i >= 0 && i < before.length; i += step) {
@@ -261,7 +249,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
   }
 
-  /// Moves the center (one rebuild) and positions the next layout.
   void recenter({
     String? first,
     String? after,
@@ -274,13 +261,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (mounted) setState(() {});
   }
 
-  /// Back at the latest end: a jump within a couple of screens, otherwise a
-  /// fresh center at the end (never laying out the distance in between).
   void showLatest() {
     if (!viewport.hasClients || viewport.positions.length != 1) return;
-    // The end is pinned again during the next layout (a tall new row, a fresh
-    // center), which does not notify; re-read the reader's state afterwards so
-    // the "N new messages" button cannot outlive the jump.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) timelineScrolled();
     });
@@ -308,14 +290,12 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             final box = context.findRenderObject();
             return box is RenderBox && box.attached ? box : null;
           } on FlutterError {
-            // The row's element went inactive while the timeline rebuilt.
             return null;
           }
         },
         leading: leading,
       );
 
-  /// Aligns a built row found by its wrapper key (no highlight anchor).
   RaftTimelineAlignment alignOnRow(String key, {double? leading}) =>
       RaftTimelineAlignment.row(
         find: () {
@@ -450,9 +430,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   WorkspaceController get w => widget.controller;
   WorkspaceMessages get _messages => w.messageDomain;
 
-  /// Latched once the phone direct scope is visible, so the first dependencies
-  /// pass reads the shared window before paint. Later dependency changes do
-  /// not sync again.
   bool _directLatched = false;
 
   MobileChatDirectRead? get _directScope {
@@ -483,24 +460,17 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       w,
       thread: widget.thread,
     )..addListener(sync);
-    // Close the anchored reaction picker on window metric changes without a
-    // MediaQuery size dependency: that dependency rebuilt the whole timeline
-    // on every frame of a window resize.
     WidgetsBinding.instance.addObserver(this);
     viewport.addListener(timelineScrolled);
     if (!widget.thread &&
         _messages.state.channelLoading &&
         _messages.pendingMessageContextChannelId == w.channel?.id &&
         rows.isNotEmpty) {
-      // The accepted bucket is available before the first preview layout.
-      // Seed its real Flyer adapter synchronously: there is no earlier view
-      // to retain underneath a hidden replacement at this first mount.
       adapter.dispose();
       adapter = chat.InMemoryChatController(
         messages: [for (final m in rows) project(m)],
       );
       scope = w.channel?.id;
-      // A later accepted response must use its own staging adapter.
       adapterWindow = null;
       centerAfter = adapter.messages.lastOrNull?.id;
       ++windowRevision;
@@ -542,9 +512,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       closeReactionPicker();
       bindingRevision++;
       timelineKeys.bodies.cancel();
-      // The mobile shell reuses this State when replacing its full-screen
-      // thread with the channel. Every controller/role-bound model must follow
-      // the new widget, even when no controller event follows that layout.
       oldWidget.selectionHandle?.update(false, null);
       selection.removeListener(selectionChanged);
       selection.dispose();
@@ -572,8 +539,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         w.addListener(sync);
       }
       if (!controllerChanged) {
-        // The thread/channel scope picks the roster the composer suggests
-        // from; the mobile shell reuses this State across the two.
         composerDirectory.dispose();
         composerDirectory = ComposerDirectory(
           w,
@@ -605,12 +570,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (!selection.active) {
       copiedSelectionTimer?.cancel();
       copiedSelectionMarkdown = false;
-      // The failure belonged to the selection that just ended; entering
-      // selection mode again must not show it.
       selectionError = null;
     }
     widget.selectionHandle?.update(selection.active, selection.exit);
-    // A hidden retained page repaints nothing; it rebuilds when shown again.
     if (mounted &&
         presentationActive &&
         !RouteTransitionGate.defer(preparationRoute, selectionChanged)) {
@@ -837,8 +799,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }),
   );
 
-  /// Tells the controller whether this timeline sits at the latest end (the
-  /// phone reads a live append only there). Edge-only: callers gate on a change.
   String? reportedBottomId;
   void reportBottom(bool bottom) {
     final id = widget.thread ? w.threadChannelId : w.channel?.id;
@@ -856,7 +816,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     MessageHistoryMemory.sample(w, this, () {
       if (mounted && sampledId == scope) saveReadingAnchor();
     }, sampleWithoutStorage: widget.thread);
-    // MessageTimeline.tsx AT_BOTTOM_THRESHOLD.
     final next = distanceFromLatest(position) <= 100;
     if (next != atBottom || (next && newMessageCount != 0)) {
       final arrived = next && !atBottom;
@@ -865,11 +824,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         atBottom = next;
         if (next) newMessageCount = 0;
       });
-      // Source setNearBottom(true) -> markCurrentChannelRead: scrolling back
-      // to the latest end reads what arrived while the reader was above it.
       if (arrived && presentationActive) {
-        // A covered direct page shares the session receipt. It must not send
-        // one. Other pages keep the existing receipt rule.
         if (_directTimeline && MobileRouteGate.paused(context, w)) return;
         final id = widget.thread ? w.threadChannelId : w.channel?.id;
         if (id != null && (w.conversationReads.unread[id] ?? 0) != 0) {
@@ -893,8 +848,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     timelineScrolled();
   }
 
-  // Projections of the presented rows, reused while a row is unchanged (the
-  // controller returns the same RaftMessage for an unchanged ledger row).
   final projections = Expando<chat.Message>('chat projections');
   final sources = Expando<RaftMessage>('projected rows');
   chat.Message project(RaftMessage m) {
@@ -911,7 +864,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return projections[m] = projected;
   }
 
-  /// The presented row of a projection, without copying its fields again.
   RaftMessage source(chat.Message message) =>
       sources[message] ?? RaftMessage(message.metadata!);
 
@@ -929,9 +881,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     saveReadingAnchor();
   }
 
-  /// A fold/unfold rebuilds the timeline in the other layout: remember the
-  /// topmost visible row (by id, not pixels, which reflow) so the new one
-  /// resumes there. Only readers above the latest end need it.
   void saveReadingAnchor() {
     if (!mounted ||
         adapterWindow !=
@@ -1001,9 +950,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     super.dispose();
   }
 
-  /// Publishes a new window in one rebuild, positioned inside its first
-  /// layout: at [focus] (centered, or with its top [focusTop] below the
-  /// viewport top) when it is in the window, otherwise at the latest end.
   void replaceContext(
     List<chat.Message> messages, {
     String? focus,
@@ -1037,7 +983,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           ? alignOn(focus!, leading: focusTop)
           : resumed != null
           ? alignOnRow(resumed.id, leading: resume!.top)
-          // An empty thread (e.g. a task's discussion) shows its head.
           : messages.isEmpty && !bottomAnchored
           ? RaftTimelineAlignment.start
           : RaftTimelineAlignment.end,
@@ -1060,9 +1005,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     });
   }
 
-  /// Applies the presented rows to the current window in place. Unchanged
-  /// rows are the same projection objects, so an unchanged window costs one
-  /// identity pass (no per-row search or encoding). Returns whether it changed.
   bool applyWindow(List<chat.Message> projected) {
     final current = adapter.messages;
     final boundary = TimelineBoundaryChange.between(current, projected);
@@ -1087,8 +1029,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       return true;
     }
     final wanted = {for (final m in projected) m.id};
-    // The window owns ordering, including an optimistic row's confirmed
-    // server sequence. Keep row identity and reading anchors, not stale order.
     final next = projected;
     if (current.isEmpty && next.isEmpty) return false;
     final previousLast = current.lastOrNull?.id;
@@ -1109,7 +1049,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     retainCenter(current, wanted);
     adapter.setMessages(next, animated: false);
     ++windowRevision;
-    // Rows that arrived after the previous latest row.
     final from = previousLast == null
         ? 0
         : next.indexWhere((m) => m.id == previousLast) + 1;
@@ -1118,7 +1057,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       final me = w.client.user?.id;
       if (appended.isNotEmpty) {
         if (me != null && appended.last.authorId == me) {
-          // An own message returns to the latest end, wherever the reader is.
           showLatest();
         } else if (atBottom) {
           viewport.followEnd();
@@ -1141,8 +1079,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         RouteTransitionGate.defer(preparationRoute, sync)) {
       return;
     }
-    // Chrome/highlights must invalidate this frame, including timer events.
-    // Flutter coalesces these marks; only message projection work is queued.
     if (presentationActive) super.setState(() {});
     timelineKeys.synchronize(() {
       if (!mounted ||
@@ -1153,8 +1089,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       if (reactionPicker != null && pickerAuthority != workspaceAuthority(w)) {
         closeReactionPicker();
       }
-      // Web useTranslationBatch: the panel loads the server's translation
-      // settings once per server.
       w.services.translations.ensureSettings();
       activity.update();
       final id = widget.thread ? w.threadChannelId : w.channel?.id;
@@ -1173,10 +1107,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           ? _messages.state.threadLoading
           : activity.loading;
       final target = _messages.state.highlightedMessageId;
-      // A newly mounted preview can own a still-accepted same-channel window
-      // while its permalink GET waits. Publish that accepted window at its
-      // actual end; the pending target is not part of it. Cross-channel rows
-      // are already excluded by the controller's projection.
       final pendingAcceptedMount =
           !widget.thread &&
           loading &&
@@ -1228,9 +1158,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         }
       }
       adapterParent = parentProjection;
-      // Optimistic sends are ordinary diffs at the latest end, also in an
-      // empty timeline; the first reply creating its thread channel keeps the
-      // same timeline instead of staging a new context.
       bool optimisticOnly(List<chat.Message> list) =>
           list.isNotEmpty &&
           list.every((m) => m.metadata?['pendingSend'] == true);
@@ -1253,8 +1180,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           selectionToast.clear();
         }
         scope = id;
-        // A context replacement has different scroll bounds and its own
-        // center; ordinary diffs and history prepends never enter here.
         replaceContext(
           projected,
           focus: pendingAcceptedMount ? null : target,
@@ -1271,15 +1196,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         );
         replaced = true;
         scrolledHighlight = null;
-        // Acceptance of the pending response must still enter atomic staging,
-        // even though its controller generation matches this retained mount.
         adapterWindow = pendingAcceptedMount ? null : window;
       } else if (!replaced) {
         applyWindow(projected);
       }
-      // A plain channel switch publishes its retained/cached window at once
-      // (Web shows the channel's cached bucket, then refetches); the network
-      // page updates rows in place.
       final showCachedLatest =
           bottomAnchored && target == null && adapter.messages.isNotEmpty;
       if (!presentationActive ||
@@ -1295,7 +1215,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       } else if (loaded &&
           (target != scrolledHighlight || window != scrolledWindow) &&
           (revealing != target || revealingWindow != window)) {
-        // A new target inside the current window: one re-centered rebuild.
         recenter(
           first: adapter.messages
               .firstWhere((m) => m.metadata?['id'] == target)
@@ -1307,7 +1226,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     });
   }
 
-  /// Records a published position once its first frame shows it.
   void reveal(int window, String? target) {
     final ticket = ++revealTicket;
     revealing = target;
@@ -1408,15 +1326,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (!rowRect.overlaps(viewRect)) {
       return false;
     }
-    // Source centers the row even when it is taller than the viewport. Such a
-    // row cannot expose its header at the top, but covering the full viewport
-    // is a valid receipt. A small intersection from an obsolete offset is not.
     if (rowRect.height > viewRect.height &&
         rowRect.top <= viewRect.top + .5 &&
         rowRect.bottom >= viewRect.bottom - .5) {
       return true;
     }
-    // Preserve the existing receipt for ordinary rows and retained top anchors.
     final requiredHeight = rowRect.height.clamp(0.0, viewRect.height * .5);
     return rowRect.top >= viewRect.top - .5 &&
         rowRect.top + requiredHeight <= viewRect.bottom + .5;
@@ -1424,13 +1338,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   Future<void> link(String url) => openMessageLink(context, url);
 
-  /// Web MessageInput rows above the composer card: the error banner, then
-  /// the pending-mention strip.
   Widget? composerAccessory() =>
       raftComposerAccessory(context, w, thread: widget.thread);
 
-  /// Web `openDraftImagePreview`: the local picture of a ready image in the
-  /// lightbox.
   Future<void> previewDraftImage(UploadDraft draft) async {
     final zoom = TransformationController();
     late final DialogRoute<void> route;
@@ -1493,7 +1403,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         text: (key, args) => raftFormat(context, key, args),
       );
     } catch (e) {
-      // Web MessageInput `setError`: the composer's error banner.
       if (mounted) {
         // ignore: raft_lints/avoid_imperative_notice_state -- Attach-selection failure: the composer notice store ends it with the composer visit (channel/thread change), the next accepted send, or the next selection's decision.
         w.setComposerError(
@@ -1504,8 +1413,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
   }
 
-  /// Web MessageItem.tsx context menu (desktop right-click and mobile
-  /// long-press share it; [messageContextMenu] lists it). [anchor] is the global press point (`ctxMenu.anchorX/Y`).
   Future<void> actions(
     RaftMessage message, {
     Offset? anchor,
@@ -1521,11 +1428,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             ? Offset.zero
             : box.localToGlobal(box.size.center(Offset.zero)));
     final summary = _messages.threadSummaries[message.id];
-    // `hideThreadActions`: thread panel rows (parent and replies).
     final hideThreadActions = widget.thread || parentTile;
     final threadReply = widget.thread && !parentTile;
-    // Web `canShowThreadFollowAction`: the thread panel's root offers Follow
-    // too (`showThreadFollowAction`); its replies never do.
     final canFollow = !hideThreadActions || parentTile;
     final hasThreadConversation =
         parentTile ||
@@ -1533,13 +1437,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             (summary['threadChannelId'] != null ||
                 (int.tryParse('${summary['replyCount']}') ?? 0) > 0)) ||
         message.json['threadChannelId'] != null;
-    // Source MessageItem reads the server-scoped followed list synchronously.
     final followedThreads = w.services.followedThreads;
     if (canFollow && hasThreadConversation) followedThreads.ensure();
     final followed = followedThreads.isFollowing(message.id);
     final task = taskProjection.taskFor(message);
     final guest = w.server?.string('role') == 'guest';
-    // Web MessageItem: an external_projection has no convert, reopen, or done.
     final supportsTasks =
         w.channel?.type != 'thread' &&
         message.string('senderType') != 'external_projection';
@@ -1602,7 +1504,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       if (choice == 'select') selection.enter(message.id);
       if (choice == 'thread') await _messages.threads.openThread(message);
       if (choice == 'save') await saveMessage(message);
-      // Optimistic in the shared store; it reverts before rethrowing.
       if (choice == 'follow') await followedThreads.follow(message.id);
       final threadId = targets.threadChannelId;
       if (choice == 'unfollow' && threadId != null) {
@@ -1659,7 +1560,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final adding = !ownReactions(m).contains(emoji);
     try {
       await w.toggleReaction(m, emoji);
-      // Every reaction added counts toward the toolbar button's emoji.
       if (adding) {
         recordReactionUsage(w.client.origin, w.client.user?.id, emoji);
       }
@@ -1677,7 +1577,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             if (current()) setState(() => reactionFailures.remove(m.id));
           },
         );
-        // Web surfaces a failed toggle as the 400ms chip flash only.
       }
     }
   }
@@ -1700,8 +1599,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
 
   String clock(DateTime stamp) => timeFormatter.messageTime(stamp);
 
-  /// Web MessageItem `shouldShowThreadRepliesBadge`: replies or a thread
-  /// draft, unless the inline reply surface already replaces the badge.
   Widget? threadRepliesBadge(RaftMessage m, {required bool parentTile}) {
     if (parentTile || widget.thread) return null;
     final summary = _messages.threadSummaries[m.id];
@@ -1786,8 +1683,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           !w.can('viewChannel', resource: w.channel)) {
         return;
       }
-      // All previews are one parent-thread action. Focus an authoritative unread
-      // target only; clicking a preview does not create a different route.
       final live = _messages.threadSummaries[parent.id];
       final unread = live is Map && live['firstUnreadMessageId'] is String
           ? live['firstUnreadMessageId'] as String
@@ -1834,8 +1729,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// The media browser's context of [message]: sender, send time and text,
-  /// read when the browser opens.
   MediaMessageInfo Function() mediaMessage(RaftMessage message) =>
       () => MediaMessageInfo(
         sender: message.author,
@@ -1851,14 +1744,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         attachmentIsInlineImage(metadata);
 
     final images = all.where(raster).toList();
-    // The media browser's pages in message order: the images, and the videos
-    // when the browser pages through those too.
     final media = [
       for (final a in all)
         if (raster(a) || attachmentPreviewKind(a) == 'video') a,
     ];
-    // Web MessageItem: images, then videos, then audio (each `space-y-2`),
-    // then every other attachment as a card.
     final videos = [
       for (final a in all)
         if (!raster(a) && attachmentPreviewKind(a) == 'video') a,
@@ -1903,7 +1792,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     mediaMessage: mediaMessage(message),
                     imageExtent: extent,
                     imageFit: fit,
-                    // Web lightboxImages: the message's images, no optimistic.
                     galleryItems: pending ? null : media,
                   ),
                 ),
@@ -1949,7 +1837,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
     final kind = messageSenderIdentityKind(message);
     if (kind == 'agent') {
-      // First paint (or no directory access) uses the message-carried field.
       return carried is String && carried.isNotEmpty ? carried : null;
     }
     if (kind != 'human') return null;
@@ -2033,8 +1920,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (rebuild && mounted) setState(() {});
   }
 
-  /// Opens the reaction bar at [anchor]; with [at] (a double tap's global
-  /// point), at the finger instead (Web positionReactionPickerAtTap).
   void openReactionPicker(
     RaftMessage message,
     BuildContext? anchor, {
@@ -2139,7 +2024,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               },
       );
 
-  /// The viewer's own reactions on [m], with toggles in flight applied.
   Set<String> ownReactions(RaftMessage m) => withPendingReactions(
     projectedOwnReactions(
       principal: w.client.user?.id,
@@ -2149,8 +2033,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     w.pendingReactionTargets(m.id),
   );
 
-  /// Screen-reader row actions: the hover toolbar's actions (same conditions),
-  /// copy, and the message menu that holds every other action.
   List<RaftMessageSemanticsAction> messageSemanticsActions(
     RaftMessage message, {
     required bool parent,
@@ -2199,9 +2081,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final local =
         message.json['sourceServerId'] == null ||
         message.json['sourceServerId'] == w.server?.id;
-    // Joint peers are not in the server directory; the channel roster read
-    // when the channel opened lists them (rows rebuild when it arrives, the
-    // composer directory notifies this view).
     final roster = w.channel == null
         ? null
         : cachedChannelRoster(w, w.channel!.id);
@@ -2248,9 +2127,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         },
       ),
     );
-    // Only this avatar follows the sender's live presence: an agent heartbeat
-    // rebuilds the avatars showing that agent, not the row or the timeline.
-    // Human rows (a fixed property of the message) never subscribe.
     final presentation = agentPresentation;
     Widget avatar() {
       final agent = senderAgent(message);
@@ -2275,8 +2151,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
             listenable: presentation.presenceOf(message.senderId),
             builder: (context, _) => avatar(),
           );
-    // Web SenderAvatar `<button>` + PreviewCard (profile / external identity
-    // on hover): a click opens the profile side panel.
     return compact || !local
         ? sender
         : senderProfileHoverCard(
@@ -2307,8 +2181,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   ChatProfileOpener get openProfile =>
       ChatNavigationScope.maybeOf(context)?.openProfile ?? w.openProfile;
 
-  /// Web MessageItem `handleNavigateAgent` / `Human` / `External`: the kind a
-  /// sender avatar opens, or null (system rows, another server's sender).
   RaftProfileKind? senderProfileTarget(RaftMessage m) {
     if (m.json['sourceServerId'] != null &&
         m.json['sourceServerId'] != w.server?.id) {
@@ -2365,8 +2237,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       _ => null,
     };
     if (presented.presence == MessageTaskPresence.reserved) {
-      // A message known to be a task whose details are pending keeps the
-      // chip's footer space from the first frame; the row never grows later.
       return Visibility(
         key: ValueKey('message-task-reserved-${message.id}'),
         visible: false,
@@ -2396,23 +2266,14 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         'number': number,
         'title': task['title'],
       }),
-      // Inactive sections are gated by the pager. Keep the painted control
-      // enabled so dragging the retained Chat back into view cannot dim its
-      // task labels; recheck activity at invocation for stale callbacks.
-      // A host without a task slot (onTask null) paints the chip disabled
-      // instead of opening something Web does not open.
       onOpen: widget.onTask == null
           ? null
           : () {
               if (!presentationActive) return;
-              // Open the accepted task current at tap time; a chip built from
-              // the message's own fields waits for the channel's task rows.
               final current = taskProjection.taskFor(message);
               if (authority == workspaceAuthority(w) &&
                   current != null &&
                   current['id'] == task['id']) {
-                // Source MessageItem3685–3700: the footer task chip opens the
-                // independent task slot; the replies action keeps side intent.
                 widget.onTask!(current, () async {
                   if (mounted && authority == workspaceAuthority(w)) {
                     taskProjection.refresh();
@@ -2423,9 +2284,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Web `onOpenTaskRef`: an in-body `#N` reference opens the task slot like
-  /// the footer chip. Null when the host has no task slot (the reference then
-  /// falls back to its read-only summary dialog).
   ValueChanged<Map<String, dynamic>>? get openTaskRef {
     final open = widget.onTask;
     if (open == null) return null;
@@ -2437,16 +2295,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     });
   }
 
-  /// Web AttachmentChip `isOptimistic`: dimmed and inert until the message
-  /// exists. One wrapper shape for every row keeps the attachment state when
-  /// the server copy replaces the optimistic row.
   Widget sendStateAttachment(bool pending, Widget child) => IgnorePointer(
     ignoring: pending,
     child: Opacity(opacity: pending ? .7 : 1, child: child),
   );
 
-  /// Web MessageItem body: the pending skeleton (auto mode), the
-  /// translation or the original, and the bilingual view's original below.
   Widget translatedBody(
     RaftMessage m,
     MessageTranslationPresentation translation,
@@ -2503,7 +2356,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Web MessageItem: the first Raft permalink of this server in the text.
   ({String rawUrl, RaftPermalink parsed})? quotedPermalink(RaftMessage m) {
     if (m.json['sourceServerId'] != null &&
         m.json['sourceServerId'] != w.server?.id) {
@@ -2516,7 +2368,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Raw URL of a row's permalink whose preview could not be read.
   final Map<String, String> unavailableQuoted = {};
 
   Widget withQuotedPreview(
@@ -2544,8 +2395,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                   openRaftPermalink(w, link),
             ),
             onUnavailable: () {
-              // Web: the chip reads "Unavailable linked message" and the card
-              // is dropped; the row repaints after the current frame.
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (mounted && unavailableQuoted[m.id] != quoted.rawUrl) {
                   setState(() => unavailableQuoted[m.id] = quoted.rawUrl);
@@ -2558,7 +2407,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Web `formatShortDateTime` in the account's zone and hour cycle.
   String Function(DateTime) quotedTimestamp() {
     final user = w.client.user;
     return SourceTimeFormatter(
@@ -2574,7 +2422,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     ).shortDateTime;
   }
 
-  /// Web MessageItem `TranslationIndicator`.
   Widget? translationStatus(
     RaftMessage m,
     MessageTranslationPresentation translation,
@@ -2658,8 +2505,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     RaftMessageFollowedBy? followedBy,
     bool followsSystem = false,
   }) {
-    // Optimistic rows share the final row's key and widget shape; only the
-    // actions that need a server message id stay inert until it arrives.
     final key = _messages.messageKey(m);
     m = withoutRetractedParts(m);
     final pending = WorkspaceMessages.isPendingSend(m) || m.retracted;
@@ -2678,8 +2523,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       ),
     );
     final translation = w.services.translations.present(m);
-    // Web useTranslationBatch: auto mode asks for the rows in the built
-    // window; the store batches them and skips cached / in-flight rows.
     if (translation.needsRequest && presentationActive) {
       w.services.translations.want(m);
     }
@@ -2751,8 +2594,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       timestamp: times.messageTime(m.createdAt),
       continuationTimestamp: times.gutterClock(m.createdAt),
       timestampTooltip: continuation ? times.mediumDateTime(m.createdAt) : null,
-      // Source renders a badge only for deactivated/departed identities.
-      // Sender type is already represented by the scoped avatar, not an Agent badge.
       departureLabel: senderDepartureLabel(m),
       onActions: () {
         if (!pending) actions(m, parentTile: parent);
@@ -2765,8 +2606,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           : () {
               if (!pending) _messages.threads.openThread(m);
             },
-      // Web 1.24 touch taps: a tap opens the thread, a double tap the
-      // reaction bar at the finger; not in select mode or on a pending row.
       onTouchTap: parent || widget.thread || pending || selection.active
           ? null
           : () => _messages.threads.openThread(m),
@@ -2832,9 +2671,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// Web ChatPanel footer chain (channel_footer_states.dart): the replacement
-  /// for the composer (null = show the composer) and the joint over-limit grace
-  /// banner above it.
   (Widget?, Widget?) channelFooterWidgets() {
     final channel = w.channel;
     if (channel == null) return (null, null);
@@ -2868,8 +2704,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return (footer, grace);
   }
 
-  /// Web ThreadPanel footer chain: guest read-only / joint locked banners and
-  /// the "Join channel to reply" CTA replace the composer (null = composer).
   Widget? threadFooterWidget() => threadFooterReplacement(
     context,
     w,
@@ -2879,8 +2713,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     onJoin: _messages.joinThreadParentChannel,
   );
 
-  /// ChatPanel `contextLoadError` banner above the history state: the jump
-  /// target is missing. One hidden by the plan cutoff is the history paywall.
   Widget? contextLoadBanner() =>
       _messages.contextLoadError == MessageContextLoadError.notFound &&
           !RaftHistoryPaywallView.showsTarget(w)
@@ -2900,7 +2732,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         replyCount: rows.length,
       );
 
-  // Index the displayed window once, avoiding whole-channel scans per row.
   List<chat.Message>? indexedWindow;
   int indexedRevision = -1;
   final windowIndex = <String, int>{};
@@ -3032,8 +2863,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// The displayed rows before and after [key] (over the window when it is
-  /// indexed, else over [rows]).
   (RaftMessage?, RaftMessage?) displayedNeighbours(String key, int? index) {
     if (index != null) {
       final list = adapter.messages;
@@ -3069,8 +2898,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     return '${tokens.dark}|${widget.thread}';
   }
 
-  /// Total-extent estimate for a row not laid out yet: its last measured
-  /// height at this width, otherwise a content-based guess.
   double estimateRow(
     Map<String, (double, double)> measuredRows,
     List<chat.Message> list,
@@ -3081,8 +2908,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     final message = list[index];
     final measured = measuredRows[message.id];
     if (measured != null && (measured.$1 - width).abs() < 1) return measured.$2;
-    // Projected model getters create a fresh Map view on each access. Reuse
-    // the canonical row metadata for width-independent extent preparation.
     final metadata = sources[message]?.json ?? message.metadata;
     return raftRowExtents.guess(message.id, metadata, width);
   }
@@ -3098,7 +2923,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }) {
     final selectable = selection.active && m.string('messageType') != 'system';
     final checked = selectable && selection.ids.contains(m.id);
-    // MessageMultiSelectCheckbox uses the shared square indicator.
     final body = messageTile(
       m,
       parent: parent,
@@ -3157,8 +2981,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         threadTopSliver(loading: loading, showSummary: loading || !empty),
         if (!loading && empty)
           RaftTimelineSparseFill(
-            // Every reply sits behind the plan cutoff: the thread is hidden,
-            // not empty (Web shows the banner instead of "No replies yet").
             child: _messages.state.threadHistoryLimited
                 ? Align(
                     alignment: Alignment.topCenter,
@@ -3173,9 +2995,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
           ),
       ];
     } else {
-      // Fills the space above a short timeline so the history state stays at
-      // the top while messages sit at the bottom (Source flex-grow spacer),
-      // and is just its own height otherwise.
       header = [
         RaftTimelineSparseFill(
           child: Align(
@@ -3344,8 +3163,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     );
   }
 
-  /// A long expanded task history stays scrollable while replies resolve;
-  /// the fixed task bar and composer stay outside this viewport.
   Widget taskLoadingBody(Widget body) => CustomScrollView(
     slivers: [
       SliverToBoxAdapter(child: widget.threadParentSlot),
@@ -3370,7 +3187,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         defaultTargetPlatform == TargetPlatform.iOS;
     return CallbackShortcuts(
       // Web ThreadPanel: Cmd/Ctrl+F opens the thread search while the thread
-      // surface has focus.
       bindings: {
         SingleActivator(LogicalKeyboardKey.keyF, control: !apple, meta: apple):
             search.open,
@@ -3495,8 +3311,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         ),
       );
     }
-    // Rows read breakpoint bands, not the raw window width, so a resize
-    // within a band does not rebuild every mounted message.
     return RaftViewportBreakpointScope(
       child: Column(
         children: [
@@ -3559,7 +3373,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
               controller: w,
               thread: thread,
               builder: (context) => RaftComposer(
-                // Web MessageInput drag-and-drop, paste and keyboard images.
                 frame: (_, composer, enabled) => ComposerFileDropTarget(
                   controller: w,
                   thread: thread,
@@ -3583,9 +3396,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                 ),
                 clearOnSubmit: true,
                 accessoryRow: composerAccessory(),
-                // Main conversations take initial keyboard focus. Selecting a
-                // channel in Activity/Search keeps focus in that list until the
-                // user enters the preview's composer; threads keep their policy.
                 autofocus:
                     (thread || w.section == 'chat' || w.section == 'home') &&
                     RaftDensityScope.of(context) == RaftDensity.desktop,
@@ -3646,8 +3456,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                           d.checking ||
                           (d.error == null && d.id == null && !d.queued),
                     ),
-                // Web MessageInput `conversionBlocked`: the composer stays and
-                // Send is disabled with the conversion notice as its title.
                 submitTooltip: w.conversationPaused
                     ? raftText(context, 'Channel conversion in progress')
                     : composerSendBlockTitle(

@@ -14,8 +14,6 @@ class ComposerSendAttempt {
   bool inFlight = false;
 }
 
-/// Bindings captured by the editor that submits a draft. Selection matters
-/// before dispatch. A dispatched request belongs to the session thereafter.
 class ComposerSendVisit {
   const ComposerSendVisit({
     required this.scope,
@@ -61,9 +59,6 @@ class _QueuedDraft {
   final String text;
 }
 
-/// Pending sends and retry identities shared by all editors of one session.
-/// Accepted messages are published to the existing window owners, not stored
-/// here. Requests run concurrently, as in Web MessageInput / messageStore.
 class WorkspaceSends {
   WorkspaceSends({
     required this.drafts,
@@ -128,8 +123,6 @@ class WorkspaceSends {
     }
   }
 
-  /// A socket echo can settle delivery even when its HTTP response is lost.
-  /// Keep the pending projection until each window receives its own echo.
   void confirm(Map<String, dynamic> row) {
     final randomId = row['randomId'];
     if (randomId is! String) return;
@@ -272,7 +265,6 @@ class WorkspaceSends {
 
     void settle() {
       attempt.inFlight = false;
-      // Remove only this operation; a new session may already use this scope.
       pending[scope]?.remove(send);
       if (pending[scope]?.isEmpty ?? false) pending.remove(scope);
     }

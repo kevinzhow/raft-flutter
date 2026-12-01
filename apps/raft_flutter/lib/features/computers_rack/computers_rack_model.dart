@@ -1,31 +1,14 @@
-// The Computers overview's rules, pure (Web v1.24 features/computer/
-// computersRackFilter.ts, computersRackSort.ts, computersRackToolbarModel.ts,
-// components/layout/sidebarMachineOrder.ts, components/machine/rack/
-// rackRuntimeColumns.ts, utils/computerUpgradeIndicator.ts): the toolbar, the
-// list, the counts and the attention summary read the same answers.
-//
-// A machine is the server's row as the entity directory keeps it
-// (`Map<String, dynamic>`, GET /servers/:id/machines).
 import '../computer_detail_view.dart' show computerDiskLow;
 
 typedef RackMachine = Map<String, dynamic>;
 
-// ------------------------------------------------------------ order
-
-/// sidebarMachineOrder.ts isMyComputer: one the viewer attached
-/// (`computerAttachedByCurrentUser`) or one Raft records them as the owner of
-/// (`ownerUserId`; null is a Public Computer).
 bool isMyComputer(RackMachine m, String? userId) =>
     m['computerAttachedByCurrentUser'] == true ||
     (userId != null && userId.isNotEmpty && m['ownerUserId'] == userId);
 
-/// sidebarMachineTier without a local device (the app is never Raft
-/// Desktop's This device): 1 the viewer's own, 2 the rest.
 int rackMachineTier(RackMachine m, String? userId) =>
     isMyComputer(m, userId) ? 1 : 2;
 
-/// useOrderedMachines: the viewer's own computers, then the rest, each in
-/// the server's order.
 List<RackMachine> orderRackMachines(
   Iterable<RackMachine> machines,
   String? userId,
@@ -34,12 +17,8 @@ List<RackMachine> orderRackMachines(
   ...machines.where((m) => !isMyComputer(m, userId)),
 ];
 
-// ------------------------------------------------------------ runtimes
-
-/// shared runtimeAccountUsage.ts RUNTIME_ACCOUNT_USAGE_PROVIDERS.
 const rackUsageProviders = ['claude', 'codex', 'kimi', 'grok', 'antigravity'];
 
-/// computersRackFilter.ts RACK_PROVIDER_NAMES.
 const rackProviderNames = <String, String>{
   'claude': 'Claude Code',
   'codex': 'Codex',
@@ -48,7 +27,6 @@ const rackProviderNames = <String, String>{
   'antigravity': 'Antigravity',
 };
 
-/// shared runtimeCatalog.ts RUNTIMES, in catalog order (id, display name).
 const rackRuntimeCatalog = <(String, String)>[
   ('claude', 'Claude Code'),
   ('codex', 'Codex CLI'),
@@ -67,7 +45,6 @@ const rackRuntimeCatalog = <(String, String)>[
   ('codebuddy', 'CodeBuddy Code'),
 ];
 
-/// shared getRuntimeDisplayName.
 String rackRuntimeDisplayName(String id) {
   for (final (runtime, name) in rackRuntimeCatalog) {
     if (runtime == id) return name;
@@ -82,14 +59,11 @@ int _catalogIndex(String id) {
   return 1 << 30;
 }
 
-/// utils/runtimeCatalogOrder.ts compareRuntimeCatalogOrder.
 int compareRuntimeCatalogOrder(String a, String b) {
   final d = _catalogIndex(a) - _catalogIndex(b);
   return d != 0 ? d : a.compareTo(b);
 }
 
-/// utils/runtimeUsageProvider.ts: the account usage provider a runtime
-/// reports through; Kimi Code and Kimi CLI share Kimi's account.
 String? usageProviderForRuntime(String id) => switch (id) {
   'claude' || 'codex' || 'grok' || 'antigravity' => id,
   'kimi' || 'kimi-sdk' => 'kimi',
@@ -101,13 +75,9 @@ List<String> rackMachineRuntimes(RackMachine m) => [
     if (r is String) r,
 ];
 
-/// rackRuntimeColumns.ts: one usage column per provider any of [machines]
-/// has (catalog order, at most one per provider), and every runtime that
-/// reports no usage in Other.
 class RackRuntimeColumns {
   const RackRuntimeColumns(this.usage, this.other);
 
-  /// Providers, each with the runtime that names its column.
   final List<({String provider, String runtimeId})> usage;
   final List<String> other;
 }
@@ -128,7 +98,6 @@ RackRuntimeColumns rackRuntimeColumns(Iterable<RackMachine> machines) {
   return RackRuntimeColumns(usage, other);
 }
 
-/// rackOtherRuntimes: the machine's runtimes in Other, in the columns' order.
 List<String> rackOtherRuntimes(RackMachine m, List<String> other) {
   final own = rackMachineRuntimes(m);
   return [
@@ -137,20 +106,15 @@ List<String> rackOtherRuntimes(RackMachine m, List<String> other) {
   ];
 }
 
-// ------------------------------------------------------------ filters
-
 enum RackStatusFilter { all, online, offline, attention }
 
 enum RackGroupBy { none, prefix, provider }
 
-/// The Runtime filter's items: the usage providers these computers have,
-/// then `other` when any runtime has none.
 List<String> runtimeFilterOptions(RackRuntimeColumns columns) => [
   for (final c in columns.usage) c.provider,
   if (columns.other.isNotEmpty) 'other',
 ];
 
-/// The chosen runtimes the computers still have.
 List<String> effectiveRuntimeFilter(
   List<String> chosen,
   List<String> options,
@@ -159,8 +123,6 @@ List<String> effectiveRuntimeFilter(
     if (options.contains(r)) r,
 ];
 
-/// utils/computerUpgradeIndicator.ts serverNeedsAttention: the server's
-/// verdict (#68), or null from an older server.
 bool? serverNeedsAttention(RackMachine m) {
   final attention = m['attention'];
   if (attention is! Map) return null;
@@ -168,7 +130,6 @@ bool? serverNeedsAttention(RackMachine m) {
   return count is num && count > 0;
 }
 
-/// computersRackFilter.ts rackNeedsAttention.
 bool rackNeedsAttention(RackMachine m) {
   final server = serverNeedsAttention(m);
   if (server != null) return server;
@@ -189,8 +150,6 @@ String? _ownerName(RackMachine m) {
       : owner['name'] as String?;
 }
 
-/// computersRackFilter.ts rackSearchMatch: the trimmed, case-folded search
-/// is part of the name, the host name or the owner's name; null when empty.
 ({bool name, bool hostname, bool owner})? rackSearchMatch(
   RackMachine m,
   String search,
@@ -255,9 +214,6 @@ bool _keeps(
   return true;
 }
 
-// ------------------------------------------------------------ groups
-
-/// shared HOST_PROVIDER_LABELS.
 const hostProviderLabels = <String, String>{
   'aws': 'AWS',
   'gcp': 'Google Cloud',
@@ -291,9 +247,6 @@ List<NamePrefix> _namePrefixes(String name) {
 
 int _codeUnitCompare(String a, String b) => a.compareTo(b);
 
-/// computersRackFilter.ts rackNamePrefixGroups (#triage:#291): each name's
-/// group in the order given, or null for Other. See the Web source for the
-/// three rules; this is a line-by-line port.
 List<NamePrefix?> rackNamePrefixGroups(List<String> names) {
   final prefixes = names.map(_namePrefixes).toList();
   final shorterThanAName = {
@@ -391,8 +344,6 @@ List<NamePrefix?> rackNamePrefixGroups(List<String> names) {
   ];
 }
 
-/// One group of the overview. `fallback` groups (Personal computers, Other)
-/// come last.
 class RackGroup {
   const RackGroup(this.key, this.title, this.fallback, this.machines);
   final String key, title;
@@ -400,8 +351,6 @@ class RackGroup {
   final List<RackMachine> machines;
 }
 
-/// Intl.Collator(locale, {numeric: true, sensitivity: "base"}) for the
-/// names the rack compares: case- and accent-blind, digits by value.
 int rackCollate(String a, String b) {
   final x = _collationKey(a), y = _collationKey(b);
   final n = x.length < y.length ? x.length : y.length;
@@ -436,9 +385,6 @@ String _fold(String c) =>
     }[c] ??
     c;
 
-/// computersRackFilter.ts groupRackMachines: [machines] (already sorted) in
-/// groups keeping that order inside each; groups by [rank] (a group's best
-/// member, lower first), then A to Z; fallback groups last.
 List<RackGroup> groupRackMachines(
   List<RackMachine> machines,
   RackGroupBy groupBy, {
@@ -494,11 +440,8 @@ List<RackGroup> groupRackMachines(
   ];
 }
 
-// ------------------------------------------------------------ sort
-
 enum RackSortDirection { asc, desc }
 
-/// `name`, `disk`, `memory` or `remaining:<provider>`.
 class RackSort {
   const RackSort(this.key, this.direction);
   final String key;
@@ -522,11 +465,9 @@ String? parseRemainingSortKey(String key) {
   return rackUsageProviders.contains(provider) ? provider : null;
 }
 
-/// Numbers start high to low, the name A to Z.
 RackSortDirection firstSortDirection(String key) =>
     key == 'name' ? RackSortDirection.asc : RackSortDirection.desc;
 
-/// The stored sort if these computers still have its runtime; else null.
 RackSort? effectiveRackSort(RackSort? sort, RackRuntimeColumns columns) {
   if (sort == null) return null;
   final provider = parseRemainingSortKey(sort.key);
@@ -534,7 +475,6 @@ RackSort? effectiveRackSort(RackSort? sort, RackRuntimeColumns columns) {
   return columns.usage.any((c) => c.provider == provider) ? sort : null;
 }
 
-/// targetComputerInfo.ts liveDiskStatus / liveMemoryStatus: online only.
 Map? liveResourceStatus(RackMachine m, String field) {
   if (m['status'] != 'online') return null;
   final status = m[field];
@@ -548,8 +488,6 @@ double? rackUsedRatio(Map? status) {
   return 1 - available / total;
 }
 
-/// What a provider's accounts on a computer have left, 0 to 1 (the usage
-/// columns' reads, WP-COMP2); null without a read.
 typedef RackRemaining = double? Function(RackMachine m, String provider);
 
 Object? rackSortValue(RackMachine m, String key, RackRemaining? remaining) {
@@ -571,8 +509,6 @@ Object? rackSortValue(RackMachine m, String key, RackRemaining? remaining) {
   return remaining?.call(m, provider);
 }
 
-/// [machines] in [sort]'s order; no value is last both ways; ties keep the
-/// list's own order.
 List<RackMachine> sortRackMachines(
   List<RackMachine> machines,
   RackSort sort, {
@@ -599,8 +535,6 @@ List<RackMachine> sortRackMachines(
   return [for (final (_, m, _) in keyed) m];
 }
 
-/// The Sort's choices in sections: Mine first (`default`) and Name; each
-/// runtime's remaining; Disk and Memory.
 List<List<String>> sortMenuSections(RackRuntimeColumns columns) => [
   const ['default', 'name'],
   if (columns.usage.isNotEmpty)
@@ -611,10 +545,6 @@ List<List<String>> sortMenuSections(RackRuntimeColumns columns) => [
 RackSort? chooseRackSortKey(String key) =>
     key == 'default' ? null : RackSort(key, firstSortDirection(key));
 
-// ------------------------------------------------------------ counts
-
-/// ComputersRackCounts' numbers: computers, online, agents and (when the
-/// server summarizes) how many need attention.
 ({int computers, int online, int agents, int? attention}) rackCounts(
   List<RackMachine> machines,
   int Function(RackMachine) agentsOn,
@@ -636,8 +566,6 @@ RackSort? chooseRackSortKey(String key) =>
   );
 }
 
-/// Web `computerDeviceShape`: a recognised cloud provider wins, then laptop and
-/// server by device class; everything else is the monitor.
 String computerDeviceShape(Map m) {
   final provider = m['hostProvider'];
   if (provider is String && hostProviderLabels.containsKey(provider)) {

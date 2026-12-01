@@ -15,7 +15,6 @@ import 'separator.dart';
 import 'theme.dart';
 import 'tooltip.dart' show RaftTooltip;
 
-/// Routes the row tap to the selection toggle while row controls are inert.
 Widget raftSelectableMessage({
   required bool selected,
   required VoidCallback? onTap,
@@ -29,8 +28,6 @@ Widget raftSelectableMessage({
   ),
 );
 
-/// Source SelectModeToolbar: measured compact row; less frequent actions in
-/// a top/end More menu. Callbacks and selection authority belong to the app.
 class RaftSelectionToolbar extends StatefulWidget {
   const RaftSelectionToolbar({
     super.key,
@@ -96,11 +93,6 @@ class _RaftSelectionToolbarState extends State<RaftSelectionToolbar> {
         }
       });
       if (count > 1) requiredWidth += (count - 1) * measurementGap;
-      // Source sums actual DOM offsetWidth rather than predicting text fonts.
-      // Use actual shared controls after their inherited face/box is laid out.
-      // CSS offsetWidth/clientWidth are integral. RenderWrap can start a
-      // second run for a subpixel excess inside that 1px measurement tolerance.
-      // A real second run is overflow too; compact without any viewport pin.
       if ((requiredWidth > measurementWidth + 1 || wrapped) &&
           compactLevel < measurementMax) {
         setState(() => compactLevel++);
@@ -122,8 +114,6 @@ class _RaftSelectionToolbarState extends State<RaftSelectionToolbar> {
     glyph: glyph,
     tooltip: tooltip ?? raftText(context, label),
     onPressed: pressed,
-    // SelectModeToolbar renders bare lucide icons (no `data-icon`), so the
-    // size's plain px-2.5 applies, not `has-data-[icon=inline-start]:pl-2`.
     iconInlineStart: false,
     focusNode: focusNode,
     semanticLabel: semanticLabel ?? raftText(context, label),
@@ -164,7 +154,6 @@ class _RaftSelectionToolbarState extends State<RaftSelectionToolbar> {
               key: const ValueKey('message-selection-toolbar-pill'),
               decoration: recipe.decoration,
               padding: recipe.inset.subtract(recipe.decoration.padding),
-              // The authored button boxes retain their size on touch.
               child: RaftDensityScope(
                 density: RaftDensity.desktop,
                 child: Column(
@@ -341,8 +330,6 @@ class _RaftSelectionToolbarState extends State<RaftSelectionToolbar> {
   }
 }
 
-/// A full-content clone uses the conversation's current theme and layout width.
-/// API state, platform export and rasterization belong to the application.
 class RaftMessageExportSurface extends StatelessWidget {
   const RaftMessageExportSurface({
     super.key,
@@ -365,7 +352,6 @@ class RaftMessageExportSurface extends StatelessWidget {
   );
 }
 
-/// Actions become available only after the complete image exists for review.
 class RaftImageReview extends StatelessWidget {
   const RaftImageReview({
     super.key,
@@ -388,8 +374,6 @@ class RaftImageReview extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback? onSave, onShare;
 
-  /// Web SelectShareLightbox "Copy image" (only where the clipboard takes a
-  /// PNG).
   final VoidCallback? onCopy;
   final VoidCallback? onSaveAll, onPreviousPage, onNextPage;
   final int pageNumber, pageCount;

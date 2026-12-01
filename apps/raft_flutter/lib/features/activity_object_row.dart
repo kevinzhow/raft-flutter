@@ -1,9 +1,3 @@
-// An Artifact's Activity row (Web v1.24 `ObjectInboxRow.tsx`), in a conversation
-// row's anatomy on `RaftInboxItem`: the kind's tile, the object's title, then who
-// did what (their face and name, then the comment's text or the sentence), what
-// else is new, and where it lives; the time ends the first line, the mention
-// marker and unread count the second. Opening goes to the object; Done takes it
-// out; there is no Mark as unread and no right swipe.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -13,7 +7,6 @@ import 'activity_row_host.dart';
 import 'activity_row_time.dart';
 import 'sender_avatar_projection.dart';
 
-/// The key of an object row: `activity-object-<objectId>`.
 ValueKey<String> activityObjectRowKey(Map row) =>
     ValueKey('activity-object-${row['objectId']}');
 
@@ -29,7 +22,6 @@ class ActivityObjectRow extends StatelessWidget {
     final latest = row['latestEvent'] is Map
         ? row['latestEvent'] as Map
         : const {};
-    // A comment's text is its author's, who may not be the newest event's actor.
     final actor =
         (excerpt?['author'] is Map ? excerpt!['author'] as Map : null) ??
         (latest['actor'] is Map ? latest['actor'] as Map : const {});
@@ -196,12 +188,6 @@ class ActivityObjectRow extends StatelessWidget {
   }
 }
 
-/// The object row's one line: the actor's face, then "{name}: " and the
-/// comment's text (or the sentence), what else is new, and where it lives. As
-/// it narrows, where it lives truncates first, then the text, down to about a
-/// dozen characters it always shows, then the name and what else is new (that
-/// down to its count, a floor of 9ch).
-/// The gap between the line's pieces (`ml-1`).
 const double _pieceGap = 4;
 
 class _ObjectLine extends StatelessWidget {
@@ -254,7 +240,6 @@ class _ObjectLine extends StatelessWidget {
             newsW.fold(0.0, (a, b) => a + b) + _pieceGap * news.length;
         final shared =
             avail - actorW - newsTotal - (home == null ? 0 : _pieceGap);
-        // Where it lives truncates first, then the text, down to 12 characters.
         var textShown = textW, homeShown = homeW;
         if (shared < textW + homeW) {
           final floor = textW < 12 * charWidth ? textW : 12 * charWidth;
@@ -263,8 +248,6 @@ class _ObjectLine extends StatelessWidget {
               : (shared < floor ? floor : shared);
           homeShown = (shared - textShown).clamp(0.0, homeW);
         }
-        // Laid out at its own width and clipped: a line narrower than its
-        // floors cuts off at the edge, as Web's overflow does.
         return ClipRect(
           child: OverflowBox(
             alignment: AlignmentDirectional.centerStart,

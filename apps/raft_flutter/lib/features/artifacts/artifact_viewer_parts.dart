@@ -1,9 +1,3 @@
-// The viewer's small parts: its loading splash, the "can't show it" states
-// and the version notices above the content.
-//
-// Source: packages/web/src/apps/artifacts/{ArtifactFrameState,
-// ArtifactLoadingSplash,ArtifactVersionHistory (ArtifactPinnedVersionNotice,
-// ArtifactNewVersionNotice),ArtifactViewer}.tsx at v1.24.0-source.1.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -11,7 +5,6 @@ import 'artifact_frame_view.dart';
 import 'artifact_models.dart';
 import 'artifact_text.dart';
 
-/// A state in place of the content (Web `FrameState`: an EmptyState).
 class ArtifactViewerState extends StatelessWidget {
   const ArtifactViewerState({
     super.key,
@@ -54,8 +47,6 @@ class ArtifactViewerState extends StatelessWidget {
   );
 }
 
-/// What a frame that didn't load shows, with Web's words and actions
-/// (ArtifactFrame's fallback and error states).
 Widget artifactFrameStateView(
   BuildContext context,
   ArtifactFrameController frame, {
@@ -126,9 +117,6 @@ Widget artifactFrameStateView(
   };
 }
 
-/// The loading cover over a page that hasn't shown yet (Web
-/// `ArtifactLoadingSplash`: "Getting the page", then "Starting the page").
-/// Web draws an animated pixel icon; the app shows the kind's icon still.
 class ArtifactLoadingSplash extends StatelessWidget {
   const ArtifactLoadingSplash({
     super.key,
@@ -183,8 +171,6 @@ class ArtifactLoadingSplash extends StatelessWidget {
   }
 }
 
-/// "Viewing v2 · Back to latest", or a version that failed to load (Web
-/// `ArtifactPinnedVersionNotice`).
 class ArtifactVersionNotice extends StatelessWidget {
   const ArtifactVersionNotice({
     super.key,
@@ -253,7 +239,6 @@ class ArtifactVersionNotice extends StatelessWidget {
   }
 }
 
-/// "Developer published v3" with View latest (Web `ArtifactNewVersionNotice`).
 class ArtifactNewVersionNotice extends StatelessWidget {
   const ArtifactNewVersionNotice({
     super.key,
@@ -288,8 +273,6 @@ class ArtifactNewVersionNotice extends StatelessWidget {
   );
 }
 
-/// The version tag in the header: "v3", a button that opens the version list
-/// when there is more than one version (Web `ArtifactVersionTag`).
 class ArtifactVersionTag extends StatelessWidget {
   const ArtifactVersionTag({super.key, required this.data, this.onOpen});
 

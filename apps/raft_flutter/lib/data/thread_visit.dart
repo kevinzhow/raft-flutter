@@ -1,11 +1,7 @@
 import 'workspace_message_windows.dart';
 import 'workspace_messages.dart';
 
-/// The open thread's visit: the request that keeps the thread's parent
-/// identity ([WorkspaceMessages.threadIdentity]) current.
 abstract final class ThreadVisit {
-  /// Holds while the navigation, the reply authority and the channel's
-  /// visibility are unchanged and the thread window has not been replaced.
   static MessageWindowRequest request(
     WorkspaceMessages m,
     String parentChannelId,
@@ -31,11 +27,6 @@ abstract final class ThreadVisit {
     );
   }
 
-  /// A thread window reload that keeps the same thread open (return to the
-  /// latest end) replaces the window epoch. The visit made at the old epoch
-  /// would stop being current, and with it the thread's parent identity: the
-  /// header loses its channel label and actions and the composer its scope.
-  /// Call after the epoch changed, for a thread that was open before it.
   static void renew(WorkspaceMessages m) {
     final identity = m.state.threadIdentity;
     if (identity == null || m.state.threadVisit == null) return;

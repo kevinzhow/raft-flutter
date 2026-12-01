@@ -1,6 +1,3 @@
-// Source: packages/web/src/features/thread/ThreadsInbox.tsx:751-760 at v1.24.0.
-// The Activity list: one group per day under a heading that sticks under the
-// phone's pinned filter row (at the top on desktop), 2px between rows.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -9,7 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'activity_day_groups.dart';
 
-// ThreadsInbox combines the list's own insets with its ScrollArea padding.
 const double _listTopInset = 8;
 const double _listBottomInset = 4;
 const double _scrollAreaBottomInset = 16;
@@ -18,13 +14,10 @@ const _listPadding = EdgeInsets.only(
   bottom: _listBottomInset + _scrollAreaBottomInset,
 );
 
-/// `InboxItemListGroup` margin between two days.
 const double _groupGap = 6;
 
-/// `first:mt-0`: the first day has no margin above it.
 const double _firstGroupGap = 0;
 
-/// `gap-0.5` between the rows of a day.
 const double _rowGap = 2;
 
 typedef ActivityRowBuilder = Widget Function(
@@ -33,8 +26,6 @@ typedef ActivityRowBuilder = Widget Function(
   int index,
 );
 
-/// Web ActivityInboxSkeleton: a heading and ten compact rows, delayed by
-/// one second so a fast read goes straight to the actual list.
 class ActivityInboxLoadingList extends StatefulWidget {
   const ActivityInboxLoadingList({super.key});
 
@@ -69,7 +60,6 @@ class _ActivityInboxLoadingListState extends State<ActivityInboxLoadingList> {
           children: [
             RaftInboxItemListGroup.loading(
               children: [
-                // The day heading is the first child of the Web list group.
                 for (var i = 1; i <= 10; i++) RaftInboxItemSkeleton(index: i),
               ],
             ),
@@ -77,9 +67,6 @@ class _ActivityInboxLoadingListState extends State<ActivityInboxLoadingList> {
         );
 }
 
-/// The scroller of the Activity page. [groups] hold the rows in shown order; [phoneBar] is
-/// its first, pinned child on a phone. [indexOfKey] maps a row's list key to
-/// its index in the shown rows.
 class ActivityListView extends StatelessWidget {
   const ActivityListView({
     super.key,
@@ -101,12 +88,10 @@ class ActivityListView extends StatelessWidget {
   final Key? Function(Map<String, dynamic> row) keyFor;
   final int? Function(Key key) indexOfKey;
 
-  /// The list's own surface: a stuck heading paints it, so no row shows through.
   final Color surface;
   final Widget? phoneBar, tail, lead;
   final ScrollPhysics? physics;
 
-  /// Rows built beyond the viewport, so Up/Down can move to the next row.
   static const double cacheExtent = 600;
 
   @override

@@ -16,15 +16,10 @@ import 'raft/css_box.dart';
 import 'raft/ui_tokens.dart';
 import 'raft/button.dart';
 
-/// `--control-embedded-inset`; the Raft shell's bottom padding is this minus
-/// the border (`pb-[calc(var(--control-embedded-inset)-1px)]`).
 const _embeddedInset = 6.0;
 
-/// MessageInput normal/compact host, distinct from the generic RUI Composer.
 enum RaftComposerVariant { normal, compact }
 
-/// Mounted MessageInput + Composer slots; values come from the selected pack.
-/// The caller owns overlay positioning, loading and whether SafeArea was consumed.
 @immutable
 class RaftComposerRecipe {
   const RaftComposerRecipe(
@@ -35,7 +30,6 @@ class RaftComposerRecipe {
     this.devicePixelRatio = 1,
   }) : assert(bottomSafeInset >= 0);
 
-  /// The generic Composer slots used by the compact Artifact comment box.
   static generated.RaftComposerRecipeStyle compactSlots(
     RaftTokens tokens, {
     required bool focusVisible,
@@ -50,8 +44,6 @@ class RaftComposerRecipe {
   final double bottomSafeInset, devicePixelRatio;
   bool get compact => variant == RaftComposerVariant.compact;
 
-  // MessageInput2490; index.css755. The recipe stays pure: RaftComposer passes
-  // raftBottomInset (MediaQuery.paddingOf, 0 while the keyboard is up).
   EdgeInsets get hostInset => compact
       ? EdgeInsets.zero
       : EdgeInsets.fromLTRB(
@@ -62,7 +54,6 @@ class RaftComposerRecipe {
         );
   BoxDecoration get hostDecoration => BoxDecoration(
     color: tokens.colors['layer-composer-host'] ?? tokens.panel,
-    // `ConversationPanelFooter` hosts the composer with `!border-0` in v1.21.23.
     border: compact || tokens.size('stroke.channelFooter', fallback: 1) <= 0
         ? null
         : Border(
@@ -72,9 +63,6 @@ class RaftComposerRecipe {
             ),
           ),
   );
-  // The Raft look is the raft-ui 0.95.3 composer (`pb-[embedded-inset-1px]`,
-  // `gap-embedded-inset`, `size-8` / `md:pointer-fine:size-(--bar-button-size)`).
-  // Pointer-fine is the desktop token variant, never the width alone.
   EdgeInsets get shellInset => EdgeInsets.fromLTRB(
     tokens.size('space.composerShellInline', fallback: 12),
     tokens.size('space.composerShellTop', fallback: 12),
@@ -91,10 +79,6 @@ class RaftComposerRecipe {
         : (width * devicePixelRatio).floorToDouble() / devicePixelRatio;
   }
 
-  /// The shell paints a [RaftRecipeDecoration]: its focus ring (`0 0 0 2px gap,
-  /// 0 0 0 4px ink`) grows the corner radius with each spread (`radius + spread`,
-  /// concentric with the border). A plain [BoxDecoration] inflates only the rect
-  /// and keeps the radius, which pinches the gap at the corners.
   BoxDecoration shellDecoration({required bool focused}) {
     final decoration = BoxDecoration(
       color: tokens.colors['layer-composer-shell'] ?? tokens.panel,
@@ -105,7 +89,6 @@ class RaftComposerRecipe {
               width: shellStroke,
             )
           : null,
-      // Named pack layers are CSS top-first; BoxDecoration paints bottom-first.
       boxShadow: [
         for (final layer
             in tokens
@@ -147,34 +130,27 @@ class RaftComposerRecipe {
   );
   Offset get toolbarPaintOffset =>
       Offset(0, tokens.size('space.composerToolbarShiftY', fallback: 0));
-  // Toolbar `mx`: (18 - 28) / 2 with a fine pointer, 6 - 12 - 1 otherwise.
   double get firstActionOffset => tokens.desktop ? -5 : -7;
 
-  /// The toolbar's negative margin also pulls Send past the shell's right
-  /// padding.
   double get lastActionOffset => !compact ? firstActionOffset : 0;
 
-  /// Shell padding with the toolbar's bleed taken out of both ends.
   EdgeInsets shellPadding(double firstOffset) => shellInset.copyWith(
     left: shellInset.left + firstOffset,
     right: shellInset.right + lastActionOffset,
   );
 
-  /// The editor keeps its own inset: it gives back what [shellPadding] took.
   EdgeInsets editorInsetFor(double firstOffset) => editorInset.copyWith(
     left: editorInset.left - firstOffset,
     right: editorInset.right - lastActionOffset,
   );
   double get toolbarGap => 6;
   double get actionGap => 6;
-  // MessageInput uses gap-2 for the controls next to Send.
   double get metaGap => 8;
   double get _barButton => tokens.desktop ? 28 : 32;
   double get actionFace => _barButton;
   double get submitFace => _barButton;
   double get glyphSize => tokens.size('size.composerGlyph', fallback: 18);
 
-  // composer-suggestion.recipe.ts / index.mjs13809–13910.
   double get suggestionMaximum => 240;
   double get suggestionBottomGap => 8;
   EdgeInsets get suggestionInset => EdgeInsets.all(4);
@@ -187,7 +163,6 @@ class RaftComposerRecipe {
       suggestionSurface.decoration(tokens.recipeTokens);
   EdgeInsets get suggestionGroupInset =>
       const EdgeInsets.fromLTRB(10, 8, 10, 4);
-  // `text-caption font-bold text-foreground-hint`.
   TextStyle get suggestionGroupLabel => tokens.scale(
     tokens.typeSlot('caption'),
     weight: FontWeight.w700,
@@ -206,18 +181,14 @@ class RaftComposerRecipe {
   TextStyle suggestionTitle({
     required bool highlighted,
     bool hovered = false,
-  }) =>
-      // `text-callout font-medium text-foreground`, whatever the highlight.
-      tokens.scale(
-        tokens.typeSlot('callout'),
-        weight: FontWeight.w500,
-        color: tokens.ui.foreground,
-      );
+  }) => tokens.scale(
+    tokens.typeSlot('callout'),
+    weight: FontWeight.w500,
+    color: tokens.ui.foreground,
+  );
 
-  /// `ComposerSuggestionIcon variant="auxiliary"`.
   Color get suggestionAuxiliary => tokens.ui.foregroundHint;
 
-  /// `ComposerSuggestionMeta variant="code"` inherits the option's weight.
   TextStyle get suggestionCode => tokens.scale(
     tokens.typeSlot('mono-meta'),
     mono: true,
@@ -227,12 +198,10 @@ class RaftComposerRecipe {
 
   TextStyle get suggestionMeta => suggestionMetaFor();
 
-  /// Meta sets no weight: it inherits the option's `font-medium`.
   TextStyle suggestionMetaFor({bool highlighted = false}) =>
       tokens.scale(tokens.typeSlot('caption'), color: tokens.ui.foregroundHint);
 }
 
-/// ComposerIconButton uses Button's interaction machinery but its own surface.
 class _ComposerAttachRecipe extends RaftControlRecipe {
   const _ComposerAttachRecipe(RaftTokens tokens)
     : super(tokens, variant: RaftControlVariant.ghost);
@@ -269,8 +238,6 @@ class _ComposerAttachRecipe extends RaftControlRecipe {
   }) => [if (focused) BoxShadow(color: focusRing, spreadRadius: 2)];
 }
 
-/// Pointer activation preserves editor focus; keyboard traversal remains enabled.
-/// A picker may deliberately blur the editor in its app-owned callback.
 class RaftComposerAction extends StatefulWidget {
   const RaftComposerAction({
     super.key,
@@ -286,8 +253,6 @@ class RaftComposerAction extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool submit, busy;
 
-  /// Spinner glyph on an otherwise plain (disabled) action, Web `Send` while
-  /// files are checked or uploaded.
   final bool spinner;
   @override
   State<RaftComposerAction> createState() => _RaftComposerActionState();
@@ -306,9 +271,6 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
     final t = RaftTokens.of(context);
     final recipe = RaftComposerRecipe(t, desktop: false);
     final size = widget.submit ? recipe.submitFace : recipe.actionFace;
-    // Web uses 32px. Android's
-    // 48dp guideline is met by routing nearby touches to them instead
-    // (RaftTapSlopHost in the composer). Desktop keeps the exact box.
     final touch = RaftDensityScope.of(context) == RaftDensity.touch;
     return Listener(
       onPointerDown: (_) {},
@@ -351,8 +313,6 @@ class _RaftComposerActionState extends State<RaftComposerAction> {
   }
 }
 
-// Shared native Button colors, with the composer's pointer-focus policy kept
-// by RaftControl. A disabled Send is fully opaque and uses the disabled fill.
 class _ComposerSubmitRecipe extends RaftControlRecipe {
   const _ComposerSubmitRecipe(
     super.tokens, {

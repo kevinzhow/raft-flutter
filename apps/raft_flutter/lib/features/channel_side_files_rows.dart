@@ -1,11 +1,3 @@
-// The rows of the Files panel that the Files card beside the chat draws:
-// the compact row (Web `compact` variant of ChannelFilesPanelFileRow and
-// ChannelFilesArtifactRow, raft-design patterns/tasks.md "Rows in a compact
-// list") and the conversation's Artifact rows in both variants.
-//
-// Source: packages/web/src/components/message/{ChannelFilesPanelFileRow,
-// ChannelFilesArtifactRow}.tsx and components/task/compactRow.ts at
-// v1.24.0-source.1.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -16,9 +8,6 @@ import 'channel_side_files_artifacts.dart';
 import 'source_channel_file_glyph.dart';
 import 'source_channel_files_view.dart';
 
-/// A compact row's size: its inline padding is the margin of the column it
-/// sits in (20px, 16px on a phone width), at least 36px high with a mouse and
-/// 44px by touch (`COMPACT_ROW_BODY`).
 class CompactRowMetrics {
   CompactRowMetrics(BuildContext context)
     : inset = RaftAdaptiveWorkspace.compactOf(context) ? 16 : 20,
@@ -28,18 +17,14 @@ class CompactRowMetrics {
   double get minHeight => touch ? 44 : 36;
   double get vertical => touch ? 6 : 5.5;
 
-  /// The 20px leading block and its gap.
   static const mark = 20.0, gap = 8.0;
 
-  /// The trailing group's room (compact time and the ⋯ box); under that and
-  /// the title's 160px it wraps, whole, under the title.
   static const titleRoom = 160.0, trailingRoom = 112.0;
 
   bool wraps(double width) =>
       width - 2 * inset - mark - gap - titleRoom < trailingRoom;
 }
 
-/// The row's frame: hairline above (but the first), hover fill, the margin.
 class CompactRowFrame extends StatefulWidget {
   const CompactRowFrame({
     super.key,
@@ -50,7 +35,6 @@ class CompactRowFrame extends StatefulWidget {
   final Widget child;
   final bool divider;
 
-  /// The rest of the row opens too, not only the main button.
   final VoidCallback? onTap;
   @override
   State<CompactRowFrame> createState() => _CompactRowFrameState();
@@ -114,9 +98,6 @@ Widget _time(
   return full == null ? text : RaftTooltip(message: full, child: text);
 }
 
-/// One file as a compact row: the type icon (a 20px thumbnail for an image),
-/// the name with its size right after it, then the compact time and the ⋯
-/// menu at the right.
 class ChannelFilesCompactRow extends StatelessWidget {
   const ChannelFilesCompactRow({
     super.key,
@@ -132,7 +113,6 @@ class ChannelFilesCompactRow extends StatelessWidget {
   final SourceChannelFileEntry file;
   final String formattedDate;
 
-  /// Shown on hover over the compact time.
   final String? fullDate;
   final VoidCallback onPreview, onOpenSource, onDownload;
   final Widget? thumbnail;
@@ -190,8 +170,6 @@ class ChannelFilesCompactRow extends StatelessWidget {
       children: [
         _time(context, formattedDate, fullDate, _meta(t)),
         const SizedBox(width: CompactRowMetrics.gap),
-        // The last icon box ends on the row's margin, its hit area hanging
-        // outward (raft-design foundations/alignment.md).
         ChannelFileOverflowMenu(
           compact: true,
           file: file,
@@ -242,9 +220,6 @@ class ChannelFilesCompactRow extends StatelessWidget {
 String _version(BuildContext context, ArtifactCard card) =>
     raftFormat(context, 'v{version}', {'version': '${card.latestVersion}'});
 
-/// One of the conversation's Artifacts among its files: the kind's icon, the
-/// title, the version and when it was last updated. The whole row opens the
-/// viewer.
 class ConversationArtifactRow extends StatefulWidget {
   const ConversationArtifactRow({
     super.key,
@@ -267,8 +242,6 @@ class ConversationArtifactRow extends StatefulWidget {
 class _ArtifactRowState extends State<ConversationArtifactRow> {
   var hovered = false;
 
-  // Read as "Artifact <title>, v<n>": the row says what it is among the
-  // files; the visible parts are not read twice.
   String _label(BuildContext context) => raftFormat(
     context,
     'Artifact {title}, v{version}',
@@ -319,8 +292,6 @@ class _ArtifactRowState extends State<ConversationArtifactRow> {
               const Spacer(),
               const SizedBox(width: CompactRowMetrics.gap),
               _time(context, widget.formattedDate, widget.fullDate, _meta(t)),
-              // The file rows' action slot (their ⋯), kept empty: the time
-              // stands where theirs does.
               const SizedBox(width: RaftSpace.x6),
             ],
           ),
@@ -415,7 +386,6 @@ class _ArtifactRowState extends State<ConversationArtifactRow> {
 
 enum ConversationArtifactsNoteKind { loading, failed, more }
 
-/// Loading, error with Try again, or Show more, in the list's own width.
 class ConversationArtifactsNote extends StatelessWidget {
   const ConversationArtifactsNote({
     super.key,
@@ -425,7 +395,6 @@ class ConversationArtifactsNote extends StatelessWidget {
   });
   final ConversationArtifactsNoteKind kind;
 
-  /// Try again, or Show more.
   final VoidCallback? onPressed;
   final ConversationArtifactsMore more;
 

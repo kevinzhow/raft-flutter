@@ -1,7 +1,3 @@
-// Source: packages/web/src/components/thread/activitySwipeActions.ts at v1.24.0.
-// Done and Unfollow take the row out of the list at once and are written when
-// their Undo toast closes; Mute applies at once and Undo un-mutes. The same on
-// every route: swipe, the row's Done button and the row menu.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -14,10 +10,6 @@ import '../data/source_read_all_transport.dart';
 import '../data/workspace_controller.dart';
 import 'resource_filters.dart' show activityMutation;
 
-/// Web `swipeDoneCommitItem`: the row to write a waiting Done for, or null to
-/// write nothing. The person acted on what they saw: a row that has moved on
-/// since (newer activity) is not written and comes back with its news. A row
-/// the list no longer holds is still written, as it was swiped.
 Map<String, dynamic>? swipeDoneCommitItem(
   Map<String, dynamic> swiped,
   Map<String, dynamic>? current,
@@ -40,7 +32,6 @@ Map<String, dynamic>? swipeDoneCommitItem(
   return moved ? null : current;
 }
 
-/// What the controller needs from the Activity page.
 class ActivityUndoDeps {
   const ActivityUndoDeps({
     required this.w,
@@ -52,20 +43,14 @@ class ActivityUndoDeps {
   });
   final WorkspaceController w;
 
-  /// The mounted page's context (a toast host above it); null once gone.
   final BuildContext? Function() context;
 
-  /// The identity of a row in the list.
   final String? Function(Map<String, dynamic> row) key;
 
-  /// The row the list holds now for [key], or null when it holds none (another
-  /// filter, scope or a row that left).
   final Map<String, dynamic>? Function(String key) listed;
 
-  /// The page still shows this server and identity (its own guard).
   final bool Function() accepts;
 
-  /// The page's own Done / Unfollow for a row it still lists.
   final Future<void> Function(Map<String, dynamic> row, String action)
   mountedAction;
 }
@@ -90,8 +75,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
   final _unfollowed = <String>{};
   bool _disposed = false;
 
-  /// A row out of the list: its Done or Unfollow waits out its Undo, or it was
-  /// unfollowed while this list is shown.
   bool hides(String? key) =>
       key != null &&
       (_unfollowed.contains(key) ||
@@ -100,11 +83,9 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
   bool get hasPending => _pending != null;
   bool get hasHidden => _pending != null || _unfollowed.isNotEmpty;
 
-  /// Done on every route.
   void done(Map<String, dynamic> row) =>
       _wait('done', row, 'Marked as done', {});
 
-  /// Unfollow on every route (a followed thread).
   void unfollow(Map<String, dynamic> row, String conversation) => _wait(
     'unfollow',
     row,
@@ -120,7 +101,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
   ) {
     final key = deps.key(row);
     if (key == null) return;
-    // One toast at a time: a newer action writes the older row.
     flush();
     final pending = _Pending(action, row, key, deps.w.server?.id);
     _pending = pending;
@@ -140,7 +120,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
               }
             },
           );
-    // No Undo can be offered (no toast host): write now.
     if (handle == null) {
       _settle(pending, write: true);
       return;
@@ -167,7 +146,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _commitDone(_Pending pending) async {
     final current = _disposed ? null : deps.listed(pending.key);
     final row = swipeDoneCommitItem(pending.row, current);
-    // Newer activity: nothing is written, the row is back with its news.
     if (row == null) return;
     try {
       if (current != null &&
@@ -190,7 +168,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
           deps.accepts() &&
           pending.serverId == deps.w.server?.id) {
         await deps.mountedAction(current, 'unfollow');
-        // Still followed after the page's write: the save failed.
         if (deps.listed(pending.key)?['isFollowing'] != false) {
           _unfollowed.remove(pending.key);
         }
@@ -208,8 +185,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
       ? deps.w.client.post(path, data: data)
       : deps.w.client.postForServer(serverId, path, data: data);
 
-  /// The write of a Done the page cannot make (it left, or the list shows
-  /// another filter now): only the request, on the server it was asked on.
   Future<void> _writeDone(Map<String, dynamic> row, String? serverId) async {
     if (isActivityObjectRow(row)) {
       return ObjectActivityApi(deps.w.client).done(row, serverId: serverId);
@@ -240,9 +215,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
     if (mutation != null) await _post(mutation.path, mutation.data, serverId);
   }
 
-  /// Newer activity on the row waiting to be Done calls the Done off now, so a
-  /// row is not left hidden under a toast that says it is done. A waiting
-  /// Unfollow stays.
   void reconcile() {
     final pending = _pending;
     if (pending == null || pending.action != 'done') return;
@@ -252,14 +224,11 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  // Called while the page builds: the row shows again in that build.
   void _cancel(_Pending pending) {
     _settle(pending, write: false, notify: false);
     _dismissLater(pending.handle);
   }
 
-  /// Writes what waits now: another action, the page leaving, the app going to
-  /// the background.
   void flush() {
     final pending = _pending;
     if (pending == null) return;
@@ -267,8 +236,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
     _dismissLater(pending.handle);
   }
 
-  // The toast host rebuilds as the toast goes: never while the tree is locked
-  // (a page being disposed) or building.
   void _dismissLater(RaftToastHandle? handle) {
     if (handle == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => handle.dismiss());
@@ -282,9 +249,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Mute applies at once; [withToast] (the swipe's) offers Undo, which
-  /// un-mutes once the mute's own save is done. The menu's Mute / Unmute is
-  /// immediate and silent.
   Future<void> mute(
     Map<String, dynamic> row,
     RaftChannel channel,
@@ -318,13 +282,9 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
         }),
       ),
     );
-    // A failed save rolls back and says so with its own toast, in place of
-    // this one.
     if (!await saving) _dismissLater(handle);
   }
 
-  /// Sidebar.tsx `toggleChannelActivityMute`: optimistic, PATCH, adopt the
-  /// reply; a failure restores the row (when still untouched) and toasts.
   Future<bool> _setMute(String id, bool next) async {
     final c = deps.w.channelById(id);
     if (c == null) return false;
@@ -370,7 +330,6 @@ class ActivityUndo extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    // Written without the page: it is going.
     _disposed = true;
     flush();
     WidgetsBinding.instance.removeObserver(this);

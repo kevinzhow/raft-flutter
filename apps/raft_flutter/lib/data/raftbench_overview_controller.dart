@@ -15,13 +15,6 @@ import 'package:raft_ui/raft_ui.dart'
         RaftbenchTaskSnapshot,
         RaftbenchWindow;
 
-/// "Task and cost context" (Web `ManagerOverview.tsx`): task snapshot, the period
-/// comparison and the server-wide cloud-agent spend, three independent reads
-/// of existing database and billing aggregates (no AI, no message scan).
-///
-/// One controller serves one scope (a channel, or the whole workspace when
-/// [channelId] is null). A result is dropped once the identity changed or a
-/// newer [load] started.
 class RaftbenchOverviewController extends ChangeNotifier
     implements RaftbenchOverviewPanel {
   RaftbenchOverviewController({
@@ -51,8 +44,6 @@ class RaftbenchOverviewController extends ChangeNotifier
     RaftbenchLoadKind.idle,
   );
 
-  /// The comparison windows of the last [load] (Web `now`, for the column
-  /// headings); null before the first load.
   @override
   RaftbenchWindow? window;
 

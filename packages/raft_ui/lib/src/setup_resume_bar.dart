@@ -1,6 +1,3 @@
-// Web ServerSetupProjectionGate "server-setup-resume-bar": the floating notice
-// shown while the owner's server setup is deferred. Presentation only: the app
-// owns the setup projection and the start transition.
 import 'package:flutter/material.dart';
 
 import 'components.dart';
@@ -10,14 +7,6 @@ import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 import 'system_inset.dart';
 
-/// `pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4
-/// pb-4` around a `max-w-[560px]` row (`flex-wrap items-center
-/// justify-between gap-3 rounded-lg border border-line-muted bg-primary-soft
-/// px-4 py-3 shadow-raft-md`; brutal: square, `border-2 border-black
-/// bg-soft-signal shadow-brutal`): the "not set up yet" sentence and an
-/// outline "Resume setup" button ("Opening…" while the request is in flight).
-///
-/// Place it at the bottom of the area it floats over (a [Stack]).
 class RaftSetupResumeBar extends StatelessWidget {
   const RaftSetupResumeBar({
     super.key,
@@ -26,7 +15,6 @@ class RaftSetupResumeBar extends StatelessWidget {
   });
   final VoidCallback onResume;
 
-  /// The start request is running: the button is disabled and reads "Opening…".
   final bool loading;
 
   @override

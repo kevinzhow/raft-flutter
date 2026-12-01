@@ -1,8 +1,3 @@
-// Presentation of the Web channel settings sheet
-// (packages/web/src/components/channel/EditChannelDialog.tsx, default
-// "sheet" presentation, and ChannelPreferencesSection.tsx). The app adapter
-// (apps/raft_flutter ChannelSettings) owns data, permissions and commands and
-// passes them in as plain values and callbacks.
 import 'package:flutter/material.dart';
 
 import 'interaction.dart';
@@ -19,8 +14,6 @@ import 'page_tokens.dart';
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 
-/// One `py-3` preference row: title `text-sm font-medium`, description
-/// `mt-1 text-xs text-foreground-muted`, trailing `Switch size="md"`.
 @immutable
 class RaftSheetSwitchRow {
   const RaftSheetSwitchRow({
@@ -32,8 +25,6 @@ class RaftSheetSwitchRow {
     this.key,
   }) : control = null;
 
-  /// A row whose control sits under its title (ChannelPreferencesSection's
-  /// Notifications select: "a select of phrases sits under the row's text").
   const RaftSheetSwitchRow.control({
     required this.title,
     required Widget this.control,
@@ -45,18 +36,13 @@ class RaftSheetSwitchRow {
   final String title, description;
   final Key? key;
 
-  /// The control under the title, instead of the trailing switch.
   final Widget? control;
   final bool value;
   final ValueChanged<bool>? onChanged;
 
-  /// The value is still loading: the row keeps its final geometry and the
-  /// switch's space is reserved, but nothing is shown or operable there.
   final bool pending;
 }
 
-/// `<section className="mt-5">` with an `h3 text-base font-bold` title and
-/// `mt-2 divide-y divide-black/10` rows.
 @immutable
 class RaftSheetSection {
   const RaftSheetSection(
@@ -69,16 +55,12 @@ class RaftSheetSection {
   final String title;
   final List<RaftSheetSwitchRow> rows;
 
-  /// `mt-1 text-xs font-normal text-foreground-muted` under the heading.
   final String? description;
 
-  /// `mt-2 text-xs font-semibold text-foreground-muted` (already formatted).
   final String? usage;
   final Key? key;
 }
 
-/// Sheet action button: `Button size="sm"` with `flex w-full items-center
-/// justify-center gap-1.5 px-4 py-2 text-sm`.
 @immutable
 class RaftSheetAction {
   const RaftSheetAction(this.label, this.glyph, this.variant, this.onPressed);
@@ -120,16 +102,13 @@ class RaftChannelSettingsSheet extends StatelessWidget {
   final bool loading, busy, nameEnabled, descriptionEnabled, showActions;
   final String? error, nameHint;
 
-  /// Optional block above the info form (joint conversion section).
   final Widget? lead;
 
-  /// Name/description form; omitted when [nameController] is null.
   final TextEditingController? nameController, descriptionController;
   final ValueChanged<String>? onSubmitName;
   final List<RaftSheetSection> sections;
   final List<RaftSheetAction> actions;
 
-  /// Footer Save; omitted when null (no edit capability).
   final VoidCallback? onSave;
   final bool saveDisabled;
   final bool page;
@@ -140,14 +119,12 @@ class RaftChannelSettingsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // theme-brutal:bg-brutal-cream / bg-layer-canvas-muted.
     final paper = t.colors['layer-canvas-muted']!;
     final strongEdge = t.colors['line-muted']!;
     final edgeWidth = 1.0;
     final muted = t.colors['foreground-muted']!;
     final hairline = t.colors['line-muted']!;
     final width = MediaQuery.sizeOf(context).width;
-    // px-4 py-2 on the sm action/footer buttons.
     const buttonPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 8);
 
     final header = Container(
@@ -164,7 +141,6 @@ class RaftChannelSettingsSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // text-[10px] font-bold tracking-wide (inherited 1.5 leading).
                 Text(
                   raftText(context, 'Channel'),
                   style: raftCssTextStyle(
@@ -253,7 +229,6 @@ class RaftChannelSettingsSheet extends StatelessWidget {
       ],
       ?lead,
       if (nameController != null)
-        // section space-y-3 border-b border-line-muted pb-5.
         Container(
           padding: const EdgeInsets.only(bottom: 20),
           decoration: BoxDecoration(
@@ -341,7 +316,6 @@ class RaftChannelSettingsSheet extends StatelessWidget {
     ];
 
     final footer = Container(
-      // `safe-bottom` = 1rem + inset bottom; py-3 elsewhere.
       padding: EdgeInsets.fromLTRB(
         16,
         12,
@@ -386,8 +360,6 @@ class RaftChannelSettingsSheet extends StatelessWidget {
         color: t.panel,
         child: Column(
           children: [
-            // Native page without a Web counterpart (Web opens a drawer): the
-            // Web PanelHeader keeps it consistent with every phone page.
             RaftPanelHeaderBar(
               title: raftText(context, title),
               onBack: onClose,
@@ -407,8 +379,6 @@ class RaftChannelSettingsSheet extends StatelessWidget {
       );
     }
 
-    // DrawerContent: right sheet, `w-full max-w-[min(100vw,34rem)] h-dvh`,
-    // `theme-brutal:border-l-2 border-line-strong`.
     return Align(
       alignment: Alignment.centerRight,
       child: SizedBox(
@@ -416,12 +386,8 @@ class RaftChannelSettingsSheet extends StatelessWidget {
         height: double.infinity,
         child: Material(
           color: paper,
-          // Container (not DecoratedBox) so the border-l insets the content
-          // like the CSS border box.
           child: Container(
             decoration: BoxDecoration(
-              // The shared rule (RaftPanelEdge): only the full-width phone
-              // page draws no `theme-brutal:border-l-2`.
               border: RaftPanelEdge.left(context, RaftPanelEdgeStyle.drawer),
             ),
             child: DefaultTextStyle.merge(
@@ -451,7 +417,6 @@ class RaftChannelSettingsSheet extends StatelessWidget {
   }
 }
 
-/// One `py-3` preference row (`flex items-center justify-between gap-3`).
 Widget raftSheetSwitchRow(
   BuildContext context,
   RaftTokens t,
@@ -530,7 +495,6 @@ Widget raftSheetSwitchRow(
                 value: row.value,
                 size: RaftSwitchSize.md,
                 semanticLabel: raftText(context, row.title),
-                // The row keeps CSS geometry; the switch is its own tap target.
                 minimumTargetSize: 0,
                 onChanged: busy || row.pending ? null : row.onChanged,
               ),
@@ -539,8 +503,6 @@ Widget raftSheetSwitchRow(
         ),
       );
 
-/// `<section className="mt-5">`: `h3 text-base font-bold`, optional
-/// description / usage paragraphs, then `mt-2 divide-y divide-black/10` rows.
 Widget raftSheetSection(
   BuildContext context,
   RaftTokens t,
@@ -594,7 +556,6 @@ Widget raftSheetSection(
         ],
         const SizedBox(height: 8),
         for (var i = 0; i < s.rows.length; i++)
-          // Container, not DecoratedBox: `divide-y` borders take layout space.
           Container(
             decoration: BoxDecoration(
               border: i == 0 ? null : Border(top: BorderSide(color: divider)),

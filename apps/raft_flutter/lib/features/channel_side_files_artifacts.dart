@@ -1,12 +1,3 @@
-// The conversation's own Artifacts, as its Files panel shows them above the
-// files (workspace_artifacts_v0).
-//
-// Source: packages/web/src/apps/artifacts/conversationArtifacts.ts
-// (`useConversationArtifacts`) at v1.24.0-source.1: the first page when
-// shown (and again on Retry), the next on Show More. Unlike Web, which reads
-// on every mount, one store per conversation outlives the panel: a revisit
-// paints the rows it holds and reads the first page again behind them
-// (docs: panel revisit), so only the first read ever shows "loading".
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -23,8 +14,6 @@ enum ConversationArtifactsMore { idle, loading, failed }
 
 typedef ConversationArtifactsGet = Future<Object?> Function(String path);
 
-/// The route (`artifactWebPaths.conversationArtifacts`; the client adds the
-/// `/api` prefix itself).
 String conversationArtifactsPath(String conversationId, [String? cursor]) =>
     '/artifacts/conversations/${Uri.encodeComponent(conversationId)}'
     '${cursor == null ? '' : '?cursor=${Uri.encodeQueryComponent(cursor)}'}';
@@ -37,8 +26,6 @@ class ConversationArtifactsStore extends ChangeNotifier {
     required this.authority,
   }) : _authority = authority();
 
-  /// The store [w] keeps for [conversationId], created on first use and
-  /// disposed with the session.
   static ConversationArtifactsStore of(
     WorkspaceController w,
     String conversationId,
@@ -71,16 +58,13 @@ class ConversationArtifactsStore extends ChangeNotifier {
   final String conversationId;
   final ConversationArtifactsGet get;
 
-  /// workspace_artifacts_v0 for the server (Web `useWorkspaceArtifactsEnabled`).
   final bool Function() enabled;
 
-  /// Changes when the account or server does: what was read is dropped.
   final Object? Function() authority;
 
   Object? _authority;
   int _ticket = 0;
   bool _disposed = false;
-  // 403 ARTIFACTS_NOT_ENABLED: Artifacts are off for this server.
   bool _forbidden = false;
   ConversationArtifactsStatus _state = ConversationArtifactsStatus.loading;
   List<ArtifactCard> _cards = const [];
@@ -104,8 +88,6 @@ class ConversationArtifactsStore extends ChangeNotifier {
     more = ConversationArtifactsMore.idle;
   }
 
-  /// Reads the first page. Rows already held stay on screen and are replaced
-  /// in place; a read that fails then keeps them.
   Future<void> load() async {
     _syncAuthority();
     if (!enabled()) return;
@@ -139,7 +121,6 @@ class ConversationArtifactsStore extends ChangeNotifier {
     _notify();
   }
 
-  /// Retry after a failed first read: back to "loading", then the read.
   Future<void> retry() {
     _syncAuthority();
     _state = ConversationArtifactsStatus.loading;
@@ -147,8 +128,6 @@ class ConversationArtifactsStore extends ChangeNotifier {
     return load();
   }
 
-  /// Show More: the next page, onto the list it was asked for (the same read,
-  /// still at this cursor).
   Future<void> showMore() async {
     final cursor = _nextCursor;
     if (status != ConversationArtifactsStatus.ready ||
@@ -197,8 +176,6 @@ class ConversationArtifactsStore extends ChangeNotifier {
     return (cards: List.unmodifiable(cards), next: next as String?);
   }
 
-  /// A refreshed first page replaces the rows it covers; rows already paged
-  /// in beyond it stay, with their cursor.
   void _replaceFirstPage(List<ArtifactCard> page, String? pageCursor) {
     final tail = <ArtifactCard>[];
     var cursor = pageCursor;

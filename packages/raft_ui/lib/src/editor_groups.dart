@@ -10,13 +10,9 @@ import 'design_primitives.dart';
 import 'inline_badge_editor.dart' show RaftTouchTargetExpander;
 import 'theme.dart';
 
-/// Source workspaceGridDemoConfig global minWidth260/minHeight180 and
-/// WorkspaceGridDemo.css's actual (theme-independent) workspace chrome.
 abstract final class RaftEditorGroupMetrics {
   static const minimumWidth = 260.0, minimumHeight = 180.0, headerHeight = 48.0;
   static const tabMinimumWidth = 88.0, tabMaximumWidth = 220.0;
-  // Same interim thread pane minimum as adaptive_workspace.dart. Independent
-  // Source thread editor tabs remain a separate app integration step.
   static const threadPaneWidth = 360.0;
   static const ink = Color(0xff141111), paper = Color(0xffffffff);
 }
@@ -41,9 +37,6 @@ class RaftEditorGroup {
   final List<RaftEditorTab> tabs;
 }
 
-/// Controlled tabsets. The app owns panel admission, controller lifetime and
-/// selected refs. Inactive tabs retain their widgets without focus/pointers.
-/// Dragging a tab onto a group moves it; the right edge creates a split group.
 class RaftEditorGroups extends StatefulWidget {
   const RaftEditorGroups({
     super.key,

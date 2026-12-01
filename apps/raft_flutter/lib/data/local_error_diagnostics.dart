@@ -27,9 +27,6 @@ enum LocalErrorNotice {
   final String message;
 }
 
-/// An allowlisted sample: never retains an exception, SQL, arguments, account
-/// identity, message content, URLs or absolute paths. Independent of the failing
-/// database; bounded in memory for this app run, with no automatic upload.
 class LocalErrorSample {
   LocalErrorSample._(this.notice, this.fields);
   final LocalErrorNotice notice;
@@ -91,12 +88,8 @@ class LocalErrorDiagnostics {
     required LocalErrorOperation operation,
     required LocalErrorNotice notice,
   }) {
-    // Copy only package source locations. Native paths and stack function names
-    // are deliberately excluded, even when an exception embeds private data.
     var source = cause;
     final remoteFrames = <String>[];
-    // NativeDatabase.createInBackground wraps even a typed SQLite exception.
-    // Inspect the typed cause, never the wrapper's toString (it contains SQL).
     for (var i = 0; i < 4 && source is DriftRemoteException; i++) {
       final remote = source.remoteStackTrace;
       if (remote != null) remoteFrames.addAll(_frames(remote));

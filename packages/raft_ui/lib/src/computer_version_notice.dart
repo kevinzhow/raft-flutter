@@ -1,16 +1,9 @@
-// Web components/machine/ComputerVersionNotice.tsx + ComputerManualInstall.tsx
-// (v1.24.0): the always-on warning at the top of a Computer's page when its
-// version is below the floor. The app decides the tier; this draws it.
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// `upgrade`: the web can upgrade it (one click or the manual install);
-/// `reinstall`: too old for that, or no SemVer version reported.
 enum RaftComputerVersionNoticeKind { upgrade, reinstall }
 
-/// One copyable manual-install line (the Add Computer dialog's command for
-/// this machine's platform).
 typedef RaftComputerInstallLine = ({
   String? label,
   String command,
@@ -32,20 +25,16 @@ class RaftComputerVersionNoticeData {
   });
   final RaftComputerVersionNoticeKind kind;
 
-  /// The gate's reason is `computer_version_unknown` (no SemVer version).
   final bool unknown;
   final bool enforced;
   final String minVersion;
   final bool canManage;
   final String? computerVersion;
 
-  /// The enforcement date, already formatted for the display language.
   final String? dateLabel;
 
-  /// Set when the Computer card offers its one-click upgrade.
   final String? upgradeTargetVersion;
 
-  /// The card gives the manual install instead of one click.
   final bool manualInstall;
   final List<RaftComputerInstallLine> installLines;
 }

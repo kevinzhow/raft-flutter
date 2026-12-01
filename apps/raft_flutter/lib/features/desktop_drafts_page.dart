@@ -73,7 +73,6 @@ class WorkspaceHomeShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // SidebarCellList's 8px lower inset includes the final cell margin.
     final trailingInset =
         RaftSpace.x2 -
         RaftTokens.of(context)

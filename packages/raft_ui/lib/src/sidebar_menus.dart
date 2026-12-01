@@ -14,9 +14,6 @@ import 'recipes/context_menu.g.dart';
 import 'recipes/token_binding.dart';
 import 'theme.dart';
 
-/// One entry of a Sidebar.tsx `ContextMenuPopup`: a `MenuItem` row, the small
-/// group heading above the sort / display rows, or a
-/// `ContextMenuDivider`.
 @immutable
 sealed class RaftSidebarMenuEntry {
   const RaftSidebarMenuEntry();
@@ -37,28 +34,20 @@ class RaftSidebarMenuItem extends RaftSidebarMenuEntry {
   });
   final String label;
 
-  /// 14px lucide icon before the label (`icon={<Plus size={14} />}`).
   final RaftGlyph? glyph;
   final VoidCallback? onPressed;
 
-  /// Trailing `<Check size={14} />` of the checked radio / checkbox rows.
   final bool checked;
 
-  /// Trailing `<ChevronRight size={14} />` of "Move to section".
   final bool submenu;
   final VoidCallback? onHover;
   final Key? itemKey;
 
-  /// This row's own submenu (Sidebar.tsx `NotificationLevelSubmenu`). Without
-  /// it a `submenu` row opens the menu's [RaftSidebarContextMenu.submenuEntries]
-  /// ("Move to section").
   final List<RaftSidebarMenuEntry>? submenuEntries;
   final String? submenuLabel;
   final double? submenuWidth;
 }
 
-/// A wrapping note in a menu (`ContextMenuLabel className="whitespace-normal
-/// font-normal text-foreground-muted"`): the Mute note under the levels.
 class RaftSidebarMenuNote extends RaftSidebarMenuEntry {
   const RaftSidebarMenuNote(this.text);
   final String text;
@@ -73,10 +62,6 @@ class RaftSidebarMenuDivider extends RaftSidebarMenuEntry {
   const RaftSidebarMenuDivider();
 }
 
-/// Sidebar.tsx row / section / surface context menu and the "Move to section"
-/// submenu: raft-ui `ContextMenuPopup` (the message menu recipe) at a fixed
-/// width. The Raft recipe's `min-w-60` also bounds caller-supplied widths;
-/// frozen looks retain their original `w-48` / `w-64` / `w-56` widths.
 class RaftSidebarContextMenu extends StatefulWidget {
   const RaftSidebarContextMenu({
     super.key,
@@ -89,10 +74,6 @@ class RaftSidebarContextMenu extends StatefulWidget {
     this.submenuLabel,
   }) : _sidebarSourceWidth = false;
 
-  /// Sidebar.tsx mounts row, section, surface and submenu popups at `w-60`.
-  /// That matches the generated current recipe's `min-w-60`; its declared
-  /// width/minimum is used; [legacyWidth] and [legacySubmenuWidth] are only
-  /// the fallbacks. Use the default constructor when a caller intentionally requests a custom current width.
   const RaftSidebarContextMenu.sidebar({
     super.key,
     required this.entries,
@@ -112,8 +93,6 @@ class RaftSidebarContextMenu extends StatefulWidget {
   final VoidCallback? onDismiss;
   final String? label;
 
-  /// "Move to section": opened by hovering / pressing the `submenu: true` row,
-  /// closed by hovering any other row (Sidebar.tsx `moveToSectionMenuOpen`).
   final List<RaftSidebarMenuEntry>? submenuEntries;
   final double submenuWidth;
   final String? submenuLabel;
@@ -127,7 +106,6 @@ class _RaftSidebarContextMenuState extends State<RaftSidebarContextMenu> {
   final mainKey = GlobalKey();
   final portal = OverlayPortalController();
 
-  /// The row whose submenu is open, and each submenu row's position.
   RaftSidebarMenuItem? openItem;
   final rowKeys = <RaftSidebarMenuItem, GlobalKey>{};
 
@@ -172,10 +150,6 @@ class _RaftSidebarContextMenuState extends State<RaftSidebarContextMenu> {
     );
   }
 
-  /// Sidebar.tsx `placeSidebarContextSubmenu`: a second popup (z 51)
-  /// level with the trigger row, 4px right of the main menu, else 4px left of
-  /// it, never closer than 8px to the viewport edge - on a phone it therefore
-  /// covers the main menu.
   Widget _submenu(
     BuildContext overlayContext,
     BuildContext menuContext,
@@ -196,8 +170,6 @@ class _RaftSidebarContextMenuState extends State<RaftSidebarContextMenu> {
       tokens: RaftRecipeTokens(t),
     ).content;
     final origin = main.localToGlobal(Offset.zero, ancestor: overlay);
-    // Level with the trigger row; "Move to section" is the first row, below
-    // the popup's border and padding.
     final row = item?.submenuEntries == null
         ? null
         : rowKeys[item]?.currentContext?.findRenderObject();
@@ -237,9 +209,6 @@ class _RaftSidebarContextMenuState extends State<RaftSidebarContextMenu> {
     );
     final content = s.content;
     final separator = s.separator;
-    // The real Sidebar.tsx w-60 mounts match the current recipe's min-w-60.
-    // Other users of this component keep their explicit width, bounded by CSS
-    // min-width.
     final requestedWidth = widget._sidebarSourceWidth
         ? content.width ?? content.minWidth ?? width
         : width;

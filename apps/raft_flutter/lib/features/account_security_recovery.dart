@@ -1,17 +1,3 @@
-// Resetting two-step verification by email, for someone who lost every
-// second step (Web v1.24.0 components/auth/secondFactorRecovery.ts,
-// SecondFactorRecoveryScreens.tsx, SecondFactorSignInStep.tsx). Server:
-// routes/secondFactor.ts "Email recovery".
-//
-//   Signed out (the sign-in's second step): POST /auth/second-factor/recovery
-//   {email} answers the same for every address. Once the request is past its
-//   72-hour wait the challenge lists `recovery`, and POST
-//   /auth/second-factor/verify {challenge, recovery: true} finishes it like a
-//   code (409 recovery_not_ready / recovery_not_found otherwise).
-//
-// The emailed confirm and cancel links open the Web page that handles them
-// (SecondFactorRecoveryLinkPage): this client has no app links for that
-// origin (2654e77c), so a link always opens in the browser.
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -21,7 +7,6 @@ import '../data/system_notification_store.dart';
 import 'account_security_answer.dart';
 import 'auth_view.dart' show isValidAuthEmail;
 
-/// Which recovery screen takes the second step's page.
 enum SecondFactorRecoveryView { lost, finish }
 
 class SecondFactorRecoveryScreen extends StatefulWidget {
@@ -39,22 +24,16 @@ class SecondFactorRecoveryScreen extends StatefulWidget {
   final SecondFactorRecoveryView view;
   final SecondFactorRequired pending;
 
-  /// POST /auth/second-factor/recovery {email}, signed out.
   final Future<void> Function(String email) request;
 
-  /// Answers the challenge with `{recovery: true}`; signs in.
   final Future<void> Function() finish;
 
-  /// Back to the second step.
   final VoidCallback onBack;
 
-  /// After the email is sent: this sign-in is done with.
   final VoidCallback onBackToSignIn;
 
-  /// The challenge expired while finishing: the step says so.
   final VoidCallback onExpired;
 
-  /// Present when the account has backup codes.
   final VoidCallback? onUseBackupCode;
 
   @override
@@ -62,8 +41,6 @@ class SecondFactorRecoveryScreen extends StatefulWidget {
 }
 
 class _RecoveryState extends State<SecondFactorRecoveryScreen> {
-  // The email typed at a password sign-in; a social sign-in only knows the
-  // masked address, so the field starts empty.
   late final email = TextEditingController(text: widget.pending.email ?? '');
   bool busy = false, sent = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the email is edited, on every submit and when the screen goes; the state is dropped with it.
@@ -90,8 +67,6 @@ class _RecoveryState extends State<SecondFactorRecoveryScreen> {
       if (mounted) setState(() => sent = true);
     } catch (error) {
       if (!mounted) return;
-      // 429 comes the same for every address too, so saying so tells
-      // nothing about the account.
       final limited = error is RaftApiException && error.status == 429;
       setState(
         () => failure = raftText(
@@ -106,8 +81,6 @@ class _RecoveryState extends State<SecondFactorRecoveryScreen> {
     }
   }
 
-  /// Finishing: the same success as a code, with every factor removed and
-  /// every other sign-in signed out (the screen said so first).
   Future<void> finish() async {
     if (busy) return;
     setState(() {
@@ -172,10 +145,6 @@ class _RecoveryState extends State<SecondFactorRecoveryScreen> {
   }
 }
 
-/// "Reset requested" / "Reset ready" in the notification center (Web
-/// useSecondFactorRecoveryNotification): no Dismiss, it stays until the
-/// request is gone; Cancel reset ends it in one step, with no step-up and no
-/// confirm (cancelling is the safe direction).
 RaftNotificationEntry secondFactorRecoveryEntry(
   BuildContext context,
   RaftClient client,
@@ -219,7 +188,6 @@ RaftNotificationEntry secondFactorRecoveryEntry(
       RaftNotificationAction(
         label: raftText(context, 'Cancel reset'),
         primary: true,
-        // Web `disabled: busy`.
         enabled: !store.secondFactorRecoveryCancelling,
         onPressed: () async {
           if (!store.beginSecondFactorRecoveryCancel()) return;
@@ -236,7 +204,6 @@ RaftNotificationEntry secondFactorRecoveryEntry(
   );
 }
 
-/// Cancels it and says so in a toast (Web `handleCancel`).
 Future<bool> cancelSecondFactorRecoveryWithToast(
   BuildContext context,
   RaftClient client,

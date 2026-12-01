@@ -68,8 +68,6 @@ class IncomingShare {
   }
 }
 
-/// A user-authorized export lives only in private temporary storage. It never
-/// contains a signed URL. Recipients get a read grant to this one file.
 class SharedFileLease {
   SharedFileLease(
     this.file, {
@@ -77,7 +75,6 @@ class SharedFileLease {
     bool staged = true,
   }) {
     _timer = Timer(lifetime, () => unawaited(dispose()));
-    // While the lease lives its folder is in use: "Clear cache" leaves it.
     if (staged) _release = holdStaging(file.parent.path);
   }
   final File file;
@@ -85,8 +82,6 @@ class SharedFileLease {
   Timer? _timer;
   Future<void>? _disposal;
 
-  /// Ends the expiry timer: the owner now decides when the file goes (the
-  /// inline media session cache evicts by age and size, and on dispose).
   void cancelExpiry() {
     _timer?.cancel();
     _timer = null;
@@ -127,7 +122,6 @@ class NativeSharing {
       _readContent,
       copyContent: readContent == null && Platform.isAndroid && this.supported
           ? (uri, file, limit, onBytes) async {
-              // The host reports copied bytes under this id while it copies.
               final id = ++_copyIds;
               _copyProgress[id] = onBytes;
               try {
@@ -173,11 +167,8 @@ class NativeSharing {
   final MethodChannel channel;
   final Dio _dio;
 
-  /// Where received shares go when the host has no inbox directory of its own
-  /// (user data: never swept, see [sweepStaging]).
   final Future<Directory> Function() _temporaryDirectory;
 
-  /// Where share-sheet copies are staged.
   final Future<Directory> Function() _stagingDirectory;
   final bool supported;
   final bool _ios;
@@ -220,7 +211,6 @@ class NativeSharing {
 
   Future<void> init() => _initialization ??= _init();
 
-  /// A wake-up signal only; content is read from the validated shared inbox.
   static bool isIncomingShareLink(Uri uri) =>
       uri.scheme == 'raft' &&
       uri.host == 'share' &&
@@ -232,8 +222,6 @@ class NativeSharing {
 
   Future<void> _init() async {
     if (!supported || _closed) return;
-    // Android provider events remain owned by receive_intent. An iOS extension
-    // publishes already copied envelopes; it never grants arbitrary file paths.
     if (_ios) {
       await _recoverInbox();
       return;
@@ -242,8 +230,6 @@ class NativeSharing {
       (intent) => unawaited(_queueIntent(intent)),
       onError: (Object _) {},
     );
-    // Start both reads immediately. A slow old inbox cannot delay the launching
-    // share, and recovered shares wait until that intent has entered the queue.
     final launching = _queueInitialIntent();
     await Future.wait([launching, _recoverInbox(after: launching)]);
     try {
@@ -279,14 +265,9 @@ class NativeSharing {
         }
         receive(share);
       }
-    } catch (_) {
-      // A failed recovery must not prevent admission of a later share.
-    }
+    } catch (_) {}
   }
 
-  /// The user returns to Raft after its iOS Share Extension saved content.
-  /// Serial admission and token identity prevent repeated resume events from
-  /// appending the same share twice. Cold recovery uses the same durable inbox.
   Future<void> resume() async {
     if (!_ios || !supported || _closed) return;
     await init();
@@ -296,7 +277,6 @@ class NativeSharing {
   }
 
   Future<void> _queueIntent(intents.Intent? intent) {
-    // Serialize provider metadata lookups so rapid shares retain arrival order.
     return _incomingWork = _incomingWork.then((_) async {
       if (_closed ||
           intent == null ||
@@ -312,7 +292,6 @@ class NativeSharing {
           extras['android.intent.extra.STREAM'];
       final uris = (raw is List ? raw : [?raw]);
       final text = extras['android.intent.extra.TEXT'];
-      // Validate before asking a content provider for metadata.
       if (uris.length > 10 ||
           uris.any((raw) {
             final uri = raw is String ? Uri.tryParse(raw) : null;
@@ -451,8 +430,6 @@ class NativeSharing {
     }
   }
 
-  /// A private copy of a local [source] (a file the attachment cache holds)
-  /// for the share sheet, so the cache's own file is never handed out.
   Future<SharedFileLease?> prepareFile(
     File source, {
     required String filename,

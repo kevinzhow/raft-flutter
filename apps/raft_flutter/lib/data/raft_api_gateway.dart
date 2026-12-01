@@ -8,13 +8,6 @@ typedef RaftGatewayRead = Future<dynamic> Function(
   Map<String, dynamic>? query,
 });
 
-/// Workspace request execution shared by its borrowed presentations.
-///
-/// Each calling facade retains its own coalescing lane and supplies its read
-/// override. Borrowed ordinary reads still reach the source facade, whose lane
-/// joins them. Neither that dispatch nor the client's request policy changes.
-/// UI revision and unread updates are callbacks owned by the source workspace.
-/// The app owns [client]; this gateway never closes it or cancels pending work.
 class RaftApiGateway {
   RaftApiGateway(
     this.client, {
@@ -30,8 +23,6 @@ class RaftApiGateway {
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) =>
       client.get(path, query: query);
 
-  /// Join only identical pending reads of the same caller and client scope.
-  /// Every consumer receives a separate decoded response, including the first.
   Future<dynamic> sharedQuery(
     String path, {
     Map<String, dynamic>? query,
@@ -52,7 +43,6 @@ class RaftApiGateway {
     ]);
     var pending = _sharedReads[readerKey]?[key];
     if (pending == null) {
-      // Invoke before retaining the lane: an override may throw synchronously.
       final started = pending = read(path, query: query);
       final reads = _sharedReads.putIfAbsent(readerKey, () => {});
       reads[key] = started;
@@ -70,7 +60,6 @@ class RaftApiGateway {
     return pending.then(copyDecoded);
   }
 
-  /// Copy decoded containers while preserving opaque leaf values.
   static dynamic copyDecoded(dynamic value) => switch (value) {
     Map() => <String, dynamic>{
       for (final MapEntry(:key, :value) in value.entries)
@@ -96,7 +85,6 @@ class RaftApiGateway {
     return value;
   }
 
-  /// Commands whose unread effect must be reconciled with the server.
   static bool _reconcilesUnread(String path) {
     final segments = Uri.parse(path).pathSegments;
     return segments.isNotEmpty &&

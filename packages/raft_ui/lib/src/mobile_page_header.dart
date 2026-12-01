@@ -8,7 +8,6 @@ import 'text_scaling.dart' show RaftScaled;
 import 'theme.dart';
 import 'localization.dart';
 
-/// Shared single-column navigation geometry. The host owns the system inset.
 class RaftMobilePageHeader extends StatelessWidget
     implements PreferredSizeWidget {
   const RaftMobilePageHeader({
@@ -34,18 +33,13 @@ class RaftMobilePageHeader extends StatelessWidget
   final Color? background;
   final BorderSide? border;
 
-  /// Overrides the 56px platform height (Web tab roots use the shell header
-  /// height: 62 Brutal / 56 Elegant / 48 on short viewports).
   final double? headerHeight;
 
-  /// Horizontal text inset: 16 (Sidebar mobile navbar `px-4`), 20 for the
-  /// TasksPanel header (`px-5`).
   final double inset;
 
   static const height = 56.0;
   static const actionExtent = 48.0;
 
-  /// Web panelHeader's sectionHeader slot uses `border-b border-line-seam`.
   static BorderSide defaultBorder(RaftTokens t) => BorderSide(
     color: t.ui.lineSeam,
     width: t.size('stroke.rule', fallback: 1),
@@ -60,8 +54,6 @@ class RaftMobilePageHeader extends StatelessWidget
     return RaftStatusBarSource(
       color: background ?? t.panel,
       child: Container(
-        // The header height is a minimum above the default text size, so a
-        // large title grows the bar instead of being clipped by it.
         height: RaftScaled.grows(context) ? null : headerHeight ?? height,
         constraints: RaftScaled.grows(context)
             ? BoxConstraints(minHeight: headerHeight ?? height)
@@ -90,8 +82,6 @@ class RaftMobilePageHeader extends StatelessWidget
             Expanded(child: Semantics(header: true, child: title)),
             for (final action in actions)
               action is RaftWideHeaderAction
-                  // As wide as its content (none when it has none); the
-                  // row's height is the square actions' height.
                   ? SizedBox(
                       height: actionExtent,
                       child: Center(child: action),
@@ -107,9 +97,6 @@ class RaftMobilePageHeader extends StatelessWidget
   }
 }
 
-/// A header action that is as wide as its content instead of a square slot
-/// (the working-agents summary: faces and a count). It takes no room while
-/// [child] draws nothing.
 class RaftWideHeaderAction extends StatelessWidget {
   const RaftWideHeaderAction({super.key, required this.child});
   final Widget child;
@@ -117,7 +104,6 @@ class RaftWideHeaderAction extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
-/// A platform back glyph in the same 48px slot on every mobile page.
 class RaftMobileBackButton extends StatelessWidget {
   const RaftMobileBackButton({
     super.key,

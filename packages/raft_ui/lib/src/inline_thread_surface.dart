@@ -11,8 +11,6 @@ import 'recipes/message_embed.g.dart';
 import 'recipes/recipe_runtime.dart' show RaftSlotStyle;
 import 'text_scaling.dart' show RaftScaled;
 
-/// Plain recipient-projected fields. Avatar resolution and clock formatting are
-/// owned by the authorized adapter; this widget never looks up an identity.
 @immutable
 class RaftInlineReply {
   const RaftInlineReply({
@@ -27,8 +25,6 @@ class RaftInlineReply {
   final Widget? avatar;
 }
 
-/// Product InlineThreadReplies extends messageReplies + messageEmbed +
-/// messageBlock. These geometry/type overrides are separate from generic cards.
 @immutable
 class RaftInlineThreadRecipe {
   const RaftInlineThreadRecipe(
@@ -37,12 +33,8 @@ class RaftInlineThreadRecipe {
   });
   final RaftTokens tokens;
 
-  /// The reader's message size: the sender, preview and time classes
-  /// (`getMessagePreviewSizeClass`, `getMessagePreviewTimeSizeClass`).
   final RaftMessageSizeTier sizeTier;
 
-  /// raft-ui 0.95.3 `messageReplies`: `mt-2 gap-1 px-2.5 py-2 bg-fill-muted`
-  /// and `border-0` over the `messageEmbed` content frame.
   EdgeInsets get padding =>
       const EdgeInsets.symmetric(horizontal: 10, vertical: 8);
   double get topGap => 8;
@@ -56,7 +48,6 @@ class RaftInlineThreadRecipe {
   double? get maxWidth => _frame.maxWidth;
   Color get normal => tokens.colors['fill-muted']!;
 
-  /// `hover:overlay-subtle`: the subtle fill laid over the block.
   Color get hover => Color.alphaBlend(
     tokens.colors['fill-subtle']!,
     tokens.colors['fill-muted']!,
@@ -64,8 +55,6 @@ class RaftInlineThreadRecipe {
   Color get muted => tokens.colors['foreground-muted']!;
   Color get hint => tokens.colors['foreground-hint']!;
 
-  /// `text-footnote` / `text-caption` at the reader's size: -1 / 0 / +1
-  /// (`getMessagePreviewSizeClass`, `getMessagePreviewTimeSizeClass`).
   double get _tierStep => switch (sizeTier) {
     RaftMessageSizeTier.sm => -1,
     RaftMessageSizeTier.md => 0,
@@ -83,7 +72,6 @@ class RaftInlineThreadRecipe {
     );
   }
 
-  /// `messageReplies.summary`: `text-footnote font-bold`.
   TextStyle get summary =>
       _slot('footnote', weight: FontWeight.w700).copyWith(color: muted);
   TextStyle get sender => _slot(
@@ -94,8 +82,6 @@ class RaftInlineThreadRecipe {
   TextStyle get preview =>
       sender.copyWith(fontWeight: FontWeight.w400, color: hint);
 
-  /// `messageReplies.time`: `font-mono text-mono-meta tabular-nums
-  /// text-foreground-hint` at caption -1 / 0 / +1.
   TextStyle get clock {
     final spec = tokens.typeSlot('caption');
     final size = spec.fontSize + _tierStep;
@@ -110,13 +96,6 @@ class RaftInlineThreadRecipe {
   }
 }
 
-/// One parent-thread button, including every preview. System events never
-/// consume the three visible slots and the summary retains the authoritative
-/// total. A supplied summary may include localized unread/draft inline content.
-///
-/// The source OKLCH hover mix and inset elevation are explicitly controlled
-/// paint slots until the shared messageBlock effect recipe is adopted. Null
-/// slots preserve the source normal card, never substitute a generic button.
 class RaftInlineThreadSurface extends StatefulWidget {
   const RaftInlineThreadSurface({
     super.key,
@@ -289,8 +268,6 @@ class _ReplyRow extends StatelessWidget {
     return width;
   }
 
-  // Larger text: author and time sit on one wrapping line and the preview wraps
-  // below them, instead of the preview being squeezed out of a single row.
   Widget stacked() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -308,7 +285,6 @@ class _ReplyRow extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 2),
-      // `clip`: an ellipsis without maxLines keeps a single line in Flutter.
       Text(reply.preview, style: recipe.preview, overflow: TextOverflow.clip),
     ],
   );
@@ -318,8 +294,6 @@ class _ReplyRow extends StatelessWidget {
       ? stacked()
       : LayoutBuilder(
           builder: (context, constraints) {
-            // Mirrors sender shrink/truncate + content flex:1 + fixed clock. Flexible
-            // sender retains intrinsic width whenever space is available, not a 3:5 grid.
             final clockWidth = reply.timestamp.isEmpty
                 ? 0.0
                 : textWidth(context, reply.timestamp, recipe.clock);

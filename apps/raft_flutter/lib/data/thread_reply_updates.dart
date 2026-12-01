@@ -1,10 +1,6 @@
 import 'message_history_summaries.dart';
 import 'workspace_messages.dart';
 
-/// Web v1.24 messageUpdatedApply `applyThreadReplyUpdate`: a thread reply's
-/// new copy (`thread:reply_updated`, `message:updated`, a sync `message`
-/// change) edits its inline preview under the parent in place. It never
-/// inserts a reply or changes a count. True when a held preview changed.
 bool applyThreadReplyUpdate(WorkspaceMessages m, Map<String, dynamic> row) {
   final server = m.transport.client.serverId;
   final me = m.transport.client.user?.id;

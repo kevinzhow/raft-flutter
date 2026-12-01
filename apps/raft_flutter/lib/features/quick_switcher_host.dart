@@ -24,8 +24,6 @@ import 'search_sections.dart';
 import 'task_content_slot.dart' show openTaskFromList;
 import 'workspace_web_billing.dart';
 
-/// Navigation the switcher asks of the workspace; each one mirrors what a
-/// click on the same destination does elsewhere in the app.
 class QuickSwitcherActions {
   const QuickSwitcherActions({
     required this.openConversation,
@@ -35,10 +33,8 @@ class QuickSwitcherActions {
     required this.searchAll,
   });
 
-  /// Sidebar-style entry into a known channel or DM.
   final Future<void> Function(RaftChannel channel) openConversation;
 
-  /// Profile / computer detail (also the fallback when a DM cannot be made).
   final void Function(RaftRoute route, String id) openDirectory;
   final Future<void> Function({
     required String parentChannelId,
@@ -49,31 +45,11 @@ class QuickSwitcherActions {
   openThread;
   final Future<void> Function(String channelId, String? messageId) openMessage;
 
-  /// The full Search page with the typed query; the host has saved the
-  /// switcher's query and filters, which the page restores.
   final void Function(String query) searchAll;
 }
 
-/// How the switcher was opened (Source: `state.searchEntry`, the entry that
-/// carried a `channelId`, and the plain Cmd/Ctrl+K navigation).
-enum QuickSwitcherEntry {
-  /// The rail's Search button: a fresh start; the saved query and filters
-  /// are replaced by an empty state.
-  rail,
+enum QuickSwitcherEntry { rail, shortcut, channel }
 
-  /// Cmd/Ctrl+K: restores the saved query and filters, query selected.
-  shortcut,
-
-  /// "Search this channel": that channel as the filter, results wait for a
-  /// query.
-  channel,
-}
-
-/// Owns everything the Cmd/Ctrl+K switcher needs between openings: the visit
-/// history, the shared search memory, the memoized destination catalog and the
-/// dialog route. Data comes from caches the workspace already holds, so the
-/// switcher paints its results in the first frame and never waits for a
-/// request. Recent visits are recorded as conversations open.
 class QuickSwitcherHost {
   QuickSwitcherHost({
     required WorkspaceController controller,
@@ -94,14 +70,10 @@ class QuickSwitcherHost {
   final RecentConversationStore recents;
   final SearchMemoryStore searchMemory;
 
-  /// Where each rail mode was last left (see [RailLocationMemory]); recorded
-  /// with the visits, from the first frame.
   final railMemory = RailLocationMemory();
   final DateTime Function()? clock;
   final Rect? Function()? searchAnchor;
 
-  /// The mounted header registers its search box here. Removing that header
-  /// removes the context, so a later opening falls back to centered placement.
   final searchKey = GlobalKey();
   final searchTriggerFocus = FocusNode(debugLabel: 'Workspace search trigger');
   Rect? searchBarRect() {
@@ -159,8 +131,6 @@ class QuickSwitcherHost {
     railMemory.record(w);
   }
 
-  /// Source useRecordRecentConversation: a conversation counts once it has
-  /// resolved against the channel and DM lists, never a bogus id.
   void recordVisit() {
     final channel = w.section == 'chat' ? w.channel : null;
     final scope = recentScope;
@@ -172,9 +142,6 @@ class QuickSwitcherHost {
     recents.recordVisit(scope, channel.id);
   }
 
-  // Identity of every input of the catalog; a notification that changed none
-  // of them (a new message, an unread count) reuses the catalog and its
-  // ranked results.
   QuickSwitcherCatalog? _catalog;
   Object? _channels, _dms, _agents, _members, _hidden;
   int _computerRevision = -1;
@@ -238,12 +205,10 @@ class QuickSwitcherHost {
 
   bool get isOpen => route?.isActive ?? false;
 
-  /// The saved state a new opening starts from.
   QuickSwitcherSeed seed(QuickSwitcherEntry entry, {String? channelId}) {
     final scope = memoryScope;
     switch (entry) {
       case QuickSwitcherEntry.rail:
-        // Source: the empty /search URL replaces the saved state.
         if (scope != null) {
           searchMemory.saveState(scope, const SearchStateSnapshot());
         }
@@ -260,8 +225,6 @@ class QuickSwitcherHost {
     }
   }
 
-  /// Opens the switcher over the current page. A repeated open while it is
-  /// already up leaves it open (the field keeps focus).
   void open(
     BuildContext context, {
     QuickSwitcherEntry entry = QuickSwitcherEntry.shortcut,
@@ -271,8 +234,6 @@ class QuickSwitcherHost {
     final navigator = Navigator.of(context, rootNavigator: true);
     openedAuthority = directoryAuthority(w);
     final seeded = seed(entry, channelId: channelId);
-    // Conversations the server-level lists have not delivered yet start now;
-    // settled kinds are reused as they are.
     w.services.entityDirectory.ensureAuthors();
     final created = RawDialogRoute<void>(
       barrierDismissible: true,
@@ -350,8 +311,6 @@ class QuickSwitcherHost {
 
   QuickSwitcherSnapshot? lastSearch;
 
-  /// Source persistSearchState: the committed query and filters are the saved
-  /// Search state, which the full page and the next Cmd/Ctrl+K restore.
   void saveState(SearchStateSnapshot state) {
     final scope = memoryScope;
     if (scope != null && !_disposed) searchMemory.saveState(scope, state);
@@ -371,8 +330,6 @@ class QuickSwitcherHost {
   }) async {
     final scope = memoryScope;
     if (scope == null) return;
-    // The record is read before it is extended, so a first use never replaces
-    // what the device already holds.
     await searchMemory.load(scope);
     if (_disposed || memoryScope?.key != scope.key) return;
     if (query.trim().isNotEmpty) searchMemory.rememberQuery(scope, query);
@@ -384,7 +341,6 @@ class QuickSwitcherHost {
     if (key != null) searchMemory.recordOpen(scope, key);
   }
 
-  /// Source rememberOpenedChannel: a channel by its id, a DM by its peer.
   String? usageKeyOfChannel(String channelId) {
     final channel = [
       ...w.channels,
@@ -452,7 +408,6 @@ class QuickSwitcherHost {
     } catch (_) {
       if (_disposed || authority != directoryAuthority(w)) return;
     }
-    // Source falls back to the person's or agent's profile.
     actions.openDirectory(agent ? RaftRoute.agent : RaftRoute.human, id);
   }
 
@@ -470,8 +425,6 @@ class QuickSwitcherHost {
       final parentMessage = row['parentMessageId'];
       if (parentChannel is! String || parentMessage is! String) return;
       unawaited(remember(channelId: parentChannel, query: query));
-      // Web openResultInChat (nav.toThreadMessage): the thread opens in its
-      // parent conversation, not over the one that was showing.
       final parent = [
         ...w.channels,
         ...w.dms,

@@ -4,8 +4,6 @@ import '../data/raft_navigation_history.dart';
 import '../data/workspace_navigation.dart';
 import 'task_content_slot.dart' show taskSlotId;
 
-/// Classic mounted MainLayout/useSidebarTab projection. Workspace-grid is a
-/// separate feature/preference branch; this policy never enables it implicitly.
 enum DesktopSidebarKind {
   conversation,
   members,
@@ -26,50 +24,41 @@ class DesktopNavigationPolicy {
       sidebarKind == DesktopSidebarKind.searchMaster ||
       sidebarKind == DesktopSidebarKind.activityMaster;
 
-  factory DesktopNavigationPolicy.forSection(
-    String section,
-  ) => switch (section) {
-    'tasks' ||
-    'artifacts' ||
-    'apps' => DesktopNavigationPolicy._(section, DesktopSidebarKind.hidden),
-    'search' => const DesktopNavigationPolicy._(
-      'search',
-      DesktopSidebarKind.searchMaster,
-    ),
-    'activity' => const DesktopNavigationPolicy._(
-      'activity',
-      DesktopSidebarKind.activityMaster,
-    ),
-    'agents' || 'members' => const DesktopNavigationPolicy._(
-      'members',
-      DesktopSidebarKind.members,
-    ),
-    'computers' => const DesktopNavigationPolicy._(
-      'computers',
-      DesktopSidebarKind.computers,
-    ),
-    'settings' => const DesktopNavigationPolicy._(
-      'settings',
-      DesktopSidebarKind.settings,
-    ),
-    // Saved belongs to the regular Chat rail; it is not a classic rail mode.
-    'home' || 'chat' || 'saved' || 'drafts' => const DesktopNavigationPolicy._(
-      'chat',
-      DesktopSidebarKind.conversation,
-    ),
-    _ => _unregistered(section),
-  };
+  factory DesktopNavigationPolicy.forSection(String section) =>
+      switch (section) {
+        'tasks' ||
+        'artifacts' ||
+        'apps' => DesktopNavigationPolicy._(section, DesktopSidebarKind.hidden),
+        'search' => const DesktopNavigationPolicy._(
+          'search',
+          DesktopSidebarKind.searchMaster,
+        ),
+        'activity' => const DesktopNavigationPolicy._(
+          'activity',
+          DesktopSidebarKind.activityMaster,
+        ),
+        'agents' || 'members' => const DesktopNavigationPolicy._(
+          'members',
+          DesktopSidebarKind.members,
+        ),
+        'computers' => const DesktopNavigationPolicy._(
+          'computers',
+          DesktopSidebarKind.computers,
+        ),
+        'settings' => const DesktopNavigationPolicy._(
+          'settings',
+          DesktopSidebarKind.settings,
+        ),
+        'home' ||
+        'chat' ||
+        'saved' ||
+        'drafts' => const DesktopNavigationPolicy._(
+          'chat',
+          DesktopSidebarKind.conversation,
+        ),
+        _ => _unregistered(section),
+      };
 
-  /// Which location-driven side panels (`?thread=`, `?profile=`) a route hosts
-  /// beside its content. Every message timeline writes these queries (reply
-  /// card, avatar, @mention); a host that does not render the panel turns the
-  /// tap into a silent no-op, so the workspace derives its slots only from this
-  /// table and `test/tap_target_matrix_test.dart` taps each container.
-  ///
-  /// Web `RightPanel`: chat routes host both; the Activity / Search content
-  /// routes host the Thread panel in column 4 beside a channel / DM detail
-  /// (a thread detail IS column 3 and never gets a second one) and the Profile
-  /// panel beside any detail. The Tasks route hosts a profile beside its task.
   static ({bool thread, bool profile}) sidePanels({
     required String route,
     required bool wide,
@@ -93,7 +82,6 @@ class DesktopNavigationPolicy {
     );
   }
 
-  /// A section with no rail mode would silently show the Chat rail.
   static DesktopNavigationPolicy _unregistered(String section) {
     NavigationRegistry.reportFallback('desktop rail mode', section);
     return const DesktopNavigationPolicy._(
@@ -103,7 +91,6 @@ class DesktopNavigationPolicy {
   }
 }
 
-/// Identifiers only. Private entity payloads remain owned by authorized loaders.
 enum DesktopContentKind { channel, thread, agent, human, computer, task }
 
 class DesktopContentTarget {
@@ -136,8 +123,6 @@ RaftLocation desktopContentLocation(
     'task': null,
 });
 
-/// A compatibility projection of the same location used by the workspace.
-/// Selected message data cannot independently change the master or rail.
 class DesktopNavigationState {
   DesktopNavigationState({WorkspaceNavigation? navigation})
     : navigation = navigation ?? WorkspaceNavigation(),
@@ -208,7 +193,6 @@ class DesktopNavigationState {
         RaftLocation.at(serverSlug: '_', route: RaftRoute.home),
       );
     } else if (hadScope) {
-      // Scope loss retires the private detail without erasing a public master.
       closeTarget();
     }
     return true;
@@ -222,8 +206,6 @@ class DesktopNavigationState {
     RaftNavigationKind kind = RaftNavigationKind.replace,
   }) {
     final current = navigation.location;
-    // An agent opened on the Computers page (a rack slot, the computer's
-    // agent list) stays beside the rack: Web openProfile keeps /computers.
     final besideRack =
         navigation.section == 'computers' &&
         value.kind == DesktopContentKind.agent;
@@ -273,9 +255,6 @@ class DesktopNavigationState {
       _scope == scope && revision == navigation.revision;
   void closeTarget() {
     if (navigation.location.route == RaftRoute.computer) {
-      // The computer beside the rack closes back to the Computers page (Web
-      // ProfilePanel `closeProfile` keeps /computers); its tab's home is
-      // Settings, which would leave the page.
       navigation.navigate(
         RaftLocation.at(
           serverSlug: navigation.location.serverSlug,

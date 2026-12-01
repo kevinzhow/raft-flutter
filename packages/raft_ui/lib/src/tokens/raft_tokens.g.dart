@@ -1,5 +1,4 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
-// Source: raft-ui-0.95.3/tokens.json, raft-ui-0.95.3/styles.css (@botiverse/raft-ui 0.95.3, MIT)
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -8,7 +7,6 @@ import 'package:flutter/foundation.dart';
 
 import 'shadows.g.dart';
 
-/// Every raft-ui 0.95.3 token resolved for the light mode (`tokens.json`).
 abstract final class RaftLight {
   static const Color paletteYellow50 = Color(0xfffff9ed); static const Color paletteYellow100 = Color(0xfffff6e3);
   static const Color paletteYellow200 = Color(0xffffe9b9); static const Color paletteYellow300 = Color(0xffffdf91);
@@ -226,7 +224,6 @@ abstract final class RaftLight {
   };
 }
 
-/// Every raft-ui 0.95.3 token resolved for the dark mode (`tokens.json`).
 abstract final class RaftDark {
   static const Color paletteYellow50 = Color(0xfffff9ed); static const Color paletteYellow100 = Color(0xfffff6e3);
   static const Color paletteYellow200 = Color(0xffffe9b9); static const Color paletteYellow300 = Color(0xffffdf91);

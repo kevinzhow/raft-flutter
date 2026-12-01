@@ -1,6 +1,3 @@
-// Presentational pieces of Web ForwardComposerMobile
-// (packages/web/src/components/message/ForwardComposerMobile.tsx,
-// ForwardComposerTargetList.tsx). The app owns targets, search and sending.
 import 'raft/checkbox.dart' show RaftCheckbox;
 import 'raft/ui_tokens.dart';
 import 'hover_region.dart';
@@ -29,11 +26,6 @@ import 'status_bar.dart';
 import 'theme.dart';
 import 'token_geometry.dart';
 
-/// `fixed inset-0 z-40 flex flex-col bg-layer-canvas text-foreground-strong`.
-///
-/// Edge to edge: only the top (and sides) are safe-area padded. The list and
-/// footer pad themselves by [raftBottomInset] (`pb-[max(12px, inset)]`), and the
-/// page sits above the keyboard, so the inset is 0 while it is open.
 class RaftForwardPage extends StatelessWidget {
   const RaftForwardPage({super.key, required this.child});
   final Widget child;
@@ -41,8 +33,6 @@ class RaftForwardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final canvas = RaftTokens.of(context).colors['layer-canvas']!;
-    // The status bar shows the page's own header colour (a RaftPanelHeaderBar
-    // child publishes it), else the canvas.
     return RaftStatusBarHost(
       fallback: canvas,
       expand: true,
@@ -63,9 +53,6 @@ class RaftForwardPage extends StatelessWidget {
   }
 }
 
-/// `flex min-h-14 items-center gap-3 border-b px-3 py-2`, `border-line-hairline`. Title
-/// `text-base font-bold`, subtitle `truncate text-xs font-mono
-/// text-foreground-muted`.
 class RaftForwardPageHeader extends StatelessWidget {
   const RaftForwardPageHeader({
     super.key,
@@ -80,8 +67,6 @@ class RaftForwardPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // The header paints the page canvas; it publishes that colour so the status
-    // bar band above it matches (docs/status-bar.md).
     return RaftStatusBarSource(
       color: t.colors['layer-canvas']!,
       child: _page(t),
@@ -137,7 +122,6 @@ class RaftForwardPageHeader extends StatelessWidget {
   }
 }
 
-/// raft-ui `Button size="icon-sm"` (28px, 14px glyph, no touch expansion).
 class RaftForwardIconAction extends StatelessWidget {
   const RaftForwardIconAction({
     super.key,
@@ -162,7 +146,6 @@ class RaftForwardIconAction extends StatelessWidget {
   );
 }
 
-/// raft-ui `Button size="sm" variant="outline"` (h-7 px-2.5).
 class RaftForwardTextAction extends StatelessWidget {
   const RaftForwardTextAction({
     super.key,
@@ -173,7 +156,6 @@ class RaftForwardTextAction extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  /// The chosen option of a chip row: `variant="accent"` instead of outline.
   final bool selected;
   @override
   Widget build(BuildContext context) => RaftControl(
@@ -186,9 +168,6 @@ class RaftForwardTextAction extends StatelessWidget {
   );
 }
 
-/// Targets step body: `flex flex-col p-3`, the search input (`mb-3`), the
-/// `mb-2 flex h-6 justify-between text-xs font-bold` label row, and the
-/// `space-y-1.5 overflow-y-auto pb-2` list.
 class RaftForwardTargetsBody extends StatelessWidget {
   const RaftForwardTargetsBody({
     super.key,
@@ -202,8 +181,6 @@ class RaftForwardTargetsBody extends StatelessWidget {
     this.pickerLayout = false,
   });
 
-  /// Share mode only: the progress bar and server chip row above the search,
-  /// each followed by `mb-3`.
   final List<Widget> leading;
   final Widget search;
   final String label;
@@ -255,8 +232,6 @@ class RaftForwardTargetsBody extends StatelessWidget {
           ),
           Expanded(
             child: ListView.separated(
-              // 12 (body padding) + 8, plus the system inset: the list runs
-              // under the bar and the last row scrolls clear of it.
               padding: raftScrollPadding(
                 context,
                 const EdgeInsets.only(bottom: 20),
@@ -273,7 +248,6 @@ class RaftForwardTargetsBody extends StatelessWidget {
   }
 }
 
-/// `underline underline-offset-2` text button in the label row ("Clear").
 class RaftForwardLinkAction extends StatelessWidget {
   const RaftForwardLinkAction({super.key, required this.label, this.onTap});
   final String label;
@@ -283,8 +257,6 @@ class RaftForwardLinkAction extends StatelessWidget {
       GestureDetector(onTap: onTap, child: RaftUnderlinedText(label));
 }
 
-/// Search-mode placeholder rows: spinner, failure (+ retry), or no results
-/// (`py-4 text-center text-xs font-bold text-foreground-hint`).
 class RaftForwardSearchStatus extends StatelessWidget {
   const RaftForwardSearchStatus({
     super.key,
@@ -331,8 +303,6 @@ class RaftForwardSearchStatus extends StatelessWidget {
   }
 }
 
-/// `flex shrink-0 items-center gap-1 text-[10px] font-bold
-/// text-foreground-hint` with a 10px glyph ("Not joined" / "New DM").
 class RaftForwardTargetBadge extends StatelessWidget {
   const RaftForwardTargetBadge({
     super.key,
@@ -364,8 +334,6 @@ class RaftForwardTargetBadge extends StatelessWidget {
   }
 }
 
-/// Target icon: `AvatarSlot context="compact-list"` for people, Hash / Lock
-/// / GitBranch 14 for channels.
 Widget raftForwardTargetIcon({
   required String name,
   String type = 'channel',
@@ -382,8 +350,6 @@ Widget raftForwardTargetIcon({
       size: avatarContext == RaftMountedAvatarContext.compactRow ? 27 : 20,
       kind: isAgent ? RaftAvatarKind.agent : RaftAvatarKind.human,
       mountedContext: avatarContext,
-      // The mounted avatar slot paints the peer's pixel / uploaded / Gravatar
-      // artwork; an agent without one wears the default robot.
       content: RaftAvatarContent(
         name: name,
         kind: isAgent
@@ -412,8 +378,6 @@ Widget raftForwardTargetIcon({
   );
 }
 
-/// Preview step: scrolling `p-3` body ("Message preview" + bundle) and the
-/// `border-t bg-layer-panel p-3` note bar with the "Optional note" label, editor and send action.
 class RaftForwardPreviewStep extends StatelessWidget {
   const RaftForwardPreviewStep({
     super.key,
@@ -432,11 +396,8 @@ class RaftForwardPreviewStep extends StatelessWidget {
   final Widget preview;
   final Widget? note, send;
 
-  /// Share mode: the bar holds this one full-width action ("Continue")
-  /// instead of the optional-note editor and the send icon.
   final Widget? action;
 
-  /// Banners above the preview (Web `{warnings}`).
   final List<Widget> warnings;
   final String? error;
   @override
@@ -455,7 +416,6 @@ class RaftForwardPreviewStep extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            // The footer below owns the inset; the list ends above it.
             padding: const EdgeInsets.all(12),
             children: [
               for (final warning in warnings)
@@ -463,7 +423,6 @@ class RaftForwardPreviewStep extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: warning,
                 ),
-              // `mb-2`, less the 4px the bundle / share card keeps above itself.
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(previewLabel, style: label),
@@ -506,13 +465,10 @@ class RaftForwardPreviewStep extends StatelessWidget {
                   children: [
                     Text(noteLabel!, style: label),
                     const SizedBox(height: 6),
-                    // Web MessageInput's own error row (`density="sm" font-bold`).
                     if (error != null) ...[
                       RaftErrorBanner(error!, small: true, bold: true),
                       const SizedBox(height: 8),
                     ],
-                    // With no [send] the editor carries its own submit (the
-                    // compact MessageInput, as on Web).
                     if (send == null)
                       note!
                     else
@@ -532,9 +488,6 @@ class RaftForwardPreviewStep extends StatelessWidget {
   }
 }
 
-/// Target row: `flex w-full items-center gap-2 rounded-md border
-/// border-line-muted px-2 py-2 text-sm font-bold`; fill `bg-layer-panel`, selected
-/// `bg-primary-soft`, hover fill-muted.
 class RaftForwardTargetRow extends StatefulWidget {
   const RaftForwardTargetRow({
     super.key,
@@ -552,10 +505,8 @@ class RaftForwardTargetRow extends StatefulWidget {
   final String label;
   final bool selected, checkbox, unavailable;
 
-  /// The flat ChannelPicker row mounted by the message-forward destination step.
   final bool pickerLayout;
 
-  /// Web `<Checkbox disabled>`: an unchecked row once ten are chosen.
   final bool checkboxDisabled;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -636,11 +587,8 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
                 child: Row(
                   children: [
                     if (widget.checkbox) ...[
-                      // raft-ui `Checkbox` (14px), pointer-events-none in the row.
                       ExcludeFocus(
                         child: IgnorePointer(
-                          // Never `disabled` unless the limit is reached: the
-                          // row owns the tap (`pointer-events-none`).
                           child: RaftCheckbox(
                             value: widget.selected,
                             onChanged: widget.checkboxDisabled ? null : (_) {},
@@ -690,8 +638,6 @@ class _RaftForwardTargetRowState extends State<RaftForwardTargetRow> {
   }
 }
 
-/// raft-ui `Input` with `pl-9 placeholder:text-foreground-placeholder` and the
-/// absolutely positioned 14px Search icon at `left-3`.
 class RaftForwardSearchInput extends StatelessWidget {
   const RaftForwardSearchInput({
     super.key,
@@ -710,16 +656,11 @@ class RaftForwardSearchInput extends StatelessWidget {
     focusNode: focusNode,
     hintText: placeholder,
     onChanged: onChanged,
-    // `autoFocus`.
     autofocus: true,
     leadingGlyph: RaftGlyph.search,
   );
 }
 
-/// Share mode: the server switch. Web's forward page has no server picker (the
-/// destination list is the current server's), so the chips reuse its own
-/// `Button size="sm"` (`h-7 px-2.5`): outline, `accent` for the chosen server,
-/// in a horizontally scrolling `gap-1.5` row.
 class RaftForwardServerChips extends StatelessWidget {
   const RaftForwardServerChips({
     super.key,
@@ -730,11 +671,9 @@ class RaftForwardServerChips extends StatelessWidget {
   });
   final String semanticLabel;
 
-  /// Chip label by server id, in display order.
   final Map<String, String> names;
   final String selected;
 
-  /// Null while a hand-off is running: the chips stay but are inert.
   final ValueChanged<String>? onSelected;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -761,22 +700,8 @@ class RaftForwardServerChips extends StatelessWidget {
   );
 }
 
-/// Where one shared file is in the copy into the app's private inbox.
-enum RaftForwardShareFileState {
-  /// Copied (or nothing to wait for): the plain chip.
-  ready,
+enum RaftForwardShareFileState { ready, waiting, copying, failed }
 
-  /// Queued behind an earlier file.
-  waiting,
-
-  /// Bytes are being copied; [RaftForwardShareFile.transfer] carries them.
-  copying,
-
-  /// The file cannot be added; [RaftForwardShareFile.error] says why.
-  failed,
-}
-
-/// One shared file in [RaftForwardSharePreview].
 class RaftForwardShareFile {
   const RaftForwardShareFile({
     required this.filename,
@@ -790,17 +715,11 @@ class RaftForwardShareFile {
   final int? sizeBytes;
   final RaftForwardShareFileState state;
 
-  /// Copied bytes of this file. The status line listens to it itself, so the
-  /// card is not rebuilt per update.
   final ValueListenable<RaftTransferProgress?>? transfer;
 
-  /// Reason shown under a [RaftForwardShareFileState.failed] chip.
   final String? error;
 }
 
-/// Status under one shared file's chip while it is copied: the inline transfer
-/// bar of the attachment download design (Option A) with `1.2 / 3.4 MB · 36%`,
-/// a quiet "Waiting" line for a queued file, or the red bar and the reason.
 class RaftForwardShareFileStatus extends StatelessWidget {
   const RaftForwardShareFileStatus({super.key, required this.file});
   final RaftForwardShareFile file;
@@ -882,10 +801,6 @@ class RaftForwardShareFileStatus extends StatelessWidget {
   }
 }
 
-/// Share mode: what is being added, in the frame of Web's `ForwardedBundleCard`
-/// (the "Message preview" element of the note page): the same bordered card,
-/// header strip (glyph, label, count), text body and attachment chips. The
-/// card shows no author or timestamp row because the content is not a message.
 class RaftForwardSharePreview extends StatelessWidget {
   const RaftForwardSharePreview({
     super.key,
@@ -932,7 +847,6 @@ class RaftForwardSharePreview extends StatelessWidget {
                       Flexible(
                         child: Text(
                           count!,
-                          // Same 16.5px header line as the note page's bundle.
                           style: recipe.count.copyWith(height: 16.5 / 11),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -949,7 +863,6 @@ class RaftForwardSharePreview extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (text != null && text!.isNotEmpty)
-                        // Long text is cut like the bundle's collapsed body.
                         ConstrainedBox(
                           constraints: BoxConstraints(
                             maxHeight: recipe.collapsedHeight,
@@ -984,10 +897,6 @@ class RaftForwardSharePreview extends StatelessWidget {
                                       RaftAttachmentCard(
                                         onOpen: null,
                                         filename: file.filename,
-                                        // A shared image is not readable here
-                                        // until it is staged, so it is listed
-                                        // as a file chip rather than as an
-                                        // empty image box.
                                         mimeType:
                                             file.mimeType.startsWith('image/')
                                             ? 'application/octet-stream'
@@ -1018,9 +927,6 @@ class RaftForwardSharePreview extends StatelessWidget {
   }
 }
 
-/// What Continue is waiting for, shown above the button (Option A): the inline
-/// transfer bar, a `Preparing 2 of 3 files · 12.3 / 30.1 MB` line and Cancel,
-/// the same bar / size line / Cancel arrangement as the file download panel.
 class RaftForwardWait {
   const RaftForwardWait({
     required this.label,
@@ -1029,22 +935,13 @@ class RaftForwardWait {
     this.failed = false,
   });
 
-  /// Localized status line, e.g. "Preparing 2 of 3 files".
   final String label;
 
-  /// Bytes copied so far; null draws the indeterminate sweep (a check or the
-  /// hand-off itself is the wait, not a copy).
   final ValueListenable<RaftTransferProgress?>? progress;
   final VoidCallback? onCancel;
   final bool failed;
 }
 
-/// Share mode: the note page's send action as one full-width accent button
-/// (Web's send is the accent `Button`; its label here is "Continue").
-///
-/// While [busy] the button keeps its size and shows a spinner with
-/// [busyLabel] instead of looking untouched; [wait] adds the progress block
-/// above it.
 class RaftForwardContinueAction extends StatelessWidget {
   const RaftForwardContinueAction({
     super.key,

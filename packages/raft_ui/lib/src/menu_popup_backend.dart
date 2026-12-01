@@ -13,12 +13,8 @@ import 'recipe_background_scope.dart';
 import 'recipes/recipe_runtime.dart';
 import 'theme.dart';
 
-/// What a [RaftMenuPopupEntry] paints: a row the person can reach, a group
-/// heading (`SelectGroupLabel`) or a separator (`SelectSeparator`). Headings and
-/// separators are never focusable, activatable or announced as options.
 enum RaftMenuPopupEntryKind { item, heading, separator }
 
-/// Presentation data for one popup row. Typed values stay with its owner.
 @immutable
 class RaftMenuPopupEntry {
   const RaftMenuPopupEntry({
@@ -34,7 +30,6 @@ class RaftMenuPopupEntry {
     this.action = false,
   }) : kind = RaftMenuPopupEntryKind.item;
 
-  /// A non-interactive group heading above the rows it names.
   const RaftMenuPopupEntry.heading({this.key, required this.label})
     : kind = RaftMenuPopupEntryKind.heading,
       labelChild = null,
@@ -46,7 +41,6 @@ class RaftMenuPopupEntry {
       description = null,
       action = false;
 
-  /// A hairline between groups.
   const RaftMenuPopupEntry.separator({this.key})
     : kind = RaftMenuPopupEntryKind.separator,
       label = '',
@@ -61,30 +55,20 @@ class RaftMenuPopupEntry {
 
   final RaftMenuPopupEntryKind kind;
 
-  /// A second line under the label (`SelectItemDescription`): what the row
-  /// means, not its name again. Part of the row's accessible description.
   final String? description;
 
-  /// An action row (`SelectActionItem`): reachable by arrow keys and
-  /// typeahead like an item, painted with the action slot. The owner decides
-  /// what activating it does and whether the popup stays open.
   final bool action;
 
   final Key? key;
   final String label;
 
-  /// An existing label renderer/key; the plain label remains its accessible
-  /// name. It inherits the generated text slot and scaling policy.
   final Widget? labelChild;
   final bool enabled, selected;
   final Widget? leading, trailing;
 
-  /// Caller-owned indicator artwork, shown only while [selected]. Its slot
-  /// supplies dimensions and colour; the backend does not invent a checkmark.
   final Widget? indicator;
 }
 
-/// State supplied to the caller's existing generated recipe resolver.
 @immutable
 class RaftMenuPopupRowState {
   const RaftMenuPopupRowState({
@@ -97,7 +81,6 @@ class RaftMenuPopupRowState {
     this.lastChild = false,
   });
 
-  /// The surface/list resolution uses -1 with no row interaction state.
   final int index;
   final bool selected, disabled, highlighted, hovered, focusVisible, lastChild;
 }
@@ -121,8 +104,6 @@ class RaftMenuPopupSlots {
   final RaftSlotStyle content, list, item, itemIndicator;
   final RaftSlotStyle? itemLeading, itemText;
 
-  /// Slots of the optional entry kinds; a caller that never passes such an
-  /// entry leaves them null.
   final RaftSlotStyle? itemDescription, actionItem, groupLabel, separator;
 }
 
@@ -130,14 +111,6 @@ typedef RaftMenuPopupSlotResolver = RaftMenuPopupSlots Function(
   RaftMenuPopupRowState state,
 );
 
-/// Recipe-painted popup contents with shared keyboard/focus ownership.
-///
-/// The caller still owns the overlay, placement, outside/back dismissal, typed
-/// values and activation authority. [onActivate] only reports the row index;
-/// it neither changes [RaftMenuPopupEntry.selected] nor implicitly dismisses.
-/// Escape calls [onDismiss], and removal restores the trigger when this popup
-/// held focus. Set [autofocus] false for pointer-hover menus that retain editor
-/// focus. The frozen Elegant/Brutal adapters do not use this backend.
 class RaftMenuPopupBackend extends StatefulWidget {
   const RaftMenuPopupBackend({
     super.key,
@@ -164,15 +137,11 @@ class RaftMenuPopupBackend extends StatefulWidget {
   final ValueChanged<int> onActivate;
   final VoidCallback onDismiss;
 
-  /// A finite anchor width, or null when the source/parent supplies width.
-  /// Select callers provide it to bind Base UI's --anchor-width declaration.
   final double? anchorWidth, maxHeight;
   final int? preferredIndex;
   final FocusNode? triggerFocus;
   final bool autofocus;
 
-  /// This SDK has no listBox role. A choice adapter may supply list/listItem
-  /// plus [selectionSemantics]; action adapters retain menu/menuItem.
   final SemanticsRole semanticRole, itemSemanticRole;
   final bool selectionSemantics;
 
@@ -259,7 +228,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
       if (_enabled(_activeIndex)) {
         _focus(_activeIndex!);
       } else {
-        // An all-disabled or empty popup still receives Escape.
         _keyboardFocus.requestFocus();
       }
     });
@@ -302,7 +270,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
       if (!mounted || index >= _rowKeys.length || !_scroll.hasClients) return;
       final target = _rowKeys[index].currentContext?.findRenderObject();
       if (target == null || !target.attached) return;
-      // Reveal only in this popup, never an outer page or form scrollable.
       final list = widget
           .resolveSlots(const RaftMenuPopupRowState(index: -1))
           .list;
@@ -343,9 +310,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
     if (next != null) _focus(next);
   }
 
-  // Typeahead (Base UI's list navigation): printable keys build a prefix that
-  // moves to the next enabled row whose label starts with it. The buffer ends
-  // after a pause, judged from event timestamps (no timer to keep alive).
   static const _typeaheadReset = Duration(milliseconds: 500);
   String _typed = '';
   Duration? _typedAt;
@@ -368,14 +332,12 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
     if (code < 0x20 || code == 0x7f) return KeyEventResult.ignored;
     final fresh =
         _typedAt != null && event.timeStamp - _typedAt! <= _typeaheadReset;
-    // A space starts nothing: with no word in progress it activates the row.
     if (char == ' ' && (!fresh || _typed.isEmpty)) {
       return KeyEventResult.ignored;
     }
     _typed = (fresh ? _typed : '') + char.toLowerCase();
     _typedAt = event.timeStamp;
     final count = widget.entries.length;
-    // A repeated single letter cycles; a longer prefix may stay on the row.
     final cycle = _typed.split('').every((c) => c == _typed[0]);
     final start = _activeIndex ?? -1;
     final prefix = cycle ? _typed[0] : _typed;
@@ -401,16 +363,12 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
     try {
       widget.onDismiss();
     } finally {
-      // Dismissal authority stays with the owner. A guard that keeps the popup
-      // mounted must not leave its rows permanently inert.
       _dismissing = false;
     }
   }
 
   @override
   void deactivate() {
-    // Descendant Focus widgets detach before dispose; remember ownership while
-    // the subtree is still active, without stealing focus on a reparent.
     _heldFocusOnDeactivate = _scope.hasFocus;
     super.deactivate();
   }
@@ -431,7 +389,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
             current == null ||
             current == FocusManager.instance.rootScope ||
             current.context?.mounted != true;
-        // A newer destination's explicit focus claim wins over this fallback.
         if (lostOwner &&
             trigger?.context?.mounted == true &&
             trigger!.canRequestFocus) {
@@ -595,8 +552,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
     );
   }
 
-  /// A group heading or a separator: painted from the list's own slots, never
-  /// focusable and never an option for assistive technology.
   Widget _decoration(RaftMenuPopupEntry entry, RaftTokenResolver tokens) {
     final slots = widget.resolveSlots(
       const RaftMenuPopupRowState(index: -1, disabled: true),
@@ -635,9 +590,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
   };
 
   RaftSlotStyle _withPopupLengths(RaftSlotStyle slot, double availableHeight) {
-    // The first recipe pass correctly unsets declarations with unbound Base UI
-    // variables. Reuse that same generated cascade with popup layout values;
-    // only unresolved lengths are filled, preserving caller/theme overrides.
     final indices = [for (final name in slot.classes) _sourceIndices[name]];
     final projected = slot.context == null || indices.any((i) => i == null)
         ? null
@@ -687,8 +639,6 @@ class _RaftMenuPopupBackendState extends State<RaftMenuPopupBackend> {
     _ => false,
   };
 
-  /// Resolve layout-owned CSS variables from the existing generated AST. In
-  /// particular Select's max(var(--anchor-width), 220px) stays recipe-owned.
   double? _length(
     CssValue? value,
     RaftTokenResolver? tokens,

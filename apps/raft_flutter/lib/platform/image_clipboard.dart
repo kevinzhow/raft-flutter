@@ -4,10 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pasteboard/pasteboard.dart';
 
-/// Web `resolvePngClipboardCapability` / `copyPngDataUrlToClipboard`: put a PNG
-/// on the system clipboard. Linux owns an image/png GTK selection; Android
-/// publishes a read-only FileProvider URI. The pasteboard plugin handles the
-/// other native hosts. Only an accepted native write counts as a copy.
 class ImageClipboard {
   const ImageClipboard({this.write, this.supportedOverride});
   final Future<void> Function(Uint8List png)? write;
@@ -27,8 +23,6 @@ class ImageClipboard {
     if (!supported) {
       throw UnsupportedError('Image clipboard is unavailable.');
     }
-    // Reject corrupt/truncated output before touching any system clipboard.
-    // Hosts also decode and enforce the message export's 16M pixel budget.
     const signature = [137, 80, 78, 71, 13, 10, 26, 10];
     if (png.length < 33 ||
         png.length > 32 * 1024 * 1024 ||

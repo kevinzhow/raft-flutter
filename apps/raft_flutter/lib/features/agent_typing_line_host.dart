@@ -10,9 +10,6 @@ import 'chat_agent_presentation.dart';
 import 'sender_avatar_projection.dart';
 import 'working_agents.dart';
 
-/// Web `formatAgentTypingSentence` (`typing`): "Niko is typing…", "Niko and
-/// Kirby are typing…", "Niko, Kirby and Tenny are typing…", "Niko, Kirby and 3
-/// other agents are typing…". Empty for nobody.
 String agentTypingSentence(BuildContext context, List<String> names) {
   final others = names.length - 2;
   final (key, values) = switch (names) {
@@ -33,7 +30,6 @@ String agentTypingSentence(BuildContext context, List<String> names) {
       {
         'first': first,
         'second': second,
-        // Web zh-cn counts every agent ("等 5 个 Agent"), en the others.
         'others': Localizations.localeOf(context).languageCode == 'zh'
             ? names.length
             : others,
@@ -43,9 +39,6 @@ String agentTypingSentence(BuildContext context, List<String> names) {
   return key.isEmpty ? '' : raftFormat(context, key, values);
 }
 
-/// The typing agents of one conversation as the line draws them: named and
-/// drawn from the server's agent directory, in the order they started. Empty
-/// while the personal "Live agent activity" setting is off.
 List<RaftWorkingAgent> typingAgents(
   BuildContext context,
   WorkspaceController w,
@@ -92,9 +85,6 @@ List<RaftWorkingAgent> typingAgents(
   ];
 }
 
-/// Rebuilds [builder] when who types into [scope] changes (or, while someone
-/// does, the agent directory). Listening is what keeps the store reading the
-/// events; rows whose conversation nobody types into never rebuild.
 class AgentTypingListener extends StatefulWidget {
   const AgentTypingListener({
     super.key,
@@ -104,7 +94,6 @@ class AgentTypingListener extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The conversation: its channel id and thread root (null: the channel).
   final (String?, String?) Function() scope;
   final WidgetBuilder builder;
 
@@ -161,10 +150,6 @@ class _AgentTypingListenerState extends State<AgentTypingListener> {
   Widget build(BuildContext context) => widget.builder(context);
 }
 
-/// What the line shows for one conversation: the faces (the channel's
-/// working agents in the order they started, then any typer not among them;
-/// in a DM or a thread only the typers), the Working now rows (a typer's
-/// reads "Typing…") and the sentence. Empty faces: nothing shows.
 typedef AgentTypingLineState = ({
   List<RaftWorkingAgent> faces,
   List<RaftWorkingAgent> rows,
@@ -178,9 +163,6 @@ typedef AgentTypingLineState = ({
   return (parent?.channelId ?? w.channel?.id, parent?.id);
 }
 
-/// Builds [builder] with the channel's working agents (Web
-/// `workingAgentIdKey`): only in a channel itself, not a DM or a thread, and
-/// only while Live agent activity is on; null elsewhere.
 Widget _withChannelWork(
   BuildContext context,
   WorkspaceController w,
@@ -269,7 +251,6 @@ AgentTypingLineState agentTypingLineState(
   );
 }
 
-/// Builds [builder] with whether the line shows for this conversation.
 Widget _whileShown(
   BuildContext context,
   WorkspaceController w,
@@ -285,11 +266,6 @@ Widget _whileShown(
   ),
 );
 
-/// The typing line of the conversation this chat view shows: the channel or
-/// DM itself, or the open thread (its parent's channel and root message). It
-/// floats over the bottom of the list, above the composer; nothing while
-/// nobody types (and, in a channel, nobody works here). In a channel it says
-/// who works here, typing included, and opens Working now upward.
 class AgentTypingLineHost extends StatelessWidget {
   const AgentTypingLineHost({
     super.key,
@@ -315,8 +291,6 @@ class AgentTypingLineHost extends StatelessWidget {
           thread,
           working,
         );
-        // Out of a channel, and in one while nobody works there: the typing
-        // line itself (it shows nothing while nobody types).
         final showsWorkingSummary = state.faces.isNotEmpty && state.inChannel;
         final line = showsWorkingSummary
             ? Align(
@@ -357,9 +331,6 @@ class AgentTypingLineHost extends StatelessWidget {
   );
 }
 
-/// The list's extra end while the typing line shows (Web
-/// AgentTypingListEnd): the last message stays whole above the line. A reader
-/// who follows the bottom stays pinned to it when it appears.
 class AgentTypingListEnd extends StatefulWidget {
   const AgentTypingListEnd({
     super.key,
@@ -414,12 +385,8 @@ class _AgentTypingListEndState extends State<AgentTypingListEnd> {
   );
 }
 
-/// The inner stack of [AgentTypingInset]: the timeline's own stack is the
-/// next one up.
 const agentTypingInsetKey = ValueKey('agent-typing-inset');
 
-/// Lifts the list's bottom controls (Back to bottom, the unread-thread pill)
-/// above the typing line while it shows, so the two never overlap.
 class AgentTypingInset extends StatelessWidget {
   const AgentTypingInset({
     super.key,
@@ -430,7 +397,6 @@ class AgentTypingInset extends StatelessWidget {
   final WorkspaceController controller;
   final bool thread;
 
-  /// Children positioned in a [Stack].
   final Widget child;
 
   @override

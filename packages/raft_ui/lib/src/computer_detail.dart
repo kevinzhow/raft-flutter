@@ -1,13 +1,3 @@
-// The desktop Computer detail page: a port of Web
-// packages/web/src/components/machine/MachineDetailPanel.tsx (raft-source
-// 26f77ef). Every section keeps the Web structure, copy and Tailwind
-// geometry (cited per block) so the parity extension suite
-// (tool/parity-ext, components.computers.*) can compare it section by
-// section. Keys `computer-section-<name>` mark the compared regions.
-//
-// The view owns only UI state (editing, selection, disclosure, progress);
-// the app supplies [RaftComputerDetailData] and performs every request
-// through [RaftComputerDetailActions].
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -16,12 +6,8 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
 import '../raft_ui.dart';
 
-// ------------------------------------------------------------------- data
-
-/// utils/computerVersionFact.ts kinds.
 enum RaftComputerVersionKind { unknown, cannotCheck, current, outdated }
 
-/// The Computer service card's one status sentence + next step.
 enum RaftComputerServiceKind {
   reading,
   cannotCheck,
@@ -30,38 +16,26 @@ enum RaftComputerServiceKind {
   oneClick,
   commands,
 
-  /// Too old for the web to upgrade: the notice at the top has the command.
   reinstall,
 
-  /// Raft Desktop keeps this Computer up to date: a note, no button.
   managedByDesktop,
 
-  /// The server says the web cannot drive this upgrade: the install command.
   manualUpgrade,
 }
 
-/// A Computer's upgrade seen from its connection (Web
-/// `useComputerUpgradeReconnect`): offline inside the grace is the upgrade's
-/// restart, offline past it is an upgrade that did not come back.
 enum RaftComputerUpgradeLink { none, reconnecting, overdue }
 
-/// The line under the Computer card's buttons (and in the offline recovery
-/// card): the server's verdict on the last web upgrade, or a refused click.
 enum RaftComputerUpgradeOutcome {
   none,
   failed,
   noResponse,
 
-  /// No response from a Computer too old to report the outcome (< 1.0.54).
   noResponseOldComputer,
   refusedUnknown,
 }
 
-/// MachineAgentList bulk modes.
 enum RaftComputerBulk { start, stop, restart, session, full }
 
-/// A failure only the install command on the machine gets past (Web
-/// `upgradeRequest.failureHint`): the systemd unit the Computer runs under.
 class RaftUpgradeFailureHint {
   const RaftUpgradeFailureHint({
     required this.unsafeKillMode,
@@ -70,7 +44,6 @@ class RaftUpgradeFailureHint {
     this.killMode,
   });
 
-  /// `unsafe_kill_mode`, else `installation_held`.
   final bool unsafeKillMode;
   final String? unit, scope, killMode;
 }
@@ -88,16 +61,10 @@ class RaftComputerService {
   });
   final RaftComputerServiceKind kind;
 
-  /// Why the last web upgrade failed, beside an offered Upgrade (the install
-  /// command is the way out); null when the failure has no special cause.
   final RaftUpgradeFailureHint? failureHint;
 
-  /// The installer state looks unfinished: the install command is recommended
-  /// over the offered one-click Upgrade (which stays).
   final bool recommendRepair;
 
-  /// The manual install line(s) a [RaftComputerServiceKind.manualUpgrade]
-  /// card shows.
   final List<RaftComputerInstallLine> installLines;
   final String sentence;
   final String? version;
@@ -129,7 +96,6 @@ class RaftComputerCreator {
   final String? avatarUrl;
 }
 
-/// getComputerCommands: the bundle the page shows.
 class RaftComputerCommandSet {
   const RaftComputerCommandSet({
     required this.install,
@@ -155,9 +121,6 @@ class RaftComputerWorkspace {
   final String directoryName, label, status, sizeLabel, filesLabel;
   final String? modifiedLabel;
 
-  /// The real directory, reported by daemons from 1.0.46 on (Web
-  /// `workspaceLocation`: `ws.displayPath ?? default`, so only an absent
-  /// value falls back); older daemons only kept `~/.slock/agents/`.
   final String? displayPath;
   String get location => displayPath ?? '~/.slock/agents/$directoryName/';
 }
@@ -199,49 +162,31 @@ class RaftComputerDetailData {
   });
   final String id, name, slug, createdLabel;
 
-  /// A restart in flight / just ended that the app shares with the rack row
-  /// (Web computerOperationProgress); used when [restartShared]. Otherwise
-  /// the page keeps its own progress.
   final ({bool done, String? error})? restartProgress;
   final bool restartShared;
 
-  /// The device shape in the header (Web ComputerDeviceIcon).
   final RaftGlyph deviceGlyph;
 
-  /// The version-floor notice at the top of the page (Web ComputerVersionNotice).
   final RaftComputerVersionNoticeData? versionNotice;
 
-  /// The explicit detection state while it is pending / did not finish (Web
-  /// `Machine.runtimeDetection`); null when complete or not reported.
   final RaftRuntimeDetection? runtimeDetection;
 
-  /// Whether the viewer may use the rescan route: the creator or someone with
-  /// Edit Machines.
   final bool canRescanRuntimes;
 
-  /// Notes of the version this Computer can upgrade to, when the server sent
-  /// them for exactly that version.
   final RaftComputerReleaseNotes? releaseNotes;
 
-  /// Set only while the Computer is offline with an upgrade in flight;
-  /// [upgradeVersion] is that request's target.
   final RaftComputerUpgradeLink upgradeLink;
   final String upgradeVersion;
 
-  /// The last web upgrade the server settled as failed / no response, while
-  /// the Computer is still below its target (offline recovery card).
   final RaftComputerUpgradeOutcome requestOutcome;
   final String? description, hostname, os, computerVersion, availableVersion;
   final String? diskLowTitle;
   final bool online, isComputer, windows, canManage;
   final RaftComputerVersionKind versionKind;
 
-  /// Detected Runtimes chips: label (with its availability suffix) and
-  /// whether this machine reported it.
   final List<(String, bool)> runtimes;
   final RaftComputerCreator? creator;
 
-  /// Who Raft records as the owner; null is Public.
   final RaftComputerOwner? owner;
   final List<RaftComputerAgent> agents;
   final RaftComputerCommandSet? commands;
@@ -249,9 +194,6 @@ class RaftComputerDetailData {
   final Set<String> highlightedAgentIds;
 }
 
-/// A failed request whose message the page shows as-is.
-/// A computer action failed with copy written for the user (an English
-/// catalog source string, localized by the display layer).
 class RaftComputerActionError extends RaftUserError {
   const RaftComputerActionError(super.message);
 }
@@ -282,59 +224,40 @@ class RaftComputerDetailActions {
     this.confirmUpgrade,
   });
 
-  /// Web ComputerActionConfirms: the confirmation each Restart / Upgrade click
-  /// goes through first. True means confirmed; null skips the confirmation.
   final Future<bool> Function()? confirmRestart;
   final Future<bool> Function(String version)? confirmUpgrade;
 
-  /// Opens the install guide (the version notice's link).
   final VoidCallback? openInstallGuide;
 
-  /// Replaces the built-in Delete Computer confirmation (the app's
-  /// DeleteComputerDialog: own-computer key revocation and force unbind).
   final Future<void> Function()? confirmDelete;
   final Future<void> Function(String name) rename;
   final Future<void> Function(String? description) describe;
   final Future<List<RaftComputerWorkspace>> Function() scanWorkspaces;
   final Future<void> Function(String directoryName) deleteWorkspace;
 
-  /// Throws [RaftComputerActionError] with the copy to show.
   final Future<void> Function() restart;
   final Future<void> Function(String version)? upgrade;
   final Future<void> Function() deleteComputer;
 
-  /// Runs [mode] for the agent ids; returns how many failed.
   final Future<int> Function(RaftComputerBulk mode, List<String> agentIds) bulk;
   final ValueChanged<String>? openAgent;
   final VoidCallback? createAgent;
 
-  /// Detected Runtimes chip [index] with its usage hover card
-  /// (RuntimeAccountUsageGateChip); null keeps the plain chip.
   final Widget? Function(int index)? runtimeChip;
 
-  /// The whole Detected runtimes row (MachineRuntimeChips groups with "Show
-  /// all supported"); replaces the [RaftComputerDetailData.runtimes] chips.
   final Widget Function()? runtimeChips;
 
-  /// Opens the two-step model chooser. True means it finished (including a
-  /// partial result), so the view leaves selection mode just like Web.
   final Future<bool> Function(List<String> agentIds)? changeModel;
 
-  /// Asks the Computer which runtimes are installed, right now. Throws
-  /// [RaftRuntimeRescanFailure] when the request did not go through.
   final Future<void> Function()? rescanRuntimes;
 
-  /// Opens the creator's profile (the Creator row is a button when set).
   final VoidCallback? openCreator;
 
-  /// The Owner row: opens the owner's profile, opens Transfer owner (set when
-  /// the viewer may), claims a Public Computer (set when they connected it).
   final VoidCallback? openOwner;
   final VoidCallback? transferOwner;
   final Future<void> Function()? makeMine;
 }
 
-/// Text helpers for the Tailwind classes this page writes in JSX.
 class _Ink {
   _Ink(this.t);
   final RaftTokens t;
@@ -364,15 +287,11 @@ class _Ink {
         ).copyWith(fontWeight: w),
       );
 
-  /// `text-xs leading-5 text-foreground-muted theme-brutal:text-black/60`.
   TextStyle get note => body(12, 20, color: muted(.6));
 }
 
-/// `border-b border-line-muted theme-brutal:border-black/10` (also border-t).
 Color computerPanelRule(RaftTokens t) => raftPanelRuleColor(t);
 
-/// The border takes layout space like CSS (`Container` adds the border
-/// dimensions to its padding).
 Widget _rule(
   RaftTokens t, {
   Key? key,
@@ -399,8 +318,6 @@ Widget _gapColumn(double gap, List<Widget> children) => Column(
   ],
 );
 
-/// `<Terminal size={16} /> <SectionEyebrow>` header row (`flex items-center
-/// gap-2`).
 Widget _terminalEyebrow(RaftTokens t, String label) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
@@ -410,8 +327,6 @@ Widget _terminalEyebrow(RaftTokens t, String label) => Row(
   ],
 );
 
-/// `<Button size="sm" className="px-2 py-1 text-xs flex items-center
-/// gap-1">` with a 12px Lucide icon.
 Widget _smallButton(
   String label, {
   Key? key,
@@ -436,7 +351,6 @@ Widget _smallButton(
       onPressed: onPressed,
     ),
   );
-  // A hover tooltip (Web `<Tooltip content>`); the button keeps its own label.
   return tooltip == null
       ? button
       : Builder(
@@ -445,8 +359,6 @@ Widget _smallButton(
         );
 }
 
-/// `px-3 py-2 text-sm font-bold flex items-center gap-1.5` / `px-4 py-2`
-/// action buttons with a 14px icon.
 Widget _actionButton(
   String label, {
   Key? key,
@@ -480,8 +392,6 @@ Widget _actionButton(
   },
 );
 
-// ------------------------------------------------------------------ panel
-
 class RaftComputerDetailView extends StatefulWidget {
   const RaftComputerDetailView({
     super.key,
@@ -496,12 +406,8 @@ class RaftComputerDetailView extends StatefulWidget {
   final RaftComputerDetailData data;
   final RaftComputerDetailActions actions;
 
-  /// MachineDetailPanel `onMobileBack`: the boxed Back below md.
   final VoidCallback? onBack;
 
-  /// The docked panel's Close (Web MachinePanelHeader `onClose`, `hidden
-  /// md:flex`): an X in the header, named "Close"; null on a phone page,
-  /// which has Back instead.
   final VoidCallback? onClose;
   final Key? backKey, headerKey;
   final Widget? agentNotice;
@@ -541,7 +447,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   bool? recoveryGuide;
   String? recoveryKey;
 
-  /// computerOperationProgress: restart in flight / done / error.
   ({bool done, String? error})? operation;
   Timer? operationTimer;
   RaftDialogRoute<bool>? confirmationRoute;
@@ -550,8 +455,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     final route = confirmationRoute;
     confirmationRoute = null;
     if (route?.isActive != true) return;
-    // The owner can disappear while its Navigator is building. Remove this
-    // exact modal after the frame; never pop whichever page is now on top.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (route!.isActive) route.navigator?.removeRoute(route);
     });
@@ -563,7 +466,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     if (old.data.id != d.id) {
       closeConfirmation();
       editingName = editingDescription = selectionMode = false;
-      // Errors and the in-flight bulk action belong to the previous computer.
       nameError = descriptionError = bulkError = '';
       bulkAction = null;
       changingModel = false;
@@ -572,7 +474,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       workspaces = const [];
       operation = null;
     }
-    // Agents that left the machine drop out of the selection.
     selected.removeWhere((id) => !d.agents.any((a) => a.id == id));
   }
 
@@ -584,8 +485,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     descriptionField.dispose();
     super.dispose();
   }
-
-  // ------------------------------------------------------------ actions
 
   Future<void> saveName() async {
     final next = nameField.text.trim();
@@ -686,7 +585,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     if (confirm != null && !await confirm()) return;
     if (!mounted) return;
     if (d.restartShared) {
-      // The app owns the progress (shared with the rack row).
       await widget.actions.restart();
       return;
     }
@@ -694,8 +592,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     setState(() => operation = (done: false, error: null));
     try {
       await widget.actions.restart();
-      // Progress stays until the Computer reconnects; the Web gives up
-      // after 60s so the buttons come back.
       operationTimer = Timer(const Duration(seconds: 60), () {
         if (!mounted) return;
         setState(
@@ -815,12 +711,10 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     final failed = await widget.actions.bulk(action, [
       for (final a in targets) a.id,
     ]);
-    // The view moved to another computer: its selection and errors are its own.
     if (!mounted || d.id != computerId) return;
     setState(() {
       bulkAction = null;
       if (failed > 0) {
-        // Web `machine.detail.bulkActionFailed` (ICU plural on `total`).
         bulkError = raftFormat(
           context,
           targets.length == 1
@@ -858,15 +752,11 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     final count = selected.length;
     final mode = await showRaftDialog<RaftComputerBulk>(
       context: context,
-      // Web `DialogCard` without `closeOnBackdrop`: a stray press on the
-      // scrim keeps the choice; Escape and Back still close it.
       barrierDismissible: false,
       builder: (_) => RaftDismissScope(child: _BulkResetDialog(count: count)),
     );
     if (mode != null) await runBulk(mode);
   }
-
-  // --------------------------------------------------------------- build
 
   @override
   Widget build(BuildContext context) {
@@ -931,7 +821,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                           _recoveryCard(t, manage),
                         _agentsSection(t, manage),
                         if (online)
-                          // `mt-2` collapses into `space-y-6` (24px).
                           Padding(
                             padding: EdgeInsets.zero,
                             child: _rule(
@@ -959,14 +848,10 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  /// PanelHeader with the Monitor 18 icon, `iconBg="bg-primary-soft
-  /// theme-brutal:bg-soft-signal ..."` and `iconAlwaysVisible`.
   Widget _header(BuildContext context, RaftTokens t) => RaftStatusBarSource(
     color: t.colors['layer-canvas-muted']!,
     child: Container(
       key: widget.headerKey ?? const ValueKey('computer-section-header'),
-      // MainLayout's content column (`bg-layer-canvas-muted`) shows through
-      // the transparent PanelHeader.
       color: t.colors['layer-canvas-muted'],
       child: RaftPanelHeaderBar(
         title: '${d.name}',
@@ -987,7 +872,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
         ],
         iconSlot: RaftPanelHeaderIconTile(
           glyph: d.deviceGlyph,
-          // border-0 bg-fill-muted.
           background: t.colors['fill-muted']!,
           borderless: !false,
         ),
@@ -995,10 +879,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     ),
   );
 
-  /// raft-ui look of the identity block (MachineDetailPanel): `flex items-start
-  /// gap-4 px-5 py-5`, a neutral `IconTile size="lg"`, the PanelTitle, a soft
-  /// status `Badge` (square `Status` + one word) and the hostname in
-  /// `text-mono-meta text-foreground-hint`.
   Widget _identityRaft(RaftTokens t) {
     final tone = online
         ? RaftStatusVariant.success
@@ -1069,12 +949,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  /// `flex items-start gap-4 px-5 py-5 border-b`: Card size-16 + Monitor 28,
-  /// name (`text-lg font-bold leading-tight`), status (StatusDot + `text-sm
-  /// font-mono` muted/60), hostname (`text-sm font-mono` muted/50).
   Widget _identity(RaftTokens t) => _identityRaft(t);
 
-  /// Eyebrow + pencil row: `flex items-center gap-2 mb-1`.
   Widget _editableEyebrow(
     String label, {
     required bool canEdit,
@@ -1141,8 +1017,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       ),
       const SizedBox(height: 4),
       if (manage && editingName)
-        // Escape in the field cancels the rename only; the panel's own Escape
-        // (close) is not reached (Web: the field marks it handled).
         RaftDismissScope(
           onDismiss: () => setState(() => editingName = false),
           child: _gapColumn(5, [
@@ -1195,7 +1069,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       if (manage && editingDescription)
         RaftDismissScope(
           onDismiss: () => setState(() => editingDescription = false),
-          // Web `save-computer-description` (Mod+Enter) saves the draft.
           child: CallbackShortcuts(
             bindings: {
               const SingleActivator(LogicalKeyboardKey.enter, control: true):
@@ -1288,7 +1161,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                     w: FontWeight.w700,
                   ),
                 ),
-              // Online, the link sits beside the upgrade button instead.
               if (d.releaseNotes case final notes? when !online) ...[
                 const TextSpan(text: ' '),
                 WidgetSpan(
@@ -1319,8 +1191,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
             label: 'Computer version',
             child: versionValue(),
           ),
-        // Online, not a manager, newer version exists: say who can act (the
-        // offline card has its own admin-only line).
         if (isComputer &&
             !d.canManage &&
             online &&
@@ -1355,12 +1225,10 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                 ],
               ),
         ),
-        // `flex flex-wrap gap-x-8 gap-y-3`.
         Wrap(
           spacing: 32,
           runSpacing: 12,
           children: [
-            // `valueClassName="tabular-nums theme-brutal:font-mono"`.
             RaftKeyValueRow.child(
               label: 'Created',
               mono: false,
@@ -1411,7 +1279,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                             .copyWith(fontStyle: FontStyle.italic),
                       ),
               ),
-            // Web ComputerOwnerField: after Creator, for every machine row.
             RaftKeyValueRow.child(
               label: 'Owner',
               child: RaftComputerOwnerValue(
@@ -1427,8 +1294,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     ]);
   }
 
-  /// The creator button (Web `openProfile("human", creator.id)`); a plain row
-  /// where the app cannot open profiles.
   Widget _creatorLink(RaftComputerCreator creator, Widget row) {
     final open = widget.actions.openCreator;
     return open == null
@@ -1500,8 +1365,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  /// `computer-upgrade-reconnecting`: the restart for an upgrade, not an
-  /// outage, so no recovery commands (those return after the grace).
   Widget _reconnectingCard(RaftTokens t, bool manage) {
     final ink = _Ink(t);
     final status = d.commands?.status ?? 'raft-computer status';
@@ -1558,8 +1421,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  /// `computer-upgrade-request-outcome`: failed / no response / refused
-  /// click, the command in mono (Web `statusCommand`).
   Widget? _outcomeLine(
     RaftTokens t,
     RaftComputerUpgradeOutcome outcome,
@@ -1631,8 +1492,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
           )
         else if (c != null)
           _gapColumn(16, [
-            // The server already settled the last web upgrade as failed / no
-            // response: say so here too, not only on the online card.
             ?_outcomeLine(
               t,
               d.requestOutcome,
@@ -1671,8 +1530,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // The inline button sits in its parent's 16px/24px line
-                    // box: a 24px row with the 12px text on its baseline.
                     Container(
                       height: 24,
                       alignment: Alignment.topLeft,
@@ -1722,8 +1579,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  // ---------------------------------------------------- agents on computer
-
   Widget _agentsSection(RaftTokens t, bool manage) {
     final ink = _Ink(t);
     final list = d.agents;
@@ -1734,8 +1589,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     final selectedOffline = list.where(
       (a) => selected.contains(a.id) && !a.online,
     );
-    // `flex items-center gap-1.5`; the buttons drop to a second line at a
-    // large text size instead of overflowing the header.
     final action = Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -1788,7 +1641,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       final subtitle = a.subtitle;
       final name = a.name;
       final activityText = a.activityText;
-      // The activity text is `hidden sm:inline-block max-w-[min(32rem,42vw)]`.
       final viewport = MediaQuery.sizeOf(context).width;
       final right = [
         RaftActivityDot(color: raftActivityDotColor(t, a.activity)),
@@ -1832,7 +1684,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
         subtitle: subtitle,
         rightContent: right,
         selected: selectionMode && manage && isSelected,
-        // `bg-layer-canvas-muted theme-brutal:bg-gray-100` rows.
         background: d.highlightedAgentIds.contains(a.id)
             ? t.colors['success-soft']
             : selectionMode && isSelected
@@ -1845,8 +1696,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
             : () => widget.actions.openAgent?.call(a.id),
       );
       if (!selectionMode) return row;
-      // MachineAgentRow selection mode: the row is a toggle button; hover
-      // says Select / Deselect agent, assistive tech hears the agent's name.
       return RaftTooltip(
         message: raftText(
           context,
@@ -1902,11 +1751,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // `flex flex-wrap items-center gap-2`, eyebrow `mr-auto`.
-                    // The eyebrow is `mr-auto`: it takes the left of the first
-                    // line and the actions the right; they wrap under it when
-                    // the line is too narrow.
-                    // `flex flex-wrap items-center gap-2`, eyebrow `mr-auto`.
                     RaftAutoMarginWrap(
                       children: [
                         RaftSectionEyebrow(
@@ -1991,8 +1835,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  // ------------------------------------------------------- workspaces
-
   Widget _workspacesSection(RaftTokens t, bool manage) {
     final ink = _Ink(t);
     const order = {'orphan': 0, 'deleted': 1, 'stopped': 2, 'active': 3};
@@ -2060,8 +1902,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       ],
     );
   }
-
-  // ----------------------------------------------------------- actions
 
   Widget _actionsSection(RaftTokens t) {
     final c = d.commands;
@@ -2304,10 +2144,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
     );
   }
 
-  /// Beside an offered one-click Upgrade (Web ComputerServiceActionsCard): the
-  /// repair advice when the installer state looks unfinished; after a failed or
-  /// refused request the way that does not depend on the web, naming the
-  /// systemd unit when the failure did. Each with the install line(s).
   List<Widget> _upgradeAdvice(RaftTokens t, RaftComputerService? service) {
     if (service == null || service.kind != RaftComputerServiceKind.oneClick) {
       return const [];
@@ -2464,8 +2300,6 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   }
 }
 
-/// `mb-2 border-2 border-line-muted theme-brutal:border-black bg-fill-muted
-/// theme-brutal:bg-gray-200 px-3 py-2 text-xs text-foreground-strong`.
 class _DeletedWorkspaceNote extends StatelessWidget {
   const _DeletedWorkspaceNote({required this.count});
   final int count;
@@ -2483,7 +2317,6 @@ class _DeletedWorkspaceNote extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           style: style,
-          // `machine.detail.deletedWorkspaceBanner`: the count is bold.
           children: raftRichText(
             context,
             count == 1
@@ -2503,9 +2336,6 @@ class _DeletedWorkspaceNote extends StatelessWidget {
   }
 }
 
-/// WorkspacesSection row: `flex items-center gap-2 border-2 px-3 py-2`,
-/// tinted per status, FolderOpen 14, name (`font-bold text-xs`) + status
-/// badge, mono path, status note, size · files · modified, delete button.
 class _WorkspaceRow extends StatelessWidget {
   const _WorkspaceRow({super.key, required this.ws, this.onDelete});
   final RaftComputerWorkspace ws;
@@ -2552,7 +2382,6 @@ class _WorkspaceRow extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     RaftRecipeBadge(
-                      // `machine.detail.workspaceStatus.deleted` reads "archived".
                       status == 'deleted'
                           ? raftText(context, 'archived')
                           : status,
@@ -2611,7 +2440,6 @@ class _WorkspaceRow extends StatelessWidget {
               size: RaftButtonRecipeSize.sm,
               padding: const EdgeInsets.all(4),
               glyph: RaftGlyph.trash2,
-              // The sm recipe's `& svg` 14px beats Lucide's size={12}.
               glyphSize: 14,
               tooltip: 'Delete workspace',
               onPressed: onDelete,
@@ -2622,8 +2450,6 @@ class _WorkspaceRow extends StatelessWidget {
   }
 }
 
-/// MachineAgentList `Restart N Agents` DialogCard: three option cards, the
-/// full-reset warning, Cancel + the mode's action.
 class _BulkResetDialog extends StatefulWidget {
   const _BulkResetDialog({required this.count});
   final int count;
@@ -2752,8 +2578,6 @@ class _BulkResetDialogState extends State<_BulkResetDialog> {
   }
 }
 
-/// Web ProfilePanel's missing computer (`layout.main.computerNotFound`): the
-/// panel's header with its Close, and an empty state with MonitorX.
 class RaftComputerNotFoundPanel extends StatelessWidget {
   const RaftComputerNotFoundPanel({super.key, this.onBack, this.onClose});
   final VoidCallback? onBack, onClose;

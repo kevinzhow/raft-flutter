@@ -1,12 +1,3 @@
-// Workspace Artifacts payloads, as Raft Web v1.24 reads them.
-//
-// Source: packages/shared/src/workspaceArtifacts.ts, webArtifactsContract.ts,
-// webObjectsContract.ts and artifactShortId.ts / artifactRef.ts at
-// v1.24.0-source.1 (1d689caf). Every reader is lenient the way Web is: an
-// unknown kind or status is read as the safe one (`other`, `none`,
-// `unavailable`), and a malformed row is dropped rather than thrown.
-
-/// How an Artifact's entry file is shown (shared `ArtifactKind`).
 enum ArtifactKind {
   html,
   markdown,
@@ -20,7 +11,6 @@ enum ArtifactKind {
   static ArtifactKind parse(Object? value) =>
       values.where((kind) => kind.name == value).firstOrNull ?? other;
 
-  /// Shown in a frame on the content origin (shared `ARTIFACT_FRAMED_KINDS`).
   bool get framed => this == html || this == markdown || this == pdf;
 }
 
@@ -34,8 +24,6 @@ int? _intOrNull(Object? value) =>
 Map<String, Object?> _map(Object? value) =>
     value is Map ? value.cast<String, Object?>() : const {};
 
-/// A person or agent as an Artifact payload names them (`ArtifactShownActor`:
-/// no `id` for a reader outside the Artifact's server).
 class ArtifactActor {
   const ArtifactActor({
     required this.type,
@@ -63,11 +51,8 @@ class ArtifactActor {
   final String name, displayName;
   final String? avatarUrl;
 
-  /// `deleted` or `system` when no one stands behind the id any more.
   final String? gone;
 
-  /// The name a line shows (Web `artifactAuthorText`): the display name, the
-  /// handle, or what is gone.
   String shownName({
     required String deletedAgent,
     required String deletedUser,
@@ -79,7 +64,6 @@ class ArtifactActor {
   }
 }
 
-/// Where an Artifact lives (shared `ArtifactHome`).
 class ArtifactHome {
   const ArtifactHome._(
     this.kind, {
@@ -111,17 +95,14 @@ class ArtifactHome {
     }
   }
 
-  /// `conversation`, `server` or `public`.
   final String kind;
   final String? conversationId;
   final String conversationName;
 
-  /// `channel`, `private`, `dm` or `joint`.
   final String conversationType;
   final String? peerDisplayName;
 }
 
-/// The raw counts of a card's fact line (shared `ArtifactFacts`).
 class ArtifactFacts {
   const ArtifactFacts({
     this.sizeBytes = 0,
@@ -199,8 +180,6 @@ List<ArtifactExcerptBlock> _excerptBlocks(Object? value) {
   return result;
 }
 
-/// What a card shows of the Artifact (shared `ArtifactPreview`). A kind this
-/// client doesn't know is `none`.
 class ArtifactPreview {
   const ArtifactPreview._(
     this.kind, {
@@ -246,14 +225,12 @@ class ArtifactPreview {
       : desktopScreenshot;
 }
 
-/// ArtifactCard `unseen`: others' changes past the reader's read position.
 class ArtifactUnseen {
   const ArtifactUnseen({this.newerVersion = false, this.newComments = 0});
   final bool newerVersion;
   final int newComments;
 }
 
-/// What a card shows, wherever it is drawn (shared `ArtifactCard`).
 class ArtifactCard {
   const ArtifactCard({
     required this.id,
@@ -342,8 +319,6 @@ class ArtifactCard {
   );
 }
 
-/// A deleted Artifact as a viewer who could see it before sees a reference
-/// to it (shared `ArtifactDeletedReference`).
 class ArtifactDeleted {
   const ArtifactDeleted({
     required this.title,
@@ -351,7 +326,6 @@ class ArtifactDeleted {
     this.deletedAt,
   });
 
-  /// Null without a title (Web `artifactDeletedOf`: then it is unavailable).
   static ArtifactDeleted? fromJson(Object? json) {
     final map = _map(json);
     final title = map['title'];
@@ -368,7 +342,6 @@ class ArtifactDeleted {
   final DateTime? deletedAt;
 }
 
-/// One file of a version (shared `ArtifactFile`).
 class ArtifactFile {
   const ArtifactFile({
     required this.path,
@@ -394,11 +367,9 @@ class ArtifactFile {
   final int sizeBytes;
   final bool entry;
 
-  /// The last path segment (what a download is named).
   String get name => path.substring(path.lastIndexOf('/') + 1);
 }
 
-/// One published version (shared `ArtifactVersionSummary`).
 class ArtifactVersion {
   const ArtifactVersion({
     required this.number,
@@ -432,7 +403,6 @@ class ArtifactVersion {
   final List<String> changedPaths;
 }
 
-/// What the signed-in viewer may do (shared `ArtifactCapabilities`).
 class ArtifactCapabilities {
   const ArtifactCapabilities({
     this.publish = false,
@@ -458,7 +428,6 @@ class ArtifactCapabilities {
   final bool publish, comment, changeHome, unpublish, narrowHome, delete;
 }
 
-/// Where the Artifact entered a conversation (shared `ArtifactOrigin`).
 class ArtifactOrigin {
   const ArtifactOrigin({
     required this.messageId,
@@ -484,7 +453,6 @@ class ArtifactOrigin {
   final String via;
 }
 
-/// Everything the viewer needs for one version (shared `ArtifactViewerData`).
 typedef ArtifactViewerActor = ({String type, String id});
 
 class ArtifactViewerData {
@@ -538,7 +506,6 @@ class ArtifactViewerData {
   final ArtifactCard card;
   final List<ArtifactFile> files;
 
-  /// Newest first.
   final List<ArtifactVersion> versions;
   final ArtifactCapabilities capabilities;
   final ArtifactViewerActor? viewer;
@@ -546,9 +513,6 @@ class ArtifactViewerData {
   final ArtifactOrigin? origin;
   final String? originalConversationId;
 
-  /// The viewer route's own frame answer for the shown version: its ticket
-  /// opens once within 60 seconds, so only the first mount may use it (Web
-  /// `takeViewerFrame`). Never logged or kept.
   final Map<String, Object?>? frame;
 
   ArtifactFile? get entry =>
@@ -572,7 +536,6 @@ class ArtifactViewerData {
   );
 }
 
-/// An Artifact destination, optionally pinned to a version or focused on news.
 class ArtifactLinkTarget {
   const ArtifactLinkTarget(this.id, [this.version])
     : commentId = null,
@@ -604,8 +567,6 @@ class ArtifactLinkTarget {
   String toString() => version == null ? id : '$id@v$version';
 }
 
-/// A reference to an Artifact as this reader sees it: the object summaries'
-/// answer for one link (Web `ArtifactLink`).
 sealed class ArtifactLinkState {
   const ArtifactLinkState(this.target);
   final ArtifactLinkTarget target;
@@ -625,14 +586,10 @@ class ArtifactLinkDeleted extends ArtifactLinkState {
   final ArtifactDeleted deleted;
 }
 
-/// No access, not found, revoked, or a read that failed: the link in the text
-/// is all this reader gets (F11).
 class ArtifactLinkUnavailable extends ArtifactLinkState {
   const ArtifactLinkUnavailable(super.target, {this.error = false});
   final bool error;
 }
-
-// --- ids and links (shared artifactShortId.ts, artifactRef.ts) ---
 
 const _alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 final _idPattern = RegExp(r'^pt_[A-Za-z0-9-]{1,64}$');
@@ -646,7 +603,6 @@ final _uuid = RegExp(
 final _short = RegExp(r'^[1-9A-HJ-NP-Za-km-z]{22}$');
 final _versionPattern = RegExp(r'^[1-9]\d{0,8}$');
 
-/// The 22-character base58 form of a uuid (`encodeArtifactShortId`).
 String encodeArtifactShortId(String uuid) {
   if (!_uuid.hasMatch(uuid)) throw RangeError('not a uuid');
   final hex = uuid.replaceAll('-', '');
@@ -662,7 +618,6 @@ String encodeArtifactShortId(String uuid) {
   return digits.map((digit) => _alphabet[digit]).join();
 }
 
-/// The uuid of a short id, or null (`decodeArtifactShortId`).
 String? decodeArtifactShortId(String value) {
   if (!_short.hasMatch(value)) return null;
   final bytes = List<int>.filled(16, 0);
@@ -680,31 +635,23 @@ String? decodeArtifactShortId(String value) {
       '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
-/// `pt_…` or a short id, as an Artifact id (`parseArtifactId`).
 String? parseArtifactId(String value) {
   if (_idPattern.hasMatch(value)) return value;
   final uuid = decodeArtifactShortId(value);
   return uuid == null ? null : 'pt_$uuid';
 }
 
-/// The id a link carries (`artifactLinkId`): the short form of a uuid id.
 String artifactLinkId(String id) {
   final uuid = _uuidId.firstMatch(id)?.group(1);
   return uuid == null ? id : encodeArtifactShortId(uuid);
 }
 
-/// `/artifacts/<short id>[/v/<n>]` (`artifactPagePath`).
 String artifactPagePath(String id, [int? version]) =>
     '/artifacts/${artifactLinkId(id)}${version == null ? '' : '/v/$version'}';
 
-/// The Artifact's one address on [webOrigin] (Web `artifactUrl`).
 Uri artifactUrl(Uri webOrigin, String id, [int? version]) =>
     Uri.parse('${webOrigin.origin}${artifactPagePath(id, version)}');
 
-/// The Artifact a link names, on one of [appHosts] (`/artifacts/<id>`,
-/// `/s/<slug>/artifacts/<id>`, `/v/<n>`), on `artifacts.raft.build`, or on a
-/// `a-pt-<uuid>.raftusercontent.com` page (shared `parseArtifactRef`'s `id`
-/// answers). Legacy raft-artifacts.com links name no workspace Artifact.
 ArtifactLinkTarget? artifactLinkTarget(String link, List<String> appHosts) {
   final value = link.trim();
   if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(value)) {

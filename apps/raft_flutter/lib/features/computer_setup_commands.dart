@@ -1,10 +1,6 @@
-/// Web utils/computerSetupCommand.ts (v1.24): every environment installs from
-/// the production CDN; staging adds `--channel alpha` unless a version is
-/// pinned (the installer rejects the two together).
 const computerCdnBase = 'https://cdn.raft.build/computer';
 const stagingComputerChannel = 'alpha';
 
-/// COMPUTER_INSTALL_DOCS_URL: the "Install guide" link.
 const computerInstallDocsUrl =
     'https://docs.raft.build/features/server/computers/#connecting-a-computer';
 
@@ -21,8 +17,6 @@ List<String> _channelArgs(String deployment, String? pin) =>
     ? const ['--channel', stagingComputerChannel]
     : const [];
 
-/// computerInstallShellCommand: `curl … | sh`, with the installer's own
-/// arguments (`-s -- --channel alpha --setup …`) in one list.
 String computerInstallShellCommand(
   String deployment,
   String? version, [
@@ -35,7 +29,6 @@ String computerInstallShellCommand(
       '${args.isNotEmpty ? ' -s -- ${args.join(' ')}' : ''}';
 }
 
-/// windowsComputerInstallCommand.
 String windowsComputerInstallCommand(String deployment, String? version) {
   final pin = _versionPin(version);
   final env = pin != null ? '\$env:RAFT_COMPUTER_VERSION = "$pin"; ' : '';
@@ -45,13 +38,10 @@ String windowsComputerInstallCommand(String deployment, String? version) {
       : '${env}irm $computerCdnBase/install.ps1 | iex';
 }
 
-/// Native instructions for the pinned Web Computer install/setup contract.
-/// This configuration contains no credentials; commands are copy-only.
 class ComputerSetupCommands {
   const ComputerSetupCommands(this.install, this.setup, [this.installAndSetup]);
   final String install, setup;
 
-  /// mac/Linux production only: install, then run setup with the installed
   /// binary, in one paste (Web `ComputerCommands.installAndSetup`).
   final String? installAndSetup;
   static ComputerSetupCommands? build({
@@ -115,8 +105,6 @@ String _shellQuote(String value) => "'${value.replaceAll("'", "'\\''")}'";
 String _powerShellQuote(String value) => "'${value.replaceAll("'", "''")}'";
 
 /// Web utils/computerSetupCommand.ts getComputerCommands: the full command
-/// bundle the Computer pages show (install, setup, status, doctor, restart
-/// of the whole service, restart scoped to this server, stop, start).
 class ComputerCommands {
   const ComputerCommands({
     required this.install,
@@ -132,18 +120,11 @@ class ComputerCommands {
   });
   final String install, setup, status, doctor, restartService, restart;
 
-  /// `raft-computer upgrade` (an old Computer's no-response hint).
   final String upgrade;
   final String stop, start;
 
-  /// mac/Linux production only: install, then run setup with the installed
-  /// binary, in one paste (`… | sh -s -- --setup /slug`). Null where install
-  /// and setup stay separate steps (Windows, isolated test deployments).
   final String? installAndSetup;
 
-  /// [deployment] is VITE_DEPLOYMENT_ENV: `production` adds `--server-url`
-  /// only for a non-default server, `staging`/`slockdev` isolate the home,
-  /// anything else (an unset Vite dev env) passes no server URL.
   static ComputerCommands? build({
     required String slug,
     required String serverUrl,

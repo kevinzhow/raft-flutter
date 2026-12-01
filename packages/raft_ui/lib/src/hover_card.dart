@@ -15,37 +15,20 @@ import 'recipe_surface.dart';
 import 'recipes/preview_card.g.dart';
 import 'theme.dart';
 
-/// Which side of the trigger the card opens on. The card flips to the other
-/// side when the preferred one has no room (Floating UI `flip`).
 enum RaftHoverCardSide { bottom, top }
 
-/// Cross-axis alignment against the trigger (Floating UI `align`).
 enum RaftHoverCardAlign { start, center, end }
 
-/// Opens, pins and closes a [RaftHoverCard] from outside, e.g. a trigger
-/// whose click pins the card (Web RuntimeAccountUsageChip `pinOpen`) or a
-/// caller that closes the card before navigating (`previewActionsRef.close`).
 class RaftHoverCardController extends ChangeNotifier {
   _RaftHoverCardState? _state;
   bool get isOpen => _state?.portal.isShowing ?? false;
   bool get pinned => _state?.pinned ?? false;
 
-  /// Opens at once; a pinned card ignores pointer exit and closes on an
-  /// outside press, Escape or [close].
   void open({bool pinned = false}) => _state?._show(pin: pinned);
   void close() => _state?._hide(immediate: true);
   void _changed() => notifyListeners();
 }
 
-/// Web raft-ui PreviewCard (Base UI) and the product's other hover-opened
-/// detail popups. Desktop pointer only: a touch never opens it.
-///
-/// Hover intent follows [RaftTooltip]: a row scrolled under a resting pointer
-/// does not open a card until the pointer itself moves; scrolling closes an
-/// open, unpinned card. The pointer may travel from the trigger into the card
-/// within [closeDelay] (Base UI `closeDelay` grace). Escape and an outside
-/// press close it; pressing the trigger closes it (every Web trigger calls
-/// `close()` before its own click action) unless [closeOnTriggerPress] is off.
 class RaftHoverCard extends StatefulWidget {
   const RaftHoverCard({
     super.key,
@@ -67,40 +50,27 @@ class RaftHoverCard extends StatefulWidget {
     this.onOpenChanged,
   });
 
-  /// The trigger.
   final Widget child;
 
-  /// Card content, painted inside the PreviewCard popup surface when
-  /// [surface] is true.
   final WidgetBuilder card;
   final RaftHoverCardController? controller;
   final bool enabled;
 
-  /// Fixed card width (`w-[280px]`); null sizes the card to its content.
   final double? width;
 
-  /// Web PreviewCardTrigger `delay` / `closeDelay` as set at the call site.
   final Duration delay, closeDelay;
   final RaftHoverCardSide side;
   final RaftHoverCardAlign align;
   final double sideOffset, collisionPadding;
 
-  /// Paint the raft-ui PreviewCard popup recipe around [card]. Off when the
-  /// card supplies its own surface (Card, PopoverPopup).
   final bool surface;
 
-  /// Whether the pointer can enter and use the card. A purely informational
-  /// popup (`pointer-events-none`) closes as soon as the trigger is left.
   final bool interactive;
 
-  /// Keyboard focus-visible on the trigger opens the card (Base UI focus
-  /// interaction). Pointer focus never does.
   final bool openOnKeyboardFocus;
   final bool closeOnTriggerPress;
   final ValueChanged<bool>? onOpenChanged;
 
-  /// Closes the card that encloses [context] (a navigation from inside the
-  /// card dismisses it first, as Web `previewActionsRef.close()`).
   static void dismiss(BuildContext context) => context
       .getInheritedWidgetOfExactType<_HoverCardScope>()
       ?.state
@@ -121,8 +91,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
     with SingleTickerProviderStateMixin {
   final anchor = GlobalKey();
   final portal = OverlayPortalController();
-  // Created on first open and the Escape handler is registered only while
-  // open: a long list of triggers costs no tickers or global handlers.
   AnimationController? _motion;
   AnimationController get motion => _motion ??= AnimationController(
     vsync: this,
@@ -208,7 +176,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
     if (!awaitingMove) _scheduleOpen();
   }
 
-  /// Holds the wheel/trackpad subscription only while hovered or open.
   void _syncSignal() {
     _syncDismiss();
     final want = triggerHovered || portal.isShowing;
@@ -241,8 +208,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
     _hide(immediate: true);
   }
 
-  /// A wheel or trackpad scroll signal closes an unpinned card at once; the
-  /// next open waits for the pointer to move and rest again.
   void _wheel() {
     if (openTimer?.isActive == true) {
       openTimer!.cancel();
@@ -262,7 +227,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
       _scheduleOpen();
       return;
     }
-    // Opening needs a resting pointer: any movement restarts the delay.
     if (previous != event.position) _scheduleOpen();
   }
 
@@ -293,7 +257,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
     if (focused && widget.openOnKeyboardFocus && _keyboardMode) return;
     closeTimer?.cancel();
     if (!widget.interactive || widget.closeDelay == Duration.zero) {
-      // An informational popup (`pointer-events-none`) unmounts at once.
       if (!triggerHovered) _hide(immediate: !widget.interactive);
       return;
     }
@@ -406,7 +369,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
       _hide(immediate: true);
       return;
     }
-    // A pinned card follows its trigger.
     if (tracking) return;
     tracking = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -499,7 +461,6 @@ class _RaftHoverCardState extends State<RaftHoverCard>
         ),
       ),
     );
-    // A pinned card (a tap, not a hover) is a popup: Android Back closes it.
     return pinned
         ? RaftBackDismiss(onDismiss: () => _hide(immediate: true), child: layer)
         : layer;

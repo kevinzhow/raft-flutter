@@ -1,6 +1,3 @@
-// Web useCreateTaskChannel (createTaskForm.ts): the channel a create from the
-// Tasks page goes in. Options are the account's own live, postable channels
-// by name; the pick starts at the default only when it is one of them.
 import '../data/workspace_controller.dart';
 
 List<({String id, String label})> createTaskChannelOptions(

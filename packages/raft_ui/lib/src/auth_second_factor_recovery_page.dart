@@ -1,17 +1,3 @@
-// Web v1.24.0 SecondFactorRecoveryScreens (components/auth/
-// SecondFactorRecoveryScreens.tsx): the sign-in's second step when the person
-// can't answer it.
-//
-//   - [RaftAuthRecoveryRequestPage]: "Can't verify?". Backup codes first when
-//     the account has them; otherwise (or "No backup codes?") ask for the
-//     emailed reset link. The answer is the same for every address, so the
-//     page never says whether the account exists.
-//   - [RaftAuthFinishRecoveryPage]: the request is past its 72-hour wait and
-//     the challenge lists `recovery`. It says what finishing removes before
-//     the step is answered with `{recovery: true}`.
-//
-// Presentation only: the app owns the email field, the request and the
-// session.
 import 'package:flutter/widgets.dart';
 
 import 'auth_page.dart';
@@ -38,18 +24,14 @@ class RaftAuthRecoveryRequestPage extends StatelessWidget {
     this.sent = false,
   });
 
-  /// The email input (the app's [RaftTextInput]).
   final Widget emailField;
 
-  /// Under the field / above Reset by email (already localized).
   final String? fieldError, failure;
   final bool busy, canSubmit;
 
-  /// The email went: "Check your email" with Back to sign in.
   final bool sent;
   final VoidCallback onSubmit, onBack, onBackToSignIn;
 
-  /// Present when the account has backup codes: offered before the email.
   final VoidCallback? onUseBackupCode;
 
   @override
@@ -125,7 +107,6 @@ class RaftAuthRecoveryRequestPage extends StatelessWidget {
               gap: 12,
               onPressed: busy ? null : onUseBackupCode,
             ),
-            // `Separator className="my-4"`.
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Container(height: 1, color: t.ui.lineHairline),
@@ -183,10 +164,8 @@ class RaftAuthFinishRecoveryPage extends StatelessWidget {
     this.busy = false,
   });
 
-  /// Who is signing in, bold.
   final String maskedEmail;
 
-  /// Why the last try didn't finish (already localized).
   final String? failure;
   final bool busy;
   final VoidCallback onFinish, onBack;

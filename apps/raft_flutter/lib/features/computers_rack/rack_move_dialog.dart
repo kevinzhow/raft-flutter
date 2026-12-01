@@ -1,8 +1,3 @@
-// Web features/computer/RackMoveDialog.tsx + ComputersRackList.tsx drag rules:
-// an agent slot dragged onto another online computer's row or card opens the
-// Move to Another Computer dialog for that one agent with the computer
-// preselected. A started move opens the agent's profile, where its progress
-// shows.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -18,15 +13,12 @@ import '../agent_migration_presentation.dart';
 import '../agent_migration_start_dialog.dart';
 import '../billing_view.dart' show RaftBillingPlans;
 
-/// A computer can take a dragged agent: another, online, managed Computer.
 bool isRackDropTarget(Map machine, Map? agent) =>
     agent != null &&
     agent['machineId'] != machine['id'] &&
     machine['isComputer'] == true &&
     machine['status'] == 'online';
 
-/// Who may move an agent is who may manage it; a move needs its computer
-/// online, and a cloud or external agent has none.
 bool canDragRackAgent(
   WorkspaceController w,
   Map agent,
@@ -45,8 +37,6 @@ bool canDragRackAgent(
       agent['creatorId'] == me;
 }
 
-/// A drop: the upgrade prompt on a plan that cannot move agents, else the move
-/// dialog with [targetId] preselected.
 Future<void> showRackMoveDialog(
   BuildContext context,
   WorkspaceController w, {
@@ -57,9 +47,7 @@ Future<void> showRackMoveDialog(
   try {
     final value = await w.query('/billing/subscription');
     if (value is Map) billing = Map<String, dynamic>.from(value);
-  } catch (_) {
-    // A failed read leaves the gate undecided, as on the agent's profile.
-  }
+  } catch (_) {}
   if (!context.mounted) return;
   if (agentMigrationRequiresUpgrade(
     billing?['plan'],
@@ -93,8 +81,6 @@ Future<void> showRackMoveDialog(
   var proRequired = false;
   final agentId = '${agent['id']}';
   var started = false;
-  // A form: a sheet on a phone; Esc, the X, a press on the overlay and a drag
-  // down all close it, as Web's AgentMigrationDialog does.
   await showRaftForm<void>(
     context,
     builder: (dialog) => AgentMigrationStartDialog(
@@ -140,6 +126,5 @@ Future<void> showRackMoveDialog(
     w.setSection('billing');
     return;
   }
-  // A started move opens the agent's profile, where its progress shows.
   if (started) w.openProfile(RaftProfileKind.agent, agentId);
 }

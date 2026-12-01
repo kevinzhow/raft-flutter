@@ -17,7 +17,6 @@ import 'recipe_surface.dart';
 import 'recipes/tooltip.g.dart' as generated;
 import 'theme.dart';
 
-/// RUI tooltip1392 and foundation361/489; product timing is provider-owned.
 @immutable
 class RaftTooltipRecipe {
   const RaftTooltipRecipe(this.tokens);
@@ -32,12 +31,9 @@ class RaftTooltipRecipe {
   Curve get curve => const Cubic(.22, 1, .36, 1);
   bool get hasArrow => true;
 
-  /// raft-ui `bg-layer-hud text-foreground-on-hud` in both modes.
   Color get background => tokens.colors['layer-hud']!;
   Color get foreground => tokens.colors['foreground-on-hud']!;
 
-  /// The generated `body` slot (`text-footnote`: 13/18, 12/18 with a mouse
-  /// from 768 via the desktop tokens), no tracking.
   TextStyle get text {
     final slot = generated.RaftTooltipRecipe.resolve(
       states: tokens.recipeStates(responsive: true),
@@ -59,8 +55,6 @@ class RaftTooltipRecipe {
   ];
 }
 
-/// Generic RUI defaults: delay0, closeDelay0, adjacent-trigger timeout400.
-/// Actual AppProviders must explicitly set600; the members strip sets250.
 class RaftTooltipProvider extends StatefulWidget {
   const RaftTooltipProvider({
     super.key,
@@ -137,7 +131,6 @@ class _TooltipGroup {
     });
   }
 
-  /// Ends adjacent instant opening at once (e.g. the list scrolled).
   void settle() {
     reset?.cancel();
     instant = false;
@@ -150,11 +143,6 @@ class _TooltipGroup {
   }
 }
 
-/// No Focus node, focus request, scroll reveal or flow-sized overlay is created.
-/// [keyboardFocused] must project the existing control's genuine focus-visible
-/// state, including the shared pointer/keyboard modality. Pointer focus is false.
-// Retain Flutter Tooltip metadata for existing accessibility/testing finders.
-// Our state owns every timer, overlay and paint; Material TooltipState is unused.
 class RaftTooltip extends Tooltip {
   const RaftTooltip({
     Key? key,
@@ -180,14 +168,11 @@ class RaftTooltip extends Tooltip {
   final bool enabled, keyboardFocused, excludeDescription;
   final Duration? delay, closeDelay;
 
-  /// For a tooltip that repeats its child's own text: it opens only while
-  /// that text is cut off (a single-line ellipsis), never when fully shown.
   final bool onlyWhenTruncated;
   @override
   State<RaftTooltip> createState() => _RaftTooltipState();
 }
 
-/// Stillness needed to open while the provider is warm (adjacent trigger).
 const _warmRest = Duration(milliseconds: 100);
 
 class _RaftTooltipState extends State<RaftTooltip>
@@ -203,8 +188,6 @@ class _RaftTooltipState extends State<RaftTooltip>
   bool hovered = false, closing = false, instant = false;
   bool hoverBlocked = false, focusBlocked = false;
 
-  /// Entered by scrolling rather than by moving the pointer; opening waits
-  /// for a real pointer move.
   bool awaitingMove = false;
   int epoch = 0;
   int? dismissedFocusEpoch;
@@ -303,7 +286,6 @@ class _RaftTooltipState extends State<RaftTooltip>
     if (!awaitingMove) _scheduleHover();
   }
 
-  /// Holds the wheel/trackpad subscription only while hovered or open.
   void _syncSignal() {
     _syncDismiss();
     final want = hovered || portal.isShowing;
@@ -336,8 +318,6 @@ class _RaftTooltipState extends State<RaftTooltip>
     scope?.group.settle();
   }
 
-  /// A wheel or trackpad scroll signal: any open tooltip closes at once and
-  /// opening waits for the pointer to move and rest again.
   void _wheel() {
     if (openTimer?.isActive == true) {
       openTimer!.cancel();
@@ -356,8 +336,6 @@ class _RaftTooltipState extends State<RaftTooltip>
     openTimer?.cancel();
     final base =
         widget.delay ?? scope?.delay ?? const Duration(milliseconds: 600);
-    // Warm provider: right after another tooltip closed, a shorter rest
-    // suffices. The pointer must still be at rest; moving restarts it.
     final wait = scope?.group.instant == true && base > _warmRest
         ? _warmRest
         : base;
@@ -376,8 +354,6 @@ class _RaftTooltipState extends State<RaftTooltip>
   void _hover(PointerHoverEvent event) {
     final previous = pointer;
     pointer = event.position;
-    // Retained keyboard focus can coexist with fresh pointer intent after
-    // dismissal. An already open popup needs no hover timer.
     if (!allowed || !hovered || hoverBlocked || portal.isShowing) {
       return;
     }
@@ -387,7 +363,6 @@ class _RaftTooltipState extends State<RaftTooltip>
       _scheduleHover();
       return;
     }
-    // Opening needs a resting pointer: any movement restarts the delay.
     if (previous == event.position) return;
     _scheduleHover();
   }
@@ -478,7 +453,6 @@ class _RaftTooltipState extends State<RaftTooltip>
     });
   }
 
-  /// Whether a paragraph under the anchor is cut off.
   bool _truncated() {
     var found = false;
     void visit(RenderObject node) {
@@ -505,8 +479,6 @@ class _RaftTooltipState extends State<RaftTooltip>
 
   void _trackAnchor() {
     RaftPointerIntent.scrolled();
-    // Ancestor offset changes retire keyboard tooltips before their anchor
-    // can enter a retained, offscreen subtree, just like wheel input does.
     _wheel();
   }
 
@@ -526,9 +498,6 @@ class _RaftTooltipState extends State<RaftTooltip>
   }
 
   @override
-  // Keep each portal's traversal anchor distinct when a list merges child
-  // semantics. Flutter 3.47 can otherwise serialize an orphan overlay node,
-  // freezing the native accessibility bridge after scrolling or dismissal.
   Widget build(BuildContext context) {
     final child = OverlayPortal(
       controller: portal,
@@ -601,8 +570,6 @@ class _RaftTooltipState extends State<RaftTooltip>
         ),
       ),
     );
-    // Keep the portal's own boundary as large as its external touch target;
-    // an inner 28/32px boundary would split off the accessible tap action.
     return context.findAncestorWidgetOfExactType<RaftTouchTarget>() != null
         ? RaftTouchTarget(child: child)
         : Semantics(container: true, child: child);

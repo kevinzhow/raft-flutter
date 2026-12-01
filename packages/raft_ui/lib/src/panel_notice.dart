@@ -9,20 +9,6 @@ import 'viewport_breakpoints.dart';
 
 export 'recipes/panel_notice.g.dart' show RaftPanelNoticeRecipeStatus;
 
-/// raft-ui `PanelNotice`: the strip directly under a panel header that says
-/// something in this panel failed. It runs the full width of the panel, with no
-/// radius and no hairline; its fill is the soft tint of [status], and a `line-seam`
-/// closes it below.
-///
-/// [content] is one message of at most two lines (`PanelNoticeContent`:
-/// semibold callout in the style it is handed). [actions] sit on the right,
-/// centred on the first line (`PanelNoticeActions`): a small icon button or a
-/// text button, and they never make the strip taller. [leading] is whatever
-/// leads the copy.
-///
-/// The frozen Elegant and Brutal looks have no PanelNotice recipe; there the
-/// strip is the soft tint with a `line-muted` rule and 20 x 8 padding the
-/// panels always drew.
 class RaftPanelNotice extends StatelessWidget {
   const RaftPanelNotice({
     super.key,
@@ -35,7 +21,6 @@ class RaftPanelNotice extends StatelessWidget {
   final RaftPanelNoticeRecipeStatus status;
   final Widget? leading;
 
-  /// Builds the message in [style], the text style of the strip's content.
   final Widget Function(BuildContext context, TextStyle style) content;
   final List<Widget> actions;
 
@@ -54,7 +39,6 @@ class RaftPanelNotice extends StatelessWidget {
       tokens,
       base: DefaultTextStyle.of(context).style,
     );
-    // The first line grows with the text size, and the actions are centred on it.
     final lineHeight = MediaQuery.textScalerOf(context)
         .scale((style.fontSize ?? 14) * (style.height ?? 20 / 14));
     final gap = recipe.root.columnGap ?? 10;
@@ -72,8 +56,6 @@ class RaftPanelNotice extends StatelessWidget {
             Expanded(child: content(context, style)),
             if (actions.isNotEmpty) ...[
               SizedBox(width: gap),
-              // `margin-block: -6px`: the actions are centred on the first
-              // line and overflow it, so a 32px button adds no height.
               SizedBox(
                 height: lineHeight,
                 child: OverflowBox(

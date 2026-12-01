@@ -4,8 +4,6 @@ import 'package:raft_client/raft_client.dart';
 
 import 'workspace_entity_directory.dart';
 
-/// One root-session owner for watchdog timestamps and bounded status recovery.
-/// Borrowed presentations do not subscribe or keep their own recovery clocks.
 class LiveConnectionState {
   LiveConnectionState({
     required this.client,
@@ -43,8 +41,6 @@ class LiveConnectionState {
     if (event.name == 'heartbeat') _heartbeat = at;
   }
 
-  /// The visible platform host calls this every ten seconds. A connection
-  /// must lack both heartbeats for 90 s and all inbound events for 120 s.
   void check({DateTime? now}) {
     if (!_current() || !client.connected) return;
     final at = now ?? clock();

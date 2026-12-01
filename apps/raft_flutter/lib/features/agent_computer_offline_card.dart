@@ -6,9 +6,6 @@ import '../data/workspace_controller.dart';
 import '../data/workspace_entity_directory.dart';
 import 'computer_setup_commands.dart';
 
-/// Web `computerOwnerId` (useAgentComputerOffline.ts): whose Computer it is,
-/// the machine row's owner (`userId`), else the person who attached it (the
-/// `creator`, when a person). Not the server's Owner role.
 String? computerOwnerId(Map machine) {
   final userId = machine['userId'];
   if (userId is String && userId.isNotEmpty) return userId;
@@ -20,9 +17,6 @@ String? computerOwnerId(Map machine) {
   return null;
 }
 
-/// The name of the person [computerOwnerId] names: the member's, else the
-/// creator's when the creator is that person. Null when unknown (a departed
-/// member, an older server): the steps then name no one.
 String? computerOwnerName(WorkspaceController w, Map machine) {
   final ownerId = computerOwnerId(machine);
   if (ownerId == null) return null;
@@ -43,10 +37,6 @@ String? computerOwnerName(WorkspaceController w, Map machine) {
   return creator is Map && creator['id'] == ownerId ? nameOf(creator) : null;
 }
 
-/// Web `agentComputerRestartCommand` (agentComputerCommands.ts): the command
-/// the Computer page's recovery card gives for an offline Computer
-/// (`raft-computer restart /<server>`, which also starts a stopped service).
-/// Null without a server slug.
 String? agentComputerRestartCommand(WorkspaceController w, Map machine) {
   final windows = '${machine['os'] ?? ''}'.toLowerCase().startsWith('win');
   return ComputerCommands.build(
@@ -57,12 +47,6 @@ String? agentComputerRestartCommand(WorkspaceController w, Map machine) {
   )?.restart;
 }
 
-/// Web `AgentComputerOfflineCard` (features/agent/AgentComputerOfflineCard.tsx):
-/// the profile's card while the agent's Computer is offline (#triage:#206), in
-/// place of Start. Which Computer, since when, and the same two steps for
-/// everyone: turn that computer on and keep it awake, then open Raft Desktop on
-/// it or run the Computer page's restart command. It draws nothing while the
-/// Computer is online, unknown or unassigned.
 class AgentComputerOfflineCard extends StatelessWidget {
   const AgentComputerOfflineCard({
     super.key,
@@ -73,15 +57,10 @@ class AgentComputerOfflineCard extends StatelessWidget {
   });
   final WorkspaceController controller;
 
-  /// The agent's Computer row; null while unknown or unassigned.
   final Map<String, dynamic>? machine;
   final SourceTimeFormatter formatter;
   final VoidCallback? onOpenComputer;
 
-  /// "Since when": the moment this client saw the live online to offline change,
-  /// else the row's last heartbeat. A Computer held offline only because a Start
-  /// was refused has no known moment (the refusal says only that it is offline
-  /// now).
   Object? _since(Map<String, dynamic> m) {
     final id = m['id'];
     if (id is! String) return null;
@@ -94,7 +73,6 @@ class AgentComputerOfflineCard extends StatelessWidget {
     return m['lastHeartbeat'];
   }
 
-  /// A catalog line with one `{piece}` placeholder, split around it.
   RaftAgentOfflineSentence _around(String line, String piece) {
     final parts = line.split('{$piece}');
     return RaftAgentOfflineSentence(

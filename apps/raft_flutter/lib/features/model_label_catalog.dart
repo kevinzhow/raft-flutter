@@ -1,12 +1,3 @@
-// The server's shared model-label catalog (Web store/modelLabelCatalogStore.ts,
-// task #700): the names each Computer's daemon reported for its runtimes'
-// models. Every display surface resolves a model's name from this one copy
-// first, and falls back to the bundled table (agent_metadata_catalog.dart)
-// only while a Computer has not reported, so a model the server names itself
-// is never shown as a bare id.
-//
-// Loaded when something first asks and again after a server switch, never on
-// a timer: a Computer's model list almost never changes.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -15,19 +6,12 @@ import '../data/workspace_controller.dart';
 import 'agent_metadata_catalog.dart' show sourceRuntimeModelLabels;
 import 'agent_metadata_projection.dart';
 
-/// Fetch window: a loaded catalog is not read again before this passes.
 const modelLabelCatalogCache = Duration(minutes: 5);
 
-/// A failed load backs off before the next attempt, so render-time asks cannot
-/// hammer the endpoint.
 const modelLabelCatalogRetry = Duration(seconds: 60);
 
-/// machine id -> runtime id -> model id -> label.
 typedef ModelLabelMap = Map<String, Map<String, Map<String, String>>>;
 
-/// The catalog the server sent, or null when the payload is not one. A
-/// malformed payload never replaces a good catalog (Web
-/// isServerModelLabelCatalog).
 ModelLabelMap? parseModelLabelCatalog(Object? value) {
   final machines = value is Map ? value['machines'] : null;
   if (machines is! Map) return null;
@@ -53,10 +37,6 @@ ModelLabelMap? parseModelLabelCatalog(Object? value) {
   return parsed;
 }
 
-/// One catalog per workspace session. Notifies when a catalog is accepted.
-/// A plain listener list, not a [ChangeNotifier]. The store made by [of] is
-/// disposed with its session, so its accepted catalog leaves
-/// [AgentModelLabelRegistry] (a static map) together with the workspace.
 class ModelLabelCatalogStore implements Listenable {
   ModelLabelCatalogStore(this.w, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now {
@@ -64,7 +44,6 @@ class ModelLabelCatalogStore implements Listenable {
     _scope = _currentScope;
   }
 
-  /// The store of a workspace session.
   factory ModelLabelCatalogStore.of(WorkspaceController w) =>
       _stores[w] ??= _sessionStore(w);
   static ModelLabelCatalogStore _sessionStore(WorkspaceController w) {
@@ -91,8 +70,6 @@ class ModelLabelCatalogStore implements Listenable {
   DateTime? _fetchedAt, _attemptedAt;
   Future<void>? _inflight;
 
-  /// The accepted catalog of the current scope as the presentation layer's
-  /// value, or null before one arrived (or after the scope changed).
   AgentModelLabelCatalog? get catalog {
     final machines = _machines;
     return machines == null || _scope != _currentScope
@@ -100,7 +77,6 @@ class ModelLabelCatalogStore implements Listenable {
         : AgentModelLabelCatalog(scope: _scope!, machines: machines);
   }
 
-  /// The label the server's catalog gives [modelId] on [machineId]'s runtime.
   String? label(String? machineId, String? runtimeId, String? modelId) {
     if (machineId == null || runtimeId == null || modelId == null) return null;
     if (_scope != _currentScope) return null;
@@ -109,7 +85,6 @@ class ModelLabelCatalogStore implements Listenable {
 
   void _workspaceChanged() {
     if (_disposed || _scope == _currentScope) return;
-    // A server switch, account change or sign-out retires what was accepted.
     final had = _machines != null;
     _scope = _currentScope;
     _machines = null;
@@ -119,9 +94,6 @@ class ModelLabelCatalogStore implements Listenable {
     if (had) notifyListeners();
   }
 
-  /// Reads the catalog unless a fresh one is held, a read is running, or a
-  /// failed one is still backing off. [force] skips the window and the
-  /// back-off (after a live detect).
   void load({bool force = false}) {
     if (_disposed) return;
     final server = w.server?.id;
@@ -154,8 +126,6 @@ class ModelLabelCatalogStore implements Listenable {
       final value = await w.query(
         '/servers/${scope.server}/model-label-catalog',
       );
-      // A failed or foreign answer keeps the display on the bundled labels
-      // (and a previous good catalog).
       final machines = parseModelLabelCatalog(value);
       if (_disposed || machines == null || scope != _currentScope) return;
       _scope = scope;
@@ -163,9 +133,7 @@ class ModelLabelCatalogStore implements Listenable {
       _fetchedAt = _clock();
       AgentModelLabelRegistry.accept(this, catalog!);
       notifyListeners();
-    } catch (_) {
-      // Display keeps the bundled fallback labels.
-    }
+    } catch (_) {}
   }
 
   final _listeners = <VoidCallback>{};
@@ -188,11 +156,6 @@ class ModelLabelCatalogStore implements Listenable {
   }
 }
 
-/// A model's display name: the server's catalog for that Computer's runtime,
-/// else the supplied runtime-source label, bundled table, or id (Web
-/// agentModelName / profile card chain). Reading never starts a load; callers
-/// [ModelLabelCatalogStore.load]
-/// when their surface opens.
 String modelDisplayLabel(
   WorkspaceController w, {
   required String? machineId,

@@ -13,7 +13,6 @@ import 'reading_positions.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// Device positions are presentation metadata under the live receiver's scope.
 class MessageHistoryPositions {
   static void save(
     WorkspaceMessageHost receiver,
@@ -39,8 +38,6 @@ class MessageHistoryPositions {
               : null,
         );
     if (storage == null || scope == null) return;
-    // A null viewport anchor reports the latest end, including a manual drag.
-    // A previous older-page hint must not retain the opposite end afterward.
     if (anchor == null) {
       storage.memory.direction(w.context.receiverKey, id, older: false);
     }

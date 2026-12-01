@@ -1,6 +1,3 @@
-// The widget a regular channel conversation shows instead of its composer
-// (Web ChatPanel `ConversationPanelFooter` chain; the state is decided in
-// channel_footer_states.dart, the footer widgets live in raft_ui).
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -11,8 +8,6 @@ import 'lounge_channel_presentation.dart' show unarchiveLounge;
 import 'raftbench_service_notice.dart';
 import 'workspace_web_billing.dart';
 
-/// Null shows the composer. The RaftBench service agent's DM comes first: it
-/// never replies, whatever else the footer chain would say.
 Widget? channelFooterReplacement(
   BuildContext context,
   WorkspaceController w,
@@ -30,7 +25,6 @@ Widget? channelFooterReplacement(
     ChannelFooterKind.loungeReadOnly => const RaftChannelReadOnlyComposer(),
     ChannelFooterKind.archived => RaftChannelArchivedFooter(
       message: 'This channel is archived.',
-      // A Lounge has no settings page: its banner unarchives in place.
       linkLabel:
           w.can('archiveChannels') &&
               (isLoungeChannel(channel) || onOpenChannelSettings != null)
@@ -59,8 +53,6 @@ Widget? channelFooterReplacement(
   };
 }
 
-/// ThreadPanel's parent-channel policy, shared with the conversation footer
-/// owner rather than retaining conversation state decisions in ChatView.
 Widget? threadFooterReplacement(
   BuildContext context,
   WorkspaceController w,

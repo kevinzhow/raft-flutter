@@ -12,27 +12,7 @@ import 'text_scaling.dart';
 import 'theme.dart';
 import 'tokens/raft_tokens.g.dart' show RaftEase;
 
-// One place decides which form a floating window takes. A window states what
-// it is for (a [RaftPresentationPolicy]); the window's width gives the layout
-// class; the policy maps the class to a form. Nothing else may decide: not the
-// platform, not whether the window is open or expanded. A window that is open
-// follows the live width, so crossing a breakpoint switches its form in place
-// and its content (a text field, a scroll position) keeps its state.
-
-/// How much room the window has, by width. The cuts are the app's own:
-/// [RaftLayoutMetrics.desktopBreakpoint] (the one compact predicate, see
-/// `RaftAdaptiveWorkspace.compactOf`) and
-/// [RaftLayoutMetrics.threadOverlayBreakpoint].
-enum RaftLayoutClass {
-  /// Phones and narrow desktop windows: below 768.
-  compact,
-
-  /// Tablets and foldable inner screens: 768 up to 1024.
-  medium,
-
-  /// Desktop windows: 1024 and wider.
-  wide,
-}
+enum RaftLayoutClass { compact, medium, wide }
 
 RaftLayoutClass raftLayoutClassForWidth(double width) =>
     width < RaftLayoutMetrics.desktopBreakpoint
@@ -41,32 +21,11 @@ RaftLayoutClass raftLayoutClassForWidth(double width) =>
     ? RaftLayoutClass.medium
     : RaftLayoutClass.wide;
 
-/// The layout class of the window [context] is in (the raw window width, not a
-/// breakpoint band: the cut must be exact).
 RaftLayoutClass raftLayoutClassOf(BuildContext context) =>
     raftLayoutClassForWidth(MediaQuery.sizeOf(context).width);
 
-/// What a floating window looks like.
-enum RaftSurfaceForm {
-  /// Rises from the bottom edge, with a drag handle.
-  sheet,
+enum RaftSurfaceForm { sheet, dialog, side, page, popover }
 
-  /// Centered over a scrim.
-  dialog,
-
-  /// Docked to the trailing edge.
-  side,
-
-  /// Fills the window.
-  page,
-
-  /// Anchored to its trigger (menus, selects, hover cards). Drawn by the
-  /// anchored overlay widgets, not by [RaftPresentedRoute]; a route asked for
-  /// one shows a dialog.
-  popover,
-}
-
-/// Which form a kind of window takes in each layout class.
 @immutable
 class RaftPresentationPolicy {
   const RaftPresentationPolicy({
@@ -83,49 +42,42 @@ class RaftPresentationPolicy {
     RaftLayoutClass.wide => wide,
   };
 
-  /// A short question that needs an answer.
   static const confirm = RaftPresentationPolicy(
     compact: RaftSurfaceForm.dialog,
     medium: RaftSurfaceForm.dialog,
     wide: RaftSurfaceForm.dialog,
   );
 
-  /// Create and edit forms with inputs.
   static const form = RaftPresentationPolicy(
     compact: RaftSurfaceForm.sheet,
     medium: RaftSurfaceForm.dialog,
     wide: RaftSurfaceForm.dialog,
   );
 
-  /// Long text editing with a keyboard (the expanded composer).
   static const editor = RaftPresentationPolicy(
     compact: RaftSurfaceForm.sheet,
     medium: RaftSurfaceForm.dialog,
     wide: RaftSurfaceForm.dialog,
   );
 
-  /// Read-only details: profiles, settings panels.
   static const detail = RaftPresentationPolicy(
     compact: RaftSurfaceForm.page,
     medium: RaftSurfaceForm.side,
     wide: RaftSurfaceForm.side,
   );
 
-  /// Choosing from a list: selects, emoji pickers.
   static const picker = RaftPresentationPolicy(
     compact: RaftSurfaceForm.sheet,
     medium: RaftSurfaceForm.popover,
     wide: RaftSurfaceForm.popover,
   );
 
-  /// Context, overflow and dropdown menus.
   static const menu = RaftPresentationPolicy(
     compact: RaftSurfaceForm.popover,
     medium: RaftSurfaceForm.popover,
     wide: RaftSurfaceForm.popover,
   );
 
-  /// Image, file and document previews.
   static const viewer = RaftPresentationPolicy(
     compact: RaftSurfaceForm.page,
     medium: RaftSurfaceForm.dialog,
@@ -133,16 +85,6 @@ class RaftPresentationPolicy {
   );
 }
 
-/// The route of a floating window whose form follows the window width.
-///
-/// One route for every form: the form is read from the live width each build,
-/// so a resize switches it without closing the window. [content] is built in
-/// whichever frame the form needs and keeps its state across the switch.
-///
-/// The sheet form is the framework's modal bottom sheet route (scrim, Back,
-/// drag-to-dismiss and the sheet's animation come from it) with the
-/// design-system look of [RaftSheet]; the dialog, side and page forms are
-/// frames of the same route.
 // ignore: raft_lints/avoid_raw_bottom_sheet -- the one place a framework sheet route is built on: raft_ui's presentation primitive
 class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
   RaftPresentedRoute({
@@ -215,13 +157,8 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
          isDismissible: dismissible,
          isScrollControlled: true,
          useSafeArea: true,
-         // A fixed sheet (an editor) is dragged as a whole by the framework's
-         // sheet; a scrolling sheet is dragged by its draggable detents, which
-         // also decide when a pull at the top of the content closes it.
          enableDrag: sheetFillsHeight && dragDismissible,
          showDragHandle: false,
-         // The sheet draws its own surface (ring and float shadow do not
-         // survive the route's clipping material): the route paints none.
          backgroundColor: Colors.transparent,
          shape: null,
          elevation: 0,
@@ -235,14 +172,6 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     _sheetBuilder.target = _buildSheet;
   }
 
-  // The sheet is the raft-ui Drawer (own surface, 240/180ms `ease-slide`) and
-  // a dialog has no motion, as the Web Dialog has none.
-
-  // Drawer popup `transition-duration: 240ms` on `--ease-slide`; the exit is
-  // `180ms` (drawer_motion recipe; dialog-sheet-context.mjs:42-54).
-  // No motion, but not a zero-length animation: a route popped while the tree
-  // builds (the composer collapsing on a real disable) must not notify its
-  // listeners synchronously. One millisecond is one frame without movement.
   static const _instant = AnimationStyle(
     duration: Duration(milliseconds: 1),
     reverseDuration: Duration(milliseconds: 1),
@@ -270,42 +199,25 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
   final _SheetBuilder _sheetBuilder;
   final RaftPresentationPolicy policy;
 
-  /// Builds the window's content for [form]. Called again when the form
-  /// changes; the widgets it returns keep their state when they keep their
-  /// types and keys.
   final Widget Function(BuildContext context, RaftSurfaceForm form) content;
   final double dialogMaxWidth, sideWidth;
   final double? dialogMaxHeight;
 
-  /// A drag down closes the sheet. Independent of the scrim ([isDismissible]):
-  /// a form sheet adds the drag where Web has no backdrop close (an approved
-  /// phone difference, docs/close-affordances.md). False for a window no
-  /// pointer may close (Web `disablePointerDismissal` on content shown once,
-  /// such as new backup codes): the sheet then only moves between its detents.
   final bool dragDismissible;
 
-  /// The dialog takes all the height there is (up to [dialogMaxHeight]).
   final bool dialogFillsHeight;
 
-  /// A form's ordinary dialog scrolls its entire padded surface as Web Modal
-  /// does, instead of clipping an inner scrollport at the window inset.
   final bool scrollDialogSurface;
 
-  /// Content manages its own scrolling in a sheet of [sheetFixedHeight],
-  /// or [RaftSheetMetrics.largeDetent] of the window by default. Otherwise
-  /// the sheet opens at [sheetInitialSize] and can expand to the large detent.
   final bool sheetFillsHeight;
   final double Function(BuildContext)? sheetFixedHeight;
   final double sheetInitialSize;
 
-  /// Opts a scrolling sheet into the Drawer snap-point recipe. The extent is
-  /// measured against the available screen, including after a resize.
   final double? drawerMaxSize;
   late final _drawerExtent = ValueNotifier(sheetInitialSize);
 
   final contentKey = GlobalKey(debugLabel: 'presented content');
 
-  /// The form the live width gives; a popover has no frame here.
   RaftSurfaceForm formOf(BuildContext context) {
     final form = policy.formFor(raftLayoutClassOf(context));
     return form == RaftSurfaceForm.popover ? RaftSurfaceForm.dialog : form;
@@ -321,7 +233,6 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
       ),
     );
     Widget surface(Widget child) => RaftSheetPanel(child: child);
-    // The sheet rides above the keyboard: its room shrinks by the inset.
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
       child: sheetFillsHeight
@@ -365,8 +276,6 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     final frame = capturedThemes!.wrap(
       _PresentedFrame(route: this, form: form),
     );
-    // Esc closes whichever form it is. The sheet's framework route already
-    // keeps it on one side of a separating fold; a dialog does the same.
     return RaftDismissScope(
       child: switch (form) {
         RaftSurfaceForm.sheet => super.buildPage(
@@ -388,7 +297,6 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
       label: barrierLabel,
       capturedThemes: capturedThemes!,
     );
-    // A full page covers the window; a scrim under it would only cost a blur.
     return Builder(
       builder: (context) {
         final form = formOf(context);
@@ -428,7 +336,6 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => switch (formOf(context)) {
-    // The sheet animates itself, with the route's controller.
     RaftSurfaceForm.sheet => child,
     RaftSurfaceForm.dialog || RaftSurfaceForm.popover => child,
     RaftSurfaceForm.page => SlideTransition(
@@ -446,15 +353,6 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
   };
 }
 
-/// The scrolling sheet: draggable detents (the opening size and the large
-/// one) with one rule for closing it. A drag down to the bottom is a request
-/// to close, answered the way Back and Esc are: [Navigator.maybePop]. A route
-/// that vetoes the pop (`PopScope(canPop: false)`, a form with unsaved input)
-/// hears `didPop: false` and the sheet slides back to its detent; the framework
-/// would close it with a raw `Navigator.pop` instead. Without [closesOnDrag]
-/// (a route opened with `dragDismissible: false`) a drag only moves between the detents: let go low or flung down, the sheet
-/// slides back to its opening size. Back, Esc and the close button still
-/// close it.
 class _DetentSheet extends StatefulWidget {
   const _DetentSheet({
     required this.initialSize,
@@ -478,13 +376,9 @@ class _DetentSheetState extends State<_DetentSheet>
   final controller = DraggableScrollableController();
   bool asking = false;
 
-  /// The height the sheet's sizes are fractions of.
   double extentHeight = 0;
   static const _minSize = .25;
 
-  /// The lowest the sheet goes: a sheet a drag may not close stops at its
-  /// opening size (the framework snaps to its minimum, which would strand it
-  /// there).
   double get minSize => widget.closesOnDrag ? _minSize : widget.initialSize;
 
   List<double> get snapSizes => [
@@ -495,8 +389,6 @@ class _DetentSheetState extends State<_DetentSheet>
   @override
   void update(double dy) {
     if (!controller.isAttached || extentHeight <= 0) return;
-    // Held just above the bottom: reaching it is a request to close, and
-    // that is asked once, when the drag ends.
     controller.jumpTo(
       (controller.size - dy / extentHeight).clamp(
         widget.closesOnDrag ? _minSize + .01 : minSize,
@@ -509,11 +401,8 @@ class _DetentSheetState extends State<_DetentSheet>
   void end(double velocityDy) {
     if (!controller.isAttached) return;
     final size = controller.size;
-    // Flung down, or let go below half the opening size: a request to close,
-    // answered the way a finger's drag to the bottom is.
     if (widget.closesOnDrag &&
         (velocityDy > 700 || size < widget.initialSize / 2)) {
-      // Reaching the bottom asks the route (see [onExtent]).
       unawaited(
         controller.animateTo(
           _minSize,
@@ -544,8 +433,6 @@ class _DetentSheetState extends State<_DetentSheet>
   }
 
   bool onExtent(DraggableScrollableNotification n) {
-    // Extent notifications arrive during layout. Repaint the sibling modal
-    // barrier after this frame's layout has finished.
     final onExtent = widget.onExtent;
     if (onExtent != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -560,13 +447,10 @@ class _DetentSheetState extends State<_DetentSheet>
   void close() {
     if (asking || !mounted) return;
     final route = ModalRoute.of(context);
-    // A reversing sheet can still report its minimum extent. Its drag
-    // belongs to that sheet, even after the route underneath becomes current.
     if (route?.isCurrent != true) return;
     asking = true;
     Navigator.of(context).maybePop().then((_) {
       asking = false;
-      // Still open: the route said no. Back to the detent it was opened at.
       if (mounted && route?.isCurrent == true && controller.isAttached) {
         unawaited(
           controller.animateTo(
@@ -594,7 +478,6 @@ class _DetentSheetState extends State<_DetentSheet>
           maxChildSize: widget.maxSize,
           snap: true,
           snapSizes: snapSizes,
-          // The framework closes at the bottom with a raw pop; this sheet asks.
           shouldCloseOnMinExtent: false,
           builder: (context, scroll) => widget.builder(scroll, this),
         ),
@@ -603,13 +486,11 @@ class _DetentSheetState extends State<_DetentSheet>
   );
 }
 
-/// Lets the route's super constructor take a builder that needs the route.
 class _SheetBuilder {
   Widget Function(BuildContext)? target;
   Widget call(BuildContext context) => target!(context);
 }
 
-/// Opens [content] in the form [policy] gives the window's layout class.
 Future<T?> showRaftPresented<T>(
   BuildContext context, {
   required RaftPresentationPolicy policy,
@@ -643,8 +524,6 @@ Future<T?> showRaftPresented<T>(
   );
 }
 
-/// The route [showRaftPresented] pushes, for hosts that keep the route (to
-/// close it, or to know whether it is open).
 RaftPresentedRoute<T> raftPresentedRoute<T>(
   BuildContext context, {
   required RaftPresentationPolicy policy,
@@ -694,7 +573,6 @@ class _PresentedFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The key lets the content move between frames with its state.
     final content = KeyedSubtree(
       key: route.contentKey,
       child: Builder(builder: (context) => route.content(context, form)),
@@ -718,7 +596,6 @@ class _PresentedFrame extends StatelessWidget {
   }
 }
 
-/// The dialog frame: centered with the dialog inset around it.
 class RaftDialogFrame extends StatelessWidget {
   const RaftDialogFrame({
     super.key,
@@ -733,11 +610,8 @@ class RaftDialogFrame extends StatelessWidget {
   final double? maxHeight;
   final bool fillsHeight;
 
-  /// Scroll the padded surface in the whole available viewport at normal
-  /// text size. Large text retains the bounded, pinned-control form layout.
   final bool scrollSurface;
 
-  /// Space between the window edge and the dialog.
   static const inset = RaftSpace.x4;
 
   @override
@@ -755,8 +629,6 @@ class RaftDialogFrame extends StatelessWidget {
             return Padding(
               padding: EdgeInsets.only(bottom: keyboard),
               child: SingleChildScrollView(
-                // Let a tap outside the card reach the route's dismissible
-                // barrier; dragging can still scroll the full backdrop.
                 hitTestBehavior: HitTestBehavior.translucent,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: available),
@@ -796,7 +668,6 @@ class RaftDialogFrame extends StatelessWidget {
   }
 }
 
-/// The full-page frame: opaque, inside the system insets, above the keyboard.
 class RaftPageFrame extends StatelessWidget {
   const RaftPageFrame({super.key, required this.child});
   final Widget child;
@@ -822,7 +693,6 @@ class RaftPageFrame extends StatelessWidget {
   }
 }
 
-/// The side-panel frame: docked to the trailing edge, full height.
 class RaftSideFrame extends StatelessWidget {
   const RaftSideFrame({super.key, required this.child, required this.width});
   final Widget child;

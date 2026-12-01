@@ -1,10 +1,3 @@
-// Web v1.24 TaskContentSlot (components/layout/TaskContentSlot.tsx) and the
-// Tasks page's open (components/task/tasksPage/tasksPageOpen.ts): a task
-// conversation opened from a row of the Tasks page, an Activity row or a
-// Search hit shows in place beside the list (`?open=task:<taskId>` beside
-// `?task=<channelId>:task:<taskId>`), the dialog's frameless page; Escape and
-// its × close it and focus goes back to the task's row. On a phone it is the
-// task's page in place of the list, its Back returning to it.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -20,12 +13,8 @@ import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'task_v2_mode.dart';
 import 'tasks_page/tasks_selection_escape.dart';
 
-/// The routes whose list a task opens beside (Web TasksRoute, InboxContentRoute,
-/// SearchContentRoute).
 const taskSlotRoutes = {RaftRoute.tasks, RaftRoute.activity, RaftRoute.search};
 
-/// Web `COLUMN_BOUNDS.detail`: the task's column beside the Tasks list, 400 by
-/// default, remembered; the list keeps [taskSlotListMin] beside it.
 const taskSlotWidth = PanelWidthStore(
   'raft.layout.taskSlotWidth',
   320,
@@ -34,7 +23,6 @@ const taskSlotWidth = PanelWidthStore(
 );
 const taskSlotListMin = 360.0;
 
-/// The task id of the slot [location] shows, when its `?task=` names it.
 String? taskSlotId(RaftLocation location) {
   final content = location.content, task = location.task;
   if (content?.kind != RaftContentKind.task || task == null) return null;
@@ -42,11 +30,6 @@ String? taskSlotId(RaftLocation location) {
   return taskIdOfTaskItem(task.itemId) == content!.id ? content.id : null;
 }
 
-/// Whether [row] opens beside the list on this route (Web
-/// useOpenTaskOnTasksPage / openTaskConversationRow / a task hit): a task with
-/// its own conversation, not a legacy or message-keyed one, on a desktop. The
-/// Tasks page has the slot with task v2 only (off, it is the status board,
-/// whose tasks open as the dialog: TasksRoute).
 bool opensInTaskSlot(
   WorkspaceController w,
   Map<String, dynamic> row, {
@@ -61,10 +44,6 @@ bool opensInTaskSlot(
       taskSurfaceItemId(row, v2) == '$taskConversationItemPrefix${row['id']}';
 }
 
-/// Where a task opened from [row] starts: beside the list when it came from
-/// a list ([fromList]: the Tasks page's board) or from the task already
-/// beside it (a task reference: the slot follows it), else over the current
-/// location.
 RaftLocation taskOpenLocation(
   WorkspaceController w,
   Map<String, dynamic> row,
@@ -76,8 +55,6 @@ RaftLocation taskOpenLocation(
     ? taskSlotLocation(w.location, row)
     : w.location;
 
-/// What the workspace task host lends the slot: the task it owns and how to
-/// close it. Null [surface] while there is no task to show.
 class TaskSlotScope extends InheritedWidget {
   const TaskSlotScope({
     super.key,
@@ -88,7 +65,6 @@ class TaskSlotScope extends InheritedWidget {
     required super.child,
   });
 
-  /// The task the slot shows; null when no slot is open.
   final String? taskId;
   final Widget Function(VoidCallback onClose)? surface;
   final VoidCallback onClose;
@@ -129,8 +105,6 @@ class TasksPageDetailFocus extends InheritedWidget {
       old.focused != focused || old.toggle != toggle;
 }
 
-/// The Tasks route's content row. The slot takes its width from the list,
-/// inside the same workspace chrome.
 class TasksPageDetailDock extends StatefulWidget {
   const TasksPageDetailDock({super.key, required this.child});
 
@@ -188,8 +162,6 @@ class _TasksPageDetailDockState extends State<TasksPageDetailDock> {
                     width: width,
                     child: RaftSidePanelFrame(
                       placement: RaftSidePanelPlacement.docked,
-                      // TasksRoute's border-l consumes space inside the
-                      // saved column width. The frame owns the seam paint.
                       child: Padding(
                         padding: EdgeInsets.only(left: seam.width),
                         child: TasksPageDetailFocus(
@@ -228,8 +200,6 @@ class _TasksPageDetailDockState extends State<TasksPageDetailDock> {
   }
 }
 
-/// The task beside the list. Escape inside it (not a field's, nor a menu's:
-/// those take their own) closes it, as its × does.
 class TaskContentSlot extends StatelessWidget {
   const TaskContentSlot({super.key});
 
@@ -255,10 +225,7 @@ class TaskContentSlot extends StatelessWidget {
         }
         final focused = FocusManager.instance.primaryFocus;
         if (focused?.context == null) return KeyEventResult.ignored;
-        // A field's Escape (the composer's, an input method's) is its own:
-        // it neither closes the task nor reaches the shell's Escape.
         if (_isField(focused!)) return KeyEventResult.skipRemainingHandlers;
-        // The Tasks page's selection ends first (its own Escape).
         if (TasksSelectionEscape.pending) return KeyEventResult.handled;
         if (focus?.focused == true && scope.onEscape == null) {
           focus!.toggle();
@@ -277,8 +244,6 @@ class TaskContentSlot extends StatelessWidget {
   }
 }
 
-/// Whether [node] is a text field's: the EditableText it focuses sits at or
-/// just under its Focus (a field may wrap its own Focus around it).
 bool _isField(FocusNode node) {
   final context = node.context!;
   if (context.findAncestorWidgetOfExactType<EditableText>() != null) {
@@ -295,8 +260,6 @@ bool _isField(FocusNode node) {
   return found;
 }
 
-/// Web TaskContentSlot's unavailable state: the task closed from inside
-/// (deleted) or is not one this account can open.
 class _TaskUnavailable extends StatelessWidget {
   const _TaskUnavailable({required this.onClose});
   final VoidCallback onClose;
@@ -327,11 +290,8 @@ class _TaskUnavailable extends StatelessWidget {
   );
 }
 
-/// The rows a task opens from, by task id, so closing the task can put focus
-/// back on its row (Web focusTasksPageRowAfterClose: the row's button).
 final _rows = <String, FocusNode>{};
 
-/// Marks [child] as the row of task [taskId].
 class TaskSlotRow extends StatefulWidget {
   const TaskSlotRow({super.key, required this.taskId, required this.child});
   final Object? taskId;
@@ -377,7 +337,6 @@ class _TaskSlotRowState extends State<TaskSlotRow> {
   }
 }
 
-/// After the slot has left the tree: focus the row's first control.
 void focusTaskSlotRow(String taskId) =>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final row = _rows[taskId];
@@ -388,7 +347,6 @@ void focusTaskSlotRow(String taskId) =>
           ?.requestFocus();
     });
 
-/// The location that opens [row]'s task beside the list.
 RaftLocation taskSlotLocation(RaftLocation at, Map<String, dynamic> row) =>
     at.withQuery({
       'open': 'task:${row['id']}',
@@ -398,16 +356,11 @@ RaftLocation taskSlotLocation(RaftLocation at, Map<String, dynamic> row) =>
       'legacyTask': null,
     });
 
-/// Whether opening [next] from [previous] replaces the entry (another task in
-/// the open slot) rather than pushing one.
 RaftNavigationKind taskSlotNavigationKind(RaftLocation previous) =>
     taskSlotId(previous) != null
     ? RaftNavigationKind.replace
     : RaftNavigationKind.push;
 
-/// Web openTaskConversationRow (an Activity task row: served `kind: task`)
-/// and a Search task hit (`channelType: task`): the task opens in the list's
-/// detail slot, on a phone its page over the list. False for any other row.
 bool openTaskFromList(
   WorkspaceController w,
   Map<String, dynamic> row, {
@@ -439,9 +392,6 @@ bool openTaskFromList(
   return true;
 }
 
-/// Builds with whether task v2 is on for [controller]'s server, evaluating it
-/// once (the Tasks page can be the first screen that needs it: its New task
-/// and its in-place open).
 class TaskV2FlagBuilder extends StatefulWidget {
   const TaskV2FlagBuilder({
     super.key,

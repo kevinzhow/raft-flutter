@@ -14,23 +14,8 @@ import 'recipes/recipe_runtime.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// Web MessageItem `TranslationIndicator` tones.
-enum RaftMessageTranslationTone {
-  /// A translation is shown (or its original): a Show original / Show
-  /// translation toggle.
-  normal,
+enum RaftMessageTranslationTone { normal, pending, failed }
 
-  /// `Translating…` with a pulsing icon and no action.
-  pending,
-
-  /// `Translation unavailable · Retry`.
-  failed,
-}
-
-/// Web MessageItem `TranslationIndicator` (`MessageItemTranslationStatus` /
-/// `MessageItemTranslationFailedStatus` with `MessageItemTranslationAction` /
-/// `MessageItemTranslationRetryAction`): a 12px Languages (or alert) icon,
-/// an optional status text and an optional underlined action.
 class RaftMessageTranslationStatus extends StatelessWidget {
   const RaftMessageTranslationStatus({
     super.key,
@@ -42,8 +27,6 @@ class RaftMessageTranslationStatus extends StatelessWidget {
   });
   final RaftMessageTranslationTone tone;
 
-  /// Web `title`: the action's tooltip, or the whole indicator's when there
-  /// is no action.
   final String tooltip;
   final String? message, actionLabel;
   final VoidCallback? onAction;
@@ -178,8 +161,6 @@ class _RaftTranslationActionState extends State<_RaftTranslationAction> {
   }
 }
 
-/// Web `animate-pulse` (opacity 1 → .5 → 1 over 2 s); still under reduced
-/// motion.
 class RaftPulse extends StatefulWidget {
   const RaftPulse({super.key, required this.child});
   final Widget child;
@@ -225,13 +206,9 @@ class _RaftPulseState extends State<RaftPulse>
   );
 }
 
-/// Web MessageItem's pending-translation body: `Skeleton variant="line"
-/// className="inline-block w-44 max-w-full align-middle"` on the body's
-/// first line box, so the row keeps one body line while it waits.
 class RaftMessageTranslationSkeleton extends StatelessWidget {
   const RaftMessageTranslationSkeleton({super.key, this.fontSize});
 
-  /// Message body font size (the line box follows the body's line height).
   final double? fontSize;
 
   @override
@@ -260,9 +237,7 @@ class _SkeletonLine extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => RaftSkeleton(
       variant: RaftSkeletonVariant.line,
-      // Elegant `rounded-full bg-foreground-strong/8` pill.
       themed: true,
-      // `w-44 max-w-full`.
       width: constraints.maxWidth.isFinite
           ? constraints.maxWidth.clamp(0, 176).toDouble()
           : 176,
@@ -270,9 +245,6 @@ class _SkeletonLine extends StatelessWidget {
   );
 }
 
-/// Web `MessageItemTranslationOriginal` (a `MarkdownBlockquote`, `not-italic`
-/// and `mt-1.5`) with its `MessageItemTranslationOriginalLabel`: the
-/// bilingual view's original text below the translation.
 class RaftMessageTranslationOriginal extends StatelessWidget {
   const RaftMessageTranslationOriginal({
     super.key,
@@ -282,7 +254,6 @@ class RaftMessageTranslationOriginal extends StatelessWidget {
   final String label;
   final Widget child;
 
-  /// The quote's text colour, which Web markdown prose inside it inherits.
   static Color? foreground(BuildContext context) {
     final t = RaftTokens.of(context), tokens = t.recipeTokens;
     return RaftMarkdownRecipe.resolve(tokens: tokens).blockquote
@@ -305,7 +276,6 @@ class RaftMessageTranslationOriginal extends StatelessWidget {
         .copyWith(fontStyle: FontStyle.normal);
     final margin = quote.margin;
     return Padding(
-      // `mt-1.5` replaces the blockquote's top margin.
       padding: EdgeInsets.only(top: 6, bottom: margin.bottom),
       child: ConstrainedBox(
         constraints: BoxConstraints(

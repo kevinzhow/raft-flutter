@@ -30,7 +30,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
   List<Map<String, dynamic>> access = [], apps = [], events = [];
   Map<String, dynamic> agent = {};
 
-  /// Filter chips come from the apps seen so far in the unfiltered list.
   Map<String, String> eventApps = {};
   String? nextCursor, filter;
   bool get manager =>
@@ -82,8 +81,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
     return true;
   }
 
-  /// Web `errorText(err, fallback)`: the server's `error` text, else this
-  /// action's `agent.apps.*` / `agent.detail.*` message.
   Future<void> _web(String fallback, Future<void> Function() action) =>
       withWebError(fallback, action, where: 'agent apps');
 
@@ -105,7 +102,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
     final results = await Future.wait([
       w.client.get(base),
       if (manages) w.client.get('$base/grantable-apps'),
-      // The events are readable by every member who can inspect the agent.
       w.client.get(
         '$base/events',
         query: {'limit': '25', if (filter != null) 'clientId': filter},
@@ -210,8 +206,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
     );
   }
 
-  /// Events whose payload is open under the row (Web `AppEventRow`): the
-  /// payload once read, or the failure. The row toggles; a read happens once.
   final Set<String> _openEvents = {};
   final Map<String, Object?> _payloads = {};
   final Map<String, String> _payloadFailures = {};
@@ -242,8 +236,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
     if (mounted) setState(() {});
   }
 
-  /// The payload under an open event: app-supplied data, shown as inert JSON
-  /// text, never as links or markup.
   Widget _payload(BuildContext context, String id) {
     final failure = _payloadFailures[id];
     if (failure != null) return RaftErrorBanner(failure, small: true);
@@ -263,15 +255,11 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
     bool selected = false,
   }) => RaftRecipeTextButton(
     label: label,
-    // `<Button size="sm" variant="outline"|"default" className="text-[11px]">`.
     variant: selected ? null : RaftButtonRecipeVariant.outline,
     text: RaftButtonText.px11,
     onPressed: onPressed,
   );
 
-  /// AgentAppAccessTab.tsx: `flex-1 overflow-y-auto bg-layer-panel px-5
-  /// py-4 space-y-6 theme-brutal:bg-white` with Applications and App events
-  /// sections.
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -367,7 +355,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
     );
   }
 
-  /// The delivery word beside an event: delivered / queued / expired.
   Widget? _eventStatus(BuildContext context, String status) {
     final label = switch (status) {
       'delivered' => 'Delivered',
@@ -426,8 +413,6 @@ class _AgentAppsState extends ManagementState<AgentAppAccessView> {
         if (manager && pending) ...[
           _small(
             raftText(context, 'Approve'),
-            // Approving an app's access: "Verify it's you" first (Web
-            // AgentAppAccessTab, reason agentAccess); deny never asks.
             () => run(
               () => withSecondFactorStepUp(
                 context,

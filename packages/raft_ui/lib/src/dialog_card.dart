@@ -1,13 +1,4 @@
-// Product dialog chrome shared by the channel dialogs: the Web `Modal`
-// backdrop (packages/web/src/components/Modal.tsx), `DialogCard`
-// (components/ui/DialogCard.tsx), `CloseButton` (components/ui/CloseButton.tsx),
-// `FormField` (components/ui/FormField.tsx) and `SectionEyebrow`
-// (components/ui/SectionEyebrow.tsx), plus a raft-ui `Button` painted from the
 // generated `buttonVariants` recipe with the call-site class overrides those
-// dialogs pass (`px-4 py-2 text-sm`, `w-full`, ...).
-//
-// Values come from the generated recipes (package:raft_ui/recipes.dart) and
-// tokens; Tailwind classes written in the Web JSX are resolved in comments.
 import 'form_controls.dart' show RaftField, RaftTextInput, RaftTextarea;
 
 import 'dart:math' as math;
@@ -34,8 +25,6 @@ import 'recipes/recipe_runtime.dart';
 import 'status_bar.dart';
 import 'theme.dart';
 
-/// Tailwind v4 text steps used by the dialogs (`--text-*` and its
-/// `--line-height`), in px.
 abstract final class RaftTextSteps {
   static const xs = (12.0, 16.0);
   static const sm = (14.0, 20.0);
@@ -44,7 +33,6 @@ abstract final class RaftTextSteps {
   static const xl = (20.0, 28.0);
 }
 
-/// CSS-like text style: absolute line height with half-leading split evenly.
 TextStyle raftCssTextStyle({
   required String family,
   required (double, double) step,
@@ -61,9 +49,6 @@ TextStyle raftCssTextStyle({
   leadingDistribution: TextLeadingDistribution.even,
 );
 
-/// raft-ui `Button` painted from `buttonVariants`. [padding], [textStep] and
-/// [expand] are the JSX `className` overrides (`px-4 py-2`, `text-sm`,
-/// `w-full`).
 class RaftRecipeButton extends StatelessWidget {
   const RaftRecipeButton({
     super.key,
@@ -92,37 +77,22 @@ class RaftRecipeButton extends StatelessWidget {
     this.metricsKey,
   });
 
-  /// A product icon button that is smaller than the raft-ui icon size (the
-  /// feedback attachment's remove badge): the ported surface keeps its recipe
-  /// look at this extent instead of the 32px `icon-xs`.
   final double? squareExtent;
 
-  /// Component-specific size/type values, shared by both surface renderers.
   final String? metricsKey;
 
-  /// Callsite `underline`.
   final bool underline;
 
-  /// Callsite `h-auto min-h-8 whitespace-normal text-center`: the recipe
-  /// height is a minimum and a long label wraps.
   final bool autoHeight;
 
-  /// Callsite `disabled:opacity-*` replacing the recipe's disabled opacity.
   final double? disabledOpacity;
 
-  /// Paints the focus-visible ring while focused even after a pointer press
-  /// (Blink keeps `:focus-visible` on an element that script focused when a
-  /// click lands on it again).
   final bool focusRing;
 
-  /// Focus node of the control (e.g. a modal's primary action that takes
-  /// focus when it opens).
   final FocusNode? focusNode;
 
-  /// The glyph follows the label (`{label}<ChevronRight />`).
   final bool glyphTrailing;
 
-  /// Callsite `font-bold` etc.
   final FontWeight? fontWeight;
   final String? label;
   final RaftGlyph? glyph;
@@ -137,7 +107,6 @@ class RaftRecipeButton extends StatelessWidget {
   final String? tooltip;
   final Color? foreground;
 
-  /// `gap-*` override of the recipe gap.
   final double? gap;
   @override
   Widget build(BuildContext context) => RaftButton(
@@ -168,10 +137,6 @@ class RaftRecipeButton extends StatelessWidget {
   );
 }
 
-/// Web v1.24 `CloseButton`: ghost `icon-md` Button (the 32px ×) that, with a
-/// mouse on a desktop, is a 28px bar button at radius 6
-/// (`md:pointer-fine:size-(--bar-button-size) rounded-(--bar-button-radius)`,
-/// `BAR_BUTTON_DESKTOP`).
 class RaftCloseButton extends StatelessWidget {
   const RaftCloseButton({
     super.key,
@@ -214,19 +179,14 @@ class RaftCloseButton extends StatelessWidget {
     return RaftRecipeButton(
       variant: RaftButtonRecipeVariant.ghost,
       size: RaftButtonRecipeSize.iconMd,
-      // `<X size={20} />`, but the recipe's `& svg:not([class*='size-'])`
-      // width/height win over Lucide's size attributes.
       glyph: RaftGlyph.x,
       tooltip: raftText(context, tooltip),
       onPressed: onPressed,
-      // text-foreground-muted.
       foreground: t.colors['foreground-muted'],
     );
   }
 }
 
-/// The quiet icon action beside [RaftCloseButton] in a panel bar that opens the
-/// message's thread (Web `PanelAction` with the raft-ui `ThreadIcon`).
 class RaftThreadViewButton extends StatelessWidget {
   const RaftThreadViewButton({
     super.key,
@@ -250,19 +210,10 @@ class RaftThreadViewButton extends StatelessWidget {
   }
 }
 
-/// Web `Modal`: `fixed inset-0 overflow-y-auto bg-layer-backdrop
-/// backdrop-blur-[2px]`, then `flex min-h-full p-4`
-/// and a `m-auto flex w-full justify-center` column holding [child].
-///
-/// Inside a presented form window ([showRaftForm]) the route draws the scrim,
-/// the centering and the sheet, so the backdrop only passes [child] through
-/// (scrolling when it is taller than the window); [child] keeps its state when
-/// the window crosses the sheet / dialog breakpoint.
 class RaftModalBackdrop extends StatefulWidget {
   const RaftModalBackdrop({super.key, required this.child, this.onBackdrop});
   final Widget child;
 
-  /// `closeOnBackdrop`: a press on the backdrop itself (not on [child]).
   final VoidCallback? onBackdrop;
 
   @override
@@ -291,8 +242,6 @@ class _RaftModalBackdropState extends State<RaftModalBackdrop> {
     final scrim = RaftDialogNested.of(context)
         ? t.colors['layer-backdrop-nested']!
         : t.colors['layer-backdrop']!;
-    // The scrim dims the status bar band over its width too (see
-    // `status_bar.dart`: a modal inside the host's scope publishes it).
     return RaftStatusBarSource(
       color: scrim,
       overlay: true,
@@ -300,13 +249,11 @@ class _RaftModalBackdropState extends State<RaftModalBackdrop> {
         enabled: blur > 0,
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: RaftDialogBackdrop(
-          // The scrim fills the window; the card keeps to one side of a hinge.
           child: _FoldAvoiding(
             child: LayoutBuilder(
               builder: (context, box) {
                 Widget content = _PixelCenter(child: child);
                 if (onBackdrop != null) {
-                  // Presses inside [child] never reach the backdrop handler.
                   content = GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: onBackdrop,
@@ -328,13 +275,7 @@ class _RaftModalBackdropState extends State<RaftModalBackdrop> {
                     child: content,
                   );
                 }
-                // Edge to edge: the layer spans the window, so a dialog taller
-                // than the screen must scroll clear of the gesture / nav bar.
-                // The centring area shrinks by the same amount (0 on desktop).
                 final inset = raftBottomInset(context);
-                // Web's Dialog caps the popup at `100dvh - 2rem` and scrolls
-                // inside the card: a card gets this cap, so the window itself
-                // only scrolls for content that is not a card.
                 final cap = box.hasBoundedHeight
                     ? math.max(0.0, box.maxHeight - inset - 32)
                     : null;
@@ -358,8 +299,6 @@ class _RaftModalBackdropState extends State<RaftModalBackdrop> {
   }
 }
 
-/// The height a card may take inside [RaftModalBackdrop] (`100dvh - 2rem`),
-/// above which the card scrolls its own content.
 class RaftModalCardCap extends InheritedWidget {
   const RaftModalCardCap({
     super.key,
@@ -376,7 +315,6 @@ class RaftModalCardCap extends InheritedWidget {
       maxHeight != oldWidget.maxHeight;
 }
 
-/// Keeps the card off a fold or hinge while the scrim still spans the window.
 class _FoldAvoiding extends StatelessWidget {
   const _FoldAvoiding({required this.child});
   final Widget child;
@@ -384,10 +322,6 @@ class _FoldAvoiding extends StatelessWidget {
   Widget build(BuildContext context) => DisplayFeatureSubScreen(child: child);
 }
 
-/// `m-auto` centring as Chromium paints it: layout keeps the half-pixel
-/// (a 463px dialog in 800px sits at y = 168.5, which is also its screenshot
-/// origin) while painting rounds the half up (169), so edges and text land on
-/// whole pixels like Blink's snapped boxes.
 class _PixelCenter extends SingleChildRenderObjectWidget {
   const _PixelCenter({required Widget child}) : super(child: child);
   @override
@@ -414,7 +348,6 @@ class _RenderPixelCenter extends RenderShiftedBox {
       (size.height - child.size.height) / 2,
     );
     (child.parentData! as BoxParentData).offset = at;
-    // Half a pixel (only) rounds up.
     double up(double v) => v - v.floorToDouble() == .5 ? .5 : 0;
     _snap = Offset(up(at.dx), up(at.dy));
   }
@@ -428,17 +361,11 @@ class _RenderPixelCenter extends RenderShiftedBox {
   }
 }
 
-/// Opens [builder] the way the Web mounts `Modal`: a full-window layer whose
-/// backdrop is painted by [RaftModalBackdrop] (not a Material barrier). Like
-/// Web (`closeOnEscape` defaults to true) Escape closes it ([RaftDismissScope]);
-/// a scrim tap does not (`closeOnBackdrop` is opt-in).
 Future<T?> showRaftModal<T>(
   BuildContext context, {
   required WidgetBuilder builder,
 }) => showRaftDialog<T>(context: context, modal: true, builder: builder);
 
-/// The route [showRaftModal] pushes, for hosts that open and close a modal
-/// from state (no barrier; [builder] paints its own backdrop, no transition).
 RawDialogRoute<T> raftModalRoute<T>({
   required WidgetBuilder builder,
   RouteSettings? settings,
@@ -452,13 +379,6 @@ RawDialogRoute<T> raftModalRoute<T>({
   ),
 );
 
-/// Web `DialogCard`: `Card w-full max-w-md p-6`; header `mb-4 flex
-/// items-center justify-between border-b-0 p-0` with a `CardTitle`
-/// `text-lg font-bold` (sentence case) and a [RaftCloseButton] (`X` 20).
-///
-/// In a presented form window on a phone ([showRaftForm], below 768) the card
-/// is the sheet: the title and close button pin to the top, [child] scrolls
-/// and [actions] pin to the bottom, above the keyboard.
 class RaftDialogCard extends StatelessWidget {
   const RaftDialogCard({
     super.key,
@@ -477,7 +397,6 @@ class RaftDialogCard extends StatelessWidget {
   final Widget child;
   final double maxWidth, footerGap;
 
-  /// DialogCard `description` under the title (Raft look).
   final String? description;
   final RaftGlyph? titleGlyph;
   final Widget? actions, footer;
@@ -495,8 +414,6 @@ class RaftDialogCard extends StatelessWidget {
   );
 }
 
-/// Web `FormField` over raft-ui `Field`/`FieldLabel`/`LabelAsterisk`/`LabelOptional` in the dialogs:
-/// the shared [RaftField] with this call shape.
 class RaftProductFormField extends StatelessWidget {
   const RaftProductFormField({
     super.key,
@@ -515,7 +432,6 @@ class RaftProductFormField extends StatelessWidget {
   final FontWeight? labelWeight;
   final String? hint, error;
 
-  /// Label / hint face when the host is not under `font-display` (a portal).
   final String? family;
   @override
   Widget build(BuildContext context) => RaftField(
@@ -528,8 +444,6 @@ class RaftProductFormField extends StatelessWidget {
   );
 }
 
-/// Web `SectionEyebrow`: `text-xs font-bold text-foreground-muted` (sentence
-/// case, decision 0002) plus the call-site [padding]/[background]/[color].
 class RaftDialogSectionEyebrow extends StatelessWidget {
   const RaftDialogSectionEyebrow(
     this.text, {
@@ -564,8 +478,6 @@ class RaftDialogSectionEyebrow extends StatelessWidget {
   }
 }
 
-/// raft-ui `Input` (single line) or `Textarea rows={2}` (multiline:
-/// textarea recipe `min-height: 96px`, scrolling inside that box).
 class RaftDialogTextInput extends StatelessWidget {
   const RaftDialogTextInput({
     super.key,
@@ -587,10 +499,8 @@ class RaftDialogTextInput extends StatelessWidget {
   final TextEditingController controller;
   final String? placeholder, semanticLabel;
 
-  /// Web `readOnly` Input; [mono] is `font-mono text-xs`.
   final bool multiline, autofocus, enabled, obscure, readOnly, mono;
 
-  /// Use keyboard-modality focus paint on the single-line recipe input.
   final bool focusRingFollowsInputModality;
   final RaftGlyph? leadingGlyph;
   final ValueChanged<String>? onChanged, onSubmitted;

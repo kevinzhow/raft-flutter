@@ -7,8 +7,6 @@ import 'package:flutter/widgets.dart';
 
 import 'html_region_native_types.dart';
 
-/// Captures the existing HUD without changing its layout or repaint recipe.
-/// Overflow only preserves the canonical shadow outside the widget's box.
 class RaftHtmlHintRasterBoundary extends SingleChildRenderObjectWidget {
   const RaftHtmlHintRasterBoundary({
     super.key,
@@ -100,9 +98,6 @@ Future<RaftHtmlNativeRegionHint?> raftCaptureHtmlRegionHint(
   final image = box.capture(ratio);
   Future<ByteData?> encoded;
   try {
-    // The engine retains its own image reference when encoding starts. Release
-    // this Dart handle immediately, including when the preview retires while
-    // PNG encoding is still pending.
     encoded = image.toByteData(format: ui.ImageByteFormat.png);
   } finally {
     image.dispose();

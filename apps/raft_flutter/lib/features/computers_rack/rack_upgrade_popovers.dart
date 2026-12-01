@@ -1,15 +1,9 @@
-// RackRowAction's two popovers (Web v1.24 features/computer/RackRowAction.tsx
-// :96-150): "Upgrade to v…" for a Computer the web cannot upgrade opens the
-// command to run on that machine; beside a one-click Upgrade, a warning icon
-// opens why the web upgrade may fail (the failed request's cause, or the
-// installer repair advice) with the same command.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../computer_setup_commands.dart';
 
-/// What the hint says: a failed request's cause, or "repair first".
 class RackUpgradeHint {
   const RackUpgradeHint.failure(RaftUpgradeFailureHint this.failure);
   const RackUpgradeHint.repair() : failure = null;
@@ -21,7 +15,6 @@ void _openInstallGuide() => launchUrl(
   mode: LaunchMode.externalApplication,
 );
 
-/// `manualUpgrade`: the row button with its popover.
 class RackManualUpgradeButton extends StatelessWidget {
   const RackManualUpgradeButton({
     super.key,
@@ -38,7 +31,6 @@ class RackManualUpgradeButton extends StatelessWidget {
     trigger: (context, focus, toggle) => RaftButton(
       key: ValueKey('rack-manual-upgrade-$machineId'),
       label: raftFormat(context, 'Upgrade to v{version}', {'version': version}),
-      // Not the one-click mark: this one opens the command to run there.
       glyph: RaftGlyph.terminal,
       secondary: true,
       focusNode: focus,
@@ -59,7 +51,6 @@ class RackManualUpgradeButton extends StatelessWidget {
   );
 }
 
-/// `oneClick` with a failure or repair hint: the warning icon before Upgrade.
 class RackUpgradeHintButton extends StatelessWidget {
   const RackUpgradeHintButton({
     super.key,

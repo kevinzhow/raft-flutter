@@ -15,7 +15,6 @@ export 'attachment_disk_cache.dart';
 export 'attachment_image_store.dart';
 export 'attachment_transfer.dart';
 
-/// No capability URL, bearer credential or disk path is retained in this identity.
 class AttachmentImageScope {
   const AttachmentImageScope({
     required this.origin,
@@ -38,9 +37,6 @@ class AttachmentImageScope {
   int get hashCode => Object.hash(origin, principal, server, generation, role);
 }
 
-/// Attachment IDs are immutable in the pinned upload contract. Projected
-/// metadata fields also fence same-ID metadata/content-revision replacement.
-/// Unknown capability URL/credential fields are deliberately excluded.
 class AttachmentImageKey {
   const AttachmentImageKey({
     required this.scope,
@@ -65,21 +61,17 @@ class AttachmentImageKey {
     revision: revisionOf(metadata),
   );
 
-  /// The attachment's content identity: its id plus every projected field
-  /// that fences same-ID replacement.
   static String revisionOf(Map<String, dynamic> metadata) => jsonEncode([
-    metadata['id'], metadata['mimeType'], metadata['sizeBytes'],
-    metadata['width'], metadata['height'],
-    // These optional fields are used only if an accepted projection adds
-    // them. They are not invented backend version or revalidation APIs.
+    metadata['id'],
+    metadata['mimeType'],
+    metadata['sizeBytes'],
+    metadata['width'],
+    metadata['height'],
     metadata['contentVersion'],
     metadata['contentHash'],
     metadata['updatedAt'],
   ]);
 
-  /// Persistent key of a derived entry of one attachment that is not an image
-  /// source: a preview input [kind] such as `file`, `preview` or `html`. Same
-  /// identity, channel and revision rules as [storeKey].
   static AttachmentImageStoreKey storeKeyOf({
     required AttachmentImageScope scope,
     required String channelId,
@@ -93,11 +85,8 @@ class AttachmentImageKey {
   final AttachmentImageScope scope;
   final String channelId, attachmentId, revision, rendition;
 
-  /// Decoded-bitmap bound; null decodes the source at its intrinsic size
-  /// (within the repository's decoded budget). Only the lightbox does that.
   final AttachmentDecodeTarget? target;
 
-  /// The fetched/persisted bytes this key decodes; independent of [target].
   AttachmentImageKey get source => target == null
       ? this
       : AttachmentImageKey(
@@ -108,24 +97,12 @@ class AttachmentImageKey {
           rendition: rendition,
         );
 
-  /// Persistent identity: the authentication generation and role are not part
-  /// of it (they change per launch); the repository re-verifies authority
-  /// before every read.
   AttachmentImageStoreKey get storeKey => AttachmentImageStoreKey(
     identity: storeIdentity(scope),
     channelId: channelId,
     entry: jsonEncode([attachmentId, revision, rendition]),
   );
 
-  /// Persisted entries that can serve this key, best first. With
-  /// [bestAvailable] (list rows, cards, posters: pictures whose exact
-  /// resolution does not matter) the original decoded at the target size
-  /// comes first, else the server thumbnail. Which of the two a message asks
-  /// for depends on whether it currently carries a `thumbnailUrl`, which
-  /// varies between launches; without this the other version would be
-  /// downloaded again. Without it (the lightbox and its preloads) only this
-  /// key's own rendition counts: a stored 320px thumbnail never stands in for
-  /// the full picture.
   List<AttachmentImageStoreKey> storeLookup({required bool bestAvailable}) =>
       bestAvailable && _isImageRendition(rendition)
       ? [_withRendition('original'), _withRendition('thumbnail')]
@@ -144,7 +121,6 @@ class AttachmentImageKey {
   static String storeIdentity(AttachmentImageScope scope) =>
       identityOf(scope.origin, scope.principal, scope.server);
 
-  /// Disk identity of one account on one server (see [storeKey]).
   static String identityOf(String origin, String principal, String server) =>
       jsonEncode([origin, principal, server]);
 
@@ -162,9 +138,6 @@ class AttachmentImageKey {
       Object.hash(scope, channelId, attachmentId, revision, rendition, target);
 }
 
-/// The physical-pixel box an image is displayed in. Decoding keeps the source
-/// aspect ratio: [cover] fills the box (cropped by BoxFit.cover), otherwise
-/// it fits inside. Sizes are bucketed so small layout changes share a decode.
 @immutable
 class AttachmentDecodeTarget {
   const AttachmentDecodeTarget._(this.width, this.height, this.cover);
@@ -188,7 +161,6 @@ class AttachmentDecodeTarget {
   final int width, height;
   final bool cover;
 
-  /// Decoded size of a [sourceWidth]x[sourceHeight] image; never upscales.
   (int, int) decodedSize(int sourceWidth, int sourceHeight) {
     final sx = width / sourceWidth, sy = height / sourceHeight;
     final scale = math.min(1.0, cover ? math.max(sx, sy) : math.min(sx, sy));
@@ -216,22 +188,15 @@ class AttachmentImageBudgetExceeded implements Exception {
   const AttachmentImageBudgetExceeded();
 }
 
-/// The codec explicitly rejected the image's format or encoded data.
 class AttachmentImageDecodeFailed implements Exception {
   const AttachmentImageDecodeFailed();
 }
 
-/// A decoder failure that does not establish that the source bytes are bad.
-/// Native allocation failures and unknown errors can recover on a later try.
 class AttachmentImageDecodeUnavailable implements Exception {
   const AttachmentImageDecodeUnavailable(this.cause);
   final Object cause;
 }
 
-/// Keeps the actual decoded image alive across ordinary row recycling.
-/// A provider alone would avoid a bytes GET but could be re-decoded after the
-/// global ImageCache evicts its codec. This handle is disposed on our own LRU,
-/// authority invalidation or owner disposal.
 class DecodedAttachmentImage {
   DecodedAttachmentImage({
     required this.provider,
@@ -243,11 +208,8 @@ class DecodedAttachmentImage {
   });
   final ImageProvider provider;
 
-  /// Bytes retained in memory: zero for a still image (only its bitmap is
-  /// kept), the encoded source for an animated one.
   final int encodedBytes, decodedBytes;
 
-  /// Decoded bitmap dimensions (0 when the decoder did not report them).
   final int width, height;
   final Future<void> Function() _release;
   bool _released = false;
@@ -264,9 +226,6 @@ typedef AttachmentImageDecoder = Future<DecodedAttachmentImage> Function(
   AttachmentDecodeTarget? target,
 );
 
-/// Returns its owner-held completer even after Flutter's global LRU evicts its
-/// key. Keeping bytes or a MemoryImage alone would not prevent a new codec.
-/// Used for animated images, wrapped in a [ResizeImage] at the decode size.
 class AttachmentMemoryImage extends MemoryImage {
   AttachmentMemoryImage(super.bytes);
   final _AttachmentImageLifetime _lifetime = _AttachmentImageLifetime();
@@ -289,16 +248,12 @@ class AttachmentMemoryImage extends MemoryImage {
   }
 }
 
-/// Cache lifetime is owner state, rather than mutable provider identity fields.
 class _AttachmentImageLifetime {
   ImageStreamCompleter? completer;
   bool retired = false;
   int codecCreations = 0;
 }
 
-/// A still image decoded once at its display size. The encoded bytes are not
-/// retained; every resolution hands out a clone of the owned bitmap
-/// synchronously, so a recycled or revisited row paints it in its first frame.
 class AttachmentBitmapImage extends ImageProvider<AttachmentBitmapImage> {
   AttachmentBitmapImage._(this._image);
   ui.Image? _image;
@@ -323,8 +278,6 @@ class AttachmentBitmapImage extends ImageProvider<AttachmentBitmapImage> {
   }
 }
 
-/// Decoded dimensions for [target] (or the intrinsic size), scaled down so the
-/// bitmap stays within [maxDecodedBytes].
 (int, int) attachmentDecodeSize(
   int width,
   int height,
@@ -337,16 +290,12 @@ class AttachmentBitmapImage extends ImageProvider<AttachmentBitmapImage> {
     final scale = math.sqrt(maxDecodedBytes / (w * h * 4));
     w = math.max(1, (w * scale).floor());
     h = math.max(1, (h * scale).floor());
-    // An extremely narrow image can round one dimension up to 1 pixel.
     w = math.min(w, maxDecodedBytes ~/ 4);
     h = math.min(h, maxDecodedBytes ~/ (w * 4));
   }
   return (w, h);
 }
 
-/// Decodes [bytes] once, at the [target] display size when given. A still
-/// image keeps only the decoded bitmap; an animated image keeps its encoded
-/// bytes and a size-bounded codec.
 Future<DecodedAttachmentImage> decodeAttachmentImage(
   Uint8List bytes, {
   AttachmentDecodeTarget? target,
@@ -381,9 +330,6 @@ Future<DecodedAttachmentImage> decodeAttachmentImage(
         width: frame.image.width,
         height: frame.image.height,
         release: () async {
-          // Retire first, synchronously: the bitmap is gone when a drop returns,
-          // not after the eviction's microtask (which a test zone, or a loaded
-          // machine, may run after the owner is already torn down).
           final eviction = provider.evict();
           provider._retire();
           await eviction;
@@ -398,8 +344,6 @@ Future<DecodedAttachmentImage> decodeAttachmentImage(
   return _decodeAnimatedAttachmentImage(bytes, width, height);
 }
 
-/// Animated images keep their encoded bytes; kept out of [decodeAttachmentImage]
-/// so the still-image path's closures do not share a Context with `bytes`.
 Future<DecodedAttachmentImage> _decodeAnimatedAttachmentImage(
   Uint8List bytes,
   int width,
@@ -454,11 +398,8 @@ class AttachmentImageLease {
   AttachmentImageKey get key => _entry.key;
   bool get active => !_released && _owner._live(_entry) && _authorized();
 
-  /// Synchronous read of the decoded image; null while it is still loading,
-  /// and once the lease or its authority is gone.
   ImageProvider? get value => active ? _entry.value?.provider : null;
 
-  /// The decoded record (dimensions, retained bytes) while [value] is.
   DecodedAttachmentImage? get decoded => active ? _entry.value : null;
   Future<ImageProvider> get ready async {
     final value = await _entry.ready.future;
@@ -466,17 +407,10 @@ class AttachmentImageLease {
     return value.provider;
   }
 
-  /// True once the image was served from the persistent store (no network).
   bool get fromStore => _entry.fromStore;
 
-  /// Bytes of the network fetch behind this image, throttled. Null until the
-  /// entry goes to the network (it stays null for queued work and disk-cache
-  /// hits), so a cached image never shows a bar. Entries sharing one source
-  /// (list preview and lightbox) see the same numbers from one download.
   ValueListenable<AttachmentTransferProgress?> get progress => _entry.transfer;
 
-  /// True only while the loader explicitly waits for the original's address.
-  /// Uses the same progress notifier; zero received bytes do not imply this.
   bool get waitingForAddress => active && _entry.transfer.waitingForAddress;
 
   void release() {
@@ -492,17 +426,12 @@ class AttachmentImageLease {
     }
   }
 
-  /// Releases and, when no other consumer holds it, frees the decoded image
-  /// instead of keeping it in the LRU (full-resolution lightbox images).
   void discard() {
     release();
     if (_entry.leases.isEmpty) _owner._drop(_entry);
   }
 }
 
-/// An entry's progress mirror. A lease can outlive its dropped entry (and the
-/// drop disposes this), so a late listener gets a quiet no-op instead of the
-/// "used after disposed" assertion; nothing publishes after the drop anyway.
 class _EntryProgress extends ValueNotifier<AttachmentTransferProgress?> {
   _EntryProgress() : super(null);
   bool _gone = false;
@@ -513,7 +442,6 @@ class _EntryProgress extends ValueNotifier<AttachmentTransferProgress?> {
     final next = phase == AttachmentFetchPhase.waitingForAddress;
     if (next == waitingForAddress) return;
     waitingForAddress = next;
-    // Keep value (including null) and byte throttling exactly as they were.
     notifyListeners();
   }
 
@@ -532,8 +460,6 @@ class _EntryProgress extends ValueNotifier<AttachmentTransferProgress?> {
 
 class _ImageEntry {
   _ImageEntry(this.key, this.load) {
-    // A retired last consumer can legitimately abandon the shared completion.
-    // Observe that internal future; every live lease still receives its error.
     unawaited(
       ready.future.then<void>((_) {}, onError: (Object _, StackTrace _) {}),
     );
@@ -544,11 +470,8 @@ class _ImageEntry {
   final ready = Completer<DecodedAttachmentImage>();
   final Set<AttachmentImageLease> leases = {};
 
-  /// Mirror of the joined fetch's progress for this entry's consumers.
   final transfer = _EntryProgress();
 
-  /// Publishes progress unless the entry was dropped (its [transfer] is
-  /// disposed then).
   void report(AttachmentTransferProgress? progress) {
     if (!retired) transfer.value = progress;
   }
@@ -560,27 +483,18 @@ class _ImageEntry {
   DecodedAttachmentImage? value;
   _SourceFetch? fetch;
 
-  /// The token handed to this entry's network loader; cancelled on drop.
   CancelToken? fetchCancel;
   bool retired = false, fromStore = false;
 
-  /// Requested by an explicit open rather than background list work.
   bool foreground = false;
 
-  /// May be served by any stored version of the attachment's image (see
-  /// [AttachmentImageKey.storeLookup]); set by the first consumer.
   bool bestAvailable = false;
 
-  /// When the last lease was returned ([AttachmentImageRepository.clock]);
-  /// null while a lease is held.
   Duration? idleSince;
 }
 
-/// One network fetch of a source shared by every decode of it (list preview
-/// and lightbox). Cancelled once no waiting entry remains.
 class _SourceFetch {
   _SourceFetch(this.key) {
-    // One throttled sink per download, fanned out to every waiting entry.
     cancel = AttachmentFetchToken(
       transfer.report,
       reportPhase: (next) {
@@ -606,8 +520,6 @@ class _SourceFetch {
   bool persisted = false;
   bool _disposed = false;
 
-  /// Ends the progress sink for good; safe to call from both the end of the
-  /// transfer and the abandonment of it.
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -615,11 +527,6 @@ class _SourceFetch {
   }
 }
 
-/// One workspace/controller owns one bounded volatile repository. Retention
-/// authority is NOT widget visibility: the owner verifies current identity,
-/// membership/capabilities and canonical message/attachment projection. Each
-/// lease independently gates publication with the mounted row's visibility.
-/// The owner must synchronize on notifications and dispose on logout/disposal.
 class AttachmentImageRepository {
   AttachmentImageRepository({
     required this._scope,
@@ -650,32 +557,18 @@ class AttachmentImageRepository {
   final bool Function(AttachmentImageKey) _retainedAuthority;
   final AttachmentImageDecoder? _decoder;
 
-  // Network transfers remain concurrent. Decode and publish one bitmap at a
-  // time so two codecs cannot both spend the same remaining decoded budget.
   Future<void>? _decoding;
 
-  /// Persistent bytes behind the decoded entries; read only for keys that
-  /// pass [canRead] and an active lease. Known invalid data is not retained;
-  /// recoverable decoder failures keep the source for a later retry.
   final AttachmentImageByteStore? store;
   final int maxEntries, maxEncodedBytes, maxDecodedBytes, maxConcurrentLoads;
 
-  /// Idle cache target versus temporary active-image capacity. The workspace
-  /// selects both from device RAM; generic callers can keep a strict bound.
   final int maxActiveDecodedBytes;
   Duration? _pressureUntil;
 
-  /// Extra concurrent loads granted to foreground (explicitly opened) images.
   final int foregroundExtra;
 
-  /// A decoded image nobody holds a lease on is dropped once it has been idle
-  /// this long. Revisiting a conversation within it paints in the first frame;
-  /// later it is read back from the byte store. The sweep runs on repository
-  /// activity (taking or returning a lease) and on [trimIdle]; there is no
-  /// timer, so an idle app does no work and tests need no teardown.
   final Duration idleTtl;
 
-  /// Monotonic time source of the idle sweep (a test seam).
   final Duration Function() clock;
   Duration? _lastSweep;
   static Duration Function() _monotonicClock() {
@@ -698,8 +591,6 @@ class AttachmentImageRepository {
   bool _live(_ImageEntry e) =>
       !e.retired && identical(_entries[e.key], e) && canRead(e.key);
 
-  /// Identity changes discard all providers. Ordinary channel navigation may
-  /// retain authorized canonical rows; revoked/removed resources never do.
   void synchronize(AttachmentImageScope next) {
     if (_disposed) return;
     if (next != _scope) {
@@ -720,8 +611,6 @@ class AttachmentImageRepository {
     bool bestAvailable = false,
   }) {
     if (!canRead(key) || !authorized()) throw const StaleAttachmentImage();
-    // A same attachment/message slot with a changed projected revision retires
-    // its old work. The old completion cannot enter the new cache or widget.
     for (final e in _entries.values.toList()) {
       if (e.key.scope == key.scope &&
           e.key.channelId == key.channelId &&
@@ -749,7 +638,6 @@ class AttachmentImageRepository {
       }
     } else {
       _entries[key] = e;
-      // An explicit open outranks background list work still waiting.
       if (foreground && !e.foreground) {
         e.foreground = true;
         if (_queue.remove(e)) _queue.addFirst(e);
@@ -766,8 +654,6 @@ class AttachmentImageRepository {
 
   bool _liveDetached(_ImageEntry e) => !e.retired && canRead(e.key);
 
-  /// A lease on an already decoded image, or null when [key] is not ready.
-  /// Never starts a load; lets a row paint a cached image in its first frame.
   AttachmentImageLease? acquireReady(
     AttachmentImageKey key, {
     required bool Function() authorized,
@@ -785,9 +671,6 @@ class AttachmentImageRepository {
     return lease;
   }
 
-  /// Drops every decoded image no lease holds (memory pressure, app in the
-  /// background). Returns the number dropped. Held images stay: their widget
-  /// owns the decision to let go. [reason] labels optional debug diagnostics.
   int trimIdle({bool pressure = false, String? reason}) {
     final before = decodedByteCount;
     if (pressure) _pressureUntil = clock() + const Duration(seconds: 30);
@@ -808,8 +691,6 @@ class AttachmentImageRepository {
     return dropped;
   }
 
-  /// Drops unleased decoded images idle for [idleTtl]. Cheap enough to run on
-  /// every lease change (at most [maxEntries] entries), and rate-limited.
   void _sweepIdle() {
     final now = clock();
     final last = _lastSweep;
@@ -834,8 +715,6 @@ class AttachmentImageRepository {
         (e) => e.leases.isEmpty && e.value != null,
       );
       if (idle.isEmpty) {
-        // In-use bitmaps can temporarily exceed the idle cache target. Their
-        // leases, not an LRU eviction, decide when they leave the screen.
         if (_entries.length + entries <= maxEntries &&
             _encoded + encoded <= maxEncodedBytes &&
             _decoded + decoded <= maxActiveDecodedBytes) {
@@ -859,8 +738,6 @@ class AttachmentImageRepository {
 
   void _pump() {
     while (!_disposed && _queue.isNotEmpty) {
-      // A user-opened image does not wait behind list thumbnails: it may use
-      // [foregroundExtra] slots beyond the background limit.
       final limit = _queue.first.foreground
           ? maxConcurrentLoads + foregroundExtra
           : maxConcurrentLoads;
@@ -910,14 +787,7 @@ class AttachmentImageRepository {
       if (bytes == null) {
         fetch = _join(e);
         try {
-          // A tile that scrolled away is dropped; its load must not keep the
-          // slot while the loader is still waiting on something that cannot be
-          // cancelled (a signed-URL request, the rate-limit pacing). Racing the
-          // entry's own cancellation frees the slot at once, so tiles that
-          // are on screen now are never queued behind rows long gone.
           bytes = await _untilDropped(e, fetch.bytes);
-          // Complete: hold the bar full while decoding; a loader that never
-          // reported has nothing to show.
           e.report(
             fetch.transfer.value == null
                 ? null
@@ -953,10 +823,6 @@ class AttachmentImageRepository {
             );
             final pressure = _pressureUntil;
             final constrained = pressure != null && clock() < pressure;
-            // A user-opened original may borrow temporary capacity above the
-            // idle cache target. Rows/preloads stay display-sized. A recent
-            // OS warning tightens new decodes without blanking the current
-            // picture. No timer is needed to end the pressure interval.
             final budget = math.min(
               e.foreground && !constrained
                   ? maxActiveDecodedBytes
@@ -967,20 +833,15 @@ class AttachmentImageRepository {
               bytes,
               target: e.key.target,
               maxDecodedBytes: budget,
-              // Evict idle bitmaps before allocating this one, not after it.
               beforeDecode: (size) => _makeRoom(decoded: size),
             );
           }
         } on AttachmentImageBudgetExceeded {
-          // A valid disk entry is still useful after other images close.
           if (_wanted(e)) _persistSource(e, fetch, bytes);
           rethrow;
         } on StaleAttachmentImage {
           rethrow;
         } catch (error) {
-          // The pinned engine emits this exact message when no compatible
-          // image generator exists. Allocation/registry/frame errors do not
-          // prove corruption and must not destroy an already fetched source.
           if (error is AttachmentImageDecodeFailed ||
               error is FormatException ||
               error is Exception &&
@@ -1001,7 +862,6 @@ class AttachmentImageRepository {
         decoded = null;
         e.ready.complete(e.value!);
       } finally {
-        // Disposal must finish before the next codec spends this memory.
         try {
           await decoded?.dispose();
         } finally {
@@ -1018,7 +878,6 @@ class AttachmentImageRepository {
     }
   }
 
-  /// [work], or [StaleAttachmentImage] as soon as [e] is dropped.
   static Future<Uint8List> _untilDropped(
     _ImageEntry e,
     Future<Uint8List> work,
@@ -1051,7 +910,6 @@ class AttachmentImageRepository {
     unawaited(_quietly(store.write(e.key.storeKey, bytes)));
   }
 
-  /// Joins (or starts) the network fetch of [e]'s source bytes.
   _SourceFetch _join(_ImageEntry e) {
     final source = e.key.source;
     var fetch = _fetches[source];
@@ -1064,11 +922,8 @@ class AttachmentImageRepository {
           ..flush()
           ..close();
         if (identical(_fetches[source], next)) _fetches.remove(source);
-        // The transfer is over (finished, failed or cancelled): nothing
-        // reports to it again, and the last value stays readable.
         next.dispose();
       });
-      // Abandoned fetches may fail after every waiter left.
       unawaited(next.bytes.then<void>((_) {}, onError: (Object _) {}));
     }
     fetch.waiters.add(e);
@@ -1090,12 +945,8 @@ class AttachmentImageRepository {
     e.fetch = null;
     if (fetch != null && fetch.waiters.remove(e) && fetch.waiters.isEmpty) {
       if (identical(_fetches[fetch.key], fetch)) _fetches.remove(fetch.key);
-      // Abandoned: a loader that never finishes would never reach the
-      // completion handler that normally ends the transfer.
       fetch.dispose();
     }
-    // Shared work is only abandoned once no other entry waits on it; a
-    // completed fetch ignores the cancellation.
     if (fetch == null || fetch.waiters.isEmpty) e.fetchCancel?.cancel();
     e.fetchCancel = null;
     if (!e.ready.isCompleted) {
@@ -1116,8 +967,6 @@ class AttachmentImageRepository {
     if (e != null) _drop(e);
   }
 
-  /// Drops the channel's decoded images and its persisted bytes for the
-  /// current identity (membership revoked or channel removed).
   void invalidateChannel(String channelId) {
     for (final e
         in _entries.values

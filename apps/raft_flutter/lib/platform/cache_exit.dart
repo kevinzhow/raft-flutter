@@ -2,28 +2,10 @@ import 'dart:async';
 
 import 'package:raft_updater/raft_updater.dart' show AppUpdater, AppExitVeto;
 
-/// How long an exit waits for the background database to close.
 const Duration cacheExitBudget = Duration(seconds: 2);
 
-/// Cache close outcomes, plus the explicit unsaved-child-draft veto.
-enum CacheExitOutcome {
-  /// An unsaved desktop draft keeps normal close/quit open for retry.
-  vetoed,
+enum CacheExitOutcome { vetoed, absent, completed, timedOut, failed }
 
-  /// No close function was supplied.
-  absent,
-
-  /// Close finished inside the budget.
-  completed,
-
-  /// The budget elapsed before close finished.
-  timedOut,
-
-  /// Close threw. The waiter still finishes.
-  failed,
-}
-
-/// Prints `raft.cache_exit <outcome>`. Quit runs read this line.
 void Function(String message) cacheExitLog = _logCacheExit;
 
 void _logCacheExit(String message) {
@@ -33,11 +15,6 @@ void _logCacheExit(String message) {
 
 Future<CacheExitOutcome>? _inflight;
 
-/// Waits for [close] for at most [budget].
-///
-/// A null [close] returns [CacheExitOutcome.absent] and does not start a
-/// timer. Later calls, including a call after the first close finished, join
-/// that same close and do not call [close] again.
 Future<CacheExitOutcome> closeCacheWithin(
   Future<void> Function()? close,
   Duration budget,
@@ -69,10 +46,8 @@ Future<CacheExitOutcome> _closeWithin(
   return done.future;
 }
 
-/// Native `prepareExit` and the updater's required exit share this hook.
 Future<CacheExitOutcome> Function()? cachePrepareExit;
 
-/// Points both exit callers at [hook]. Null clears both.
 void bindCacheExit(Future<CacheExitOutcome> Function()? hook) {
   AppUpdater.requiredExitHook = hook == null
       ? null
@@ -84,7 +59,6 @@ void bindCacheExit(Future<CacheExitOutcome> Function()? hook) {
   cachePrepareExit = hook;
 }
 
-/// Closes with [cacheExitBudget] and logs `raft.cache_exit <outcome>`.
 Future<CacheExitOutcome> closeCacheForExit(
   Future<void> Function()? close,
 ) async {
@@ -93,7 +67,6 @@ Future<CacheExitOutcome> closeCacheForExit(
   return outcome;
 }
 
-/// Drops the shared close so a test can start another one.
 void resetCacheExitForTest() {
   _inflight = null;
 }

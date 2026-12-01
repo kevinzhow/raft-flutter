@@ -20,9 +20,6 @@ import 'heartbeat_gate.dart';
 import 'workspace_live_sync.dart';
 import 'workspace_session_read_events.dart';
 
-/// Receiver-local session, directory, connection and feature-flag policy.
-/// The composition root supplies separate typed ports; it is never retained as
-/// an untyped controller or used to discover unrelated domain state.
 class WorkspaceSession
     implements WorkspaceSessionEffectsPort, WorkspaceConnectionProgressPort {
   WorkspaceSession({
@@ -201,8 +198,6 @@ class WorkspaceSession
   @override
   void ensureSyncIdentity() => _features.ensureSyncIdentity();
 
-  /// Whether a member list change can change this principal's visibility of
-  /// the channel (Source resource views fail closed on the same rule).
   bool membershipScoped(String id) {
     final known = [...channels, ...dms].where((c) => c.id == id).firstOrNull;
     if (known == null) return true;
@@ -254,7 +249,6 @@ class WorkspaceSession
 
   void beginServerSelectionProjection(RaftRecord next) {
     server = next;
-    // A workspace error belongs to the server where it was raised.
     error = null;
     _burstAt.clear();
     if (mobileNavigation) section = 'home';
@@ -265,7 +259,6 @@ class WorkspaceSession
 
   void resetServerSelectionState() {
     directory.resetRowAuthority();
-    // The new server's socket connects for the first time.
     _heartbeats.rooms = RoomsJoin.joined;
     _gapSyncedThrough = null;
     messages.resetNewer();
@@ -290,8 +283,6 @@ class WorkspaceSession
     SourceActivityUnreadStore.activateForRooms(entities);
     _heartbeats.rooms = RoomsJoin.joined;
     unawaited(messages.resumeHistory());
-    // A reconnect and a resume can both ask within a second; the tail read a
-    // moment ago already covers them.
     if (due('gap', freshness: const Duration(seconds: 3))) {
       unawaited(messages.syncVisibleScopes());
     }
@@ -313,8 +304,6 @@ class WorkspaceSession
 
   void resumeLiveSession() {
     if (context.disposed || !ownsClient || client.serverId == null) return;
-    // The Activity window and the cross-server summary are read at once, in
-    // parallel with the resume handshake below (not after its reply).
     unawaited(activityUnreadIfBound?.refreshOnResume());
     resumes.value++;
     final now = DateTime.now();
@@ -332,8 +321,6 @@ class WorkspaceSession
         unawaited(messages.syncVisibleScopes());
       }
     }
-    // Returning to the foreground (alt-tab on a desktop does it often): the
-    // counts, sidebar and directory read less than 15 s ago are still fresh.
     if (due('unread')) unawaited(directory.refreshUnread());
     if (!WorkspaceLiveSync.of(client).resumed(this) && due('sidebar')) {
       directory.loadSidebar();
@@ -341,8 +328,6 @@ class WorkspaceSession
     if (entityDirectory.started && due('authors')) {
       entityDirectory.revalidateLive();
     }
-    // Other sessions may join a server without notifying this server's room.
-    // Re-read membership on foreground; desktop window focus also resumes.
     if (due('membership', freshness: _membershipResumeFreshness)) {
       unawaited(entries.recoverMembership(coalesce: true, quietErrors: true));
     }
@@ -380,20 +365,11 @@ class WorkspaceSession
     }
     _lastServerEvent = DateTime.now();
     if (ownsClient) WorkspaceLiveSync.of(client).receive(this, event);
-    // Presence patches are owned by the entity directory; presentation
-    // adapters observe that accepted state; no workspace state changes, so nothing is notified.
     if (presenceEvents.contains(event.name)) return;
     if (event.name == 'connected') {
       connected = true;
-      // Source socketBridge reconnectSnapshot: server-level reads only. The
-      // channel list, unread counts and the resume/gap sync wait for
-      // `rooms:joined`, once the server has joined this socket's rooms.
       _heartbeats.rooms = RoomsJoin.pending;
       _lastHeartbeat = _lastServerEvent;
-      // A socket that flaps (a bad network reconnects every few seconds) must
-      // not repeat the whole refresh burst each time: what was read less than
-      // [_burstFreshness] ago is still fresh, and the resume sync below
-      // brings messages up to date.
       if (due('membership')) {
         entries.recoverMembership(coalesce: true, quietErrors: true);
       }
@@ -401,15 +377,12 @@ class WorkspaceSession
       if (!WorkspaceLiveSync.of(client).bySync && due('sidebar')) {
         directory.loadSidebar();
       }
-      // The shared entity directory owns reconnect revalidation for every surface.
     }
     if (event.name == 'rooms:joined') roomsJoined();
     if (event.name == 'rooms:join_failed') _heartbeats.failed();
     if (event.name == 'heartbeat') {
       final joining = _heartbeats.joining;
       heartbeat(event.payload);
-      // A heartbeat only records liveness; a missed-push gap sync notifies
-      // when its rows arrive.
       if (!joining) return;
     }
     if (event.name == 'disconnected' || event.name == 'connection:error') {
@@ -440,12 +413,9 @@ class WorkspaceSession
       final payload = event.payload;
       final id = payload is Map ? payload['channelId'] ?? payload['id'] : null;
       if (id is! String || id.isEmpty) {
-        // Unknown scope: fail closed for every channel.
         messages.invalidateAllChannelReplies();
       } else if (event.name != 'channel:members-updated' ||
           membershipScoped(id)) {
-        // Only the named channel's authority may have changed. A public
-        // channel's member list never changes who can read it.
         messages.invalidateChannelReplies(id);
       }
     }

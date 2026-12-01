@@ -16,7 +16,6 @@ import 'display_folds.dart';
 import 'local_network_access.dart';
 import 'desktop_windows.dart';
 
-/// Stable application services. Account and server state have their own owners.
 @immutable
 class AppServices {
   const AppServices.withUpdates(
@@ -25,7 +24,6 @@ class AppServices {
     this.desktopWindows,
   }) : appUpdate = update;
 
-  /// Explicit opt-out for isolated component tests and previews.
   const AppServices.updatesDisabledForTestOrPreview({
     this.localNetwork = const LocalNetworkAccess(),
     this.desktopWindows,
@@ -37,8 +35,6 @@ class AppServices {
   bool get isSecondaryWindow => desktopWindows?.isChild == true;
 }
 
-/// Place above Navigator so routes, dialogs and overlays share the same values.
-/// Service state is observed by its consumers, not by this inherited widget.
 class AppServicesScope extends InheritedWidget {
   const AppServicesScope({
     super.key,
@@ -50,7 +46,6 @@ class AppServicesScope extends InheritedWidget {
   static AppServices? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppServicesScope>()?.services;
 
-  /// Reads stable services in initState and callbacks without subscribing.
   static AppServices? maybeReadOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AppServicesScope>()?.services;
 
@@ -72,7 +67,6 @@ class AppServicesScope extends InheritedWidget {
       !identical(services.desktopWindows, oldWidget.services.desktopWindows);
 }
 
-/// The root may own the update service; borrowed roots and pages never release it.
 class AppServicesHost extends StatefulWidget {
   const AppServicesHost({
     super.key,
@@ -87,8 +81,6 @@ class AppServicesHost extends StatefulWidget {
   final AppServices services;
   final bool ownsAppUpdate;
 
-  /// The signed-in session (null while signed out): what an artifact link
-  /// opened from anywhere below uses for Login with Raft.
   final (RaftClient?, WorkspaceController?)? session;
   final Future<void> Function()? onLogout;
   final WorkspaceCache? cache;
@@ -128,7 +120,6 @@ class _AppServicesHostState extends State<AppServicesHost>
         previous != null &&
         !identical(previous, widget.services.appUpdate)) {
       _retired.add(previous);
-      // Descendant consumers release their old listeners during this frame.
       WidgetsBinding.instance.addPostFrameCallback((_) => _releaseRetired());
     }
     _retired.remove(widget.services.appUpdate);
@@ -185,8 +176,6 @@ class _AppServicesHostState extends State<AppServicesHost>
   @override
   Widget build(BuildContext context) => AppServicesScope(
     services: widget.services,
-    // Every markdown host without a link handler of its own opens links the
-    // way a message does (Web `MarkdownLink`).
     child: HumanLoginScope(
       api: humanLoginFor(widget.session?.$1, widget.session?.$2),
       child: IgnorePointer(
@@ -195,8 +184,6 @@ class _AppServicesHostState extends State<AppServicesHost>
           excluding: _closing,
           child: RaftLinkScope(
             open: openMessageLink,
-            // Directly above the app's RaftTextScaling: iOS folds until the
-            // engine reports them (see display_folds.dart).
             child: RaftNativeDisplayFeatures(child: widget.child),
           ),
         ),

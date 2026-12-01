@@ -14,8 +14,6 @@ import 'message_task_actions.dart' show TaskV2ConversationsFlag;
 import 'task_status_request.dart';
 import 'task_v2_mode.dart';
 
-/// Source taskModal owns a separate discussion identity, never the main or
-/// side-thread window. Its borrowed controller cannot tear down the session.
 class TaskSurfaceController extends ChangeNotifier {
   TaskSurfaceController({
     required this.parent,
@@ -60,8 +58,6 @@ class TaskSurfaceController extends ChangeNotifier {
           event.name == 'task:deleted' &&
           data is Map &&
           (data['taskId'] ?? data['id']) == task['id']) {
-        // Its conversation is gone server-side: the dialog closes
-        // (threadStore.dropDeletedTaskConversation).
         deleted = true;
         changed();
         return;
@@ -86,24 +82,17 @@ class TaskSurfaceController extends ChangeNotifier {
   final Future<void> Function()? onMutationAccepted;
   final Future<Map<String, dynamic>?> Function(RaftChannel?)? resolveTask;
 
-  /// Opened by a task-keyed URL (`task=<channel>:task:<id>`): the task's own
-  /// conversation, whatever the flag says.
   final bool taskKeyed;
   final String? focusedMessageId;
   final String? focusedConversationId;
 
-  /// The task was deleted (here or elsewhere): the host closes the dialog.
   bool deleted = false;
 
-  /// A follow / unfollow done here wins until the next read of the task.
   bool? followOverride;
   bool followBusy = false;
 
-  /// After a lost edit race, the revision the server reported.
   int? retryRevision;
 
-  /// Cold task URLs may name an authorized channel absent from the directory.
-  /// A private accepted metadata projection must precede borrowed discussion.
   final bool hydrateParent;
   RaftChannel? resolvedParent;
   Object? parentError;
@@ -125,7 +114,6 @@ class TaskSurfaceController extends ChangeNotifier {
   Object? error, historyError;
   bool loading = true, historyLoading = true, busy = false, closed = false;
 
-  /// History for this task is on screen (cached or read); reloads keep it.
   bool historyKnown = false;
   int revision = 0, historyRevision = 0;
   WorkspaceController? discussion;
@@ -136,8 +124,6 @@ class TaskSurfaceController extends ChangeNotifier {
 
   void _parentChanged() {
     if (current) return;
-    // Retire queued editor callbacks as soon as their task visit loses its
-    // authority, before the host's next frame removes the old widget tree.
     discussion?.dispose();
     discussion = null;
   }
@@ -172,16 +158,11 @@ class TaskSurfaceController extends ChangeNotifier {
 
   TaskV2ConversationsFlag get taskV2 => TaskV2ConversationsFlag.of(parent);
 
-  /// Task v2: the task opens on its own conversation (Web
-  /// opensAsTaskConversation), not its host message's thread.
   bool get conversation =>
       !legacy && (taskKeyed || opensAsTaskConversation(task, taskV2.enabled));
 
-  /// Whether the reader follows the task's conversation.
   bool get followed => followOverride ?? task['conversationFollowed'] == true;
 
-  /// Web authorizeTaskAction `amend`: the head is editable unless the task is
-  /// read-only here; the server stays the authority.
   bool get canAmend =>
       current &&
       conversation &&
@@ -189,7 +170,6 @@ class TaskSurfaceController extends ChangeNotifier {
       task['readOnlyReason'] == null &&
       parent.server?.string('role') != 'guest';
 
-  /// Web useCanDeleteTask: its creator, or someone holding deleteAnyTask.
   bool get canDelete =>
       current &&
       hydrated &&
@@ -245,24 +225,18 @@ class TaskSurfaceController extends ChangeNotifier {
       historyError == null &&
       error == null;
 
-  /// Web v1.24 getTaskStatusOptions: every status from any status, for
-  /// members and admins alike (the server has no transition table).
   List<String> get statusOptions =>
       cleanup ? ['done', 'closed'] : taskV2StatusOptions(task, taskV2.enabled);
   void changed() {
     if (current) notifyListeners();
   }
 
-  /// First frame: an accepted task row is shown at once (no skeleton) and the
-  /// last history read for it, when still authorized, replaces the history
-  /// skeleton. [start] / [refresh] then revalidate both in place.
   void seedKnown() {
     if (hydrated) loading = false;
     if (legacy || !hydrated) return;
     final cached = parent.services.taskHistoryCache.peek('${task['id']}');
     if (cached == null) return;
     final channel = parentChannel;
-    // Cold URL: the parent is not resolved yet; judge the cache on a later open.
     if (channel == null && hydrateParent) return;
     if (cached.channelId != task['channelId'] ||
         channel == null ||
@@ -340,8 +314,6 @@ class TaskSurfaceController extends ChangeNotifier {
       if (!await loadParent() || !accepts()) return;
     }
     if (resolveTask != null && !hydrated) {
-      // URL anchors are identity only. Do not invent a task number, title,
-      // status or author while the real parent-channel task bucket resolves.
       openDiscussion();
       try {
         final accepted = await resolveTask!(parentChannel);
@@ -406,8 +378,6 @@ class TaskSurfaceController extends ChangeNotifier {
       ownsClient: false,
       entityDirectory: parent.services.entityDirectory,
       followedThreads: parent.services.followedThreads,
-      // Task surfaces remount when a side panel becomes a phone page. Their
-      // thread draft belongs to the session through each layout projection.
       composer: parent.composer,
     );
     c.server = parent.server;
@@ -457,10 +427,6 @@ class TaskSurfaceController extends ChangeNotifier {
     changed();
   }
 
-  /// Task v2: the discussion is the task's own conversation. A joint
-  /// channel's local conversation is answered by the (idempotent) ensure
-  /// endpoint, run only for a task that already has one: opening never
-  /// creates a conversation.
   void openConversation(WorkspaceController c, String? channelId) {
     final id = '${task['id']}';
     unawaited(
@@ -485,15 +451,11 @@ class TaskSurfaceController extends ChangeNotifier {
           );
           final local = data is Map ? data['conversationChannelId'] : null;
           if (local is String && local.isNotEmpty) bindConversation(local);
-        } catch (_) {
-          // The conversation stays empty; a send creates or resolves it.
-        }
+        } catch (_) {}
       }());
     }
   }
 
-  /// One created elsewhere (an agent's reply, a lifecycle line) arrives on
-  /// the task (`task:updated`): the open dialog moves onto it.
   void bindConversation(String channelId) {
     final c = discussion;
     if (!current || c == null || !conversation) return;
@@ -506,7 +468,6 @@ class TaskSurfaceController extends ChangeNotifier {
     if (!parentReady) return;
     final request = ++revision;
     bool accepts() => current && request == revision;
-    // A known row stays on screen while the full read replaces it in place.
     loading = !hydrated;
     error = null;
     changed();
@@ -520,8 +481,6 @@ class TaskSurfaceController extends ChangeNotifier {
           task = Map<String, dynamic>.from(full['task']);
         } on RaftApiException catch (e) {
           if (!accepts()) return;
-          // Deleted-channel terminal cleanup needs the independent history
-          // endpoint to freshly authorize the already-known task identity.
           if (e.status != 404 || !cleanup) rethrow;
         }
       }
@@ -620,7 +579,6 @@ class TaskSurfaceController extends ChangeNotifier {
                 'assignee': value,
                 if (task['revision'] is num)
                   'expectedRevision': task['revision'],
-                // A hand-off's "what it waits on them for" (blank: none).
                 if (note.isNotEmpty) 'reason': note,
               },
             );
@@ -638,7 +596,6 @@ class TaskSurfaceController extends ChangeNotifier {
       }
       if (current) await onMutationAccepted?.call();
     } catch (e) {
-      // A step that asked for a reason shows its own failure and stays.
       if (reason != null) rethrow;
       if (accepts()) {
         error = e;
@@ -652,9 +609,6 @@ class TaskSurfaceController extends ChangeNotifier {
     }
   }
 
-  /// Web taskStore.amendTask (PATCH /tasks/:id): the title, or the
-  /// description (blank removes it). A 409 carrying `currentRevision` is a
-  /// lost race: the editor says so and keeps the draft.
   Future<RaftTaskAmendOutcome> amend(
     RaftTaskHeadField field,
     String value,
@@ -704,9 +658,6 @@ class TaskSurfaceController extends ChangeNotifier {
     }
   }
 
-  /// Web useTaskConversationFollow: follow the task's conversation as one
-  /// follows a thread. Following or unfollowing creates the conversation
-  /// first (POST /tasks/:id/conversation, as the first send does).
   Future<void> toggleFollow() async {
     final c = discussion;
     if (!current || followBusy || c == null || !conversation) return;
@@ -737,8 +688,6 @@ class TaskSurfaceController extends ChangeNotifier {
     }
   }
 
-  /// DELETE /tasks/:id. Null once deleted (the dialog closes), else the
-  /// sentence the confirmation shows.
   Future<String?> delete() async {
     if (!canDelete) return "Couldn't delete the task. Try again.";
     try {

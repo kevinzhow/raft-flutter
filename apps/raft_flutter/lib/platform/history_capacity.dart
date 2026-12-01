@@ -14,9 +14,6 @@ import 'history_evictions.dart';
 import 'history_retention.dart';
 import 'device_storage.dart';
 
-/// Retention shares the message connection, permission purges and revision
-/// fence. Encoded row/key weights include a conservative allocation reserve;
-/// [HistoryDiskUsage.databaseBytes] and WAL bytes are actual file sizes.
 class SqliteHistoryCapacity implements HistoryCapacity {
   SqliteHistoryCapacity(
     this.db,
@@ -54,9 +51,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
   final _refusedBytes = <HistoryAccount, int>{};
   final _unavailable = <HistoryAccount>{};
   final _maintenance = <HistoryAccount, Future<HistoryDiskUsage>>{};
-  // Writes call changed() from a Drift transaction zone. A timer created in
-  // that zone would later reuse its closed executor. Capture the store's
-  // outer zone before any write transaction starts.
   final _backgroundZone = Zone.current;
   final _timer = RaftIdleTimer(yieldToAnimation: false);
   bool _closed = false;
@@ -71,7 +65,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
   Future<List<QueryRow>> _query(String sql, Iterable<Object> args) =>
       db.customSelect(sql, variables: _vars(args)).get();
 
-  /// Constant-time connection setup; old counters backfill in bounded chunks.
   Future<void> openNow() async {
     await db.customStatement('PRAGMA wal_autocheckpoint=256');
     await db.customStatement('PRAGMA journal_size_limit=$walLimit');
@@ -95,7 +88,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         return _counters.backfillNow();
       });
       if (done) return;
-      // The queue is free here: pages, drafts and permission purges can pass.
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     throw StateError('History maintenance retired.');
@@ -183,7 +175,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     }
   }
 
-  /// New body data schedules accounting. Failures use bounded retry backoff.
   void changed(MessageHistoryScope scope, int bytes) {
     if (_closed) return;
     final account = HistoryAccount(scope.origin, scope.principal);
@@ -213,10 +204,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         if (_closed) return;
         try {
           await maintain(account);
-        } catch (_) {
-          // maintain schedules the next bounded retry. Other accounts retain
-          // their own write-driven timer and do not wait for this backoff.
-        }
+        } catch (_) {}
       }),
     );
   }
@@ -227,9 +215,7 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     _pending.remove(account);
     try {
       await maintain(account);
-    } catch (_) {
-      // Accepted rows and drafts stay; failed maintenance schedules a retry.
-    }
+    } catch (_) {}
     if (!_closed && _pending.isNotEmpty) {
       if (!_timer.isActive) _schedule();
     }
@@ -340,9 +326,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     final weight = sizes.isEmpty ? 0 : sizes.single.read<int>('weight');
     final payload = sizes.isEmpty ? 0 : sizes.single.read<int>('payload');
     final shadow = shadows.isEmpty ? 0 : shadows.single.read<int>('weight');
-    // A conservative allocation reserve covers B-tree/index overhead without
-    // scanning the entire shared file. This is an estimate, not exact account
-    // ownership of shared pages. Main-file/WAL sizes are displayed separately.
     final estimate = math.max(0, (3 * (weight + shadow) + 1) ~/ 2);
     final budget = await _budgetNow(a);
     final reserve = estimate == 0
@@ -478,7 +461,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       try {
         await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
       } catch (_) {
-        // A busy/failed checkpoint must not disable the counter-based limit.
         _retryLater(a);
       }
       return _usageNow(a, physical: false);
@@ -511,8 +493,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
     measured = await order(() => _usageNow(a, physical: false));
     live();
     _dirty[a] = 0;
-    // The 80% goal yields to protected records. Only an inability to stay
-    // within the limit stops subsequent positive-size writes.
     blocked =
         blocked &&
         measured.budget != 0 &&
@@ -531,8 +511,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       }
     }
     measured = measured.withProtectedFull(blocked);
-    // Admission depends on body counters, so even a failed compaction cannot
-    // leave a no-longer-full account stuck behind its previous block.
     var reclaimPending = false;
     if (compact || target > 0 || measured.freeBytes > 0) {
       reclaimPending = await _reclaim(
@@ -554,8 +532,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       _pending.add(a);
       if (!_timer.isActive) _schedule();
     }
-    // Publish admission state before optional filesystem measurements. A
-    // failed file meter cannot prevent the logical quota from being enforced.
     return order(() async {
       live();
       return _usageNow(a, protectedFull: blocked);
@@ -706,9 +682,6 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         final ids = entry.value
             .map((r) => r.read<String>('message_id'))
             .toList();
-        // Retain a lightweight eviction receipt. It fences older in-flight
-        // responses, distinguishes a reclaimed page from a never-seen page,
-        // and prevents rollback shadows from silently repopulating it.
         await db.customStatement(
           "UPDATE raft_history_rows SET tombstone=2,payload='{}',byte_size=0,revision=? WHERE $_scopeWhere AND message_id IN (${List.filled(ids.length, '?').join(',')})",
           [revision, ...scope.key, ...ids],

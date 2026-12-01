@@ -3,7 +3,6 @@ import 'dart:convert';
 import '../data/activity_filter_choice.dart';
 import 'search_continuation.dart';
 
-/// Mounted Web request contracts, pinned to source 26f77ef.
 class ResourceSender {
   const ResourceSender(this.id, this.type, this.label, {this.handle = ''});
   final String id, type, label;
@@ -11,8 +10,6 @@ class ResourceSender {
   String get key => '$type:$id';
 }
 
-/// TasksPanel filters are local: OR inside each set, AND between sets.
-/// Participant kinds are part of identity, even when two tables share an ID.
 class TaskResourceFilters {
   final Set<String> channels = {}, creators = {}, assignees = {};
   bool get isEmpty => channels.isEmpty && creators.isEmpty && assignees.isEmpty;
@@ -39,8 +36,6 @@ class TaskResourceFilters {
 }
 
 class ResourceFilters {
-  /// A view keeps its identity while the loaded page grows. Filters and
-  /// ordering remain part of it so another view cannot seed this window.
   static String viewKey(String path, Map<String, dynamic> query) => jsonEncode([
     path,
     {
@@ -50,7 +45,6 @@ class ResourceFilters {
     },
   ]);
 
-  /// Where each accepted search view stopped (see [SearchContinuation]).
   late final searchContinuations = SearchContinuations(() => timeRange);
 
   String? channelId;
@@ -64,7 +58,6 @@ class ResourceFilters {
       scopes.isNotEmpty ||
       timeRange != 'any';
 
-  /// Source clearAllFilters: every filter but the sort.
   void clearSearchFilters() {
     channelId = null;
     sender = null;
@@ -130,9 +123,6 @@ class ResourceFilters {
       if (after != null) 'after': iso(after),
       if (after != null) 'before': iso(clock),
     };
-    // A page after the first ([append]) continues from the server's cursor
-    // where the view has one: an offset would restart its scan from the
-    // newest message (and a search that found nothing has no offset to give).
     final cursor = append
         ? searchContinuations.of(viewKey('/messages/search', params)).cursor
         : null;
@@ -144,9 +134,6 @@ class ResourceFilters {
     return params;
   }
 
-  /// Whether more of [section] can be read after [answer] for [view]. A
-  /// search that stopped at the server's scan budget can go on even when it
-  /// found no further hit ([SearchContinuation]).
   bool morePages(String section, String view, Object? answer) {
     final more = answer is Map && answer['hasMore'] == true;
     return section == 'search'
@@ -169,7 +156,6 @@ class ResourceFilters {
       if (channelId != null) 'channelId': channelId,
       'filter': ?filter,
     };
-    // Web always sorts the inbox newest first and names the scope itself.
     return activityChoice == null
         ? base
         : {...base, ...activityChoice.query, 'sort': 'desc'};

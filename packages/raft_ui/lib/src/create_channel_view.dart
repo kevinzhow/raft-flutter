@@ -1,5 +1,4 @@
 import 'overlays/dialog.dart' show RaftDialog;
-// Channel creation form and shared Web MemberChoiceList presentation.
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
 import 'card.dart' show RaftCard;
@@ -26,8 +25,6 @@ import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// One selectable picker row: stable [key], [label], optional
-/// [description] and the adapter-built `AvatarSlot` [avatar].
 @immutable
 class RaftPickerItem {
   const RaftPickerItem({
@@ -80,8 +77,6 @@ class RaftCreateChannelDialogView extends StatelessWidget {
   final String? visibilityHint;
   final Widget? visibilityNotice;
 
-  /// The Slack channel field (Web ChannelSlackBridgeField) under the members;
-  /// null while the Slack bridge is not ready.
   final Widget? slackField;
   final ValueChanged<String> onVisibilityChanged;
   final List<RaftPickerItem> agents, humans;
@@ -93,7 +88,6 @@ class RaftCreateChannelDialogView extends StatelessWidget {
   final String? error;
   final Key? problemKey;
 
-  /// Extra banner under [error] (the archived-name collision).
   final Widget? notice;
 
   @override
@@ -106,7 +100,6 @@ class RaftCreateChannelDialogView extends StatelessWidget {
       (_, true) => 'Creating…',
       _ => sheet ? 'Create' : 'Create Channel',
     };
-    // space-y-4 between the form's direct children.
     const gap = SizedBox(height: 16);
     return RaftModalBackdrop(
       child: RaftDialog.card(
@@ -233,8 +226,6 @@ class RaftCreateChannelDialogView extends StatelessWidget {
             ],
           ],
         ),
-        // Current Web: `flex flex-wrap justify-end gap-2 pt-1`, with two
-        // recipe-sized lg buttons.
         footer: Padding(
           padding: const EdgeInsets.only(top: RaftSpace.x1),
           child: Wrap(
@@ -266,9 +257,6 @@ class RaftCreateChannelDialogView extends StatelessWidget {
   }
 }
 
-/// The member picker body shared by the create dialogs: `No members
-/// available`, or the search `Input` (`pl-9` + Search glyph) over the
-/// `Card max-h-48` AGENTS / HUMANS list.
 class RaftMemberPickerContent extends StatefulWidget {
   const RaftMemberPickerContent({
     super.key,
@@ -649,8 +637,6 @@ class _RecipeMemberRow extends StatelessWidget {
   }
 }
 
-/// CreateChannelDialog `archivedCollision` Banner (warning, `space-y-2`): the
-/// name is held by an archived channel; Unarchive it or pick another name.
 class RaftArchivedNameBanner extends StatelessWidget {
   const RaftArchivedNameBanner({
     super.key,
@@ -665,7 +651,6 @@ class RaftArchivedNameBanner extends StatelessWidget {
   final String name;
   final bool canUnarchive, busy;
 
-  /// CreateChannelDialog's second line; the joint dialog's banner has none.
   final bool showHint;
   final VoidCallback? onChangeName;
   final VoidCallback? onUnarchive, onOpen;

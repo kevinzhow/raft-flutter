@@ -337,7 +337,6 @@ typedef _ReqOpts = ({
   bool workspaceScoped,
 });
 
-/// Human API transport; refresh rotation is shared by HTTP and socket recovery.
 class RaftClient {
   RaftClient({
     required String origin,

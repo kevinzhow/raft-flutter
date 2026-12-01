@@ -12,8 +12,6 @@ import 'agent_tool_stuck_notice.dart' show agentToolStuckText;
 import 'agent_metadata_projection.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 
-/// DM identity, activity and profile action, using the accepted peer projection.
-/// The workspace owns selection and navigation; this widget adds no state.
 class WorkspaceDmHeader extends StatelessWidget {
   const WorkspaceDmHeader({
     super.key,
@@ -125,7 +123,6 @@ class WorkspaceDmHeader extends StatelessWidget {
       ),
     );
     final cloud = profile;
-    // A cloud Cindy that could not start says so under her header.
     if (!agent || cloud == null || !isHostedCindyCandidate(controller, cloud)) {
       return header;
     }

@@ -1,10 +1,4 @@
-// Sidebar.tsx context menus: channel / DM / agent rows, section headers and the
-// sidebar surface, "Move to section", the section dialog and the confirm
-// dialogs they open. Presentation is raft_ui (RaftSidebarContextMenu,
-// RaftSidebarSectionDialog, RaftConfirmDialog); the actions are the Source
 // ones: PATCH /servers/:id/sidebar-order for pins, placements, sections, sort
-// and hidden DMs, POST /channels/:id/read-all and /unread, PATCH
-// /channels/:id/notification-settings.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -58,8 +52,6 @@ class WorkspaceSidebarMenus {
       if (e is Map) Map<String, dynamic>.from(e),
   ];
 
-  /// Source `updateSidebarOrder`: the row moves at once, the PATCH follows
-  /// (with the `sectionsVersion` section writes need), a failure rolls back.
   Future<void> _patchOrder(Map<String, dynamic> data) =>
       w.updateSidebarOrder(data);
 
@@ -74,9 +66,6 @@ class WorkspaceSidebarMenus {
       if (!_samePlacement(p, kind, id)) p,
   ];
 
-  /// Sidebar.tsx `togglePinnedRef`: Pin appends the ref and drops the item's
-  /// custom-section placements; `sectionPlacements` is only sent when one was
-  /// dropped (a section write needs the sections version, a pin does not).
   Future<void> _togglePinned(
     String kind,
     String id, [
@@ -108,8 +97,6 @@ class WorkspaceSidebarMenus {
     });
   }
 
-  /// The pinned ref of a movable item (a human DM pins as `human`, an agent DM
-  /// as `agent`, anything else as `channel`).
   (String, String) _pinRefOf(String kind, String id) {
     if (kind == 'agent') return ('agent', id);
     final dm = w.dms.where((d) => d.id == id).firstOrNull;
@@ -203,8 +190,6 @@ class WorkspaceSidebarMenus {
     return id;
   }
 
-  // ---- presentation ------------------------------------------------------
-
   Future<void> _openSidebarMenu(
     Offset at,
     List<RaftSidebarMenuEntry> Function(VoidCallback close) entries, {
@@ -262,8 +247,6 @@ class WorkspaceSidebarMenus {
     },
   );
 
-  /// Sidebar.tsx `toggleChannelActivityMute`: optimistic, PATCH, adopt the
-  /// reply; a failure restores the row (when still untouched) and toasts.
   Future<void> _toggleMute(RaftChannel c) async {
     if (!_canMute(c)) return;
     final previous = {
@@ -305,13 +288,9 @@ class WorkspaceSidebarMenus {
     }
   }
 
-  /// Source `canToggleActivityMute`: channel / private / joint rows the user
-  /// has joined (never DMs or threads).
   bool _canMute(RaftChannel c) =>
       c.joined && const {'channel', 'private', 'joint'}.contains(c.type);
 
-  /// Sidebar.tsx `closeDm`: hides the DM (server-synced) and leaves it when
-  /// it is the open conversation.
   Future<void> _closeDm(String id) async {
     final hidden = [
       for (final e in (_order['hiddenDmIds'] as List? ?? const [])) '$e',
@@ -322,16 +301,11 @@ class WorkspaceSidebarMenus {
       'hiddenDmIds': [...hidden, id],
     });
     if (open) {
-      // Sidebar.tsx closeDm `navigate('/s/<slug>')`: wide layouts close the
-      // detail pane, a phone returns to the Home list.
       closeConversation();
     }
     await update;
   }
 
-  /// Sidebar.tsx archive ConfirmDialog: stays open on "Archiving…", closes
-  /// when the archive succeeded and shows the error under the message when
-  /// it failed.
   Future<void> _confirmArchive(RaftChannel c) {
     final scope = mobileAuthority;
     return RaftConfirmDialog.show(
@@ -594,8 +568,6 @@ class WorkspaceSidebarMenus {
     });
   }
 
-  // ---- menus -------------------------------------------------------------
-
   List<RaftSidebarMenuEntry> Function(VoidCallback) _moveSubmenu(
     String kind,
     String id,
@@ -700,8 +672,6 @@ class WorkspaceSidebarMenus {
           close,
           () => _togglePinned('channel', c.id, [('channel', c.id)]),
         ),
-        // Web NotificationLevelSubmenu: the level and the Activity mute are
-        // one choice, in place of the bare Mute row.
         if (channelNotificationSubmenu(
               context: context,
               workspace: w,
@@ -781,8 +751,6 @@ class WorkspaceSidebarMenus {
   ) {
     final id = '${agent['id']}';
     final pinned = _isPinned('agent', id);
-    // Sidebar.tsx `contextMovableItem` (agent): the agent itself while it is
-    // pinned or placed as an agent, else its DM channel.
     final movable =
         pinned ||
             _maps(_order['sectionPlacements'])

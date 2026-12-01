@@ -11,14 +11,11 @@ import '../data/notification_settings_store.dart';
 import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
 
-/// Account lifetime, independent of which workspace the root is displaying.
-/// Borrows a selected Activity projection; it never creates or starts one.
 class AccountActivityUnread extends ChangeNotifier {
   AccountActivityUnread({this.refreshInterval = const Duration(seconds: 30)});
 
   final Duration refreshInterval;
 
-  /// Native write retries follow accepted refreshes without dirtying consumers.
   final successfulRefresh = ValueNotifier<int>(0);
   RaftClient? _client;
   Object? _account, _workspaceAuthority;
@@ -62,7 +59,6 @@ class AccountActivityUnread extends ChangeNotifier {
     );
   }
 
-  /// Member servers at notification level `none` (the badge skips them).
   Set<String> _silenced() {
     final client = _client;
     final store = client == null
@@ -82,7 +78,6 @@ class AccountActivityUnread extends ChangeNotifier {
 
   NotificationSettingsStore? _levels;
 
-  /// The badge follows level changes (Web `startNotificationBadge`).
   void _bindLevels(RaftClient? client) {
     final next = client == null ? null : NotificationSettingsStore.of(client);
     if (identical(next, _levels)) return;
@@ -296,8 +291,6 @@ class AccountActivityUnread extends ChangeNotifier {
           _workspace == null ||
           _revoked.isNotEmpty ||
           omitted) {
-        // Read after the summary: an old row cannot reintroduce a membership
-        // the current authoritative account directory has already removed.
         members = {
           for (final server in await client.accountServers()) server.id,
         };
@@ -312,9 +305,7 @@ class AccountActivityUnread extends ChangeNotifier {
       _stash();
       if (!mapEquals(previous, _counts)) notifyListeners();
       if (current() && total != null) successfulRefresh.value++;
-    } catch (_) {
-      // Accepted values survive failed or unknown member counts.
-    }
+    } catch (_) {}
   }
 
   void _detachWorkspace() {
@@ -337,8 +328,6 @@ class AccountActivityUnread extends ChangeNotifier {
   }
 }
 
-/// A headless delivery cannot replace a known global badge with a subtotal.
-/// null keeps the OS's existing badge when the account summary is unavailable.
 Future<int?> backgroundActivityBadge(
   RaftClient client, {
   int? selectedTotal,
@@ -346,7 +335,6 @@ Future<int?> backgroundActivityBadge(
   try {
     final counts = activitySummaryCounts(await client.accountUnreadSummary());
     if (counts == null) return null;
-    // The pre-inbox membership snapshot cannot authorize a later badge.
     final servers = await client.accountServers();
     final ids = {for (final server in servers) server.id};
     final store = NotificationSettingsStore.peek(client);

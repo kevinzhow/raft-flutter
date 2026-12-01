@@ -18,7 +18,6 @@ typedef SystemNotificationGet = Future<dynamic> Function(
   Map<String, dynamic>? query,
 });
 
-/// A receiver-scoped write (`POST`) with no body.
 typedef SystemNotificationPost = Future<dynamic> Function(String path);
 
 class SystemNotificationContext {
@@ -34,8 +33,6 @@ class SystemNotificationContext {
     this.managesMachines = false,
   });
 
-  /// A role that manages machines at all (Web canManageMachine's capability
-  /// half); the per-machine half is read from each row.
   final bool managesMachines;
   final String scope, origin, principal;
   final Map<String, dynamic>? server;
@@ -46,8 +43,6 @@ class SystemNotificationContext {
       : 'raft:notification-center:dismissed:${jsonEncode([origin, principal, server!['id']])}';
 }
 
-/// Machines/agents read from a shared, server-scoped directory instead of
-/// per-store requests. [ready] mirrors a settled read of every allowed list.
 @immutable
 class SystemNotificationEntities {
   const SystemNotificationEntities({
@@ -59,8 +54,6 @@ class SystemNotificationEntities {
   final bool ready;
 }
 
-/// Authenticated projections in memory. Persistent data is limited to the last
-/// 100 dismissal fingerprints, never server copy, credentials or machine rows.
 class SystemNotificationStore extends ChangeNotifier {
   SystemNotificationStore({
     required this.get,
@@ -75,17 +68,10 @@ class SystemNotificationStore extends ChangeNotifier {
   final SearchMemoryStorage storage;
   final DateTime Function() clock;
 
-  /// When set, machines/agents come from the shared directory (which owns
-  /// their revalidation) and [refresh] reads only the feedback count.
   final SystemNotificationEntities Function()? entities;
 
-  /// Usage-limit attention (`system-notifications-v2`) needs it: without it
-  /// the feed stays off. Web 1.24 reads the feed for everyone
-  /// (useUsageLimitAttention.ts:19-34; `usage_limit_attention_v0` is retired).
   final SystemNotificationPost? post;
 
-  /// Evaluates the `pro_seat_add` flag of a server (null: could not tell, the
-  /// last answer stays). Without it the seat-join notices stay off.
   final Future<bool?> Function(String serverId)? seatAddEnabled;
   int _appPermissionUpdates = 0;
 
@@ -110,11 +96,8 @@ class SystemNotificationStore extends ChangeNotifier {
   int _recoveryRevision = 0;
   bool _recoveryCancelling = false;
 
-  /// Cancel reset is in flight (Web useSecondFactorRecoveryNotification
-  /// `busy`): its action is disabled, so a second press sends nothing.
   bool get secondFactorRecoveryCancelling => _recoveryCancelling;
 
-  /// Starts a Cancel reset; false while one is already in flight.
   bool beginSecondFactorRecoveryCancel() {
     if (closed || _recoveryCancelling) return false;
     _recoveryCancelling = true;
@@ -141,10 +124,6 @@ class SystemNotificationStore extends ChangeNotifier {
   String? _publishedScope;
   List<SystemNotice> _publishedEntries = const [];
 
-  /// Loading and failed reads are bookkeeping, not notification-center content.
-  /// Compare with the last publication (not a fresh projection of mutable shared
-  /// entities), so directory changes, copy and time-based deadlines still reach
-  /// an open popup while unchanged background reads remain silent.
   void _publish() {
     final next = entries;
     if (_publishedScope == context?.scope &&
@@ -219,8 +198,6 @@ class SystemNotificationStore extends ChangeNotifier {
         .toList(growable: false);
   }
 
-  /// Entries that count toward the bell dot: [SystemNotice.unread] false marks
-  /// a seen server-backed entry, every other entry counts while visible.
   int get unreadCount => entries.where((n) => n.unread != false).length;
 
   Future<void> bind(SystemNotificationContext next) async {
@@ -278,9 +255,7 @@ class SystemNotificationStore extends ChangeNotifier {
         );
         _publish();
       }
-    } catch (_) {
-      // Device storage is optional and cannot grant projection authority.
-    }
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
@@ -391,10 +366,6 @@ class SystemNotificationStore extends ChangeNotifier {
     _publish();
   }
 
-  /// Reads the replace-snapshot of usage-limit attention. Like Web
-  /// `useUsageLimitAttention`: a failed read clears the feed (a stale card
-  /// never outlives the authority), and a snapshot with another contract
-  /// version is ignored.
   Future<void> refreshUsageLimit() async {
     final c = context;
     if (closed || c?.server == null || post == null) return;
@@ -410,12 +381,6 @@ class SystemNotificationStore extends ChangeNotifier {
     }
   }
 
-  /// Reads the people a full invite or join link turned away (Web
-  /// `useSeatJoinBlocks`): only behind `pro_seat_add` and for a role that is
-  /// not a guest. A failed read keeps the last list, a reply for a server the
-  /// person left is dropped, and a flag or role that stops asking clears it.
-  /// [reevaluate] reads the flag again (mount, a flag change, a reconnect);
-  /// pings and polls use the last answer.
   Future<void> refreshSeatJoinBlocks({bool reevaluate = false}) async {
     final c = context, evaluate = seatAddEnabled;
     if (closed || c == null || evaluate == null) return;
@@ -441,14 +406,9 @@ class SystemNotificationStore extends ChangeNotifier {
       if (!accepts()) return;
       _seatBlocks = parseSeatJoinBlocks(raw);
       _publish();
-    } catch (_) {
-      // Keep the last known list; the next ping or poll tries again.
-    }
+    } catch (_) {}
   }
 
-  /// This person's request to reset two-step verification (account-wide):
-  /// read when the account opens and on resume (Web useSecondFactorRecoveryNotification: mount, focus, visibilitychange; no poll). A failed read
-  /// keeps what is shown.
   Future<void> refreshSecondFactorRecovery() async {
     final c = context;
     if (closed || c == null) return;
@@ -461,7 +421,6 @@ class SystemNotificationStore extends ChangeNotifier {
       _recovery = parseSecondFactorRecoveryRead(raw);
       _publish();
     } on Object catch (error) {
-      // 404 while the feature is off: nothing to show.
       if (error is RaftApiException && error.status == 404 && !closed) {
         _recovery = null;
         _publish();
@@ -469,8 +428,6 @@ class SystemNotificationStore extends ChangeNotifier {
     }
   }
 
-  /// Cancel reset passed: the entry goes at once (a read in flight is
-  /// outdated).
   void secondFactorRecoveryCancelled(String scope) {
     if (closed || context?.scope != scope) return;
     ++_recoveryRevision;
@@ -478,10 +435,6 @@ class SystemNotificationStore extends ChangeNotifier {
     _publish();
   }
 
-  /// RFC 075 section 4.5: the pending joint invites addressed to this user on
-  /// this server (Web `usePendingJointInvites`). Only owners and admins can be
-  /// invited, so nobody else reads them; a failed read keeps the last list (the
-  /// email link remains a fallback) and a reply for another server is dropped.
   Future<void> refreshJointInvites() async {
     final c = context;
     if (closed || c?.server == null) return;
@@ -500,9 +453,7 @@ class SystemNotificationStore extends ChangeNotifier {
       }
       _jointInvites = parseJointInvites(raw);
       _publish();
-    } catch (_) {
-      // Keep the last known list.
-    }
+    } catch (_) {}
   }
 
   Future<bool> _receipt(String scope, String incidentId, String action) async {
@@ -521,21 +472,16 @@ class SystemNotificationStore extends ChangeNotifier {
       return false;
     }
     if (closed || context?.scope != scope) return false;
-    // A read that started before this receipt would restore the old state.
     ++_usageRevision;
     return true;
   }
 
-  /// Marks one incident seen on the server, then locally. A failed write
-  /// leaves it unread so the next opening retries.
   Future<void> markUsageLimitSeen(String scope, String incidentId) async {
     if (!await _receipt(scope, incidentId, 'seen')) return;
     final now = clock().toUtc().toIso8601String();
     _setUsage(_usage?.markSeen(incidentId, now));
   }
 
-  /// Marks every unread server-backed entry seen: the notification center
-  /// opened (Web `NotificationTrigger.handleOpenChange` -> `onSeen`).
   Future<void> markUsageLimitsSeen(String scope) => Future.wait([
     for (final i in _usage?.incidents ?? const <UsageLimitIncident>[])
       if (!i.seen) markUsageLimitSeen(scope, i.id),
@@ -588,9 +534,7 @@ class SystemNotificationStore extends ChangeNotifier {
     writes = writes.then((_) async {
       try {
         await storage.write(key, encoded);
-      } catch (_) {
-        /* accepted memory choice remains */
-      }
+      } catch (_) {}
     });
     _publish();
     return true;

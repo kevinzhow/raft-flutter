@@ -5,8 +5,6 @@ import 'package:flutter/widgets.dart';
 
 import '../platform/content_links.dart';
 
-/// The private-App invitation route, bound to the current coordinator's Web
-/// origins. It never supplies a coordinator or changes an account's authority.
 class PrivateAppInviteLink {
   const PrivateAppInviteLink(this.token);
   final String token;
@@ -46,8 +44,6 @@ class PrivateAppInviteLink {
   }
 }
 
-/// Every in-app link uses the root navigation owner; rejected origins retain
-/// the ordinary external-browser fallback.
 class PrivateAppInviteScope extends InheritedWidget {
   const PrivateAppInviteScope({
     super.key,
@@ -64,8 +60,6 @@ class PrivateAppInviteScope extends InheritedWidget {
     if (scope == null) return false;
     final link = PrivateAppInviteLink.parse(uri, scope.coordinator);
     if (link == null) return false;
-    // Keep the scope's coordinator binding until the root revalidates it;
-    // the root may have changed accounts before this old element unmounts.
     await scope.onOpen(
       ContentLinks.originFor(scope.coordinator)
           .resolve(link.location.toString()),
@@ -73,9 +67,6 @@ class PrivateAppInviteScope extends InheritedWidget {
     return true;
   }
 
-  /// The root navigation owner's opener for a local app location
-  /// (`/s/<slug>/…`), or null outside the app shell. It switches servers when
-  /// the location names another one.
   static Future<void> Function(Uri location)? opener(BuildContext context) =>
       context.getInheritedWidgetOfExactType<PrivateAppInviteScope>()?.onOpen;
 
@@ -95,7 +86,6 @@ class PrivateAppInstallServer {
   final bool installed;
 }
 
-/// Only presentation and server-authorized installation choices are retained.
 class PrivateAppInvite {
   const PrivateAppInvite(this.app, this.expiresAt, this.servers);
   final Map<String, dynamic> app;

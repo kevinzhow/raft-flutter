@@ -1,10 +1,3 @@
-// Notify owner to move it, for other people's agents on the person's
-// Computers (Web v1.24 features/computer/othersAgentsApi.ts,
-// useAgentOwnerNotify.ts, AgentOwnerNotifyActions.tsx). Deleting one Computer
-// (computer_delete_dialog.dart) and Delete Account both ask owners to move
-// their agents through a notify-agent-owners route; this is the piece they
-// share: the wire shapes, what one screen learned from its own calls, and
-// the actions drawn under each agent.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -13,10 +6,8 @@ import 'package:raft_ui/raft_ui.dart';
 import '../data/user_error.dart';
 import 'resource_cards.dart' show resourceRelativeTime;
 
-/// Who created another member's agent; null when no person did.
 typedef AgentOwner = ({String id, String name})?;
 
-/// The owner fields every list of other people's agents carries.
 class OthersAgent {
   const OthersAgent({
     required this.id,
@@ -30,17 +21,12 @@ class OthersAgent {
   final String id, name;
   final AgentOwner owner;
 
-  /// When Raft last reminded that owner to move it.
   final String? ownerNotifiedAt;
 
-  /// When the next reminder is allowed (once a day, shared with Delete
-  /// Account); null: it can go now.
   final String? ownerNextNotifyAt;
 
-  /// Its owner's personal assistant: only the owner can move it.
   final bool personalAssistant;
 
-  /// One wire entry; null without a string `id`.
   static OthersAgent? fromJson(Object? entry) {
     if (entry is! Map || entry['id'] is! String) return null;
     final id = entry['id'] as String;
@@ -70,8 +56,6 @@ String? _timeOf(Object? value) =>
     ? value
     : null;
 
-/// Why the server didn't remind an agent's owner. `not_delivered`: the
-/// message couldn't be sent; it doesn't count against the daily limit.
 const _skipReasons = {
   'rate_limited',
   'not_on_your_computer',
@@ -84,7 +68,6 @@ typedef NotifyAgentOwnersResult = ({
   List<({String agentId, String reason, String? nextAllowedAt})> skipped,
 });
 
-/// The most ids one call may carry (more answers 400 `invalid_agent_ids`).
 const notifyAgentIdsMax = 200;
 
 NotifyAgentOwnersResult _resultOf(Object? data) {
@@ -112,10 +95,6 @@ NotifyAgentOwnersResult _resultOf(Object? data) {
   );
 }
 
-/// POST `{agentIds}` to a notify-agent-owners route: Raft sends each agent's
-/// owner a system message asking them to move it (once per agent per 24
-/// hours). Never sends an empty list or more than 200 ids; more go in
-/// batches. Any refusal throws.
 Future<NotifyAgentOwnersResult> postNotifyAgentOwners(
   Future<dynamic> Function(String method, String path, {dynamic data}) command,
   String path,
@@ -144,34 +123,22 @@ Future<NotifyAgentOwnersResult> postNotifyAgentOwners(
   return (notified: notified, skipped: skipped);
 }
 
-/// What one screen learned from its own notify calls, ahead of the server's
-/// next list (useAgentOwnerNotify.ts).
-///
-/// A plain [Listenable]: it lives as long as the Delete Computer flow that
-/// owns it and has nothing to release but its listeners.
 class AgentOwnerNotifier implements Listenable {
   AgentOwnerNotifier({required this.send, this.now = DateTime.now});
 
-  /// The route's notify-agent-owners call.
   final Future<NotifyAgentOwnersResult> Function(List<String> agentIds) send;
   final DateTime Function() now;
 
-  /// When Raft reminded the owner, from the POST's `notified`.
   final notifiedAt = <String, String>{};
 
-  /// `rate_limited`: when the next reminder is allowed (null: not said).
   final nextAllowedAt = <String, String?>{};
 
-  /// `no_owner`: nobody to notify after all.
   final ownerless = <String>{};
 
-  /// A call in flight for these agents.
   final busy = <String>{};
 
-  /// The call failed for these agents.
   final failed = <String>{};
 
-  /// `not_delivered`: it can be tried again now.
   final undelivered = <String>{};
   bool _disposed = false;
   final _listeners = <VoidCallback>{};
@@ -181,20 +148,15 @@ class AgentOwnerNotifier implements Listenable {
   @override
   void removeListener(VoidCallback listener) => _listeners.remove(listener);
 
-  /// Calls the listeners of a copy, so one may remove itself.
   void notifyListeners() {
     for (final listener in _listeners.toList()) {
       if (_listeners.contains(listener)) listener();
     }
   }
 
-  /// The agent's owner, unless a notify call found it has none.
   AgentOwner ownerNow(OthersAgent agent) =>
       ownerless.contains(agent.id) ? null : agent.owner;
 
-  /// Still waiting out the once-a-day limit: the list's `ownerNextNotifyAt`,
-  /// or this screen's own `rate_limited` answer (an unknown time waits until
-  /// the screen is opened again). `at`: when the next one is allowed, if known.
   ({bool limited, String? at}) nextReminder(OthersAgent agent) {
     final time = now();
     if (nextAllowedAt.containsKey(agent.id)) {
@@ -235,7 +197,6 @@ class AgentOwnerNotifier implements Listenable {
             ownerless.add(e.agentId);
           case 'not_delivered':
             undelivered.add(e.agentId);
-          // not_on_your_computer: it has left; the next list drops it.
         }
       }
       busy.removeAll(agentIds);
@@ -260,8 +221,6 @@ String _later(String? a, String? b) {
   return DateTime.parse(a).isAfter(DateTime.parse(b)) ? a : b;
 }
 
-/// Notify owner to move it / Remind again, under one agent; rebuilds with
-/// [notifier]. [testIdPrefix]: the screen's key prefix (`computer-notify-<id>`).
 class AgentOwnerNotifyActions extends StatelessWidget {
   const AgentOwnerNotifyActions({
     super.key,

@@ -1,6 +1,3 @@
-/// Port of Web `parseRaftRefTarget` / `formatRaftRefTarget`
-/// (`packages/shared/src/raftRefs.ts`): the targets that `<target>` and
-/// `[label](<target>)` can name.
 enum RaftRefKind {
   user,
   computer,
@@ -37,7 +34,6 @@ final _user = RegExp('^@($_name)\$', unicode: true);
 final _channel = RegExp('^#($_name)\$', unicode: true);
 final _dm = _re('dm:@($_peer)');
 
-/// The target [raw] names, or null. `text` is the canonical wire form.
 RaftRefTarget? raftParseRefTarget(String raw) {
   final target = raw.trim();
   if (target.isEmpty) return null;

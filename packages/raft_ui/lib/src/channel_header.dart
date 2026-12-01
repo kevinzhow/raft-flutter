@@ -1,7 +1,3 @@
-// Mounted ChatPanel.tsx → ui/PanelHeader.tsx inside the attached
-// ConversationPanelRoot. Identity is always visible for ordinary/private/joint
-// channels; DMs use PanelHeader's titleSlot (peer avatar, name, agent status).
-// The generated panelHeader recipe supplies dimensions and text.
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -32,11 +28,6 @@ import 'working_agents.dart';
 import 'raft/blink_snap.dart';
 import 'tokens/raft_tokens.g.dart' show RaftDesktopMetrics;
 
-/// Header bar of a mounted conversation panel: Web `PanelHeader` inside the
-/// `edge="attached"` ConversationPanelRoot (ChatPanel). The panel root paints
-/// the bar's surface (`layer-canvas-muted`, where the desktop recipe leaves
-/// the header transparent) and its bottom rule
-/// (`*:data-panel-frame-header:border-b border-line-muted`).
 class RaftConversationHeader extends StatelessWidget {
   const RaftConversationHeader({
     super.key,
@@ -49,20 +40,16 @@ class RaftConversationHeader extends StatelessWidget {
     this.backLabel = 'Back',
   });
 
-  /// Title block (PanelHeaderContent). Its width is the remaining row space.
   final Widget content;
 
-  /// `PanelHeaderIcon` cell content (the 36px identity square), if any.
   final Widget? identity;
 
-  /// Whether [content] carries a PanelMeta line (recipe `has:` state).
   final bool hasMeta;
   final List<Widget> actions;
   final VoidCallback? onBack;
   final Key? backKey;
   final String backLabel;
 
-  /// Resolved recipe for [context] (viewport breakpoint, theme, meta state).
   static RaftPanelHeaderRecipeStyle recipeOf(
     BuildContext context, {
     bool hasMeta = false,
@@ -120,7 +107,6 @@ class RaftConversationHeader extends StatelessWidget {
       context,
       t.size('stroke.conversationHeaderIcon', fallback: 0),
     );
-    // A specified zero border has no CSS used-width floor.
     final usedBorder = t.size('stroke.conversationHeaderIcon', fallback: 0) == 0
         ? 0.0
         : iconBorder;
@@ -187,8 +173,6 @@ class RaftConversationHeader extends StatelessWidget {
     );
   }
 
-  /// Slot text over the panel's body face, keeping the theme's CJK/emoji
-  /// fallbacks (CSS font stacks fall back per glyph; Flutter needs the names).
   static TextStyle text(BuildContext context, RaftSlotStyle slot) {
     final t = RaftTokens.of(context);
     final style = slot.text(
@@ -303,8 +287,6 @@ class RaftConversationHeader extends StatelessWidget {
   }
 }
 
-/// ChannelOverflowMenu's two topbar triggers (OverflowMenuTrigger:
-/// Button icon-sm outline + tooltip): Search this channel, Settings.
 List<Widget> raftConversationHeaderActions({
   required String searchLabel,
   required String settingsLabel,
@@ -337,8 +319,6 @@ List<Widget> raftConversationHeaderActions({
     ),
 ];
 
-/// One of those topbar triggers (`OverflowMenuTrigger`), for the buttons a
-/// conversation adds between Search and Settings ([RaftDmHeader.middleActions]).
 Widget raftConversationHeaderAction({
   Key? key,
   required RaftGlyph glyph,
@@ -351,10 +331,6 @@ Widget raftConversationHeaderAction({
   onPressed: onPressed,
 );
 
-/// The conversation head's own toggle between Search and Settings (the
-/// Tasks and Files buttons, raft-ui `PanelToggleAction`): the panel action
-/// that shows [pressed] while what it opens is open. [label] is both its
-/// tooltip and its accessible name ("Open Tasks" / "Close Tasks").
 Widget raftConversationHeaderToggle({
   Key? key,
   required RaftGlyph glyph,
@@ -413,8 +389,6 @@ class _ConversationHeaderToggle extends StatelessWidget {
           }),
           tokens: rt,
         ).base;
-        // The head's Search and Settings are ghost icon-sm buttons
-        // (_ConversationHeaderAction): the toggle takes their square.
         final source = RaftButtonMetrics.of(size, RaftButtonVariant.ghost, t);
         final extent = desktopBar
             ? RaftDesktopMetrics.barButtonSize
@@ -432,8 +406,6 @@ class _ConversationHeaderToggle extends StatelessWidget {
             opacity: s.opacity ?? 1,
             child: Transform.translate(
               offset: s.translate ?? Offset.zero,
-              // raft-ui panelToggleAction is a square of the control height,
-              // as PanelAction (Search, Settings) beside it, the icon centred.
               child: Container(
                 width: extent,
                 height: extent,
@@ -492,8 +464,6 @@ class _ConversationHeaderAction extends StatelessWidget {
         );
 }
 
-/// CSS `white-space: nowrap` collapses every whitespace run (newlines
-/// included) into one space; descriptions are stored with authored newlines.
 String raftCollapseWhitespace(String value) =>
     value.replaceAll(RegExp(r'\s+'), ' ').trim();
 
@@ -521,41 +491,25 @@ class RaftChannelHeader extends StatelessWidget {
   });
   final String name, description, kind, backLabel, searchLabel, settingsLabel;
 
-  /// The head's own buttons between Search and Settings (Tasks and Files,
-  /// `useChannelHeadToggles`). Empty keeps the head as it was.
   final List<Widget> middleActions;
 
-  /// Agents working in this channel (members only), in the order they
-  /// started. The subtitle then starts with up to three faces and
-  /// "2 agents working", then " · " and the description.
   final List<RaftWorkingAgent> workingAgents;
   final VoidCallback? onBack, onSearch, onSettings;
   final bool? settingsPressed;
   final Key? backKey;
 
-  /// ChatPanel `ActivityMutedBadge`: the viewer muted this channel's activity.
-  /// The localized tooltip of the small bell-off after the title (null = not
-  /// muted).
   final String? mutedLabel;
   final Widget? titleSuffix;
 
-  /// ChannelDescription: tapping an http(s) link in the description. Null
-  /// leaves the description plain text.
   final ValueChanged<String>? onOpenLink;
 
-  /// Anyone can read this channel on the server's public page (the server is
-  /// public and the channel visible to Guests): the # carries a small globe.
   final bool publicPage;
 
-  /// ChatPanel `regularTitleSuffix` for an archived channel: the localized
-  /// "Archived" badge after the title (null = not archived).
   final String? archivedLabel;
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context), rt = RaftRecipeTokens(t);
-    // ChannelDescription is `line-clamp-2` inside PanelMeta, whose recipe is
-    // `truncate`: one unwrapped line, clipped (no ellipsis) at the box edge.
     final meta = raftCollapseWhitespace(description);
     final working = workingAgents.isNotEmpty;
     final recipe = RaftConversationHeader.recipeOf(
@@ -597,7 +551,6 @@ class RaftChannelHeader extends StatelessWidget {
               softWrap: false,
               overflow: TextOverflow.ellipsis,
               style: title,
-              // Keep the primary CSS face's line box with CJK fallbacks.
               strutStyle: StrutStyle.fromTextStyle(
                 title,
                 forceStrutHeight: true,
@@ -628,9 +581,6 @@ class RaftChannelHeader extends StatelessWidget {
                         textScaler: MediaQuery.textScalerOf(context),
                         maxLines: 1,
                       );
-                  // " · " and the description need their separator plus room
-                  // for a few characters; otherwise the working line stands
-                  // alone (and ellipsizes if it is wider than the header).
                   const dotWidth = 16.0, minDescription = 24.0;
                   final room = box.maxWidth - lineWidth - dotWidth;
                   final showDescription =
@@ -645,7 +595,6 @@ class RaftChannelHeader extends StatelessWidget {
                         ),
                       ),
                       if (showDescription) ...[
-                        // " · " between the working line and the description.
                         ExcludeSemantics(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -718,8 +667,6 @@ class RaftChannelHeader extends StatelessWidget {
     );
   }
 
-  /// ChatPanel `regularTitleSuffix`: the Archived badge and the muted bell in
-  /// one `gap-1.5` row after the title.
   Widget _withArchivedBadge(RaftTokens t, Widget title) {
     final label = archivedLabel, muted = mutedLabel;
     if (label == null && muted == null && titleSuffix == null) return title;
@@ -749,8 +696,6 @@ class RaftChannelHeader extends StatelessWidget {
   }
 }
 
-/// The header description with its http(s) links tappable
-/// ([raftSegmentChannelDescription]); the line stays one clipped line.
 class _LinkedDescription extends StatefulWidget {
   const _LinkedDescription(
     this.text, {
@@ -824,9 +769,6 @@ class _LinkedDescriptionState extends State<_LinkedDescription> {
   }
 }
 
-/// ChatPanel `regularTitleSuffix` archived badge: `inline-flex items-center
-/// rounded-sm border bg-warning/30 px-1.5 py-1 text-[11px] font-bold
-/// leading-none`.
 class _ArchivedBadge extends StatelessWidget {
   const _ArchivedBadge(this.label);
   final String label;
@@ -855,9 +797,6 @@ class _ArchivedBadge extends StatelessWidget {
   }
 }
 
-/// ChatPanel's DM header (`titleSlot`): the peer's panel-header avatar, the
-/// bold display name and, for agents, AgentDMStatus (status dot + activity
-/// text), then the same Search / Settings triggers as a channel.
 class RaftDmHeader extends StatelessWidget {
   const RaftDmHeader({
     super.key,
@@ -886,10 +825,8 @@ class RaftDmHeader extends StatelessWidget {
 
   final String name;
 
-  /// AvatarSlot context="panel-header" (36px, already sized).
   final Widget avatar;
 
-  /// Agent DMs: dot tone and its status text; null for human DMs.
   final RaftActivityTone? activity;
   final bool external;
   final String? activityText;
@@ -900,12 +837,8 @@ class RaftDmHeader extends StatelessWidget {
   final String backLabel, searchLabel, settingsLabel, mutedLabel;
   final String? avatarSemanticLabel;
 
-  /// The conversation head's own buttons between Search and Settings (an agent
-  /// DM's Lounge, `useChannelHeadToggles`). Empty keeps the head as it was.
   final List<Widget> middleActions, trailingActions;
 
-  /// [activityText] in `warning-strong` (a tool call the agent is stuck on,
-  /// AgentDMStatus `text-warning-strong`) instead of the hint colour.
   final bool activityTextWarning;
 
   @override
@@ -984,9 +917,6 @@ class RaftDmHeader extends StatelessWidget {
   }
 }
 
-/// A CSS flex row of `min-w-0 truncate` texts separated by `shrink-0`
-/// items: when the row overflows, every text shrinks in proportion to its
-/// content width (flex-shrink 1 × basis), each ellipsized in its own box.
 class _RaftCssShrinkRow extends StatelessWidget {
   const _RaftCssShrinkRow({
     required this.gap,
@@ -1010,7 +940,6 @@ class _RaftCssShrinkRow extends StatelessWidget {
           maxLines: 1,
         ),
     ];
-    // Fixed items: the dot (10px) and trailing icons (12px).
     const dot = 10.0, icon = 12.0;
     final fixed =
         fixedAfterFirst.length * dot +
@@ -1025,7 +954,6 @@ class _RaftCssShrinkRow extends StatelessWidget {
             : available / total;
         Widget text(int i) {
           final (value, style) = texts[i];
-          // Unshrunk texts keep their own (unrounded) intrinsic width.
           return SizedBox(
             width: scale == 1 ? null : widths[i] * scale,
             child: RaftTooltip(
@@ -1064,10 +992,6 @@ class _RaftCssShrinkRow extends StatelessWidget {
   }
 }
 
-/// Shows [text] as a tooltip only while [child] (one clipped, unwrapped line
-/// of [text] in [style]) is cut off; a tooltip never repeats fully visible
-/// text. (Ellipsized text uses `RaftTooltip.onlyWhenTruncated`; a clipped
-/// paragraph reports no exceeded line, so this measures instead.)
 class RaftTruncationTooltip extends StatelessWidget {
   const RaftTruncationTooltip({
     super.key,

@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:raft_theme/recipes.dart';
 
-/// Applies the floating surface's rectangular blur coverage to 8-bit
-/// premultiplied channels, as Chromium does for CSS box shadows.
 class RaftPopoverShadowPainter extends RaftOuterShadowPainter {
   const RaftPopoverShadowPainter(
     super.shadows,

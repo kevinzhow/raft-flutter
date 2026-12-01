@@ -1,6 +1,3 @@
-// Settings > Language & Region for a signed-out visitor of a public server
-// (Web SettingsPanel `LanguageRegionSection` with `browserLocalPreferences`):
-// the same form as the account's, saved on this device instead of /auth/me.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -74,17 +71,12 @@ class _PublicLanguageRegionPageState extends State<PublicLanguageRegionPage> {
     super.dispose();
   }
 
-  /// Web `browserLocalPreferences`: a choice is written on this device at once
-  /// (the store's update returns without a request), so there is nothing to
-  /// wait for and nothing that can fail.
   void store(Map<String, Object?> fields) {
     unawaited(widget.preferences.update(fields));
     widget.translations.publicPreferencesChanged();
   }
 
   void changeDisplayLanguage(String next) {
-    // Apply the UI choice before any asynchronous local write. A page may
-    // close while storage is pending; the app-root owner outlives the form.
     unawaited(displayLanguage.save(next));
   }
 

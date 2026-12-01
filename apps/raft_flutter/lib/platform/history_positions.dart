@@ -4,7 +4,6 @@ import '../data/message_history.dart';
 import '../data/reading_positions.dart';
 import 'message_history.dart' show HistoryOperationOrder;
 
-/// Reading metadata shares the message store's ordering and live authority.
 class SqliteHistoryPositions {
   SqliteHistoryPositions(
     this.db,
@@ -27,8 +26,6 @@ class SqliteHistoryPositions {
   Future<void> get settled =>
       _writes.then<void>((_) {}, onError: (Object _) {});
 
-  /// Capture before a snapshot starts. Both enqueue and completion invalidate
-  /// the proof, including a save that was pending throughout the snapshot.
   bool Function() unchangedGuard() {
     final revision = _revision, idle = _pending == 0;
     return () => idle && _pending == 0 && revision == _revision;

@@ -23,8 +23,6 @@ import 'workspace_message_navigation.dart';
 import 'workspace_session.dart';
 import 'workspace_session_context.dart';
 
-/// Message projections, accepted windows and existing operation coordinators
-/// for one receiver. Borrowing selects the same stores at the original entry.
 class WorkspaceMessages implements WorkspaceMessageHost {
   WorkspaceMessages({
     required this.context,
@@ -148,16 +146,8 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     );
   }
 
-  /// Authority token for data owned by [channelId] (its message window, its
-  /// thread windows and reply summaries).
   String replyToken(String? channelId) => replyOperations.replyToken(channelId);
 
-  /// Retires one channel's reply authority (Source refreshes only the
-  /// affected channel row on a membership event). Its reply scopes and
-  /// thread windows go now; its message window is dropped on next use by the
-  /// token mismatch. The open channel keeps its displayed summaries until its
-  /// own refresh replaces them; a real revocation clears them in
-  /// [_revokeChannel].
   void invalidateChannelReplies(String id) =>
       replyOperations.invalidateChannelReplies(id);
 
@@ -186,13 +176,9 @@ class WorkspaceMessages implements WorkspaceMessageHost {
   void consumeThreadUpdate(Map<String, dynamic> payload) =>
       replyOperations.consumeThreadUpdate(payload);
 
-  /// The parent channel whose reply rows a `thread:updated` summary belongs
-  /// to: the wire anchor first, else the channel already holding the parent.
   String? summaryOwner(Map<String, dynamic> payload, String parentId) =>
       replyOperations.summaryOwner(payload, parentId);
 
-  /// Capture the common session facts once; the window owner captures its
-  /// own epochs. A caller supplies only the operation-specific selection rule.
   MessageWindowRequest windowRequest(
     String id, {
     bool thread = false,
@@ -240,8 +226,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     write: device.write,
   );
 
-  /// Disk windows retain canonical versions already held in memory. Only the
-  /// bootstrap replaces visible membership and starts from disk summaries.
   bool restoreCachedTail(
     String id,
     dynamic page,
@@ -273,8 +257,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
 
   MessageLedger get ledger => messageWindows.ledger;
 
-  /// A destination that does not exist on the server yet (a new DM): the
-  /// composer opens on this local row; [adoptResolvedDm] swaps in the real one.
   static RaftChannel pendingDm({
     required String key,
     required String serverId,
@@ -296,7 +278,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
 
   Map<String, Set<String>> get visibleIds => messageWindows.visibleIds;
 
-  /// Pending unknown context; cross-channel cached tails are not that context.
   String? get pendingMessageContextChannelId =>
       messageWindows.pendingContextChannelId;
 
@@ -344,12 +325,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
   RaftChannel? get threadSourceChannel =>
       threadChannelResource(threadParentChannelId);
 
-  /// Source messageStore `contextLoadError` for the open channel: the jump
-  /// target's context failed to load and the latest window replaced it.
-  /// `notFound` -> ChatPanel's "Message not found" banner; `beyondHistory` ->
-  /// the plan history-limit banner. Cleared by the next channel open or jump.
-  /// Bound to the channel and server it was raised for: it reads as null in
-  /// any other one (a channel replaced without a re-open, a server switch).
   MessageContextLoadError? get contextLoadError {
     if (state.contextFailure?.$2 !=
         (presentation.channel?.id, context.server?.id)) {
@@ -370,32 +345,26 @@ class WorkspaceMessages implements WorkspaceMessageHost {
   Map<String, Map<String, dynamic>> get summariesByChannel =>
       replyOperations.summariesByChannel;
 
-  /// Summaries of the selected channel's messages.
   Map<String, dynamic> get threadSummaries => replyOperations.threadSummaries;
 
   set threadSummaries(Map<String, dynamic> value) =>
       replyOperations.threadSummaries = value;
 
-  /// Summaries held for [channelId] (selected or not).
   Map<String, dynamic> threadSummariesFor(String channelId) =>
       replyOperations.threadSummariesFor(channelId);
 
   List<RaftMessage> get messages =>
       messageWindows.rows(presentation.channel?.id);
 
-  /// Same membership as [messages], in constant time (no list projection).
   bool presentsMessage(String? id) =>
       messageWindows.retainsContextRows(presentation.channel?.id) &&
       messageWindows.containsVisible(presentation.channel?.id, id);
 
-  /// Same membership as [replies], in constant time.
   bool presentsReply(String? id) =>
       messageWindows.containsVisible(state.threadChannelId, id);
 
   List<RaftMessage> get replies => messageWindows.rows(state.threadChannelId);
 
-  /// Web display order uses server sequence, with a display-only coordinate
-  /// for pending rows. Context windows keep their existing admission policy.
   List<RaftMessage> timeline({bool thread = false, List<RaftMessage>? rows}) =>
       messageWindows.project(
         rows ?? (thread ? replies : messages),
@@ -406,9 +375,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
                 pendingMessageContextChannelId == presentation.channel?.id),
       );
 
-  /// Stable presentation identity: a row sent from this session keeps its
-  /// optimistic key after the server copy replaces it, so the timeline
-  /// updates that row in place instead of removing and inserting one.
   String messageKey(RaftMessage message) {
     if (source != null) {
       return source!.messageKey(message);
@@ -419,7 +385,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
         : message.id;
   }
 
-  /// Whether [message] is an optimistic row still waiting for the server.
   static bool isPendingSend(RaftMessage message) =>
       message.json['pendingSend'] == true;
 
@@ -453,10 +418,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     onDraftRestored: onDraftRestored,
   );
 
-  /// Reconciles a freshly read first page into the open channel's window: the
-  /// page is authoritative over its own range, older retained rows stay, and
-  /// nothing outside the page range is dropped. Shared by the open and by the
-  /// silent revalidation of a retained window.
   void acceptFreshTail(
     String id,
     Map<String, dynamic> fresh, {
@@ -471,11 +432,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     request: request,
   );
 
-  /// Source ChatPanel shows a retained bucket at once and re-reads the tail
-  /// behind it. Used where a held window is shown without [selectChannel]
-  /// (a jump to a message the window holds, a live seq gap): the first page is
-  /// merged into the open window by [_acceptFreshTail], so rows already shown
-  /// keep their place and only the missing newer rows are added.
   Future<void> revalidateTail(String id) => selection.revalidateTail(id);
 
   Future<void> older({bool thread = false}) => navigation.older(thread: thread);
@@ -493,18 +449,12 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     BigInt? gapBefore,
   }) => navigation.pageHistory(thread, newer: newer, gapBefore: gapBefore);
 
-  /// Where the reader was in a conversation when its timeline is about to be
-  /// rebuilt for another layout (fold / unfold). The next timeline that
-  /// mounts for [conversationId] shortly after resumes there; an anchor that
-  /// is not claimed promptly is a stale position and is ignored.
   void saveReadingAnchor(String conversationId, ReadingAnchor anchor) =>
       navigation.saveReadingAnchor(conversationId, anchor);
 
   ReadingAnchor? takeReadingAnchor(String conversationId) =>
       navigation.takeReadingAnchor(conversationId);
 
-  /// Project session delivery into each existing accepted window. This does
-  /// not create another ledger or move a page's current selection.
   void sendChanged(String scope, RaftMessage? accepted) {
     if (context.disposed) return;
     final selected =
@@ -523,7 +473,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     if (selected) context.changed();
   }
 
-  /// Clears only the focus owned by the mounted timeline's highlight timer.
   void clearHighlightedMessage(
     String? expectedId, {
     int? expectedNavigationRevision,
@@ -532,12 +481,9 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     expectedNavigationRevision: expectedNavigationRevision,
   );
 
-  /// Source ChatPanel.handleBackToBottom reloads latest when newer is unloaded.
   Future<void> returnToLatest({bool navigate = true, bool thread = false}) =>
       navigation.returnToLatest(navigate: navigate, thread: thread);
 
-  /// [replaceEntry] makes the destination take over the current history
-  /// entry instead of pushing (Web openThreadParentMessageRoute, mobile).
   Future<void> jumpToMessage(
     String channelId,
     String? messageId, {
@@ -550,8 +496,6 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     replaceEntry: replaceEntry,
   );
 
-  /// Context and canonical-thread fallback pages publish the same accepted
-  /// row versions, boundaries and reply summaries before any notification.
   List<Map<String, dynamic>> acceptContextPage(
     MessageWindowRequest request,
     String id,
@@ -559,16 +503,10 @@ class WorkspaceMessages implements WorkspaceMessageHost {
     bool context = true,
   }) => navigation.acceptContextPage(request, id, page, context: context);
 
-  /// Web ChatPanel `joinChannel(channel.id)`: join the open channel, then
-  /// re-read the channel list so the sidebar and composer see the membership.
   Future<void> joinOpenChannel() => selection.joinOpenChannel();
 
-  /// Web ThreadPanel `handleJoinParentChannel`: join the thread's parent
-  /// channel (the CTA that replaces the composer for a non-member).
   Future<void> joinThreadParentChannel() => selection.joinThreadParentChannel();
 
-  /// Replace a held message's reactions (and the open thread's parent copy).
-  /// Not persisted: optimistic state never reaches the disk cache.
   bool setMessageReactions(
     String channelId,
     String messageId,

@@ -8,8 +8,6 @@ import 'package:raft_client/raft_client.dart';
 import '../data/workspace_controller.dart';
 import 'forward_composer_page.dart';
 
-/// The retry keeps the exact server idempotency payload, including destinations.
-/// Successful destinations are reported separately from failed destinations.
 class ForwardAttempt {
   ForwardAttempt({
     required String requestId,
@@ -37,7 +35,6 @@ class ForwardAttempt {
       final matching = rows
           .where((r) => r['destinationChannelId'] == id)
           .toList();
-      // Missing/duplicate/unrecognized receipts never become success.
       if (matching.length != 1 ||
           !['success', 'failed'].contains(matching.single['status'])) {
         if (outcomes[id] != 'success') {
@@ -68,9 +65,6 @@ class ForwardAttempt {
   bool get completed => destinations.every((id) => outcomes[id] == 'success');
 }
 
-/// Web getForwardableMessages (forwardSelectionUtils.ts): only a `system`
-/// message or one whose `actionMetadata.kind` is set (action card, forwarded
-/// bundle) is blocked; any other messageType value is forwardable.
 bool messageForwardable(RaftMessage message) {
   if (message.string('messageType') == 'system') return false;
   final meta = message.json['actionMetadata'];
@@ -91,7 +85,6 @@ Future<bool> forwardMessages(
       'Only original, ordinary chat messages can be forwarded.',
     );
   }
-  // Web ForwardComposerDialog: ForwardComposerMobile below `md` (768px).
   if (MediaQuery.sizeOf(context).width < 768) {
     return showForwardComposerPage(context, controller, messages);
   }

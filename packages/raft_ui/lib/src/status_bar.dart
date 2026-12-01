@@ -5,32 +5,6 @@ import 'package:flutter/services.dart';
 
 import 'window_chrome.dart';
 
-// STATUS BAR STANDARD (docs/status-bar.md). One rule for every layout:
-//
-//   For each vertical column under the status bar, the band over that column
-//   is the colour of the column's topmost visible surface (its page header if
-//   it has one flush with the top, else the column background), and the
-//   column's vertical dividers continue up through the band. Icon brightness
-//   follows the resolved colour. A modal scrim dims the band too.
-//
-// A phone is one column; a foldable / tablet / desktop window is two to five
-// (rail, navigation, content, thread, profile). There is no phone path and
-// wide path: every header and column surface wraps itself in a
-// [RaftStatusBarSource] and the host's strip resolves them at paint time. A
-// transparent header publishes nothing of its own; the surface under it
-// (conversation surface, panel body, sidebar frame, page body) publishes the
-// colour. Do not paint the status bar from a page and do not branch on width.
-// `statusbar_standard_test.dart` fails when a route breaks the rule.
-
-/// Single source of truth for the status bar colour on every layout.
-///
-/// Web draws the header surface up under the safe-area top. Native hosts do the
-/// same by painting a strip of [MediaQuery.paddingOf] height; instead of every
-/// page guessing the header colour, each top header wraps itself in a
-/// [RaftStatusBarSource] with its real background and the host's
-/// [RaftStatusBarStrip] picks, at paint time, the visible source that is
-/// directly under the strip. When no header is flush with the strip the
-/// host's fallback (the page background beneath it) is used.
 class RaftStatusBarRegistry {
   final Set<_RenderStatusBarSource> _sources = {};
   final Set<_RenderStatusBarStrip> _strips = {};
@@ -42,7 +16,6 @@ class RaftStatusBarRegistry {
   }
 }
 
-/// Owns a [RaftStatusBarRegistry] for the headers below it.
 class RaftStatusBarScope extends StatefulWidget {
   const RaftStatusBarScope({super.key, required this.child});
 
@@ -72,13 +45,6 @@ class _StatusBarScope extends InheritedWidget {
   bool updateShouldNotify(_StatusBarScope old) => old.registry != registry;
 }
 
-/// Hosts the status bar strip above [child] on phones (Android / iOS, top
-/// inset > 0) and owns the registry the headers below publish to.
-///
-/// Nested hosts collapse into the outermost one, so a self-hosting page
-/// (for example `RaftAuthShell`) can sit inside an app host without painting a
-/// second strip over the first. [expand] forces [child] to fill the host, like
-/// a `Scaffold` body; otherwise the host shrink-wraps its child.
 class RaftStatusBarHost extends StatelessWidget {
   const RaftStatusBarHost({
     super.key,
@@ -88,10 +54,6 @@ class RaftStatusBarHost extends StatelessWidget {
     this.styleFor = RaftStatusBarStrip.defaultStyleFor,
   });
 
-  /// A host for a modal that sits above the page's own host (a dialog route,
-  /// an overlay over the workspace): its strip is transparent, so the page's
-  /// band (dimmed by the modal's scrim) shows through wherever no header of
-  /// the modal is flush with the top.
   const RaftStatusBarHost.overlay({
     super.key,
     required this.child,
@@ -135,15 +97,6 @@ class RaftStatusBarHost extends StatelessWidget {
   }
 }
 
-/// A [DialogRoute] for a full-bleed modal (a lightbox or preview whose header
-/// runs edge to edge): the route is above the page's [RaftStatusBarHost], so it
-/// hosts its own strip. The strip is transparent, so the barrier still dims
-/// the page's band, and a header flush with the top publishes over it like
-/// anywhere else (`docs/status-bar.md`). The content keeps the top safe area
-/// only: the bottom system inset reaches the content, which paints its own
-/// background to the screen bottom (a surface above the system bar must not
-/// leave a strip of the dimmed page showing under it) and pads what must stay
-/// reachable by `raftBottomInset`.
 class RaftFullBleedDialogRoute<T> extends DialogRoute<T> {
   RaftFullBleedDialogRoute({
     required super.context,
@@ -163,14 +116,6 @@ class RaftFullBleedDialogRoute<T> extends DialogRoute<T> {
       RaftWindowChromePadding(child: super.buildModalBarrier());
 }
 
-/// Publishes [color] as the status bar colour while this widget is a visible
-/// top header (flush with the host's strip). Wrap the widget that actually
-/// paints the header background; it adds no layout or paint of its own.
-///
-/// Wide layouts publish whole columns (rail, sidebar, thread panel) the same
-/// way, so each column's background continues up under the status bar. A
-/// column's vertical divider is passed as [border] (only its left and right
-/// sides are read) so the strip continues it to the top edge too.
 class RaftStatusBarSource extends SingleChildRenderObjectWidget {
   const RaftStatusBarSource({
     super.key,
@@ -182,13 +127,8 @@ class RaftStatusBarSource extends SingleChildRenderObjectWidget {
 
   final Color color;
 
-  /// A modal scrim: composited over every column and header (whatever their
-  /// depth), so a dimmed window dims the status bar band like the rest.
   final bool overlay;
 
-  /// Vertical dividers drawn inside this widget's box (left / right sides),
-  /// composited over [color]; pass an opaque colour for a divider whose
-  /// backdrop is not [color].
   final Border? border;
 
   @override
@@ -275,10 +215,6 @@ class _RenderStatusBarSource extends RenderProxyBox {
   }
 }
 
-/// Paints the status bar region with the colour of the header under it and
-/// annotates it with an icon brightness that contrasts with that colour.
-/// Sits above the page in a [Stack]; it must be a descendant of the
-/// [RaftStatusBarScope] its headers register with.
 class RaftStatusBarStrip extends LeafRenderObjectWidget {
   const RaftStatusBarStrip({
     super.key,
@@ -286,10 +222,8 @@ class RaftStatusBarStrip extends LeafRenderObjectWidget {
     this.styleFor = defaultStyleFor,
   });
 
-  /// Colour of the page directly under the strip when no header is flush.
   final Color fallback;
 
-  /// Maps the resolved strip colour to the system overlay style.
   final SystemUiOverlayStyle Function(Color color) styleFor;
 
   static SystemUiOverlayStyle defaultStyleFor(Color color) {
@@ -370,9 +304,6 @@ class _RenderStatusBarStrip extends RenderBox {
     return false;
   }
 
-  /// Visible sources whose box is flush under the strip (starts at or above
-  /// its bottom edge and extends below it), with their horizontal extent,
-  /// outermost first so inner headers paint over outer ones.
   List<({_RenderStatusBarSource source, double left, double right})> _flush() {
     final found =
         <({_RenderStatusBarSource source, double left, double right})>[];
@@ -394,12 +325,6 @@ class _RenderStatusBarStrip extends RenderBox {
       }
       found.add((source: source, left: left, right: right));
     }
-    // Columns and headers in paint order (a parent before its descendants, an
-    // earlier sibling before a later one), so a column an opaque later one
-    // covers (a profile panel folded over the conversation, whose header stays
-    // mounted and flush with the top) loses to the surface that is really on
-    // top; scrims last, over all of them. Render depth is not paint order: a
-    // deeper header of an earlier sibling would wrongly win.
     found.sort((a, b) {
       if (a.source.overlay != b.source.overlay) {
         return a.source.overlay ? 1 : -1;
@@ -409,9 +334,6 @@ class _RenderStatusBarStrip extends RenderBox {
     return found;
   }
 
-  /// Negative when [a] paints before [b]: the order of their ancestor chains,
-  /// compared at the first ancestor whose children differ (child order is
-  /// paint order for stacks, rows, and single-child wrappers alike).
   static int _paintOrder(RenderObject a, RenderObject b) {
     if (identical(a, b)) return 0;
     List<RenderObject> chain(RenderObject node) {
@@ -427,7 +349,6 @@ class _RenderStatusBarStrip extends RenderBox {
     while (i < ca.length && i < cb.length && identical(ca[i], cb[i])) {
       i++;
     }
-    // One contains the other: the ancestor paints first.
     if (i == ca.length) return -1;
     if (i == cb.length) return 1;
     var indexA = -1, indexB = -1, index = 0;
@@ -439,9 +360,6 @@ class _RenderStatusBarStrip extends RenderBox {
     return indexA.compareTo(indexB);
   }
 
-  /// Colour at the strip's centre (the pixel the system samples for icon
-  /// contrast): the fallback with every flush source that contains the centre
-  /// composited over it, outermost first, and whether one was found.
   ({Color color, bool fromSource}) resolution() {
     var color = _fallback;
     var found = false;
@@ -459,14 +377,9 @@ class _RenderStatusBarStrip extends RenderBox {
     if (size.isEmpty) return;
     final canvas = context.canvas;
     canvas.drawRect(offset & size, Paint()..color = _fallback);
-    // Side-by-side columns (a public server's sidebar and thread column) each
-    // draw their own header under the inset, so each paints its own extent.
     final flush = _flush();
     for (var i = 0; i < flush.length; i++) {
       final f = flush[i];
-      // A source an opaque, later one fully covers (a header as wide as its
-      // column) is invisible: skip it, so its antialiased edge pixels do not
-      // composite under the header's.
       if (f.source.border == null &&
           flush
               .skip(i + 1)
@@ -485,11 +398,7 @@ class _RenderStatusBarStrip extends RenderBox {
         offset.dx + f.right.clamp(0, size.width),
         offset.dy + size.height,
       );
-      // Composited over what the outer columns / the fallback already drew, so
-      // a transparent header (its column paints the surface) keeps the column
-      // colour instead of resetting it to the fallback.
       canvas.drawRect(rect, Paint()..color = f.source.color);
-      // The column's vertical dividers continue up under the status bar.
       final border = f.source.border;
       if (border != null) {
         if (border.left.width > 0) {
@@ -512,9 +421,6 @@ class _RenderStatusBarStrip extends RenderBox {
       }
     }
     final resolved = resolution().color;
-    // A translucent strip (a modal host: a transparent fallback with at most a
-    // scrim or an overlay header on it) leaves the status bar icon style to
-    // the page under it.
     if (resolved.a < 1) return;
     context.pushLayer(
       AnnotatedRegionLayer<SystemUiOverlayStyle>(
@@ -528,12 +434,10 @@ class _RenderStatusBarStrip extends RenderBox {
   }
 }
 
-/// Test hook: what a [RaftStatusBarStrip] currently resolves.
 @visibleForTesting
 ({Color color, bool fromSource}) raftStatusBarResolution(RenderObject strip) =>
     (strip as _RenderStatusBarStrip).resolution();
 
-/// Test hook: the colour a [RaftStatusBarStrip] currently resolves.
 @visibleForTesting
 Color raftStatusBarResolvedColor(RenderObject strip) =>
     raftStatusBarResolution(strip).color;

@@ -8,35 +8,6 @@ import 'package:flutter/painting.dart';
 
 import 'sized_image.dart' show RaftSizedImageKey;
 
-/// Avatar and icon pictures (people, agents, servers, apps) are small, shown
-/// everywhere and reused constantly, so they get a cache of their own instead
-/// of sharing the 100 MB decoded-bitmap LRU with message attachments.
-///
-/// Layers, outermost first:
-///
-/// 1. decoded bitmap, held by [RaftHotImages] (an LRU of keep-alive handles
-///    that the shared `ImageCache` cannot evict) so a remount paints in the
-///    same frame;
-/// 2. encoded bytes in memory, keyed by [raftStableImageKey] (not by display
-///    size, so 20 / 36 / 64 dp surfaces share one download);
-/// 3. encoded bytes in a persistent [RaftImageByteStore] when the host
-///    installs one (the app does; survives restarts and background trims);
-/// 4. the network, once per key at a time, with failures remembered briefly so
-///    a 404 avatar is not requested again by every row that shows it.
-///
-/// Entries the server marked `no-cache` (external avatars: the picture can
-/// change under the same URL) or whose freshness ran out are kept with their
-/// `ETag` / `Last-Modified` and revalidated stale-while-revalidate: the kept
-/// bytes are shown at once and one conditional request (at most once per key
-/// per [RaftImageBytes.revalidateInterval]) either renews them (304: nothing
-/// is transferred or decoded again) or replaces them (200: on-screen avatars
-/// swap to the new picture).
-///
-/// Query parameters that only sign or time-limit a URL never take part in the
-/// key; the request still uses the full URL it was given.
-
-/// Query parameters (case-insensitive) that change per request without
-/// changing the picture: URL signatures, expiry and tokens.
 bool _volatileParameter(String name) {
   final n = name.toLowerCase();
   return n.startsWith('x-amz-') ||
@@ -65,9 +36,6 @@ bool _volatileParameter(String name) {
       }.contains(n);
 }
 
-/// The cache identity of [url]: lower-cased scheme and host, no fragment, no
-/// signing or expiry parameters, remaining parameters sorted. Content
-/// identifying parameters (`v`, `s`, `size`, ...) stay.
 String raftStableImageKey(String url) {
   final uri = Uri.tryParse(url);
   if (uri == null || !uri.hasScheme) return url;
@@ -95,18 +63,11 @@ String raftStableImageKey(String url) {
   ).toString();
 }
 
-/// The decode extent (physical px) for an avatar box of [extent] px: rounded
-/// up to a multiple of 12 (48 above 144). The exact common sizes (36 dp at
-/// 1x / 2x / 3x = 36 / 72 / 108, 20 dp at 3x = 60) are unchanged, while the
-/// fractional-ratio sizes that differ by a few pixels (2.5x and 2.625x phones)
-/// share one decoded bitmap instead of one each.
 int raftBucketExtent(int extent) {
   final step = extent <= 144 ? 12 : 48;
   return (extent + step - 1) ~/ step * step;
 }
 
-/// An entry of a [RaftImageByteStore]: the bytes, when the server's freshness
-/// ends and the validators that make a conditional request possible.
 class RaftStoredImage {
   const RaftStoredImage(
     this.bytes, {
@@ -121,18 +82,9 @@ class RaftStoredImage {
   bool get canRevalidate => etag != null || lastModified != null;
 }
 
-/// Persistent encoded-bytes storage behind [RaftImageBytes] (disk in the app).
-/// Implementations must be safe to call concurrently and may throw; a failing
-/// store only costs a network request.
 abstract interface class RaftImageByteStore {
-  /// The entry for [key], also when its freshness ran out as long as it can
-  /// be revalidated; null when there is none (or it is expired and cannot).
   Future<RaftStoredImage?> readEntry(String key);
 
-  /// Stores [bytes] for at most [maxAge] (the server's `Cache-Control`; null
-  /// when it said nothing) together with the validators. A zero [maxAge]
-  /// means "stale at once": kept only when there is an [etag] or
-  /// [lastModified] to revalidate with, otherwise not at all.
   Future<void> write(
     String key,
     Uint8List bytes, {
@@ -141,9 +93,6 @@ abstract interface class RaftImageByteStore {
     String? lastModified,
   });
 
-  /// After a 304: the stored bytes stay, their freshness restarts from now
-  /// ([maxAge] as in [write]) and a validator the server sent again replaces
-  /// the old one.
   Future<void> touch(
     String key, {
     Duration? maxAge,
@@ -152,10 +101,6 @@ abstract interface class RaftImageByteStore {
   });
 }
 
-/// What a fetch returned: the encoded picture, how long the server allows
-/// keeping it ([raftCacheControlMaxAge]) and its validators. A conditional
-/// request the server answered `304 Not Modified` is [notModified]: no bytes,
-/// the stored ones are still good.
 class RaftFetchedImage {
   const RaftFetchedImage(
     this.bytes, {
@@ -174,7 +119,6 @@ class RaftFetchedImage {
   final Duration? maxAge;
   final String? etag, lastModified;
 
-  /// `Cache-Control: no-store`: never kept anywhere but memory.
   final bool noStore;
   final bool notModified;
 
@@ -183,18 +127,12 @@ class RaftFetchedImage {
 
 typedef RaftImageFetcher = Future<RaftFetchedImage> Function(String url);
 
-/// A conditional GET: `If-None-Match: [etag]` and / or `If-Modified-Since:
-/// [lastModified]`. Answers [RaftFetchedImage.notModified] for a 304.
-typedef RaftImageRevalidator =
-    Future<RaftFetchedImage> Function(
-      String url, {
-      String? etag,
-      String? lastModified,
-    });
+typedef RaftImageRevalidator = Future<RaftFetchedImage> Function(
+  String url, {
+  String? etag,
+  String? lastModified,
+});
 
-/// The freshness a `Cache-Control` header grants: `immutable` is unbounded
-/// ([Duration] of 10 years), `max-age=N` is N seconds, `no-store` / `no-cache`
-/// / `max-age=0` is zero, no usable directive is null. `s-maxage` is ignored.
 Duration? raftCacheControlMaxAge(String? header) {
   if (header == null) return null;
   Duration? result;
@@ -214,8 +152,6 @@ Duration? raftCacheControlMaxAge(String? header) {
   return immutable ? const Duration(days: 3650) : null;
 }
 
-/// True when a `Cache-Control` header forbids keeping the response anywhere
-/// (`no-store`); `no-cache` only demands revalidation.
 bool raftCacheControlNoStore(String? header) =>
     header != null &&
     header.split(',').any((d) => d.trim().toLowerCase() == 'no-store');
@@ -227,7 +163,6 @@ class RaftImageHttpError implements Exception {
   String toString() => 'RaftImageHttpError($statusCode)';
 }
 
-/// What [RaftImageBytes] knows about an in-memory entry's freshness.
 class _Validity {
   const _Validity(this.expires, {this.etag, this.lastModified});
   final DateTime expires;
@@ -235,10 +170,7 @@ class _Validity {
   bool get canRevalidate => etag != null || lastModified != null;
 }
 
-/// Bytes of avatar pictures: memory, then [store], then [fetcher].
 class RaftImageBytes {
-  /// Encoded avatar bytes kept in memory (the app's memory budget table,
-  /// `RaftMemoryBudgets`, lists it).
   static const defaultMemoryBudgetBytes = 8 * 1024 * 1024;
 
   RaftImageBytes({
@@ -259,27 +191,18 @@ class RaftImageBytes {
            (fetcher == null ? _revalidateWithFlutterClient : null),
        _now = now ?? DateTime.now;
 
-  /// The process-wide service used by [RaftAvatarImageProvider].
   static RaftImageBytes instance = RaftImageBytes();
 
   RaftImageFetcher fetcher;
 
-  /// Sends the conditional request for an entry that is stale but carries an
-  /// `ETag` / `Last-Modified`. Without one a stale entry is just served.
   RaftImageRevalidator? revalidator;
   RaftImageByteStore? store;
   final int memoryBudgetBytes, maxEntryBytes;
 
-  /// How long a 4xx answer (no such avatar) is remembered without asking
-  /// again, and the same for a network failure or 5xx.
   final Duration clientErrorMemory, transientErrorMemory;
 
-  /// A key is revalidated at most once per interval and process, whatever
-  /// the answer (a list of rows showing one avatar sends one request).
   final Duration revalidateInterval;
 
-  /// The longest freshness honoured, and the one assumed when the server did
-  /// not say.
   final Duration freshnessCap, unknownFreshness;
   final DateTime Function() _now;
 
@@ -294,17 +217,13 @@ class RaftImageBytes {
   final _revisions = <String, int>{};
   final _changeListeners = <void Function(String key)>[];
 
-  /// Requests that reached [fetcher] (tests and diagnostics).
   int fetchCount = 0;
 
-  /// Conditional requests sent through [revalidator] (tests and diagnostics).
   int revalidationCount = 0;
 
   int get memoryEntries => _memory.length;
   int get memoryBytes => _memoryBytes;
 
-  /// Completes when no revalidation is in flight and every write to the
-  /// [store] has finished (tests; nothing else needs to wait for them).
   @visibleForTesting
   Future<void> settled() async {
     while (_revalidating.isNotEmpty || _writes.isNotEmpty) {
@@ -312,21 +231,13 @@ class RaftImageBytes {
     }
   }
 
-  /// Counts the pictures that replaced different bytes under [stableKey]
-  /// after a revalidation; part of the decode key so the new picture is not
-  /// answered from the decoded copy of the old one.
   int revisionOf(String stableKey) => _revisions[stableKey] ?? 0;
 
-  /// Calls [listener] with the stable key whenever a revalidation brought
-  /// different bytes (the 304 case is silent).
   void addChangeListener(void Function(String key) listener) =>
       _changeListeners.add(listener);
   void removeChangeListener(void Function(String key) listener) =>
       _changeListeners.remove(listener);
 
-  /// The encoded bytes for [url], which is requested as given while the cache
-  /// identity is [raftStableImageKey] of it. Stale bytes with validators are
-  /// returned at once and revalidated in the background.
   Future<Uint8List> load(String url) {
     final key = raftStableImageKey(url);
     final hit = _memory.remove(key);
@@ -347,9 +258,6 @@ class RaftImageBytes {
     });
   }
 
-  /// Called whenever an avatar is shown, also when its decoded bitmap answers
-  /// and [load] is not reached: starts the (rate limited) revalidation of a
-  /// stale entry. Cheap when nothing is stale.
   void noteUse(String url) {
     final key = raftStableImageKey(url);
     if (_validity.containsKey(key)) _revalidateIfStale(key, url);
@@ -378,15 +286,12 @@ class RaftImageBytes {
           _revalidateIfStale(key, url);
           return stored.bytes;
         }
-      } catch (_) {
-        // A broken store is a miss.
-      }
+      } catch (_) {}
     }
     try {
       fetchCount++;
       final fetched = await fetcher(url);
       final bytes = fetched.bytes;
-      // A full download is as good as a validation: the picture is current.
       _lastRevalidation[key] = _now();
       _remember(key, bytes, _validityOf(fetched));
       _persist(key, fetched);
@@ -416,8 +321,6 @@ class RaftImageBytes {
     final persisted = store;
     if (persisted == null || fetched.noStore) return;
     if (fetched.maxAge == Duration.zero && !fetched.canRevalidate) return;
-    // Fire and forget, and never an error: a store that fails only costs a
-    // later request. Tracked so tests can wait for it ([settled]).
     late final Future<void> write;
     write = Future<void>.sync(
       () => persisted.write(
@@ -431,9 +334,6 @@ class RaftImageBytes {
     _writes.add(write);
   }
 
-  /// Stale-while-revalidate: when the in-memory entry for [key] ran out of
-  /// freshness and has validators, sends one conditional request (rate
-  /// limited per key); the caller already has the stored bytes.
   void _revalidateIfStale(String key, String url) {
     final validity = _validity[key];
     final send = revalidator;
@@ -475,7 +375,6 @@ class RaftImageBytes {
         lastModified: was.lastModified,
       );
       if (answer.notModified) {
-        // The bytes (and any decoded copy of them) stay as they are.
         final expires = _freshUntil(answer.maxAge);
         final etag = answer.etag ?? was.etag;
         final lastModified = answer.lastModified ?? was.lastModified;
@@ -503,8 +402,6 @@ class RaftImageBytes {
       _persist(key, answer);
       if (!same) {
         final revision = _revisions[key] = revisionOf(key) + 1;
-        // The decoded copies of the old picture go; widgets still showing it
-        // keep it until they swap (see RaftSizedImage).
         RaftHotImages.instance.releaseWhere((held) {
           if (held is! RaftSizedImageKey) return false;
           final source = held.source;
@@ -516,9 +413,7 @@ class RaftImageBytes {
           listener(key);
         }
       }
-    } catch (_) {
-      // Offline or an error answer: the stored picture stays in use.
-    }
+    } catch (_) {}
   }
 
   void _remember(String key, Uint8List bytes, _Validity validity) {
@@ -539,30 +434,21 @@ class RaftImageBytes {
     _validity.remove(oldest);
   }
 
-  /// Forgets remembered failures (for example after the network changed).
   void forgetFailures() => _failures.clear();
 
-  /// Drops the in-memory copies and with them what was known about their
-  /// freshness (validators, when each was last revalidated); the [store] and
-  /// the network still serve. "Clear cache" calls this together with emptying
-  /// the store, so the next use is a plain first fetch.
   void clearMemory() {
     trimMemory(0);
     _lastRevalidation.clear();
   }
 
-  /// Drops the oldest in-memory copies until at most [maxBytes] remain.
   void trimMemory(int maxBytes) {
     while (_memoryBytes > maxBytes && _memory.isNotEmpty) {
       _dropOldest();
     }
   }
 
-  // One client for every avatar so connections are reused, like the framework's
-  // own NetworkImage client.
   static HttpClient? _client;
 
-  /// Forgets the shared client (tests that change `HttpOverrides`).
   @visibleForTesting
   static void resetClient() {
     _client?.close(force: true);
@@ -577,9 +463,6 @@ class RaftImageBytes {
     String? etag,
     String? lastModified,
   }) async {
-    // Same client NetworkImage uses: it follows `HttpOverrides.global`, which
-    // the app points at the shared proxy decision (docs/system-proxy.md); the
-    // app also installs its own fetcher on [RaftImageBytes.instance].
     // ignore: raft_lints/avoid_unproxied_network_client -- Resolves through HttpOverrides.global (SystemProxy.installGlobally), exactly like Flutter's NetworkImage; the app replaces it with SystemProxy.createHttpClient.
     final client = _client ??= HttpClient();
     final request = await client.getUrl(Uri.parse(url));
@@ -613,22 +496,12 @@ class RaftImageBytes {
   }
 }
 
-/// Keeps decoded avatar bitmaps alive across the shared `ImageCache`'s LRU.
-///
-/// A bitmap whose widget unmounts moves to the 100 MB LRU, where a few screens
-/// of attachments push it out; the avatar then reloads and flickers on the
-/// next visit. This is an LRU of owned completers (bounded by count and by the
-/// estimated decoded size): while one is held, the sized provider hands it back
-/// from `loadImage`, so a remount after an `ImageCache` eviction is answered
-/// synchronously with the already decoded image and no new request or decode.
 class RaftHotImages {
   RaftHotImages({
     this.maxEntries = defaultMaxEntries,
     this.maxBytes = defaultMaxBytes,
   });
 
-  /// Decoded avatar bitmaps held: count and estimated size (the app's memory
-  /// budget table, `RaftMemoryBudgets`, lists them).
   static const defaultMaxEntries = 384;
   static const defaultMaxBytes = 24 * 1024 * 1024;
 
@@ -650,7 +523,6 @@ class RaftHotImages {
   int get estimatedBytes => _bytes;
   bool holds(Object key) => _held.containsKey(key);
 
-  /// The held completer for [key], marked most recently used.
   ImageStreamCompleter? completerFor(Object key) {
     final entry = _held.remove(key);
     if (entry == null) return null;
@@ -658,10 +530,8 @@ class RaftHotImages {
     return entry.completer;
   }
 
-  /// Marks [key] most recently used when it is held.
   void touch(Object key) => completerFor(key);
 
-  /// Holds [completer] under [key].
   void hold(Object key, ImageStreamCompleter completer, int estimatedBytes) {
     release(key);
     _held[key] = (
@@ -676,8 +546,6 @@ class RaftHotImages {
     }
   }
 
-  /// Lets go of every held image whose key satisfies [test] and evicts it from
-  /// the shared `ImageCache` (a picture that changed under its URL).
   void releaseWhere(bool Function(Object key) test) {
     final cache = PaintingBinding.instance.imageCache;
     for (final key in _held.keys.where(test).toList()) {
@@ -686,7 +554,6 @@ class RaftHotImages {
     }
   }
 
-  /// Lets go of [key] (evicted by the LRU, or its image failed to load).
   void release(Object key) {
     final entry = _held.remove(key);
     if (entry == null) return;
@@ -694,10 +561,6 @@ class RaftHotImages {
     entry.handle.dispose();
   }
 
-  /// Memory pressure: keep only the [maxEntries] most recently used avatars
-  /// (and at most [maxBytes]); a handful of 36 dp bitmaps is a few hundred KB.
-  /// Android reports the app going to the background as memory pressure, and
-  /// dropping every avatar then is what makes them reload on return.
   void trimTo({int maxEntries = 64, int maxBytes = 4 * 1024 * 1024}) {
     while (_held.length > maxEntries ||
         (_bytes > maxBytes && _held.length > 1)) {
@@ -705,10 +568,6 @@ class RaftHotImages {
     }
   }
 
-  /// "Clear cache": lets go of everything held and also evicts those images
-  /// from the shared `ImageCache` (live entries too), so the next mount
-  /// resolves again from [RaftImageBytes]. Avatars an on-screen widget shows
-  /// stay until it unmounts.
   void evictAll() {
     final cache = PaintingBinding.instance.imageCache;
     for (final key in _held.keys.toList()) {
@@ -717,8 +576,6 @@ class RaftHotImages {
     releaseAll();
   }
 
-  /// Lets go of everything; images that are on screen stay alive through
-  /// their own listeners.
   void releaseAll() {
     for (final entry in _held.values) {
       entry.handle.dispose();
@@ -733,8 +590,6 @@ class RaftAvatarImageKey {
   const RaftAvatarImageKey(this.stable, [this.revision = 0]);
   final String stable;
 
-  /// [RaftImageBytes.revisionOf]: a picture that changed under the same URL
-  /// is another decode, the old one is never shown for it.
   final int revision;
   @override
   bool operator ==(Object other) =>
@@ -745,22 +600,17 @@ class RaftAvatarImageKey {
   int get hashCode => Object.hash(stable, revision);
 }
 
-/// The one provider for avatar / icon URLs. Wrap it with [raftSizedImage]
-/// (or use `RaftSizedImage.avatar`) so the decode is display-sized.
 @immutable
 class RaftAvatarImageProvider extends ImageProvider<RaftAvatarImageKey> {
   RaftAvatarImageProvider(this.url, {RaftImageBytes? bytes})
     : _bytes = bytes,
       stable = raftStableImageKey(url);
 
-  /// Fetched exactly as given (it may be signed); not part of the identity.
   final String url;
 
-  /// The cache identity ([raftStableImageKey]).
   final String stable;
   final RaftImageBytes? _bytes;
 
-  /// The byte service this provider loads through.
   RaftImageBytes get service => _bytes ?? RaftImageBytes.instance;
 
   @override

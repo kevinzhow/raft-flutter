@@ -1,6 +1,3 @@
-// Web `components/markdown/MarkdownOutline.tsx`: the Markdown file preview
-// lists its h1-h3 headings in an "Outline" next to the document on wide
-// screens (`xl`); an item scrolls the document to its heading.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -23,13 +20,10 @@ class RaftMarkdownOutlineItem {
     required this.title,
   });
 
-  /// The heading's slug; a repeated title gets `-2`, `-3`, ...
   final String id;
 
-  /// 1..3.
   final int level;
 
-  /// 1-based line of the `#` marker.
   final int sourceLine;
   final String title;
 
@@ -54,11 +48,6 @@ final _notParagraph = RegExp(
   r'^ {0,3}(?:[>#]|[-*+][ \t]|\d{1,9}[.)][ \t]|(?:[-*_][ \t]*){3,}$|`{3,}|~{3,}|\$\$)',
 );
 
-/// Web 1.24 `markdownHeadings` (shared markdownOutline.ts): the headings as
-/// the Markdown parser reads them, ATX (`## Title`) and setext (`Title` over
-/// `===` / `---`) alike, depth 1-3, each with the 1-based line it starts on
-/// and its plain text (code and formulas as written, link and image text, no
-/// markup or HTML tags).
 List<RaftMarkdownOutlineItem> raftExtractMarkdownOutline(String markdown) {
   final seen = <String, int>{};
   final outline = <RaftMarkdownOutlineItem>[];
@@ -123,7 +112,6 @@ List<RaftMarkdownOutlineItem> raftExtractMarkdownOutline(String markdown) {
       paragraphStart = null;
       continue;
     }
-    // An indented line starts no paragraph (indented code) but continues one.
     if (paragraphStart == null &&
         (line.startsWith('    ') || line.startsWith('\t'))) {
       continue;
@@ -156,9 +144,6 @@ String _plainHeadingText(String raw) {
   return text(nodes).replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-// The exact Web sequence: lowercase, NFKD, replace every non-letter/number
-// run with a hyphen, then trim. Combining marks become separators, not
-// silently removed accents (e.g. éa -> e-a).
 String _slugifyHeading(String title) {
   final slug = unorm
       .nfkd(title.toLowerCase())
@@ -167,13 +152,10 @@ String _slugifyHeading(String title) {
   return slug.isEmpty ? 'section' : slug;
 }
 
-/// Width of the outline column (`xl:grid-cols-[16rem_…]`).
 const raftMarkdownOutlineWidth = 256.0;
 
-/// The `xl` breakpoint from which the outline shows.
 const raftMarkdownOutlineBreakpoint = 1280.0;
 
-/// Web `MarkdownOutlineNav`: `border-l border-line-hairline pl-4 text-footnote`.
 class RaftMarkdownOutlineNav extends StatelessWidget {
   const RaftMarkdownOutlineNav({
     super.key,
@@ -253,8 +235,6 @@ class RaftMarkdownOutlineNav extends StatelessWidget {
   }
 }
 
-/// The paragraph [item]'s heading was laid out as inside [root]: the
-/// [occurrence]-th (0-based) paragraph whose text is the heading's text.
 RenderParagraph? raftFindHeadingParagraph(
   RenderObject root,
   RaftMarkdownOutlineItem item,
@@ -283,7 +263,6 @@ RenderParagraph? raftFindHeadingParagraph(
   return found;
 }
 
-/// How many items before [item] share its title (which paragraph to take).
 int raftHeadingOccurrence(
   List<RaftMarkdownOutlineItem> outline,
   RaftMarkdownOutlineItem item,
@@ -296,12 +275,9 @@ int raftHeadingOccurrence(
   return count;
 }
 
-/// Scrolls [position] so [paragraph] is [margin] px below the top of its
-/// viewport. False when it is not inside a scrolling viewport.
 bool raftScrollToParagraph(
   ScrollPosition position,
   RenderParagraph paragraph, {
-  // Web 1.24 heading `scroll-mt-6`.
   double margin = 24,
   Duration duration = const Duration(milliseconds: 250),
 }) {

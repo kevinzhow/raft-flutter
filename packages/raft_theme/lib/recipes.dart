@@ -1,7 +1,3 @@
-/// Independent CSS recipe engine and generated recipe data.
-///
-/// Resolves styles against theme packs without importing an application or
-/// raft_ui. Flutter types describe the resolved geometry and paint values.
 library;
 
 export 'recipes/recipe_runtime.dart';

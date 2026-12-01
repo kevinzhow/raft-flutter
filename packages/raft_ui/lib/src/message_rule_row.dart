@@ -2,11 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// `flex items-center gap-* ... before:flex-1 after:flex-1 before:border-t
-/// after:border-t min-w-3` (raft-ui SystemMessage and MessageListDateDivider):
-/// a content cluster of its natural width between two 1px rules that share the
-/// rest of the row. The cluster shrinks (and truncates) before the rules drop
-/// under [minRule].
 class RaftMessageRuleRow extends StatelessWidget {
   const RaftMessageRuleRow({
     super.key,
@@ -19,7 +14,6 @@ class RaftMessageRuleRow extends StatelessWidget {
     this.afterKey,
   });
 
-  /// The width [child] takes when nothing truncates it.
   final double naturalWidth;
   final Widget child;
   final Color ruleColor;
@@ -52,7 +46,6 @@ class RaftMessageRuleRow extends StatelessWidget {
   }
 }
 
-/// Natural single-line width of [spans] in [style], at the reader's text scale.
 double raftMessageTextWidth(
   BuildContext context,
   String text,

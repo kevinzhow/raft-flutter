@@ -8,14 +8,6 @@ import 'agent_metadata_projection.dart';
 import 'desktop_navigation_policy.dart';
 import 'fleet_views.dart';
 
-/// Web Sidebar context menu of a Members row, opened by a right click or a
-/// long press:
-/// - a person: Message;
-/// - an agent: Message, and for a managed agent the viewer may control,
-///   a divider, Start or Stop (by whether it is online) and Restart / Reset.
-///
-/// [onMessage] opens the conversation (the row's double click). [onClosed]
-/// runs when the menu goes away, so the row can drop its pressed fill.
 Future<void> openMemberRowMenu(
   BuildContext context, {
   required Offset at,

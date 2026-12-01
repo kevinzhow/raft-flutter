@@ -1,8 +1,3 @@
-// The app, or what stands in for it while an account deletion is in play
-// (Web pages/AccountDeletionGate.tsx, store/accountDeletionPending.ts): the
-// confirmation right after this app requested it, or the pending page once
-// any request was refused with 403 `account_deletion_pending`. The app root
-// shows it around the whole shell, so nothing in the shell keeps asking.
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,11 +15,8 @@ class AccountDeletionGateView extends StatefulWidget {
   });
   final RaftClient client;
 
-  /// Cancel Deletion went through: the session starts over in Settings >
-  /// Account.
   final VoidCallback onCancelled;
 
-  /// Sign Out / OK: the app's own sign-out.
   final VoidCallback onSignOut;
 
   @override
@@ -67,7 +59,6 @@ class _AccountDeletionGateViewState extends State<AccountDeletionGateView> {
           onOk: widget.onSignOut,
         )
       : AccountDeletionPendingPage(
-          // A new request after a cancel starts a new page state.
           key: ValueKey(widget.client),
           client: widget.client,
           onCancelled: widget.onCancelled,
@@ -75,10 +66,6 @@ class _AccountDeletionGateViewState extends State<AccountDeletionGateView> {
         );
 }
 
-/// Where the app lands once a pending deletion is cancelled (Web
-/// pages/accountDeletionReturn.ts `accountSettingsAfterCancel`): Settings >
-/// Account of the server the person was in, else of the last one they were
-/// in ([lastServerKey]'s remembered slug), else the app's start.
 Future<Uri> accountSettingsAfterCancel(
   WorkspaceController? old,
   String lastServerKey,

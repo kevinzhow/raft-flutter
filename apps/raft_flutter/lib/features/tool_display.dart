@@ -1,9 +1,3 @@
-// Mounted Source `packages/shared/src/toolDisplay.ts`: the activity log's
-// humanised tool names (`getToolLogLabel`) and the one tool whose start row
-// the log hides. The labels are English in Web too (no i18n ids), so they are
-// not catalog entries.
-
-/// `KNOWN_TOOL_ALIASES` -> `ToolSemantic`.
 const _aliases = <String, String>{
   'send_message': 'send_message',
   'check_messages': 'check_messages',
@@ -62,7 +56,6 @@ const _aliases = <String, String>{
   'collab_tool_call': 'collab_tool_call',
 };
 
-/// `TOOL_DISPLAY_METADATA[semantic].logLabel`.
 const _logLabels = <String, String>{
   'send_message': 'Sending message',
   'check_messages': 'Checking messages',
@@ -106,12 +99,9 @@ String _normalizeToolLookupName(String name) {
 String _stripToolNamespace(String name) =>
     _normalizeToolLookupName(name).replaceFirst(RegExp(r'^mcp__\w+__'), '');
 
-/// `resolveToolSemantic`.
 String? resolveToolSemantic(String toolName) =>
     _aliases[_normalizeToolLookupName(toolName)];
 
-/// `getToolLogLabel`: the humanised label, else the name without its MCP
-/// namespace.
 String toolLogLabel(String toolName) {
   final semantic = resolveToolSemantic(toolName);
   return semantic == null
@@ -119,7 +109,5 @@ String toolLogLabel(String toolName) {
       : _logLabels[semantic]!;
 }
 
-/// `shouldHideToolStartInActivityLog`: `send_message` is a transient operation
-/// whose value is in the resulting message, not in a durable row.
 bool hideToolStartInActivityLog(String toolName) =>
     resolveToolSemantic(toolName) == 'send_message';

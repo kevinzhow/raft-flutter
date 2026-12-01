@@ -1,8 +1,3 @@
-// Web components/agent/ActivityQuietFailureRuns.tsx + activityQuietFailures.ts:
-// a runtime that cannot start (a used-up quota, a provider outage) ends one
-// turn per retry, each with no tool call and no message. Two or more in a row
-// fold into one entry ("Usage limit reached · resets … · N attempts"), with
-// "Show each turn" to read them one by one.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -11,7 +6,6 @@ import 'agent_activity_summaries.dart';
 import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'icu_message.dart';
 
-/// Web `isQuietFailure`: a turn that failed having done nothing.
 bool isQuietFailure(TurnSummary turn) =>
     turn.outcome == 'failed' &&
     turn.toolCalls == 0 &&
@@ -21,7 +15,6 @@ bool isQuietFailure(TurnSummary turn) =>
     turn.hiddenSentCount == 0 &&
     turn.problemCount == 0;
 
-/// An item of [groupQuietFailures]: one turn, or a run of two or more.
 class QuietFailureItem {
   const QuietFailureItem.turn(TurnSummary this.turn) : turns = null;
   const QuietFailureItem.run(List<TurnSummary> this.turns) : turn = null;
@@ -29,9 +22,6 @@ class QuietFailureItem {
   final List<TurnSummary>? turns;
 }
 
-/// Web `groupQuietFailures`: [turns] in order, with each run of two or more
-/// quiet failures in a row as one item. Turns that ended on the usage limit
-/// and turns that did not are not one run: they say different things.
 List<QuietFailureItem> groupQuietFailures(List<TurnSummary> turns) {
   final items = <QuietFailureItem>[];
   var run = <TurnSummary>[];
@@ -57,8 +47,6 @@ List<QuietFailureItem> groupQuietFailures(List<TurnSummary> turns) {
   return items;
 }
 
-/// Web `QuietFailureRun`: one entry for a run of retries that did nothing.
-/// [turnBuilder] draws one turn; [badges] the outcome badges of the last.
 class QuietFailureRun extends StatefulWidget {
   const QuietFailureRun({
     super.key,
@@ -85,7 +73,6 @@ class _QuietFailureRunState extends State<QuietFailureRun> {
     final f = agentTimeFormatter(context, widget.controller);
     final turns = widget.turns;
     final first = turns.first, last = turns.last;
-    // The latest report wins: a later retry may have heard a newer reset.
     final resetsAt = turns.reversed
         .map((turn) => turn.usageResetsAt)
         .whereType<num>()

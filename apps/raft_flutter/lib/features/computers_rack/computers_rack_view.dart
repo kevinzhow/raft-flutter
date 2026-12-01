@@ -1,9 +1,3 @@
-// The Computers page (Web v1.24 features/computer/ComputersRackOverview.tsx,
-// ComputersRackList.tsx, ComputersRackToolbar.tsx, ComputersRackCounts.tsx,
-// ComputersAttentionSummary.tsx; components/machine/MobileComputersPanel.tsx
-// for the phone). Desktop: a full page beside the rail, a computer opens in
-// the panel beside it. Phone: the same toolbar and list, narrow; a computer
-// opens its own page.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -45,8 +39,6 @@ class ComputersRackView extends StatefulWidget {
   final WorkspaceController controller;
   final ValueChanged<Map<String, dynamic>> onOpenComputer;
 
-  /// An agent slot was pressed (AgentRackSlot openProfile): the side panel on
-  /// desktop, the agent's page on a phone; the workspace profile when null.
   final ValueChanged<String>? onOpenAgent;
   final bool phone;
   final String? selectedId;
@@ -62,15 +54,12 @@ class _ComputersRackViewState extends State<ComputersRackView> {
   WorkspaceEntityDirectory get directory => w.services.entityDirectory;
   final prefs = ComputersRackPreferences.instance;
 
-  /// The agent being dragged (a valid drop target lights up while it is).
   Map<String, dynamic>? dragAgent;
   Map<String, Map<String, dynamic>> _machineById = const {};
   late final search = TextEditingController(text: prefs.query);
 
-  /// The runtime accounts' usage reads, for the usage columns and the sort.
   late RackUsageReads usage = RackUsageReads(runtimeUsageClient(w));
 
-  /// Folded groups and the Offline section's choice, on this server only.
   String? foldScope;
   Set<String> folded = {};
   ({String scope, bool open})? offlineChoice;
@@ -124,7 +113,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     if (mounted) setState(() {});
   }
 
-  /// A usage read landed: only a list sorted by remaining usage reorders.
   void _usageChanged() {
     final key = effectiveRackSort(
       prefs.sort,
@@ -176,7 +164,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
       if (id is String) (agentsByMachine[id] ??= []).add(a);
     }
     final guest = w.server?.string('role') == 'guest';
-    // Open, every current attention pair counts as seen (the rail dot).
     if (loaded) {
       markComputerAttentionSeen(
         userId: userId,
@@ -201,8 +188,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     final options = runtimeFilterOptions(columns);
     final runtimes = effectiveRuntimeFilter(prefs.runtimes, options);
     final sort = effectiveRackSort(prefs.sort, columns);
-    // The phone's page header is the workspace shell's (title and Back); the
-    // counts Web puts beside the title sit on their own line under it.
     final header = widget.phone
         ? (machines.isEmpty
               ? const SizedBox.shrink()
@@ -277,8 +262,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
       ],
     );
   }
-
-  // ---------------------------------------------------------------- toolbar
 
   Widget _toolbar(
     BuildContext context,
@@ -500,10 +483,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     );
   }
 
-  // ---------------------------------------------------------------- summary
-
-  /// ComputersAttentionSummary: what needs a person and what is waiting,
-  /// from the server's per-Computer summary; nothing from an older server.
   Widget? _summary(
     BuildContext context,
     List<RackMachine> machines,
@@ -628,8 +607,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     );
   }
 
-  // ---------------------------------------------------------------- list
-
   Widget _list(
     BuildContext context, {
     required List<RackMachine> machines,
@@ -680,8 +657,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
         ),
       );
     }
-    // Offline computers wait in one folded section at the end (open when
-    // nothing else is online); with Status: Offline they are the list.
     final offlineSection = prefs.status != RackStatusFilter.offline;
     final online = [
       for (final m in sorted)
@@ -711,7 +686,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
           ? (m) => rackMachineTier(m, userId) == 2 ? null : 1
           : null,
     );
-    // Remembered from the list as it opens (no search, filter or fold).
     final opensAsDrawn =
         prefs.status == RackStatusFilter.all &&
         runtimes.isEmpty &&
@@ -809,9 +783,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     );
   }
 
-  /// The page's one scroller. Cards go in rows of at least 250px; group
-  /// titles span the row. The desktop list scrolls sideways rather than
-  /// squeezing its fixed columns.
   Widget _scroll(
     RaftRackLayout layout,
     List<Widget> children, {
@@ -1001,8 +972,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
               restarting: restart != null,
             ),
     );
-    // The keys the Computers list has always been reached by (the phone list's
-    // and the desktop directory's); on desktop the row also takes a dragged agent.
     final key = ValueKey(
       widget.phone ? 'fleet-$id' : 'desktop-directory-computer-$id',
     );
@@ -1027,9 +996,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
     );
   }
 
-  /// AgentRackSlot: the agent's avatar with its light (AvatarSlot
-  /// context="compact-row", 27), a button that opens the agent, with the
-  /// profile preview card on hover (PreviewCard delay 200, closeDelay 120).
   Widget _slot(Map<String, dynamic> a) {
     final id = '${a['id']}';
     final display = '${a['displayName'] ?? ''}';
@@ -1073,7 +1039,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
         onPressed: open,
         semanticLabel: name,
         focusOnPointer: false,
-        // rounded-control, focus-visible:shadow-focus.
         builder: (context, state) => DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(RaftTokens.of(context).radius),
@@ -1086,7 +1051,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
       ),
     );
     if (widget.phone || !canDragRackAgent(w, a, _machineById)) return slot;
-    // Web AgentRackSlot `draggable`: desktop only, for agents the viewer manages.
     return Draggable<Map<String, dynamic>>(
       data: a,
       onDragStarted: () => setState(() => dragAgent = a),
@@ -1102,8 +1066,6 @@ class _ComputersRackViewState extends State<ComputersRackView> {
   }
 }
 
-/// utils/computerDevice.ts computerOsName: the Linux release, or macOS /
-/// Windows, which report none.
 String? rackOsName(Map m) {
   final release = '${m['osRelease'] ?? ''}'.trim();
   if (release.isNotEmpty) return release;
@@ -1113,7 +1075,6 @@ String? rackOsName(Map m) {
   return null;
 }
 
-/// The device glyph for a computer (Web ComputerDeviceIcon).
 RaftGlyph rackDeviceGlyph(Map m) => switch (computerDeviceShape(m)) {
   'laptop' => RaftGlyph.laptop,
   'server' => RaftGlyph.server,

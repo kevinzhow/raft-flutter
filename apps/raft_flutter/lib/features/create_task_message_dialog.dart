@@ -1,8 +1,3 @@
-// Web v1.24 CreateTaskMessageDialog (components/task/CreateTaskMessageDialog
-// .tsx, createTaskForm.ts): task v2's New task without a source message.
-// Creating a task is sending a message: its first line is the task's title,
-// the rest its description. The server posts it as the person's own message
-// and creates the task from it (routes/tasks.ts postCreatorSourceMessage).
 import 'dart:convert';
 import 'dart:math';
 
@@ -15,8 +10,6 @@ import '../data/workspace_controller.dart';
 import 'create_task_channel.dart';
 import 'create_task_dialog.dart' show createTaskFailureText, createdTaskRows;
 
-/// Web `taskFromMessage`: the first line is the title, the rest (trimmed) the
-/// description; null with no title yet.
 ({String title, String? description})? taskFromMessage(String text) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return null;
@@ -27,7 +20,6 @@ import 'create_task_dialog.dart' show createTaskFailureText, createdTaskRows;
   return (title: title, description: description.isEmpty ? null : description);
 }
 
-/// A random v4 UUID (`crypto.randomUUID`), the message's idempotency key.
 String _randomUuid() {
   final random = Random.secure();
   final bytes = List<int>.generate(16, (_) => random.nextInt(256));
@@ -50,12 +42,10 @@ class CreateTaskMessageDialog extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The channel the message goes in; null (the Tasks page) asks for one.
   final String? channelId;
   final String? defaultChannelId;
   final Future<void> Function()? onCreated;
 
-  /// The tasks the server made (the Tasks page opens the one it made).
   final void Function(List<Map<String, dynamic>> created)? onCreatedTasks;
 
   @override
@@ -72,18 +62,11 @@ class _CreateTaskMessageDialogState extends State<CreateTaskMessageDialog> {
     widget.defaultChannelId,
   );
 
-  /// "Pick a channel": said under the field until a channel is picked.
   final channelRequired = CauseNotice();
 
-  /// A failed send (the server's refusal, in the person's language where
-  /// Raft has it); the next send clears it.
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next send starts; the dialog state is dropped when it closes.
   String? error;
 
-  /// One key per message, so a retry after a failure reuses the message the
-  /// server already posted instead of posting it again. A key belongs to one
-  /// text in one channel: changing either takes a new one (the server refuses
-  /// a reused key with other text, `source_random_id_reused`).
   ({String text, String id}) sourceKey = (text: '', id: _randomUuid());
 
   @override
@@ -154,8 +137,6 @@ class _CreateTaskMessageDialogState extends State<CreateTaskMessageDialog> {
       try {
         answer = await send(key);
       } catch (e) {
-        // That key went with other text (a race with an earlier send): once
-        // more with a new one.
         if (serverErrorCode(e) != 'source_random_id_reused') rethrow;
         final fresh = _randomUuid();
         sourceKey = (text: keyText, id: fresh);

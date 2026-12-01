@@ -1,7 +1,3 @@
-// Web v1.24 components/agent/AgentActivityLog.tsx, the Subagents view of the
-// Activity tab: the state chip, the Running / Ended list of subagent rows and
-// the detail head with its description list. Presentation only: the host folds
-// the activity into groups and owns the stop command.
 import 'package:flutter/material.dart';
 
 import 'icons.dart';
@@ -20,15 +16,10 @@ import 'system_inset.dart' show raftScrollPadding;
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// `SUBAGENT_STATE_CHIP`: the badge family and the light of a subagent state.
 enum RaftSubagentChipTone { busy, success, warning, muted }
 
-/// The light inside the chip: the presence lights, and the task Done colour.
 enum RaftSubagentChipLight { busy, error, offline, done }
 
-/// `SubagentStateChip`: a soft Badge with a presence light and its word, on the
-/// soft tint of the light's family. A failure or a limit is the error light
-/// (warning family), a stop or an end the offline one.
 class RaftSubagentStateChip extends StatelessWidget {
   const RaftSubagentStateChip({
     super.key,
@@ -44,8 +35,6 @@ class RaftSubagentStateChip extends StatelessWidget {
   Widget build(BuildContext context) => RaftBadge(
     label: label,
     appearance: RaftBadgeRecipeAppearance.soft,
-    // The Working chip has its own wash (`fill`); the variant only names the
-    // family (as the agent status chip does).
     fill: tone == RaftSubagentChipTone.busy
         ? RaftTokens.of(context).ui['presence-busy-soft']
         : null,
@@ -72,7 +61,6 @@ class RaftSubagentStateChip extends StatelessWidget {
   );
 }
 
-/// One row of the list (`SubagentRow`).
 class RaftSubagentRowData {
   const RaftSubagentRowData({
     required this.id,
@@ -82,14 +70,11 @@ class RaftSubagentRowData {
     required this.chip,
   });
 
-  /// The group's key; [RaftSubagentsList.onOpen] gets it back.
   final String id;
   final String title, time, facts;
   final Widget chip;
 }
 
-/// `SubagentsList`: Running then Ended, each a heading with its count over a
-/// group of rows, and the "recent activity only" caption under them.
 class RaftSubagentsList extends StatelessWidget {
   const RaftSubagentsList({
     super.key,
@@ -112,7 +97,6 @@ class RaftSubagentsList extends StatelessWidget {
   }) {
     final t = RaftTokens.of(context);
     return Padding(
-      // `px-1 pb-1.5 pt-3`
       padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
       child: Row(
         spacing: 8,
@@ -184,7 +168,6 @@ class RaftSubagentsList extends StatelessWidget {
           _group(ended),
         ],
         Padding(
-          // `block px-1 pt-3`
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
           child: RaftCssText(
             footer,
@@ -200,8 +183,6 @@ class RaftSubagentsList extends StatelessWidget {
   }
 }
 
-/// `SubagentDetail` head: the back button, the title (at most two lines), the
-/// state chip and, for a running subagent the viewer may stop, Stop.
 class RaftSubagentDetailHead extends StatelessWidget {
   const RaftSubagentDetailHead({
     super.key,
@@ -226,7 +207,6 @@ class RaftSubagentDetailHead extends StatelessWidget {
         border: Border(bottom: BorderSide(color: t.ui.lineSeam)),
       ),
       child: Padding(
-        // `px-(--surface-inset) py-3 max-md:px-4`
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,9 +258,6 @@ class RaftSubagentDetailHead extends StatelessWidget {
   }
 }
 
-/// One term and its details of a [RaftDescriptionList]. [detailsChild]
-/// replaces the [details] text (a spinner, a badge); [details] still names it
-/// for assistive technology.
 class RaftDescriptionEntry {
   const RaftDescriptionEntry(
     this.term,
@@ -294,11 +271,6 @@ class RaftDescriptionEntry {
   final Key? key;
 }
 
-/// raft-ui `DescriptionList`: `horizontal` is a two-column grid, the terms
-/// (footnote, medium, hint) at least 88px wide and at most 160px, 16px before
-/// the details (callout, at least 32px tall), 2px between the rows; `inline`
-/// wraps term-and-details pairs side by side, 24px apart across and 8px
-/// between lines, 12px between a term and its details.
 class RaftDescriptionList extends StatelessWidget {
   const RaftDescriptionList({
     super.key,
@@ -408,7 +380,6 @@ class RaftDescriptionList extends StatelessWidget {
   }
 }
 
-/// The facts band under the detail head (`border-b border-line-seam px-… py-3`).
 class RaftSubagentFacts extends StatelessWidget {
   const RaftSubagentFacts({super.key, required this.entries});
   final List<RaftDescriptionEntry> entries;

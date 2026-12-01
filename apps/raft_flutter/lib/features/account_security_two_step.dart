@@ -1,14 +1,3 @@
-// Web v1.24.0 Settings › Account › Two-step verification
-// (components/settings/TwoStepVerificationSection.tsx): turn on an
-// authenticator app, see / copy / download / regenerate the backup codes,
-// turn it off. People who never turn it on see only the offer.
-//
-// The server (routes/secondFactor.ts) decides what proof each change needs:
-// turning on answers 403 `reauth_required` without a recent sign-in, so the
-// password comes first (POST /reauth/password); one code on POST /enable
-// confirms the app and turns it on; regenerating and turning off take a code
-// in the same request (turning off also a backup code). This client has no
-// passkeys: Web's passkey choices never show (Web `canUsePasskeys()` false).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -22,9 +11,6 @@ import 'account_security_qr.dart';
 import 'icu_message.dart';
 import 'settings_anchor.dart';
 
-/// What the Account page's Passkeys and Two-step verification sections share
-/// (Web `useSecondFactorSettings`): either one changing reloads both, and
-/// the Passkeys section's last-passkey reason opens Turn Off here.
 class SecondFactorSettings extends ChangeNotifier {
   int revision = 0;
   bool turnOffRequested = false;
@@ -40,8 +26,6 @@ class SecondFactorSettings extends ChangeNotifier {
   }
 }
 
-/// The last status each account read on this client: a revisit paints it at
-/// once and reads again in place.
 final _lastStatus = Expando<(String?, SecondFactorStatus)>();
 
 SecondFactorStatus? lastSecondFactorStatus(RaftClient client) {
@@ -52,8 +36,6 @@ SecondFactorStatus? lastSecondFactorStatus(RaftClient client) {
 void rememberSecondFactorStatus(RaftClient client, SecondFactorStatus s) =>
     _lastStatus[client] = (client.user?.id, s);
 
-/// Whether the account has a password (`GET /auth/identities`
-/// `passwordConfigured`); null when that can't be read.
 Future<bool?> accountPasswordConfigured(RaftClient client) async {
   try {
     final data = await client.get('/auth/identities');
@@ -81,7 +63,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
   RaftClient get client => widget.controller.client;
   late SecondFactorStatus? status = lastSecondFactorStatus(client);
 
-  /// The server says the feature is not there (404): the section stays away.
   bool absent = false;
   bool loadFailed = false, starting = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when Turn on is pressed again; the section state is dropped with the page.
@@ -125,8 +106,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
       });
     } catch (error) {
       if (!mounted || mine != request) return;
-      // The server evaluates the feature for the person alone: its 404 is
-      // the final word. A reload that fails keeps what was shown.
       setState(() {
         if (error is RaftApiException && error.status == 404) {
           absent = true;
@@ -140,9 +119,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
   Future<void> turnOn() async {
     if (starting) return;
     setState(() => startError = null);
-    // An app already confirmed while it is off only needs a code on /enable.
-    // An unconfirmed secret from an earlier setup is not in the status, so
-    // Turn on sets up again and shows the new QR code and key.
     if (status?.totp == true) {
       await enable(null);
       return;
@@ -175,7 +151,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
         if (setup != null && mounted) await enable(setup);
       } else if (code == 'step_up_required' ||
           code == 'second_factor_already_enabled') {
-        // Turned on from another sign-in meanwhile.
         widget.settings.changed();
       } else {
         setState(
@@ -192,7 +167,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
     }
   }
 
-  /// The password again, then the setup (Web `TurnOnDialog` password step).
   Future<TotpSetup?> reauthThenSetup() => showSecondFactorStep<TotpSetup>(
     context,
     label: "Verify it's you",
@@ -212,8 +186,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
     ),
   );
 
-  /// The QR code and key for [setup] (null: an app already confirmed), one
-  /// code on /enable, then the backup codes.
   Future<void> enable(TotpSetup? setup) async {
     final signsOut = secondFactorBanner(
       raftText(
@@ -305,7 +277,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
           context,
           "Your old backup codes stop working right away, and your other browsers are signed out. Computers and the raft CLI stay connected. You'll get 10 new ones to save.",
         ),
-        // An authenticator code: the server refuses a backup code here.
         kinds: [if (current.totp) SecondFactorAnswerKind.totp],
         commitLabel: 'Regenerate',
         commitVariant: RaftButtonRecipeVariant.warning,
@@ -374,12 +345,10 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
   Widget build(BuildContext context) {
     final s = status;
     if (absent) return const SizedBox.shrink();
-    // Still loading: nothing yet. Only a first load that fails says so.
     if (s == null && !loadFailed) return const SizedBox.shrink();
     return Padding(
       key: const ValueKey('two-step-verification-section'),
       padding: const EdgeInsets.only(bottom: RaftSpace.x6),
-      // `#two-step` (settings search index; TwoStepVerificationSection.tsx `id`).
       child: RaftSettingsAnchor(
         id: 'two-step',
         child: Column(
@@ -458,8 +427,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
     );
   }
 
-  /// The setting with its state badge after the title and Turn on / Turn off
-  /// at its end (under the text where the row is under 32rem wide).
   Widget _settingRow(BuildContext context, SecondFactorStatus s) {
     final on = s.enabled;
     final button = on
@@ -562,8 +529,6 @@ class _TwoStepState extends State<TwoStepVerificationSection> {
   );
 }
 
-/// Settings › Account's Passkeys then Two-step verification (Web
-/// AccountSection), sharing one [SecondFactorSettings].
 class AccountSecuritySections extends StatefulWidget {
   const AccountSecuritySections({
     super.key,
@@ -572,8 +537,6 @@ class AccountSecuritySections extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// The Passkeys section ([PasskeysSection]); a builder keeps the import
-  /// one way.
   final Widget Function(SecondFactorSettings settings) passkeys;
 
   @override

@@ -4,22 +4,18 @@ import 'resource_row_reconcile.dart';
 import 'resource_snapshot_cache.dart';
 import 'server_page_window.dart';
 
-/// A private-like channel, including facts this snapshot does not have.
 bool savedPrivateLike(Map<String, dynamic>? facts) =>
     facts == null ||
     facts['isPrivate'] == true ||
     facts['visibility'] == 'private' ||
     const {'private', 'dm', 'joint', 'thread'}.contains(facts['type']);
 
-/// Saved totals stay in the same range the page already uses.
 int savedBoundedCount(int value) {
   if (value < 0) return 0;
   final cap = 1 << 53;
   return value > cap ? cap : value;
 }
 
-/// Saved rows are keyed by `messageId`. Payloads name that id as `id` or
-/// `messageId`.
 String? savedPayloadMessageId(Object? payload) {
   if (payload is! Map) return null;
   final id = payload['messageId'] ?? payload['id'];
@@ -39,7 +35,7 @@ Map<String, dynamic> _mergeFields(Map<String, dynamic> row, Map payload) {
   return merged;
 }
 
-bool _rowHit(Map<String, dynamic> row, Object? payload, {required bool byMessageId}) {
+bool _rowHit(Map<String, dynamic> row, Object? payload, bool byMessageId) {
   if (payload is! Map) return false;
   if (byMessageId) {
     final rowId = row['messageId'];
@@ -52,10 +48,6 @@ bool _rowHit(Map<String, dynamic> row, Object? payload, {required bool byMessage
   return id is String && row['id'] == id;
 }
 
-/// Merge [payload] into the one saved or search row it names.
-///
-/// Null when the payload names nothing or no row changes. Unchanged rows keep
-/// their objects.
 List<Map<String, dynamic>>? mergeSavedRow(
   List<Map<String, dynamic>> rows,
   Object? payload, {
@@ -72,7 +64,7 @@ List<Map<String, dynamic>>? mergeSavedRow(
   var changed = false;
   final next = [
     for (final row in rows)
-      if (!_rowHit(row, payload, byMessageId: byMessageId))
+      if (!_rowHit(row, payload, byMessageId))
         row
       else
         () {
@@ -96,7 +88,10 @@ List<Map<String, dynamic>>? _withoutMessage(
   String id,
 ) {
   if (!rows.any((row) => row['messageId'] == id)) return null;
-  return [for (final row in rows) if (row['messageId'] != id) row];
+  return [
+    for (final row in rows)
+      if (row['messageId'] != id) row,
+  ];
 }
 
 Map<String, ResourceViewWindow> _editWindows(
@@ -140,9 +135,6 @@ Map<String, ResourceViewWindow> _windowsWithoutMessage(
   });
 }
 
-/// Drop the saved row [payload] names from [rows] and from [windows].
-///
-/// Null when the payload names no id, or that id is not in the window.
 SavedMessageEdit? omitSavedMessage({
   required List<Map<String, dynamic>> rows,
   required Map<String, ResourceViewWindow> windows,
@@ -197,10 +189,6 @@ Map<String, ResourceViewWindow> _windowsWithoutChannels(
   });
 }
 
-/// The one accepted workspace Saved window.
-///
-/// While a page is attached it only stores the list. While none is, it
-/// patches or drops rows and never fetches.
 class ServerSavedWindow extends ServerPageWindow {
   ServerSavedWindow({
     required super.client,
@@ -222,7 +210,6 @@ class ServerSavedWindow extends ServerPageWindow {
     lostChannels = (fresh as ServerSavedWindow).lostChannels;
   }
 
-  /// An id that left the saved set. No row is invented, and nothing is fetched.
   void removeMessage(String id) {
     if (disposed) return;
     final next = omitSavedMessage(
@@ -239,7 +226,6 @@ class ServerSavedWindow extends ServerPageWindow {
     );
   }
 
-  /// An id that entered the saved set. There is no row to insert.
   void noteSaved(String id) {
     if (disposed) return;
     final known =

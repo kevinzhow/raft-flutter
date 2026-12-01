@@ -1,18 +1,9 @@
-// The Dart side of Raft Web v1.24's Artifact frame (Porthole) in an app WebView.
-//
-// Source: packages/web/src/apps/artifacts/ArtifactFrame.tsx (v1.24.0) for the frame location
-// check, `openLink` and the sandbox; Porthole 0.16.0's `createHost` for the host. The host script
-// (tool/artifact-porthole-host) runs in a wrapper page whose origin the content Worker lets frame
-// pages; this file builds that page and checks every message the page sends.
 import 'dart:convert';
 import 'dart:math';
 import 'dart:ui' show Color;
 
-/// The content frame's sandbox tokens (shared `ARTIFACT_FRAME_SANDBOX`, v1.24.0). The host script
-/// frames nothing when Porthole's compiled sandbox differs.
 const artifactFrameSandbox = 'allow-scripts allow-same-origin';
 
-/// Where a framed version loads: the frame route's answer (`ArtifactWebFrame`).
 class ArtifactFrameLocation {
   const ArtifactFrameLocation({
     required this.url,
@@ -22,8 +13,6 @@ class ArtifactFrameLocation {
     this.instanceVersion,
   });
 
-  /// Null for anything that isn't an `ArtifactWebFrame` with a door: Porthole 0.14.10+ frames
-  /// nothing without one, so the content isn't available (Web: CONTENT_UNAVAILABLE).
   static ArtifactFrameLocation? parse(Object? json) {
     if (json is! Map) return null;
     final url = json['url'], origin = json['origin'], door = json['door'];
@@ -51,7 +40,6 @@ class ArtifactFrameLocation {
     r'^v_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
   );
 
-  /// Porthole's `FrameLocation`, for the host script. Load it once: both tickets open once.
   Map<String, Object?> toJson() => {
     'url': url,
     'origin': origin,
@@ -61,9 +49,6 @@ class ArtifactFrameLocation {
   };
 }
 
-/// The content source (`<scheme>://*.<content domain>`) a located frame is on, or null when it
-/// isn't exactly this Artifact's own label (`w-<uuid>.<domain>`) on the build's content domain
-/// (Web `frameContentSource`). Plain http only on a `*.localhost` domain in a debug build.
 String? artifactFrameContentSource({
   required String artifactId,
   required String? contentDomain,
@@ -97,8 +82,6 @@ String? artifactFrameContentSource({
   return '${origin.scheme}://*.$domain';
 }
 
-/// A link the page asked to open (`openLink`): the content's word. Only an absolute http or
-/// https address opens (Web `openFrameLink`); anything else is dropped.
 Uri? artifactFrameLink(Object? raw) {
   if (raw is! String) return null;
   final uri = Uri.tryParse(raw);
@@ -108,7 +91,6 @@ Uri? artifactFrameLink(Object? raw) {
   return uri;
 }
 
-/// The messages the host script sends. Anything else is dropped.
 enum ArtifactBridgeMessageType {
   ready,
   compiled,
@@ -135,23 +117,17 @@ enum ArtifactBridgeMessageType {
   confirm,
 }
 
-/// One message from the wrapper page, checked.
 class ArtifactBridgeMessage {
   const ArtifactBridgeMessage(this.type, this.detail);
   final ArtifactBridgeMessageType type;
   final Map<String, Object?> detail;
 
-  /// The id of a call the page awaits (`locate`, `openLink`, `copyText`, `comments`, `confirm`).
   int? get callId => switch (detail['id']) {
     final int id when id > 0 => id,
     _ => null,
   };
 }
 
-/// The bridge's wall: a WebView's JavaScript channel is visible in every frame of the page, the
-/// content's too (Android `addJavascriptInterface`, WebKit script message handlers), and neither
-/// platform tells Dart which frame sent a message. So the wrapper page carries a nonce only Dart
-/// and that page know; a message without it is the content's, and is dropped.
 class ArtifactBridgeGate {
   ArtifactBridgeGate({String? nonce, this.maxMessageBytes = 256 * 1024})
     : nonce = nonce ?? _randomToken();
@@ -159,7 +135,6 @@ class ArtifactBridgeGate {
   final String nonce;
   final int maxMessageBytes;
 
-  /// Messages refused (no nonce, a wrong one, malformed).
   int refused = 0;
   final refusedSamples = <String>[];
 
@@ -210,11 +185,6 @@ String _randomToken() {
   return base64Url.encode(bytes).replaceAll('=', '');
 }
 
-/// The wrapper page: a box for the frame and a policy that lets the page frame only the content
-/// source and run no script of its own. Loaded with the app origin as its base URL, so the content
-/// Worker's `frame-ancestors` and the shell's message origin accept it. The host script is run in
-/// it by the app (`runJavaScript`), not inlined: the bundle holds `<!--` and `<script`, which
-/// would break an inline script element.
 String artifactWrapperHtml({
   required String contentSource,
   required ArtifactBridgeGate gate,
@@ -239,8 +209,6 @@ String artifactWrapperHtml({
       '</head><body><div id="frame"></div></body></html>';
 }
 
-/// Calls into the wrapper page (`window.RaftArtifactHost`), as JavaScript source for
-/// `runJavaScript`. Every value is JSON, never pasted text.
 abstract final class ArtifactHostCalls {
   static String mount({
     required ArtifactFrameLocation location,
@@ -271,17 +239,8 @@ abstract final class ArtifactHostCalls {
       'RaftArtifactHost.annotations(${jsonEncode(action)}, ${jsonEncode(arg)})';
 }
 
-/// Where an Artifact can be framed in the app: Android, iOS and macOS have a platform WebView;
-/// Linux and Windows don't (this app ships none there), so they open it in the browser.
 enum ArtifactFrameSupport { webView, browser }
 
-/// [voiceOver]: macOS VoiceOver is on (`MacosVoiceOver`). Flutter's macOS AccessibilityBridge
-/// crashed (SIGSEGV in `CreateRemoveReparentedNodesUpdate`) while a WKWebView platform view was
-/// mounted with semantics on (CodexMac, 2026-11-15); that crash is still open (not reproduced or
-/// fixed). macOS first opened Artifacts in the browser whenever semantics were on, but any
-/// accessibility client turns them on (window managers, launchers, password managers), so since
-/// the VoiceOver gate (Kevin, option 2) only VoiceOver itself sends them to the browser, as Linux
-/// and Windows always do. Other accessibility clients keep the frame and the crash risk.
 ArtifactFrameSupport artifactFrameSupportFor(
   String operatingSystem, {
   bool voiceOver = false,
@@ -291,10 +250,6 @@ ArtifactFrameSupport artifactFrameSupportFor(
   _ => ArtifactFrameSupport.browser,
 };
 
-/// WebKit reports `loadHtmlString`'s base URL as a main-frame navigation (CodexMac, macOS and
-/// iOS, 2026-11-14): the wrapper's own first document must pass, and nothing after it. True only
-/// for that one load: before the host script ran, exactly the app origin's root (http(s), a host,
-/// path empty or `/`, no query, fragment or credentials).
 bool artifactInitialWrapperNavigation(
   String url, {
   required Uri appOrigin,
@@ -314,9 +269,6 @@ bool artifactInitialWrapperNavigation(
       target.userInfo.isEmpty;
 }
 
-/// The Raft tokens a Markdown Artifact's page draws with (shared `ARTIFACT_PAGE_COLORS`, v1.24.0),
-/// each sent as `--raft-<token>`. Web reads them from its own CSS (useArtifactPageTheme); the app
-/// reads them from its theme.
 const artifactPageTokens = [
   'layer-canvas',
   'layer-sidebar',
@@ -336,8 +288,6 @@ const artifactPageTokens = [
   'warning-soft',
 ];
 
-/// Porthole theme values for the page: the tokens the app's theme has, as CSS colours. A token
-/// it lacks is left out, so the page keeps its own light default for it.
 Map<String, String> artifactPageTheme(Map<String, Color> colors) => {
   for (final token in artifactPageTokens)
     if (colors[token] case final Color color) '--raft-$token': cssColor(color),

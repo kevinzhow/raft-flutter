@@ -1,11 +1,5 @@
-// Web ChannelDescription (components/channel/ChannelDescription.tsx): the
-// channel description in the header renders http(s) links as links. The
-// segmentation is the Web one: a URL candidate loses its trailing sentence
-// punctuation and any closing bracket without an opener, and only a candidate
-// that parses as http(s) with a real host becomes a link.
 library;
 
-/// One piece of a description: plain text or a link target.
 class RaftDescriptionSegment {
   const RaftDescriptionSegment.text(this.value) : link = false;
   const RaftDescriptionSegment.link(this.value) : link = true;
@@ -53,7 +47,6 @@ bool _safeHttp(String candidate) {
       RegExp(r'[a-z\d]', caseSensitive: false).hasMatch(uri.host);
 }
 
-/// Splits [description] into text and link segments.
 List<RaftDescriptionSegment> raftSegmentChannelDescription(String description) {
   final segments = <RaftDescriptionSegment>[];
   void text(String value) {

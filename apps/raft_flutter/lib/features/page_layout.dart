@@ -4,12 +4,8 @@ import 'package:raft_ui/recipes.dart' as recipes;
 
 import '../platform/system_bars.dart';
 
-/// Vertical padding floor once a shell header grows. The narrow Web panel
-/// header uses this same 8px floor.
 const _scaledHeaderPadding = RaftMetrics.fieldVerticalPadding;
 
-/// The product panel header shared by the source's individual page columns.
-/// Platform safe-area insets are supplied by the host, outside this rectangle.
 double raftPageHeaderHeight(BuildContext context) =>
     RaftLayoutMetrics.shellHeaderHeight(
       RaftTokens.of(context),
@@ -35,21 +31,16 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.background,
   });
 
-  /// Elegant desktop only: the host's own left padding (ActivityInboxPanel
-  /// `pl-3`) and the `border-b` rule it adds under the header.
   final double? leftInset;
   final bool bottomRule;
 
-  /// Callsite `iconBg` (SavedPanel `bg-primary-soft`); null keeps the recipe fill.
   final Color? iconBackground;
 
-  /// The containing page surface; null preserves the header recipe.
   final Color? background;
   final String title;
   final String? subtitle;
   final Widget? icon;
 
-  /// Phone Back (AppPanelHeader `onMobileBack`): Web's boxed PanelAction.
   final VoidCallback? onBack;
   final Key? backKey;
   final String backLabel;
@@ -70,8 +61,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
       mobile: mobile,
       variant: variant,
     );
-    // v1.21.23 page heads (Tasks, Saved, Activity, Search, ...) carry no icon
-    // tile; the pre-theme looks keep it (pageHeader.icon).
     final tile = t.option('pageHeader.icon', or: 'none') == 'tile';
     if (!tile && !mobile && variant == RaftPanelHeaderVariant.tasks) {
       return RaftPanelHeaderBar(
@@ -86,9 +75,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
       );
     }
     if (mobile && variant == RaftPanelHeaderVariant.canonical) {
-      // Below md Web renders the same AppPanelHeader grid: boxed Back, title
-      // (+ meta), actions. The icon tile is `hidden md:flex` on these
-      // non-identity surfaces.
       return RaftPanelHeaderBar(
         title: title,
         background: background,
@@ -100,7 +86,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
       );
     }
     if (mobile) {
-      // Tasks and Activity use the same phone TabRootBar chrome.
       return RaftMobileRootHeader(
         title: title,
         subtitle: subtitle,
@@ -109,8 +94,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
     }
     final canonical = variant == RaftPanelHeaderVariant.canonical;
     if (canonical) {
-      // Elegant desktop PanelHeader: the 36px `fill-muted` icon tile and the
-      // title with its meta inline (the same bar the Agent / Human panels use).
       return RaftPanelHeaderBar(
         key: const Key('page-header-surface'),
         title: title,
@@ -141,8 +124,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
     final gap = canonical
         ? RaftResourceMetrics.elegantHeaderGap
         : RaftLayoutMetrics.panelGap;
-    // Above the default text size the header height is a minimum and the
-    // title / subtitle wrap, the same way the narrow Web panel header grows.
     final grows = RaftScaled.grows(context);
     final lines = grows ? null : 1;
     final clip = grows ? TextOverflow.clip : TextOverflow.ellipsis;
@@ -238,8 +219,6 @@ class RaftPageHeader extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Standalone routes wear the same Web PanelHeader as the workspace panels
-/// below md (no Web counterpart: these pages are native-only).
 PreferredSizeWidget raftPageAppBar(
   BuildContext context, {
   required String title,

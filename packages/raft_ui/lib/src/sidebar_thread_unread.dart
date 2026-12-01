@@ -9,12 +9,6 @@ import 'theme.dart';
 
 String _capped(int count) => count > 99 ? '99+' : '$count';
 
-/// Sidebar.tsx `ChannelUnreadSegments` inside `SidebarItemCount` (loud) or as
-/// quiet text (muted or not joined): the channel's own unread, a `·`
-/// (`SidebarItemCountSeparator`, `mx-0.5 opacity-60`), then a thread icon with
-/// the number of followed threads with new replies (`SidebarItemThreadCount`,
-/// `inline-flex gap-0.5`, 12px icon). With no own unread only the thread
-/// segment shows.
 class RaftSidebarThreadUnreadCount extends StatelessWidget {
   const RaftSidebarThreadUnreadCount({
     super.key,
@@ -25,7 +19,6 @@ class RaftSidebarThreadUnreadCount extends StatelessWidget {
   });
   final int unread, threads;
 
-  /// The screen-reader copy after the thread number (`sr-only`).
   final String label;
   final bool loud;
 

@@ -29,8 +29,6 @@ import 'workspace_web_billing.dart' show openWebBillingOrToast;
 import 'system_notification_copy.dart';
 import 'settings_link.dart';
 
-/// The mounted Web system-notification aggregator, separate from message Activity
-/// and operating-system notifications. All data and overlay actions are scoped.
 class SystemNotificationBell extends StatefulWidget {
   const SystemNotificationBell({
     super.key,
@@ -44,8 +42,6 @@ class SystemNotificationBell extends StatefulWidget {
   final WorkspaceController controller;
   final VoidCallback onBilling;
 
-  /// Web `nav.toSettings("feedback")`: the workspace opens the Feedback tab of
-  /// Settings. Without it the notice shows the feedback view in a pushed page.
   final VoidCallback? onFeedback;
   final bool mobile;
   final bool topBar;
@@ -62,8 +58,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
   VoidCallback? releaseAppPermissionUpdates;
   StreamSubscription<RaftEvent>? events;
 
-  /// Machines and agents the notices project from. Agent presence patches
-  /// (activity, last seen) do not change them.
   WorkspaceEntitySelection? entities;
   Timer? coalesce, closeDelay, jointInvitesPing, seatJoinPing;
   RaftForegroundPeriodic? poll, seatPoll;
@@ -76,9 +70,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
   final focus = FocusNode();
   bool disposed = false;
 
-  /// Server-level identity only (Source NotificationCenter is server-scoped):
-  /// joining/creating channels or capability refreshes keep the machines,
-  /// agents, feedback count and dismissals. Channels re-project in place.
   String get authority => jsonEncode([
     identityHashCode(w),
     w.client.origin,
@@ -129,20 +120,12 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
       ),
     )..addListener(changed);
     events = w.client.events.listen((e) {
-      // Accepted workspace/directory facts above own projection updates.
-      // Raw chat events carry no notification-center fact and must not rebind
-      // the bell a second time after the workspace already accepted them.
-      // agent:*/machine:* revalidate the shared directory in place; only a
-      // directory-less store reads them itself.
       if ((store.entities == null &&
               (e.name.startsWith('machine:') || e.name.startsWith('agent:'))) ||
           e.name.startsWith('server:member')) {
         coalesce?.cancel();
         coalesce = Timer(const Duration(milliseconds: 150), store.refresh);
       }
-      // Web v1.24 listChangedSocket: `joint-invites:changed` re-reads the
-      // pending joint invites (pings within 100 ms read once). Pings lost
-      // while away are covered by the resume read and the 60 s poll above.
       final payload = e.payload;
       final ping = LiveEvent.read(e.name, payload);
       if (ping is ListChangedEvent &&
@@ -154,9 +137,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
           () => unawaited(store.refreshJointInvites()),
         );
       }
-      // Web useSeatJoinBlocks: the seat-join-blocks:changed ping, a change of
-      // the pro_seat_add flag (which also asks the flag again) and a
-      // reconnect read the list again.
       final flagChanged =
           ping is ServerFeaturesChangedEvent &&
           ping.serverId == w.client.serverId &&
@@ -177,22 +157,17 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
         );
       }
     });
-    // Stops while hidden/paused; resume refreshes (didChangeAppLifecycleState).
     poll = RaftForegroundPeriodic(const Duration(seconds: 60), () {
       unawaited(store.refresh());
       unawaited(store.refreshUsageLimit());
       unawaited(store.refreshJointInvites());
     });
-    // The 5-minute safety poll of the seat-join list (an agent taking or
-    // freeing a seat); stops while hidden.
     seatPoll = RaftForegroundPeriodic(const Duration(minutes: 5), () {
       unawaited(store.refreshSeatJoinBlocks());
     });
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// `pro_seat_add` of [serverId] (`POST /feature-flags/evaluate`); null when
-  /// the answer could not be read, so the last one stays.
   Future<bool?> seatAddEnabled(String serverId) async {
     try {
       final value = await w.client.post(
@@ -211,7 +186,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
         }
       }
     } on RaftApiException catch (error) {
-      // Unknown is not permission: only a denial turns the flag off.
       if (error.status == 401 || error.status == 403) return false;
     } catch (_) {}
     return null;
@@ -238,8 +212,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
     ),
   );
 
-  /// Machines and agents from the workspace's shared entity directory, which
-  /// is itself fenced by server-level identity.
   SystemNotificationEntities directoryEntities() {
     final directory = w.services.entityDirectory;
     final machinesAllowed = w.can('viewMachines'),
@@ -322,7 +294,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
 
   @override
   void didChangeMetrics() {
-    // The old anchor rectangle cannot be used after an OS rotation/IME resize.
     close(remove: true);
   }
 
@@ -330,10 +301,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       changed();
-      // Alt-tab many times a minute reads the machines and agents once.
-      // Web also refreshes the pending joint invites on window focus; here they
-      // share the same once-per-window budget, so alt-tabbing does not repeat
-      // the read (the 60 s poll still picks up new invites).
       if (resumeRefresh.due()) {
         unawaited(store.refresh());
         unawaited(store.refreshUsageLimit());
@@ -388,8 +355,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
     if (overlayBox is! RenderBox || !overlayBox.hasSize) return;
     final anchorRect =
         box.localToGlobal(Offset.zero, ancestor: overlayBox) & box.size;
-    // The trigger can live below SafeArea/Scaffold, which consume insets.
-    // This popup paints in the root overlay and needs that window's metrics.
     final metrics = MediaQuery.of(overlay.context);
     final size = overlayBox.size;
     final safe = metrics.padding;
@@ -406,7 +371,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
     final maxLeft = math.max(minLeft, size.width - safe.right - width - 8);
     final minTop = safe.top + 8;
     final maxTop = math.max(minTop, size.height - bottom - height - 8);
-    // A rail on the window's right opens toward the content (to its left).
     final railOnRight = !widget.mobile && RaftRailEdgeScope.onRightOf(context);
     final left = widget.mobile || widget.topBar
         ? (anchorRect.right - width).clamp(minLeft, maxLeft)
@@ -420,8 +384,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
     final entry = OverlayEntry(
       builder: (_) => themes.wrap(
         RaftBackDismiss(
-          // OverlayEntry is above the routes. Register with the opener's
-          // route so the workspace consumes Back before its business history.
           routeContext: context,
           onDismiss: close,
           child: Stack(
@@ -478,7 +440,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
       ),
     );
     popup = entry;
-    // Opening the center is what marks server-backed entries seen.
     unawaited(store.markUsageLimitsSeen(captured));
     HardwareKeyboard.instance.addHandler(popupKey);
     popupKeyboard = keyboard;
@@ -524,8 +485,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
       actions: [
         if (n.destination == SystemNoticeDestination.seatJoin)
           RaftNotificationAction(
-            // Web: an owner adds the seat, anyone else asks an owner for it.
-            // Both happen on the Web's Plan & Billing page.
             label: raftText(
               context,
               managesBilling ? 'Add seats' : 'Ask an owner',
@@ -582,12 +541,8 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
     );
   }
 
-  /// The invite being accepted: one at a time (Web `acceptingJointInviteId`).
   String? acceptingJointInvite;
 
-  /// Same endpoint as the email link, so accept authority and the server's
-  /// limit checks are identical on both paths. Success opens the channel; a
-  /// failure is a toast with the limit codes' own copy.
   Future<void> acceptJointInvite(SystemNotice n, String captured) async {
     final id = n.targetId;
     if (id == null || acceptingJointInvite != null || !live(n, captured)) {
@@ -657,8 +612,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
       for (final machine in store.machines) {
         if (machine['id'] == n.targetId) row = machine;
       }
-      // Server-backed entries name a Computer the directory may not hold yet
-      // (or no longer): they open the list instead of doing nothing.
       if (row == null && n.incidentId == null) return;
     }
     close();
@@ -760,11 +713,8 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
     super.dispose();
   }
 
-  /// The mobile navbar bell (32px box, 16px glyph) puts its Status dot
-  /// relative to the glyph. The rail bell's dot is the rail composite.
   static const attentionInset = (32.0 - 16.0) / 2 - 4;
 
-  /// `absolute -top-2 -end-2` of the 16px glyph inside the bell's box.
   double get securityInset => ((widget.mobile ? 32.0 : 40.0) - 16.0) / 2 - 8;
 
   bool get securityAlert =>
@@ -816,9 +766,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
                       ),
                 visualSize: widget.mobile ? 32 : 40,
                 glyphSize: 16,
-                // NotificationTrigger: the rail bell is a rail icon with the
-                // shared attention composite. The mobile header chooses its
-                // frame treatment through theme data; SDK defaults stay 32/16.
                 rail: !widget.mobile && !widget.topBar,
                 onFrame: widget.topBar,
                 mobileHeader: widget.mobile,
@@ -835,9 +782,6 @@ class _SystemNotificationBellState extends State<SystemNotificationBell>
                       )
                     : close(),
               ),
-              // Web NotificationTrigger: a security entry (the two-step
-              // reset) wears a shield on a warning IconTile at the Bell's
-              // corner instead of the unread dot.
               if (securityAlert)
                 Positioned(
                   key: const ValueKey('notification-security-alert'),

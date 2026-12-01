@@ -26,7 +26,6 @@ import 'tap_slop.dart';
 
 enum RaftChatSidebarGroupKind { pinned, joint, channels, directMessages }
 
-/// Mounted Sidebar.tsx groups, not the unmounted generic RUI SidebarSectionEmpty.
 class RaftChatSidebarGroupRecipe {
   const RaftChatSidebarGroupRecipe(this.tokens, this.kind);
   final RaftTokens tokens;
@@ -85,8 +84,6 @@ class RaftChatSidebarGroupRecipe {
   );
 }
 
-/// Caller owns authoritative filtered entries/count, collapse/preferences,
-/// drag admission, actions and loading. Empty DMs deliberately have no hint.
 class RaftChatSidebarGroup extends StatelessWidget {
   const RaftChatSidebarGroup({
     super.key,
@@ -115,7 +112,6 @@ class RaftChatSidebarGroup extends StatelessWidget {
        findChildIndexCallback = null,
        onReorderItem = null;
 
-  /// A group in a scroll viewport whose offscreen rows are built on demand.
   const RaftChatSidebarGroup.sliver({
     super.key,
     required this.kind,
@@ -146,19 +142,13 @@ class RaftChatSidebarGroup extends StatelessWidget {
   final IndexedWidgetBuilder? itemBuilder;
   final ChildIndexGetter? findChildIndexCallback;
 
-  /// Non-null makes the rows a [SliverReorderableList] (indexes as
-  /// [SliverReorderableList.onReorderItem] reports them). Each row must then
-  /// carry its own key and drag start listener (long press lifts it).
   final ReorderCallback? onReorderItem;
   final ValueChanged<Offset>? onContextMenu;
 
-  /// See [RaftSidebarSectionHeader.contextMenuOnLongPress].
   final bool contextMenuOnLongPress;
 
-  /// Wraps the built header (the host makes it a drag handle or drop target).
   final Widget Function(Widget header)? wrapHeader;
 
-  /// Wraps the empty-section hint (the host makes it a drop target).
   final Widget Function(Widget empty)? wrapEmpty;
   final RaftChatSidebarGroupKind kind;
   final String label, emptyLabel;
@@ -293,8 +283,6 @@ class RaftChatSidebarGroup extends StatelessWidget {
   }
 }
 
-/// The lifted row of a reorderable sidebar list. Rows are ghost controls, so
-/// the proxy carries the sidebar canvas to stay legible over the rows below.
 Widget raftSidebarReorderProxy(
   Widget child,
   int index,
@@ -314,9 +302,6 @@ Widget raftSidebarReorderProxy(
   },
 );
 
-/// Product Skeleton.tsx (not RUI Skeleton): px8/py8/gap6,
-/// 18px bordered avatar and a 60%-width, 12px line in all three themes.
-/// Decorative only; host owns the loading announcement and authority.
 class RaftChatSidebarLoadingRows extends RaftSidebarRowsSkeleton {
   const RaftChatSidebarLoadingRows({
     super.key,
@@ -339,7 +324,6 @@ class RaftConversationTab {
   final bool enabled;
 }
 
-/// Mounted ConversationPanelTabs layout, with the pack-selected tab surface.
 class RaftConversationTabsRecipe {
   const RaftConversationTabsRecipe(
     this.tokens, {
@@ -392,7 +376,6 @@ class _ConversationTabControlRecipe extends RaftControlRecipe {
   bool get transformsOnInteraction => false;
   @override
   Color get background => Colors.transparent;
-  // Active hover stays primary.
   @override
   Color backgroundFor({bool hovered = false}) => background;
   @override
@@ -424,8 +407,6 @@ class _ConversationTabControlRecipe extends RaftControlRecipe {
   ).copyWith(letterSpacing: -.065);
 }
 
-/// Controlled selected/query value. Host supplies scoped persisted order and
-/// an optional real drag wrapper; no fabricated reorder/network state here.
 class RaftConversationTabs extends StatefulWidget {
   const RaftConversationTabs({
     super.key,
@@ -516,8 +497,6 @@ class _ConversationTabsState extends State<RaftConversationTabs> {
           raftBreakpointWidth(context) < RaftLayoutMetrics.desktopBreakpoint,
       density: RaftDensityScope.of(context),
     );
-    // Fixed chrome: text is bounded (RaftChrome) and a long press shows the
-    // tab large (Large Content Viewer) once the bound hides growth.
     return RaftChrome(
       child: RaftLargeContentScope(child: _tabStrip(context, recipe)),
     );
@@ -532,8 +511,6 @@ class _ConversationTabsState extends State<RaftConversationTabs> {
           width: double.infinity,
           decoration: BoxDecoration(
             color: recipe.background,
-            // Desktop tabs have no rule (`border-b-0`); a zero-width
-            // Flutter BorderSide would still paint a hairline.
             border: Border(
               bottom: recipe.outerBottomBorder == 0
                   ? BorderSide.none
@@ -544,7 +521,6 @@ class _ConversationTabsState extends State<RaftConversationTabs> {
             ),
           ),
           child: ConstrainedBox(
-            // The strip is a minimum height: the tabs grow with their label.
             constraints: BoxConstraints(
               minHeight: recipe.effectiveListHeight,
               maxHeight: grows ? double.infinity : recipe.effectiveListHeight,
@@ -572,8 +548,6 @@ class _ConversationTabsState extends State<RaftConversationTabs> {
                             SizedBox(width: recipe.gap),
                           buildTab(widget.tabs[index], index, recipe),
                         ],
-                        // Source TabsList owns the final right border; separators
-                        // belong to the following tab and do not consume its width.
                       ],
                     ),
                   ),
@@ -608,7 +582,6 @@ class _ConversationTabsState extends State<RaftConversationTabs> {
             minHeight: recipe.targetHeight,
             maxHeight: grows ? double.infinity : recipe.targetHeight,
           ),
-          // The mounted panel selects its tab variant independently of the generic Tabs control.
           child: RaftTabButton(
             key: ValueKey('panel-tab-${tab.id.name}'),
             focusNode: focus,
@@ -682,7 +655,6 @@ class _ConversationTaskGlyph extends StatelessWidget {
 }
 
 class _ListTodoPainter extends CustomPainter {
-  // Exact lucide-react 0.575.0 ListTodo geometry; existing Lucide license applies.
   const _ListTodoPainter(this.color, this.stroke);
   final Color color;
   final double stroke;
@@ -733,7 +705,6 @@ class RaftConversationHeaderActionsRecipe {
   double get gap => mobile ? 2 : 6;
 }
 
-/// The two real sibling header actions; opening the settings drawer is app-owned.
 class RaftConversationHeaderActions extends StatelessWidget {
   const RaftConversationHeaderActions({
     super.key,
@@ -778,16 +749,12 @@ class RaftConversationHeaderActions extends StatelessWidget {
   }
 }
 
-/// Already-formatted viewer-zone day label. Grouping/time preferences remain app-owned.
 class RaftConversationDateHeader extends StatelessWidget {
   const RaftConversationDateHeader({super.key, required this.label});
   final String label;
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // raft-ui 0.95.3 `MessageListDateDivider`: `flex items-center gap-2 px-4
-    // pt-[calc(24-4-lh/2)] pb-[calc(24-12-lh/2)]`, `font-mono text-mono-meta
-    // text-foreground-hint whitespace-nowrap`, flex-1 hairline rules.
     final tokens = t.recipeTokens;
     final recipe = RaftMessageListRecipe.resolve(
       tokens: tokens,
@@ -839,8 +806,6 @@ class _ComposerTaskControlRecipe extends _ConversationTabControlRecipe {
   );
 }
 
-/// Controlled checkbox presentation for RaftComposer.taskAction. This never
-/// creates a task or sends a message; the host owns both actual source actions.
 class RaftComposerTaskToggle extends StatefulWidget {
   const RaftComposerTaskToggle({
     super.key,

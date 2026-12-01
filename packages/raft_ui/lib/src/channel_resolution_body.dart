@@ -5,9 +5,6 @@ import 'icons.dart';
 import 'panel_layout.dart';
 import 'theme.dart';
 
-/// MainLayout.tsx:387–439 ChannelById and ChatPanel.tsx:1208–1218.
-/// Unknown channel loading and unavailable selection share the Source linebox;
-/// neither borrows a header, tabs, message window or composer.
 class RaftChannelResolutionBody extends StatelessWidget {
   const RaftChannelResolutionBody({
     super.key,

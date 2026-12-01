@@ -18,38 +18,17 @@ import '../platform/mp4_hdr_probe.dart';
 import 'attachment_preview_dialog.dart' show HdrDetector;
 import 'media_failure_text.dart';
 
-/// Responsive layout overrides for media tests.
 abstract final class MediaBrowserFlags {
-  /// Forces the phone layout on (true) or off (false) for a suite that mounts
-  /// the real cards and viewer chrome. It never selects a timeline player.
-  /// Null in the product.
   @visibleForTesting
   static bool? phoneLayout;
 }
 
-/// A video up to this size prepares by itself once its page has rested; a
-/// larger one waits for the first Play (the cards' rule).
 const mediaVideoAutoPrepareBytes = 24 * 1024 * 1024;
 
-/// A page must rest this long before it prepares a player: swiping through a
-/// gallery opens nothing for the pages that were only passed (the cards' rule).
 const mediaVideoSettle = Duration(milliseconds: 250);
 
-/// How long a page that was left keeps its hold on the player: swiping back
-/// and forth costs nothing.
 const mediaVideoGrace = Duration(seconds: 3);
 
-/// The player lifecycle of one video page of the media browser.
-///
-/// The page holds the attachment's session as a viewer (see [PlayerSessions]):
-/// opened from a card that has a player, it takes that player over (no new
-/// request, position and playback continue); otherwise it prepares one after
-/// the page has rested [settle], paused at the first frame, never playing by
-/// itself. Leaving the page pauses at once and releases the hold after [grace];
-/// a card that holds the session keeps it (paused where the page left it), with
-/// no card the decoder is freed. An HDR video gets its native view only while
-/// the page rests ([moving] false, route settled) and loses it at the first
-/// moment of any swipe, drag or pop.
 class MediaVideoStage extends ChangeNotifier {
   MediaVideoStage({
     required this.controller,
@@ -80,24 +59,17 @@ class MediaVideoStage extends ChangeNotifier {
   AttachmentPlayback playback = const AttachmentPlayback();
   StreamSubscription<AttachmentPlayback>? _events;
 
-  /// Why the video cannot be played (null: it can).
   MediaFailure? failure;
   LinuxDependencyMissing? dependency;
 
-  /// The player is being prepared.
   bool opening = false;
 
-  /// A Play tapped before the player was ready: honoured when it is.
   bool playRequested = false;
 
-  /// This page is the one on screen (set by [enter] / [leave]).
   bool isCurrent = false;
 
-  /// The page is being swiped, dragged or popped: no native view.
   bool moving = false;
 
-  /// The shared player is catching up with the native view's position: the
-  /// stage stays black meanwhile.
   bool swappingBack = false;
   bool _disposed = false;
   Timer? _settleTimer, _graceTimer;
@@ -106,18 +78,11 @@ class MediaVideoStage extends ChangeNotifier {
 
   bool get _usable => !_disposed && authorized();
 
-  /// The page became the current one: take the live player over at once, or
-  /// prepare after it has rested.
-  ///
-  /// [autoplay]: the page was opened to play (a tap on a phone's video card):
-  /// the player is prepared at once whatever the size and plays as soon as it
-  /// is ready.
   void enter({bool autoplay = false}) {
     if (_disposed) return;
     isCurrent = true;
     _graceTimer?.cancel();
     _graceTimer = null;
-    // A failed page shows its failure again; only Retry opens another stream.
     if (failure != null) return;
     if (autoplay) playRequested = true;
     final held = hold;
@@ -130,8 +95,6 @@ class MediaVideoStage extends ChangeNotifier {
     if (autoplay) {
       unawaited(prepare());
     } else if (sessions.isLive(key)) {
-      // A card (or the grace of a page left a moment ago) has the player: the
-      // same stream, no request.
       unawaited(prepare());
     } else if ((sizeBytes ?? 0) <= mediaVideoAutoPrepareBytes) {
       _settleTimer?.cancel();
@@ -142,8 +105,6 @@ class MediaVideoStage extends ChangeNotifier {
     }
   }
 
-  /// The page is no longer the current one: pause at once, keep the hold for
-  /// [grace].
   void leave() {
     if (_disposed) return;
     isCurrent = false;
@@ -164,7 +125,6 @@ class MediaVideoStage extends ChangeNotifier {
     });
   }
 
-  /// Opens (or takes over) the player. Safe to call again.
   Future<void> prepare() async {
     if (!_usable || hold != null) return;
     failure = null;
@@ -245,7 +205,6 @@ class MediaVideoStage extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Gives the players back (the card, when it holds the session, keeps it).
   void _drop() {
     _graceTimer?.cancel();
     _graceTimer = null;
@@ -302,8 +261,6 @@ class MediaVideoStage extends ChangeNotifier {
     }
   }
 
-  /// Retry after a failure: a new player (a failed session is never shared
-  /// again), which signs the link again.
   Future<void> retry() async {
     if (!_usable) return;
     await endHdr(rebind: false);
@@ -312,8 +269,6 @@ class MediaVideoStage extends ChangeNotifier {
     failure = null;
     await prepare();
   }
-
-  // ---- HDR: the native view needs a player of its own ----------------------
 
   bool get platformViewsAvailable =>
       hdrDetector != null ||
@@ -342,9 +297,6 @@ class MediaVideoStage extends ChangeNotifier {
 
   bool get _resting => isCurrent && !moving && !_disposed;
 
-  /// An HDR video opens a native-view player of its own at the shared
-  /// player's position (the first moment the page rests); SDR videos never
-  /// get here.
   Future<void> considerHdr() async {
     final shared = hold;
     if (shared == null || !platformViewsAvailable || hdrHold != null) return;
@@ -403,8 +355,6 @@ class MediaVideoStage extends ChangeNotifier {
     }
   }
 
-  /// Back from the native view to the shared player, at the position (and
-  /// play state) the native one reached.
   Future<void> endHdr({bool rebind = true}) async {
     final native = hdrHold, shared = hold;
     if (native == null) return;
@@ -431,7 +381,6 @@ class MediaVideoStage extends ChangeNotifier {
     }
   }
 
-  /// A swipe, drag or pop began or ended on this page.
   void setMoving(bool value) {
     if (moving == value || _disposed) return;
     moving = value;
@@ -459,8 +408,6 @@ class MediaVideoStage extends ChangeNotifier {
     hold = null;
     hdrHold = null;
     unawaited(() async {
-      // The native view's player is the page's own; the shared player (the
-      // card's, when there is one) carries on from the position reached.
       if (native != null && shared != null && !shared.orphaned) {
         final last = native.player.playback;
         native.release();
@@ -481,8 +428,6 @@ class MediaVideoStage extends ChangeNotifier {
   }
 }
 
-/// One video page: the poster, the player's picture and its controls, or the
-/// failure with what helps.
 class MediaVideoPage extends StatefulWidget {
   const MediaVideoPage({
     super.key,
@@ -501,20 +446,14 @@ class MediaVideoPage extends StatefulWidget {
   final MediaVideoStage stage;
   final String filename;
 
-  /// Phone page: the whole stage, a tap toggles the chrome.
   final bool immersive;
   final ImageProvider? poster;
 
-  /// The card-to-viewer Hero: the picture (the card's poster flies, then the
-  /// player's picture is there) is the destination of the card's flight.
-  /// [declaredSize] is the video's pixel size from the message or a stored
-  /// read, used until the player knows the real one.
   final Object? heroTag;
   final Size? declaredSize;
   final VoidCallback? onSurfaceTap;
   final double controlsInset;
 
-  /// Phone page: the chrome state; the playing video's controls follow it.
   final bool? controlsVisible;
   final Future<void> Function()? onDownload;
   final VoidCallback? onNetworkSettings;
@@ -542,7 +481,6 @@ class _MediaVideoPageState extends State<MediaVideoPage> {
     entered = next?.animation == null || next!.animation!.isCompleted;
   }
 
-  /// The route is opening, closing or being swiped away: no native view.
   void routeMoved() {
     final r = route;
     if (r == null) return;
@@ -562,8 +500,6 @@ class _MediaVideoPageState extends State<MediaVideoPage> {
     super.dispose();
   }
 
-  /// The picture inside the card-to-viewer Hero, laid out at the video's own
-  /// shape (contain) so the flight lands on the picture, not on the stage.
   Widget heroed(Widget picture) {
     final tag = widget.heroTag;
     if (tag == null) return picture;

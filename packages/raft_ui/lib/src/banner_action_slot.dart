@@ -5,13 +5,6 @@ import 'package:flutter/widgets.dart';
 
 import 'recipes/recipe_runtime.dart' show RaftSlotStyle;
 
-/// Internal renderer for the published BannerAction slot.
-///
-/// Canonical Banner supplies the resolved style; there is no new public
-/// Banner parameter or theme capability for replacing it. The slot is
-/// `flex flex-wrap justify-end gap-2`: its buttons end at the right edge of
-/// whatever width it is given. [inline] is the slot beside the text
-/// (`not-data-wrap:mt-0`): no vertical margin.
 class RaftBannerActionSlot extends StatelessWidget {
   const RaftBannerActionSlot({
     super.key,
@@ -37,13 +30,6 @@ class RaftBannerActionSlot extends StatelessWidget {
   );
 }
 
-/// The two halves of a raft-ui Banner body: the text (`BannerDescription`,
-/// first child) and `BannerAction` (second child, a [RaftBannerActionSlot]).
-/// The action sits at the end of the text's last line, centred on it, while
-/// the container is at least 452px wide ([besideAllowed]) and the text fits on
-/// one line next to it; in every other case it takes its own row under the
-/// text, [belowGap] (`mt-2`) away, end aligned (`useWrapsBesideText` of raft-ui
-/// `banner`).
 class RaftBannerBody extends MultiChildRenderObjectWidget {
   const RaftBannerBody({
     super.key,
@@ -167,9 +153,6 @@ class _RenderBannerBody extends RenderBox
       _text.layout(textBox, parentUsesSize: true);
       _action.layout(loose, parentUsesSize: true);
       _at(_text, Offset.zero);
-      // `h-lh items-center`: centred on the text's last line; a taller button
-      // spills into the banner's padding (the sm padding allows for it) and
-      // does not grow the row.
       _at(
         _action,
         Offset(
@@ -219,8 +202,6 @@ class _RenderBannerBody extends RenderBox
   void paint(PaintingContext context, Offset offset) =>
       defaultPaint(context, offset);
 
-  // A button taller than the text line spills over the body's box; it must
-  // still take the pointer there.
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     if (hitTestChildren(result, position: position)) {
@@ -235,11 +216,6 @@ class _RenderBannerBody extends RenderBox
       defaultHitTestChildren(result, position: position);
 }
 
-/// A box of [width] x [height] whose [child] may be larger and spills over it,
-/// centred vertically and starting at the left edge: the Web's negative margin
-/// (`BannerClose`: `-my-[calc((8-1lh)/2)] -me-icon-inset`) takes the button out
-/// of the row's size without clipping it. The part outside the box still takes
-/// the pointer.
 class RaftOverhang extends SingleChildRenderObjectWidget {
   const RaftOverhang({
     super.key,

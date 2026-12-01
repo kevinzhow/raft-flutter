@@ -12,12 +12,9 @@ import 'raft_tokens.g.dart';
 import 'semantic_colors.g.dart';
 import 'shadows.g.dart';
 
-/// Bundled design faces (`packages/raft_ui/assets/fonts`, pubspec families).
 const String raftSansFontFamily = 'packages/raft_ui/SpaceGrotesk';
 const String raftMonoFontFamily = 'packages/raft_ui/SpaceMono';
 
-// Theme packs carry CSS family names. Flutter assets are registered under
-// package-qualified names; unrecognised user families remain platform names.
 String _bundledFamily(String family) => switch (family) {
   'Space Grotesk' || 'SpaceGrotesk' => raftSansFontFamily,
   'Space Mono' || 'SpaceMono' => raftMonoFontFamily,
@@ -28,7 +25,6 @@ String _bundledFamily(String family) => switch (family) {
   _ => family,
 };
 
-/// raft-ui 0.7.1 `fonts.css`: `--heading-font` and `--sans-font` are the same stack.
 const List<String> raftSansFontStack = [
   'Space Grotesk',
   'PingFang SC',
@@ -39,7 +35,6 @@ const List<String> raftSansFontStack = [
   'sans-serif',
 ];
 
-/// `--mono-font`.
 const List<String> raftMonoFontStack = [
   'Space Mono',
   'ui-monospace',
@@ -48,12 +43,8 @@ const List<String> raftMonoFontStack = [
   'monospace',
 ];
 
-/// The Raft Design System has one look in two modes.
 enum RaftThemeId { light, dark }
 
-/// Everything one mode resolves to: semantic, product and component colours,
-/// shadows and metrics, filled from [RaftLight] / [RaftDark] through the tables
-/// in raft_token_mapping.dart.
 @immutable
 class RaftTokenSet {
   const RaftTokenSet._(
@@ -76,9 +67,6 @@ class RaftTokenSet {
 
   static final Map<RaftThemeId, RaftTokenSet> _builtIn = {};
 
-  /// The token set the app paints with: one mode of the built-in Raft theme,
-  /// resolved once per mode. [fromStatics] is the generated reference these
-  /// were checked against (`theme_pack_parity_test.dart`).
   static RaftTokenSet of(RaftThemeId id) => _builtIn.putIfAbsent(
     id,
     () => RaftTokenSet.fromPack(
@@ -87,16 +75,11 @@ class RaftTokenSet {
     ),
   );
 
-  /// Every tier read from one mode of a theme pack instead of the generated
-  /// statics.
-  /// [fonts] are the pack's own family/stack declarations. Without them the
-  /// built-in Raft typeface is painted.
   factory RaftTokenSet.fromPack(
     RaftThemeId id, {
     required RaftModeValues mode,
     Map<String, RaftFontSpec> fonts = const {},
   }) {
-    // A pack may declare only some families; the Raft stacks remain the fallback.
     RaftFontSpec? spec(String role) => fonts[role];
     final headingStack = spec('heading')?.stack.isNotEmpty == true
         ? spec('heading')!.stack
@@ -158,8 +141,6 @@ class RaftTokenSet {
     );
   }
 
-  /// The same tiers read from the generated raft-ui 0.7.1 statics. Kept as the
-  /// independent oracle the packs are compared against.
   static RaftTokenSet fromStatics(RaftThemeId id) {
     final dark = id == RaftThemeId.dark;
     final tokens = dark ? RaftDark.colors : RaftLight.colors;
@@ -198,7 +179,6 @@ class RaftTokenSet {
         cardTitleFontSize: metric('cardTitleFontSize'),
         cardTitleFontWeight: metric('cardTitleFontWeight'),
         cardTitleLineHeight: metric('cardTitleLineHeight'),
-        // raft-ui 0.7.1 fonts.css `--heading-font` / `--sans-font` / `--mono-font`.
         headingFontStack: raftSansFontStack,
         sansFontStack: raftSansFontStack,
         monoFontStack: raftMonoFontStack,

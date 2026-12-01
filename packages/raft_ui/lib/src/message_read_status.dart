@@ -15,8 +15,6 @@ import 'tooltip.dart';
 
 enum RaftAgentReadReason { stoppedFollowing, muted }
 
-/// Web MessageItem `dm-read-status`: a separate right-aligned line below the
-/// last DM message's footer and inline replies. Visibility belongs to the app.
 class RaftMessageReadStatus extends StatelessWidget {
   const RaftMessageReadStatus({super.key}) : entries = const [];
 

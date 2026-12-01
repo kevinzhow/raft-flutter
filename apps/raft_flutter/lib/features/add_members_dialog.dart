@@ -1,8 +1,3 @@
-// Add members dialog: the Web AddMembersDialog
-// (packages/web/src/components/channel/AddMembersDialog.tsx) opened from a
-// `channel:add_member` action card. The agent's list is a suggestion: members
-// that already belong are dropped, every row can be removed, and only the
-// effective selection is added (and reported back for the card's Done state).
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,7 +14,6 @@ import '../data/workspace_entity_directory.dart';
 import 'composer_directory.dart' show cachedChannelRoster;
 import 'create_channel_dialog.dart' show ChannelMemberCandidate;
 
-/// The IDs the dialog really added.
 typedef AddMembersResult = ({
   String channelId,
   String channelName,
@@ -45,16 +39,13 @@ class AddMembersDialog extends StatefulWidget {
   final String channelId;
   final List<String> prefilledHumanIds, prefilledAgentIds;
 
-  /// Why the agent prepared this: quoted near the top.
   final String? draftHint;
   final String? actionCardMessageId;
   final Object? actionCardConfirmationVersion;
 
-  /// Action-card funnel hooks: before the batch add (awaited) and on failure.
   final Future<void> Function()? onSubmitStart;
   final void Function(Object error)? onSubmitError;
 
-  /// After the add succeeded (awaited), with the effective IDs.
   final Future<void> Function(AddMembersResult result)? onSubmitted;
 
   @override
@@ -74,12 +65,8 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
   bool seeded = false, submitting = false;
   StreamSubscription<RaftEvent>? _events;
 
-  /// Which lists are known (a local copy or a response). Until all three are,
-  /// the list stays empty rather than claiming there is nothing to add.
   bool rosterKnown = false, peopleKnown = false, agentsKnown = false;
 
-  /// True once the load finished or failed: Web swallows load failures, so
-  /// the empty state then stands.
   bool settled = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts; the dialog state is dropped when it closes.
   String? error;
@@ -89,8 +76,6 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
   @override
   void initState() {
     super.initState();
-    // First frame from the local copies: the roster the composer prefetched
-    // for the channel and the workspace directory's people and agents.
     adoptRoster(cachedChannelRoster(w, widget.channelId));
     adoptDirectory();
     seed();
@@ -159,8 +144,6 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
     });
   }
 
-  /// Seed once: every candidate starts selected. Later changes (a revalidated
-  /// roster) only drop selections that stopped being candidates.
   void seed() {
     if (!ready) return;
     final humans = candidateHumans.map((m) => '${m['userId'] ?? m['id']}');
@@ -177,8 +160,6 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
   }
 
   Future<void> load() async {
-    // The local copies are already on screen; these reads only revalidate the
-    // roster and fill whatever was missing.
     final serverId = w.server?.id;
     final fromDirectory = directoryLoaded;
     try {
@@ -210,12 +191,10 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
         seed();
       });
     } catch (_) {
-      // The Web hook swallows load failures; the list simply stays empty.
       if (mounted) setState(() => settled = true);
     }
   }
 
-  /// Prefilled IDs that are not members yet and resolve to a known entry.
   List<Map<String, dynamic>> get candidateHumans => [
     if (rosterKnown && peopleKnown)
       for (final id in widget.prefilledHumanIds)
@@ -257,8 +236,6 @@ class _AddMembersDialogState extends State<AddMembersDialog> {
                 widget.actionCardConfirmationVersion,
         },
       );
-      // A concurrent add that made a row an idempotent member still satisfies
-      // the action: report the selection, not a diff.
       await widget.onSubmitted?.call((
         channelId: target.id,
         channelName: target.name,

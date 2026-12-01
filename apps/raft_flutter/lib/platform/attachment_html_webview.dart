@@ -17,15 +17,9 @@ import 'attachment_html_webview_events.dart';
 
 export 'attachment_html_webview_events.dart';
 
-/// Prefer an inline isolated renderer wherever one is registered.
 bool get attachmentHtmlWebViewSupported =>
     attachmentHtmlDesktopSupported || WebViewPlatform.instance != null;
 
-/// Loads the server's isolated `/html-preview` document directly, exactly as
-/// the web client's sandboxed iframe does. No `loadHtmlString` / `data:` URL is
-/// involved, so there is no size ceiling beyond what the system WebView
-/// itself streams. The document's own CSP (`sandbox allow-scripts`, no
-/// connect-src) applies to the top-level load, giving it an opaque origin.
 class AttachmentHtmlWebView extends StatefulWidget {
   const AttachmentHtmlWebView({
     super.key,
@@ -35,7 +29,6 @@ class AttachmentHtmlWebView extends StatefulWidget {
   });
   final Uri uri;
 
-  /// Test seam for the cookie/storage lock-down.
   final AttachmentHtmlWebData Function(WebViewController)? dataFor;
   final AttachmentHtmlWebViewEvents events;
   @override
@@ -59,8 +52,6 @@ class _AttachmentHtmlWebViewState extends State<AttachmentHtmlWebView> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
-            // The blank page that unloads the document on close must pass:
-            // WKWebView asks the delegate about programmatic loads too.
             if (closed) {
               return request.url == blank
                   ? NavigationDecision.navigate
@@ -92,17 +83,12 @@ class _AttachmentHtmlWebViewState extends State<AttachmentHtmlWebView> {
             }
           },
           onWebResourceError: (error) {
-            // Blocked or failing subresources (hostile or offline images) are
-            // the document's own business; only the page itself is an error.
             if (!closed && (error.isForMainFrame ?? false)) {
               widget.events.onFailed(error.description);
             }
           },
         ),
       );
-    // macOS WKWebView has no opaque flag: webview_flutter_wkwebview throws
-    // UnimplementedError from setBackgroundColor there (asynchronously, so it
-    // escapes to the root error boundary). The page paints its own canvas.
     if (defaultTargetPlatform != TargetPlatform.macOS) {
       unawaited(
         controller
@@ -111,7 +97,6 @@ class _AttachmentHtmlWebViewState extends State<AttachmentHtmlWebView> {
             .catchError((Object _) {}),
       );
     }
-    // The document is hostile input: no local files or content providers.
     if (controller.platform case final AndroidWebViewController android) {
       unawaited(android.setAllowFileAccess(false));
       unawaited(android.setAllowContentAccess(false));
@@ -129,8 +114,6 @@ class _AttachmentHtmlWebViewState extends State<AttachmentHtmlWebView> {
 
   Future<void> start() async {
     try {
-      // No cookie, storage or cache from an earlier preview may reach the
-      // first request, and the page may not keep any.
       await data.lockDown();
     } catch (_) {
       if (!closed) widget.events.onFailed('the preview could not be isolated');
@@ -145,9 +128,6 @@ class _AttachmentHtmlWebViewState extends State<AttachmentHtmlWebView> {
       super.dispose();
       return;
     }
-    // Unload the document first: its scripts, timers, media and network stop
-    // when about:blank replaces it. The delegate (closed) lets only that one
-    // navigation through and ignores every later event of the old page.
     closed = true;
     geometry.dispose();
     unawaited(
@@ -159,16 +139,8 @@ class _AttachmentHtmlWebViewState extends State<AttachmentHtmlWebView> {
     super.dispose();
   }
 
-  /// How long the platform view needs to leave the view hierarchy before the
-  /// native WebView is destroyed.
   static const destroyDelay = Duration(milliseconds: 750);
 
-  /// webview_flutter keeps the native Android `WebView` (its renderer, DOM and
-  /// GPU memory, tens of MB for a heavy page) until Dart garbage collection
-  /// reaches the controller; closing the preview did not return that memory.
-  /// `WebView.destroy()` frees it once the view is detached. The plugin does
-  /// not expose the call, so the pigeon proxy is reached through its instance
-  /// manager (pinned by pubspec.lock).
   @visibleForTesting
   static void destroyAndroidWebView(
     PlatformWebViewController platform, {

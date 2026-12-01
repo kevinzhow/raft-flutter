@@ -362,7 +362,6 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
 
     final start = viewport.getOffsetToReveal(target, 0).offset;
     final end = viewport.getOffsetToReveal(target, 1).offset;
-    // Keep the reading position when both edges of a tall target are clipped.
     final offset = position.pixels
         .clamp(math.min(start, end), math.max(start, end))
         .clamp(position.minScrollExtent, position.maxScrollExtent);
@@ -596,7 +595,6 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
                   ArtifactCommentBody(
                     body: draft.body,
                     viewer: widget.data.viewer,
-                    // DraftCard uses Text.Sans body in both viewport tiers.
                     style: RaftTypography.sans(t, color: t.ui.foreground)
                         .copyWith(
                           leadingDistribution:
@@ -720,7 +718,6 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
     final unresolved = threads.where((thread) => !thread.resolved).toList();
     final resolved = threads.where((thread) => thread.resolved).toList();
     return ListView(
-      // The report sheet's handle needs its scroll position to move detents.
       controller: _discussionScroll,
       padding: const EdgeInsets.all(RaftSpace.x3),
       children: [

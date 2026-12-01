@@ -4,9 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'interaction.dart';
 
-/// The host's pointer capability, independent of the viewport width. Native
-/// touch hosts disable hover for their entire navigator, including overlays.
-/// Layout density does not change pointer capability. Previews opt in explicitly.
 class RaftHoverScope extends InheritedWidget {
   const RaftHoverScope({
     super.key,
@@ -27,8 +24,6 @@ class RaftHoverScope extends InheritedWidget {
       context.dependOnInheritedWidgetOfExactType<RaftHoverScope>()?.enabled ??
       true;
 
-  /// Preserve the Material default for fine input and suppress only its hover
-  /// overlay on touch hosts. Focus and pressed overlays keep their defaults.
   static Color? materialHoverColor(BuildContext context) =>
       of(context) ? null : Colors.transparent;
 
@@ -37,9 +32,6 @@ class RaftHoverScope extends InheritedWidget {
       enabled != oldWidget.enabled;
 }
 
-/// A mouse region that does not turn compatibility mouse events into hover on
-/// touch surfaces. Tap, long press, keyboard focus and explicit popup commands
-/// stay with the child. Changing input mode retires an already entered region.
 class RaftHoverRegion extends StatefulWidget {
   const RaftHoverRegion({
     super.key,
@@ -89,8 +81,6 @@ class _RaftHoverRegionState extends State<RaftHoverRegion> {
     if (allowed || event == null) return;
     lastEvent = null;
     final ticket = ++epoch;
-    // Consumers commonly setState in onExit. A dependency change is inside
-    // their build, so deliver that retirement once after the current frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !allowed && ticket == epoch) {
         widget.onExit?.call(PointerExitEvent.fromMouseEvent(event));

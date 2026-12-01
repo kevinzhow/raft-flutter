@@ -1,28 +1,9 @@
-// Keeps the focused text field and the page's primary action above the soft
-// keyboard on pages that own the whole window (the auth / onboarding pages).
-//
-// Web gets this from the browser: focusing an input scrolls it into view of the
-// visual viewport. Flutter's EditableText does the same for the caret, but only
-// when the scroll view has somewhere to scroll to. A page that does not shrink
-// for the keyboard (a route without a resizing Scaffold) has no scroll extent
-// below the form, so the field under the keyboard is never moved. This file is
-// the one mechanism for that:
-//
-// * [RaftKeyboardScrollView] is the page scroll view. The page spends the
-//   keyboard inset on its own bottom padding (the auth shell does), the viewport
-//   shrinks, the content scrolls, and the centred composition returns when the
-//   keyboard goes away.
-// * It reveals the focused field and the nearest [RaftPrimaryAction] below it
-//   (the submit button) together when both fit above the keyboard, and the
-//   field alone when they do not. It only moves when something is hidden, so
-//   switching fields neither jumps nor re-centres.
 import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// Extra room kept around the revealed field (its label and frame) and action.
 const double _revealMargin = 16;
 
 class _RevealScope extends InheritedWidget {
@@ -33,9 +14,6 @@ class _RevealScope extends InheritedWidget {
   bool updateShouldNotify(_RevealScope old) => state != old.state;
 }
 
-/// Marks the page's primary action (the submit / continue button). The nearest
-/// [RaftKeyboardScrollView] keeps it visible above the keyboard together with
-/// the focused field when both fit.
 class RaftPrimaryAction extends StatefulWidget {
   const RaftPrimaryAction({super.key, required this.child});
   final Widget child;
@@ -69,11 +47,6 @@ class _RaftPrimaryActionState extends State<RaftPrimaryAction> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The scroll view of a full-window form page. See the library comment.
-///
-/// [child] is laid out like a [SingleChildScrollView] child. The widget reads
-/// the window's keyboard height only to know when to reveal; the caller
-/// shrinks the viewport (padding by the inset, or a resizing layout).
 class RaftKeyboardScrollView extends StatefulWidget {
   const RaftKeyboardScrollView({super.key, required this.child, this.padding});
   final Widget child;
@@ -92,10 +65,6 @@ class _RaftKeyboardScrollViewState extends State<RaftKeyboardScrollView>
   bool _scheduled = false, _animate = false;
   Timer? _settle;
 
-  /// The keyboard height the window reports, in dp. Read from the view, not
-  /// from `MediaQuery`: a page below a resizing layout (the workspace, a
-  /// Scaffold) sees the inset already spent and would never learn that a
-  /// keyboard is up.
   double _keyboard() {
     final view = View.of(context);
     return view.viewInsets.bottom / view.devicePixelRatio;
@@ -124,7 +93,6 @@ class _RaftKeyboardScrollViewState extends State<RaftKeyboardScrollView>
     final opening = inset > _inset;
     _inset = inset;
     _size = size;
-    // The viewport follows the keyboard frame by frame: no animation.
     if (moved && inset > 0) _schedule(animate: false, settle: !opening);
   }
 
@@ -151,9 +119,6 @@ class _RaftKeyboardScrollViewState extends State<RaftKeyboardScrollView>
       });
     }
     _settle?.cancel();
-    // EditableText scrolls its own caret into view (100 ms) after a focus or
-    // inset change; one more pass once that has finished makes this mechanism
-    // the last word when the two disagree about the action button.
     _settle = Timer(const Duration(milliseconds: 180), () {
       if (mounted) _reveal(true);
     });
@@ -193,11 +158,9 @@ class _RaftKeyboardScrollViewState extends State<RaftKeyboardScrollView>
         .offset;
 
     const fieldMargin = EdgeInsets.symmetric(vertical: _revealMargin);
-    // Offsets that show the whole field: [low, high].
     var low = bottom(field, fieldMargin);
     final high = top(field, fieldMargin);
 
-    // The nearest primary action below the field.
     RenderBox? action;
     var actionTop = double.infinity;
     for (final c in _actions) {
@@ -219,8 +182,6 @@ class _RaftKeyboardScrollViewState extends State<RaftKeyboardScrollView>
       if (both <= high) {
         low = both; // field and action fit together
       } else {
-        // They do not (a short window): the field goes to the top so that as
-        // much of the form below it as possible is in view.
         low = high;
       }
     }

@@ -3,8 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../data/workspace_controller.dart';
 import 'tab_root_retap.dart';
 
-/// Principal, page, and every value that changes how the list is built.
-/// Messages and presence are not inputs.
 Object mobileResourceInputs(
   WorkspaceController controller,
   String section, {
@@ -22,9 +20,6 @@ Object mobileResourceInputs(
   activityMasterDetail,
 );
 
-/// Phone tasks and saved keep one list for the page, and rebuild it when
-/// [inputs] change. A covered route keeps that list so coming back is the
-/// same page.
 Widget mobileResourceBody({
   required String route,
   required WorkspaceController page,
@@ -36,7 +31,6 @@ Widget mobileResourceBody({
   required bool activityMasterDetail,
   required Widget Function(WorkspaceController owner) buildList,
 }) {
-  // The phone bar's re-tap reaches the list only while it is that tab's root.
   Widget list(WorkspaceController owner) =>
       TabRootRetapScope(tab: wide ? null : rootTab, child: buildList(owner));
   final useOuter = direct && (route == 'tasks' || route == 'saved');
@@ -54,7 +48,6 @@ Widget mobileResourceBody({
   );
 }
 
-/// The phone list. A covered route keeps the list it already built.
 class MobileResourceDirectPage extends StatefulWidget {
   const MobileResourceDirectPage({
     super.key,

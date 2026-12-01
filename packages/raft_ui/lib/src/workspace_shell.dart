@@ -16,7 +16,6 @@ import 'theme.dart';
 import 'panel_layout.dart' show RaftCssFocusOutline;
 import 'raft/css_box.dart' show raftControlBorderPx;
 
-/// Sidebar.tsx3840–3848: one bordered heading, no duplicate server switcher.
 class RaftChatSidebarHeading extends StatelessWidget {
   const RaftChatSidebarHeading({
     super.key,
@@ -27,7 +26,6 @@ class RaftChatSidebarHeading extends StatelessWidget {
   final String label;
   final bool workspaceEnabled;
 
-  /// The working-agents summary when the screen has no top bar to hold it.
   final Widget? trailing;
   @override
   Widget build(BuildContext context) {
@@ -88,7 +86,6 @@ class RaftChatSidebarHeading extends StatelessWidget {
   }
 }
 
-/// LeftRail.tsx693–771: Bell, Help, optional workspace mode, Settings h11 slots.
 class RaftWorkspaceRailFooter extends StatelessWidget {
   const RaftWorkspaceRailFooter({
     super.key,
@@ -143,7 +140,6 @@ class RaftWorkspaceRailFooter extends StatelessWidget {
   }
 }
 
-/// Actual AppRailItem recipe with RailTabButton's size10/short size9 override.
 class RaftWorkspaceRailAction extends StatelessWidget {
   const RaftWorkspaceRailAction({
     super.key,
@@ -166,7 +162,6 @@ class RaftWorkspaceRailAction extends StatelessWidget {
   final Widget? icon;
   final bool navigation;
 
-  /// The same frame action in a top bar has a 36px box.
   final double? extent;
   final Widget? badge;
   final VoidCallback? onPressed;
@@ -226,8 +221,6 @@ class RaftWorkspaceRailAction extends StatelessWidget {
             tokens: t.recipeTokens,
             width: size,
             height: size,
-            // This is icon-only chrome. Text scaling must not turn its finite
-            // square into a minimum height around an expanding Stack.
             growWithText: false,
             padding: EdgeInsets.zero,
             decorationOverride: (base) => base.copyWith(
@@ -297,7 +290,6 @@ class RaftWorkspaceRailAction extends StatelessWidget {
   }
 }
 
-/// HelpMenu owns no API state. The host supplies authorized actions.
 class RaftWorkspaceHelpMenu extends StatefulWidget {
   const RaftWorkspaceHelpMenu({
     super.key,

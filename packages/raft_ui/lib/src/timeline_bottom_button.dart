@@ -9,8 +9,6 @@ import 'raft/button.dart' show RaftButton;
 import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 
-/// Source ChatPanel.tsx:1514–1525 at 26f77ef. Place in the timeline Stack.
-/// The host owns visibility, unread count, localization and latest loading.
 class RaftTimelineBottomButton extends StatelessWidget {
   const RaftTimelineBottomButton({
     super.key,
@@ -32,7 +30,6 @@ class RaftTimelineBottomButton extends StatelessWidget {
   );
 }
 
-/// The button itself, without its place in the timeline Stack.
 class RaftTimelineBottomButtonBody extends StatelessWidget {
   const RaftTimelineBottomButtonBody({
     super.key,
@@ -45,14 +42,10 @@ class RaftTimelineBottomButtonBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // raft-ui `MessageListJumpPill`: Button `outline` `md` (text-control, svg
-    // 16).
     return RaftButton(
       label: label,
       glyph: RaftGlyph.arrowDown,
       tone: RaftButtonRecipeVariant.outline,
-      // raft-ui 0.95.3 gives `sm` and `md` the same `textMd` class list
-      // (h-8, md:pointer-fine:h-control); Flutter's `md` is the 40px tier.
       size: RaftButtonRecipeSize.sm,
       iconInlineStart: false,
       onPressed: onPressed,
@@ -60,11 +53,6 @@ class RaftTimelineBottomButtonBody extends StatelessWidget {
   }
 }
 
-/// Web `ThreadUnreadJumpPill`: one pill for the unread followed threads of a
-/// channel whose parent message is off screen, with the shape, weight and
-/// height of the "Back to bottom" button (a paper control with the ink
-/// control edge). The label jumps; the cross dismisses it until the number of
-/// unread threads changes.
 class RaftThreadUnreadJumpPill extends StatelessWidget {
   const RaftThreadUnreadJumpPill({
     super.key,
@@ -76,8 +64,6 @@ class RaftThreadUnreadJumpPill extends StatelessWidget {
     this.busy = false,
   });
 
-  /// "Earliest unread thread" at the top (up) or "Next unread thread" at the
-  /// bottom (down).
   final bool up, busy;
   final String label, dismissLabel;
   final VoidCallback onJump, onDismiss;
@@ -86,7 +72,6 @@ class RaftThreadUnreadJumpPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final muted = t.colors['foreground-muted']!;
-    // Same Button as "Back to bottom": `outline` `md`, svg 16.
     Widget segment({
       required Widget child,
       required EdgeInsets padding,
@@ -159,9 +144,6 @@ class RaftThreadUnreadJumpPill extends StatelessWidget {
   }
 }
 
-/// Where the timeline's bottom controls sit (`absolute inset-x-0 bottom-3 flex
-/// gap-2`): "Back to bottom" and the "Next unread thread" pill side by side,
-/// centred. Place in the timeline Stack.
 class RaftTimelineBottomControls extends StatelessWidget {
   const RaftTimelineBottomControls({super.key, this.button, this.pill});
   final Widget? button, pill;
@@ -184,8 +166,6 @@ class RaftTimelineBottomControls extends StatelessWidget {
   );
 }
 
-/// The "Earliest unread thread" pill at the top of the timeline
-/// (`absolute inset-x-0 top-3 mx-auto`). Place in the timeline Stack.
 class RaftTimelineTopPill extends StatelessWidget {
   const RaftTimelineTopPill({super.key, required this.child});
   final Widget child;

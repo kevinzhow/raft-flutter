@@ -1,8 +1,3 @@
-// Paints generated raft-ui recipe slots (`Raft<Name>Recipe.resolve`) with
-// Flutter primitives: the box model (border-box size, border, padding),
-// background, radius, outer + inset box-shadows, opacity, translate/scale,
-// the elegant `::before` sheen and the slot's text style. Primitives in this
-// package build on it so every value traces to a recipe or token.
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
@@ -25,10 +20,8 @@ import 'surface_background_scope.dart';
 extension RaftRecipeBinding on RaftTokens {
   RaftRecipeTokens get recipeTokens => RaftRecipeTokens(this);
 
-  /// Frozen recipe geometry for references in an already themed renderer.
   RaftRecipeTokens get recipeSourceTokens => RaftRecipeTokens.source(this);
 
-  /// CSS interaction states for a recipe cascade; `dark` follows the theme.
   RaftRecipeStates recipeStates({
     bool hovered = false,
     bool pressed = false,
@@ -38,15 +31,8 @@ extension RaftRecipeBinding on RaftTokens {
     bool checked = false,
     Iterable<String> extra = const [],
 
-    /// Follow the window and the input like the Web does: with the tokens of
-    /// a context on desktop (see [RaftTokens.desktop]) the states carry
-    /// `pointer-fine` and the window's breakpoint band, so `md:pointer-fine:`
-    /// rules (34px controls, 14px field text) apply. Opt-in per family.
     bool responsive = false,
 
-    /// `@media (pointer: coarse)`: the input is a finger. Callers pass
-    /// `RaftInteraction.of(context).touch` (never a width) for the families
-    /// whose recipes carry `pointer-coarse:` utilities.
     bool pointerCoarse = false,
   }) => RaftRecipeStates({
     if (dark) RaftRecipeStates.dark,
@@ -65,16 +51,11 @@ extension RaftRecipeBinding on RaftTokens {
   }, responsive && desktop ? viewportWidth : null);
 }
 
-/// CSS text rendering defaults: half-leading split evenly like a CSS line box.
 const TextStyle raftCssText = TextStyle(
   leadingDistribution: TextLeadingDistribution.even,
 );
 
 extension RaftSlotPaint on RaftSlotStyle {
-  /// Used border box for the two Source Card wrappers measured at normal zoom,
-  /// DPR 3: a positive specified width below 1px becomes 1px; larger fractions
-  /// round down. Generated recipes retain their specified values, and the
-  /// global renderer does not apply this projection automatically.
   RaftSlotStyle withCssUsedBorderWidths() {
     final widths = borderWidth;
     final used = <String, CssValue>{
@@ -94,7 +75,6 @@ extension RaftSlotPaint on RaftSlotStyle {
     return RaftSlotStyle(used, targets, classes, tokens);
   }
 
-  /// This style without its top border (`first:border-t-0`).
   RaftSlotStyle withoutTopBorder() => RaftSlotStyle(
     {...properties, 'border-top-width': const CssNum(0, 'px')},
     targets,
@@ -102,17 +82,13 @@ extension RaftSlotPaint on RaftSlotStyle {
     tokens,
   );
 
-  /// Resolved `color` (falls back to [inherited]).
   Color? foreground(RaftTokenResolver tokens, {Color? inherited}) =>
       color?.resolve(tokens, currentColor: inherited) ?? inherited;
 
-  /// Slot text style merged over [base] (CSS inheritance), with CSS leading.
   TextStyle text(RaftTokenResolver tokens, {TextStyle? base}) {
     final inherited = base ?? const TextStyle();
     final own = textStyle(tokens, currentColor: inherited.color);
     var merged = raftCssText.merge(inherited).merge(own);
-    // `line-height` in px stays absolute when font-size changes; unitless
-    // values (already ratios) and inherited ratios carry over.
     final px = lineHeightPx;
     if (px != null && merged.fontSize != null) {
       merged = merged.copyWith(height: px / merged.fontSize!);
@@ -120,7 +96,6 @@ extension RaftSlotPaint on RaftSlotStyle {
     return merged.copyWith(leadingDistribution: TextLeadingDistribution.even);
   }
 
-  /// Every shadow layer (token layers expanded) as CSS layers in CSS order.
   List<RaftCssShadow> cssShadows(
     RaftTokenResolver tokens, {
     Color? currentColor,
@@ -173,21 +148,15 @@ List<RaftCssShadow> _themeShadow(RaftTokens t, String name) {
     _ => null,
   };
   if (shadow != null) return shadow.layers;
-  // Pack-level shadows the Raft recipes name directly (`elevation-float`,
-  // `elevation-sticker`, `focus-ring`); the frozen set never does.
   if (t.themeValues?.shadows.containsKey(css) ?? false) {
     return t.shadowLayers(css);
   }
   throw ArgumentError('Unknown shadow token $css');
 }
 
-/// Flutter [BoxShadow.blurRadius] whose sigma equals the CSS sigma
-/// (`blur / 2`); Flutter converts with `r * 0.57735 + 0.5`.
 double raftCssBlurRadius(double cssBlur) =>
     cssBlur <= 1 ? cssBlur / 2 : (cssBlur / 2 - .5) / .57735;
 
-/// CSS colors interpolate with premultiplied alpha. Transparent black must
-/// fade a white hover fill, rather than introduce a grey intermediate fill.
 Color? raftCssColorLerp(Color? a, Color? b, double t) {
   if (a == null && b == null) return null;
   if (t == 0) return a;
@@ -206,10 +175,6 @@ Color? raftCssColorLerp(Color? a, Color? b, double t) {
   );
 }
 
-/// Animated CSS box paint. Flutter's default BoxDecoration paints shadows
-/// beneath the whole box, and scales a disappearing shadow without fading
-/// its color. That exposes black inside a background fading to transparent.
-/// Keep the outer shadow outside the border box throughout the transition.
 class RaftCssBoxDecoration extends RaftRecipeDecoration {
   const RaftCssBoxDecoration({
     super.color,
@@ -315,11 +280,6 @@ class _CssBoxPainter extends BoxPainter {
   }
 }
 
-/// A box painted from one recipe slot.
-///
-/// Size follows CSS `box-sizing: border-box` (Tailwind preflight): `height`
-/// / `width` include border and padding. [overrides] lets a caller apply
-/// Web JSX classes layered on the recipe (e.g. `w-full`).
 class RaftRecipeBox extends StatelessWidget {
   const RaftRecipeBox({
     super.key,
@@ -344,37 +304,25 @@ class RaftRecipeBox extends StatelessWidget {
     this.snapShadowToDevicePixels = false,
   });
 
-  /// The box is a single-line control label (badge, chip, button, tab,
-  /// segment): its text takes [RaftControlTypography] (Android + Chinese).
   final bool controlLabel;
 
-  /// A component such as Card that owns this decoration may declare its
-  /// actual surface for descendants. Default slots preserve their caller's
-  /// existing scope (for example a menu's content/list ownership contract).
   final bool declareSurface;
 
-  /// Canonical Button's uncalibrated foundation stickerEdge only. Unknown
-  /// surfaces, literal fits and non-sharp/offset shadows keep their raster.
   final bool compositeSharpStickerEdge;
   final bool snapShadowToDevicePixels;
 
-  /// Inline-flex controls with a fixed height (Button): content taller than
-  /// the content box overflows centred instead of being squeezed.
   final bool overflowCenter;
 
   final RaftSlotStyle style;
   final RaftTokenResolver tokens;
   final Widget? child;
 
-  /// Overrides for the slot's own width/height/padding.
   final double? width, height;
   final EdgeInsets? padding;
   final AlignmentGeometry? alignment;
   final bool clip;
   final bool applyText, applyOpacity, applyTransform;
 
-  /// Whether a fixed height becomes a minimum when text grows. Defaults to
-  /// [applyText]; editors that style their own text can opt in separately.
   final bool? growWithText;
   final RaftOpacityCompositing opacityCompositing;
   final BoxDecoration Function(BoxDecoration)? decorationOverride;
@@ -400,8 +348,6 @@ class RaftRecipeBox extends StatelessWidget {
       cssGeometry: true,
       color: background == null || overlay == null
           ? overlay ?? background
-          // Chromium composites the hover/press wash with its 8-bit alpha onto an opaque fill (measured in
-          // chrome-headless-shell: ink 10% over attention-400 paints 231,139,177; float source-over gives 232).
           : background.a == 1
           ? raftChromeBlend(overlay, background)
           : Color.alphaBlend(overlay, background),
@@ -422,9 +368,6 @@ class RaftRecipeBox extends StatelessWidget {
     if (decorationOverride != null) {
       decoration = decorationOverride!(decoration);
     }
-    // Only the owner of actual uniform opaque paint can describe the surface
-    // seen by descendants. Overrides are authoritative; an unknown layer
-    // blocks a more distant declaration rather than looking through it.
     final fill = decoration.color;
     final hasOverlay = [style.before, style.after].any(
       (slot) =>
@@ -450,8 +393,6 @@ class RaftRecipeBox extends StatelessWidget {
         !layers.any((l) => l.inset && l.color.a > 0) &&
         !hasOverlay;
     final ownedSurface = uniformSurface && fill?.a == 1 ? fill : null;
-    // A layout-only/unpainted slot does not own a new surface. Keep an
-    // explicitly declared ancestor, as the Select list/item contract requires.
     final unpainted =
         uniformSurface &&
         (fill?.a == 0 || (fill == null && style['background-color'] == null));
@@ -465,8 +406,6 @@ class RaftRecipeBox extends StatelessWidget {
         originalBorder is Border) {
       BorderSide side(String name, BorderSide actual, BorderSide original) {
         final ink = style['border-$name-color'];
-        // Foundation tokens are unfitted. Literal CssColor.paint values and
-        // overridden borders retain their calibrated source-over raster.
         return ink is CssVar &&
                 ink.token != null &&
                 ink.fallback == null &&
@@ -490,8 +429,6 @@ class RaftRecipeBox extends StatelessWidget {
         ),
       );
     }
-    // CSS outer box-shadows never paint under the border box (a translucent
-    // background must not reveal them), unlike Flutter's BoxDecoration.
     final outerShadows = decoration.boxShadow ?? const <BoxShadow>[];
     final floatingPopover =
         snapShadowToDevicePixels &&
@@ -540,26 +477,16 @@ class RaftRecipeBox extends StatelessWidget {
       );
     }
     if (declareSurface && content != null) {
-      // The wrapper must stay mounted across fill/opacity changes; replacing
-      // its Element path would discard a descendant editor's focus/session.
       content = RaftSurfaceBackgroundScope(
         color: unpainted ? backdrop : ownedSurface,
         child: content,
       );
     }
-    // Product overrides (for example InboxRow rounded-md on a Card) change
-    // the painted border radius. Inset shadows and clip geometry must follow
-    // that same box rather than retaining the underlying recipe's radius.
     final radius =
         decoration.borderRadius?.resolve(Directionality.of(context)) ??
         BorderRadius.zero;
     final w = width ?? style.width;
     final h = height ?? style.height;
-    // A fixed CSS height smaller than padding + content lets the content
-    // overflow, centred (flex `align-items: center`), instead of clipping.
-    //
-    // Above the default text size the recipe height is a minimum instead (CSS
-    // `min-height`): the box grows with its text and nothing overflows.
     final grows =
         h != null && (growWithText ?? applyText) && RaftScaled.grows(context);
     if (content != null && h != null && overflowCenter && !grows) {
@@ -578,8 +505,6 @@ class RaftRecipeBox extends StatelessWidget {
       ),
       alignment: alignment,
       padding: padding ?? style.padding,
-      // Background, then (as CSS) the `::before` sheen and inset shadows,
-      // all below the content; border on top of the background.
       decoration: inset.isEmpty && sheen == null
           ? decoration
           : RaftLayeredDecoration(
@@ -593,8 +518,6 @@ class RaftRecipeBox extends StatelessWidget {
       clipBehavior: clip ? Clip.antiAlias : Clip.none,
       child: content,
     );
-    // Keep the child Element path stable when focus adds a ring/shadow.
-    // Conditional wrapping would dispose a live TextField and its IME session.
     {
       final paintedChild = box;
       final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -679,11 +602,6 @@ class RaftRecipeBox extends StatelessWidget {
   }
 }
 
-/// The published `overlay-*` utilities use a linear gradient whose two
-/// stops are the same token. Keep it above the resting background and below
-/// the border and content, as CSS does. Hover and active share this one image;
-/// the cascade decides its value before paint, so they never double the wash.
-/// Other gradient forms are not interpreted as uniform overlays.
 Color? _uniformBackgroundImage(
   CssValue? image,
   RaftTokenResolver tokens,
@@ -703,10 +621,6 @@ Color? _uniformBackgroundImage(
   return null;
 }
 
-/// Vertical `linear-gradient(in oklab 180deg, oklab(L 0 0 / a%) p%, ...)`
-/// sheens of elegant controls (`::before`, inset 0). Stops are achromatic
-/// oklab (L 100% = white, 0% = black); Skia interpolates premultiplied-free
-/// sRGB, a sub-1% alpha difference for these near-transparent ramps.
 Gradient? _sheenGradient(CssValue v) {
   final text = v.toString();
   if (!text.startsWith('linear-gradient')) return null;
@@ -715,9 +629,6 @@ Gradient? _sheenGradient(CssValue v) {
   );
   final stops = stop.allMatches(text).toList();
   if (stops.length < 2) return null;
-  // CSS interpolates in oklab with premultiplied alpha; Skia interpolates
-  // unpremultiplied sRGB. Sample the CSS ramp densely so the Flutter ramp
-  // carries the same colours (achromatic: only L and alpha vary).
   final ls = [for (final m in stops) double.parse(m.group(1)!) / 100];
   final as = [for (final m in stops) double.parse(m.group(2)!) / 100];
   final ps = [for (final m in stops) double.parse(m.group(3)!) / 100];
@@ -753,8 +664,6 @@ int _oklabLToSrgb(double l) {
   return (c * 255).round().clamp(0, 255);
 }
 
-/// A recipe box's background + border with the CSS layers between them
-/// (`::before` sheen, inset shadows). [base] holds the plain box paint.
 class RaftLayeredDecoration extends Decoration {
   const RaftLayeredDecoration(
     this.base,
@@ -813,7 +722,6 @@ class _InsetPainter extends BoxPainter {
         Paint()..shader = d.sheen!.createShader(offset & size),
       );
     }
-    // CSS inset shadows paint inside the padding box (inside the border).
     final paddingBox = d.border.deflateRect(offset & size);
     final bw = math.max(d.border.top, d.border.left);
     Radius shrink(Radius r) => Radius.circular(math.max(0, r.x - bw));
@@ -848,9 +756,6 @@ class _InsetPainter extends BoxPainter {
   }
 }
 
-/// Lays its child out with unbounded height and centres it vertically in
-/// the incoming height (CSS unsafe centering of an overflowing flex item);
-/// width follows the child like any shrink-wrapping box.
 class RaftCssOverflowY extends SingleChildRenderObjectWidget {
   const RaftCssOverflowY({super.key, super.child});
   @override

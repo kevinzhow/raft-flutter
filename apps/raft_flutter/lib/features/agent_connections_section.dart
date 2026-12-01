@@ -1,19 +1,3 @@
-// Web components/agent/AgentConnections.tsx: "Connected accounts" of a cloud
-// agent. The provider runs the GitHub OAuth flow and keeps the token; this
-// starts it, shows the status, switches the agent to another connector of the
-// server, removes it from the agent and disconnects it. Connections are
-// tenant-level connectors several agents may use: only a connector's creator
-// or a server owner/admin may assign or disconnect it (`canManage`, decided by
-// the server). Hidden when the provider does not support connections or the
-// caller may not manage them (4xx but 429); a warning when the provider no
-// longer knows the agent.
-//
-// The OAuth round trip goes through the system browser: "Continue to GitHub"
-// asks the server for the one-time provider URL and opens it, the provider
-// returns the browser to Raft's landing page, which confirms the pending
-// connection for the signed-in user (as on Web). Coming back to the app reads
-// the status again. The landing page owns `account_mismatch` and
-// `pending_invalid`: they never reach this card.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -32,10 +16,6 @@ enum _Load { loading, hidden, error, agentMissing, ready }
 
 enum _Failure { start, switching, detach, disconnect }
 
-/// `ActionError`: a failed action, kept until the next action starts.
-/// [sentence] is the generic provider refusal's sentence (shown as sent);
-/// [details] is only ever copied. [account] and [creator] name the connection
-/// the action was about; [retry] repeats it.
 class _ActionError {
   const _ActionError({
     required this.kind,
@@ -63,10 +43,8 @@ class AgentConnectionsSection extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
 
-  /// The agent's name in the copy; read from the workspace when null.
   final String? agentName;
 
-  /// Opens a URL in the browser; the platform launcher when null.
   final Future<bool> Function(Uri uri)? openExternal;
 
   @override
@@ -87,16 +65,10 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
   _ActionError? _error;
   String? _partialDisconnect;
 
-  // A removal that took left a copy of the credential the provider can't
-  // reach: tell the person to revoke on GitHub.
   bool _revokeOnGithub = false;
 
-  // The connector whose partial disconnect said so: its retry no longer meets
-  // that copy, so the hint waits for it.
   String? _revokeAfterRetry;
 
-  // The connector the agent uses now, read by an Undo toast that outlives
-  // this section.
   String? _currentConnectorId;
 
   @override
@@ -130,7 +102,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     super.dispose();
   }
 
-  /// Back from the browser: the connection may have been confirmed there.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _awaitingReturn) {
@@ -168,13 +139,10 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
       });
     } on RaftApiException catch (e) {
       if (stale() || e.staleScope) return;
-      // The provider no longer knows the agent: say so instead of hiding.
       if (connectionErrorCode(e) == agentMissingAtProviderCode) {
         setState(() => _load = _Load.agentMissing);
         return;
       }
-      // 403/404/409 (not allowed, not provider-backed, not provisioned yet,
-      // disabled) hide the section.
       final s = e.status;
       setState(
         () => _load = s != null && s < 500 && s != 429
@@ -191,8 +159,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
       ? null
       : _status?.connectors.where((c) => c.id == id).firstOrNull;
 
-  /// A failed action, by the server's code: [connectorId] is the connection it
-  /// was about, when there is one.
   void _failed(
     Object e,
     _Failure kind,
@@ -218,8 +184,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
         retry: retry,
       ),
     );
-    // The connection is gone: reload, and it leaves the list. Not the creator
-    // or an admin: reload, so `canManage` hides what it can't do.
     if (code == connectorForbiddenCode ||
         code == connectorNotFoundCode ||
         code == connectionOwnerRequiredCode) {
@@ -227,8 +191,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     }
   }
 
-  /// Starts the provider's OAuth flow and leaves for the browser (true when it
-  /// opened); a failure shows why.
   Future<bool> _start(String access, AgentConnector? target) async {
     final authority = workspaceAuthority(w);
     setState(() {
@@ -236,8 +198,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
       _revokeOnGithub = false;
     });
     try {
-      // Reconnect names the connection, so the confirm replaces its tokens in
-      // place (same id); Connect new names none.
       final data = await w.command(
         'POST',
         agentConnectionPath(widget.agentId),
@@ -282,8 +242,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
   Future<void> _assign(String connectorId) async {
     final status = _status;
     final connector = _connector(connectorId);
-    // Raft re-checks on the server; the UI only never offers what would be
-    // refused.
     if (status == null ||
         connector == null ||
         !connector.canAssign ||
@@ -315,9 +273,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     }
   }
 
-  /// Undo of "Remove from agent": points the agent at the same connector
-  /// again, unless another connection was picked meanwhile. The toast outlives
-  /// this section, so its outcome is reported as a toast too.
   Future<void> _reattach(
     String connectorId,
     RaftToastController? toast,
@@ -340,8 +295,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     }
   }
 
-  /// [retry]: the Retry of a removal that did not take. Its warning stays up
-  /// (Retry disabled) until this one answers, instead of blinking away.
   Future<void> _detach({bool retry = false}) async {
     if (_removing) return;
     final status = _status;
@@ -389,8 +342,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     });
     await _read();
     if (mounted) setState(() => _removing = false);
-    // Re-attaching needs the same right as assigning: offer Undo only when the
-    // caller has it.
     if (removed != null && removed.canAssign) {
       toast?.show(
         removedText,
@@ -403,9 +354,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     }
   }
 
-  /// The provider may disconnect a connector only partially (some agents not
-  /// detached, 502 `…_disconnect_partial`): not a success; the same call
-  /// again completes it.
   Future<void> _disconnectConnector(String connectorId) async {
     setState(() {
       _error = null;
@@ -419,8 +367,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
       );
     } catch (e) {
       if (connectionErrorCode(e) != connectorDisconnectPartialCode) rethrow;
-      // Said once, by the call that met the copy; shown when the disconnect
-      // completes.
       if (saysRevokeOnGithub(e)) _revokeAfterRetry = connectorId;
       if (mounted) setState(() => _partialDisconnect = connectorId);
       return;
@@ -469,11 +415,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     }
   }
 
-  // ----- dialogs ---------------------------------------------------------
-
-  /// "Connect new account" / "Reconnect {account}": pick the repository
-  /// access, then leave for GitHub. Reconnect preselects what was asked last
-  /// time.
   Future<void> _openConnect(AgentConnector? target) {
     final access = ValueNotifier<String>(
       target != null && target.wantsPrivate ? 'private' : 'public',
@@ -532,8 +473,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     );
   }
 
-  /// The connection named in the disconnect confirmation: account, creator and
-  /// date as far as known.
   String _disconnectSubject(AgentConnector c) {
     final account = c.account ?? _githubName;
     final creator = c.creatorName;
@@ -575,8 +514,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     );
   }
 
-  // ----- build -----------------------------------------------------------
-
   @override
   Widget build(BuildContext context) {
     if (_load == _Load.hidden || _load == _Load.loading) {
@@ -607,8 +544,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     );
   }
 
-  /// "Created by alice · Oct 21, 15:31": what is known about who made a
-  /// connection and when.
   String? _createdLine(AgentConnector c) {
     final creator = c.creatorName;
     final date = c.createdAt == null
@@ -629,7 +564,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     return null;
   }
 
-  /// `ConnectorOption`'s second line: what needs attention or sets it apart.
   String? _optionDescription(AgentConnector c) {
     final access = describeGithubAccess(c.scopes, c.requestedScopes);
     final state = c.oauthStatus == 'error'
@@ -666,8 +600,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
                 'Only the creator of {account} or a server owner or admin can change this connection.',
                 {'account': account()},
               ),
-      // The provider's sentence, as sent (Raft's own when the provider's did
-      // not read as one).
       providerRefusedCode =>
         e.sentence ??
             raftText(
@@ -675,8 +607,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
               "The agent's provider refused this GitHub request. Try again; if it keeps happening, copy the details for whoever manages the agent's provider.",
             ),
       _ => switch (e.kind) {
-        // A removal that did not take carries its own Retry button: no "try
-        // again" in the text.
         _Failure.detach => raftFormat(
           context,
           e.code == disconnectNotClearedCode
@@ -713,11 +643,7 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
         ? AgentConnectionState.connected
         : AgentConnectionState.notConnected;
     final currentAccount = s.account ?? current?.account;
-    // Reconnect is the existing connect flow; only the connection's creator or
-    // a server owner/admin may use it.
     final canReconnect = needsReconnect && (attached?.canManage ?? true);
-    // What the agent's connection can do: its connector's lists, or (an older
-    // provider, no connectors) the status's own.
     final access = attached != null
         ? describeGithubAccess(attached.scopes, attached.requestedScopes)
         : describeGithubAccess(
@@ -819,8 +745,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
               ],
             )
           else if (s.connected)
-            // A connection without a tenant connector list (an older
-            // provider): name the account.
             RaftGapColumn(
               gap: 4,
               children: [
@@ -929,7 +853,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
   }
 
   void _onDetachPressed() {
-    // Without the right to assign it again there is no Undo: confirm first.
     final current = _status?.current;
     if (current != null && current.canAssign) {
       unawaited(_detach());
@@ -938,7 +861,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
     }
   }
 
-  /// A banner action: the default button, or a ghost one beside it.
   Widget _button(
     String label,
     VoidCallback onPressed, {
@@ -970,12 +892,8 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
       description: _errorMessage(e),
       actions: [
         if (notCleared)
-          // The removal did not take and the connection was kept: the same
-          // removal again completes it.
           _button('Retry', e.retry, disabled: _removing)
         else if (refused) ...[
-          // The attempt stops here: no automatic retry, only the person's own
-          // Retry.
           _button('Retry', e.retry),
           if (e.details != null)
             _button(
@@ -989,8 +907,6 @@ class _AgentConnectionsSectionState extends State<AgentConnectionsSection>
   }
 }
 
-/// The body of the connect dialog (`ConnectAccountDialog`): the lead, the
-/// repository access choice and the note on where the token stays.
 class _ConnectContent extends StatelessWidget {
   const _ConnectContent({required this.agent, required this.access});
   final String agent;

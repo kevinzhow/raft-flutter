@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'closed_dm_reopen.dart';
 import 'search_memory.dart';
 
-/// Device-local disclosure choices. The record contains booleans only, scoped
-/// to API origin/account/workspace; names, messages and directory rows stay out.
 class SidebarDisclosureStore extends ChangeNotifier {
   SidebarDisclosureStore({SearchMemoryStorage? storage})
     : storage = storage ?? PreferencesSearchMemoryStorage();
@@ -14,8 +12,6 @@ class SidebarDisclosureStore extends ChangeNotifier {
   final Map<String, bool> collapsed = {};
   final reopenClosedDm = ClosedDmReopen();
 
-  /// Sidebar.tsx `joinedChannelsOnly`: a display choice remembered per
-  /// server, kept in the same record under a key no section id can take.
   static const joinedOnlyKey = 'display:joinedChannelsOnly';
   bool get joinedChannelsOnly => collapsed[joinedOnlyKey] == true;
   bool setJoinedChannelsOnly(String scope, bool value) =>
@@ -44,8 +40,6 @@ class SidebarDisclosureStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    // Preloaded preferences answer in the same frame, so a collapsed section
-    // is never rendered expanded first.
     final Object sync = storage;
     if (sync is SynchronousSearchMemoryStorage && sync.ready) {
       String? stored;
@@ -82,9 +76,7 @@ class SidebarDisclosureStore extends ChangeNotifier {
           }
         }
       }
-    } catch (_) {
-      // Malformed optional device preferences retain expanded defaults.
-    }
+    } catch (_) {}
   }
 
   bool setExpanded(String scope, String group, bool expanded) {
@@ -98,9 +90,7 @@ class SidebarDisclosureStore extends ChangeNotifier {
     writes = writes.then((_) async {
       try {
         await storage.write(captured, encoded);
-      } catch (_) {
-        // The accepted local choice remains usable without storage.
-      }
+      } catch (_) {}
     });
     notifyListeners();
     return true;

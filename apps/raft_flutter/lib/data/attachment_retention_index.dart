@@ -4,7 +4,6 @@ import 'package:raft_sync/raft_sync.dart' show MessageLedger;
 
 import 'attachment_image_repository.dart';
 
-/// One ledger mutation applied without walking the rest of history.
 typedef AttachmentLedgerChange = ({
   int revision,
   String channelId,
@@ -18,8 +17,6 @@ class _Entry {
   final Map<String, dynamic> metadata;
 }
 
-/// Receiver-local history metadata for retaining images after their leases end.
-/// Reads current admission and ledger facts without subscribing or owning media.
 class AttachmentRetentionIndex {
   AttachmentRetentionIndex({
     required this._ledgerRevision,
@@ -35,8 +32,6 @@ class AttachmentRetentionIndex {
     this._discardLedgerChanges,
   });
 
-  /// Reads one ledger directly, including its unread change record.
-  /// The caller still supplies admission.
   AttachmentRetentionIndex.forLedger({
     required MessageLedger ledger,
     required int Function() stateStamp,
@@ -84,8 +79,6 @@ class AttachmentRetentionIndex {
   final Map<String, int> _threadRefs = {};
   int _retainedIndexBuilds = 0;
 
-  /// Number of complete history scans, excluding admission-only checks and
-  /// updates that touch only the messages in a known ledger delta.
   int get debugBuilds => _retainedIndexBuilds;
 
   bool retains(AttachmentImageKey key) {
@@ -106,9 +99,6 @@ class AttachmentRetentionIndex {
   }
 
   List<String> _admittedAttachmentChannels() {
-    // Keep every former index invalidation boundary. In particular a normal
-    // notification still reevaluates can() and revocations before reusing any
-    // metadata, even when the channel list has the same identity and length.
     final stamp = (
       _ledgerRevision(),
       _stateStamp(),

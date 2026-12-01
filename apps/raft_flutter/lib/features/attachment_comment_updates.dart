@@ -2,11 +2,6 @@ import 'dart:async';
 
 import 'package:raft_client/raft_client.dart';
 
-/// Invalidations for one authorized attachment panel, never comment data.
-///
-/// A parent's thread hint can precede the server's attachment-ref insert. Keep
-/// a later delivered event while any GET is pending, but do not poll or invent
-/// a commit signal when the server sends none to this receiver.
 class AttachmentCommentUpdates {
   AttachmentCommentUpdates({
     required Stream<RaftEvent> events,
@@ -58,7 +53,6 @@ class AttachmentCommentUpdates {
           hint.isEmpty) {
         return;
       }
-      // Routing only: permission and attachment scope still come from GET.
       parentThreadHint = hint;
     } else if (event.name == 'message:new') {
       if (!knownThread) return;

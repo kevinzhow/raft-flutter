@@ -7,8 +7,6 @@ import '../data/source_activity_unread_store.dart';
 import '../data/workspace_controller.dart';
 import 'system_notification_center.dart';
 
-/// Route-level mobile navigation, following MainLayout.tsx's root/detail cuts.
-/// This is independent of the selected channel retained for draft restoration.
 String? mobileWorkspaceRootTab(
   String section, {
   required bool threadOpen,
@@ -33,9 +31,6 @@ String mobileWorkspaceBackSection(String section) => switch (section) {
   _ => 'home',
 };
 
-/// MobileTabBar (Web v1.24 MainLayout.tsx): Home, Activity, Tasks and Search,
-/// then the server tab ([serverTab]), which opens the server list and the
-/// server's pages (Members, Computers, Settings are pushed pages, not tabs).
 class WorkspaceMobileTabBar extends StatelessWidget {
   const WorkspaceMobileTabBar({
     super.key,
@@ -49,20 +44,12 @@ class WorkspaceMobileTabBar extends StatelessWidget {
   });
   final WorkspaceController controller;
 
-  /// The shared Activity unread total (the one the desktop rail's Activity
-  /// attention reads): the Activity tab shows a dot while it has attention and
-  /// is not selected, never a number. The workspace owns the acquisition, so
-  /// the bar starts no requests of its own.
   final SourceActivityUnreadStore? activityUnread;
 
-  /// The bar's last cell ([MobileServerTab]); never selected.
   final Widget? serverTab;
   final String selectedId;
   final ValueChanged<String> onSelected;
 
-  /// A tap on the tab that is already selected: no navigation. Home / Tasks
-  /// scroll to the top, Search focuses its field, Activity goes to its next
-  /// unread (WP-INBOX).
   final ValueChanged<String>? onReselected;
   final double bottomInset;
 
@@ -100,7 +87,6 @@ class WorkspaceMobileTabBar extends StatelessWidget {
         id: id,
         label: tr('Activity'),
         glyph: RaftGlyph.activity,
-        // A dot, never a number, and never on the tab that is showing.
         attention: activityAttention && selectedId != MobileTabs.activity,
         attentionKey: const Key('mobile-tab-activity-unread-dot'),
         attentionLabel: 'Unread activity',
@@ -130,9 +116,6 @@ class WorkspaceMobileTabBar extends StatelessWidget {
       child: navigation,
     );
     if (nativeMobile) {
-      // The bar is the only consumer of the bottom system inset on tab roots.
-      // It reads the stable system bar height (viewPadding), never the
-      // keyboard-aware padding, so it cannot follow or outlive the keyboard.
       navigation = ColoredBox(
         color: RaftTokens.of(context).colors['layer-mobile-nav-system']!,
         child: Padding(
@@ -140,15 +123,11 @@ class WorkspaceMobileTabBar extends StatelessWidget {
           child: navigation,
         ),
       );
-      // The in-flow bar paints beneath the system navigation / home indicator;
-      // the floating capsule has no strip fill.
     }
     return navigation;
   }
 }
 
-/// Mobile home titlebar (Sidebar.tsx HomeTitlebarSurface, mobileInline): the
-/// server selector and the notification-center trigger.
 class WorkspaceMobileHomeHeader extends StatelessWidget {
   const WorkspaceMobileHomeHeader({
     super.key,
@@ -163,7 +142,6 @@ class WorkspaceMobileHomeHeader extends StatelessWidget {
   final VoidCallback onBilling;
   final Widget? serverSwitcher;
 
-  /// The working-agents summary, before the bell.
   final Widget? workingSummary;
 
   @override

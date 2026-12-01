@@ -4,17 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'native_surface_occlusion.dart';
 
-/// Retains the caller's typography and local themes across a popover route.
-/// Capture before pushing the route, then wrap content built below its themes.
 CapturedThemes captureRaftPopoverThemes(
   BuildContext context, {
   required NavigatorState navigator,
 }) => InheritedTheme.capture(from: context, to: navigator.context);
 
-/// Viewport collision placement shared by authored dropdown consumers.
-/// InlineBadgeEditor.tsx measures the natural popup, clamps x to an 8px gutter,
-/// and flips below→above when its bottom would overflow; scrolling remeasures.
-/// The popup keeps its natural size until the visual viewport requires a cap.
 class RaftAnchoredPopup extends StatefulWidget {
   const RaftAnchoredPopup({
     super.key,
@@ -37,21 +31,15 @@ class RaftAnchoredPopup extends StatefulWidget {
   final GlobalKey anchorKey;
   final Widget child;
 
-  /// A portal's current anchor bounds in its overlay coordinate space.
-  /// When supplied, placement uses the same delegate without re-measuring a
-  /// different subtree or retaining the previous frame's bounds.
   final Rect? anchorRect;
   final Listenable? movement;
   final bool above, alignRight, centerVertically, toRight, toLeft;
   final double gap, collisionPadding;
 
-  /// Some anchored controls constrain the content to their requested side.
   final bool flipVertically;
 
-  /// A popup with its own scroll area receives the available height directly.
   final bool scrollChild;
 
-  /// floating-ui rounds the computed position to the selected pixel grid.
   final bool snapToPixel, snapToDevicePixels;
 
   @override
@@ -90,8 +78,6 @@ class _RaftAnchoredPopupState extends State<RaftAnchoredPopup>
 
   @override
   void didChangeMetrics() {
-    // SafeArea can consume an inset change before it reaches this portal's
-    // inherited metrics. Re-measure the anchor in the committed new layout.
     refreshAfterLayout();
     setState(() {});
   }
@@ -115,9 +101,6 @@ class _RaftAnchoredPopupState extends State<RaftAnchoredPopup>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       queued = false;
       if (!mounted) return;
-      // Source listens to scroll/resize then measures committed DOM geometry.
-      // During Flutter layout, unrelated ancestor RenderBox sizes are private;
-      // a post-layout receipt avoids both that assertion and old scroll offsets.
       final next = readAnchor();
       if (next != anchor) setState(() => anchor = next);
     });
@@ -129,8 +112,6 @@ class _RaftAnchoredPopupState extends State<RaftAnchoredPopup>
   Widget build(BuildContext context) {
     final rect = widget.anchorRect ?? anchor ?? readAnchor();
     if (rect == null) return const SizedBox.shrink();
-    // OverlayPortal inherits the trigger's already-consumed SafeArea/IME
-    // metrics. Placement belongs to the overlay viewport, not the trigger.
     final metrics = MediaQuery.of(Overlay.of(context).context);
     final insets = metrics.padding.copyWith(
       bottom: math.max(metrics.padding.bottom, metrics.viewInsets.bottom),

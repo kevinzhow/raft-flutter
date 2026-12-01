@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// The account root owns `/` and `/servers`; WorkspaceNavigation continues to
-/// own only authorized `/s/:slug` surfaces. No placeholder server is invented.
 class RaftAppRouter extends RouterDelegate<Uri>
     with ChangeNotifier, PopNavigatorRouterDelegateMixin<Uri> {
   RaftAppRouter({
@@ -89,8 +87,6 @@ class RaftAppRouteParser extends RouteInformationParser<Uri> {
       RouteInformation(uri: configuration);
 }
 
-/// Carries Source's global root replacement through the actual engine route
-/// channel. A changed URI alone would otherwise manufacture a history entry.
 class RaftAppRouteInformationProvider extends PlatformRouteInformationProvider {
   RaftAppRouteInformationProvider({
     required super.initialRouteInformation,

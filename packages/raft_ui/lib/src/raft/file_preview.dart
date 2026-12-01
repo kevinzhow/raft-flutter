@@ -10,7 +10,6 @@ import '../theme.dart';
 
 enum RaftFilePreviewKind { document, code, media }
 
-/// The FilePreview illustration and its extension badge from raft-ui.
 class RaftFilePreview extends StatelessWidget {
   const RaftFilePreview({
     super.key,

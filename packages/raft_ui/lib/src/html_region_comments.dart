@@ -16,8 +16,6 @@ import 'raft/ui_tokens.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// Web HtmlPreviewBody's parent-owned capture and flash layer. Native document
-/// evaluation stays behind [controller]; the SDK never executes document code.
 class RaftHtmlRegionCommentSurface extends StatefulWidget {
   const RaftHtmlRegionCommentSurface({
     super.key,
@@ -443,7 +441,6 @@ class _HtmlRegionState extends State<RaftHtmlRegionCommentSurface>
   );
 }
 
-/// The Web's capture instruction; shared recipe tokens, no fixed text height.
 class RaftHtmlRegionHint extends StatelessWidget {
   const RaftHtmlRegionHint({super.key, required this.available});
   final bool available;
@@ -481,8 +478,6 @@ class RaftHtmlRegionHint extends StatelessWidget {
   }
 }
 
-/// Parent-painted content geometry. A clip limits hostile coordinates to the
-/// document pane; HTML never draws outside its native view or this surface.
 class RaftHtmlRegionMarker extends StatelessWidget {
   const RaftHtmlRegionMarker({
     super.key,

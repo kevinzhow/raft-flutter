@@ -8,17 +8,6 @@ import 'raftbench_hosted_controller.dart' show RaftbenchRequest;
 
 enum RaftbenchFlagState { loading, enabled, disabled, undetermined }
 
-/// The `raftbench_overview_v0` rollout of the selected server (Web
-/// `useServerFeatureFlag(RAFTBENCH_OVERVIEW_FLAG_KEY)` + the page's
-/// `confirmedFlag`).
-///
-/// [state] is `undetermined` when the evaluation failed twice: the flag fails
-/// closed for new reads, but a page that was already confirmed on stays open
-/// ([pageEnabled]) with its data, and only [analysisAllowed] pauses.
-///
-/// One controller serves one identity (account, server, role); [identity] is
-/// compared on every result so a late answer never changes another server's
-/// state.
 class RaftbenchFlagController extends ChangeNotifier {
   RaftbenchFlagController({
     required this.request,
@@ -41,10 +30,8 @@ class RaftbenchFlagController extends ChangeNotifier {
   final String Function() identity;
   final String? Function() serverId;
 
-  /// The value last evaluated for this identity (this session or the device).
   final bool? Function() cached;
 
-  /// Record a resolved value for [identity] so the next first frame is final.
   final void Function(bool enabled, String identity) remember;
   final Duration retryDelay;
 
@@ -55,20 +42,16 @@ class RaftbenchFlagController extends ChangeNotifier {
   bool _disposed = false;
   DateTime? _lastRefresh;
 
-  /// The flag is confirmed on right now: new analysis reads are allowed.
   bool get analysisAllowed => state == RaftbenchFlagState.enabled;
 
-  /// The Settings entry shows only on a confirmed `enabled`.
   bool get navEnabled => state == RaftbenchFlagState.enabled;
 
-  /// The page body shows: enabled, or undetermined after a confirmed enabled.
   bool get pageEnabled =>
       state == RaftbenchFlagState.enabled ||
       (state == RaftbenchFlagState.undetermined && _confirmed == true);
 
   bool get resolved => state != RaftbenchFlagState.loading;
 
-  /// Evaluate. [force] ignores the 1 second spacing of focus-driven refreshes.
   Future<void> refresh({bool force = true}) async {
     final id = serverId();
     if (_disposed || id == null || identity() != _identity) return;
@@ -122,9 +105,6 @@ class RaftbenchFlagController extends ChangeNotifier {
 
   Timer? _retry;
 
-  /// The wait before the one retry; cancelled with the controller so no timer
-  /// outlives the page (the future then never completes, and nothing awaits it
-  /// past [dispose]).
   Future<void> _pause(Duration delay) {
     final done = Completer<void>();
     _retry = Timer(delay, done.complete);

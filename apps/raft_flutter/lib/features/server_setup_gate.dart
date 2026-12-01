@@ -16,13 +16,8 @@ import 'computer_setup_commands.dart';
 import 'delete_server_confirm.dart';
 import 'resource_cards.dart';
 
-/// Settings and the setup surface of one workspace share an invalidation
-/// signal, never a verdict. It belongs to the controller (account / server
-/// session) it was raised on, so another controller's gate does not reload.
 final _setupSignals = Expando<_SetupSignal>('serverSetupSignal');
 
-/// A named type so the test leak ignore list can name it: it is held by an
-/// Expando on the controller and released by GC, never disposed.
 class _SetupSignal extends ValueNotifier<int> {
   _SetupSignal() : super(0);
 }
@@ -52,8 +47,6 @@ const setupSurveySources = {
   'other': 'Other',
 };
 
-/// Replaces conversation content while the server says setup is owed.
-/// Management navigation remains usable without declaring setup complete.
 class ServerSetupGate extends StatefulWidget {
   const ServerSetupGate({
     super.key,
@@ -66,7 +59,6 @@ class ServerSetupGate extends StatefulWidget {
   final Widget child;
   final VoidCallback? onSwitchServer;
 
-  /// Clock of the relative "last seen" times (fixture captures freeze it).
   final DateTime Function()? now;
   @override
   State<ServerSetupGate> createState() => _ServerSetupGateState();
@@ -76,7 +68,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   @override
   WorkspaceController get w => widget.controller;
 
-  /// SetupSessionFooter "Delete this server": owners only.
   bool get ownerDeletes => setupShowsDeleteServer(w);
   VoidCallback? get deleteServer =>
       setupDeleteServerAction(context, w, busy: busy);
@@ -85,8 +76,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   String? createdAgentId, notice;
   List<Map<String, dynamic>>? setupMachines;
 
-  /// The failed machine-list read. It describes a list the current step has
-  /// to show, so it ends with that need (the step moved on) or the next read.
   final _machinesFailure = CauseNotice();
   String? get setupMachinesError => _machinesFailure.message;
   bool get _needsMachines =>
@@ -111,16 +100,12 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     startManagement();
     _signal = _setupSignal(w)..addListener(reload);
     listenEvents();
-    // Stops while hidden/paused; resume reloads (didChangeAppLifecycleState).
     poll = RaftForegroundPeriodic(const Duration(seconds: 10), () {
       if (blocked && !busy) reload();
     });
   }
 
   void listenEvents() {
-    // Setup state is server-owned; only account and server-level changes can
-    // move it. Membership churn of other users and agent/machine heartbeats
-    // never re-read it (see [directoryChanged]).
     events = w.client.events.listen((e) {
       if ((e.name.startsWith('server:') &&
               !e.name.startsWith('server:member')) ||
@@ -143,17 +128,11 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   String? _signature;
   (int, int)? _seenRevisions;
 
-  /// The directory's scoped counters for what setup reads: computers and
-  /// agents. Members, presence and activity never move them.
   (int, int) directoryRevisions() => (
     w.services.entityDirectory.computerRevision,
     w.services.entityDirectory.agentRevision,
   );
 
-  /// Source ServerSetupProjectionGate re-reads the projection when the
-  /// machines' id/status/runtimes change. Agent creation moves the
-  /// create-agent step, so the agent id set is part of the signature too.
-  /// Activity, presence and session patches leave it unchanged.
   String setupSignature() {
     final directory = w.services.entityDirectory;
     final machines = [
@@ -168,8 +147,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   }
 
   void directoryChanged() {
-    // Cheap fence first: the signature is only recomputed when a computer or
-    // agent list actually moved.
     final revisions = directoryRevisions();
     if (revisions == _seenRevisions) return;
     _seenRevisions = revisions;
@@ -199,8 +176,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     }
   }
 
-  /// The server whose setup this gate reads, registered with the
-  /// announcement gate (Web: the gate is mounted for the current server).
   String? _announcementServer;
   void _attachAnnouncementGate() {
     final id = w.server?.id;
@@ -211,8 +186,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     if (id != null) gate.attach(id);
   }
 
-  /// Every resolved read sets the Web `announcementGateState`; a failed
-  /// first read (no projection) reads as blocked.
   void _reportAnnouncementGate(String serverId) {
     if (w.server?.id != serverId) return;
     w.services.announcementGate.report(serverId, projection);
@@ -299,17 +272,11 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
         }
       }
     }
-    // A failed refetch preserves the last authoritative projection.
   }
 
-  /// The owner deferred setup: the conversation stays usable and a bar offers
-  /// to resume (Web `projection.phase === 'deferred'` and `!blocksChat`).
   bool get deferred =>
       projection?['phase'] == 'deferred' && projection?['blocksChat'] != true;
 
-  /// ServerSetupProjectionGate.handleResume: start the setup again; the
-  /// projection it answers decides what shows next. A failure is kept in
-  /// [error] (the bar shows none, like Web) for the step that follows.
   Future<void> resume() async {
     if (busy) return;
     final generation = w.client.generation, scope = authority;
@@ -348,8 +315,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   }
 
   // The Source gate renders CreateAgentDialog(onboardingShell="step")
-  // directly. Computer/runtime admission belongs to that shared form; no
-  // separate picker can silently choose a runtime before its catalog arrives.
   Future<void> completeCindy() async {
     if (createdAgentId == null || !w.can('createAgents') || busy) return;
     await transition('complete');
@@ -404,8 +369,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
         final id = agent['id'];
         if (id is! String || id.isEmpty) return;
         setState(() => createdAgentId = id);
-        // Remember a valid create ACK before completion. A failed completion
-        // retries only that transition; it must never create a second Cindy.
         unawaited(completeCindy());
       },
     );
@@ -413,16 +376,12 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
 
   String? surveyRole, surveySource;
 
-  /// The failed survey save; it ends with the survey (answered, or another
-  /// server's setup took over: [clearData]) or the next submit.
   final _surveyFailure = CauseNotice();
   String? get surveyError => _surveyFailure.message;
   bool get _surveyPending =>
       managementMap(projection?['postSetup'])['surveyPending'] == true;
   final surveyOther = TextEditingController();
 
-  /// ServerSetupSurveyStep.handleSubmit: one PATCH /auth/me carrying the role
-  /// and the referral source (the role is what closes the survey gate).
   Future<void> submitSurvey() async {
     final role = surveyRole, source = surveySource;
     if (role == null || source == null || busy) return;
@@ -455,8 +414,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     }, refresh: false);
   }
 
-  /// ServerSetupProjectionGate `StepContainer`: `flex min-h-full w-full
-  /// overflow-y-auto p-4` around a `m-auto` step.
   Widget stepPage(Widget step) => LayoutBuilder(
     builder: (context, box) {
       final padding = raftScrollPadding(context, const EdgeInsets.all(16));
@@ -504,7 +461,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
   @override
   Widget build(BuildContext context) {
     if (!blocked) {
-      // The child keeps its place in the tree whether or not the bar shows.
       return Stack(
         fit: StackFit.passthrough,
         children: [
@@ -574,9 +530,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     return stepPage(computerStep(current));
   }
 
-  /// packages/shared `getSetupRuntimeOptions()` (supported, not deprecated,
-  /// not the built-in; Copilot CLI is deprecated since Web v1.21.12): id,
-  /// display name, abbreviation.
   static const _setupRuntimes = <(String, String, String)>[
     ('claude', 'Claude Code', 'CC'),
     ('codex', 'Codex CLI', 'CX'),
@@ -587,8 +540,6 @@ class _ServerSetupGateState extends ManagementState<ServerSetupGate> {
     ('pi', 'Pi', 'PI'),
   ];
 
-  /// ServerSetupComputerRuntimeStep fed by the server's projection (the
-  /// verdicts) and the machine list (the computer being connected).
   Widget computerStep(Map<String, dynamic> current) {
     final options = managementRows(current['runtimeOptions']);
     final byId = {for (final o in options) '${o['runtimeId']}': o};

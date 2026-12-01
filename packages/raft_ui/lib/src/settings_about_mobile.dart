@@ -1,5 +1,3 @@
-// Settings > About: the Source code line of the Version card (AboutSection.tsx)
-// and the Mobile app section (MobileAppDownloads.tsx, MobileDownloadQr.tsx).
 import 'package:flutter/material.dart';
 
 import 'design_primitives.dart'
@@ -14,11 +12,6 @@ import 'theme.dart';
 import 'token_geometry.dart';
 import 'tokens/raft_tokens.g.dart' show RaftTypeScale;
 
-/// AboutSection's Mobile app section: the download targets.
-///
-/// The Google Play listing and the source repository open through the host's
-/// [RaftLinkScope]; the App Store and APK links go through the callbacks
-/// because their URLs come from the connected server.
 @immutable
 class RaftAboutMobileApp {
   const RaftAboutMobileApp({
@@ -28,23 +21,16 @@ class RaftAboutMobileApp {
   });
   final VoidCallback onAndroid, onIos;
 
-  /// The web-origin `/download` chooser the QR encodes; null hides the QR
-  /// (a failed encoder chunk renders nothing on Web).
   final String? qrUrl;
 }
 
-/// `GOOGLE_PLAY_URL` (utils/mobileDownloadUrl.ts).
 const raftGooglePlayUrl =
     'https://play.google.com/store/apps/details?id=build.raft.app';
 
-/// `RAFT_SOURCE_URL` (AboutSection.tsx): the server and web's public source.
 const raftSourceUrl = 'https://github.com/botiverse/raft-source';
 
-/// `RAFT_SOURCE_LICENSE`: a name, not prose, the same in every locale.
 const raftSourceLicense = 'Raft License';
 
-/// The Version card's Source code line: a strong external link, then the
-/// license name in mono.
 class RaftAboutSourceCode extends StatelessWidget {
   const RaftAboutSourceCode({super.key});
 
@@ -80,9 +66,6 @@ class RaftAboutSourceCode extends StatelessWidget {
   }
 }
 
-/// The phone's store, or null on a computer (Web `detectPhoneDevice`): by
-/// platform, not width, so a folded tablet window is still a computer-sized
-/// layout with a finger on it.
 enum _Phone { android, ios }
 
 _Phone? _phoneOf(TargetPlatform platform) => switch (platform) {
@@ -91,9 +74,6 @@ _Phone? _phoneOf(TargetPlatform platform) => switch (platform) {
   _ => null,
 };
 
-/// MobileAppDownloads: on a computer the QR code first with its sentence, then
-/// the App Store, Google Play and APK as one line of links. On a phone that
-/// phone's store as a button, the others as links, no QR.
 class RaftAboutMobileDownloads extends StatelessWidget {
   const RaftAboutMobileDownloads({super.key, required this.app});
   final RaftAboutMobileApp app;
@@ -194,7 +174,6 @@ class _Target {
   });
   final String key, label;
 
-  /// A store leaves Raft (new tab, the arrow); the APK is a download.
   final bool store;
   final VoidCallback? onPressed;
 
@@ -209,10 +188,6 @@ class _Target {
   );
 }
 
-/// MobileDownloadQr.tsx: the code alone (`size-28 shrink-0 rounded-sticker
-/// border border-line-hairline bg-sticker-paper p-1 text-sticker-ink`,
-/// crisp-edged modules); the sentence beside it is the caller's. It encodes the
-/// route with no `platform`: the phone that scans it is not this device.
 class RaftMobileDownloadQr extends StatelessWidget {
   const RaftMobileDownloadQr({super.key, required this.url});
   final String url;

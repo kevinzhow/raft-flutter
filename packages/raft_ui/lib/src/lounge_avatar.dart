@@ -1,9 +1,3 @@
-// Web v1.24 components/agent/LoungeAvatar.tsx: an agent's Lounge is drawn as
-// its agent's face with the Lounge mark in the bottom-right corner, wherever
-// the Lounge itself is shown (its header, a thread's parent, Activity). The
-// mark is an ink-edged square on `info-soft`, ringed with the surface; the
-// corner holds one thing, so a Lounge's face carries this mark and no presence
-// light. The face is decorative: the header around it carries the name.
 import 'package:flutter/widgets.dart';
 
 import 'icons.dart';
@@ -13,12 +7,8 @@ import 'raft/css_box.dart';
 import 'raft/ui_tokens.dart';
 import 'theme.dart';
 
-/// The mark's glyph is drawn heavier so it holds at 8px (LoungeAvatar.tsx
-/// `strokeWidth={3}`).
 const double _markStroke = 3;
 
-/// The Lounge mark's box, glyph and how far it sticks out of the avatar, per
-/// avatar size (LoungeAvatar.tsx `LOUNGE_BADGE_CLASS`).
 ({double box, double glyph, double offset}) raftLoungeBadgeSpec(
   RaftAvatarSize size,
 ) => switch (size) {
@@ -30,8 +20,6 @@ const double _markStroke = 3;
   RaftAvatarSize.xxxs => (box: 9, glyph: 6, offset: 2),
 };
 
-/// A Lounge's face: [content] (the agent's picture, or the fallback letter
-/// when null) in the mounted [avatarContext] frame, with the Lounge mark.
 class RaftLoungeAvatar extends StatelessWidget {
   const RaftLoungeAvatar({
     super.key,
@@ -40,7 +28,6 @@ class RaftLoungeAvatar extends StatelessWidget {
     this.avatarContext = RaftMountedAvatarContext.panelHeader,
   });
 
-  /// The agent's name (the fallback letter and the accessible name).
   final String name;
   final Widget? content;
   final RaftMountedAvatarContext avatarContext;
@@ -56,7 +43,6 @@ class RaftLoungeAvatar extends StatelessWidget {
     final size = recipe.avatarSize;
     final spec = raftLoungeBadgeSpec(size);
     final mark = Transform.translate(
-      // The sticker pins its badge by the size class's own offset.
       offset: Offset(
         spec.offset - size.badgeOffset,
         spec.offset - size.badgeOffset,

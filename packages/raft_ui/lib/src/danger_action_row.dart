@@ -1,6 +1,3 @@
-// Web features/settings/shared/DangerActionRow.tsx: a danger zone action as a
-// settings row in a ListRowGroup of its own (title, consequence, and the
-// button at the row's end, under the text where the row is under 32rem wide).
 import 'package:flutter/material.dart';
 
 import 'icons.dart';
@@ -10,8 +7,6 @@ import 'recipes/button_variants.g.dart'
 import 'settings_controls.dart' show RaftSettingsRecipeButton;
 import 'space.dart';
 
-/// `DangerActionRow`. [warning] is Leave Server's tone; the default `danger`
-/// (red) is for what can't be undone, such as Delete Server.
 class RaftDangerActionRow extends StatelessWidget {
   const RaftDangerActionRow({
     super.key,
@@ -26,12 +21,10 @@ class RaftDangerActionRow extends StatelessWidget {
   final String title, description, actionLabel;
   final VoidCallback onAction;
 
-  /// `actionIcon` (`<Trash2 size={14} />`).
   final RaftGlyph? actionGlyph;
   final bool warning;
   final Key? actionKey;
 
-  /// `@max-lg`: the container's own 32rem.
   static const wrapBelow = 512.0;
 
   @override

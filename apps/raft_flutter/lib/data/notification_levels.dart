@@ -1,11 +1,5 @@
-// Source: packages/shared/src/notifications.ts and
-// packages/web/src/notifications/pause.ts at v1.24.0-source.1 (1d689caf).
-// The unified notification contract's pure rules: levels and their
-// inheritance, account settings (pause, quiet hours, preview, sound, phone
-// alerts, followed-thread replies), and the one badge number.
 library;
 
-/// One enum, three scopes (server, channel incl. DM, thread incl. task).
 enum NotificationLevel {
   all,
   mentions,
@@ -24,7 +18,6 @@ enum NotificationLevel {
     all => 2,
   };
 
-  /// Web `NOTIFICATION_LEVEL_LABEL_ID` (notifications.level.*).
   String get label => switch (this) {
     all => 'All new messages',
     mentions => 'Only what involves me',
@@ -32,7 +25,6 @@ enum NotificationLevel {
   };
 }
 
-/// A stored setting: `null` is `default` (inherits the next wider scope).
 NotificationLevel? parseLevelSetting(Object? value) =>
     value == 'default' ? null : NotificationLevel.parse(value);
 
@@ -41,8 +33,6 @@ bool isLevelSetting(Object? value) =>
 
 String levelSettingWire(NotificationLevel? level) => level?.name ?? 'default';
 
-/// `resolveEffectiveLevel`: the most specific explicit setting wins
-/// (thread > channel > server), then a mute caps it at `mentions`.
 NotificationLevel resolveEffectiveLevel({
   required NotificationLevel server,
   NotificationLevel? channel,
@@ -56,8 +46,6 @@ NotificationLevel resolveEffectiveLevel({
   return level;
 }
 
-/// The one badge number: Activity unread summed over every server whose
-/// level is not `none` (`notificationBadgeCount`).
 int notificationBadgeCount(
   Iterable<({NotificationLevel level, int activityUnreadCount})> servers,
 ) {
@@ -85,7 +73,6 @@ enum NotificationPreviewMode {
   }
 }
 
-/// "Phone alerts" (contract §1.3).
 enum NotificationMobileDelay {
   always('always', "Always, even when I'm active on a computer"),
   inactive('inactive', "Only when I'm not active on a computer"),
@@ -97,8 +84,6 @@ enum NotificationMobileDelay {
   const NotificationMobileDelay(this.wire, this.label);
   final String wire, label;
 
-  /// ContentCard's order: the default first, then each step more eager to
-  /// ring, "always" last.
   static const order = [inactive, m1, m2, m5, m10, always];
 
   static NotificationMobileDelay? parse(Object? value) {
@@ -118,7 +103,6 @@ class NotificationQuietHours {
   });
   final bool enabled;
 
-  /// Minutes after local midnight, 0-1439. start > end spans midnight.
   final int startMinute, endMinute;
   final String timeZone;
 
@@ -155,7 +139,6 @@ class NotificationQuietHours {
 
 bool _isMinute(Object? value) => value is int && value >= 0 && value <= 1439;
 
-/// `NotificationAccountSettings`: the same on every device of the account.
 class NotificationAccountSettings {
   const NotificationAccountSettings({
     required this.pausedUntil,
@@ -173,10 +156,8 @@ class NotificationAccountSettings {
   final NotificationMobileDelay mobileDelay;
   final bool followedThreadReplies;
 
-  /// Optimistic concurrency: sent back on PATCH; a stale one gets 409.
   final int version;
 
-  /// `parseNotificationAccountSettings`: closed, null when malformed.
   static NotificationAccountSettings? parse(Object? value) {
     if (value is! Map) return null;
     final quiet = value['quietHours'];
@@ -203,18 +184,14 @@ class NotificationAccountSettings {
       ),
       previewMode: preview,
       sound: value['sound'] as bool,
-      // Contract v1.1; an older server sends none (its behaviour is `inactive`).
       mobileDelay:
           NotificationMobileDelay.parse(value['mobileDelay']) ??
           NotificationMobileDelay.inactive,
-      // Contract v1.2; an older server sends none (its behaviour is on).
       followedThreadReplies: value['followedThreadReplies'] != false,
       version: version,
     );
   }
 
-  /// Paused or in quiet hours: no alert anywhere, badges still sync
-  /// (`isNotificationQuiet`).
   bool quietAt(DateTime now) =>
       isPausedNow(pausedUntil, now) || isWithinQuietHours(quietHours, now);
 }
@@ -222,10 +199,6 @@ class NotificationAccountSettings {
 bool isPausedNow(DateTime? pausedUntil, DateTime now) =>
     pausedUntil != null && pausedUntil.isAfter(now);
 
-/// Inside the daily quiet hours (start inclusive, end exclusive; start > end
-/// spans midnight). The minute of day is read in [localMinuteOf] (the
-/// quiet hours' time zone, defaulting to the device's local time when the
-/// stored zone is the device's or unknown here).
 bool isWithinQuietHours(
   NotificationQuietHours quiet,
   DateTime now, {
@@ -239,8 +212,6 @@ bool isWithinQuietHours(
       : minute >= quiet.startMinute || minute < quiet.endMinute;
 }
 
-/// Dart has no IANA zone database: UTC is exact, any other zone is read as
-/// the device's local time (the zone the device saved them for).
 int? _deviceMinute(DateTime now, String timeZone) {
   final t = timeZone == 'UTC' || timeZone == 'Etc/UTC'
       ? now.toUtc()
@@ -248,7 +219,6 @@ int? _deviceMinute(DateTime now, String timeZone) {
   return t.hour * 60 + t.minute;
 }
 
-/// Pause presets (Web notifications/pause.ts).
 enum PausePreset {
   m30('For 30 minutes'),
   h1('For 1 hour'),
@@ -259,7 +229,6 @@ enum PausePreset {
   final String label;
 }
 
-/// 09:00 local time on the next calendar day.
 DateTime nextMorningNine(DateTime now) {
   final local = now.toLocal();
   return DateTime(local.year, local.month, local.day + 1, 9);

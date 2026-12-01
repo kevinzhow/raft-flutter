@@ -1,19 +1,3 @@
-// Delete Computer, from the Computer page and the rack row's … menu (Web
-// v1.24 features/computer/DeleteComputerDialog.tsx, ForceUnbindAgentsDialog.tsx,
-// othersAgentsApi.ts).
-//
-// Someone else's computer: DELETE, which the server refuses while any agent is
-// on it, so while the list shows one the dialog only says so. The person's own
-// Computer (its machine row is theirs, `userId`): only their own agents (ones
-// they created, or their personal assistant) block it; confirming revokes the
-// Computer's key first (revoke-computer-key), and while other people's agents
-// are on it the server answers 409 with them: the force-unbind confirmation
-// shows them (OthersAgentsOnComputerDialog) with Notify owner to move it (once
-// a day, shared with Delete Account) and Force unbind and delete, which asks
-// again (ForceUnbindAgentsDialog) and sends exactly those as `forceAgentIds`.
-// Cancel in that confirmation goes back to the list; a 409 on it means more
-// arrived and nothing happened: it shows the newer list and says so. A DELETE
-// that fails after the key was revoked says so in our words.
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
@@ -23,7 +7,6 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'agent_owner_notify.dart';
 
-/// othersAgentsApi.ts isOwnAgent.
 bool isOwnAgent(Map agent, String? userId) {
   if (userId == null) return false;
   final creator = agent['creator'];
@@ -33,14 +16,11 @@ bool isOwnAgent(Map agent, String? userId) {
   return createdByMe || agent['assistantOwnerUserId'] == userId;
 }
 
-/// A person's own Computer: the server's revoke test (`userId`), not
-/// `computerAttachedByCurrentUser`.
 bool computerAttachedByMe(Map machine, String? userId) =>
     machine['isComputer'] == true &&
     userId != null &&
     machine['userId'] == userId;
 
-/// The 409 `others_agents_on_computer` list, or null for any other answer.
 List<OthersAgent>? othersAgentsOf(Object error) {
   if (error is! RaftApiException || error.status != 409) return null;
   if (error.details['code'] != 'others_agents_on_computer') return null;
@@ -50,7 +30,6 @@ List<OthersAgent>? othersAgentsOf(Object error) {
   return agents.isEmpty ? null : agents;
 }
 
-/// Why DELETE refused (MachineDeleteConflictError).
 String _refusal(Object error) {
   final code = error is RaftApiException ? error.details['code'] : null;
   return switch (code) {
@@ -64,8 +43,6 @@ String _refusal(Object error) {
   };
 }
 
-/// Opens Delete Computer for [machine] with the live [agents] on it the
-/// viewer can see. Resolves true once the computer was deleted.
 Future<bool> showDeleteComputerDialog(
   BuildContext context,
   WorkspaceController w, {
@@ -77,7 +54,6 @@ Future<bool> showDeleteComputerDialog(
   bool valid() =>
       context.mounted &&
       (authorized?.call() ?? true) &&
-      // A computer another admin deleted first cannot be deleted again.
       w.services.entityDirectory.computer('${machine['id']}') != null;
   if (!valid()) return false;
   final me = w.client.user?.id;
@@ -89,7 +65,6 @@ Future<bool> showDeleteComputerDialog(
         ]
       : agents;
   final name = '${machine['name'] ?? ''}';
-  // The words are the opening page's; it may be gone by the time they show.
   String tr(String s) => context.mounted ? raftText(context, s) : s;
   String fmt(String s, Map<String, Object?> values) =>
       context.mounted ? raftFormat(context, s, values) : s;
@@ -120,7 +95,6 @@ Future<bool> showDeleteComputerDialog(
   var revoked = false;
   var deleted = false;
 
-  /// Deletes it; the others' agents still on it when the server refused.
   Future<List<OthersAgent>?> remove(List<String> force) async {
     if (!valid()) throw const RaftApiException('Fleet access changed.');
     if (mine) {
@@ -193,7 +167,6 @@ Future<bool> showDeleteComputerDialog(
       ),
     ),
   );
-  // The notify state outlives a trip to the force confirmation and back.
   final notifier = AgentOwnerNotifier(
     send: (ids) =>
         postNotifyAgentOwners(w.command, '$base/notify-agent-owners', ids),
@@ -209,7 +182,6 @@ Future<bool> showDeleteComputerDialog(
         gone: () => !valid(),
       );
       if (force != true || !valid() || !context.mounted) break;
-      // The confirmation shows the newest list; Cancel goes back to the list.
       final listed = _ListedAgents(others!);
       try {
         await showForceUnbindAgentsDialog(
@@ -242,9 +214,6 @@ Future<bool> showDeleteComputerDialog(
   return deleted;
 }
 
-/// OthersAgentsOnComputerDialog: other people's agents on the Computer, each
-/// with its owner and Notify owner to move it. True: Force unbind and delete
-/// was chosen; false or null: closed.
 Future<bool?> showOthersAgentsDialog(
   BuildContext context, {
   required List<OthersAgent> agents,
@@ -297,7 +266,6 @@ Future<bool?> showOthersAgentsDialog(
   ),
 );
 
-/// The agents the force confirmation lists; a newer list replaces them.
 class _ListedAgents implements ValueListenable<List<OthersAgent>> {
   _ListedAgents(this._value);
   List<OthersAgent> _value;
@@ -318,9 +286,6 @@ class _ListedAgents implements ValueListenable<List<OthersAgent>> {
   void dispose() => _listeners.clear();
 }
 
-/// ForceUnbindAgentsDialog: the destructive confirmation listing every agent
-/// it unbinds with its owner and computer. An [onConfirm] that throws keeps
-/// it open with the reason.
 Future<void> showForceUnbindAgentsDialog(
   BuildContext context, {
   required ValueListenable<List<OthersAgent>> agents,
@@ -382,9 +347,6 @@ Future<void> showForceUnbindAgentsDialog(
   ),
 );
 
-/// Closes its own dialog route (and only it) once [gone] says the computer
-/// or the authority it was opened for no longer exists: Web's dialog lives in
-/// the Computer page, which unmounts with it.
 class _CloseWhenGone extends StatefulWidget {
   const _CloseWhenGone({
     required this.changes,

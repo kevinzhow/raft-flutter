@@ -11,7 +11,6 @@ import 'text_scaling.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// ArtifactsDashboardToolbar, TileGrid and ArtifactsTable in Web v1.24.
 abstract final class RaftArtifactCollectionLayout {
   static const columnMargin = RaftLayoutMetrics.panelInset;
   static const narrowSearchWidth = 160.0;
@@ -19,11 +18,8 @@ abstract final class RaftArtifactCollectionLayout {
   static const tileMinWidth = 248.0;
   static const tableTitleMinWidth = 200.0;
 
-  /// ArtifactTile scales its FilePreview fallback to 150%.
   static const tilePreviewScale = 1.5;
 
-  /// The version badge sits on the cover header's inherited 16px/24px inline
-  /// baseline. The source uses a separate one-pixel top inset.
   static Widget versionBadge(BuildContext context, String label) {
     final t = RaftTokens.of(context);
     const appearance = RaftBadgeRecipeAppearance.outline;
@@ -63,8 +59,6 @@ abstract final class RaftArtifactCollectionLayout {
     );
   }
 
-  /// The phone PanelMeta count uses Space Mono for the localized numbers and
-  /// the panel caption face for the surrounding label.
   static Widget headerCount(BuildContext context, String count) {
     final t = RaftTokens.of(context);
     final style = t.scale(
@@ -87,8 +81,6 @@ abstract final class RaftArtifactCollectionLayout {
   }
 }
 
-/// The fixed type scale of Web ArtifactCardExcerpt. The thumbnail's type does
-/// not change at the desktop breakpoint.
 class RaftArtifactExcerptStyle {
   const RaftArtifactExcerptStyle(this.tokens);
 

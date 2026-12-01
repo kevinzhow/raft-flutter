@@ -5,14 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'human_avatar_art.dart';
 import 'human_avatar_recipe.dart';
 
-/// A person's built pixel avatar (`pixel-human:v1:...`) filling its frame
-/// (Web `HumanPixelAvatar`): the whole picture at every size, scaled
-/// nearest-neighbour (Web: crisp-edge SVG in an `image-rendering: pixelated`
-/// img, `rounded-[2px]`). The image is built synchronously on first use and
-/// kept per look, so the first frame is final. A value that is not a built
-/// avatar shows [fallback].
 class RaftHumanPixelAvatar extends StatelessWidget {
-  /// Web `rounded-[2px]` on the img.
   static const _imageRadius = 2.0;
 
   const RaftHumanPixelAvatar({
@@ -40,7 +33,6 @@ class RaftHumanPixelAvatar extends StatelessWidget {
   }
 }
 
-/// Draws [image] over the whole canvas, nearest-neighbour.
 class RaftHumanPixelPainter extends CustomPainter {
   const RaftHumanPixelPainter(this.image);
   final ui.Image image;
@@ -64,8 +56,6 @@ class RaftHumanPixelPainter extends CustomPainter {
 const _cacheCapacity = 128;
 final _images = <String, ui.Image>{};
 
-/// Disposes every kept image. The app never calls it (a look's pixels never
-/// change); tests do after each test so the leak report stays about the test.
 void raftReleaseHumanAvatarImages() {
   for (final image in _images.values) {
     image.dispose();
@@ -73,8 +63,6 @@ void raftReleaseHumanAvatarImages() {
   _images.clear();
 }
 
-/// The 112 px image of [recipe] (one per look, the last [_cacheCapacity]
-/// kept). Rows of one colour are one rect, as in Web's SVG.
 ui.Image raftHumanAvatarImage(RaftHumanAvatarRecipe recipe) {
   final key = recipe.serialize();
   final hit = _images.remove(key);
@@ -113,7 +101,5 @@ ui.Image raftHumanAvatarImage(RaftHumanAvatarRecipe recipe) {
   return image;
 }
 
-/// The art's own hair colour for a `hairColor` option id, for the builder's
-/// swatches.
 Color raftHumanAvatarHairColor(String hairColorId) =>
     Color(raftHumanAvatarHairSwatch(hairColorId));

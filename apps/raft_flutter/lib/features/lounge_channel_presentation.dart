@@ -1,8 +1,3 @@
-// An agent's Lounge as a conversation (Web v1.24 features/channel/ChatPanel.tsx
-// `isLounge`): the header names it "{Name}'s Lounge" and draws its agent's face
-// with the Lounge mark (`LoungeAvatar`), a notice under the header says who is
-// here, the composer reads "Message {Name}'s Lounge", and where the viewer may
-// read but not post (`canPost` false) the composer is a disabled stand-in.
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -14,9 +9,6 @@ import 'channel_side_cards.dart';
 import 'sender_avatar_projection.dart';
 import 'workspace_channel_header.dart' show WorkspaceChannelHeader;
 
-/// The Lounge's header: the DM header's layout (its agent's face opens that
-/// agent's profile, the name, the muted bell, Search and Settings), without a
-/// presence light. Null where [header]'s channel is not a Lounge.
 Widget? loungeHeaderFor(
   BuildContext context,
   WorkspaceChannelHeader header, {
@@ -71,8 +63,6 @@ Widget? loungeHeaderFor(
   );
 }
 
-/// "Who is here", always on top of the conversation (`lounge-audience-notice`);
-/// null for any other conversation.
 Widget? loungeAudienceNotice(
   BuildContext context,
   WorkspaceController w, {
@@ -92,8 +82,6 @@ Widget? loungeAudienceNotice(
   );
 }
 
-/// The Lounge composer's placeholder, "Message {Name}'s Lounge"; null for any
-/// other conversation.
 String? loungeComposerHint(BuildContext context, WorkspaceController w) {
   final channel = w.channel;
   if (channel == null || !isLoungeChannel(channel)) return null;
@@ -102,10 +90,6 @@ String? loungeComposerHint(BuildContext context, WorkspaceController w) {
   });
 }
 
-/// An archived Lounge's banner action (Web `LoungeUnarchiveAction`): a Lounge
-/// has no settings page to open, so the banner unarchives in place, and only
-/// for viewers whose server role may archive channels (the caller decides). A
-/// refusal shows the server's words, else "Failed to unarchive channel".
 Future<void> unarchiveLounge(
   BuildContext context,
   WorkspaceController w,

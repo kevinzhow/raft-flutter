@@ -33,10 +33,6 @@ class RaftFormField {
     this.autocorrect = true,
   }) : _code = false;
 
-  /// A one-time code from an authenticator app (Web `AnswerField` kind
-  /// totp: `inputMode="numeric"`, `autoComplete="one-time-code"`,
-  /// `autoCapitalize="off"`, `spellCheck={false}`): the number pad and the
-  /// system's code suggestion.
   const RaftFormField.oneTimeCode(
     this.id,
     this.label, {
@@ -54,8 +50,6 @@ class RaftFormField {
        autocorrect = false,
        _code = true;
 
-  /// A code typed from a list (a backup code; Web `inputMode="text"`,
-  /// `autoComplete="off"`, no capitals, no spell check).
   const RaftFormField.typedCode(
     this.id,
     this.label, {
@@ -80,33 +74,18 @@ class RaftFormField {
   final String? help;
   final String? Function(String)? validator;
 
-  /// The soft keyboard; null is the text keyboard (multiline: new lines).
   final TextInputType? keyboardType;
 
-  /// What the system may suggest for the field (a one-time code).
   final Iterable<String>? autofillHints;
 
-  /// False turns off autocorrect, suggestions and capitals (codes).
   final bool autocorrect;
 }
 
-/// Thrown by [RaftFormDialog.onSubmit] to put its [message] under the field
-/// [fieldId] instead of in the banner (Web `FailureCopy.field`: a wrong code
-/// or password sits under its field). It goes away when that field is edited.
-/// The text is shown as any [RaftUserError]'s is.
 class RaftFieldError extends RaftUserError {
   const RaftFieldError(this.fieldId, super.message);
   final String fieldId;
 }
 
-/// Owns each editor for the full dialog route lifetime, including its exit
-/// transition. Failed submissions keep the values and focus in the dialog.
-///
-/// Opened with [showRaftForm] it is a bottom sheet below 768 (the title and
-/// close button pinned above, the fields scrolling, Cancel / submit pinned
-/// below the fields, above the keyboard) and a dialog card from 768, in the
-/// same route: crossing the breakpoint keeps the typed text, the focus and the
-/// caret. [showRaftDialog] presents the card at every width.
 class RaftFormDialog extends StatefulWidget {
   const RaftFormDialog({
     super.key,
@@ -128,29 +107,16 @@ class RaftFormDialog extends StatefulWidget {
   });
   final String title, submitLabel;
 
-  /// False keeps the submit action disabled (Web `disabled={!target}`).
-  /// Enter in a field submits only while the action is enabled.
   final bool submitEnabled;
 
-  /// The submit action stays disabled until every required text field has
-  /// text (Web `disabled={!normalizeEnteredCode(value)}`).
   final bool submitWhenFilled;
 
-  /// The submit action's catalog text while the submit is in flight (Web
-  /// "Starting migration…" in place of the idle label); null keeps
-  /// [submitLabel].
   final String? busyLabel;
 
-  /// Text of the form cancellation action.
   final String cancelLabel;
 
-  /// Rich content for a failed submit (a banner with details and a recovery
-  /// action) in place of the plain error banner. Returning null for an error
-  /// keeps the plain banner.
   final Widget? Function(BuildContext context, Object error)? errorContent;
 
-  /// The surface's Web fallback message, shown when a failed submit carries no
-  /// server text (`err.response?.data?.error || formatMessage(fallback)`).
   final String? errorFallback;
   final String? description;
   final Widget? introduction;
@@ -173,11 +139,8 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Same lifetime as [error]: cleared when the next submit starts.
   Widget? errorWidget;
 
-  /// A failed submit's [RaftFieldError] per field; cleared when the field is
-  /// edited and when the next submit starts.
   final fieldErrors = <String, String>{};
 
-  /// Whether the submit action (and Enter) may run now.
   bool get _canSubmit =>
       widget.submitEnabled &&
       (!widget.submitWhenFilled ||
@@ -188,9 +151,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
                 editors[f.id]!.text.trim().isNotEmpty,
           ));
 
-  /// Keeps one editor / selection per current field: the dialog can be rebuilt
-  /// with another field set (e.g. after its inputs load) and submit() and the
-  /// field widgets read these maps by field id.
   void _sync() {
     final ids = {for (final f in widget.fields) f.id};
     for (final id in editors.keys.toList()) {
@@ -215,8 +175,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
     }
   }
 
-  /// A choice moved off the value it opened with (the guard asks before a
-  /// close throws it away).
   bool _choicesChanged() => widget.fields.any(
     (f) =>
         f.choices != null &&
@@ -250,8 +208,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
 
   Future<void> submit() async {
     if (busy) return;
-    // Web: every submit starts with `setError("")`, validation included, so a
-    // rejection of the previous values does not outlive them.
     if (error != null || errorWidget != null || fieldErrors.isNotEmpty) {
       setState(() {
         error = null;
@@ -270,8 +226,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
                     : editors[field.id]!.text)
               : choices[field.id]!,
       });
-      // Authority guards can remove this route while an awaited submission
-      // completes. Its stale context must never pop the underlying home route.
       if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         Navigator.pop(context, true);
       }
@@ -279,7 +233,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
       if (mounted) {
         final text = raftErrorMessage(context, e);
         setState(() {
-          // A field no longer shown: the banner says it.
           if (widget.fields.any((f) => f.id == e.fieldId)) {
             fieldErrors[e.fieldId] = text;
           } else {
@@ -375,8 +328,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
                       enabled: !busy,
                       obscureText: field.obscure,
                       forceErrorText: fieldErrors[field.id],
-                      // Web `<form onSubmit>`: Enter in a one-line field
-                      // submits; a multiline field takes the new line.
                       textInputAction: field.multiline
                           ? TextInputAction.newline
                           : TextInputAction.done,
@@ -451,10 +402,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
     ),
   );
 
-  /// The fields, the description, the extra content and the error: the same
-  /// widgets in the dialog and in the sheet. The form key moves them from one
-  /// to the other with their state (focus, caret) when the window crosses the
-  /// breakpoint.
   Widget _form() => Form(
     key: form,
     child: Column(
@@ -478,8 +425,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
     ),
   );
 
-  /// The submit action in the phone sheet's head (Web `DialogCommit`, size
-  /// md).
   Widget _commit() => RaftButton(
     label: busy && widget.busyLabel != null
         ? widget.busyLabel!
@@ -513,8 +458,6 @@ class _RaftFormDialogState extends State<RaftFormDialog> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
-    // Web `DialogCard`: Escape and the header X close it, a scrim press does
-    // not (the call sites open it with `barrierDismissible: false`).
     child: RaftDismissScope(
       child: RaftFormFrame.sheetOf(context)
           ? RaftFormSheet(

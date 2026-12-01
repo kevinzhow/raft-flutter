@@ -1,9 +1,3 @@
-// Presentation of the Web Slack bridge setup wizard
-// (packages/web/src/components/settings/SlackBridgeSetupWizard.tsx): the
-// bordered section with the Hosted bridge heading, the three-step rail and the
-// card of the current stage (connect, OAuth, channel pairs, preflight, enable,
-// health), plus the disconnect action. The app adapter owns the provisioning
-// requests, the draft channel pairs and every transition.
 import 'steps.dart';
 
 import 'package:flutter/material.dart';
@@ -27,14 +21,10 @@ import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 import 'viewport_breakpoints.dart' show raftBreakpointWidth;
 
-/// `settings.slackBridge.*` option of a channel select.
 typedef RaftSlackOption = ({String value, String label, bool enabled});
 
-/// One preflight row: check label key and state (`passed` / `failed` /
-/// `unverified`).
 typedef RaftSlackCheck = ({String label, String state});
 
-/// The wizard's stages; [RaftSlackWizardView.stage].
 enum RaftSlackStage { connect, oauth, channels, preflight, enable, health }
 
 class RaftSlackWizardView extends StatelessWidget {
@@ -47,7 +37,6 @@ class RaftSlackWizardView extends StatelessWidget {
     this.errorMessage,
     this.onConnect,
     this.onAuthorize,
-    // channels
     this.availableCount = 0,
     this.inviteRequiredCount = 0,
     this.raftOptions = const [],
@@ -65,12 +54,10 @@ class RaftSlackWizardView extends StatelessWidget {
     this.finishLabel = 'Save mappings and enable',
     this.finishEnabled = false,
     this.onFinish,
-    // preflight / enable
     this.checks = const [],
     this.preflightPassed = false,
     this.onVerify,
     this.onEnable,
-    // health
     this.healthState = 'unverified',
     this.healthReason = '',
     this.healthAction = '',
@@ -84,7 +71,6 @@ class RaftSlackWizardView extends StatelessWidget {
     this.onToggleInviteSteps,
     this.onManage,
     this.deliveryRecovery,
-    // disconnect
     this.canDisconnect = false,
     this.disconnectConfirming = false,
     this.onDisconnect,
@@ -117,8 +103,6 @@ class RaftSlackWizardView extends StatelessWidget {
   final String? recoveryTitle, recoveryDescription;
   final Widget? deliveryRecovery;
 
-  /// `agentMentionSync` hint: Raft members that Slack's @ menu could not list
-  /// (a Slack-side limit; delivery by typed @name still works).
   final String? mentionSyncTitle, mentionSyncDescription;
   final bool inviteStepsOpen;
   final VoidCallback? onToggleInviteSteps, onManage;
@@ -126,11 +110,7 @@ class RaftSlackWizardView extends StatelessWidget {
   final bool canDisconnect, disconnectConfirming;
   final VoidCallback? onDisconnect, onDisconnectCancel, onDisconnectConfirm;
 
-  /// `canReauthorize`: re-runs Slack OAuth for the connected workspace (the
-  /// server keeps its channel pairs). Offered next to Disconnect, null hides it.
   final VoidCallback? onReauthorize;
-
-  // ------------------------------------------------------------- styles
 
   static TextStyle _text(
     RaftTokens t, {
@@ -187,7 +167,6 @@ class RaftSlackWizardView extends StatelessWidget {
               ),
             ),
           if (canDisconnect && !disconnectConfirming) ...[
-            // `flex flex-wrap justify-end gap-2`
             Wrap(
               alignment: WrapAlignment.end,
               spacing: 8,
@@ -216,8 +195,6 @@ class RaftSlackWizardView extends StatelessWidget {
     );
   }
 
-  /// `#a ↔ #b`: the arrow comes from a fallback font whose taller metrics
-  /// would stretch the 16px line, so the strut pins it.
   Widget _pairText(RaftTokens t, RaftSettingsText s, String label) =>
       RaftCssText(
         label,
@@ -235,8 +212,6 @@ class RaftSlackWizardView extends StatelessWidget {
           color: s.strong,
         ),
       );
-
-  // ------------------------------------------------------------- header
 
   Widget _header(BuildContext context, RaftTokens t) {
     final copy = Column(
@@ -271,8 +246,6 @@ class RaftSlackWizardView extends StatelessWidget {
     );
   }
 
-  // ------------------------------------------------------------- step rail
-
   Widget _stepRail(BuildContext context, RaftTokens t) {
     final active = switch (stage) {
       RaftSlackStage.connect || RaftSlackStage.oauth => 0,
@@ -280,15 +253,12 @@ class RaftSlackWizardView extends StatelessWidget {
       _ => 1,
     };
     const labels = ['Connect', 'Channels', 'Health'];
-    // raft-ui `Steps` (Web `SlackBridgeProgress`).
     return RaftSteps(
       semanticLabel: 'Slack bridge setup progress',
       current: active,
       steps: [for (final label in labels) RaftStep(title: label)],
     );
   }
-
-  // ------------------------------------------------------------- cards
 
   BoxDecoration _cardDecoration(RaftTokens t) => BoxDecoration(
     color: t.panel,
@@ -468,8 +438,6 @@ class RaftSlackWizardView extends StatelessWidget {
     ),
   );
 
-  // ------------------------------------------------------------- channels
-
   String _summary(BuildContext context) {
     final zh = Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
     if (zh) {
@@ -564,9 +532,6 @@ class RaftSlackWizardView extends StatelessWidget {
     Widget pairGrid() => LayoutBuilder(
       builder: (context, box) {
         if (box.maxWidth >= 600) {
-          // sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto], gap-x-2 gap-y-1:
-          // the hint sits under the Slack field, the actions bottom-align with
-          // the selects (a 58px field: label 16 + 10 + select 32).
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 8,
@@ -689,8 +654,6 @@ class RaftSlackWizardView extends StatelessWidget {
     ),
   );
 
-  // ------------------------------------------------------------- preflight
-
   Widget _preflightResults(
     BuildContext context,
     RaftTokens t,
@@ -783,8 +746,6 @@ class RaftSlackWizardView extends StatelessWidget {
       ),
     );
   }
-
-  // ------------------------------------------------------------- health
 
   Widget _health(BuildContext context, RaftTokens t, Color muted) {
     final (healthLabel, healthVariant) = switch (healthState) {

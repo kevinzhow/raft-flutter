@@ -1,6 +1,3 @@
-// The agent panel's runtime error banner, drawn: Web v1.24.0
-// AgentRuntimeErrorNotice.tsx. agent_runtime_error_state.dart decides what it
-// says; this formats it and wires the actions.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 

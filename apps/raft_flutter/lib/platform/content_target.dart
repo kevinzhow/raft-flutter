@@ -1,6 +1,5 @@
 typedef TaskNotificationDestination = ({String id, String conversationId});
 
-/// Content navigation only. OAuth callback URLs never enter this parser.
 class ContentTarget {
   const ContentTarget({
     required this.channelId,
@@ -160,7 +159,6 @@ class ContentTarget {
     );
   }
 
-  /// The mounted server's already-filtered mobile notification projection.
   static ContentTarget? fromNotification(Map payload) {
     final route = payload['route'];
     if (route is Map && route['type'] == 'task') {

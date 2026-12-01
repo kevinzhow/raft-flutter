@@ -25,7 +25,6 @@ import 'mobile_workspace_pages.dart';
 
 export 'task_content_slot.dart' show TaskContentSlot, taskOpenLocation;
 
-/// Accepted task-card facts are tied to the authority that supplied the row.
 class TaskSurfaceSeed {
   TaskSurfaceSeed(this.row, this.authority, this.onMutationAccepted);
   final Map<String, dynamic> row;
@@ -50,9 +49,6 @@ String taskSurfaceAuthority(WorkspaceController w, String channelId) {
   ]);
 }
 
-/// One task owner follows the accepted URI. Mobile projects it as a page;
-/// desktop retains MainLayout's modal/docked presentation. The workspace stays
-/// mounted through open, hydration, retarget and close.
 class WorkspaceTaskHost extends StatefulWidget {
   const WorkspaceTaskHost({
     super.key,
@@ -69,19 +65,13 @@ class WorkspaceTaskHost extends StatefulWidget {
   final Widget Function(double legacyDockWidth, VoidCallback? onLegacyEscape)
   childBuilder;
 
-  /// The discussion's task references and plan banner act on the host
-  /// workspace: another task replaces this one, billing leaves the modal.
   final ChatTaskOpener? onTask;
   final VoidCallback? onViewBilling;
   final double leadingExtent;
 
-  /// The [leadingExtent] column (rail and sidebar) sits on the right edge: the
-  /// side surface keeps clear of it there.
   final bool leadingOnRight;
   final TaskSurfaceSeed? seed;
 
-  /// MainLayout1394 suppresses global task presentation in active workspace.
-  /// The separate task identity and request owner survive that layout change.
   final bool presented;
   @override
   State<WorkspaceTaskHost> createState() => _WorkspaceTaskHostState();
@@ -100,8 +90,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
   void initState() {
     super.initState();
     synchronize();
-    // The preloaded width is used by the first frame; an unloaded store
-    // falls back to one asynchronous read.
     final loaded = DevicePreferences.current;
     if (loaded != null) {
       legacyWidth = savedWidth(loaded) ?? legacyWidth;
@@ -173,7 +161,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
     if (next == null) return;
     final anchor = w.location.task ?? w.location.legacyTask!;
     legacy = w.location.task == null;
-    // `task=<channel>:task:<id>`: keyed by the task (its own conversation).
     final taskId = legacy ? null : taskIdOfTaskItem(anchor.itemId);
     bool matches(Map row) => legacy
         ? row['id'] == anchor.itemId && row['isLegacy'] == true
@@ -194,9 +181,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
         seed?.authority == sourceScope &&
         seed?.row['channelId'] == anchor.channelId &&
         matches(seed!.row);
-    // A task URL for a task whose message chip is already known (the channel's
-    // accepted task bucket) shows it at the first frame like a seeded row; the
-    // full read then revalidates it in place.
     final bucket = seeded || legacy || knownChannel == null
         ? null
         : MessageTaskCache.of(w.client).tasks(w, anchor.channelId);
@@ -228,8 +212,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
       resolveTask: accepted != null
           ? null
           : (realParent) async {
-              // Source loadTasks is the actual channel bucket, including DM
-              // and legacy tasks. A URL gives no honest task-number lookup.
               final response = await readSourceTaskBucket(
                 w,
                 anchor.channelId,
@@ -258,7 +240,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
     w.navigation.navigateTask(
       w.location.withQuery({
         legacy ? 'legacyTask' : 'task': null,
-        // A task beside the list: its slot closes with it.
         ...taskSlotRemoval(w.location),
       }),
       kind: RaftNavigationKind.replace,
@@ -266,10 +247,7 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
     w.notifyListeners();
   }
 
-  /// Web TaskModalBar "View in thread" (null while the task has no thread).
   VoidCallback? viewInThread(TaskSurfaceController? task) {
-    // Web MainLayout `canViewInThread`: not for a task on its own
-    // conversation (its `messageId` is only its id).
     if (task == null ||
         legacy ||
         task.conversation ||
@@ -314,8 +292,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
   Widget layout(BuildContext context, TaskSurfaceController? task) {
     final viewport = MediaQuery.sizeOf(context);
     final tasksRoute = w.location.route == RaftRoute.tasks;
-    // MainLayout1377–1417 handles content routes and base thread/profile before
-    // legacy. A hidden legacy owner keeps its identity and acceptance fences.
     final legacyVisible =
         !legacy ||
         (task?.hydrated == true &&
@@ -332,9 +308,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
     final visible =
         widget.presented && task != null && (mobilePage || legacyVisible);
     if (mobilePage) {
-      // This subtree is the active MaterialPage's body. Keep the underlying
-      // workspace mounted (drafts/list state), but remove it from layout, focus
-      // and semantics while the task page is presented.
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -426,8 +399,6 @@ class _WorkspaceTaskHostState extends State<WorkspaceTaskHost> {
                       ? widget.leadingExtent
                       : 0
                 : 0,
-            // The modal's scrim dims the status bar band too: this overlay sits
-            // above the workspace's own host, so it hosts a transparent strip.
             child: RaftStatusBarHost.overlay(
               child: SafeArea(
                 child: SourceTaskSurface(

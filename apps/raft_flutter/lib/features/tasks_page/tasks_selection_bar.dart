@@ -1,14 +1,3 @@
-// The bar over the Tasks page while tasks are selected (the generic selection
-// bar): "N selected", Status (set a status), Assignee (assign to someone, or
-// clear; with the capability), Follow, Delete (where a selected task is the
-// viewer's to delete), More, then x. What doesn't fit gives way (Follow and
-// Delete into More, then the labels, then the menus into More). Each action
-// calls the per-task API for every selected task the viewer may change that
-// way (canApplyBatchAction), skips the rest, then says in a toast what it did
-// and how many it skipped; what the server refused stays selected. Delete
-// asks first and says there what the server refused.
-//
-// Source: Web v1.24 components/task/tasksPage/TasksSelectionBar.tsx.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -21,8 +10,6 @@ import 'tasks_page_rows.dart';
 import 'tasks_page_toolbar.dart' show TaskIdentityOption, taskIdentityOptions;
 import '../sender_avatar_projection.dart';
 
-/// Runs an action on the selected tasks, one batch at a time; null when one
-/// runs already or nothing is selected.
 typedef RunTasksBatch = Future<BatchOutcome?> Function(BatchAction action);
 
 class TasksSelectionBar extends StatefulWidget {
@@ -37,13 +24,10 @@ class TasksSelectionBar extends StatefulWidget {
 
   final WorkspaceController controller;
 
-  /// The selected tasks still in the page's lists.
   final List<Map<String, dynamic>> tasks;
   final RunTasksBatch runBatch;
   final VoidCallback onClear;
 
-  /// The bar went (Esc, x, an action done) while focus was in it, or lost:
-  /// focus goes back to the list.
   final VoidCallback onGone;
 
   @override
@@ -61,8 +45,6 @@ class _TasksSelectionBarState extends State<TasksSelectionBar> {
 
   @override
   void dispose() {
-    // Before the bar leaves the page: focus in it (or in its delete
-    // confirmation, or lost to the page's body) goes back to the list.
     final primary = FocusManager.instance.primaryFocus;
     if (_scope.hasFocus ||
         _confirming ||
@@ -153,9 +135,6 @@ class _TasksSelectionBarState extends State<TasksSelectionBar> {
     ),
   );
 
-  /// Delete waits in its confirmation (the red button busy) and closes it once
-  /// every task it may delete is gone. What the server refused stays selected
-  /// and is said in the dialog, to try again.
   Future<String?> _delete(BuildContext dialog) async {
     setState(() => _busy = true);
     try {
@@ -328,9 +307,6 @@ class _TasksSelectionBarState extends State<TasksSelectionBar> {
   }
 }
 
-/// The searchable assignee picker (Web SelectionPopover over the identity
-/// options): me, nobody, then everyone the filters list, filtered by what is
-/// typed. A fresh one each time it opens.
 class _AssigneePicker extends StatefulWidget {
   const _AssigneePicker({required this.controller, required this.onPick});
   final WorkspaceController controller;

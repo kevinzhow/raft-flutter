@@ -1,9 +1,3 @@
-// The joint-channel block of the Web EditChannelDialog settings panel
-// (components/channel/EditChannelDialog.tsx `channel-settings-joint-section`):
-// the "Connected servers" list with plan and status badges, the Resend Invite
-// button, and the "Channel connection invitation" form (server slug, invited
-// people, the RFC 075 same-admin confirmation). The app adapter owns state and
-// the mutations.
 import 'package:flutter/material.dart';
 
 import 'banner.dart';
@@ -18,7 +12,6 @@ import 'separator.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// One connected (or pending) server of a joint channel.
 @immutable
 class RaftJointServerRow {
   const RaftJointServerRow({
@@ -33,10 +26,8 @@ class RaftJointServerRow {
   });
   final String name, slug;
 
-  /// `status == active` (else pending).
   final bool active, isCurrent;
 
-  /// `free`, `paid` or null (no badge).
   final String? plan, role;
   final bool showActive;
   final Widget? action;
@@ -68,7 +59,6 @@ class RaftChannelJointSectionView extends StatelessWidget {
   });
   final List<RaftJointServerRow> servers;
 
-  /// `federateChannels` on a channel that is not archived: resend and invite.
   final bool showInvite, showResend;
   final bool limitReached, resendBusy, resendDone, inviteBusy, canSend;
   final int maxServers;
@@ -82,8 +72,6 @@ class RaftChannelJointSectionView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final hairline = t.colors['line-muted']!;
-    // v1.21.23 `SectionEyebrow tone="muted"`: a small muted sentence-case
-    // heading (the uppercase eyebrow went with the old themes).
     final eyebrow = raftCssTextStyle(
       family: t.bodyFont,
       step: RaftTextSteps.sm,

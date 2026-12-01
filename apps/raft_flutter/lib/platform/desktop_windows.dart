@@ -7,13 +7,10 @@ import '../data/workspace_cache.dart';
 import 'desktop_drafts.dart';
 import 'desktop_cache_scope.dart';
 
-/// The existing live window was focused; no workspace selection occurred.
 class DesktopWindowAlreadyOpen implements Exception {
   const DesktopWindowAlreadyOpen();
 }
 
-/// Window-local service. The native adapter is deliberately absent in tests
-/// and SDK previews. No coordinator credentials belong in a window route.
 abstract interface class DesktopWindows {
   bool get isChild;
   String? get origin;
@@ -54,8 +51,6 @@ typedef DesktopWindowFactory = Future<DesktopWindowPeer> Function(
   DesktopSessionBroker broker,
 );
 
-/// Sole session owner, living in the primary engine. Window bindings are
-/// minted before creation; every native pair is bound to this login epoch.
 class DesktopSessionBroker implements DesktopWindows {
   DesktopSessionBroker({
     required this.createWindow,
@@ -303,9 +298,7 @@ class DesktopSessionBroker implements DesktopWindows {
     for (final peer in attempt.peers) {
       try {
         await peer.cancelClose();
-      } catch (_) {
-        /* Retired engine. */
-      }
+      } catch (_) {}
     }
     if (identical(_exit, attempt)) _exit = null;
   }
@@ -321,7 +314,6 @@ class DesktopSessionBroker implements DesktopWindows {
     final entries = _windows.values.toList();
     var accepted = false;
     try {
-      // A native create already in flight has no save/veto endpoint yet.
       if (entries.any((entry) => entry.peer == null)) return false;
       attempt.peers.addAll(entries.map((entry) => entry.peer).nonNulls);
       final prepared = await Future.wait(
@@ -347,15 +339,12 @@ class DesktopSessionBroker implements DesktopWindows {
       }
       return accepted = current();
     } finally {
-      // Success stays sealed until the host exits or explicitly cancels.
       if (!accepted) await _cancelExit(attempt);
     }
   }
 
   Future<SharedSessionSnapshot> refresh(String binding, int revision) async {
     final before = snapshot(binding), client = _client!;
-    // A slower window retries with the already rotated record, without
-    // spending another single-use refresh token.
     if (revision >= before.credentialRevision) await client.refresh();
     return snapshot(binding);
   }
@@ -366,8 +355,6 @@ class DesktopSessionBroker implements DesktopWindows {
     snapshot(binding);
     final client = _client!, logout = _onLogout;
     _endingEpoch = _epoch;
-    // Root owns cache retirement and keeps the primary transport alive until
-    // explicit revocation settles. Involuntary rejection never sends logout.
     late final Future<void> ending;
     ending =
         (reason == SessionEndReason.userRequested && logout != null
@@ -534,9 +521,7 @@ class DesktopSessionBroker implements DesktopWindows {
     try {
       await peer.close();
       if (observeWindows != null) removeClosed(await observeWindows!());
-    } catch (_) {
-      /* Unconfirmed native removal retains its exact cache lease. */
-    }
+    } catch (_) {}
   }
 
   void remove(String binding) {

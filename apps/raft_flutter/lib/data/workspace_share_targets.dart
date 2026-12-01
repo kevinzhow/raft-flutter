@@ -24,9 +24,6 @@ bool acceptsSharedDraft(RaftChannel channel) =>
     channel.type != 'thread' &&
     channel.json['readOnly'] != true;
 
-/// Pure projection of one server's channel rows and peer directories into the
-/// destinations a share can be added to. Shared by the device-cached seed and
-/// the network read, so a cached row and its fresh replacement have one shape.
 List<IncomingShareTarget> shareTargetsFor({
   required RaftRecord server,
   required List<RaftChannel> channels,
@@ -84,8 +81,6 @@ List<IncomingShareTarget> shareTargetsFor({
   return unique;
 }
 
-/// Server directory reads do not select that server or create conversations.
-/// Every read starts at once: the cost is one round trip, not four.
 Future<List<IncomingShareTarget>> incomingShareTargets(
   RaftClient client,
   RaftRecord server,
@@ -101,7 +96,6 @@ Future<List<IncomingShareTarget>> incomingShareTargets(
           : null;
       return rows is List ? rows.whereType<Map>().toList() : const [];
     } on RaftApiException {
-      // An unavailable peer directory does not hide joined conversations.
       return const [];
     }
   }
@@ -129,8 +123,6 @@ Future<List<IncomingShareTarget>> incomingShareTargets(
   );
 }
 
-/// Live, read-only bindings for the device-cached share destination seed.
-/// This neither selects a server nor creates a conversation.
 class WorkspaceShareTargets {
   const WorkspaceShareTargets({
     required this._selectedServer,
@@ -148,8 +140,6 @@ class WorkspaceShareTargets {
   final String? Function() _selfId;
   final Future<List<RaftChannel>?> Function(String) _cachedChannelDirectory;
 
-  /// The seed is display only. The picker and hand-off still revalidate it.
-  /// Keep selfId live after the asynchronous disk read, as in the old helper.
   FutureOr<List<IncomingShareTarget>?> cached(RaftRecord server) {
     if (server.id == _selectedServer()?.id) {
       final channels = [..._channels(), ..._dms()];

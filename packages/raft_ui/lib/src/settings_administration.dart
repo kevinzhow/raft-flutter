@@ -1,22 +1,11 @@
-// Settings > Workspace > Administration (SettingsPanel.tsx
-// AdministrationTabContent at raft-source 26f77ef), section by section:
-//   AdminsSection, SystemChannelsSection, InvitesSection, JoinLinksSection,
-//   PreJoinAgreementSection, OnboardingAgentSection, ServerTranslationSection,
-//   WorkspaceProductAnalyticsSection (UsageDataSettings.tsx SwitchRow) and
-//   MemberPermissionsSection.
-// Presentation only: the app owns data, permission gates and requests and
-// passes values plus callbacks; every class list is resolved here.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../raft_ui.dart';
 import 'recipes/input.g.dart' show RaftInputRecipe;
 
-/// Save button label state shared by the section forms.
 enum RaftAdminSaveState { idle, saving, saved }
 
-/// One Administration section: `div.mb-6` with SectionHeader (`mb-3`) and
-/// its card. [regionKey] keys the section box (bottom margin excluded).
 class RaftAdminSection extends StatelessWidget {
   const RaftAdminSection({
     super.key,
@@ -55,7 +44,6 @@ class RaftAdminSection extends StatelessWidget {
   );
 }
 
-/// `Banner intent="warning" density="sm" className="font-bold"`.
 class RaftAdminWarning extends StatelessWidget {
   const RaftAdminWarning(this.message, {super.key});
   final String message;
@@ -64,7 +52,6 @@ class RaftAdminWarning extends StatelessWidget {
       RaftErrorBanner(message, small: true, bold: true);
 }
 
-/// `Button variant="accent" size="sm"` Save / Saving… / (Check) Saved.
 class RaftAdminSaveButton extends StatelessWidget {
   const RaftAdminSaveButton({
     super.key,
@@ -75,8 +62,6 @@ class RaftAdminSaveButton extends StatelessWidget {
   final RaftAdminSaveState state;
   final VoidCallback? onPressed;
 
-  /// `<Check size={14} />` before "Saved" (the checkbox forms; the
-  /// agreement and onboarding saves show the word only).
   final bool savedCheck;
   @override
   Widget build(BuildContext context) => RaftSettingsRecipeButton(
@@ -95,8 +80,6 @@ class RaftAdminSaveButton extends StatelessWidget {
   );
 }
 
-/// `label.flex.items-start.gap-3`: a `Checkbox size="md"` (`mt-0.5`) and the
-/// `text-sm font-bold` title over the `mt-0.5 text-xs` description.
 class RaftAdminCheckboxRow extends StatelessWidget {
   const RaftAdminCheckboxRow({
     super.key,
@@ -109,14 +92,11 @@ class RaftAdminCheckboxRow extends StatelessWidget {
   });
   final String title;
 
-  /// Null: the title alone (v1.24 PreJoinAgreementSection dropped its line).
   final String? description;
   final bool checked;
 
-  /// Null disables the checkbox.
   final ValueChanged<bool>? onChanged;
 
-  /// The label's `opacity-60`.
   final bool dimmed;
   final Key? checkboxKey;
 
@@ -161,9 +141,6 @@ class RaftAdminCheckboxRow extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- admins
-
-/// One Owners & Admins row or picker candidate.
 class RaftAdminPrincipal {
   const RaftAdminPrincipal({
     required this.key,
@@ -175,24 +152,18 @@ class RaftAdminPrincipal {
     this.searchText,
   });
 
-  /// What the picker's search also matches besides the label (Web: a human's
-  /// `email name`, an agent's `@name`).
   final String? searchText;
 
-  /// `getAdminPrincipalKey` (`human:<id>` / `agent:<id>`).
   final String key;
   final String label;
   final bool agent;
 
-  /// Row subtitle (`email · Owner`, `Agent · Admin`).
   final String? subtitle;
 
-  /// Picker option text (`Label · email`, `{name} · Agent`).
   final String? optionLabel;
   final String? avatarUrl;
 }
 
-/// A listed owner/admin with its right-hand action.
 class RaftAdminRow {
   const RaftAdminRow({
     required this.principal,
@@ -203,20 +174,14 @@ class RaftAdminRow {
   });
   final RaftAdminPrincipal principal;
 
-  /// `Remove Owner` / `Remove Admin`; null shows [note] instead.
   final String? removeLabel;
   final VoidCallback? onRemove;
 
-  /// `Last owner` / `Owner only`.
   final String? note;
 
-  /// This row's role change is in flight (`Saving…`).
   final bool saving;
 }
 
-/// AdminsSection's group (Web v1.24): the add-owner/admin fields are the first
-/// row (side by side from 32rem of the group's own width), then a row per
-/// owner and admin; the error banner sits under the whole group.
 class RaftAdminsCard extends StatelessWidget {
   const RaftAdminsCard({
     super.key,
@@ -234,24 +199,19 @@ class RaftAdminsCard extends StatelessWidget {
     this.note,
   });
 
-  /// Under the add row's fields (the owner hand-over's
-  /// [RaftOwnComputersTransferNote]).
   final Widget? note;
   final List<RaftAdminPrincipal> candidates;
   final List<RaftAdminRow> rows;
   final String? selectedKey;
   final ValueChanged<String?> onSelect;
 
-  /// The selected role (`owner` / `admin`) and the enabled options.
   final String role;
   final Set<String> roleOptions;
   final ValueChanged<String> onRole;
   final VoidCallback onPromote;
 
-  /// Any role change in flight (disables every control).
   final bool saving;
 
-  /// The selected candidate is being promoted (`Saving…`).
   final bool promoting;
   final String? error;
 
@@ -264,8 +224,6 @@ class RaftAdminsCard extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            // `@lg`: 32rem of the group's own width, and not under scaled text
-            // (the fields no longer fit one row).
             final wide =
                 constraints.maxWidth >= raftSettingsRowNarrowWidth &&
                 !RaftScaled.grows(context);
@@ -367,7 +325,6 @@ class RaftAdminsCard extends StatelessWidget {
             );
           },
         ),
-        // Adding and removing share this line, so it is under the whole group.
         if (error case final error?) ...[
           const SizedBox(height: RaftSpace.x3),
           RaftErrorBanner(error, small: true),
@@ -413,9 +370,6 @@ class _AdminListRow extends StatelessWidget {
   }
 }
 
-/// The `admin-principal-picker` trigger (`h-10 border ... text-xs font-bold
-/// shadow-raft-sm`, ChevronRight turning 90° while open) and its
-/// SelectionPopover (`width="trigger"`, searchable, `top-[calc(100%+8px)]`).
 class RaftAdminPrincipalPicker extends StatefulWidget {
   const RaftAdminPrincipalPicker({
     super.key,
@@ -457,7 +411,6 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
       if (portal.isShowing) {
         portal.hide();
       } else {
-        // Reset-on-open search, like the Web effect.
         search.clear();
         portal.show();
       }
@@ -476,7 +429,6 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
         .firstOrNull;
     final open = portal.isShowing;
     final grows = RaftScaled.grows(context);
-    // Agents read their plain label on the trigger; humans `Label · email`.
     final label =
         (selected != null && !selected.agent ? selected.optionLabel : null) ??
         selected?.label ??
@@ -561,7 +513,6 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
               },
               child: Stack(
                 children: [
-                  // Web: a mousedown outside the picker closes it.
                   Positioned.fill(
                     child: Listener(
                       behavior: HitTestBehavior.translucent,
@@ -635,8 +586,6 @@ class _RaftAdminPrincipalPickerState extends State<RaftAdminPrincipalPicker> {
   }
 }
 
-// ---------------------------------------------------------------- invites
-
 class RaftAdminInvite {
   const RaftAdminInvite({
     required this.id,
@@ -648,8 +597,6 @@ class RaftAdminInvite {
   final VoidCallback onRevoke;
 }
 
-/// InvitesSection's group (Web v1.24): a row per pending invite (the address,
-/// when it was sent, Revoke), or the empty line once loaded.
 class RaftAdminInvitesCard extends StatelessWidget {
   const RaftAdminInvitesCard({
     super.key,
@@ -689,7 +636,6 @@ class RaftAdminInvitesCard extends StatelessWidget {
   }
 }
 
-/// `Button variant="outline" size="icon-md"` inside a Tooltip.
 class _IconAction extends StatelessWidget {
   const _IconAction({
     super.key,
@@ -719,7 +665,6 @@ class _IconAction extends StatelessWidget {
   );
 }
 
-/// A row with only a description (`ListRowDescription wrap`): the empty state.
 class _EmptyRow extends StatelessWidget {
   const _EmptyRow(this.message);
   final String message;
@@ -733,8 +678,6 @@ class _EmptyRow extends StatelessWidget {
   );
 }
 
-// ---------------------------------------------------------------- join links
-
 class RaftAdminJoinLink {
   const RaftAdminJoinLink({
     required this.id,
@@ -746,15 +689,11 @@ class RaftAdminJoinLink {
   });
   final String id, url;
 
-  /// `8/25 uses · expires Jun 19, 20:24`.
   final String meta;
   final bool copied;
   final VoidCallback onCopy, onRevoke;
 }
 
-/// JoinLinksSection's group (Web v1.24): the create form (Max uses / Expires
-/// at side by side from 32rem of the group's own width, the create error and
-/// button) is the first row, then a row per active link.
 class RaftAdminJoinLinksCard extends StatelessWidget {
   const RaftAdminJoinLinksCard({
     super.key,
@@ -769,7 +708,6 @@ class RaftAdminJoinLinksCard extends StatelessWidget {
   });
   final TextEditingController maxUses;
 
-  /// The chosen expiry (local wall time) or null.
   final DateTime? expiresAt;
   final ValueChanged<DateTime?> onExpiresAt;
   final VoidCallback onCreate;
@@ -852,8 +790,6 @@ class RaftAdminJoinLinksCard extends StatelessWidget {
   }
 }
 
-/// JoinLinkRow (Web v1.24): the link and its uses and expiry under it, Copy and
-/// Revoke at the row's end.
 class _JoinLinkRow extends StatelessWidget {
   const _JoinLinkRow({required this.link});
   final RaftAdminJoinLink link;
@@ -908,9 +844,6 @@ class _JoinLinkRow extends StatelessWidget {
   }
 }
 
-/// `<Input type="datetime-local">`: the value (or Chromium's
-/// `mm/dd/yyyy, --:-- --` mask) with the calendar indicator; activating it
-/// picks a date, then a time.
 class RaftAdminDateTimeField extends StatelessWidget {
   const RaftAdminDateTimeField({
     super.key,
@@ -922,7 +855,6 @@ class RaftAdminDateTimeField extends StatelessWidget {
 
   static String _two(int v) => v.toString().padLeft(2, '0');
 
-  /// Chromium's en-US datetime-local rendering.
   static String format(DateTime? v) {
     if (v == null) return 'mm/dd/yyyy, --:-- --';
     final hour = v.hour % 12 == 0 ? 12 : v.hour % 12;
@@ -991,11 +923,6 @@ class RaftAdminDateTimeField extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- agreement
-
-/// AgreementBody.tsx: blank-line paragraphs (lines joined by `<br>`),
-/// `-`/`*` bullet and `1.`/`1)` numbered lists; `space-y-2`, lists
-/// `space-y-1 pl-5`.
 class RaftAgreementBody extends StatelessWidget {
   const RaftAgreementBody({super.key, required this.source, this.style});
   final String source;
@@ -1004,7 +931,6 @@ class RaftAgreementBody extends StatelessWidget {
   static final _unordered = RegExp(r'^\s*[-*]\s+(.+)$');
   static final _ordered = RegExp(r'^\s*\d+[.)]\s+(.+)$');
 
-  /// `(kind, lines)` blocks; kind is `p`, `ul` or `ol`.
   static List<(String, List<String>)> parse(String source) {
     final blocks = <(String, List<String>)>[];
     final paragraph = <String>[];
@@ -1099,7 +1025,6 @@ class RaftAgreementBody extends StatelessWidget {
   }
 }
 
-/// PreJoinAgreementSection's card.
 class RaftAdminAgreementCard extends StatelessWidget {
   const RaftAdminAgreementCard({
     super.key,
@@ -1118,10 +1043,8 @@ class RaftAdminAgreementCard extends StatelessWidget {
   final TextEditingController title, body;
   final RaftAdminSaveState save;
 
-  /// Null disables Save (clean, too long, saving or loading).
   final VoidCallback? onSave;
 
-  /// Saving or loading: the controls are disabled and dimmed.
   final bool busy;
   final String? error;
   final int maxLength;
@@ -1167,7 +1090,6 @@ class RaftAdminAgreementCard extends StatelessWidget {
                       maxLength: maxLength,
                       enabled: !busy,
                       invalid: tooLong,
-                      // `font-mono text-xs`: the recipe keeps the field's ink colour.
                       textStyle: TextStyle(
                         fontFamily: t.monoFont,
                         fontSize: 12,
@@ -1175,8 +1097,6 @@ class RaftAdminAgreementCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // `mt-1` plus the inline-block textarea's baseline gap
-                  // (the 20px strut's descent) under it.
                   // ds-allow: Web SettingsPanel.tsx agreement textarea `mt-1` plus inline-block baseline gap (computed, no class)
                   SizedBox(height: 10),
                   Row(
@@ -1274,18 +1194,12 @@ class RaftAdminAgreementCard extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- public
-
-/// One channel in the public exposure inventory.
 class RaftPublicChannel {
   const RaftPublicChannel({required this.name, this.description});
   final String name;
   final String? description;
 }
 
-/// SettingsPanel.tsx PublicChannelList: a bordered `divide-y` list of
-/// `h-[3.625rem]` rows (Hash tile, name, description) capped at two rows
-/// (`max-h-[7.5rem]`, scrolls inside), or the dashed empty box.
 class RaftPublicChannelList extends StatelessWidget {
   const RaftPublicChannelList({super.key, required this.channels});
   final List<RaftPublicChannel> channels;
@@ -1294,7 +1208,6 @@ class RaftPublicChannelList extends StatelessWidget {
     final t = RaftTokens.of(context), text = RaftSettingsText(t);
     final radius = BorderRadius.circular(6);
     if (channels.isEmpty) {
-      // `border border-dashed border-line-hairline`, no fill, hint text.
       return CustomPaint(
         foregroundPainter: RaftDashedBorderPainter(
           t.colors['line-hairline'] ?? t.colors['line-muted']!,
@@ -1403,10 +1316,6 @@ class RaftPublicChannelList extends StatelessWidget {
   }
 }
 
-/// SettingsPanel.tsx PublicVisibilitySection's card (Server Profile tab,
-/// owner only behind `public_server_v0`): the public switch, the public page
-/// URL with Copy, the exposed
-/// channel list and the error banner.
 class RaftPublicVisibilityCard extends StatelessWidget {
   const RaftPublicVisibilityCard({
     super.key,
@@ -1423,16 +1332,12 @@ class RaftPublicVisibilityCard extends StatelessWidget {
   });
   final bool publiclyVisible;
 
-  /// Null disables the switch (loading, saving or no readback).
   final ValueChanged<bool>? onPublic;
   final List<RaftPublicChannel> channels;
   final String? publicUrl;
   final bool copied;
   final VoidCallback? onCopy;
 
-  /// Allow search engines to list the public channels
-  /// (`publicSearchEnabled`); only meaningful while the server is public.
-  /// A null [onSearchEngines] disables the switch.
   final bool searchEngines;
   final ValueChanged<bool>? onSearchEngines;
   final bool loading;
@@ -1461,7 +1366,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // `text-subhead font-semibold text-foreground`.
               RaftCssText(
                 raftText(context, title),
                 style: RaftSettingsText(t, semanticTypography: true).title,
@@ -1534,8 +1438,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
               ],
             ),
           ],
-          // Public server SEO: also second level. It never makes anything
-          // readable; it only decides whether public content may be indexed.
           const SizedBox(height: 16),
           secondLevel(
             const ValueKey('public-search-setting'),
@@ -1557,7 +1459,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // `mb-2 text-subhead font-semibold text-foreground`.
                 RaftCssText(
                   raftText(context, 'Channels visible to anyone'),
                   style: RaftSettingsText(t, semanticTypography: true).title,
@@ -1584,8 +1485,6 @@ class RaftPublicVisibilityCard extends StatelessWidget {
   }
 }
 
-/// The "Make this server public?" confirmation body: the lead line, the
-/// exposed channel list and the audience note (`space-y-4`).
 class RaftPublicVisibilityConfirmBody extends StatelessWidget {
   const RaftPublicVisibilityConfirmBody({super.key, required this.channels});
   final List<RaftPublicChannel> channels;

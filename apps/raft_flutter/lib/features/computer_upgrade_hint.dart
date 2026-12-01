@@ -1,14 +1,8 @@
-// What the Computer page and the rack row both say about a web upgrade that
-// may not work (Web useComputerUpgradeCard: upgradeFailureHint,
-// recommendRepair; ComputerManualInstall's commands). One place, so the page
-// banner and the row popover cannot disagree.
 import 'package:raft_ui/raft_ui.dart';
 
 import 'computer_setup_commands.dart';
 import 'computer_upgrade_outcome.dart';
 
-/// The install line(s) for this machine's platform (what Add Computer shows):
-/// one copyable line, or the two Windows / non-production steps.
 List<RaftComputerInstallLine> computerInstallLines({
   required String slug,
   required String serverUrl,
@@ -38,8 +32,6 @@ List<RaftComputerInstallLine> computerInstallLines({
   ];
 }
 
-/// `upgradeRequest.failureHint`, offered only while the last request failed
-/// and the Computer still runs the version it failed on.
 RaftUpgradeFailureHint? computerUpgradeFailureHint(Map m) {
   final request = m['upgradeRequest'];
   if (request is! Map || request['state'] != 'failed') return null;
@@ -63,7 +55,6 @@ RaftUpgradeFailureHint? computerUpgradeFailureHint(Map m) {
   );
 }
 
-/// The installer state looks unfinished (`installerRepairHint`).
 bool computerRecommendRepair(Map m) =>
     m['installerRepairHint'] is Map &&
     (m['installerRepairHint'] as Map)['reason'] == 'unrecovered_operation';

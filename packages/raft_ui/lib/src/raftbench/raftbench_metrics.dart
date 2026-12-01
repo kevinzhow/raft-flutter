@@ -1,12 +1,5 @@
-// Task and cost aggregates of the RaftBench overview (Web `taskMetrics.ts`
-// `comparisonWindow`, `periodMetrics.ts`, `costMetrics.ts`). Each parser
-// throws a [FormatException] for a response that is not exactly the contract:
-// the overview never infers a total from a malformed or partial answer.
-
 const _day = 86400000;
 
-/// The two equal comparison windows: the latest [days] complete UTC days and
-/// the [days] before them (today is excluded), aligned to billing's day buckets.
 class RaftbenchWindow {
   const RaftbenchWindow({
     required this.start,
@@ -15,7 +8,6 @@ class RaftbenchWindow {
     required this.days,
   });
 
-  /// Epoch milliseconds.
   final int start, end, previousStart;
   final int days;
 
@@ -53,8 +45,6 @@ Map<String, Object?> _row(Object? value, String what) {
   return Map<String, Object?>.from(value);
 }
 
-/// `GET /tasks/server/snapshot-metrics`: current task states over every
-/// accessible task source.
 class RaftbenchTaskSnapshot {
   const RaftbenchTaskSnapshot({
     required this.surfaces,
@@ -166,8 +156,6 @@ class RaftbenchTaskPeriod {
   }
 }
 
-/// `GET /tasks/server/period-metrics`: completed tasks of the latest complete
-/// window against the previous one.
 class RaftbenchTaskPeriods {
   const RaftbenchTaskPeriods({
     required this.current,
@@ -195,9 +183,6 @@ class RaftbenchTaskPeriods {
   }
 }
 
-/// `GET /billing/hosted-runtime-usage` folded into the two windows. Billing's
-/// ACL stays authoritative; no tokens, provider identity or task attribution
-/// are retained.
 class RaftbenchCostComparison {
   const RaftbenchCostComparison({
     required this.currentUsd,

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Display-only task assignee choices. The host owns membership loading,
-/// permission checks, route authority and the eventual typed mutation.
 Widget taskAssignmentDialog({
   required BuildContext context,
   required List<Map<String, dynamic>> choices,

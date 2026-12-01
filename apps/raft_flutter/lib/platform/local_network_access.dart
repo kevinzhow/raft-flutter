@@ -12,7 +12,6 @@ const localNetworkPermissionError =
     'Allow nearby devices access in system settings to connect to this local server.';
 
 bool isLocalNetworkAddress(InternetAddress address) {
-  // Loopback remains on this device and does not access the LAN.
   if (address.isLoopback) return false;
   final bytes = address.rawAddress;
   if (bytes.length == 4) {
@@ -35,25 +34,16 @@ bool isLocalNetworkAddress(InternetAddress address) {
       bytes[0] == 0xff;
 }
 
-/// Android LAN access is checked before connecting to a self-hosted server.
-/// Passive restoration never opens a system prompt; explicit sign-in may do so.
-/// Once the system stops asking ("don't ask again"), an explicit request opens
-/// the app's settings page instead, the only place the person can still allow it.
 class LocalNetworkAccess {
   const LocalNetworkAccess({
     this.lookup = InternetAddress.lookup,
     this.permissions = const AndroidPermissions(),
   });
 
-  /// Android runtime-permission facts and the app's settings page.
   final AndroidPermissions permissions;
 
-  /// Device record that the permission was requested at least once. Android
-  /// answers "should show rationale" false both before the first request and
-  /// after "don't ask again"; this record tells them apart.
   static const askedKey = 'raft.local-network.asked.v1';
 
-  /// Tests provide their fixture's addresses without querying the host DNS.
   final Future<List<InternetAddress>> Function(String host) lookup;
   static const _channel = MethodChannel('app.raft/local-network');
 
@@ -84,8 +74,6 @@ class LocalNetworkAccess {
     if (!granted) throw const RaftApiException(localNetworkPermissionError);
   }
 
-  /// An explicit request: the system prompt, or the app's settings page once
-  /// the system stops asking. True when access is granted.
   Future<bool> allow() async {
     if (await _settingsOnly()) {
       await permissions.openAppSettings();
@@ -95,8 +83,6 @@ class LocalNetworkAccess {
         true;
   }
 
-  /// True when asking would show nothing (the system will not ask again).
-  /// Records the request otherwise. Unknown status (no bridge) means "ask".
   Future<bool> _settingsOnly() async {
     final status = await permissions.status(
       AndroidPermissions.accessLocalNetwork,
@@ -111,8 +97,6 @@ class LocalNetworkAccess {
     return false;
   }
 
-  /// Whether a saved session cannot reach its self-hosted server because the
-  /// system has not granted local network access. Never prompts.
   Future<bool> blocked(String origin) async {
     try {
       await ensure(origin);
@@ -122,10 +106,6 @@ class LocalNetworkAccess {
     }
   }
 
-  /// Restore-time gate: a saved session for a local server that the system
-  /// would silently time out on is reported as [SessionRestoreException] of
-  /// kind localNetwork, so the person gets an actionable screen instead of
-  /// requests that hang. Nothing else about the session is touched.
   Future<void> gateRestore(RaftClient client) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {

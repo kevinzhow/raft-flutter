@@ -11,7 +11,6 @@ import 'settings_layout.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart';
 
-/// Packaged brand palettes. The choice is independent of the page theme.
 enum RaftAppIconPalette {
   yellow('Yellow'),
   blue('Blue'),
@@ -30,7 +29,6 @@ enum RaftAppIconPalette {
   };
 }
 
-/// Appearance card; platform support, OS readback and persistence belong to its caller.
 class RaftAppIconChoices extends StatelessWidget {
   const RaftAppIconChoices({
     super.key,
@@ -206,8 +204,6 @@ class RaftAppIconChoices extends StatelessWidget {
           ),
           const SizedBox(height: RaftSpace.x4),
           if (error != null)
-            // Native only (no Web counterpart): the failure is the warning
-            // Banner every settings panel uses, density sm.
             RaftErrorBanner(error!, small: true, bold: true)
           else
             Semantics(

@@ -1,6 +1,3 @@
-// Web components/settings/ArchivedAgentsSection.tsx (Settings > Server): the
-// archived agents of this server. Presentation only: the app owns the list, the
-// metadata copy and the navigation.
 import 'card.dart' show RaftCard;
 
 import 'package:flutter/material.dart';
@@ -15,8 +12,6 @@ import 'settings_controls.dart';
 import 'settings_layout.dart';
 import 'theme.dart';
 
-/// One archived agent; [metadata] is the formatted
-/// `Archived {date} · {workspace}` line.
 class RaftArchivedAgentRow {
   const RaftArchivedAgentRow({
     required this.id,
@@ -28,14 +23,9 @@ class RaftArchivedAgentRow {
   final String id, name, metadata;
   final String? avatarUrl;
 
-  /// `workspaceState === "on_computer"`: the View workspace button shows.
   final bool canViewWorkspace;
 }
 
-/// `<section className="mb-6">`: SectionHeader (Archive icon, label, count) and
-/// one row per agent: a grayscale avatar, the underlined name that opens the
-/// read-only profile, the metadata line, and an outline "View workspace"
-/// button (full width on a phone, `sm:w-auto` from 640px).
 class RaftArchivedAgentsSection extends StatelessWidget {
   const RaftArchivedAgentsSection({
     super.key,
@@ -46,7 +36,6 @@ class RaftArchivedAgentsSection extends StatelessWidget {
   final List<RaftArchivedAgentRow> rows;
   final ValueChanged<String> onOpen, onViewWorkspace;
 
-  /// `grayscale opacity-60` of the avatar.
   static const _grayscale = ColorFilter.matrix(<double>[
     0.2126, 0.7152, 0.0722, 0, 0, //
     0.2126, 0.7152, 0.0722, 0, 0,
@@ -112,8 +101,6 @@ class RaftArchivedAgentsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Web v1.24: the raft-ui TextLink (underlined on hover only), not
-              // a hand-made underlined button.
               Semantics(
                 button: true,
                 label: raftFormat(context, 'Open {name}', {'name': row.name}),

@@ -1,8 +1,3 @@
-// Step 1 of the Web v1.24 CreateExternalAgentDialog (features/agent/
-// CreateExternalAgentDialog.tsx): Name, Description (optional) and "How will
-// your agent run?" with a hint for the choice made. The dialog shell, the
-// requests and step 2 (the status card and steps in external_agent_parts.dart)
-// are the app's.
 import 'package:flutter/material.dart';
 
 import 'agent_create_form.dart' show RaftAgentTextInput;
@@ -33,7 +28,6 @@ class RaftExternalCreateForm extends StatelessWidget {
   final ValueChanged<RaftExternalMethod> onMethod;
   final FocusNode? nameFocus;
 
-  /// The failure of the last Next (already localized).
   final String? error;
   final bool enabled;
   final VoidCallback? onChanged;

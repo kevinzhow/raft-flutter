@@ -6,7 +6,6 @@ import 'panel_layout.dart' show RaftCssText;
 import 'mounted_task_chip.dart';
 import 'theme.dart';
 
-/// One history row: marker status, title, meta line and optional detail.
 class RaftTimelineEntry {
   const RaftTimelineEntry({
     required this.status,
@@ -15,28 +14,18 @@ class RaftTimelineEntry {
     this.detail,
   });
 
-  /// raft-ui `TimelineItem taskStatus`: the marker paints with this status's
-  /// `task-status-*` token, the same one every other task surface reads. Null
-  /// is the neutral marker (an event with no status).
   final RaftMessageTaskStatus? status;
   final String title, meta;
 
-  /// Rendered under the meta line with `mt-0.5`.
   final Widget? detail;
 }
 
-/// raft-ui `Timeline size="sm"` (`style.css` `.r-timeline`): 12px marker on a
-/// 2px rail, 12px/16px text, 16px between items, 12px axis gap. Elegant draws
-/// hollow markers (`--r-timeline-marker-fill: 0%`) on a `line-muted` rail,
-/// brutal filled markers on `line-strong`.
 class RaftTimelineSm extends StatelessWidget {
   const RaftTimelineSm({super.key, required this.entries});
   final List<RaftTimelineEntry> entries;
 
   static const double marker = 12, axisOffset = 2, itemGap = 16, gap = 12;
 
-  /// `--r-timeline-item-color` / `--r-timeline-item-fill`: both are
-  /// `var(--task-status-<status>)` for a status marker (`taskStatusMarkerColor`).
   (Color color, Color fill) _tones(
     RaftTokens t,
     RaftMessageTaskStatus? status,
@@ -76,8 +65,6 @@ class RaftTimelineSm extends StatelessWidget {
       line: 16,
       weight: FontWeight.w500,
     );
-    // The body sets the height; the axis is stretched alongside it (the CSS
-    // flex row, without an intrinsic pass: the body may contain a LayoutBuilder).
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -146,8 +133,6 @@ class RaftTimelineSm extends StatelessWidget {
   }
 }
 
-/// Clamped-to-one-line history text (`TimelineText`): when the text needs more
-/// than a line it is clamped and a 12px chevron toggles the full text.
 class RaftTimelineText extends StatefulWidget {
   const RaftTimelineText(this.text, {super.key, required this.style});
   final String text;

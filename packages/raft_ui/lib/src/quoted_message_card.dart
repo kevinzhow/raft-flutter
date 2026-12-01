@@ -1,6 +1,3 @@
-// Web QuotedMessageCard (components/ui/cards/QuotedMessageCard.tsx) with its
-// PreviewShell skin, and the permalink preview's loading skeleton.
-
 import 'package:flutter/material.dart';
 import 'package:markdown/markdown.dart' as md;
 
@@ -10,9 +7,6 @@ import 'raft_underline.dart';
 import 'message_row_recipe.dart' show RaftBodyTrailingBleed;
 import 'quoted_message_card_raft.dart';
 
-/// `InlineMarkdownPreview`: every markdown construct flattened inline (links
-/// coloured and underlined, code monospaced, line breaks and list items
-/// separated by a space) so a line clamp measures what is visible.
 InlineSpan raftInlineMarkdownSpan(
   String source,
   TextStyle base, {
@@ -69,13 +63,9 @@ InlineSpan raftInlineMarkdownSpan(
           _ => walk(node.children ?? const [], style),
         },
   ];
-  // Soft line breaks (remark-breaks) read as a space.
   return TextSpan(children: walk(nodes, base));
 }
 
-/// The compact card a Raft permalink in a message expands into.
-/// Places a quoted-message preview under its message body (Web: the card's
-/// `mt-1.5` wrapper inside MessageItem).
 class RaftQuotedMessageSlot extends StatelessWidget {
   const RaftQuotedMessageSlot({super.key, required this.child});
 
@@ -111,16 +101,10 @@ class RaftQuotedMessageCard extends StatelessWidget {
   final bool isDm, isThread, isArchived;
   final String? authorSubtitle, attachmentLabel;
 
-  /// RFC 077 "(sent by Friday)" after the quoted author's name.
   final String? authorDelegatedBy;
 
-  /// The quote is one muted line instead (Web `unavailable`: a retracted
-  /// message is never quoted with its old words).
   final String? unavailableText;
 
-  /// A line in place of the message text (the header stays), e.g. a message
-  /// older than the plan's history window: the card is not tappable then and
-  /// its attachments are hidden (Web `notice`).
   final Widget? notice;
   final VoidCallback? onTap;
 
@@ -128,8 +112,6 @@ class RaftQuotedMessageCard extends StatelessWidget {
   Widget build(BuildContext context) => RaftQuotedMessageCardRaft(card: this);
 }
 
-/// `animate-pulse border-2 border-black bg-white` loading skeleton (both
-/// themes): header bar, avatar square and three text bars, 2s opacity pulse.
 class RaftQuotedMessageSkeleton extends StatefulWidget {
   const RaftQuotedMessageSkeleton({super.key});
   @override
@@ -147,7 +129,6 @@ class _RaftQuotedMessageSkeletonState extends State<RaftQuotedMessageSkeleton>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Reduced motion shows the static skeleton and keeps no ticker alive.
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       pulse
         ..stop()
@@ -221,7 +202,6 @@ class _RaftQuotedMessageSkeletonState extends State<RaftQuotedMessageSkeleton>
         ],
       ),
     );
-    // Tailwind `animate-pulse`: opacity 1 -> .5 -> 1, cubic-bezier(.4,0,.6,1).
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduce) return card;
     return RepaintBoundary(

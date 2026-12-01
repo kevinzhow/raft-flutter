@@ -151,8 +151,6 @@ String desktopServerMemoryKey(
     'raft.server-surface.${Uri.encodeComponent(origin)}.$principal'
     '${windows?.navigationNamespace == null ? '' : '.window.${windows!.navigationNamespace}'}';
 
-/// Only the typed already-focused result uses this recovery. The rejected
-/// selection has not mutated the controller, so its existing route/draft wins.
 Future<void> recoverDesktopServerSelection(
   WorkspaceController workspace,
   Future<void> Function(RaftRecord server, {Uri? location}) select,

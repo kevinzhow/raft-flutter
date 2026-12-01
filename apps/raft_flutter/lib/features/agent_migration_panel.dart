@@ -1,7 +1,3 @@
-// Web components/agentMigration/{MigrationProgressPanel,MigrationErrorContent,
-// MigrationReference}.tsx: the live progress of one migration and its
-// failure / attention content.
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -11,12 +7,9 @@ import 'agent_migration_hosted.dart';
 import 'agent_migration_presentation.dart';
 
 extension MigrationTextResolve on MigrationText {
-  /// The text in the current locale with its values filled in.
   String text(BuildContext context) => resolve((s) => raftText(context, s));
 }
 
-/// Web MigrationProgressPanel. [onCancel] is null unless the viewer may cancel
-/// (the panel additionally requires an active, cancellable run).
 class MigrationProgressPanel extends StatelessWidget {
   const MigrationProgressPanel({
     super.key,
@@ -33,8 +26,6 @@ class MigrationProgressPanel extends StatelessWidget {
   final String Function(String value) formatTimestamp;
   final VoidCallback? onCancel;
 
-  /// A move to the cloud waiting for the user's confirm: the review, whose own
-  /// Cancel sits beside Confirm (so the panel shows none).
   final Widget? review;
 
   @override
@@ -96,7 +87,6 @@ class MigrationProgressPanel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: RaftSpace.x3),
-          // Problems keep the warning banner; normal progress is plain text.
           if (failed || attention)
             RaftBanner(
               status: RaftBannerRecipeStatus.warning,
@@ -138,16 +128,12 @@ class MigrationProgressPanel extends StatelessWidget {
                 ),
               ),
             ),
-          // The reference is for support, so it only appears when something
-          // needs attention.
           if (failed || attention) ...[
             const SizedBox(height: RaftSpace.x3),
             MigrationReference(migrationRef: '${migration['migrationRef']}'),
           ],
           if (review != null) ...[
             const SizedBox(height: RaftSpace.x3),
-            // Its own semantics node: the review's alert must not merge with the
-            // status line above it (a live region).
             Semantics(container: true, explicitChildNodes: true, child: review),
           ],
           if (review == null &&
@@ -173,10 +159,6 @@ class MigrationProgressPanel extends StatelessWidget {
 
 enum MigrationStepStatus { wait, process, finish, error }
 
-/// raft-ui `Steps` (size sm) as the Web progress panel uses it: one row when
-/// every label fits beside the others, stacked otherwise. [current] is the
-/// 0-based step the migration is on; the steps before it are finished and
-/// [status] applies to it.
 class MigrationSteps extends StatelessWidget {
   const MigrationSteps({
     super.key,
@@ -186,7 +168,6 @@ class MigrationSteps extends StatelessWidget {
     this.labels = migrationProgressSteps,
   });
 
-  /// The step names (English source): the computer move's or the cloud's.
   final List<String> labels;
   final int current;
   final MigrationStepStatus status;
@@ -326,22 +307,17 @@ class _Step extends StatelessWidget {
             child: mark == null
                 ? Text(
                     '${index + 1}',
-                    // The digit fills a fixed-size indicator: it grows with
-                    // the text size only up to the chrome bound.
                     textScaler: RaftChrome.boundedScalerOf(context),
                     style:
                         RaftTypography.body(
                           t,
                           size: 12,
-                          // The line box is the font size so it always fits the 20px circle
-                          // (a taller one is clamped by the circle and slides down).
                           line: 12,
                           weight: FontWeight.w500,
                           color: status == MigrationStepStatus.process
                               ? t.canvas
                               : t.muted,
                         ).copyWith(
-                          // CSS half-leading, as the Web 20px line box does.
                           leadingDistribution: TextLeadingDistribution.even,
                         ),
                   )
@@ -369,7 +345,6 @@ class _Step extends StatelessWidget {
   }
 }
 
-/// [base] (the banner's inherited text style) in bold.
 TextStyle _bold(RaftTokens t, TextStyle base) {
   final size = base.fontSize ?? 14;
   return RaftTypography.body(
@@ -381,8 +356,6 @@ TextStyle _bold(RaftTokens t, TextStyle base) {
   );
 }
 
-/// Web MigrationErrorContent: where the agent is, what happened, the issues,
-/// and the collapsible technical details.
 class MigrationErrorContent extends StatelessWidget {
   const MigrationErrorContent({
     super.key,
@@ -435,7 +408,6 @@ class MigrationErrorContent extends StatelessWidget {
   }
 }
 
-/// `<details>`: a bold "Technical details" summary toggling the codes.
 class _TechnicalDetails extends StatefulWidget {
   const _TechnicalDetails({
     required this.technicalCode,
@@ -502,7 +474,6 @@ class _TechnicalDetailsState extends State<_TechnicalDetails> {
   }
 }
 
-/// Web MigrationReference: the support reference with a copy action.
 class MigrationReference extends StatefulWidget {
   const MigrationReference({
     super.key,

@@ -1,11 +1,3 @@
-// Settings > Feedback write surfaces from the Web client:
-// @botiverse/hands-feedback-react 0.4.1 (components.tsx) NewFeedbackForm,
-// FeedbackTicket (conversation + reply composer), ReporterCloseSplitButton
-// (+ reason DropdownMenu) and FeedbackCloseDialog, with styles.css and the
-// raft-ui recipes they compose (MessageItem, Avatar, Composer,
-// SegmentedControl, MessageReferenceChip, DropdownMenu, AlertDialog, Banner,
-// TextareaCounter). The app owns the store and the transport; every value
-// shown here arrives as data.
 import 'label.dart';
 import 'text_selection_toolbar.dart';
 import 'hover_region.dart';
@@ -46,17 +38,12 @@ import 'theme.dart';
 import 'tooltip.dart' show RaftTooltip;
 import 'sized_image.dart';
 
-/// Reporter close reasons (`completed` / `no_longer_needed`).
 enum RaftFeedbackCloseReason { completed, noLongerNeeded }
 
 enum RaftFeedbackAuthor { reporter, staff, system }
 
 enum RaftFeedbackUploadState { ready, uploading, failed }
 
-/// hands-feedback `FeedbackProvider` wraps the workspace in
-/// `<ThemeProvider theme={elegant|brutal} syncDom={false}>` without a mode,
-/// so its portals (the close reason menu and the close dialog) render in the
-/// light scheme even when the app is dark. Mirrors that Web rendering.
 class RaftFeedbackPortalTheme extends StatelessWidget {
   const RaftFeedbackPortalTheme({super.key, required this.child});
   final Widget child;
@@ -75,11 +62,8 @@ class RaftFeedbackPortalTheme extends StatelessWidget {
   }
 }
 
-/// `.hands-feedback-content` / composer root width.
 const raftFeedbackContentWidth = 860.0;
 
-/// The header with its back button and title (`.hands-feedback-header`
-/// holding `Button outline icon-sm` + the 17px bold `h2`).
 class RaftFeedbackViewHeader extends StatelessWidget {
   const RaftFeedbackViewHeader({
     super.key,
@@ -132,7 +116,6 @@ class RaftFeedbackViewHeader extends StatelessWidget {
   }
 }
 
-/// A feedback form's field label: the shared [RaftLabel].
 class RaftFeedbackFieldLabel extends StatelessWidget {
   const RaftFeedbackFieldLabel(this.text, {super.key});
   final String text;
@@ -142,8 +125,6 @@ class RaftFeedbackFieldLabel extends StatelessWidget {
   }
 }
 
-/// The feedback type `SegmentedControl` (Idea / Bug) with the
-/// `.hands-feedback-kind-item` override (13px / 16px, `padding: 6px 10px`).
 class RaftFeedbackKindPicker extends StatelessWidget {
   const RaftFeedbackKindPicker({
     super.key,
@@ -231,7 +212,6 @@ class _KindItem extends StatelessWidget {
   }
 }
 
-/// A picked file in a composer (`PendingAttachment`).
 @immutable
 class RaftFeedbackPendingFile {
   const RaftFeedbackPendingFile({
@@ -248,9 +228,6 @@ class RaftFeedbackPendingFile {
   final double progress;
 }
 
-/// FeedbackComposer: `ComposerRoot` (pending attachments, upload summary,
-/// error banner) over the raft-ui `Composer` (textarea + toolbar with the
-/// image / file buttons, the optional counter and the actions).
 class RaftFeedbackComposer extends StatefulWidget {
   const RaftFeedbackComposer({
     super.key,
@@ -277,19 +254,15 @@ class RaftFeedbackComposer extends StatefulWidget {
   final String label;
   final String? placeholder;
 
-  /// The New feedback form: `rows={5}`, `min-height: 120px` and the
-  /// 10,000-character counter.
   final bool newFeedback;
   final List<RaftFeedbackPendingFile> attachments;
   final ValueChanged<String>? onRemoveAttachment;
 
-  /// A not-yet-sent attachment was tapped (Web `onOpenPendingAttachment`).
   final ValueChanged<String>? onOpenAttachment;
   final VoidCallback? onAttachImage, onAttachFile;
   final bool busy;
   final String? error;
 
-  /// Enter without Shift (outside IME composition) submits (reply only).
   final VoidCallback? onSubmit;
   final ValueChanged<String>? onChanged;
   final List<Widget> actions;
@@ -356,7 +329,6 @@ class _RaftFeedbackComposerState extends State<RaftFeedbackComposer> {
     final style = recipe.editorText;
     final attachmentsFull = widget.busy || widget.attachments.length >= 3;
     final minimum = widget.newFeedback ? 120.0 : 64.0;
-    // `max-h-32` (border-box) caps the autosized textarea.
     final editor = ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: minimum,
@@ -539,8 +511,6 @@ class _Counter extends StatelessWidget {
   }
 }
 
-/// ComposerAttachment: the 64px thumbnail (image) or file tile, the
-/// uploading / failed overlays and the remove button.
 class _PendingAttachment extends StatelessWidget {
   const _PendingAttachment({
     super.key,
@@ -651,8 +621,6 @@ class _PendingAttachment extends StatelessWidget {
   }
 }
 
-/// FeedbackErrorBanner: `Banner status="destructive" size="sm"`, with the
-/// optional outline retry action.
 class RaftFeedbackErrorBanner extends StatelessWidget {
   const RaftFeedbackErrorBanner(this.message, {super.key, this.onRetry});
   final String message;
@@ -673,10 +641,6 @@ class RaftFeedbackErrorBanner extends StatelessWidget {
   );
 }
 
-/// NewFeedbackForm: the header (back + "New feedback"), then the centred
-/// `.hands-feedback-new-fields` grid (`gap: 12px`, `padding: 2px`,
-/// `margin: 18px auto`): Type, the kind picker, the question label, the
-/// composer and the attachment hint.
 class RaftFeedbackNewForm extends StatelessWidget {
   const RaftFeedbackNewForm({
     super.key,
@@ -761,7 +725,6 @@ class RaftFeedbackNewForm extends StatelessWidget {
   }
 }
 
-/// One conversation message (`FeedbackConversationMessage`).
 @immutable
 class RaftFeedbackMessageData {
   const RaftFeedbackMessageData({
@@ -777,17 +740,13 @@ class RaftFeedbackMessageData {
   final String id, sender, time, body;
   final RaftFeedbackAuthor author;
 
-  /// `(filename, size label)` rows.
   final List<(String, String)> attachments;
 
-  /// A sent attachment row was tapped, with its index in [attachments] (Web
   /// `onOpenAttachment`). Null leaves the rows as plain text.
   final ValueChanged<int>? onOpenAttachment;
   final List<Widget> footer;
 }
 
-/// raft-ui `MessageItem` (avatar slot, sender + time header, body,
-/// attachments, footer).
 class RaftFeedbackMessage extends StatefulWidget {
   const RaftFeedbackMessage({super.key, required this.message});
   final RaftFeedbackMessageData message;
@@ -836,7 +795,6 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
     final t = RaftTokens.of(context);
     final rt = t.recipeTokens;
     final m = widget.message;
-    // MessageItem's `max-md:` padding, gap and avatar (below 768px).
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < 768;
     final base = t.recipeStates(hovered: hovered);
@@ -850,8 +808,6 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
     final sender = text(s.sender);
     final time = text(s.time);
     final body = s.body.text(rt, base: content);
-    // HTML collapses the message's newlines (MessageItemBody is not
-    // pre-wrap).
     final bodyText = m.body.trim().replaceAll(RegExp(r'\s+'), ' ');
     final header = Row(
       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -902,9 +858,6 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(padding: s.header.padding, child: header),
-                      // Block flow: adjacent vertical margins collapse
-                      // (body mb 6 + footer mt 6 = 6); the flex item keeps
-                      // the last child's bottom margin.
                       SizedBox(height: s.body.margin.top),
                       SelectableText(
                         bodyText,
@@ -957,8 +910,6 @@ class _RaftFeedbackMessageState extends State<RaftFeedbackMessage> {
   }
 }
 
-/// raft-ui `Avatar size="md"` (human for the reporter, agent otherwise)
-/// with the sender's initial as `AvatarFallback`.
 class _FeedbackAvatar extends StatelessWidget {
   const _FeedbackAvatar({
     required this.author,
@@ -968,7 +919,6 @@ class _FeedbackAvatar extends StatelessWidget {
   final RaftFeedbackAuthor author;
   final String sender;
 
-  /// Below 768px the avatar is 24px in a 32px slot.
   final bool compact;
 
   @override
@@ -1009,8 +959,6 @@ class _FeedbackAvatar extends StatelessWidget {
               height: double.infinity,
               alignment: Alignment.center,
               applyText: false,
-              // Initials fill a fixed-size avatar: they grow with the text size
-              // only up to the chrome bound.
               child: Text(
                 initial,
                 style: style,
@@ -1024,9 +972,6 @@ class _FeedbackAvatar extends StatelessWidget {
   }
 }
 
-/// FeedbackTicket body: the centred conversation (`MessageList`,
-/// `padding: 2px 0 12px`) over the reply footer, which floats over the list
-/// (`md:absolute bottom-0`).
 class RaftFeedbackConversation extends StatelessWidget {
   const RaftFeedbackConversation({
     super.key,
@@ -1044,17 +989,13 @@ class RaftFeedbackConversation extends StatelessWidget {
   final VoidCallback onBack;
   final List<RaftFeedbackMessageData> messages;
 
-  /// The ticket header's own actions (Web: Copy link in the SDK header's
-  /// action group).
   final Widget? headerTrailing;
 
-  /// No detail to show yet (the skeleton).
   final bool loading;
   final String? error;
   final VoidCallback? onRetry, onLoadMore;
   final bool loadingMore;
 
-  /// The reply composer (null once the ticket is closed).
   final Widget? composer;
   final ScrollController? controller;
 
@@ -1158,7 +1099,6 @@ class RaftFeedbackConversation extends StatelessWidget {
   }
 }
 
-/// `.hands-feedback-closure-reason`: muted 12px / 20px, weight 650.
 class RaftFeedbackClosureReason extends StatelessWidget {
   const RaftFeedbackClosureReason(this.reason, {super.key});
   final String reason;
@@ -1180,8 +1120,6 @@ class RaftFeedbackClosureReason extends StatelessWidget {
   }
 }
 
-/// ReporterCloseSplitButton: the accent `MessageReferenceChip` "Close
-/// ticket" (default reason) joined to the caret that opens the reason menu.
 class RaftFeedbackCloseSplit extends StatefulWidget {
   const RaftFeedbackCloseSplit({
     super.key,
@@ -1194,7 +1132,6 @@ class RaftFeedbackCloseSplit extends StatefulWidget {
   final ValueChanged<RaftFeedbackCloseReason> onChoose;
   final bool disabled;
 
-  /// Appended to the part keys (`feedback-close-main<suffix>`).
   final String keySuffix;
 
   @override
@@ -1276,8 +1213,6 @@ class _RaftFeedbackCloseSplitState extends State<RaftFeedbackCloseSplit> {
       tokens: rt,
     ).root;
     final decoration = s.decoration(rt);
-    // `.hands-feedback-close-main/caret { color: inherit }`: the message's
-    // foreground, not the chip recipe colour.
     final fg = t.colors['foreground'] ?? t.strong;
     final text = TextStyle(
       fontFamily: raftSystemUiFont,
@@ -1362,7 +1297,6 @@ class _RaftFeedbackCloseSplitState extends State<RaftFeedbackCloseSplit> {
     );
     if (widget.disabled) split = Opacity(opacity: .4, child: split);
     if (open) {
-      // `[data-menu-open]`: 4px hard shadow, lifted 1px.
       split = Transform.translate(
         offset: const Offset(0, -1),
         child: DecoratedBox(
@@ -1382,8 +1316,6 @@ class _RaftFeedbackCloseSplitState extends State<RaftFeedbackCloseSplit> {
   }
 }
 
-/// The close reason `DropdownMenuContent` (align end): Completed / No
-/// longer needed, the default reason checked, each with its description.
 class RaftFeedbackCloseMenu extends StatelessWidget {
   const RaftFeedbackCloseMenu({
     super.key,
@@ -1454,9 +1386,6 @@ class RaftFeedbackCloseMenu extends StatelessWidget {
   }
 }
 
-/// `width: max-content` laid out like Chromium's pixel-snapped box: the
-/// intrinsic width rounds to a whole pixel, so a right-aligned popup keeps
-/// both edges (and the text inside) on the same pixel grid as Web.
 class _PixelSnappedIntrinsicWidth extends SingleChildRenderObjectWidget {
   const _PixelSnappedIntrinsicWidth({required Widget super.child});
   @override
@@ -1509,7 +1438,6 @@ class _CloseMenuItem extends StatelessWidget {
           ),
           tokens: rt,
         ).item;
-        // A portal outside `.hands-feedback-root`: the app face.
         final base = item.text(
           rt,
           base: raftCssText.merge(DefaultTextStyle.of(context).style),
@@ -1549,10 +1477,6 @@ class _CloseMenuItem extends StatelessWidget {
                 ),
               ),
               Flexible(
-                // `.hands-feedback-close-menu-item span`: the label span
-                // (`dropdown-menu-item-label`) and its description span are
-                // both 12px / 1.4 / muted with `margin-top: 2px`, so the
-                // `strong` title inherits 12px and the muted colour.
                 child: Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Transform.translate(
@@ -1560,7 +1484,6 @@ class _CloseMenuItem extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // The CSS line box (16.8px), not the ceiled paragraph.
                         RaftScaled.lineBox(
                           context,
                           height: 16.8,
@@ -1590,9 +1513,6 @@ class _CloseMenuItem extends StatelessWidget {
   }
 }
 
-/// FeedbackCloseDialog: `AlertDialog` with the reason's confirm title and
-/// description, the error banner, Cancel (`outline sm`) and Close ticket
-/// (`accent sm`, loading while closing). Nothing dismisses it while busy.
 class RaftFeedbackCloseDialog extends StatelessWidget {
   const RaftFeedbackCloseDialog({
     super.key,
@@ -1682,8 +1602,6 @@ class RaftFeedbackCloseDialog extends StatelessWidget {
   }
 }
 
-/// A tappable attachment (a sent row or a pending tile): a button for the
-/// pointer, the keyboard and assistive technology.
 class _FeedbackTap extends StatelessWidget {
   const _FeedbackTap({
     super.key,

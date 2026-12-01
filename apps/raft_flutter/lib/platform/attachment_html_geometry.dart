@@ -6,8 +6,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'attachment_html_geometry_script.dart';
 
-/// No injected channels or persistent listeners: each bounded request is a
-/// native host evaluation and a bounded JSON result. Result data is hostile.
 class AttachmentHtmlGeometryController implements RaftHtmlRegionController {
   AttachmentHtmlGeometryController({
     required this.uri,
@@ -62,8 +60,6 @@ class AttachmentHtmlGeometryController implements RaftHtmlRegionController {
         ...arguments,
       };
       running = evaluate(attachmentHtmlGeometryScript(command));
-      // A timeout does not free the native evaluation slot: at most two
-      // outstanding operations can survive a hostile renderer that hangs.
       final result = await running.timeout(timeout);
       if (!await owns()) return null;
       if (result is! String) return null;

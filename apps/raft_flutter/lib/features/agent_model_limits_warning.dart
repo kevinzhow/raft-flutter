@@ -1,11 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Web `AgentModelLimitsWarning`: the agent's Computer reported that the
-/// current session registered at least one Raft default limit for its
-/// Built-in custom gateway model (`agent.modelLimits.defaultsReported`). Only a
-/// warning: no values and no per-field source are shown, and nothing is shown
-/// otherwise (no report never reads as "confirmed").
 class AgentModelLimitsWarning extends StatelessWidget {
   const AgentModelLimitsWarning({super.key});
 

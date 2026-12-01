@@ -1,12 +1,5 @@
 import 'overlays/dialog.dart' show RaftDialog;
 
-// Presentation of the Web agent Report Issue dialog
-// (packages/web/src/components/agent/ReportIssueDialog.tsx): a `DialogCard`
-// (`max-w-sm`) with the agent card, the description field, the `Include`
-// checkboxes, the sensitive-data banner with the consent checkbox, and the
-// "Report submitted" confirmation. The app adapter owns the upload (scope
-// attestation, feedback-export worker, ticket) and passes it in as callbacks.
-// Tailwind classes written in the Web JSX are resolved in comments.
 import 'raft/checkbox.dart' show RaftCheckbox;
 
 import 'dart:async';
@@ -28,7 +21,6 @@ import 'panel_layout.dart' show RaftCssText;
 import 'recipes/button_variants.g.dart';
 import 'theme.dart';
 
-/// What the user ticked.
 @immutable
 class RaftReportIssueOptions {
   const RaftReportIssueOptions({
@@ -47,7 +39,6 @@ class RaftReportIssueOptions {
       includeMachineLogTail;
 }
 
-/// `SubmittedReport` of the Web dialog.
 @immutable
 class RaftReportIssueReceipt {
   const RaftReportIssueReceipt({
@@ -59,11 +50,8 @@ class RaftReportIssueReceipt {
     this.serverSlug,
   });
 
-  /// `feedbackTicketPath` links into `/s/<slug>/settings/feedback`: without a
-  /// slug the ticket has no link and the dialog offers no View ticket button.
   final String? serverSlug;
 
-  /// Null when the bundle uploaded but filing the ticket failed.
   final String? ticketId;
   final String reportId, serverId;
   final String? issueDescription;
@@ -79,10 +67,6 @@ class RaftReportIssueReceipt {
   );
 }
 
-/// `TranscriptRequestState` (feedback/transcriptRequestState.ts): the first
-/// four are about the app's own request and claim nothing about the record;
-/// [attached] and [notAttached] are what the agent's computer answered (the
-/// `feedback_report:session_record` push).
 enum RaftTranscriptRequestState {
   pending,
   requested,
@@ -91,14 +75,9 @@ enum RaftTranscriptRequestState {
   attached,
   notAttached;
 
-  /// Whether this is the agent's computer's answer.
   bool get isAnswer => this == attached || this == notAttached;
 }
 
-/// `nextTranscriptRequestState`: an answer from the agent's computer is final.
-/// The push can arrive before the app has processed its own request's 202 (or
-/// before the cap fires), and a request state that comes after it must not
-/// replace it.
 RaftTranscriptRequestState raftNextTranscriptRequestState(
   RaftTranscriptRequestState? current,
   RaftTranscriptRequestState incoming,
@@ -106,15 +85,10 @@ RaftTranscriptRequestState raftNextTranscriptRequestState(
     ? current
     : incoming;
 
-/// A step failure with the message the dialog shows (Web `stepError`).
 class RaftReportIssueFailure extends RaftUserError {
   const RaftReportIssueFailure(super.message);
 }
 
-/// Web `ReportIssueDialog`. [onSubmit] resolves to the receipt or throws a
-/// [RaftReportIssueFailure]; [onRetryTicket] resolves to the new ticket id or
-/// null; [transcriptState] follows the session-record request started by the
-/// submission.
 class RaftReportIssueDialog extends StatefulWidget {
   const RaftReportIssueDialog({
     super.key,
@@ -130,10 +104,8 @@ class RaftReportIssueDialog extends StatefulWidget {
   });
   final String agentName;
 
-  /// `agent.machineId` is set.
   final bool hasMachine;
 
-  /// The agent's machine is attached by the current user.
   final bool canIncludeMachineLog;
   final Future<RaftReportIssueReceipt> Function(RaftReportIssueOptions options)
   onSubmit;
@@ -152,7 +124,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
       includeActivityLog = true,
       includeTrajectoryLog = true;
   late bool includeSessionTranscript = widget.hasMachine;
-  // Derived from ownership until the user touches the box.
   bool? machineLogTailChoice;
   bool consented = false, loading = false;
   // ignore: raft_lints/avoid_imperative_notice_state -- Cleared when the next submit starts; the dialog state is dropped when it closes.
@@ -236,8 +207,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     );
   }
 
-  // ------------------------------------------------------------ helpers
-
   TextStyle _text(
     RaftTokens t, {
     double size = 14,
@@ -252,13 +221,10 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     color: color,
   ).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
-  /// `text-foreground-muted theme-brutal:text-black/60`.
   Color _muted(RaftTokens t) => t.colors['foreground-muted']!;
 
   Color _strong(RaftTokens t) => t.strong;
 
-  /// `border-2 border-line-muted theme-brutal:border-black bg-layer-panel
-  /// theme-brutal:bg-white`.
   BoxDecoration _panelBox(RaftTokens t) => BoxDecoration(
     color: t.colors['layer-panel'],
     border: Border.all(color: t.colors['line-muted']!, width: 2),
@@ -291,7 +257,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     ),
   );
 
-  /// `<strong>` runs of a catalog message.
   Widget _strongText(String text, TextStyle style) {
     final spans = <InlineSpan>[];
     final tag = RegExp(r'<strong>(.*?)</strong>', dotAll: true);
@@ -310,8 +275,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     return Text.rich(TextSpan(children: spans), style: style);
   }
 
-  // --------------------------------------------------------------- form
-
   Widget _form(BuildContext context) {
     final t = RaftTokens.of(context);
     String tr(String s) => raftText(context, s);
@@ -326,7 +289,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // `mb-4 border-2 ... px-3 py-2`
           Container(
             key: const ValueKey('report-issue-agent'),
             margin: const EdgeInsets.only(bottom: 16),
@@ -335,18 +297,14 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // `<SectionEyebrow>` is an inline span: its 12px text sits in
-                // the card's 24px line box.
                 SizedBox(
                   height: 24,
                   child: Padding(
-                    // Baseline of the 16px strut: 5px below the box top.
                     // ds-allow: Web ReportIssueDialog.tsx SectionEyebrow inline span in the 24px line box (browser baseline offset, no class)
                     padding: const EdgeInsets.only(top: 5),
                     child: RaftDialogSectionEyebrow(tr('Agent')),
                   ),
                 ),
-                // `mt-0.5 font-bold`
                 const SizedBox(height: 2),
                 RaftCssText(
                   widget.agentName,
@@ -366,7 +324,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
             child: RaftProductFormField(
               label: 'Describe the issue',
               optional: true,
-              // `<Textarea rows={3} className="w-full resize-none p-2 text-sm">`
               child: RaftTextarea(
                 key: const ValueKey('report-issue-description'),
                 controller: description,
@@ -382,12 +339,10 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // `SectionEyebrow as="div" mb-1`
                 RaftDialogSectionEyebrow(
                   tr('Include'),
                   padding: const EdgeInsets.only(bottom: 4),
                 ),
-                // `flex flex-col gap-1.5`
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 6,
@@ -432,7 +387,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
                       ),
                     if (includeSessionTranscript && widget.hasMachine)
                       Padding(
-                        // `ml-6 text-xs`
                         padding: const EdgeInsets.only(left: 24),
                         child: RaftCssText(
                           tr(
@@ -476,7 +430,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
               ],
             ),
           ),
-          // `Banner intent="warning" withIcon density="sm" mb-5`
           Padding(
             padding: const EdgeInsets.only(bottom: 20),
             child: RaftBanner(
@@ -503,7 +456,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
                         ? null
                         : (v) => setState(() => consented = v),
                     label: tr('I agree to send this report to the Raft team.'),
-                    // No colour class: the label inherits the banner's text.
                     style: _text(
                       t,
                       size: 12,
@@ -559,8 +511,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     );
   }
 
-  // ---------------------------------------------------------- submitted
-
   Widget _submitted(BuildContext context, RaftReportIssueReceipt r) {
     final t = RaftTokens.of(context);
     String tr(String s) => raftText(context, s);
@@ -575,14 +525,11 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // `flex flex-col items-center gap-4 py-4`
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
               spacing: 16,
               children: [
-                // `size-12 border-2 border-line-muted theme-brutal:border-black
-                // bg-brutal-lime`
                 Container(
                   width: 48,
                   height: 48,
@@ -613,7 +560,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
                         color: _strong(t),
                       ),
                     ),
-                    // `mt-1 text-sm`
                     const SizedBox(height: 4),
                     RaftCssText(
                       tr(
@@ -695,7 +641,6 @@ class _RaftReportIssueDialogState extends State<RaftReportIssueDialog> {
     );
   }
 
-  /// The report reference card shown when the ticket could not be filed.
   Widget _reference(
     BuildContext context,
     RaftTokens t,

@@ -181,8 +181,6 @@ class ChannelActivitySession extends ChangeNotifier {
   }
 }
 
-/// A mounted channel retains only its activity pages. Seq metadata, reads and
-/// context navigation stay with WorkspaceMessages throughout.
 class ChannelActivityPresentation extends ChangeNotifier {
   ChannelActivityPresentation(this.w, {required this.thread}) {
     update();

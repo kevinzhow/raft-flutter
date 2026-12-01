@@ -1,21 +1,12 @@
-// Release notes for the latest published Raft Computer version (Web
-// packages/shared computerReleaseNotes.ts). The server caches them next to
-// `latestComputerVersion` and sends them as `latestComputerReleaseNotes` on the
-// machines read; display only.
-
-/// Per-locale cap: anything far larger is not a changelog.
 const computerReleaseNotesMaxChars = 16000;
 const _maxVersionChars = 64;
 
 class ComputerReleaseNotes {
   const ComputerReleaseNotes({required this.version, this.en, this.zhCn});
 
-  /// The Computer version these notes describe.
   final String version;
   final String? en, zhCn;
 
-  /// The notes for a UI language: the matching one first, else whichever
-  /// exists (Web pickComputerReleaseNotesText).
   String? text({required bool chinese}) => chinese ? zhCn ?? en : en ?? zhCn;
 
   Map<String, dynamic> toJson() => {
@@ -35,8 +26,6 @@ class ComputerReleaseNotes {
   int get hashCode => Object.hash(version, en, zhCn);
 }
 
-/// normalizeComputerReleaseNotes: only non-empty strings of the known locales
-/// within the cap survive; null when no locale does or the shape is wrong.
 ComputerReleaseNotes? normalizeComputerReleaseNotes(
   Object? version,
   Object? notes,
@@ -61,8 +50,6 @@ ComputerReleaseNotes? normalizeComputerReleaseNotes(
       : ComputerReleaseNotes(version: trimmedVersion, en: en, zhCn: zhCn);
 }
 
-/// The notes in the machines envelope (`{machines, latestComputerReleaseNotes}`);
-/// a bare list has none.
 ComputerReleaseNotes? computerReleaseNotesOf(Object? envelope) {
   final notes = envelope is Map ? envelope['latestComputerReleaseNotes'] : null;
   return notes is Map

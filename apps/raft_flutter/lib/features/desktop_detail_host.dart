@@ -1,7 +1,3 @@
-// The shared host of a person / agent / computer opened beside a page on
-// desktop (Web ProfilePanel, ProfilePanel.tsx:78-93, 304): focus moves into the
-// panel when it opens and returns to the row that opened it when it closes,
-// and Escape in a field that is editing is the field's, not the panel's.
 import 'package:flutter/widgets.dart';
 
 import '../data/workspace_controller.dart';
@@ -9,14 +5,11 @@ import 'desktop_navigation_policy.dart';
 import 'fleet_views.dart';
 import 'member_profile_view.dart';
 
-/// Keys of the panels this host wraps (see [detailFieldHasFocus]).
 const desktopDetailKeys = <Key>[
   ValueKey('desktop-profile-detail'),
   ValueKey('computers-rack-side-panel'),
 ];
 
-/// A text field editing inside an open detail panel takes the first Escape
-/// (Web: the field marks it handled): it only loses focus. True when it did.
 bool takeDetailFieldEscape() {
   if (!_detailFieldHasFocus()) return false;
   FocusManager.instance.primaryFocus?.unfocus();
@@ -36,9 +29,6 @@ bool _detailFieldHasFocus() {
   return inField && inDetail;
 }
 
-/// Tracks a detail panel opening and closing: [builder] gets the scope to put
-/// around the panel. Focus enters it when [open] turns true, and goes back to
-/// whatever had it (the row) when [open] turns false.
 class DesktopDetailFocus extends StatefulWidget {
   const DesktopDetailFocus({
     super.key,
@@ -95,10 +85,6 @@ class _DesktopDetailFocusState extends State<DesktopDetailFocus> {
   Widget build(BuildContext context) => widget.builder(scope);
 }
 
-/// A person, agent or computer beside the page on desktop, or null for any
-/// other target. Web puts every one of them in the same ProfilePanel: an X
-/// (hidden below 768, where Back leads), Escape, resize and focus return; the
-/// Search / Activity slot ([slot]) keeps Back only (`renderContentSlot`).
 Widget? desktopProfileDetail({
   required WorkspaceController w,
   required Key key,

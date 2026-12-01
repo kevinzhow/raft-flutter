@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-/// Immutable scalar fields used by message sender identity and presence.
-/// Never borrows a directory row's mutable config, credentials or collections.
 @immutable
 class WorkspaceAgentPresence {
   WorkspaceAgentPresence(Map<String, dynamic> row)
@@ -31,8 +29,6 @@ class WorkspaceAgentPresence {
   final DateTime? lastSeenAt;
 }
 
-/// Owned and fenced by WorkspaceEntityDirectory. A patch invalidates one
-/// sender; a catalog/authority replacement invalidates all borrowed snapshots.
 class WorkspaceAgentPresenceCache {
   final _rows = <String, WorkspaceAgentPresence>{};
   int _revision = 0;

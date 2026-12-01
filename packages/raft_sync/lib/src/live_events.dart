@@ -1,10 +1,3 @@
-// Socket events server v1.24 added (Web store/socketBridge.ts
-// MAIN_LAYOUT_SOCKET_EVENT_NAMES at v1.24.0-source.1), parsed into typed
-// values. Each reader takes the raw payload and returns null for a frame the
-// Web reader would drop, so every consumer sees the same accepted frames.
-// The surfaces that show them are their packages' (typing line, theme,
-// Activity objects); this file only defines what a frame means.
-
 final _uuid = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
   caseSensitive: false,
@@ -15,7 +8,6 @@ bool _nullableString(Object? value) => value == null || value is String;
 sealed class LiveEvent {
   const LiveEvent();
 
-  /// Socket event names this file reads.
   static const names = {
     AgentTypingEvent.name,
     AgentActivityStateEvent.name,
@@ -32,8 +24,6 @@ sealed class LiveEvent {
     ArtifactAttachmentSavedEvent.name,
   };
 
-  /// The typed value of one socket frame, or null (unknown event or a frame
-  /// the Web drops).
   static LiveEvent? read(String event, Object? payload) => switch (event) {
     AgentTypingEvent.name => AgentTypingEvent.read(payload),
     AgentActivityStateEvent.name => AgentActivityStateEvent.read(payload),
@@ -55,9 +45,6 @@ sealed class LiveEvent {
   };
 }
 
-/// `agent:typing` (Web agentTypingStore readAgentTypingEvent): an agent is
-/// about to post into a channel (or one thread under it). `start` is renewed
-/// until `expiresAt` (epoch ms); `end` clears that call.
 class AgentTypingEvent extends LiveEvent {
   const AgentTypingEvent({
     required this.agentId,
@@ -100,8 +87,6 @@ class AgentTypingEvent extends LiveEvent {
   }
 }
 
-/// `agent:activity_state` (shared agentActivitySubscriptions.ts): the coarse
-/// state of an agent this socket gets no detailed `agent:activity` for.
 class AgentActivityStateEvent extends LiveEvent {
   const AgentActivityStateEvent({
     required this.agentId,
@@ -113,7 +98,6 @@ class AgentActivityStateEvent extends LiveEvent {
   static const name = 'agent:activity_state';
   final String agentId, activity;
 
-  /// offline / online / busy / error.
   final String? state;
   final int? timestamp, serverSeq;
 
@@ -133,9 +117,6 @@ class AgentActivityStateEvent extends LiveEvent {
   }
 }
 
-/// `actor:updated` (Web localTables/actorResolve applyActorUpdatedEvent): an
-/// agent of another server, seen here through a joint channel, changed its
-/// display identity. Humans and malformed frames are dropped.
 class ActorUpdatedEvent extends LiveEvent {
   const ActorUpdatedEvent({
     required this.kind,
@@ -173,8 +154,6 @@ class ActorUpdatedEvent extends LiveEvent {
   }
 }
 
-/// `user:profile-updated` (Web userProfileUpdated.ts): a person changed their
-/// name or avatar; patch that member in place. `gravatarHash` is ignored.
 class UserProfileUpdatedEvent extends LiveEvent {
   const UserProfileUpdatedEvent({
     required this.serverId,
@@ -187,7 +166,6 @@ class UserProfileUpdatedEvent extends LiveEvent {
   final String serverId, userId, userName;
   final String? displayName, avatarUrl;
 
-  /// The fields a member row and the signed-in user take from it.
   Map<String, dynamic> get profile => {
     'name': userName,
     'displayName': displayName,
@@ -217,8 +195,6 @@ class UserProfileUpdatedEvent extends LiveEvent {
   }
 }
 
-/// `appearance:updated`: the member changed their theme for [serverId] on
-/// another tab or device. `theme` null = the default theme.
 class AppearanceUpdatedEvent extends LiveEvent {
   const AppearanceUpdatedEvent({
     required this.serverId,
@@ -230,10 +206,8 @@ class AppearanceUpdatedEvent extends LiveEvent {
   final String? theme;
   final bool? themeDecor;
 
-  /// The server row patch (Web applyServerPatch).
   Map<String, dynamic> get patch => {'theme': theme, 'themeDecor': ?themeDecor};
 
-  /// Web shared raftThemes.ts RAFT_THEME_IDS at v1.24.0-source.1.
   static const themeIds = {
     'raft',
     'boring',
@@ -248,8 +222,6 @@ class AppearanceUpdatedEvent extends LiveEvent {
     'spooky',
   };
 
-  /// An unknown theme drops the frame (Web isRaftThemeId; [validTheme]
-  /// overrides [themeIds]).
   static AppearanceUpdatedEvent? read(
     Object? payload, {
     bool Function(String id)? validTheme,
@@ -269,8 +241,6 @@ class AppearanceUpdatedEvent extends LiveEvent {
   }
 }
 
-/// `activity:changed` (shared activityObjectsContract.ts): this person's
-/// Activity of [serverId] changed (object rows); read it again.
 class ActivityChangedEvent extends LiveEvent {
   const ActivityChangedEvent(this.serverId, {this.source});
   static const name = 'activity:changed';
@@ -287,16 +257,11 @@ class ActivityChangedEvent extends LiveEvent {
   }
 }
 
-/// `sync:changed` (spec §4.1a): the person's own read / Done / follow changed
-/// elsewhere. Only a reminder to pull GET /sync/changes.
 class SyncChangedEvent extends LiveEvent {
   const SyncChangedEvent();
   static const name = 'sync:changed';
 }
 
-/// `thread:reply_updated` (Web messageUpdatedApply applyThreadReplyUpdate): a
-/// thread reply's content changed in place. Merge-only: it never inserts a
-/// reply or changes counts.
 class ThreadReplyUpdatedEvent extends LiveEvent {
   const ThreadReplyUpdatedEvent(this.message);
   static const name = 'thread:reply_updated';
@@ -315,8 +280,6 @@ class ThreadReplyUpdatedEvent extends LiveEvent {
   }
 }
 
-/// List-changed pings (shared listChangedEvents.ts): `{serverId}` only; the
-/// list of that server changed, read it again if you read it at all.
 class ListChangedEvent extends LiveEvent {
   const ListChangedEvent(this.event, this.serverId);
   static const permissionUpdates = 'permission-updates:changed';
@@ -332,22 +295,17 @@ class ListChangedEvent extends LiveEvent {
   }
 }
 
-/// `server:features-changed`: a feature flag of [serverId] changed; [keys]
-/// is a hint of which ones.
 class ServerFeaturesChangedEvent extends LiveEvent {
   const ServerFeaturesChangedEvent(this.serverId, this.keys);
   static const name = 'server:features-changed';
   final String serverId;
   final List<String> keys;
 
-  /// Flags whose value changes what a list's server read returns (Web
-  /// listChangedSocket LIST_GATING_FLAGS).
   static const listGatingFlags = {
     'pro_seat_add': ListChangedEvent.seatJoinBlocks,
     'app_prompt_text_consent': ListChangedEvent.permissionUpdates,
   };
 
-  /// The list-changed pings this flag change stands for.
   Iterable<ListChangedEvent> get listPings => [
     for (final MapEntry(key: flag, value: event) in listGatingFlags.entries)
       if (keys.contains(flag)) ListChangedEvent(event, serverId),
@@ -363,10 +321,6 @@ class ServerFeaturesChangedEvent extends LiveEvent {
   }
 }
 
-/// `artifact:attachment-saved` (Web components/message/artifactAttachmentSaved.ts
-/// readArtifactAttachmentSavedEvent): an attachment of [messageId] was saved as
-/// an Artifact. It names no Artifact (who may see it differs per person), so a
-/// reader asks the server what that attachment was saved as, for them.
 class ArtifactAttachmentSavedEvent extends LiveEvent {
   const ArtifactAttachmentSavedEvent({
     required this.channelId,

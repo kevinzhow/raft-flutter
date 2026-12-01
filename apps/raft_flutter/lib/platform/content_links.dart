@@ -1,30 +1,9 @@
-/// The Web client's origin, for links a person opens in a browser (public
-/// page, invite, message link, billing return, mobile download QR).
-///
-/// The API origin does not serve the Web client, so a link built from it opens
-/// an API 404. Resolution order:
-///  1. the build's `RAFT_FRONTEND_ORIGIN`, when valid and explicitly bound to
-///     this API through `RAFT_ORIGIN` (the pinned desktop Web uses
-///     VITE_FRONTEND_URL; an alias is bound to exactly one API);
-///  2. the official pairing for a known official API origin (release builds
-///     pass no frontend define, so this is what the shipped app uses);
-///  3. the coordinator's own origin (self-hosted servers: the Web client is
-///     assumed to be served next to the API unless the build says otherwise).
 class ContentLinks {
-  /// Official API origin -> the Web app origin that serves it. Mirrors the
-  /// pinned Web's production runtime preset (`desktopRuntimeEnvironment.ts`:
-  /// frontend https://app.raft.build, API https://api.raft.build); the
-  /// api.slock.ai pair is the legacy production host the same Web build
-  /// served (`LEGACY_PRODUCTION_SERVER_URL`, `app.slock.ai` in
-  /// `defaultRaftPermalinkHostnames`). tool/release.py bakes the raft.build
-  /// pair into release builds and tool/tests/test_release.py keeps it equal
-  /// to this table.
   static const officialWebOrigins = <String, String>{
     'https://api.raft.build': 'https://app.raft.build',
     'https://api.slock.ai': 'https://app.slock.ai',
   };
 
-  /// The official Web origin for [coordinator], or null for any other server.
   static Uri? officialWebOrigin(String coordinator) {
     final origin = Uri.tryParse(coordinator.trim());
     if (origin == null || !origin.hasScheme || origin.host.isEmpty) return null;
@@ -32,12 +11,6 @@ class ContentLinks {
     return web == null ? null : Uri.parse(web);
   }
 
-  /// Web origins that may hand Login with Raft to this app's session.
-  ///
-  /// Production artifacts still redirect through the legacy Web host before
-  /// its redirect to the current one. Both belong to the official production
-  /// service. A self-hosted coordinator or an explicitly different frontend
-  /// keeps its own exact origin; official aliases do not inherit its session.
   static List<Uri> loginWebOriginsFor(String coordinator, Uri frontend) {
     final paired = officialWebOrigins[coordinator];
     if (paired == null ||

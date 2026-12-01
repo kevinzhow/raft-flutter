@@ -1,24 +1,11 @@
-// Administration rows, Web v1.24.0 features/settings/administration/*: settings
-// rows in a ListRowGroup (DS Forms › A setting's row) whose control ends the row
-// or, where the group is under 32rem wide (`@max-lg`), goes under the text.
-//   ImmediateSetting.tsx  ImmediateSwitchRow / ImmediateSaveStatus
-//   OnboardingAgentSection.tsx, ContextViewGrantsSection.tsx,
-//   GrantContextViewDialog.tsx, UsageDataSettings.tsx SwitchRow and
-//   MemberRemovalImpactNote.tsx OwnComputersTransferNote.
-// Presentation only: the app owns data, requests and confirmations.
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
 
-/// Web `@container` `@max-lg`: under 32rem the control goes under the text.
 const double _narrowWidth = 512;
 
-/// `SelectTrigger fit`: 11rem to 20rem; under the text `max-w-sm` (24rem).
 const double _fitMin = 176, _fitMax = 320, _belowMax = 384;
 
-/// raft-ui `SaveStatus` with a `SaveStatusError`: the failure of a setting that
-/// applies at once, `text-footnote text-danger-strong`, an alert. Empty it
-/// takes no room.
 class RaftAdminSaveLine extends StatelessWidget {
   const RaftAdminSaveLine(this.message, {super.key});
   final String? message;
@@ -41,8 +28,6 @@ class RaftAdminSaveLine extends StatelessWidget {
   }
 }
 
-/// One row of [RaftAdminRows]: a title, a description, lines under them
-/// (failure, hints, banners) and the control that ends the row.
 @immutable
 class RaftAdminRowSpec {
   const RaftAdminRowSpec({
@@ -56,19 +41,13 @@ class RaftAdminRowSpec {
   final Key? key;
   final String? title, description;
 
-  /// Under the text, in order.
   final List<Widget> body;
 
-  /// A switch, select or button ending the row.
   final Widget? control;
 
-  /// Under 32rem the control moves under [body] (selects and buttons; never
-  /// switches).
   final bool wrapNarrow;
 }
 
-/// The control's width inside a row: a select at the row's end is as wide as
-/// its longest option, under the text it is full width up to 24rem.
 class _ControlBelow extends InheritedWidget {
   const _ControlBelow({required this.below, required super.child});
   final bool below;
@@ -79,7 +58,6 @@ class _ControlBelow extends InheritedWidget {
   bool updateShouldNotify(_ControlBelow old) => old.below != below;
 }
 
-/// `ListRowGroup` of plain, non-interactive rows.
 class RaftAdminRows extends StatelessWidget {
   const RaftAdminRows({super.key, required this.rows});
   final List<RaftAdminRowSpec> rows;
@@ -132,7 +110,6 @@ class RaftAdminRows extends StatelessWidget {
   }
 }
 
-/// A select sized for an Administration row (`SelectTrigger fit`).
 class RaftAdminRowSelect<T> extends StatelessWidget {
   const RaftAdminRowSelect({
     super.key,
@@ -186,9 +163,6 @@ class RaftAdminRowSelect<T> extends StatelessWidget {
   }
 }
 
-/// ImmediateSwitchRow: a group with one setting whose Switch applies at once.
-/// Only a failure shows, under the description; [footer] (a warning about the
-/// current value) goes under the group so the row keeps its height.
 class RaftAdminImmediateSwitchRow extends StatelessWidget {
   const RaftAdminImmediateSwitchRow({
     super.key,
@@ -204,13 +178,11 @@ class RaftAdminImmediateSwitchRow extends StatelessWidget {
   final String title, description;
   final bool checked;
 
-  /// Null disables the switch.
   final ValueChanged<bool>? onChanged;
   final String? failure;
   final List<Widget>? footer;
   final Key? switchKey;
 
-  /// Replaces the plain description (UsageDataSettings' "Learn more").
   final Widget? descriptionSpan;
 
   @override
@@ -244,8 +216,6 @@ class RaftAdminImmediateSwitchRow extends StatelessWidget {
   );
 }
 
-/// UsageDataSettings.tsx SwitchRow: the description ends in a strong external
-/// "Learn more" link; a failed save is the banner under the group (`mt-3`).
 class RaftAdminSwitchCard extends StatelessWidget {
   const RaftAdminSwitchCard({
     super.key,
@@ -325,11 +295,6 @@ class _DescriptionWithLink extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- onboarding
-
-/// OnboardingAgentSection's group: the onboarding agent's Select and the
-/// greeting's Switch each apply when changed (a failure shows under the
-/// control), then "Server setup" when the server's projection asks for it.
 class RaftAdminOnboardingRows extends StatelessWidget {
   const RaftAdminOnboardingRows({
     super.key,
@@ -347,16 +312,13 @@ class RaftAdminOnboardingRows extends StatelessWidget {
     this.onFinishSetup,
   });
 
-  /// '' = disabled; otherwise an agent id.
   final String agentId;
 
-  /// `(id, '@name (displayName)')`.
   final List<(String, String)> agents;
   final ValueChanged<String> onAgent;
   final bool greeting;
   final ValueChanged<bool> onGreeting;
 
-  /// Loading, or a save of that setting in flight.
   final bool agentDisabled, greetingDisabled;
   final String? agentFailure, greetingFailure;
   final bool showSetup, openingSetup;
@@ -422,9 +384,6 @@ class RaftAdminOnboardingRows extends StatelessWidget {
   );
 }
 
-// ------------------------------------------------------------ context grants
-
-/// One agent allowed to read other agents' context.
 class RaftContextGrant {
   const RaftContextGrant({
     required this.id,
@@ -438,8 +397,6 @@ class RaftContextGrant {
   final VoidCallback onRevoke;
 }
 
-/// ContextViewGrantsSection's group: what the list is with Grant access at the
-/// end of the row and the list's state under the text, then a row per grant.
 class RaftContextGrantsCard extends StatelessWidget {
   const RaftContextGrantsCard({
     super.key,
@@ -451,15 +408,12 @@ class RaftContextGrantsCard extends StatelessWidget {
     this.note,
   });
 
-  /// Null until the list is read.
   final List<RaftContextGrant>? grants;
   final bool loading, failed;
 
-  /// Null disables Grant access (the list is not read yet).
   final VoidCallback? onGrant;
   final VoidCallback onRetry;
 
-  /// "{agent}'s access was already revoked."
   final String? note;
 
   @override
@@ -584,8 +538,6 @@ class RaftContextGrantsCard extends StatelessWidget {
   }
 }
 
-/// GrantContextViewDialog's message: the agent field and the disclosure of
-/// what the grant reaches.
 class RaftGrantContextBody extends StatelessWidget {
   const RaftGrantContextBody({
     super.key,
@@ -595,12 +547,10 @@ class RaftGrantContextBody extends StatelessWidget {
     required this.disclosure,
   });
 
-  /// `(id, label)` of the agents that can be granted.
   final List<(String, String)> options;
   final String agentId;
   final ValueChanged<String> onAgent;
 
-  /// Already localised, naming the picked agent.
   final String disclosure;
 
   @override
@@ -647,11 +597,6 @@ class RaftGrantContextBody extends StatelessWidget {
   }
 }
 
-// -------------------------------------------------------------- removal impact
-
-/// OwnComputersTransferNote: an info banner (`mt-3` unless [top] says
-/// otherwise) saying the Computers the viewer attached stay online while they
-/// are a member. Already localised.
 class RaftOwnComputersTransferNote extends StatelessWidget {
   const RaftOwnComputersTransferNote(
     this.message, {

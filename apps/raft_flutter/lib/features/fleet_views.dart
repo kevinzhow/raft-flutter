@@ -40,8 +40,6 @@ import '../data/resource_snapshot_cache.dart' show stableValue;
 
 export 'agent_detail_view.dart' show AgentDetailTab;
 
-/// A client generation does not change for every membership/account projection.
-/// Capture both identity and authority so late HTTP and modal closures stay private.
 class _FleetScope {
   _FleetScope(WorkspaceController w)
     : controller = w,
@@ -77,14 +75,11 @@ Future<T?> _fleetDialog<T>(
   bool guardUnsaved = true,
 }) async {
   if (!context.mounted || !authorized()) return null;
-  // Web `Dialog` layer: the recipe overlay.
   final navigator = Navigator.of(context, rootNavigator: true);
   final Route<T> route = form
-      // A form with inputs: a bottom sheet on a phone, a dialog from 768.
       ? raftFormRoute<T>(context, builder: builder, guardUnsaved: guardUnsaved)
       : RaftDialogRoute<T>(
           builder: builder,
-          // Web `DialogCard` / `ConfirmDialog`: no scrim close, Escape closes.
           dismissible: dismissible,
           capturedThemes: InheritedTheme.capture(
             from: context,
@@ -158,9 +153,6 @@ Future<void> showCredential(
   }
 }
 
-/// Account/workspace-guarded Computer registration used by both native
-/// directories; the one-time computer credential stays inside the private
-/// dialog. External agents are created by [showCreateExternalAgentDialog].
 Future<void> showFleetRegistration(
   BuildContext context,
   WorkspaceController w, {
@@ -187,8 +179,6 @@ Future<void> showFleetRegistration(
       fields: const [RaftFormField('name', 'Name', required: true)],
       onSubmit: (values) async {
         if (!valid()) throw const RaftApiException('Fleet access changed.');
-        // Web machineStore.registerMachine: behind two-step verification's
-        // "Verify it's you"; closing it registers nothing.
         final dynamic result;
         try {
           result = await withSecondFactorStepUp(
@@ -231,8 +221,6 @@ class FleetView extends StatefulWidget {
   final bool computers;
   final bool attentionOnly;
 
-  /// The workspace supplies URI-owned navigation; standalone surfaces retain
-  /// their existing Navigator route.
   final ValueChanged<Map<String, dynamic>>? onOpenDetail;
   @override
   State<FleetView> createState() => _FleetViewState();
@@ -250,8 +238,6 @@ class _FleetViewState extends State<FleetView> {
       ? WorkspaceEntityKind.computers
       : WorkspaceEntityKind.agents;
 
-  /// Rows come from the server-scoped entity directory, which fences and
-  /// clears itself on identity change and patches realtime events in place.
   List<Map<String, dynamic>> get rows => [
     if (w.server != null && w.client.user != null)
       for (final row in w.services.entityDirectory.rows(kind))
@@ -314,7 +300,6 @@ class _FleetViewState extends State<FleetView> {
     super.dispose();
   }
 
-  /// Explicit refresh and the user's own mutations re-read the list in place.
   Future<void> load() async {
     if (!current(scope) || w.server == null || w.client.user == null) return;
     await w.services.entityDirectory.refresh(kind, force: true);
@@ -378,8 +363,6 @@ class _FleetViewState extends State<FleetView> {
         !widget.attentionOnly &&
         MediaQuery.sizeOf(context).width <
             RaftLayoutMetrics.desktopBreakpoint) {
-      // Web MobileComputersPanel: the rack's toolbar and list, narrow; only
-      // the `?filter=attention` list keeps the plain rows below.
       return ComputersRackView(
         key: const PageStorageKey('fleet-computers'),
         controller: w,
@@ -394,8 +377,6 @@ class _FleetViewState extends State<FleetView> {
       return RaftMobileComputerList(
         key: const PageStorageKey('fleet-computers'),
         loading: loading,
-        // Web MobileComputersPanel: a failed first load is the load-error
-        // state; a failed refresh that kept the saved list is a banner.
         error: error == null || rows.isNotEmpty
             ? null
             : raftText(context, 'Directory could not be loaded.'),
@@ -424,7 +405,6 @@ class _FleetViewState extends State<FleetView> {
         onRetry: load,
         onAdd: state.loaded && w.can('registerMachines')
             ? () {
-                // Web AddMachineDialog's Done opens the new computer here too.
                 if (current(captured)) {
                   showAddComputerDialog(context, w, onOpenComputer: openAdded);
                 }
@@ -460,8 +440,6 @@ class _FleetViewState extends State<FleetView> {
     w.services.entityDirectory.computer(id) ?? <String, dynamic>{'id': id},
   );
 
-  /// A computer row opens its page: the workspace's URI-owned detail, or a
-  /// standalone route.
   void openComputer(Map<String, dynamic> row) {
     final captured = scope;
     if (!current(captured)) return;
@@ -581,8 +559,6 @@ class _FleetViewState extends State<FleetView> {
                         widget.onOpenDetail!(Map.of(row));
                         return;
                       }
-                      // The detail edits the shared directory, so the list is
-                      // already current when the route pops.
                       await Navigator.of(context, rootNavigator: true).push(
                         MaterialPageRoute(
                           builder: (_) => FleetDetail(
@@ -636,11 +612,8 @@ class FleetDetail extends StatefulWidget {
   });
   final List<Map<String, dynamic>> initialTrajectoryLog;
 
-  /// Feedback export worker of Report Issue; null = the build's
-  /// `RAFT_FEEDBACK_EXPORT_URL` (Web `VITE_FEEDBACK_EXPORT_URL`).
   final String? feedbackExportUrl;
 
-  /// Computers: open an agent row of "Agents on this computer".
   final ValueChanged<String>? onOpenAgent;
   final void Function(RaftProfileKind kind, String id)? onOpenCreator;
   final WorkspaceController controller;
@@ -648,25 +621,14 @@ class FleetDetail extends StatefulWidget {
   final Map<String, dynamic> initial;
   final VoidCallback? onClose;
 
-  /// The agent header carries a close action at md+ (Web profile overlay
-  /// `onClose`); the Agents route detail column has none.
   final bool closeAction;
 
-  /// A host that owns the page this detail lives on (the profile slot): called
-  /// just before the DM is opened, in place of [onClose] afterwards. [onClose]
-  /// is the host's *Back* (on a phone it pops the topmost mobile page), and
-  /// once the DM is the topmost page, running it would pop the DM the user
-  /// just opened.
   final VoidCallback? onLeaveForMessage;
 
-  /// The agent header keeps its Back at md+ too (a Search / Activity content
-  /// slot: Web `backButtonVisibility="always"`).
   final bool backAlways;
 
-  /// Web `?agentTab=` deep link (agents only).
   final AgentDetailTab initialTab;
 
-  /// Injected clock for relative labels (reminders); null = wall clock.
   final DateTime Function()? clock;
   @override
   State<FleetDetail> createState() => _FleetDetailState();
@@ -681,8 +643,6 @@ class _FleetDetailState extends State<FleetDetail> {
   int request = 0;
   bool get current => mounted && !closingForAuthority && scope.current(w);
 
-  /// The agent left the shared list: its detail was re-read once to learn
-  /// whether it is archived (read-only profile) or gone.
   bool _removedRead = false;
   String get base =>
       widget.computers ? '/servers/$serverId/machines/$id' : '/agents/$id';
@@ -704,8 +664,6 @@ class _FleetDetailState extends State<FleetDetail> {
   Route<dynamic>? profileRoute;
   bool closingForAuthority = false;
 
-  /// GET /servers/:id/machines for the agent's Computer rows; null while
-  /// in flight.
   List<Map<String, dynamic>>? machines;
   @override
   void didChangeDependencies() {
@@ -729,8 +687,6 @@ class _FleetDetailState extends State<FleetDetail> {
       return;
     }
     final route = profileRoute;
-    // An HTTP/socket completion can arrive while this route has already popped
-    // but its State is still mounted for the transition. Remove only our route.
     if (route?.isActive != true || route!.isFirst) return;
     route.navigator?.removeRoute(route);
   }
@@ -739,25 +695,16 @@ class _FleetDetailState extends State<FleetDetail> {
       ? WorkspaceEntityKind.computers
       : WorkspaceEntityKind.agents;
 
-  /// Agent detail-only fields (GET /agents/:id: runtime profile, workspace
-  /// role) cached for this route. Fields the shared directory carries win, so
-  /// realtime patches show here exactly as in the list.
   Map<String, dynamic>? detail;
 
-  /// The last accepted detail read of this agent, kept for the session so a
-  /// revisit shows the detail-only rows at the first frame.
   String get detailCacheKey => 'agent-detail/$id';
 
-  /// Whether the shared directory has listed this entity in this scope; only
-  /// then does its absence from an accepted list mean it was deleted.
   bool listed = false;
 
   Map<String, dynamic>? get directoryRow => widget.computers
       ? w.services.entityDirectory.computer(id)
       : w.services.entityDirectory.agent(id);
 
-  /// The visible row never blanks: without any accepted source it keeps the
-  /// row it already shows.
   Map<String, dynamic> compose() {
     final accepted = directoryRow;
     if (accepted != null) listed = true;
@@ -777,8 +724,6 @@ class _FleetDetailState extends State<FleetDetail> {
         !widget.computers && directory.agentDeleted(id) ||
         listed && directory.state(kind).loaded && directoryRow == null;
     if (!widget.computers && missing) {
-      // Web `AgentById`: an archived agent keeps a read-only profile. Read it
-      // once; a profile that is really gone closes (loadDetail).
       if (!_removedRead) {
         _removedRead = true;
         unawaited(loadDetail());
@@ -823,8 +768,6 @@ class _FleetDetailState extends State<FleetDetail> {
     }
     w.services.entityDirectory.addListener(directoryChanged);
     w.addListener(authorityChanged);
-    // The shared directory is read only when this scope has not settled it;
-    // a revisit renders the accepted rows with no list request.
     w.services.entityDirectory.ensure([
       kind,
       if (!widget.computers) WorkspaceEntityKind.computers,
@@ -838,8 +781,6 @@ class _FleetDetailState extends State<FleetDetail> {
       if (widget.computers || e.payload is! Map) return;
       final p = e.payload as Map;
       if (e.name == 'agent:updated' && (p['agentId'] ?? p['id']) == id) {
-        // Only this agent's stored profile changed; the list itself is
-        // re-read by the shared directory.
         timer?.cancel();
         timer = Timer(WorkspaceEntityDirectory.reloadDelay, loadDetail);
       }
@@ -858,7 +799,6 @@ class _FleetDetailState extends State<FleetDetail> {
   }
 
   /// GET /agents/:id for detail-only fields. Computers have no detail read:
-  /// the machine list row is the whole record.
   Future<void> loadDetail() async {
     if (!current || widget.computers) return;
     final ticket = ++request;
@@ -866,8 +806,6 @@ class _FleetDetailState extends State<FleetDetail> {
       final result = await w.query(base);
       if (!current || ticket != request) return;
       if (result is! Map || result['id'] != id) {
-        // Web `AgentById`: an id the server does not hold renders the
-        // "Agent unavailable" panel (it does not navigate away).
         setState(() => gone = true);
         return;
       }
@@ -881,7 +819,6 @@ class _FleetDetailState extends State<FleetDetail> {
     } on RaftApiException catch (e) {
       if (!current || ticket != request) return;
       if (e.status == 404 || e.status == 403) {
-        // An agent that left the list and cannot be read is gone: close.
         if (_removedRead) {
           closeProfile();
           return;
@@ -899,10 +836,6 @@ class _FleetDetailState extends State<FleetDetail> {
       ? canRenderWorkspaceComputer(row)
       : canRenderWorkspaceAgent(row, serverId);
 
-  /// A secondary read (GET /agents/:id detail-only fields, the shared list
-  /// refresh) failed. Web falls back silently once the profile is on screen,
-  /// so the page-level error slot is only for a profile that cannot render
-  /// yet (it carries the Retry); mutation failures use `action` instead.
   void _readFailed(Object failure, String where) {
     if (_renderable) return;
     setState(
@@ -914,8 +847,6 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// After the user's own mutation (or an explicit retry): re-read the shared
-  /// list in place and, for agents, the detail fields.
   Future<void> load() async {
     if (!current) return;
     final list = w.services.entityDirectory.refresh(kind, force: true);
@@ -941,10 +872,7 @@ class _FleetDetailState extends State<FleetDetail> {
     });
   }
 
-  /// Web AgentDetailHeader onMessage: open (or create) the DM and jump to it.
   Future<void> message() async {
-    // The DM with this agent is usually already in the sidebar: go there at
-    // once; only a first conversation asks the server to create it.
     final existing = w.dms
         .where((c) => c.json['peerId'] == id && c.json['peerType'] == 'agent')
         .firstOrNull;
@@ -955,8 +883,6 @@ class _FleetDetailState extends State<FleetDetail> {
     await _leaveFor(() => w.jumpToMessage(value['id'], null));
   }
 
-  /// Leaves the profile for a conversation: a profile slot closes itself
-  /// first (its Back would pop the page just opened), a route page pops.
   Future<void> _leaveFor(Future<void> Function() open) async {
     final leave = widget.onLeaveForMessage;
     if (leave != null) {
@@ -969,15 +895,11 @@ class _FleetDetailState extends State<FleetDetail> {
     widget.onClose?.call();
   }
 
-  /// Chat tab channel row (Web `nav.toChannel`).
   Future<void> openChannel(String channelId) async {
     if (!current) return;
     await _leaveFor(() => w.jumpToMessage(channelId, null));
   }
 
-  /// Reminder chip (Web `handleOpenReminderMsgRef`): the message the reminder
-  /// was set from, in its thread, DM or channel. A link outside the app opens
-  /// in the browser.
   Future<void> openReminderMessage(String permalink) async {
     if (!current) return;
     final link = parseRaftPermalink(
@@ -994,8 +916,6 @@ class _FleetDetailState extends State<FleetDetail> {
     await _leaveFor(() => openRaftPermalink(w, link));
   }
 
-  /// Info > Computer (Web `nav.toMachine`): the profile closes and the
-  /// Computer opens in the workspace.
   void openComputer(String machineId) {
     if (!current || !w.can('viewMachines')) return;
     w.navigation.navigate(
@@ -1009,7 +929,6 @@ class _FleetDetailState extends State<FleetDetail> {
     w.notifyListeners();
   }
 
-  /// Info > Creator: their profile replaces this one.
   void openCreator(String type, String creatorId) {
     if (!current) return;
     (widget.onOpenCreator ?? w.openProfile)(
@@ -1018,8 +937,6 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// ResetAgentDialog: one entry point, the mode is chosen in the dialog and
-  /// the confirm button runs it (no second confirmation, like Web).
   Future<void> restartReset() async {
     if (!allowed('controlAgentRuntime') || external) return;
     await _fleetDialog<bool>(
@@ -1029,7 +946,6 @@ class _FleetDetailState extends State<FleetDetail> {
       (_) => RaftResetAgentDialog(
         agentName: nonEmptyOr(row['displayName'], row['name']),
         canFullReset: allowed('resetAgentWorkspace'),
-        // Web: a plain member may only restart / reset the model.
         memberRuntimeOnly: w.server?.string('role') == 'member',
         onConfirm: resetRuntime,
       ),
@@ -1064,12 +980,8 @@ class _FleetDetailState extends State<FleetDetail> {
     }
   }
 
-  /// AgentProfileEditDialog: one field per pencil (display name, description,
-  /// role); the change is PATCHed to the agent.
   Future<void> editField(String field) async {
     require('editAgents');
-    // Role options the viewer may assign (`canChangeAgentRole`): owners and
-    // admins choose between Admin and Member.
     final role = '${row['serverRole'] ?? ''}';
     await _fleetDialog<bool>(
       context,
@@ -1088,10 +1000,8 @@ class _FleetDetailState extends State<FleetDetail> {
           await load();
         },
       ),
-      // Web `Dialog`: an outside press runs `requestClose`.
       dismissible: true,
       form: true,
-      // The dialog asks about its own dirty draft (requestClose).
       guardUnsaved: false,
     );
   }
@@ -1157,8 +1067,6 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// Web `ConfirmDialog` (raft-ui `Dialog`, `max-w-sm`): title, one plain
-  /// message, Cancel and the coloured confirm action.
   Future<void> webConfirm({
     required String title,
     required String message,
@@ -1189,14 +1097,9 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// AgentArchiveDialog: archiving is the former delete. Agents with a
-  /// workspace on a Computer choose whether it stays there or is deleted; the
-  /// profile stays open as the read-only archived profile.
   Future<void> archive() async {
     if (!current) return;
     final machineId = row['machineId'];
-    // The Computer list may still be in flight when the dialog opens: the
-    // option copy names the Computer as soon as it lands.
     String computerName() {
       final rows =
           machines ??
@@ -1232,7 +1135,6 @@ class _FleetDetailState extends State<FleetDetail> {
     if (archived) await load();
   }
 
-  /// Computers only: agents are archived ([archive]).
   Future<void> remove() async {
     if (!widget.computers) {
       await archive();
@@ -1276,7 +1178,6 @@ class _FleetDetailState extends State<FleetDetail> {
       throw const RaftApiException('This action is not available.');
     }
     require(capability);
-    // Web ResetAgentDialog: `data.error || agent.reset.failed`.
     await withWebError(
       'Failed to reset agent',
       () => w.command('POST', '$base/reset', data: {'mode': mode}),
@@ -1287,8 +1188,6 @@ class _FleetDetailState extends State<FleetDetail> {
 
   Future<void> runtimeCommand(String command) async {
     require(widget.computers ? 'controlComputers' : 'controlAgentRuntime');
-    // The confirmation opens from the row on screen (the shared directory
-    // keeps it current); the fresh read happens when the user confirms.
     String? upgradeTarget() {
       final policy = row['computerBroadcastPolicy'];
       final target = policy is Map ? policy['targetVersion'] : null;
@@ -1309,8 +1208,6 @@ class _FleetDetailState extends State<FleetDetail> {
       try {
         await w.command('POST', '$base/start', data: {});
       } on RaftApiException catch (e) {
-        // Web `noteMachineOfflineRefusal`: the Computer is offline, so the
-        // profile's offline card takes Start's place; no error strip.
         final machineId = row['machineId'];
         if (e.details['code'] == 'machine_offline' && machineId is String) {
           w.services.entityDirectory.markComputerOfflineFromRefusal(machineId);
@@ -1322,7 +1219,6 @@ class _FleetDetailState extends State<FleetDetail> {
       return;
     }
     if (!widget.computers && command == 'stop') {
-      // AgentDetailPanel `ConfirmDialog` "Stop agent" (confirm colour orange).
       await webConfirm(
         title: raftText(context, 'Stop agent'),
         message: raftFormat(
@@ -1356,7 +1252,6 @@ class _FleetDetailState extends State<FleetDetail> {
           : 'This action affects the selected runtime.',
       () async {
         require(widget.computers ? 'controlComputers' : 'controlAgentRuntime');
-        // Action time: re-read, then act only on what is still true.
         await load();
         if (!current) return;
         final fresh = upgrading ? upgradeTarget() : null;
@@ -1385,8 +1280,6 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// The "Edit runtime config" modal, then the confirmation it asks for
-  /// (Web `requestConfirm` closes the modal before the ConfirmDialog opens).
   Future<void> editRuntime() async {
     if (!allowed('editAgents')) return;
     final machineId = row['machineId'];
@@ -1416,7 +1309,6 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// Web `ReportIssueDialog` (`canManageAgent && showReportDialog`).
   Future<void> reportIssue() async {
     final captured = scope;
     bool valid() =>
@@ -1447,9 +1339,6 @@ class _FleetDetailState extends State<FleetDetail> {
         row['deletedAt'] == null &&
         allowed('editAgents');
     if (!valid() || busy) return;
-    // Web NarrowDialogContent `narrow="sheet"` for the avatar field: a bottom
-    // sheet on a narrow window, the centred card otherwise. The dialog guards
-    // its own staged change, so the route does not.
     final route = raftFormRoute<void>(
       context,
       guardUnsaved: false,
@@ -1518,8 +1407,6 @@ class _FleetDetailState extends State<FleetDetail> {
             ? editRuntime
             : null,
         onStartStop: () {
-          // Web `agentRuntimeControls`: Stop also for an agent waiting on its
-          // offline Computer; Start otherwise.
           final starting = !agentRuntimeControls(
             canControl: true,
             canStop: true,
@@ -1530,8 +1417,6 @@ class _FleetDetailState extends State<FleetDetail> {
           unawaited(
             action(
               () => runtimeCommand(starting ? 'start' : 'stop'),
-              // Web handleStop: `agent.detail.stopAgentFailed`; a refused
-              // Start without words: `agent.detail.startAgentFailed`.
               fallback: starting
                   ? "Couldn't start the agent. Try again."
                   : 'Failed to stop agent',
@@ -1579,8 +1464,6 @@ class _FleetDetailState extends State<FleetDetail> {
     );
   }
 
-  /// Web `AgentById`: the id is not an agent this server holds (deleted,
-  /// terminated or no access) once its list has loaded.
   bool gone = false;
   bool get _unavailable =>
       !widget.computers &&
@@ -1589,9 +1472,6 @@ class _FleetDetailState extends State<FleetDetail> {
           (w.services.entityDirectory.state(kind).loaded &&
               directoryRow == null));
 
-  /// Web ProfilePanel `computerNotFound`: the id is no computer this server
-  /// holds once its list has loaded (a stale link, a computer deleted
-  /// elsewhere).
   bool get _computerGone =>
       widget.computers &&
       !_renderable &&
@@ -1623,13 +1503,9 @@ class _FleetDetailState extends State<FleetDetail> {
         )
       : !widget.computers
       ? agentPanel(context)
-      // Web MachineDetailPanel (computer_detail_view.dart); the desktop
-      // detail column has no close action, like the Web route.
       : ComputerDetailPanel(
           controller: w,
           machine: row,
-          // A directory removal and the DELETE completion can both close the
-          // detail. They must share the same once-only lifecycle owner.
           onClose: closeProfile,
           onOpenAgent: widget.onOpenAgent,
           onCreateAgent: () async {
@@ -1710,7 +1586,6 @@ class _FleetInspectionState extends State<FleetInspection> {
   bool loading = true;
   String dir = '';
 
-  /// The folder [rows] were accepted for; null before the first result.
   String? shownDir;
   String get snapshotKey => 'fleet:${widget.base}/${widget.kind}';
   @override
@@ -1718,7 +1593,6 @@ class _FleetInspectionState extends State<FleetInspection> {
     super.initState();
     scope = _FleetScope(w);
     w.addListener(authorityChanged);
-    // Revisit: the accepted listing renders at once and revalidates quietly.
     final snapshot = readPageSnapshot(w, snapshotKey);
     if (snapshot != null) {
       rows = snapshot['rows'] as List<Map<String, dynamic>>;
@@ -1732,7 +1606,6 @@ class _FleetInspectionState extends State<FleetInspection> {
     if (!current) return;
     final ticket = ++request, identity = pageIdentity(w), target = dir;
     ++fileRequest;
-    // Only a folder without accepted rows shows the loading state.
     if (shownDir != target) {
       setState(() {
         loading = true;
@@ -1788,8 +1661,6 @@ class _FleetInspectionState extends State<FleetInspection> {
       await load();
       return;
     }
-    // The dialog opens at once with the file name; the content (never held
-    // locally) fills in when the read lands.
     final content = ValueNotifier<Object?>(_pendingFile);
     unawaited(
       widget.controller
@@ -1884,7 +1755,6 @@ class _FleetInspectionState extends State<FleetInspection> {
           )
         : ListView(
             children: [
-              // A failed revalidation keeps the accepted rows.
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.all(RaftSpace.x4),
@@ -1934,14 +1804,8 @@ class _FleetInspectionState extends State<FleetInspection> {
   );
 }
 
-/// What a Members row of a managed agent can do without opening its profile
-/// (Web Sidebar `member-agent` context menu).
 enum MemberAgentCommand { start, stop, restartReset }
 
-/// Whether the Members row menu offers Start, Stop and Restart / Reset for
-/// [agent]: an external agent has no managed runtime, and the viewer needs
-/// `controlAgentRuntime` (Sidebar.tsx `capabilities.controlAgentRuntime &&
-/// !isExternalAgent`).
 bool memberAgentRuntimeControllable(
   WorkspaceController w,
   Map<String, dynamic> agent,
@@ -1952,9 +1816,6 @@ bool memberAgentRuntimeControllable(
             agent['creatorId'] == w.client.user?.id ||
         w.can('controlAgentRuntime'));
 
-/// Web Sidebar `toggleContextAgentRuntime` / `resetContextAgent`: Start posts
-/// at once, Stop asks for a confirmation, Restart / Reset opens the reset
-/// dialog. Each runs under the account and workspace it was opened in.
 Future<void> runMemberAgentCommand(
   BuildContext context,
   WorkspaceController w,
@@ -1982,9 +1843,7 @@ Future<void> runMemberAgentCommand(
     case MemberAgentCommand.start:
       try {
         await w.command('POST', '$base/start', data: {});
-      } catch (_) {
-        // Web `void startAgent(id)`: a failed start shows nothing.
-      }
+      } catch (_) {}
       if (captured.current(w)) refresh();
     case MemberAgentCommand.stop:
       await _fleetDialog<bool>(
@@ -2023,7 +1882,6 @@ Future<void> runMemberAgentCommand(
         (_) => RaftResetAgentDialog(
           agentName: name,
           canFullReset: allowed('resetAgentWorkspace'),
-          // Web: a plain member may only restart / reset the model.
           memberRuntimeOnly: w.server?.string('role') == 'member',
           onConfirm: (mode) async {
             final capability = mode == 'full'

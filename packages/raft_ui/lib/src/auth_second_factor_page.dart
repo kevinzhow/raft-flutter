@@ -1,7 +1,3 @@
-// Web v1.24.0 SecondFactorSignInStep (components/auth/SecondFactorSignInStep
-// .tsx, SecondFactorCodeEntry.tsx): the "Two-step verification" page a
-// sign-in shows when the first step answered `secondFactorRequired`.
-// Presentation only: the app owns the challenge, the answer and the session.
 import 'package:flutter/widgets.dart';
 
 import 'auth_page.dart';
@@ -13,10 +9,8 @@ import 'theme.dart';
 import 'icons.dart';
 import 'localization.dart';
 
-/// The code-typed methods the page can switch between.
 enum RaftSecondFactorCodeMethod { totp, backupCode }
 
-/// One "Use …" alternative under "or" (Web `MethodSwitch appearance="buttons"`).
 class RaftSecondFactorSwitch {
   const RaftSecondFactorSwitch(this.method, this.onTap);
   final RaftSecondFactorCodeMethod method;
@@ -44,39 +38,25 @@ class RaftAuthSecondFactorPage extends StatelessWidget {
     this.onCantVerify,
   });
 
-  /// The challenge lists `recovery`: an email reset is past its wait, so
-  /// "Your reset is ready" offers Finish reset above whatever the step shows.
   final bool recoveryReady;
   final VoidCallback? onFinishRecovery;
 
-  /// "Can't use any of these?" (the email reset); hidden once the reset is
-  /// ready.
   final VoidCallback? onCantVerify;
 
-  /// `a***@example.com`, shown in bold.
   final String maskedEmail;
 
-  /// The challenge's end as a clock ("14:05"); the description names it.
   final String? expiresAt;
 
-  /// The method being answered; null when none can be used here (only a
-  /// passkey is set up): the page then ends with the passkey reason.
   final RaftSecondFactorCodeMethod? method;
 
-  /// The code input (the app's [RaftTextInput]).
   final Widget? codeField;
 
-  /// A wrong or used code, under the field (already localized).
   final String? fieldError;
 
-  /// A failure above the form (already localized).
   final String? banner;
 
-  /// This sign-in is over (expired, out of tries, locked): only "Back to sign
-  /// in" is left (already localized).
   final String? ended;
 
-  /// A passkey is listed but this client cannot use one.
   final bool passkeyUnsupported;
   final bool busy, canVerify;
   final VoidCallback? onVerify;
@@ -241,7 +221,6 @@ class RaftAuthSecondFactorPage extends StatelessWidget {
         : "Two-step verification isn't available right now. Try again later.",
   );
 
-  /// `{email}` in `<strong className="font-semibold text-foreground">`.
   InlineSpan _emailSpan(BuildContext context, String template, {String? time}) {
     final t = RaftTokens.of(context);
     final text = raftFormat(context, template, {'time': time ?? ''});

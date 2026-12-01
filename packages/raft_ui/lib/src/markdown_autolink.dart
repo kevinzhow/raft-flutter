@@ -2,22 +2,8 @@ import 'dart:convert' show HtmlEscape, HtmlEscapeMode, utf8;
 
 import 'package:markdown/markdown.dart' as md;
 
-/// Bare-URL linkification for message Markdown (Web: `remarkAutolinkBareUrls`
-/// after remark-gfm's autolink literals).
-///
-/// The stock GFM autolink only fires at a line start or after whitespace and
-/// runs to the next whitespace, so `链接：https://x`, `看这里https://x` and
-/// `（https://x）` stayed text and `https://x。然后` swallowed the CJK text.
-/// This syntax links `http(s)://` and `www.` URLs wherever they start and
-/// ends the link at CJK punctuation, an unmatched closing bracket and
-/// trailing ASCII punctuation. It is linear in the length of the source:
-/// every position is looked at once and a URL is scanned once.
-
-/// A bare URL found in a source string: the half-open range, the visible
-/// text, and the destination handed to the link handler.
 typedef RaftBareUrl = ({int start, int end, String text, String href});
 
-/// Web `CJK_URL_BOUNDARY_PUNCTUATION`.
 const _cjkBoundary = '，。、；：！？）》」』】》〉”’（《「『【〈“‘';
 
 final _cjkBoundaryUnits = {for (final c in _cjkBoundary.codeUnits) c};
@@ -31,8 +17,6 @@ final _wwwHost = RegExp(r'^www\.[a-z0-9_-]+\.[a-z0-9-]', caseSensitive: false);
 
 final _trailingEntity = RegExp(r'&[0-9a-z]+;$', caseSensitive: false);
 
-/// JavaScript `\s`: Dart's matches the same set, but the scan below works on
-/// code units so the set is spelled out.
 bool _isSpace(int c) =>
     (c >= 0x09 && c <= 0x0d) ||
     c == 0x20 ||
@@ -46,7 +30,6 @@ bool _isSpace(int c) =>
     c == 0x3000 ||
     c == 0xfeff;
 
-/// Web `isCjkTextOrWhitespace` on the character that starts [index].
 bool _cjkTextOrSpaceAt(String source, int index) {
   if (index < 0 || index >= source.length) return false;
   final c = source.codeUnitAt(index);
@@ -63,8 +46,6 @@ bool _isAsciiAlnum(int c) =>
     (c >= 0x41 && c <= 0x5a) ||
     (c >= 0x61 && c <= 0x7a);
 
-/// Letters and digits of any script (a `www.` right after one is part of a
-/// word, not a link; CJK punctuation before it is not).
 bool _isWordBefore(String source, int index) {
   final c = source.codeUnitAt(index);
   if (_isAsciiAlnum(c)) return true;
@@ -96,11 +77,6 @@ int _bracketKind(int c) => switch (c) {
   _ => -1,
 };
 
-/// The bare URL that starts at [index] in [source], or null.
-///
-/// `http://` and `https://` link wherever they appear; `www.` only at a
-/// start, after whitespace or after punctuation (so `见：www.example.com`
-/// links and `awww.example.com` does not), as remark-gfm does.
 RaftBareUrl? raftBareUrlAt(String source, int index) {
   if (index < 0 || index >= source.length) return null;
   final first = source.codeUnitAt(index) | 0x20;
@@ -121,14 +97,11 @@ RaftBareUrl? raftBareUrlAt(String source, int index) {
   }
   final www = first == 0x77;
 
-  // The raw run: to whitespace, `<`/`>`, a CJK boundary punctuation mark or
-  // a `]` with no `[` in the run (it closes an enclosing link label).
   var end = schemeEnd;
   var squareDepth = 0;
   while (end < source.length) {
     final c = source.codeUnitAt(end);
     if (_isSpace(c) || c == 0x3c || c == 0x3e) break;
-    // Reference sentinels (message_references) are their own syntax.
     if (c >= 0xe000 && c <= 0xe002) break;
     if (_cjkBoundaryUnits.contains(c)) break;
     if (c == 0x5b) {
@@ -141,7 +114,6 @@ RaftBareUrl? raftBareUrlAt(String source, int index) {
   }
   final after = end; // the character that ended the run (or the end)
 
-  // An ASCII comma followed by CJK text or whitespace is a boundary.
   for (var i = schemeEnd; i < end; i++) {
     if (source.codeUnitAt(i) != 0x2c) continue;
     final next = i + 1 < end ? i + 1 : after;
@@ -151,13 +123,11 @@ RaftBareUrl? raftBareUrlAt(String source, int index) {
     }
   }
 
-  // Trailing punctuation and unmatched closing brackets stay outside.
   final open = [0, 0, 0], close = [0, 0, 0];
   for (var i = schemeEnd; i < end; i++) {
     final c = source.codeUnitAt(i);
     final kind = _bracketKind(c);
     if (kind < 0) continue;
-    // Opening brackets are the odd-numbered of each pair's code points.
     if (c == 0x28 || c == 0x5b || c == 0x7b) {
       open[kind]++;
     } else {
@@ -201,10 +171,6 @@ RaftBareUrl? raftBareUrlAt(String source, int index) {
   );
 }
 
-/// Web 1.24 `closeEmphasisInsideBareUrls`: in `**https://x.com**说明` a
-/// mark that closes one opened before the URL ends the URL there, so the
-/// bold closes. With no opener the mark stays in the address. `_` is not a
-/// candidate: it is common in addresses.
 int _closeEmphasisInside(String source, int index, int schemeEnd, int end) {
   for (final mark in const ['**', '~~', '*']) {
     if (!_opensBefore(source, index, mark)) continue;
@@ -226,9 +192,6 @@ int _closeEmphasisInside(String source, int index, int schemeEnd, int end) {
 
 bool _isAddressWordChar(int c) => _isAsciiAlnum(c) || c == 0x5f;
 
-/// Whether an emphasis [mark] opened before [index] is still open: its last
-/// occurrence is preceded by nothing, whitespace, CJK text or punctuation
-/// other than `_`, and is not followed by whitespace.
 bool _opensBefore(String source, int index, String mark) {
   final from = _lookbackStart(source, index);
   final found = source.substring(from, index).lastIndexOf(mark);
@@ -251,9 +214,6 @@ bool _opensBefore(String source, int index, String mark) {
 
 final _punctuationOrSymbol = RegExp(r'[\p{P}\p{S}]', unicode: true);
 
-/// How far back an emphasis opener for the URL at [index] is looked for: its
-/// paragraph (back to a blank line), at most [_lookback] characters, so a
-/// message with thousands of URLs stays linear.
 int _lookbackStart(String source, int index) {
   final limit = index - _lookback < 0 ? 0 : index - _lookback;
   for (var i = index - 1; i > limit; i--) {
@@ -266,9 +226,6 @@ int _lookbackStart(String source, int index) {
 
 const _lookback = 512;
 
-/// Web 1.24 `restoreTrailingUrlMarks`: a trailing `_` or `~` that closes no
-/// emphasis (no such mark opened before the URL) belongs to the address
-/// (login links often end in a token such as `state=Ab_`).
 int _restoreTrailingMarks(String source, int index, int end) {
   var marks = end;
   while (marks < source.length &&
@@ -283,8 +240,6 @@ int _restoreTrailingMarks(String source, int index, int end) {
   return marks;
 }
 
-/// Percent-encodes what a URL cannot carry (CJK, spaces, quotes) and keeps
-/// existing `%XX` escapes, like the Web renderer's URI normalisation.
 String _destination(String url) {
   var plain = true;
   for (final c in url.codeUnits) {
@@ -315,8 +270,6 @@ String _destination(String url) {
   return out.toString();
 }
 
-/// Every bare URL in [source], left to right. Callers that must agree with
-/// the rendered links (message semantics) use this instead of a regex.
 List<RaftBareUrl> raftBareUrls(String source) {
   final found = <RaftBareUrl>[];
   var i = 0;
@@ -335,8 +288,6 @@ List<RaftBareUrl> raftBareUrls(String source) {
   return found;
 }
 
-/// Inline syntax for [raftBareUrlAt]. Registered as a custom syntax it runs
-/// before the GFM autolink, so a URL is decided here wherever it starts.
 class RaftBareUrlSyntax extends md.InlineSyntax {
   RaftBareUrlSyntax() : super(r'(?:https?://|www\.)', caseSensitive: false);
 
@@ -361,9 +312,6 @@ class RaftBareUrlSyntax extends md.InlineSyntax {
   bool onMatch(md.InlineParser parser, Match match) => false;
 }
 
-/// Replaces a link nested in a link by its content: an explicit
-/// `[text](url)` wins over a URL written in its label (Web skips link
-/// children when it linkifies). Returns [nodes].
 List<md.Node> raftFlattenNestedLinks(List<md.Node> nodes) {
   _flatten(nodes, false);
   return nodes;

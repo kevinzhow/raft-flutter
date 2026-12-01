@@ -4,10 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'design_primitives.dart';
 
-/// Source mermaid.css12–37/186–214: one responsive toolbar geometry contract.
-/// Native touch targets occupy real layout space; squeezed targets wrap rather
-/// than intercept adjacent content. Container fit is a native adaptation to the
-/// source viewport-only breakpoint, including measured translated tab labels.
 @immutable
 class RaftMermaidToolbarRecipe {
   const RaftMermaidToolbarRecipe({
@@ -26,7 +22,6 @@ class RaftMermaidToolbarRecipe {
   static const inset = EdgeInsets.symmetric(horizontal: 8, vertical: 6);
   static const compactGap = 8.0, desktopGap = 4.0;
 
-  /// The icon buttons' size: raft-ui `icon-md` since Web 1.24.
   static const iconButton = RaftMetrics.buttonMd;
 
   double targetSize(double visual) => density == RaftDensity.touch

@@ -20,7 +20,6 @@ import 'recipes/toast_styles.g.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftTypeScale;
 
-/// Tone of a toast (raft-ui `toastStyles` `tone`): picks the leading glyph.
 enum RaftToastRecipeTone {
   info('info'),
   success('success'),
@@ -29,14 +28,9 @@ enum RaftToastRecipeTone {
 
   const RaftToastRecipeTone(this.css);
 
-  /// Variant value as written in the raft-ui source.
   final String css;
 }
 
-/// The mounted Web selection toast: inline, title-only, without an icon or
-/// dismiss button (ChatPanel/ThreadPanel SELECTION_TOAST_OPTIONS). Paint comes
-/// from raft-ui toastStyles; LocalizedToastProvider overrides title to normal
-/// weight and permits wrapping. This is not the stacked/action toast variant.
 class RaftToast extends StatelessWidget {
   const RaftToast({
     super.key,
@@ -51,31 +45,18 @@ class RaftToast extends StatelessWidget {
   }) : assert(description == null || descriptionSpan == null);
   final String title;
 
-  /// `toast.success(..., { action: { label, onClick } })`: a trailing text
-  /// action (the follower removal toast's "Undo").
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// `ToastDescription` under the title (stacked in the same body column).
   final String? description;
 
-  /// Styled description, in its own semantics node so updates are silent.
   final InlineSpan? descriptionSpan;
   final RaftToastRecipeTone tone;
 
-  /// LocalizedToastProvider default (`hasIcon !== false`): the tone glyph in a
-  /// 20px `ToastIcon` cell before the body.
   final bool icon;
 
-  /// `ToastClose` (default on toasts that keep their dismiss button): a 32px
-  /// button in the trailing grid cell.
   final VoidCallback? onClose;
 
-  /// raft-ui 0.95.3 `toastStyles` (`layout: inline`) as the Web wraps it
-  /// (LocalizedToastProvider): the neutral HUD. Root, content, icon, title and
-  /// description read the recipe slots; the leading mark is the tone's Lucide
-  /// glyph (16px) in a 20px cell, and the dismiss control is a bare 16px `X`
-  /// the caller opts into (`hasClose === true`).
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -95,7 +76,6 @@ class RaftToast extends StatelessWidget {
       tokens: rt,
     );
     final onHud = ui['foreground-on-hud'];
-    // `text-callout font-normal text-foreground-on-hud` (`s.title`).
     final title = t.scale(
       RaftTypeScale.callout,
       weight: s.title.fontWeight ?? FontWeight.w400,
@@ -149,8 +129,6 @@ class RaftToast extends StatelessWidget {
             onPressed: onAction,
           )
         : null;
-    // `[&[data-has-description]_[data-slot=toast-icon]]:self-start`: the mark
-    // and the body start at the first line when a description is present.
     final cross = hasDescription
         ? CrossAxisAlignment.start
         : CrossAxisAlignment.center;
@@ -198,17 +176,11 @@ class RaftToast extends StatelessWidget {
         style: s.content,
         tokens: rt,
         child: ConstrainedBox(
-          // `--toast-title-only-min-w` (7rem, a border-box minimum).
           constraints: BoxConstraints(
             minWidth: titleOnly
                 ? math.max(0, (s.content.minWidth ?? 112) - padding.horizontal)
                 : 0,
           ),
-          // LocalizedToastProvider's `grid-cols-[auto_minmax(0,1fr)_auto]
-          // gap-x-3` keeps three tracks: a title-only body sits in the first
-          // (auto) one at the start, the two empty tracks leave their 12px
-          // gaps on the right (text 16 from the left, 40 from the right), and
-          // the 7rem minimum widens the `1fr` track.
           child: _ToastSnapWidth(
             child: titleOnly
                 ? Row(
@@ -234,10 +206,6 @@ class RaftToast extends StatelessWidget {
   }
 }
 
-/// `toastAction` / `hudTextAction`: a bold `text-callout` link in the on-HUD
-/// ink, underlined only on hover or press, a 15% on-HUD wash behind it while
-/// pressed (`after:-inset-x-2 -inset-y-3 rounded-control`), and a 2px
-/// keyboard focus outline.
 class _ToastAction extends StatelessWidget {
   const _ToastAction({
     required this.label,
@@ -250,7 +218,6 @@ class _ToastAction extends StatelessWidget {
   final Color color;
   final VoidCallback? onPressed;
 
-  /// The keyboard focus outline drawn around the action label.
   static const _focusRingWidth = 2.0;
 
   @override
@@ -309,10 +276,6 @@ class _ToastAction extends StatelessWidget {
   }
 }
 
-/// Blink lays a `w-max` box out at its fractional width but snaps the painted
-/// edges (and so every border) to whole device pixels: the content width
-/// rounds up to a whole pixel here so the root and the close button borders stay
-/// crisp like Web.
 class _ToastSnapWidth extends SingleChildRenderObjectWidget {
   const _ToastSnapWidth({required Widget super.child});
   @override
@@ -340,8 +303,6 @@ class _RenderToastSnapWidth extends RenderProxyBox {
   }
 }
 
-/// Paints its child at the whole CSS pixel (round half up) of its global
-/// origin, like Blink's pixel-snapped box painting.
 class _ToastPaintSnap extends SingleChildRenderObjectWidget {
   const _ToastPaintSnap({required Widget super.child});
   @override
@@ -380,52 +341,29 @@ class _RenderToastPaintSnap extends RenderProxyBox {
       );
 }
 
-/// Why a toast closed (the argument of `onClose`).
-enum RaftToastCloseReason {
-  /// The person pressed the toast's action (Undo). `onClose` runs before
-  /// `onAction`.
-  action,
+enum RaftToastCloseReason { action, timeout, dismissed, replaced }
 
-  /// Its time ran out.
-  timeout,
-
-  /// Swiped away, the close button, Escape, `clear()` or [RaftToastHandle.dismiss].
-  dismissed,
-
-  /// A newer toast took the place.
-  replaced,
-}
-
-/// A shown toast: lets its owner close it early (the same row acted on again,
-/// the page left). A handle whose toast is gone does nothing.
 class RaftToastHandle {
   RaftToastHandle._(this._controller, this._serial);
   final RaftToastController _controller;
   final int _serial;
 
-  /// Whether this toast is still the one on screen.
   bool get isShown =>
       _controller._serial == _serial && _controller._title != null;
 
-  /// Updates the details of a countdown without replacing its focused action.
   void updateDescription(String description) {
     if (isShown) _controller._setDescription(text: description);
   }
 
-  /// Updates a styled description without replacing its focused action.
   void updateDescriptionSpan(InlineSpan description) {
     if (isShown) _controller._setDescription(span: description);
   }
 
-  /// Closes this toast as [RaftToastCloseReason.dismissed]; a newer toast is
-  /// left alone.
   void dismiss() {
     if (isShown) _controller._finish(RaftToastCloseReason.dismissed);
   }
 }
 
-/// UI-owned transient feedback. No payload persistence or app/API dependency.
-/// A new notice replaces this owner's old notice and restarts its timeout.
 class RaftToastController extends ChangeNotifier {
   Timer? _timer;
   int _serial = 0;
@@ -447,21 +385,12 @@ class RaftToastController extends ChangeNotifier {
   bool? _dismissible;
   bool? _icon;
 
-  /// Web v1.24 `hasClose === true`: the close `X` is shown only
-  /// when the caller opted in with `dismissible: true`.
   bool get hasClose => _dismissible == true;
 
-  /// Web `hasIcon !== false`: the tone glyph. An explicit
-  /// `dismissible: false` (the selection toast, which predates the separate
-  /// flag) also drops it unless [icon] says otherwise.
   bool get hasIcon => _icon ?? _dismissible != false;
 
-  // Surfaces a narrow-layout toast must clear (the composer). Registered by
-  // the surface, read by the portal each build.
   final Map<GlobalKey, bool Function()> _avoided = {};
 
-  /// Keeps a narrow-layout toast above the box [key] is attached to while
-  /// [active] is true (a covered route's composer does not count).
   void avoid(GlobalKey key, bool Function() active) {
     _avoided[key] = active;
   }
@@ -470,12 +399,6 @@ class RaftToastController extends ChangeNotifier {
     _avoided.remove(key);
   }
 
-  /// Top edge, in [overlay]'s coordinates, of the highest avoided surface, or
-  /// null when none is on screen.
-  ///
-  /// With [reachesBottom] only a surface whose bottom edge lies within that
-  /// many px of the overlay's bottom counts (Web toastViewportBottom.ts: a
-  /// floor must reach the page's bottom).
   double? avoidedTop(RenderBox overlay, {double? reachesBottom}) {
     double? top;
     for (final entry in _avoided.entries) {
@@ -497,11 +420,6 @@ class RaftToastController extends ChangeNotifier {
     return top;
   }
 
-  /// raft-ui toast manager timing (Web toastBridge.ts): 5s, or 8s when the
-  /// toast has an action or is an error, unless [duration] is given.
-  ///
-  /// [onClose] runs once when this toast closes, with the reason; it does not
-  /// run again if the owner is disposed first. Returns a handle to close it early.
   RaftToastHandle show(
     String title, {
     Duration? duration,
@@ -511,13 +429,8 @@ class RaftToastController extends ChangeNotifier {
     VoidCallback? onAction,
     RaftToastRecipeTone tone = RaftToastRecipeTone.success,
 
-    /// Web `hasClose`: the close `X` shows only with `true` (default off). An
-    /// explicit `false` also hides the mark unless [icon] says otherwise, so
-    /// the selection toasts stay bare.
     bool? dismissible,
 
-    /// Web `hasIcon !== false`: the tone glyph before the text.
-    /// Null follows [dismissible].
     bool? icon,
     void Function(RaftToastCloseReason reason)? onClose,
   }) {
@@ -573,8 +486,6 @@ class RaftToastController extends ChangeNotifier {
 
   void clear() => _finish(RaftToastCloseReason.dismissed);
 
-  /// The toast's action was pressed: closes it as
-  /// [RaftToastCloseReason.action], then runs the action.
   void activate() {
     final action = _onAction;
     _finish(RaftToastCloseReason.action);
@@ -604,10 +515,6 @@ class RaftToastController extends ChangeNotifier {
   }
 }
 
-/// Scoped portal: inherits the owner's theme and disappears with its widget.
-/// Matches the bottom-center viewport: min(24rem, viewport - 2rem), bottom 16.
-/// Safe-area/keyboard insets protect native system chrome without moving the
-/// underlying layout or capturing focus. Hover/focus pauses the timeout.
 class RaftToastPortal extends StatefulWidget {
   const RaftToastPortal({
     super.key,
@@ -620,8 +527,6 @@ class RaftToastPortal extends StatefulWidget {
   State<RaftToastPortal> createState() => _RaftToastPortalState();
 }
 
-/// What the portal paints; kept past `controller.clear()` so the exit motion
-/// has something to fade.
 class _ToastContent {
   const _ToastContent({
     required this.title,
@@ -645,17 +550,10 @@ class _RaftToastPortalState extends State<RaftToastPortal>
   final portal = OverlayPortalController();
   bool hovered = false, focused = false;
 
-  /// The toast's focus subtree: a pressed action keeps focus while the toast
-  /// fades out, so closing hands it back and resumes the timer.
   final FocusNode _focus = FocusNode(debugLabel: 'RaftToast');
 
-  /// True until a newly shown toast has drawn its first frame: focus that
-  /// lands before then is the pressed action's late request on the toast it
-  /// replaced (Web mounts a new element, so focus does not carry over).
   bool _fresh = false;
 
-  /// Enter and exit: `opacity` and `scale` over 220ms on
-  /// `cubic-bezier(.22,1,.36,1)` (toast.mjs inline root).
   late final AnimationController _motion = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 220),
@@ -667,10 +565,8 @@ class _RaftToastPortalState extends State<RaftToastPortal>
   _ToastContent? _content;
   bool _exiting = false;
 
-  /// Swipe-to-dismiss offset (touch): down and right only.
   Offset _drag = Offset.zero;
 
-  /// The tallest floor seen while this toast is up (toastViewportBottom.ts).
   double _held = 0;
 
   @override
@@ -756,7 +652,6 @@ class _RaftToastPortalState extends State<RaftToastPortal>
   @override
   void dispose() {
     widget.controller.removeListener(changed);
-    // Only this owner's controller is affected, never another toast host.
     widget.controller.pause(false);
     _focus.dispose();
     curved.dispose();
@@ -764,13 +659,6 @@ class _RaftToastPortalState extends State<RaftToastPortal>
     super.dispose();
   }
 
-  /// Lifts the toast above the composer (Web `--toast-viewport-bottom`: the
-  /// top edge of the lowest page floor, 1rem below the toast), at every width.
-  /// A wide layout only counts a floor that reaches the overlay's bottom (the
-  /// composer, not a side panel); a narrow layout keeps every registered
-  /// surface. Measured from the last layout, then re-measured once the frame
-  /// settles (keyboard, a new attachment strip), and held at the tallest value
-  /// seen while the toast stays up.
   double composerClearance(BuildContext context) {
     double measure() {
       final overlay = Overlay.maybeOf(context)?.context.findRenderObject();
@@ -833,8 +721,6 @@ class _RaftToastPortalState extends State<RaftToastPortal>
         description: content.description,
         descriptionSpan: content.descriptionSpan,
         tone: content.tone,
-        // LocalizedToastProvider: the mark is on unless `hasIcon === false`;
-        // the close button only when the caller asked for it.
         icon: content.icon,
         onClose: content.close ? widget.controller.clear : null,
         actionLabel: content.actionLabel,
@@ -872,8 +758,6 @@ class _RaftToastPortalState extends State<RaftToastPortal>
                 focusNode: _focus,
                 onKeyEvent: _key,
                 onFocusChange: (value) {
-                  // Focus landing on a closing or replaced toast (the pressed
-                  // action's request arrives a microtask late) is handed back.
                   if (value &&
                       (_exiting || _fresh || widget.controller.title == null)) {
                     _focus.unfocus();

@@ -1,22 +1,12 @@
 import 'raft_location.dart';
 import 'workspace_navigation.dart';
 
-/// Layout adapters for the one canonical [RaftLocation]. Wide (columns) and
-/// phone (a page stack) are two projections of the same location; crossing the
-/// 768dp breakpoint translates the few identities that only mean something in
-/// one of them. Mirrors Web MainLayout, which re-derives the layout from the
-/// pathname + matchMedia(768) instead of keeping a second navigation state.
 const phonePageLimit = 8;
 
-/// Activity / Search keep a list in the master column and the picked
-/// conversation in `open=`. A phone has no master/detail: the picked
-/// conversation is a page above the list.
 bool hasContentSlot(RaftLocation location) =>
     {RaftRoute.search, RaftRoute.activity}.contains(location.route) &&
     location.content != null;
 
-/// The list page under a master/detail content slot (the Back destination).
-/// Closing a task shown in a list's detail slot closes the slot with it.
 Map<String, String?> taskSlotRemoval(RaftLocation location) => {
   if (location.query('taskMsg') != null) 'taskMsg': null,
   if (location.query('taskConversation') != null) 'taskConversation': null,
@@ -39,14 +29,11 @@ RaftLocation contentList(RaftLocation location) => _tidy(
   }),
 );
 
-/// `withQuery` leaves a bare `?` once the last parameter is gone.
 RaftLocation _tidy(RaftLocation location) =>
     location.uri.hasQuery && location.uri.query.isEmpty
     ? RaftLocation.parse(location.toString().replaceFirst('?', ''))
     : location;
 
-/// The phone page for a master/detail content slot; any other location is
-/// returned unchanged. A slot that cannot be resolved falls back to the list.
 RaftLocation locationForPhone(RaftLocation location) {
   final content = location.content;
   if (!hasContentSlot(location) || content == null) return location;
@@ -89,13 +76,10 @@ RaftLocation locationForPhone(RaftLocation location) {
     case RaftContentKind.machine:
       return at(RaftRoute.computer, content.id);
     case RaftContentKind.task:
-      // Web TaskContentSlot on a phone: the task's page over the list.
       return _tidy(location.withQuery({'open': null, 'msg': null}));
   }
 }
 
-/// `channelPage=` is a phone-only page identity; wide opens the same
-/// management surface as a dialog and keeps no such URL state.
 bool hasPhoneOnlyIdentity(RaftLocation location) =>
     location.channelPage != null;
 
@@ -104,8 +88,6 @@ RaftLocation locationForWide(RaftLocation location) =>
     ? _tidy(location.withQuery({'channelPage': null, 'channelPageAdd': null}))
     : location;
 
-/// One overlay level removed, topmost first: channel page, task, legacy task,
-/// profile, thread. Each slot owns its own query keys.
 RaftLocation? _withoutTopOverlay(RaftLocation location) {
   Map<String, String?>? removal;
   if (location.channelPage != null) {
@@ -128,12 +110,6 @@ RaftLocation? _withoutTopOverlay(RaftLocation location) {
   return removal == null ? null : _tidy(location.withQuery(removal));
 }
 
-/// The phone page stack of [location] (a content slot opened on the phone,
-/// e.g. a Search thread hit, is its own page above its list): root tab, then the list the user came
-/// from ([source], the only history-derived page), the conversation / detail,
-/// its thread and finally profile / task / channel page. Pure: it never reads
-/// history, so wide panel open/close can not leak into it. Back pops exactly
-/// one level of this chain.
 List<RaftLocation> phoneStackFor(
   RaftLocation location,
   Set<String> tabs, {
@@ -153,16 +129,12 @@ List<RaftLocation> phoneStackFor(
   final candidate = isRoot || (list ?? source)?.uri == base.uri
       ? null
       : list ?? source;
-  // A page the reader came back from (a Settings page above the Settings
-  // list, an agent above Members) is not under the one now shown.
   final from = candidate != null && _standsOn(candidate, base)
       ? null
       : candidate;
   if (isRoot) {
     stack.add(base);
   } else if (from != null) {
-    // A root the reader came from is the only page under; any other page
-    // brings the pages it stands on.
     if (WorkspaceNavigation.rootTabOf(from, tabs) == null) {
       stack.addAll(_pagesUnder(from, tabs));
     }
@@ -170,12 +142,8 @@ List<RaftLocation> phoneStackFor(
   } else {
     stack.addAll(_pagesUnder(base, tabs));
   }
-  // A thread opened straight from a list (Activity thread row) has no
-  // conversation page under it: Back returns to the list.
   final skipBase = direct && from != null && !isRoot && levels.length > 1;
   stack.addAll(levels.reversed.skip(isRoot || skipBase ? 1 : 0));
-  // Channel settings -> members are two pages of the same slot: the one the
-  // reader came through stays under it.
   if (sibling != null &&
       stack.length >= 2 &&
       sibling.channelPage != null &&
@@ -189,7 +157,6 @@ List<RaftLocation> phoneStackFor(
       : stack;
 }
 
-/// Whether [page] is [base] or one of the pages above it.
 bool _standsOn(RaftLocation page, RaftLocation base) {
   for (
     RaftLocation? up = page;
@@ -201,10 +168,6 @@ bool _standsOn(RaftLocation page, RaftLocation base) {
   return false;
 }
 
-/// The pages a non-root [page] stands on, root first: its parent pages (agent
-/// -> Members, settings page -> Settings), then the root tab. A pushed page
-/// (Members, Computers, Settings) and any other page with no parent stand on
-/// Home.
 List<RaftLocation> _pagesUnder(RaftLocation page, Set<String> tabs) {
   final parent = WorkspaceNavigation.parentPageOf(page);
   if (parent != null) {
@@ -217,12 +180,6 @@ List<RaftLocation> _pagesUnder(RaftLocation page, Set<String> tabs) {
   return [WorkspaceNavigation.tabHomeOf(page, tabs)];
 }
 
-/// The non-hierarchical Back destination: the page observed immediately before
-/// the current one (Activity -> channel, Search -> result, channel -> channel
-/// from a link). Only entries made while the phone layout was live count
-/// (index >= [floor]): the columns' history (sidebar switches, panel
-/// open/close) is not a phone journey. Lists and tab roots stay eligible from
-/// any age, as they are the pages a wide master/detail slot was opened from.
 RaftLocation? phoneReturnSource(
   List<RaftLocation> entries,
   int index,
@@ -267,8 +224,6 @@ RaftLocation _baseOf(RaftLocation location) {
   return base;
 }
 
-/// The channel page the reader opened the current one from (settings ->
-/// members), the previous history entry when it differs only in that slot.
 RaftLocation? channelPageSibling(
   List<RaftLocation> entries,
   int index,
@@ -285,9 +240,6 @@ RaftLocation? channelPageSibling(
       : null;
 }
 
-/// True when the overlay page on [current] (thread, profile, ...) was opened
-/// together with its conversation from another page, without the bare
-/// conversation ever being shown in between.
 bool openedDirectly(
   List<RaftLocation> entries,
   int index,

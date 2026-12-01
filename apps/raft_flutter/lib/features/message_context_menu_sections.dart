@@ -5,18 +5,6 @@ import '../data/workspace_controller.dart';
 import 'message_menu_targets.dart';
 import 'message_task_actions.dart';
 
-/// The message context menu's content (Web v1.24 MessageItem context menu,
-/// MessageItem.tsx:4777-5000): the reaction row, then the sections by what
-/// the action does. Keep going here: Reply in thread, Follow, Mark thread as
-/// unread, the task entry. Take it elsewhere: Copy link, Copy Markdown,
-/// Select text (touch), Forward, Select message. Just for me: Save,
-/// Translate, Mark the channel or DM as unread. [pick] receives the chosen
-/// entry's id; the caller runs it after the menu closes.
-///
-/// [translate] is null when manual translation is not offered, else whether
-/// it is pending. [follow] is null when the thread cannot be followed here,
-/// else whether it is followed. View Context (agent messages) is not here
-/// yet.
 RaftMessageContextMenu messageContextMenu(
   BuildContext menuContext,
   WorkspaceController w, {
@@ -116,7 +104,6 @@ RaftMessageContextMenu messageContextMenu(
             saved ? RaftGlyph.bookmarkMinus : RaftGlyph.bookmark,
           ),
         ),
-        // Translating… while the request is pending.
         if (translate != null)
           RaftMessageContextMenuItem(
             key: const ValueKey('message-menu-translate'),

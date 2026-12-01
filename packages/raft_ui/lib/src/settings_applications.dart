@@ -1,10 +1,3 @@
-// Settings > Workspace > Applications from the Web client (raft-source
-// 26f77ef, packages/web/src/components/settings/SettingsPanel.tsx
-// IntegrationsSection + AppNotificationsControls.tsx +
-// SettingsSegmentedControls.tsx ConnectedAppsTabSegmentedControl): the
-// Apps toolbar, the three app collections (grid or list), and the listing
-// and installed-app detail cards.
-// The app supplies the projected rows and callbacks; class lists live here.
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
 import 'raft/button.dart';
@@ -62,12 +55,10 @@ enum RaftConnectedAppsTab { marketplace, installed, myApps }
 
 enum RaftConnectedAppsLayout { grid, list }
 
-/// A raft-ui `Badge` on an app row.
 @immutable
 class RaftConnectedAppBadge {
   const RaftConnectedAppBadge(this.label, {this.variant, this.appearance});
 
-  /// ConnectedAppDistributionBadge / origin badges.
   const RaftConnectedAppBadge.success(String label)
     : this(
         label,
@@ -93,37 +84,21 @@ class RaftConnectedAppBadge {
   final RaftBadgeRecipeAppearance? appearance;
 }
 
-/// The marketplace card's trailing state.
-enum RaftMarketplaceAppState {
-  /// `Badge variant="success"` Installed.
-  installed,
+enum RaftMarketplaceAppState { installed, install, available }
 
-  /// The `bg-accent-soft … btn-brutal-sm theme-brutal:bg-brutal-pink`
-  /// Install pill (managers).
-  install,
-
-  /// `Badge appearance="outline"` Available (read-only viewers).
-  available,
-}
-
-/// ConnectedAppLogo: AvatarSlot `type="app"` (initials placeholder or logo).
 enum RaftAppLogoSize {
   xs(27, 11, 13),
 
-  /// `surface-list`: `!size-8 !border-2`, `text-xs`.
   sm(32, 12, 16),
 
-  /// `mention-card`: `!size-12 !border-2`, `text-lg`.
   md(48, 18, 28),
 
-  /// `account-tile`: `!size-14 !border-2`, `text-xl`.
   lg(56, 20, 28);
 
   const RaftAppLogoSize(this.box, this.fontSize, this.lineHeight);
   final double box, fontSize, lineHeight;
 }
 
-/// One marketplace listing card.
 @immutable
 class RaftMarketplaceAppTile {
   const RaftMarketplaceAppTile({
@@ -147,7 +122,6 @@ class RaftMarketplaceAppTile {
   final VoidCallback? onOpen;
 }
 
-/// One Installed / My apps row (SurfaceListItem).
 @immutable
 class RaftConnectedAppRow {
   const RaftConnectedAppRow({
@@ -171,25 +145,20 @@ class RaftConnectedAppRow {
   });
   final String id, name, initials;
 
-  /// `category · developer` (Installed) or the category (My apps).
   final String meta;
   final String? logoUrl, description, homepageUrl, homepageLabel, statusHint;
   final VoidCallback? onOpenHomepage;
   final List<RaftConnectedAppBadge> badges;
   final bool needsAdminReview;
 
-  /// Non-editable installed apps: the name is a button opening the access
-  /// detail.
   final VoidCallback? onOpenName;
   final VoidCallback? onReviewPermissions;
 
-  /// Edit (Pencil) / Uninstall.
   final String? actionLabel;
   final RaftGlyph? actionGlyph;
   final VoidCallback? onAction;
 }
 
-/// IntegrationsSection page body.
 class RaftConnectedAppsSection extends StatelessWidget {
   const RaftConnectedAppsSection({
     super.key,
@@ -231,26 +200,21 @@ class RaftConnectedAppsSection extends StatelessWidget {
     this.marketplaceLoading = false,
   });
 
-  /// `renderClientSecretReveal` under the filters while the editor is closed.
   final Widget? secretReveal;
   final String? adminNote;
   final bool loading;
 
-  /// Own a bounded settings viewport and mount only visible app rows.
   final bool scrollable;
 
-  /// Register app (managers).
   final VoidCallback? onRegister;
   final RaftConnectedAppsTab tab;
 
-  /// Marketplace is absent in Settings and until its total arrives on the page.
   final ({int? marketplace, int installed, int myApps}) counts;
   final ValueChanged<RaftConnectedAppsTab> onTab;
   final TextEditingController searchController;
   final ValueChanged<String>? onSearch;
   final String category;
 
-  /// Category value → label (`all` first).
   final List<(String, String)> categories;
   final ValueChanged<String> onCategory;
   final RaftConnectedAppsLayout layout;
@@ -259,7 +223,6 @@ class RaftConnectedAppsSection extends StatelessWidget {
   final List<RaftMarketplaceAppTile> marketplace;
   final List<RaftConnectedAppRow> rows;
 
-  /// The empty box under an empty collection.
   final String? emptyMessage;
   final String? emptyDetail;
   final String? myAppsIntro, reviewNote;
@@ -334,7 +297,6 @@ class RaftConnectedAppsSection extends StatelessWidget {
                 _MarketplaceCard(app: app, layout: layout),
             ],
           ),
-          // The (possibly empty) grid keeps its `space-y-3` bottom margin.
           if (empty != null) const SizedBox(height: 12),
           ?empty,
           if (marketplace.isNotEmpty && marketplaceFooter != null)
@@ -812,11 +774,9 @@ class _AppsScope extends RaftFitItem {
   }
 }
 
-/// `text-xs leading-relaxed` (12 / 19.5).
 TextStyle _relaxed(RaftTokens t, Color color) =>
     RaftTypography.inherited(t, size: 12, line: 12 * 1.625, color: color);
 
-/// ConnectedAppsErrorBanner: `Banner intent="warning" density="sm"`.
 class RaftConnectedAppsError extends StatelessWidget {
   const RaftConnectedAppsError(this.message, {super.key});
   final String message;
@@ -830,8 +790,6 @@ class _EmptyBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    // Web: `<div className="px-4 py-8 text-center text-callout
-    // text-foreground-hint">`, bare text without a card.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
       child: Center(
@@ -1005,8 +963,6 @@ class _AppCardSkeleton extends StatelessWidget {
   }
 }
 
-/// `grid gap-3 md:grid-cols-2` (rows stretch to the taller card) or
-/// `space-y-2`.
 class _Collection extends StatelessWidget {
   const _Collection({super.key, required this.layout, required this.children});
   final RaftConnectedAppsLayout layout;
@@ -1049,8 +1005,6 @@ class _Collection extends StatelessWidget {
   }
 }
 
-/// Variable-height app cards retain the source's equal-height grid pairs.
-/// Only visible pairs perform the intrinsic measurement.
 class _SliverCollection extends StatelessWidget {
   const _SliverCollection({required this.layout, required this.children});
   final RaftConnectedAppsLayout layout;
@@ -1143,7 +1097,6 @@ class _LayoutToggle extends RaftFitItem {
   }
 }
 
-/// ConnectedAppLogo uses the identity avatar recipe in each of its slots.
 class RaftAppLogo extends StatelessWidget {
   const RaftAppLogo({
     super.key,
@@ -1344,8 +1297,6 @@ class _MarketplaceCard extends StatelessWidget {
   }
 }
 
-/// ConnectedAppSummary: `mt-1 line-clamp-2 break-words text-sm leading-snug
-/// text-foreground-muted theme-brutal:text-black/65` (+ Tooltip).
 class _Summary extends StatelessWidget {
   const _Summary(this.description);
   final String description;
@@ -1375,8 +1326,6 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// ConnectedAppUrlLink inherits the surrounding weight and uses `font-mono
-/// text-mono-meta` with the external link icon.
 class RaftConnectedAppUrlLink extends StatelessWidget {
   const RaftConnectedAppUrlLink({
     super.key,
@@ -1407,8 +1356,6 @@ class RaftConnectedAppUrlLink extends StatelessWidget {
                   visible,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  // `decoration-[1.5px] underline-offset-[3px]`: the line
-                  // stops before the arrow.
                   underlineOffset: 3,
                   underlineThickness: 1.5,
                   style: t.scale(
@@ -1419,8 +1366,6 @@ class RaftConnectedAppUrlLink extends StatelessWidget {
                   ),
                 ),
               ),
-              // raft-ui `TextLinkExternalIcon`: ArrowUpRight, 0.857em, 2px
-              // after the text.
               const SizedBox(width: 2),
               RaftIcon(
                 RaftGlyph.arrowUpRight,
@@ -1435,9 +1380,6 @@ class RaftConnectedAppUrlLink extends StatelessWidget {
   }
 }
 
-/// Installed / My apps row: `SurfaceListItem interactive={false}`; grid
-/// `flex min-h-[184px] flex-col gap-3`, list `flex-col gap-3
-/// sm:flex-row sm:items-center sm:justify-between`.
 class _AppRowCard extends StatelessWidget {
   const _AppRowCard({required this.row, required this.layout});
   final RaftConnectedAppRow row;
@@ -1603,12 +1545,6 @@ class _AppRowCard extends StatelessWidget {
   }
 }
 
-// ── Detail modals ──
-
-/// ConnectedAppDetailSection: `border … p-3 shadow-raft-sm` on
-/// `bg-layer-panel` (white) or `bg-layer-canvas-muted
-/// theme-brutal:bg-brutal-cream` (cream), SectionEyebrow title, optional
-/// `mt-1 text-xs leading-relaxed` description, `mt-3` content.
 class RaftConnectedAppDetailSection extends StatelessWidget {
   const RaftConnectedAppDetailSection({
     super.key,
@@ -1660,8 +1596,6 @@ class RaftConnectedAppDetailSection extends StatelessWidget {
   }
 }
 
-/// ConnectedAppDetailRow: `flex-col gap-1 py-2 sm:flex-row sm:items-start
-/// sm:justify-between sm:gap-3`, muted label, bold right-aligned value.
 class RaftConnectedAppDetailRow extends StatelessWidget {
   const RaftConnectedAppDetailRow({
     super.key,
@@ -1732,7 +1666,6 @@ class RaftConnectedAppDetailRow extends StatelessWidget {
   }
 }
 
-/// The `font-mono text-mono-meta` value inherits its detail row's weight.
 class RaftConnectedAppMonoValue extends StatelessWidget {
   const RaftConnectedAppMonoValue(this.value, {super.key});
   final String value;
@@ -1752,10 +1685,6 @@ class RaftConnectedAppMonoValue extends StatelessWidget {
   }
 }
 
-/// OAuthScopeSummaryPanel: SectionEyebrow title, optional description, and
-/// the `<details>` box (`border … bg-layer-canvas-muted
-/// theme-brutal:bg-brutal-cream p-2`) whose `Declared access` summary
-/// discloses the compact scope chips.
 class RaftOAuthScopeSummary extends StatefulWidget {
   const RaftOAuthScopeSummary({
     super.key,
@@ -1769,14 +1698,11 @@ class RaftOAuthScopeSummary extends StatefulWidget {
   final String title;
   final String? description;
 
-  /// Visible scopes (already normalised by the caller).
   final List<String> scopes;
   final Map<String, String> tooltips;
 
-  /// `requiresResource` scopes (`bg-accent-soft/30` chips).
   final Set<String> resourceScopes;
 
-  /// `No active grant scopes…` when [scopes] is empty.
   final String? emptyLabel;
   @override
   State<RaftOAuthScopeSummary> createState() => _RaftOAuthScopeSummaryState();
@@ -1824,7 +1750,6 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
       children: [
         RaftSectionEyebrow(widget.title),
         if (widget.description != null) ...[
-          // `space-y-2` bottom margin collapses with the description's `mt-2`.
           const SizedBox(height: 8),
           Text(
             widget.description!,
@@ -1850,7 +1775,6 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
                   expanded: open,
                   child: Row(
                     children: [
-                      // The `<summary>` disclosure marker.
                       SizedBox(
                         width: 10,
                         height: summary.fontSize!,
@@ -1897,8 +1821,6 @@ class _RaftOAuthScopeSummaryState extends State<RaftOAuthScopeSummary> {
   }
 }
 
-/// Blink's painted `<summary>` marker: a solid triangle (6 x 8 closed,
-/// 8 x 6 open) centred in the 13px marker box.
 class _DisclosureMarker extends CustomPainter {
   const _DisclosureMarker(this.open, this.color);
   final bool open;
@@ -1925,7 +1847,6 @@ class _DisclosureMarker extends CustomPainter {
       old.open != open || old.color != color;
 }
 
-/// The requested or installed App permissions with an inset scope group.
 class RaftAppPermissionsSummary extends StatelessWidget {
   const RaftAppPermissionsSummary({
     super.key,
@@ -1937,11 +1858,9 @@ class RaftAppPermissionsSummary extends StatelessWidget {
   });
   final String? description;
 
-  /// (label, values, empty copy) per column.
   final List<(String, List<String>, String)> columns;
   final RaftConnectedAppBadge? badge, reviewBadge;
 
-  /// The loading line replaces the section while the state reads.
   final String? loading;
   @override
   Widget build(BuildContext context) {
@@ -2085,10 +2004,6 @@ class RaftAppPermissionsSummary extends StatelessWidget {
   }
 }
 
-/// The listing / installed-app detail `Card` (`w-full max-w-2xl space-y-4
-/// p-5`) in the Web `Modal` layer: logo, SectionEyebrow, `text-xl font-bold`
-/// title with badge, byline, close button, then [sections] and the
-/// `border-t-2 pt-4` footer.
 class RaftConnectedAppDetailCard extends StatelessWidget {
   const RaftConnectedAppDetailCard({
     super.key,
@@ -2110,7 +2025,6 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
   final VoidCallback onClose;
   final List<Widget> sections;
 
-  /// Footer buttons (`flex items-center justify-end gap-2`).
   final List<Widget> footer;
   @override
   Widget build(BuildContext context) {
@@ -2210,7 +2124,6 @@ class RaftConnectedAppDetailCard extends StatelessWidget {
   }
 }
 
-/// A modal footer / danger-zone `Button` (`size="md"`).
 class RaftConnectedAppButton extends StatelessWidget {
   const RaftConnectedAppButton({
     super.key,
@@ -2232,8 +2145,6 @@ class RaftConnectedAppButton extends StatelessWidget {
   );
 }
 
-/// Danger zone body: `flex-col gap-3 sm:flex-row sm:items-center
-/// sm:justify-between`, `text-footnote` copy and the action.
 class RaftConnectedAppDangerRow extends StatelessWidget {
   const RaftConnectedAppDangerRow({
     super.key,
@@ -2264,13 +2175,10 @@ class RaftConnectedAppDangerRow extends StatelessWidget {
   }
 }
 
-/// `text-sm leading-relaxed` paragraph inside a detail section
-/// (`mb-2 … text-foreground-muted theme-brutal:text-black/70`).
 class RaftConnectedAppParagraph extends StatelessWidget {
   const RaftConnectedAppParagraph(this.text, {super.key, this.small = false});
   final String text;
 
-  /// `text-xs` (Distribution note).
   final bool small;
   @override
   Widget build(BuildContext context) {
@@ -2285,8 +2193,6 @@ class RaftConnectedAppParagraph extends StatelessWidget {
   }
 }
 
-/// ConfirmDialog message with an inline code value between the catalog
-/// prefix and suffix.
 class RaftInlineCodeMessage extends StatelessWidget {
   const RaftInlineCodeMessage({
     super.key,
@@ -2327,9 +2233,6 @@ class RaftInlineCodeMessage extends StatelessWidget {
   }
 }
 
-/// InstalledAppNotifications `approval_required` strip: `border-l-4
-/// border-warning bg-warning-soft px-3 py-2` with the notice, the newly
-/// requested groups and the approve action.
 class RaftAppPermissionsApproval extends StatelessWidget {
   const RaftAppPermissionsApproval({
     super.key,

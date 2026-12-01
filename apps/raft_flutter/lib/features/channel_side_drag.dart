@@ -1,22 +1,3 @@
-// Moving a section among the side columns (Web v1.24 `sideSectionDrag.tsx`):
-// a pointer picks a section up by the grip on its head, the keyboard by the
-// same grip (Space picks up, the arrows go through the places, Space drops,
-// Escape cancels); each step is announced by the section's name.
-//
-// The section stays where it is, faded, and a compact copy of its head (icon
-// and title) follows the pointer. The place under the pointer is a dashed area:
-// a strip on a column's edge for a new column, a band in a column for a place
-// among its sections; a new column the window can't hold shows why beside the
-// pointer. Nothing moves until the drop, which saves the layout once
-// (ChannelSideStore.moveSection). Escape, or a release over no place, cancels.
-//
-// Only where Web allows it: beside the chat (not floating or covering), with a
-// pointer (not by touch), and more than one section open. The area keeps
-// [ChannelSideDragController.enabled] current.
-//
-// Where the sections' boxes are is read from the tree when the drag starts, by
-// the card's GlobalKey (also what lets a card keep its body, scroll and focus
-// when a move puts it in another column).
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -27,21 +8,16 @@ import 'channel_side_drop_targets.dart';
 import 'channel_side_layout.dart';
 import 'channel_side_store.dart';
 
-/// The pointer must move this far from the press to pick a section up.
 const channelSideDragSlop = 4.0;
 
-/// A keyboard drag sets the copy this far in from the place's corner, so the
-/// place's dashed outline still shows (Web `DRAG_KEYBOARD_OFFSET_PX`).
 const _keyboardLift = 6.0;
 const _proxyMaxWidth = 240.0, _proxyMinHeight = 40.0, _hintMaxWidth = 320.0;
 
-// The grip (Web `top-1.5 h-6 w-24`) and its bar (`top-[2px] h-1 w-14`).
 const _gripWidth = 96.0, _gripHeight = 24.0, _gripTop = RaftSpace.x1_5;
 const _barWidth = 56.0, _barHeight = RaftSpace.x1, _barTop = RaftSpace.half;
 
 enum ChannelSideDragVia { pointer, keyboard }
 
-/// A section's name as the drag says it (Web `SECTION_TITLE`).
 String channelSideDragTitle(BuildContext context, ChannelSideSection s) =>
     switch (s) {
       ChannelSideSection.tasks => raftText(context, 'Tasks'),
@@ -51,7 +27,6 @@ String channelSideDragTitle(BuildContext context, ChannelSideSection s) =>
       _ => s.name,
     };
 
-/// "A, B and C" the way `Intl.ListFormat` writes a conjunction.
 String channelSideNames(BuildContext context, List<String> names) {
   final zh = Localizations.localeOf(context).languageCode == 'zh';
   if (names.length < 2) return names.join();
@@ -66,14 +41,11 @@ String channelSideNames(BuildContext context, List<String> names) {
 typedef _Head = ({BuildContext context, FocusNode focus});
 
 class ChannelSideDragController extends ChangeNotifier {
-  /// One per section: the card keeps its element (body, scroll, focus) when a
-  /// move puts it in another column.
   final cardKeys = <ChannelSideSection, GlobalKey>{
     for (final s in ChannelSideSection.values)
       s: GlobalKey(debugLabel: 'channel side card ${s.name}'),
   };
 
-  /// The section held now; for the faded card and the grips.
   final active = ValueNotifier<ChannelSideSection?>(null);
 
   final _heads = <ChannelSideSection, _Head>{};
@@ -88,14 +60,10 @@ class ChannelSideDragController extends ChangeNotifier {
   List<ChannelSideDropTarget> targets = const [];
   ChannelSideDropTarget? target;
 
-  /// The pointer in the area's coordinates; where a keyboard drag's copy
-  /// stands is [lift].
   Offset pointer = Offset.zero;
   Offset grab = Offset.zero;
   Offset? lift;
 
-  /// The grip a keyboard drop put the focus back on: its tooltip stays shut
-  /// until the focus leaves it.
   ChannelSideSection? quietGrip;
 
   BuildContext? _at;
@@ -103,8 +71,6 @@ class ChannelSideDragController extends ChangeNotifier {
   bool get enabled => _enabled;
   bool get dragging => section != null;
 
-  /// What the area says, every build: [fits] tells whether the window holds a
-  /// layout; [enabled] where sections may be moved at all.
   void sync({
     required ChannelSideStore store,
     required BuildContext area,
@@ -125,13 +91,11 @@ class ChannelSideDragController extends ChangeNotifier {
 
   void unregister(ChannelSideSection s, BuildContext context) {
     if (_heads[s]?.context == context) _heads.remove(s);
-    // The card went while it was held (closed, or another channel).
     if (section == s) {
       WidgetsBinding.instance.addPostFrameCallback((_) => end(false));
     }
   }
 
-  /// A card's own element, and its fade while it is the one held.
   Widget card(ChannelSideSection s, Widget child) => KeyedSubtree(
     key: cardKeys[s],
     child: ValueListenableBuilder<ChannelSideSection?>(
@@ -142,11 +106,6 @@ class ChannelSideDragController extends ChangeNotifier {
     ),
   );
 
-  // ---- the places ----------------------------------------------------------
-
-  /// Picks [s] up. [at] is its head's context (the words come from it);
-  /// [global] the pointer for a pointer drag. False where there is nowhere to
-  /// go.
   bool begin(
     ChannelSideSection s,
     BuildContext at,
@@ -186,8 +145,6 @@ class ChannelSideDragController extends ChangeNotifier {
     final picked = raftFormat(at, 'Picked up {name}.', {
       'name': channelSideDragTitle(at, s),
     });
-    // An edge too narrow for a new column isn't offered to the keyboard: it
-    // hears why once, here.
     _say(
       how == ChannelSideDragVia.keyboard && places.any((t) => !t.fits)
           ? '$picked ${raftText(at, 'The window is too narrow for another column.')}'
@@ -275,7 +232,6 @@ class ChannelSideDragController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Arrows go through the places the window holds, wrapping round.
   void step(int by) {
     if (!dragging || via != ChannelSideDragVia.keyboard) return;
     final places = [
@@ -301,7 +257,6 @@ class ChannelSideDragController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Puts the section down at the place under the hand, or back where it was.
   void end(bool commit) {
     final s = section;
     if (s == null || _disposed) return;
@@ -320,8 +275,6 @@ class ChannelSideDragController extends ChangeNotifier {
     if (landing) {
       _store!.moveSection(s, t.drop);
       if (how == ChannelSideDragVia.keyboard) {
-        // The move can put its head in another column: the keyboard stays on
-        // the grip.
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _heads[s]?.focus.requestFocus(),
         );
@@ -404,12 +357,6 @@ class ChannelSideDragController extends ChangeNotifier {
   }
 }
 
-// ---- the grip ---------------------------------------------------------------
-
-/// A card's head with its drag grip (the `ChannelSideHeadWrapper` the area
-/// gives every card): a 96x24 target centred on the head's top edge, only the
-/// grip is the handle, the rest of the head keeps its clicks. Hovering the head
-/// shows the grip's 56x4 bar. [enabled] false: no grip at all.
 class ChannelSideHead extends StatefulWidget {
   const ChannelSideHead({
     super.key,
@@ -511,8 +458,6 @@ class _ChannelSideHeadState extends State<ChannelSideHead> {
 
   void _focusChanged(bool focused) {
     if (!focused) {
-      // Picked up by keyboard and the focus moves away: cancelled, not left
-      // armed.
       if (drag.section == section && drag.via == ChannelSideDragVia.keyboard) {
         drag.end(false);
       }
@@ -527,8 +472,6 @@ class _ChannelSideHeadState extends State<ChannelSideHead> {
     onExit: (_) => setState(() => hovered = false),
     child: LayoutBuilder(
       builder: (context, box) {
-        // In compact card headers, the buttons reach under the middle of
-        // the bar. Keep the grip above their pointer targets.
         final compact =
             (section == ChannelSideSection.tasks ||
                 section == ChannelSideSection.files) &&
@@ -617,7 +560,6 @@ class _ChannelSideHeadState extends State<ChannelSideHead> {
   }
 }
 
-/// The grip's bar: 56x4, rounded, 2px from the grip's top.
 class _GripBar extends CustomPainter {
   const _GripBar(this.color);
   final Color? color;
@@ -643,10 +585,6 @@ class _GripBar extends CustomPainter {
   bool shouldRepaint(_GripBar old) => old.color != color;
 }
 
-// ---- what the hand holds ------------------------------------------------------
-
-/// In the area's stack, over everything: the place's dashed area, the copy the
-/// hand holds, and the refusal's reason.
 class ChannelSideDragLayer extends StatelessWidget {
   const ChannelSideDragLayer({super.key, required this.drag});
   final ChannelSideDragController drag;
@@ -709,8 +647,6 @@ class ChannelSideDragLayer extends StatelessWidget {
   );
 }
 
-/// `DropPlaceholder opaque`: a 1.5px dashed `line-strong` outline on
-/// `fill-subtle` over the canvas, square.
 class _Placeholder extends StatelessWidget {
   const _Placeholder({required this.tokens});
   final RaftTokens tokens;
@@ -740,7 +676,6 @@ class _DashedBox extends CustomPainter {
       ..color = line
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
-    // Chromium's dashes: 3x the width, the gaps spread evenly over the path.
     const dash = width * 3;
     for (final metric in path.computeMetrics()) {
       final count = ((metric.length + dash) / (dash * 2)).floor().clamp(
@@ -759,8 +694,6 @@ class _DashedBox extends CustomPainter {
   bool shouldRepaint(_DashedBox old) => old.fill != fill || old.line != line;
 }
 
-/// `DragLift`: an opaque popover surface, `shadow-float` and the `line-seam`
-/// ring; the section's icon and title, 240px at most.
 class _Proxy extends StatelessWidget {
   const _Proxy({required this.tokens, required this.section});
   final RaftTokens tokens;
@@ -820,7 +753,6 @@ class _Proxy extends StatelessWidget {
   }
 }
 
-/// `DragRefusalHint`: a HUD chip with the reason.
 class _Hint extends StatelessWidget {
   const _Hint({required this.tokens, required this.text});
   final RaftTokens tokens;
@@ -857,8 +789,6 @@ class _Hint extends StatelessWidget {
   }
 }
 
-/// The copy: with the pointer it hangs by the point it was picked up at (kept
-/// inside it); with the keyboard it stands at [at], the place's corner.
 class _ProxyLayout extends SingleChildLayoutDelegate {
   const _ProxyLayout({this.at, required this.pointer, required this.grab});
   final Offset? at;
@@ -880,9 +810,6 @@ class _ProxyLayout extends SingleChildLayoutDelegate {
       old.at != at || old.pointer != pointer || old.grab != grab;
 }
 
-/// The chip sits right of and below the pointer; left of it near the right
-/// edge, above it near the bottom; 8px inside the area (Web
-/// `placeRefusalHint`).
 class _HintLayout extends SingleChildLayoutDelegate {
   const _HintLayout(this.pointer);
   final Offset pointer;

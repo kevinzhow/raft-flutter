@@ -1,10 +1,4 @@
 // Web AgentDetailPanel "Update official identity": on the server's onboarding
-// agent (Cindy) a manager can adopt Raft's official name, display name, role
-// and avatar. `GET /agents/:id/onboarding-identity-adoption` previews the
-// changes (`canAdopt` false once the agent already matches); the button opens
-// a review of each field, before -> after, and `POST` applies it. Granting the
-// server admin role is called out. The server broadcasts `agent:updated`, so
-// the profile follows by itself.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -15,7 +9,6 @@ import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'private_route_guard.dart' show workspaceAuthority;
 
-/// `OnboardingIdentityChange`.
 typedef IdentityChange = ({
   String field,
   String label,
@@ -23,7 +16,6 @@ typedef IdentityChange = ({
   String? after,
 });
 
-/// `OnboardingIdentityAdoptionPreview` as far as the screen reads it.
 class IdentityAdoptionPreview {
   const IdentityAdoptionPreview({
     required this.canAdopt,
@@ -32,7 +24,6 @@ class IdentityAdoptionPreview {
   final bool canAdopt;
   final List<IdentityChange> changes;
 
-  /// A change grants the onboarding agent the server admin role.
   bool get grantsServerAdmin =>
       changes.any((c) => c.field == 'serverRole' && c.after == 'admin');
 
@@ -70,8 +61,6 @@ class AgentOnboardingIdentity extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
 
-  /// The agent's name, display name, description and avatar: a change of any
-  /// of them (the adoption itself, an edit elsewhere) reads the preview again.
   final String identityKey;
 
   @override
@@ -200,7 +189,6 @@ class _AgentOnboardingIdentityState extends State<AgentOnboardingIdentity> {
   }
 }
 
-/// The body of the review: what changes, field by field.
 class _Review extends StatelessWidget {
   const _Review(this.preview);
   final IdentityAdoptionPreview preview;

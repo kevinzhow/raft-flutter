@@ -1,13 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// A system paste whose clipboard carries only attachments to take (the iOS
-/// edit menu or keyboard Paste on an image or file). No text is pasted.
 class RaftPasteAttachmentsIntent extends Intent {
   const RaftPasteAttachmentsIntent();
 }
 
-/// Routes a paste through attachment inspection while retaining its text.
 class RaftComposerPasteAction extends ContextAction<PasteTextIntent> {
   RaftComposerPasteAction(this.handler);
 
@@ -26,10 +23,6 @@ class RaftComposerPasteAction extends ContextAction<PasteTextIntent> {
   }
 }
 
-/// Captures text before asynchronous attachment reads can outlive its provider.
-///
-/// The focused editor still owns formatters, selection, change notification and
-/// undo. A disposed, replaced, read-only or unfocused editor rejects completion.
 Future<void> pasteComposerClipboard(
   EditableTextState editor,
   Future<bool> Function() takeAttachments, {
@@ -44,16 +37,12 @@ Future<void> pasteComposerClipboard(
   ClipboardData? snapshot;
   try {
     snapshot = await Clipboard.getData(Clipboard.kTextPlain);
-  } catch (_) {
-    // Clipboard text may be unavailable while files remain readable.
-  }
+  } catch (_) {}
   if (!current()) return;
   var taken = false;
   try {
     taken = await takeAttachments();
-  } catch (_) {
-    // An attachment failure still permits the captured text paste.
-  }
+  } catch (_) {}
   if (taken || snapshot?.text == null || !current()) {
     return;
   }

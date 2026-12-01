@@ -8,7 +8,6 @@ import 'recipes/popover.g.dart';
 import 'recipes/recipe_runtime.dart';
 import 'surface_background_scope.dart';
 
-/// CSS shadow atom. Blur is a CSS blur diameter, not Flutter blurRadius.
 @immutable
 class RaftPopoverShadow {
   const RaftPopoverShadow(this.color, this.offset, this.blur, this.spread);
@@ -18,9 +17,6 @@ class RaftPopoverShadow {
   double get sigma => blur / 2;
 }
 
-/// Tier 3: actual RUI0.5.27 PopoverPopup, NOT the DropdownMenu recipe.
-/// Original index.mjs5893/5902 maps Brutal→LG and Elegant→XL. There is no
-/// Popover XS size API. Business padding/position/width belong to the caller.
 @immutable
 class RaftPopoverSurfaceRecipe {
   const RaftPopoverSurfaceRecipe(this.tokens);
@@ -28,31 +24,22 @@ class RaftPopoverSurfaceRecipe {
   double get borderWidth => 0;
   double get radius => tokens.size('radius.popover', fallback: 6);
 
-  /// `ring-1 ring-line-seam`: an outer ring that reserves no layout.
   double get ringWidth => tokens.size('stroke.popoverRing', fallback: 0);
   Color get ringColor => tokens.colors['line-seam']!;
   Color get background => tokens.popover;
   Color get borderColor => tokens.colors['line-strong']!;
   RaftShadow get _shadow => tokens.themeShadows.xl;
 
-  /// The Elegant dark popover drew a top-edge light and an inner hairline as inset
-  /// layers. raft-ui 0.7.1 has none: its dark ring is the 1px outer layer of
-  /// `elevation-float`, so there is nothing to paint inside the surface.
   Color? get topInset => _shadow.hasInset ? _shadow.inset[0].color : null;
   Color? get innerRing =>
       _shadow.inset.length > 1 ? _shadow.inset[1].color : null;
 
-  /// Outer `--theme-shadow-lg` (Brutal) / `--theme-shadow-xl` (Elegant)
-  /// layers. Order is CSS front-to-back; the painter draws it back-to-front.
   List<RaftPopoverShadow> get cssShadows => [
     for (final l in _shadow.layers)
       if (!l.inset) RaftPopoverShadow(l.color, l.offset, l.blur, l.spread),
   ];
 }
 
-/// Paint-only reusable popover. Shadows and Elegant inset rings never reserve
-/// layout/hit-test space. Brutal's real 2px border does reserve source space.
-/// Clipping applies to children/inset chrome, never the outside shadow.
 class RaftPopoverSurface extends StatelessWidget {
   const RaftPopoverSurface({
     super.key,
@@ -64,7 +51,6 @@ class RaftPopoverSurface extends StatelessWidget {
   }) : _item = false,
        assert(recipe == null || surfaceStyle == null);
 
-  /// The item PopoverContent recipe. The anchor supplies collision bounds.
   const RaftPopoverSurface.item({super.key, required this.child})
     : recipe = null,
       surfaceStyle = null,
@@ -76,10 +62,8 @@ class RaftPopoverSurface extends StatelessWidget {
   final RaftPopoverSurfaceRecipe? recipe;
   final bool _item;
 
-  /// Already resolved source slots retain caller variants and paint-only rings.
   final RaftSlotStyle? surfaceStyle;
 
-  /// Explicit product inset override for a resolved source surface.
   final EdgeInsets? padding;
   final bool snapShadowToDevicePixels;
   @override
@@ -182,8 +166,6 @@ class _PopoverInset extends CustomPainter {
     );
     canvas.save();
     canvas.clipRRect(shape);
-    // Source inset shadows have zero blur. Subtract the shifted/deflated hole
-    // from the clipped outer area, so inset paint adds no Flutter border.
     void fillOutside(RRect hole, Color color) {
       final path = Path()
         ..fillType = PathFillType.evenOdd

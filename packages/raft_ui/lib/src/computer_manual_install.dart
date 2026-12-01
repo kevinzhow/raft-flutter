@@ -1,5 +1,3 @@
-// Web components/machine/ComputerManualInstall.tsx: the install command(s) for
-// this machine's platform, each copyable, then the install guide link.
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// The app's [ThemeData] for one brightness (the `theme:` / `darkTheme:` of
-/// the root MaterialApp).
 ThemeData raftAppTheme({
   required bool dark,
   required RaftAppearance appearance,

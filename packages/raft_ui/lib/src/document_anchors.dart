@@ -1,9 +1,3 @@
-// Structural anchors of a document preview (Web attachmentCommentAnchors.ts):
-// the lines of a text preview and the rows of a CSV / XLSX preview are
-// numbered; in comment mode a tap or a drag over them becomes the anchor of
-// the next comment, and a comment's anchor scrolls to its rows and flashes
-// them. Outside a comment session (a public page, a plain open) the rows are
-// inert wrappers.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,15 +8,11 @@ import 'theme.dart';
 
 const _lines = 'lines', _rows = 'csv-rows';
 
-/// A stored anchor's number: the API validates the vocabulary, but a stored
-/// value may be a string; anything unreadable is null (never a crash).
 int? _number(Object? value) =>
     value is num && value.isFinite ? value.toInt() : int.tryParse('$value');
 
-/// `.anchor-flash` lasts 1.6 s: 35 % at full strength, then fading out.
 const _flash = Duration(milliseconds: 1600);
 
-/// The rows of the document pane that is open, their text and their geometry.
 class RaftDocumentAnchors extends ChangeNotifier {
   RaftDocumentAnchors(this._comments);
   final RaftAttachmentCommentState _comments;
@@ -30,18 +20,13 @@ class RaftDocumentAnchors extends ChangeNotifier {
   final _keys = <String, Map<int, List<GlobalKey>>>{};
   final _texts = <String, Map<int, String>>{};
 
-  /// How many rows each kind has (set by the pane): a jump past it is a miss.
   final totals = <String, int>{};
 
-  /// A long list that only builds the rows near the viewport: scrolls so row
-  /// `number` of `kind` is built (an estimate; the jump then refines it).
   void Function(String kind, int number)? scrollNear;
 
-  // The drag in progress, and the rows flashing after a jump.
   ({String kind, int start, int end})? _drag, _flashing;
   AnimationController? _flashAnimation;
 
-  /// The session or a row set changed: rows repaint their tint.
   void changed() => notifyListeners();
 
   void register(String kind, int number, GlobalKey key, String text) {
@@ -58,7 +43,6 @@ class RaftDocumentAnchors extends ChangeNotifier {
     }
   }
 
-  /// The numbered row of [kind] under the global [position], if any.
   int? rowAt(String kind, Offset position) {
     final rows = _keys[kind];
     if (rows == null) return null;
@@ -82,8 +66,6 @@ class RaftDocumentAnchors extends ChangeNotifier {
 
   bool isBuilt(String kind, int number) => _keys[kind]?[number] != null;
 
-  /// The text of the rows [start]..[end] that are built (Web: the selection's
-  /// text), as a quote.
   String? quoteOf(String kind, int start, int end) {
     final texts = _texts[kind];
     if (texts == null) return null;
@@ -103,10 +85,6 @@ class RaftDocumentAnchors extends ChangeNotifier {
     };
   }
 
-  // ---- the highlight of a row ----
-
-  /// How strongly [number] of [kind] is highlighted: the pending anchor and
-  /// the drag in progress tint it, a jump flashes it.
   ({bool selected, double flash}) stateOf(String kind, int number) {
     var selected = false;
     bool within(int start, int end) => number >= start && number <= end;
@@ -130,7 +108,6 @@ class RaftDocumentAnchors extends ChangeNotifier {
         flashing.kind == kind &&
         within(flashing.start, flashing.end)) {
       final t = _flashAnimation?.value ?? 1;
-      // 0-35 %: full; then ease out to nothing.
       flash = t <= .35 ? 1 : (1 - Curves.easeOut.transform((t - .35) / .65));
     }
     return (selected: selected, flash: flash);
@@ -147,7 +124,6 @@ class RaftDocumentAnchors extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Flashes rows [start]..[end] with [vsync]'s ticker.
   void flash(String kind, int start, int end, TickerProvider vsync) {
     _flashAnimation?.dispose();
     final animation = _flashAnimation = AnimationController(
@@ -170,8 +146,6 @@ class RaftDocumentAnchors extends ChangeNotifier {
   }
 }
 
-/// Mounts the registry for one document pane and wires the comment session:
-/// capture in comment mode, and the jump handler.
 class RaftDocumentAnchorHost extends StatefulWidget {
   const RaftDocumentAnchorHost({
     super.key,
@@ -181,10 +155,8 @@ class RaftDocumentAnchorHost extends StatefulWidget {
   });
   final Widget child;
 
-  /// How many numbered rows each kind has; a jump past it is a miss.
   final Map<String, int> totals;
 
-  /// Scrolls a lazy list near a row that is not built.
   final void Function(String kind, int number)? scrollNear;
 
   static RaftDocumentAnchors? of(BuildContext context) =>
@@ -234,7 +206,6 @@ class _RaftDocumentAnchorHostState extends State<RaftDocumentAnchorHost>
     super.dispose();
   }
 
-  /// Web `jumpToAnchor` for `lines` / `csv-rows`.
   bool jump(RaftCommentAnchor anchor) {
     final type = anchor['type'];
     if (type != _lines && type != _rows) return false;
@@ -245,7 +216,6 @@ class _RaftDocumentAnchorHostState extends State<RaftDocumentAnchorHost>
     final kind = type as String;
     final registry = anchors!;
     final total = registry.totals[kind] ?? 0;
-    // A preview cut before the anchored row has nothing to show.
     if (start > total) return false;
     final last = end < start ? start : (end > start + 200 ? start + 200 : end);
     Future<void> reveal(int attempt) async {
@@ -272,8 +242,6 @@ class _RaftDocumentAnchorHostState extends State<RaftDocumentAnchorHost>
     unawaited(reveal(0));
     return true;
   }
-
-  // ---- capture in comment mode ----
 
   void _down(PointerDownEvent event) {
     final state = comments;
@@ -347,9 +315,6 @@ class _AnchorsScope extends InheritedWidget {
       !identical(old.anchors, anchors);
 }
 
-/// One numbered line or row of a document pane (Web `data-anchor-line` /
-/// `data-anchor-row`). Inert outside a comment session; inside one it
-/// registers for capture and jumps, and wears the pending / flash tint.
 class RaftAnchorRow extends StatefulWidget {
   const RaftAnchorRow({
     super.key,
@@ -359,13 +324,10 @@ class RaftAnchorRow extends StatefulWidget {
     required this.child,
   });
 
-  /// `lines` or `csv-rows`.
   final String kind;
 
-  /// 1-based.
   final int number;
 
-  /// The row's text, the context quote of an anchor on it.
   final String text;
   final Widget child;
 

@@ -3,23 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// Debug / profile only: logs `viewInsets.bottom` transitions so a keyboard
-/// inset that the engine leaves non-zero after the IME closed (flutter#118761)
-/// can be confirmed on a device (`adb logcat -s flutter | grep raft-inset`).
-///
-/// No per-frame work beyond one comparison in [didChangeMetrics]: only a
-/// zero / non-zero transition and a settled value (300 ms after the last
-/// change) are printed. Release builds register nothing.
-///
-/// Mix into a `State` that also mixes in [WidgetsBindingObserver]:
-/// `with WidgetsBindingObserver, KeyboardInsetLogger<MyWidget>`.
 mixin KeyboardInsetLogger<T extends StatefulWidget>
     on State<T>, WidgetsBindingObserver {
   static const settleDelay = Duration(milliseconds: 300);
   double _inset = 0;
   Timer? _settle;
 
-  /// Test hook; defaults to [debugPrint].
   @visibleForTesting
   void Function(String message)? insetLog;
 

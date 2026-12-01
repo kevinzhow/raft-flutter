@@ -4,14 +4,6 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// A CSS `display:flex; align-items:center; gap` row whose items keep their
-/// content width (flex-basis auto) and, when the row overflows, shrink in
-/// proportion to that width (`flex-shrink: 1`) but never below their
-/// min-content width (`min-width: auto`). Text inside a shrunk item wraps,
-/// exactly like the metadata rows of the Web Saved/Activity/Search cards.
-///
-/// Flutter's Row + Flexible splits free space evenly instead, which wraps the
-/// wrong item first.
 class RaftFlexShrinkRow extends MultiChildRenderObjectWidget {
   const RaftFlexShrinkRow({
     super.key,
@@ -23,16 +15,10 @@ class RaftFlexShrinkRow extends MultiChildRenderObjectWidget {
   });
   final double gap;
 
-  /// The items are `truncate` / `overflow-hidden` boxes: their automatic
-  /// minimum size is 0 (not min-content), so they shrink all the way to an
-  /// ellipsis. Items listed in [fixed] are `shrink-0`.
   final bool truncating;
 
-  /// Indices of the `shrink-0` items.
   final Set<int> fixed;
 
-  /// `justify-between`: the row fills its width and free space goes between
-  /// the items.
   final bool spaceBetween;
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -119,8 +105,6 @@ class _RenderFlexShrinkRow extends RenderBox
     ];
     final widths = [...basis];
     final gaps = _gap * math.max(0, kids.length - 1);
-    // Resolve flexible lengths: repeatedly shrink unfrozen items by their
-    // scaled basis, freezing items that hit their min-content width.
     final frozen = List<bool>.filled(kids.length, false);
     for (var pass = 0; pass < kids.length + 1; pass++) {
       final used = widths.fold<double>(0, (a, b) => a + b) + gaps;

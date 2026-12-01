@@ -1,28 +1,14 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
-/// Maps a scrollbar thumb drag onto a timeline.
 abstract interface class RaftTimelineThumbDriver {
-  /// Freezes the timeline's content model for a drag; returns the thumb's
-  /// fraction of the track (0 = top), or null when it cannot be dragged.
   double? beginThumbDrag();
 
-  /// Shows the content at [fraction] of the frozen model.
   void moveThumb(double fraction);
 
   void endThumbDrag();
 }
 
-/// The desktop scrollbar of a message timeline: the Material scrollbar's
-/// look and interactions, with a thumb drag mapped through [driver].
-///
-/// The default scrollbar maps the pointer onto the live scroll range. A
-/// timeline's range is partly estimated and grows when history lands, so the
-/// same pointer position kept mapping to a new offset (an older page landing
-/// under a thumb held at the top jumped the content to the new top, which
-/// requested the next page, and so on) and the thumb drifted from the
-/// pointer. Here the thumb follows the pointer exactly against a model frozen
-/// at the press; the live range applies again after release.
 class RaftTimelineScrollbar extends RawScrollbar {
   const RaftTimelineScrollbar({
     super.key,
@@ -48,13 +34,10 @@ class RaftTimelineScrollbar extends RawScrollbar {
 class _ThumbGrab {
   _ThumbGrab(this.start, this.fraction, this.movable, this.metrics);
 
-  /// Pointer main-axis position and thumb fraction at the press.
   final double start, fraction;
 
-  /// Track length the thumb can travel.
   final double movable;
 
-  /// Scroll metrics at the press; the thumb is painted against them.
   final ScrollMetrics metrics;
   late double current = fraction;
 
@@ -73,7 +56,6 @@ class _ThumbGrab {
 
 class _RaftTimelineScrollbarState
     extends RawScrollbarState<RaftTimelineScrollbar> {
-  // Material desktop scrollbar defaults (material/scrollbar.dart).
   static const _thicknessIdle = 8.0, _thicknessWithTrack = 12.0;
   static const _margin = 2.0, _minLength = 48.0;
   // ds-allow: platform scrollbar chrome; mirrors the Material desktop Scrollbar this replaces (material/scrollbar.dart)
@@ -110,7 +92,6 @@ class _RaftTimelineScrollbarState
     // ds-allow: platform scrollbar chrome; mirrors the Material desktop Scrollbar this replaces (material/scrollbar.dart)
     colors = Theme.of(context).colorScheme;
     theme = ScrollbarTheme.of(context);
-    // The hover fade is a change of state, not motion, when it is reduced.
     hover.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : _hoverDuration;
@@ -185,15 +166,12 @@ class _RaftTimelineScrollbarState
 
   @override
   void handleThumbPressStart(Offset localPosition) {
-    // Holds the position in a drag activity (no ballistic or alignment
-    // fights the thumb) and shows the bar.
     super.handleThumbPressStart(localPosition);
     final controller = widget.controller!;
     if (!controller.hasClients) return;
     final position = controller.position;
     final range = position.maxScrollExtent - position.minScrollExtent;
     final fraction = widget.driver.beginThumbDrag();
-    // Track length per unit of scroll range, from the painter's own mapping.
     final perUnit = range > 0 ? scrollbarPainter.getTrackToScroll(1) : 0;
     if (fraction == null || perUnit <= 0) return;
     grab = _ThumbGrab(
@@ -207,8 +185,6 @@ class _RaftTimelineScrollbarState
   }
 
   @override
-  // The update is mapped through the frozen model instead of the live range
-  // (see the class comment); RawScrollbar's own mapping must not run.
   // ignore: must_call_super
   void handleThumbPressUpdate(Offset localPosition) {
     final g = grab;
@@ -220,7 +196,6 @@ class _RaftTimelineScrollbarState
         (g.fraction +
                 (mainAxis(localPosition, g.metrics) - g.start) / g.movable)
             .clamp(0.0, 1.0);
-    // At either end the driver still hears every move (reaching for more).
     if (fraction == g.current && fraction > 0 && fraction < 1) return;
     g.current = fraction;
     scrollbarPainter.update(g.paint(), g.metrics.axisDirection);
@@ -261,8 +236,6 @@ class _RaftTimelineScrollbarState
     hover.reverse();
   }
 
-  /// Runs after RawScrollbar's own listeners: while the thumb is held, its
-  /// painter keeps the frozen metrics at the pointer's fraction.
   bool keepGrab(Notification notification) {
     final g = grab;
     if (g != null) scrollbarPainter.update(g.paint(), g.metrics.axisDirection);

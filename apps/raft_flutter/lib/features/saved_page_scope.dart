@@ -9,7 +9,6 @@ import '../data/server_saved_window.dart';
 import '../data/workspace_controller.dart';
 import 'saved_sidebar_entry.dart';
 
-/// Identity of the workspace Saved page: section `saved`, no channel.
 String savedPageIdentity(WorkspaceController controller) => jsonEncode([
   controller.client.origin,
   controller.client.generation,
@@ -44,10 +43,6 @@ Map<String, dynamic> _channelFacts(RaftChannel channel) => {
     if (channel.json.containsKey(key)) key: channel.json[key],
 };
 
-/// Channels whose saved rows can no longer be shown.
-///
-/// Same rule as the mounted page: removed from the directory, denied by
-/// capability, or a private conversation the principal left.
 Set<String> savedLostChannels(
   WorkspaceController controller,
   Map<String, Map<String, dynamic>> previous,
@@ -77,20 +72,13 @@ Set<String> savedLostChannels(
   return lost;
 }
 
-/// The workspace Saved page borrows the session window and does not read slot
-/// `saved`. A window from another identity is dropped.
 ResourceSnapshot? takeServerSavedPage(
   ResourceSnapshotCache cache,
   String identity,
 ) {
-  return takeServerPage<ResourceSnapshot>(
-    cache,
-    serverSavedPage,
-    identity,
-  );
+  return takeServerPage<ResourceSnapshot>(cache, serverSavedPage, identity);
 }
 
-/// Holds [snapshot] on the session window and stops writing slot `saved`.
 void keepServerSavedPage(
   WorkspaceController controller,
   ResourceSnapshot snapshot,
@@ -147,7 +135,10 @@ void _bindSavedStore(WorkspaceController controller, ServerSavedWindow window) {
   store.addListener(onStore);
 }
 
-void _unbindSavedStore(WorkspaceController controller, ServerSavedWindow window) {
+void _unbindSavedStore(
+  WorkspaceController controller,
+  ServerSavedWindow window,
+) {
   final listener = _savedStoreListeners[window];
   if (listener == null) return;
   _savedStoreListeners[window] = null;
@@ -162,10 +153,6 @@ int _place(int index, int length) {
   return index;
 }
 
-/// Source savedStore `unsaveMessage` for the mounted page.
-///
-/// The row, the totals and the badge move at once. A failed request restores
-/// them. The page reloads after a success.
 Future<void> unsaveSavedRow({
   required bool Function() accepts,
   required Map<String, dynamic> row,
@@ -209,10 +196,7 @@ Future<void> unsaveSavedRow({
         ? (List<Map<String, dynamic>>.of(live)
             ..insert(_place(index, live.length), held))
         : live;
-    apply((
-      rows: restored,
-      totalCount: heldTotal,
-    ));
+    apply((rows: restored, totalCount: heldTotal));
     fail(error);
   }
 }

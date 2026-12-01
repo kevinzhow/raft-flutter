@@ -1,8 +1,3 @@
-// The video control language shared by the inline message card and the media
-// viewer: the browser-shaped control panel (play / pause, time, mute + volume
-// rail, full screen, open, download, seek rail), the click / hover / tap
-// behaviour around it, and the thin rails. No Material Slider.
-// (test/media_controls_guard_test.dart)
 import 'interaction.dart';
 import 'hover_region.dart';
 
@@ -53,17 +48,10 @@ const _videoFadeStops = [
   1.0,
 ];
 
-/// How long a playing video keeps its controls after the last pointer movement
-/// (mouse) or the last tap (touch).
 const raftVideoControlsIdle = Duration(seconds: 3);
 
-/// The phone chrome's fade (top bar, bottom band and the video controls leave
-/// and return together); reduced motion cuts.
 const raftMediaChromeFade = RaftMediaMotionTokens.chromeFadeIn;
 
-/// Fades [child] in and out with [visible] over [raftMediaChromeFade]. It is
-/// built only while it shows or fades, takes no touch once it is leaving, and
-/// cuts under reduced motion.
 class RaftChromeFade extends StatefulWidget {
   const RaftChromeFade({super.key, required this.visible, required this.child});
   final bool visible;
@@ -74,7 +62,6 @@ class RaftChromeFade extends StatefulWidget {
 }
 
 class _RaftChromeFadeState extends State<RaftChromeFade> {
-  /// Built: visible, or fading out.
   late bool present = widget.visible;
 
   @override
@@ -104,12 +91,6 @@ class _RaftChromeFadeState extends State<RaftChromeFade> {
   }
 }
 
-/// The interactive layer over a video picture: click toggles playback, a
-/// centred Play while paused (on hover with a mouse, always on touch) and the
-/// [RaftVideoControlBar] (paused: always; playing: while the mouse moves over
-/// the picture and for [raftVideoControlsIdle] after it stops, or for that long
-/// after a tap on touch). [child] is the picture; [extra] stacks on
-/// top (the card's Eye action).
 class RaftVideoOverlay extends StatefulWidget {
   const RaftVideoOverlay({
     super.key,
@@ -139,34 +120,20 @@ class RaftVideoOverlay extends StatefulWidget {
   final String filename;
   final List<Widget> extra;
 
-  /// The browser's phone page owns the controls' visibility with its chrome:
-  /// the bar and the centre Play show exactly when this is true, paused or
-  /// playing (a surface tap toggles it through [onSurfaceTap]), and fade with
-  /// the chrome. Null keeps the card behaviour (paused: always; playing: mouse
-  /// hover / tap-to-reveal timer).
   final bool? controlsVisible;
 
-  /// Replaces the surface tap (play / pause, or the bar on a playing touch
-  /// video): the media browser's phone page toggles its chrome with it and
-  /// starts playback only from the Play button and the bar.
   final VoidCallback? onSurfaceTap;
 
-  /// Space kept free under the control bar (the browser's strip).
   final double controlsInset;
 
-  /// The picture reacts to clicks (idle, loading or ready: a tap while the
-  /// player is prepared is queued by the caller); false when failed.
   final bool interactive;
 
-  /// The video is open: the bar and the Play button may show.
   final bool ready;
 
-  /// The player waits for data: a spinner over the picture.
   final bool buffering;
   final bool playing, fullscreen;
   final Duration position, duration;
 
-  /// 0..100.
   final double volume;
   final bool? touch;
   final VoidCallback? onTogglePlay, onOpen, onDownload, onFullscreen;
@@ -180,12 +147,8 @@ class RaftVideoOverlay extends StatefulWidget {
 class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
   bool hovered = false, barTapped = false;
 
-  /// Mouse: the pointer rested over the playing picture; the bar is hidden
-  /// until it moves again.
   bool idleHidden = false;
 
-  /// Mouse: the pointer is over the bar, or a seek / volume drag is running.
-  /// The bar stays while either holds.
   bool overBar = false, dragging = false;
   Timer? barTimer, idleTimer;
   double mutedFrom = 100;
@@ -209,9 +172,6 @@ class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
     }
   }
 
-  /// Mouse: (re)start the rest timer. It only runs while the video plays under
-  /// a resting pointer that is not on the bar and not dragging a rail; any
-  /// other state cancels it, so nothing ticks while paused or hidden.
   void armIdle() {
     idleTimer?.cancel();
     idleTimer = null;
@@ -264,7 +224,6 @@ class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
     armIdle();
   }
 
-  /// A tap on a playing picture (touch) reveals the bar for a few seconds.
   void showBarBriefly() {
     barTimer?.cancel();
     setState(() => barTapped = true);
@@ -302,7 +261,6 @@ class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
       !widget.buffering &&
       (widget.controlsVisible ?? (touch || hovered));
 
-  /// The browser's chrome fades its controls with it; a card cuts.
   Widget fading(bool visible, Widget child) => widget.controlsVisible == null
       ? child
       : RaftChromeFade(visible: visible, child: child);
@@ -347,8 +305,6 @@ class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
               ),
             if (showCenterPlay || widget.controlsVisible != null)
               Center(
-                // The browser's phone page has no tap-to-play surface: the
-                // Play button itself takes the tap.
                 child: fading(
                   showCenterPlay,
                   IgnorePointer(
@@ -394,11 +350,6 @@ class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
                 left: 0,
                 right: 0,
                 bottom: widget.controlsInset,
-                // Translucent: the bar's box is 112 px tall and, on a phone-sized
-                // card (~170 px), reaches past the middle of the picture. An
-                // opaque region there swallowed taps (it has no recognizer) and
-                // the centre play button did nothing; the picture behind still
-                // gets the hit, the controls keep their own taps.
                 child: fading(
                   showBar,
                   RaftHoverRegion(
@@ -453,10 +404,6 @@ class _RaftVideoOverlayState extends State<RaftVideoOverlay> {
   }
 }
 
-/// Bottom control bar over the picture, laid out like the browser's native
-/// `<video controls>` panel: play / pause, time, then (right) mute with a
-/// volume rail on hover and the open-in-viewer control, and the full-width
-/// seek rail below, over a dark fade.
 class RaftVideoControlBar extends StatefulWidget {
   const RaftVideoControlBar({
     super.key,
@@ -490,7 +437,6 @@ class RaftVideoControlBar extends StatefulWidget {
       onFullscreen,
       onInteract;
 
-  /// A seek or volume drag started (true) or ended (false).
   final ValueChanged<bool>? onDragChanged;
   final ValueChanged<Duration>? onSeek;
   final ValueChanged<double>? onVolume;
@@ -503,8 +449,6 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
   bool volumeHovered = false;
   Timer? volumeTimer;
 
-  /// The volume rail follows the pointer over the speaker or the rail itself;
-  /// leaving one for the other must not close it in between.
   void volumeEnter(PointerEvent _) {
     volumeTimer?.cancel();
     if (!volumeHovered) setState(() => volumeHovered = true);
@@ -560,12 +504,8 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Like the browser panel, drop controls from the end when narrow:
-        // mute first to go last, then open, then download.
-        // Play + time + padding, and the volume rail a mouse opens.
         final reserved = 6 + 150 + (widget.touch ? 0 : 64);
         final fit = ((constraints.maxWidth - reserved) / box).floor();
-        // Drop controls from the end when narrow, like the browser panel.
         final shown = <String>{
           for (final name in [
             'mute',
@@ -590,7 +530,6 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        // Sampled from the browser panel's fade (112 px tall).
                         colors: [
                           for (final a in _videoFade)
                             Colors.black.withValues(alpha: a),
@@ -601,8 +540,6 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
                   ),
                 ),
               ),
-              // The browser panel: 48 px controls whose centres sit 50 px above
-              // the bottom edge, the seek rail 24 px above it.
               Positioned(
                 left: 3,
                 right: 3,
@@ -617,9 +554,6 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
                       onTap: widget.onTogglePlay,
                       filled: true,
                     ),
-                    // Give the time the remaining width. A loose Flexible
-                    // plus Spacer leaves unused time allocation after the actions
-                    // with proportional fonts (especially short clips).
                     Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -708,8 +642,6 @@ class _RaftVideoControlBarState extends State<RaftVideoControlBar> {
                     onExit: volumeExit,
                     child: IgnorePointer(
                       ignoring: !volumeHovered,
-                      // Kept in the semantics tree while hidden: a screen
-                      // reader adjusts the volume without a pointer.
                       child: Opacity(
                         opacity: volumeHovered ? 1 : 0,
                         alwaysIncludeSemantics: true,
@@ -833,7 +765,6 @@ class _ControlButton extends StatelessWidget {
   );
 }
 
-/// A thin light rail with a round thumb, for the dark video bar.
 class _VideoRail extends StatefulWidget {
   const _VideoRail({
     super.key,
@@ -854,8 +785,6 @@ class _VideoRail extends StatefulWidget {
   final ValueChanged<double> onChanged;
   final String semanticLabel, semanticValue;
 
-  /// Text for the pill that follows the pointer over the rail (the time at
-  /// that position); null shows none.
   final String Function(double fraction)? hoverLabel;
 
   @override
@@ -873,7 +802,6 @@ class _VideoRailState extends State<_VideoRail> {
       label: widget.semanticLabel,
       value: widget.semanticValue,
       enabled: widget.enabled,
-      // Screen readers adjust with the platform's increase / decrease.
       increasedValue: widget.semanticValue,
       decreasedValue: widget.semanticValue,
       onIncrease: widget.enabled && widget.step > 0

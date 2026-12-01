@@ -1,10 +1,5 @@
 import 'source_time_formatter.dart' show sourceTimeNow;
 
-/// Source shared `getEffectiveLimits(plan).messageHistoryDays` and
-/// `PLAN_CONFIG[plan].displayName` for the history-limit notice
-/// (HistoryLimitBanner.tsx): the Free plan keeps 30 days once the full-featured
-/// trial (TRIAL_START_DATE .. TRIAL_END_DATE) is over; every other plan and an
-/// active trial are unlimited (-1).
 final _trialStart = DateTime.utc(2026, 4, 18);
 final _trialEnd = DateTime.utc(2026, 6, 23, 12);
 

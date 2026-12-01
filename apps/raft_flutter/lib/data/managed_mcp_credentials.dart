@@ -1,5 +1,3 @@
-/// Mounted Web v1.21.12 managedMcpCredentials.ts. Catalog responses contain
-/// header names only; an unchanged blank row retains its encrypted value.
 class ManagedMcpHeader {
   const ManagedMcpHeader(this.name, this.value, {this.persistedName});
   final String name, value;

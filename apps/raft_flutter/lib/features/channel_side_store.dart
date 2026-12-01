@@ -1,13 +1,3 @@
-// The state of the cards beside a conversation (Web v1.24
-// `channelSideLayoutStore.ts`, `channelSideCardStore.ts`, the splits of
-// `ChannelSideArea.tsx` and `activeSideCard`): which of Tasks and Files are
-// open or folded, which one shows where only one fits, the Tasks filter, the
-// person's column layout and each stack's heights.
-//
-// One setting for the person, not one per channel: the cards follow them from
-// channel to channel. The column layout is saved on the server (the sidebar
-// order's `channelSideLayout`); this device keeps the last one for the first
-// frame and for a server where none is saved yet.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -18,7 +8,6 @@ import '../data/device_preferences.dart';
 import '../data/workspace_controller.dart';
 import 'channel_side_layout.dart';
 
-/// The two cards Task v2 opens beside the chat.
 enum ChannelSideCard { tasks, files }
 
 enum ChannelTasksFilter { all, mine }
@@ -29,8 +18,6 @@ const _layoutKey = 'raft.channelSide.layout';
 const _conversationWidthKey = 'raft.channelSide.conversationWidth';
 const _splitsKey = 'raft.channelSide.splits';
 
-/// The card opened or picked last (ties go to the first in [open]); a card
-/// never picked counts as 0. Null when none is open.
 String? activeSideCard(Iterable<String> open, Map<String, int> focusAt) {
   String? best;
   for (final card in open) {
@@ -58,15 +45,11 @@ class ChannelSideStore extends ChangeNotifier {
 
   static final _owners = Expando<ChannelSideStore>();
 
-  /// The store of [w]'s presentation (created on first use, disposed with the
-  /// session).
   static ChannelSideStore of(WorkspaceController w) =>
       _owners[w] ??= ChannelSideStore._(w);
 
   final WorkspaceController w;
   bool _ended = false;
-
-  // ---- the cards -----------------------------------------------------------
 
   late Map<ChannelSideCard, bool> _open, _collapsed;
   final _focusAt = <String, int>{};
@@ -77,16 +60,10 @@ class ChannelSideStore extends ChangeNotifier {
   bool collapsed(ChannelSideCard card) => _collapsed[card]!;
   ChannelTasksFilter get taskFilter => _taskFilter;
 
-  /// When each card was last opened or picked, as an order (not a time):
-  /// `tasks`, `files`, and the keys the area adds for the Artifact (`app`), the
-  /// context view and the channel details.
   Map<String, int> get focusAt => Map.unmodifiable(_focusAt);
 
-  /// The card that shows where only one of [open] fits.
   String? activeCard(Iterable<String> open) => activeSideCard(open, _focusAt);
 
-  /// Opening a card also makes it the one that shows where only one fits; one
-  /// already open is only picked.
   void setCardOpen(ChannelSideCard card, bool open) {
     if (_open[card] == open) {
       if (open) focus(card.name);
@@ -131,31 +108,22 @@ class ChannelSideStore extends ChangeNotifier {
   static void _writeCards(String key, Map<ChannelSideCard, bool> flags) =>
       _remember(key, {for (final e in flags.entries) e.key.name: e.value});
 
-  // ---- the column layout ---------------------------------------------------
-
   late ChannelSideLayout _layout;
   int? _conversationWidth;
 
-  /// Device-local conversation width, set when an expanded seam settles.
   int? get conversationWidth => _conversationWidth;
 
-  /// The last accepted dock layout and its device-local conversation width.
   late _DockWidths _confirmed;
 
-  /// The layout shown; always complete (every section is in exactly one
-  /// column, so a section opening always has a place).
   ChannelSideLayout get layout => _layout;
 
   bool _hasSeen = false, _hasFollowed = false;
   Object? _seenRaw;
 
-  /// The last layout the sidebar order brought: what the server holds, as far
-  /// as this device knows.
   ChannelSideLayout? _followed;
   int _inFlight = 0, _latest = 0, _confirmedSeq = 0;
   bool _latestSaved = true;
 
-  /// Move a section (a drop); saved once, when it lands.
   void moveSection(ChannelSideSection section, ChannelSideDrop drop) {
     final next = _layout.move(section, drop);
     if (identical(next, _layout)) return;
@@ -164,8 +132,6 @@ class ChannelSideStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A column's width as dragged; [commit] saves it (on release), otherwise it
-  /// only shows.
   void resizeColumn(
     int column,
     num width,
@@ -173,7 +139,6 @@ class ChannelSideStore extends ChangeNotifier {
     double? conversationWidth,
   }) => _resizeColumns({column: width}, commit, conversationWidth);
 
-  /// Save the row after an expanded seam takes its first effective resize.
   void resizeExpandedDock(Map<int, num> widths, double conversationWidth) =>
       _resizeColumns(widths, true, conversationWidth);
 
@@ -202,12 +167,6 @@ class ChannelSideStore extends ChangeNotifier {
     if (commit) _save(_layout);
   }
 
-  /// The server member's layout as the sidebar order loads (a reload, a server
-  /// switch, another client's save): it is the layout. None saved there: this
-  /// device's. An order that carries the same layout (any sidebar-order write
-  /// answers with the whole order) changes nothing, so a width being dragged or
-  /// a section being moved isn't reset; nor does one while this device's own
-  /// saves are in flight.
   void _orderChanged() {
     if (_ended) return;
     final raw = w.sidebarOrder['channelSideLayout'];
@@ -240,9 +199,6 @@ class ChannelSideStore extends ChangeNotifier {
     _remember(_conversationWidthKey, widths.conversationWidth);
   }
 
-  /// Keep the newest requested widths visible while saves overlap. Persist
-  /// acknowledged pairs in request order so an older reply can't replace a
-  /// newer accepted pair.
   void _save(ChannelSideLayout layout) {
     final widths = (layout: layout, conversationWidth: _conversationWidth);
     final seq = ++_latest;
@@ -263,9 +219,7 @@ class ChannelSideStore extends ChangeNotifier {
         'channelSideLayout': widths.layout.toJson(),
       });
       acknowledged = ChannelSideLayout.parse(order?['channelSideLayout']);
-    } catch (_) {
-      // Keep the confirmed pair if the workspace could not save this one.
-    }
+    } catch (_) {}
     _inFlight--;
     if (_ended) return;
     final saved = acknowledged?.same(widths.layout) ?? false;
@@ -280,8 +234,6 @@ class ChannelSideStore extends ChangeNotifier {
       ));
     }
     if (_inFlight > 0 || _latestSaved) return;
-    // The sidebar projection can contain the optimistic layout of an older
-    // request. Roll back to the pair backed by a receipt.
     final raw = w.sidebarOrder['channelSideLayout'];
     _hasSeen = true;
     _seenRaw = raw;
@@ -308,17 +260,11 @@ class ChannelSideStore extends ChangeNotifier {
     return (parsed ?? ChannelSideLayout.defaults).complete();
   }
 
-  // ---- the heights of a stack ----------------------------------------------
-
   late Map<String, List<double>> _splits;
 
   static String _splitKey(List<ChannelSideSection> stack) =>
       stack.map((s) => s.name).join('|');
 
-  /// The heights of [stack] (a column's open sections, top to bottom) as shares
-  /// of its column: the saved ones, else Tasks over Files 60/40; with the
-  /// thread, the Artifact or the profile, 3 parts to it and 2 to each other
-  /// section; else even.
   List<double> splitShares(List<ChannelSideSection> stack) {
     final saved = _splits[_splitKey(stack)];
     if (saved != null &&
@@ -346,7 +292,6 @@ class ChannelSideStore extends ChangeNotifier {
     return [for (final part in parts) part / total];
   }
 
-  /// Keeps [shares] for [stack] when a drag or a key ends.
   void saveSplit(List<ChannelSideSection> stack, List<double> shares) {
     if (shares.any((n) => !n.isFinite)) return;
     _splits = {..._splits, _splitKey(stack): List.of(shares)};
@@ -373,8 +318,6 @@ class ChannelSideStore extends ChangeNotifier {
     return {};
   }
 
-  // ---- the device ------------------------------------------------------------
-
   static void _remember(String key, Object? value) {
     try {
       final preferences = DevicePreferences.current;
@@ -385,9 +328,7 @@ class ChannelSideStore extends ChangeNotifier {
               : preferences.setString(key, jsonEncode(value)),
         );
       }
-    } catch (_) {
-      // Storage can be unavailable; the state still holds for the session.
-    }
+    } catch (_) {}
   }
 
   @override

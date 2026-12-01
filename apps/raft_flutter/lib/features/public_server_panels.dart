@@ -1,25 +1,16 @@
-// The public page's drag-resizable columns (Web PublicServerPage
-// `useResizablePanel` + `lib/panelBounds.ts` + `PanelResizeHandle`).
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// `SIDEBAR_PANEL_BOUNDS`: the channel and settings columns.
 abstract final class PublicPanelBounds {
   static const sidebarMin = 180.0, sidebarMax = 320.0, sidebarDefault = 240.0;
   static const threadMin = 360.0, threadDefault = 400.0;
 
-  /// `getThreadPanelDynamicMax`: 60% of the viewport, never below the default;
-  /// Web recomputes it at drag start, so a window resize stays CSS-only.
   static double threadMax(double viewportWidth) =>
       math.max(400, (viewportWidth * .6).floorToDouble());
 }
 
-/// The three persisted widths. Keys and the stored-value rule follow Web: a
-/// stored width outside its bounds is ignored, a drag persists on pointer up.
-/// Widths apply only where the columns sit side by side (sm and up); the
-/// caller decides.
 class PublicPanelWidths extends ChangeNotifier {
   PublicPanelWidths({double viewport = 1280})
     : _threadMax = PublicPanelBounds.threadMax(viewport);
@@ -36,8 +27,6 @@ class PublicPanelWidths extends ChangeNotifier {
 
   double get threadMax => _threadMax;
 
-  /// Reads the stored widths (once, at mount). Unreadable device preferences
-  /// keep the defaults.
   Future<void> load() async {
     final List<double?> values;
     try {
@@ -63,7 +52,6 @@ class PublicPanelWidths extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Drag start of the thread handle: the viewport-derived max is read now.
   void beginThreadResize(double viewportWidth) {
     _threadMax = PublicPanelBounds.threadMax(viewportWidth);
     thread = thread.clamp(PublicPanelBounds.threadMin, _threadMax);
@@ -106,8 +94,6 @@ class PublicPanelWidths extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pointer up (or a keyboard step): the width is kept (best effort, a
-  /// preference that cannot be written is not an error to show).
   Future<void> persist(String key) async {
     final value = switch (key) {
       channelSidebarKey => channelSidebar,

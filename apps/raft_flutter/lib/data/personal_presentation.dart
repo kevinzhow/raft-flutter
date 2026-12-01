@@ -31,9 +31,6 @@ class PersonalPresentation {
   );
 }
 
-/// Local device choices, scoped to API origin and human account. No server,
-/// directory rows, message payloads or credentials are stored in this record.
-/// Source appearanceStore.ts: local choice wins best-effort profile font seed.
 class PersonalPresentationStore extends ChangeNotifier {
   PersonalPresentationStore({
     SearchMemoryStorage? storage,
@@ -76,9 +73,6 @@ class PersonalPresentationStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    // Preloaded device preferences answer at once: the stored choice (font,
-    // hidden empty sections, live activity) is in place before the first
-    // frame instead of replacing the defaults one frame later.
     if (storage case final SynchronousSearchMemoryStorage sync
         when sync.ready) {
       _adopt(nextKey, sync.readSync(nextKey));
@@ -89,9 +83,7 @@ class PersonalPresentationStore extends ChangeNotifier {
     String? encoded;
     try {
       encoded = await storage.read(nextKey);
-    } catch (_) {
-      /* optional local storage */
-    }
+    } catch (_) {}
     if (ended || revision != ticket || key != nextKey) return;
     _adopt(nextKey, encoded);
     persist(nextKey, value);
@@ -115,9 +107,7 @@ class PersonalPresentationStore extends ChangeNotifier {
               : false,
         );
       }
-    } catch (_) {
-      /* corrupt device preferences use current safe defaults */
-    }
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -156,9 +146,7 @@ class PersonalPresentationStore extends ChangeNotifier {
     writes = writes.then((_) async {
       try {
         await storage.write(captured, encoded);
-      } catch (_) {
-        /* keep responsive memory state */
-      }
+      } catch (_) {}
     });
   }
 

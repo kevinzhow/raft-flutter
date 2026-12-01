@@ -1,9 +1,5 @@
 part of 'mobile_navigation.dart';
 
-// The parts of the server popover (raft-ui 0.95.3 mobile-nav-server:
-// `MobileNavServerPopoverList`, `…Group`, `…Row`, `…Destinations`,
-// `…Destination`, and the Popover's own separator).
-
 RaftMobileNavServerRecipeStyle _serverRecipe(
   BuildContext context, {
   RaftRecipeStates? states,
@@ -15,7 +11,6 @@ RaftMobileNavServerRecipeStyle _serverRecipe(
   );
 }
 
-/// The Popover's `separator`: a hairline across the popover's full width.
 class RaftMobileNavServerPopoverSeparator extends StatelessWidget {
   const RaftMobileNavServerPopoverSeparator({super.key});
   @override
@@ -36,7 +31,6 @@ class RaftMobileNavServerPopoverSeparator extends StatelessWidget {
   }
 }
 
-/// Rows that always stay in view, such as the footer actions.
 class RaftMobileNavServerPopoverGroup extends StatelessWidget {
   const RaftMobileNavServerPopoverGroup({super.key, required this.children});
   final List<Widget> children;
@@ -53,15 +47,6 @@ class RaftMobileNavServerPopoverGroup extends StatelessWidget {
   );
 }
 
-/// The server list: takes the room left in the popover and scrolls inside it,
-/// never shorter than one whole two-line row, and opens scrolled to the
-/// [RaftMobileNavServerPopoverRow] marked `current`, with no animation, until
-/// people scroll or press in it themselves.
-///
-/// With [onReorder] a row drags: a finger holds it and then moves
-/// (hold-then-move), a mouse drags it after 6px. [onReorder] reports the
-/// indexes of `ReorderableListView.onReorderItem` (`newIndex` already counts
-/// the removed row). Reordering by keyboard is not offered.
 class RaftMobileNavServerPopoverList extends StatefulWidget {
   const RaftMobileNavServerPopoverList({
     super.key,
@@ -97,7 +82,6 @@ class _RaftMobileNavServerPopoverListState
     });
   }
 
-  /// `scrollToElement(list, current, "vertical", { block: "nearest", offset })`.
   void showCurrent() {
     if (!pinned || !controller.hasClients) return;
     final row = _ServerPopoverScope.maybeOf(context)?.currentRow;
@@ -149,8 +133,6 @@ class _RaftMobileNavServerPopoverListState
               child: widget.children[i],
             ),
           );
-    // Takes the room the column leaves it: a child of the popover's `Column`
-    // (`mainAxisSize: MainAxisSize.min`).
     return Flexible(
       fit: FlexFit.loose,
       child: NotificationListener<ScrollStartNotification>(
@@ -181,8 +163,6 @@ class _RaftMobileNavServerPopoverListState
   }
 }
 
-/// Keeps the list's one-row minimum and tells the popover its natural height
-/// (see [_PopoverSizer]).
 class _BudgetList extends SingleChildRenderObjectWidget {
   const _BudgetList({
     required this.metrics,
@@ -241,7 +221,6 @@ class _RenderBudgetList extends RenderProxyBox {
   }
 }
 
-/// A reorderable row: a finger holds and then moves, a mouse drags after 6px.
 class _ReorderItem extends StatelessWidget {
   const _ReorderItem({super.key, required this.index, required this.child});
   final int index;
@@ -263,8 +242,6 @@ class _ReorderItem extends StatelessWidget {
   );
 }
 
-// PointerSensor's distance 6 applies to a mouse too; Flutter's precise-pointer
-// slop would start a drag after 1px.
 class _MouseDistanceRecognizer extends MultiDragGestureRecognizer {
   _MouseDistanceRecognizer() : super(debugOwner: null);
   @override
@@ -287,11 +264,6 @@ class _MouseDistanceState extends MultiDragPointerState {
   }
 }
 
-/// One row of the popover, at the option height (36 for one line; a second
-/// line adds its own height): a 20px avatar or a 16px muted icon, the label
-/// (truncates), an optional mono [description] under it, then [trailing]
-/// (a check, a count). [current] marks the current server: bold, and the row
-/// the list opens on and the focus lands on.
 class RaftMobileNavServerPopoverRow extends StatefulWidget {
   const RaftMobileNavServerPopoverRow({
     super.key,
@@ -336,7 +308,6 @@ class _RaftMobileNavServerPopoverRowState
     final pointer = RaftInteraction.of(context).hover;
     final label = raftText(context, widget.label);
     return Opacity(
-      // `disabled:opacity-60`, which the app puts on a row it cannot press.
       opacity: widget.enabled ? 1 : .6,
       child: RaftInteractive(
         focusNode: focus,
@@ -385,7 +356,6 @@ class _RaftMobileNavServerPopoverRowState
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.ellipsis,
-                        // `aria-current:font-bold`
                         style: widget.current
                             ? const TextStyle(fontWeight: FontWeight.w700)
                             : null,
@@ -411,9 +381,6 @@ class _RaftMobileNavServerPopoverRowState
   }
 }
 
-/// The server's own pages in equal cells, named for assistive technology.
-/// Up to 4 sit side by side in one row; more than 4 take 3 columns, the last
-/// row starting at the left.
 class RaftMobileNavServerPopoverDestinations extends StatelessWidget {
   const RaftMobileNavServerPopoverDestinations({
     super.key,
@@ -423,7 +390,6 @@ class RaftMobileNavServerPopoverDestinations extends StatelessWidget {
   final List<Widget> children;
   final String? semanticLabel;
 
-  /// Past this many pages, the row becomes a grid of 3 columns.
   static const inOneRow = 4;
   @override
   Widget build(BuildContext context) {
@@ -461,8 +427,6 @@ class RaftMobileNavServerPopoverDestinations extends StatelessWidget {
   }
 }
 
-/// One of the server's pages: a 20px muted icon over a footnote label that
-/// truncates. [attention] is the accent pixel at the icon's top-right.
 class RaftMobileNavServerPopoverDestination extends StatelessWidget {
   const RaftMobileNavServerPopoverDestination({
     super.key,
@@ -477,7 +441,6 @@ class RaftMobileNavServerPopoverDestination extends StatelessWidget {
   final String label;
   final bool attention;
 
-  /// Key of the accent pixel while [attention] is on.
   final Key? attentionKey;
   final String? semanticLabel;
   final VoidCallback? onPressed;
@@ -509,7 +472,6 @@ class RaftMobileNavServerPopoverDestination extends StatelessWidget {
           style: r.destination,
           tokens: rt,
           child: Stack(
-            // Web `items-center`: icon and label sit on the cell's centre.
             alignment: Alignment.topCenter,
             clipBehavior: Clip.none,
             children: [
@@ -534,9 +496,6 @@ class RaftMobileNavServerPopoverDestination extends StatelessWidget {
                 ],
               ),
               if (attention)
-                // `top-1 left-[calc(50%+6px)]`: the box is centred on the
-                // cell, so its left padding of 20 puts the 8px pixel's left
-                // edge 6px right of the centre.
                 Positioned(
                   top: (dot?.length('top') ?? 4) - pad.top,
                   left: -pad.left,

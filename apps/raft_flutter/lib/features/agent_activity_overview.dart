@@ -1,12 +1,3 @@
-// Web components/agent/AgentActivityOverview.tsx (v1.24): the Activity tab's
-// "Overview": one block per finished turn in time order, oldest at the top
-// like the raw log, then the turn still running (`current` on the newest
-// page), what people did to the agent between them (operator events), and what
-// the agent is doing now at the bottom. It follows the bottom as turns finish;
-// someone reading earlier turns stays put and gets a "New turn" button. Earlier
-// turns load above without moving what is on screen. Detail stays in the raw
-// log. The turns are held per server scope, so a revisit shows them at once
-// while a read refreshes them in place.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,17 +15,12 @@ import 'icu_message.dart';
 
 enum _Load { loading, loaded, error }
 
-/// How close to the bottom still counts as "at the bottom" for following new
-/// turns (`NEAR_BOTTOM_PX`).
 const _nearBottom = 80.0;
 
-/// What the overview last read for one agent, held per server scope.
 class AgentOverviewSnapshot {
-  /// Newest first, every page read, each turn once.
   List<TurnSummary> turns = const [];
   String? next;
 
-  /// The turn still running (only the newest page carries it).
   TurnSummary? running;
   List<AgentOperatorEvent> events = const [];
   bool loaded = false;
@@ -56,7 +42,6 @@ class AgentActivityOverview extends StatefulWidget {
   final WorkspaceController controller;
   final String agentId;
 
-  /// The agent's live `activity` and its words (the header's status line).
   final String activity, activityText;
   final String? machineId;
   final bool hasRawActivity;
@@ -137,7 +122,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
     return p.maxScrollExtent - p.pixels < _nearBottom;
   }
 
-  /// Web `loadLatest`: the newest page, merged into what is held.
   Future<void> _loadLatest() async {
     final request = ++_request, id = widget.agentId;
     try {
@@ -155,9 +139,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
       final before = _latestKey(), wasAtBottom = _atBottom;
       setState(() {
         if (gap) {
-          // More turns finished than one page while away (a reconnect): start
-          // again from the newest page instead of keeping a hidden gap. What
-          // was being read is gone: show the newest, like a first load.
           _generation++;
           _earlierLoaded = false;
           _newTurnBelow = false;
@@ -166,8 +147,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
             ..turns = page.summaries
             ..next = page.next;
         } else {
-          // Merge, never replace: earlier pages already loaded stay, and a
-          // reload racing "Show earlier turns" cannot drop a page.
           snap.turns = mergeTurnPages([page.summaries, snap.turns]);
           if (!_earlierLoaded) snap.next = page.next;
         }
@@ -175,8 +154,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
           ..running = page.current
           ..loaded = true;
         status = _Load.loaded;
-        // A turn finished while the reader is above the bottom: a hint, not a
-        // jump (the layout follows the bottom by itself while it is near).
         if (!gap && snap.loaded && before != _latestKey() && !wasAtBottom) {
           _newTurnBelow = true;
         }
@@ -184,12 +161,10 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
       unawaited(_loadEvents());
     } catch (_) {
       if (!mounted || request != _request) return;
-      // A failed refresh never replaces turns already shown.
       if (status != _Load.loaded) setState(() => status = _Load.error);
     }
   }
 
-  /// Web `loadEarlier`.
   Future<void> _loadEarlier() async {
     final before = snap.next, id = widget.agentId;
     if (before == null || _loadingEarlier) return;
@@ -204,31 +179,22 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
       final page = TurnSummaryPage.parse(result);
       setState(() {
         _earlierLoaded = true;
-        // What the reader sees stays where it is: the view moves down by what
-        // was added above it (the position applies this at the next layout).
         _scroll.keepPlace = true;
         snap
           ..turns = mergeTurnPages([snap.turns, page.summaries])
           ..next = page.next;
       });
-      // The turns above settle for a moment (each one's reply loads and grows
-      // its card): the view keeps its place until they have, or the reader
-      // scrolls.
       _keepPlace?.cancel();
       _keepPlace = Timer(const Duration(seconds: 2), () {
         _scroll.keepPlace = false;
       });
       unawaited(_loadEvents());
     } catch (_) {
-      // Stays where it is; the button is still there.
     } finally {
       if (mounted) setState(() => _loadingEarlier = false);
     }
   }
 
-  /// Operator events as far back as the turns held: all of them once no
-  /// earlier page is left. A refusal (a member sees none) or an older server
-  /// leaves the turns alone.
   Future<void> _loadEvents() async {
     final id = widget.agentId;
     final since = snap.next != null && snap.turns.isNotEmpty
@@ -268,8 +234,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
     clock: widget.clock,
   );
 
-  /// The Now card stays above an empty state: it is what shows a live error
-  /// (a usage limit), and it is already on screen while loading.
   Widget _withNow(BuildContext context, List<TurnSummary> finished, Widget e) =>
       Padding(
         key: const ValueKey('activity-overview'),
@@ -308,7 +272,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
       );
     }
     final running = snap.running;
-    // The empty wake a running turn took over shows only as that turn.
     final runningId = running?.id;
     final finished = runningId == null
         ? snap.turns
@@ -360,7 +323,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
       );
     }
 
-    // The API pages newest first; the overview reads in time order like the log.
     final oldestFirst = finished.reversed.toList();
     final interleaved = interleaveOperatorEvents<TurnSummary>(
       oldestFirst,
@@ -375,7 +337,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
         ? const <AgentOperatorEvent>[]
         : interleaved.after.where((e) => e.at >= runningStart).toList();
 
-    // (widget, key of its first turn) in time order.
     final items = <(Widget, String?)>[];
     for (final segment in interleaved.segments) {
       switch (segment) {
@@ -445,9 +406,7 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
       children: [
         NotificationListener<ScrollNotification>(
           onNotification: (n) {
-            // Back at the bottom: the hint has done its job.
             if (n is ScrollStartNotification && n.dragDetails != null) {
-              // The reader took over: nothing to keep any more.
               _scroll.keepPlace = false;
             }
             if (_newTurnBelow &&
@@ -494,10 +453,6 @@ class _AgentActivityOverviewState extends State<AgentActivityOverview> {
   }
 }
 
-/// Web `TurnBadges`: only a turn that needs a look gets a badge ("Done" read as
-/// "the work is done" when it only meant "this turn ended"). Steps that went
-/// wrong, an error ending, a stop or an unknown ending get their own badge; a
-/// turn that sent nothing gets a muted one.
 class TurnBadges extends StatelessWidget {
   const TurnBadges({super.key, required this.turn});
   final TurnSummary turn;
@@ -538,7 +493,6 @@ class TurnBadges extends StatelessWidget {
       runSpacing: 4,
       children: [
         if (turn.outcome == 'completed' && problems > 0)
-          // Steps that went wrong along the way are not a failed turn: amber.
           _badge(
             context,
             icuText(
@@ -550,7 +504,6 @@ class TurnBadges extends StatelessWidget {
             RaftPresence.error,
           )
         else if (turn.outcome == 'failed')
-          // A problem, not an irreversible consequence: orange, never red.
           _badge(
             context,
             raftText(context, 'Ended with an error'),
@@ -582,18 +535,15 @@ class TurnBadges extends StatelessWidget {
   }
 }
 
-/// One turn (finished, or the one still running) as the overview shows it.
 class TurnSection extends StatelessWidget {
   const TurnSection({super.key, required this.controller, required this.turn});
   final WorkspaceController controller;
   final TurnSummary turn;
 
-  /// Web `ProblemLine`.
   Widget _problem(BuildContext context, int index, TurnProblem p) {
     final t = RaftTokens.of(context);
     final f = agentTimeFormatter(context, controller);
     final time = f.clock(p.at);
-    // A test run that reports failures is ordinary work, not an agent error.
     final text = p.reason == 'exit_nonzero' && p.kind == 'run_checks'
         ? raftFormat(context, '{time} some tests or checks failed', {
             'time': time,
@@ -624,15 +574,12 @@ class TurnSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final f = agentTimeFormatter(context, controller);
-    // A running turn has no end yet: its start time only.
     final range = turn.running
         ? (start: f.clock(turn.startedAt), end: null)
         : formatClockRange(f.clock(turn.startedAt), f.clock(turn.endedAt));
     final trigger = formatTurnTrigger(context, turn);
     final duration = formatTurnDuration(context, turn.endedAt - turn.startedAt);
     final hint = t.colors['foreground-hint'] ?? t.muted;
-    // The exact waking message, only where the viewer may see it (the server
-    // hides the rest).
     final canOpen =
         turn.hiddenTrigger == null &&
         !turn.triggerUnresolved &&
@@ -675,7 +622,6 @@ class TurnSection extends StatelessWidget {
                     }),
               style: RaftPanelText.boldMono(t),
             ),
-            // Badges sit right after the time so they stay on the first line.
             TurnBadges(turn: turn),
             RaftCssText(triggerText, style: captionStyle),
             if (canOpen)
@@ -699,11 +645,9 @@ class TurnSection extends StatelessWidget {
           ),
           style: RaftPanelText.muted(t),
         ),
-        // What lies past the capped list is of unknown kind: no "N more".
         for (final (index, p) in turn.problems.indexed)
           if (p.listed) _problem(context, index, p),
         if (turn.lastText != null) TurnOutput(text: turn.lastText!),
-        // What the turn received, then what it sent: two lists, each in time order.
         if (turn.appEvents.isNotEmpty)
           TurnAppEvents(
             controller: controller,
@@ -729,16 +673,9 @@ class TurnSection extends StatelessWidget {
   }
 }
 
-/// The overview's one scroller. Its position follows the bottom: on the first
-/// layout, and whenever the content grows while the view is within
-/// [_nearBottom] of the end, the view stays at the end in the same frame (no
-/// frame at the old place). A reader above that keeps their place.
 class _OverviewScrollController extends ScrollController {
-  /// Pin to the end at the next layout that has something to scroll.
   bool pinNext = true;
 
-  /// Content was added above the view: while this is set, whatever the extent
-  /// grows by moves the view by as much, so the reader keeps their place.
   bool keepPlace = false;
 
   @override
@@ -763,8 +700,6 @@ class _OverviewScrollPosition extends ScrollPositionWithSingleContext {
   });
   final _OverviewScrollController controller;
 
-  /// The pass after a place-keeping correction only applies the new extents:
-  /// the corrected offset is far from the old end, not "near the bottom".
   bool _settling = false;
 
   @override
@@ -781,7 +716,6 @@ class _OverviewScrollPosition extends ScrollPositionWithSingleContext {
       if (following && maxScrollExtent > pixels + 0.5) {
         if (maxScrollExtent > 0) controller.pinNext = false;
         correctPixels(maxScrollExtent);
-        // Dimensions are applied by the pass that sees the corrected offset.
         return false;
       }
     }

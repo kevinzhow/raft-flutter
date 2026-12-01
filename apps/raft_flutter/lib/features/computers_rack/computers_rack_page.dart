@@ -1,7 +1,3 @@
-// Desktop Computers (Web v1.24 MainLayout ComputersRoute, shellRouteLayout.ts
-// isComputersFullPage): the rack is a full page beside the rail, like Tasks;
-// a computer opens in the panel beside it (the profile panel's width) and its
-// row stays selected.
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -23,7 +19,6 @@ class ComputersRackDesktopPage extends StatefulWidget {
   final DesktopContentTarget? target;
   final ValueChanged<DesktopContentTarget> onSelected;
 
-  /// The open computer's page, beside the rack.
   final Widget? detail;
 
   @override
@@ -32,23 +27,17 @@ class ComputersRackDesktopPage extends StatefulWidget {
 }
 
 class _ComputersRackDesktopPageState extends State<ComputersRackDesktopPage> {
-  /// The panel's width while it is dragged; kept as the profile panel's
-  /// (Web `ColumnResizeHandle column="detail"`).
   double width = profilePanelWidth.value.clamp(
     profilePanelWidth.min,
     rackPanelMax,
   );
 
-  /// The rack's side panel keeps its 300 to 600 (the shared width can be
-  /// wider, dragged beside the Members list).
   static const rackPanelMax = 600.0;
 
   String? get selected => widget.target?.kind == DesktopContentKind.computer
       ? widget.target!.id
       : null;
 
-  /// The panel holds a computer, or an agent opened from its rack slot (Web
-  /// AgentRackSlot openProfile: the same ProfilePanel, no row selected).
   bool get panelOpen =>
       widget.detail != null &&
       (selected != null || widget.target?.kind == DesktopContentKind.agent);

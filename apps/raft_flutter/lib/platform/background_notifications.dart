@@ -18,9 +18,6 @@ import 'session_store.dart';
 
 export 'session_owner.dart';
 
-/// Only iOS runs a periodic background refresh. Android relies on the live
-/// socket (`notification:push`) and on the OS keeping the process alive; the
-/// WorkManager task of earlier builds is cancelled, never registered again.
 bool get backgroundRefreshSupported => Platform.isIOS;
 
 @pragma('vm:entry-point')
@@ -28,8 +25,6 @@ void backgroundNotificationDispatcher() {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
   Workmanager().executeTask((task, _) async {
-    // A job queued by an earlier Android build may still fire once before
-    // the cancel at startup removes it. It must do nothing.
     if (!Platform.isIOS) return true;
     if (task != backgroundInboxTask && task != Workmanager.iOSBackgroundTask) {
       return true;
@@ -53,9 +48,6 @@ Future<bool> runBackgroundInbox() async {
   }
 }
 
-/// A worker is a guest of the session. It never waits for, takes from or
-/// outlives a foreground: a live owner polls for it, a live guest makes it
-/// skip this wake, and it stops at once when preempted.
 Future<bool> _runBackgroundInbox({
   Duration busyBudget = const Duration(seconds: 8),
 }) async {
@@ -67,7 +59,6 @@ Future<bool> _runBackgroundInbox({
   final owner = NativeSessionOwner(
     onPreempt: () async {
       preempted = true;
-      // Stop in-flight requests first; then fence and drain credential writes.
       client?.http.close(force: true);
       await guestStore?.preempt();
     },
@@ -77,8 +68,6 @@ Future<bool> _runBackgroundInbox({
       final (probe, polled) = await NativeSessionOwner.probe();
       if (probe == OwnerProbe.delegated) return polled;
       if (probe == OwnerProbe.none && owner.registerGuest()) break;
-      // Another guest is mid-run (or registered between probe and register).
-      // This wake is a guest: wait a little for it, then try the next period.
       if (DateTime.now().difference(waitedSince) > busyBudget) return true;
       await Future<void>.delayed(const Duration(milliseconds: 250));
     }
@@ -109,26 +98,18 @@ Future<bool> _runBackgroundInbox({
       return true;
     }
     if (preempted) return true;
-    // This isolate has its own proxy state. The platform bridge is not
-    // registered in a worker engine, so the saved manual / direct choice and
-    // the environment apply here; the OS proxy is the foreground's.
     await startSystemProxy(origins: [fields[0]]);
     if (preempted) return true;
     client = RaftClient(
       origin: fields[0],
       sessionStore: guestStore,
       clientKind: 'mobile',
-      // A guest never signs the account out: if the server rejects the
-      // credentials it just stops, and the foreground meets the same
-      // rejection with the user in front of it (and the right message).
       allowSessionEnd: false,
       auditSink: AuthAuditLog.shared,
       recoveryBackoff: const [],
     );
     client.http.options.connectTimeout = const Duration(seconds: 3);
     client.http.options.receiveTimeout = const Duration(seconds: 5);
-    // BGAppRefresh has a short OS budget. Closing transport stops in-flight
-    // requests before ownership is released; no abandoned refresh can persist.
     budget = Timer(
       const Duration(seconds: 20),
       () => client?.http.close(force: true),
@@ -145,8 +126,6 @@ Future<bool> _runBackgroundInbox({
       client: client,
       store: store,
       authorize: (target, valid) async {
-        // Levels decide in the poller (BackgroundNotificationPolicy); a
-        // channel's own level beats a server at Nothing.
         await NativeContentCoordinator.authorizeClient(client!, target, valid);
       },
       deliver: (alert, selected) async {
@@ -157,7 +136,6 @@ Future<bool> _runBackgroundInbox({
           return false;
         }
         await plugin.show(
-          // One notification per conversation, like the foreground path.
           id: conversationNotificationId(selected, alert.target.conversationId),
           title: alert.title,
           body: alert.body,
@@ -203,9 +181,6 @@ const messageChannelName = 'Raft messages';
 const messageChannelDescription =
     'Direct messages, mentions and followed conversations.';
 
-/// Restored and refreshed notifications (unread backlog, a changed count):
-/// they never sound, vibrate or pop up, but they count toward the launcher's
-/// app icon badge exactly like an alert does.
 const quietChannelId = 'raft_unread_v1';
 const quietChannelName = 'Raft unread';
 const quietChannelDescription =
@@ -226,9 +201,6 @@ const notificationDetails = NotificationDetails(
   windows: WindowsNotificationDetails(),
 );
 
-/// [notificationDetails] for a delivery that also sets the iOS icon badge to
-/// the server's Activity unread total ([badge]; null leaves it unchanged) and
-/// groups the server's alerts in the notification centre.
 NotificationDetails iosBadgeDetails({String? serverId, int? badge}) =>
     NotificationDetails(
       android: notificationDetails.android,
@@ -264,8 +236,6 @@ String notificationPayload(RaftClient client, ContentTarget target) =>
       'uri': target.nativeUri(target.serverId!).toString(),
     });
 
-/// The part of the Workmanager plugin the scheduler uses, so tests can
-/// observe registrations without a platform channel.
 abstract class BackgroundWork {
   Future<void> initialize(Function callbackDispatcher);
   Future<void> registerPeriodic(String name, Duration frequency);
@@ -289,10 +259,6 @@ class WorkmanagerBackgroundWork implements BackgroundWork {
   Future<void> cancel(String name) => Workmanager().cancelByUniqueName(name);
 }
 
-/// iOS: registers and cancels the BGAppRefresh task with the notification
-/// setting. Android: never registers; once per process it cancels the periodic
-/// WorkManager task that builds before this change left behind, so upgraded
-/// installs stop running it.
 class BackgroundNotificationScheduler {
   BackgroundNotificationScheduler({
     BackgroundWork? work,
@@ -312,7 +278,6 @@ class BackgroundNotificationScheduler {
   String? _boundScope;
   bool? _boundEnabled;
 
-  /// iOS: register the background dispatcher. Android: drop the legacy task.
   Future<void> initialize() {
     if (android) return cancelLegacyAndroidTask();
     if (!ios) return Future.value();
@@ -324,8 +289,6 @@ class BackgroundNotificationScheduler {
         });
   }
 
-  /// Cancels the unique periodic task and the scope it selected. Idempotent
-  /// and retried on the next call after a failure.
   Future<void> cancelLegacyAndroidTask() => _legacyCancel ??=
       () async {
         await work.cancel(backgroundInboxTask);
@@ -337,7 +300,6 @@ class BackgroundNotificationScheduler {
 
   Future<void> get settled => _tail;
   Future<void> bind(String? scope, bool enabled) {
-    // Nothing to schedule on Android; a failed cancel is retried next call.
     if (android) return cancelLegacyAndroidTask().catchError((Object _) {});
     if (!ios) return Future.value();
     _tail = _tail.catchError((Object _) {}).then((_) async {

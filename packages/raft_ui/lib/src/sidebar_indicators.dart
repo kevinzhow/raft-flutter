@@ -7,8 +7,6 @@ import 'design_primitives.dart';
 import 'theme.dart';
 import 'tooltip.dart' show RaftTooltip;
 
-/// Quiet count from mounted Sidebar.tsx:902–905. Muted or unjoined channels
-/// retain their unread count without inheriting the accent badge.
 class RaftSidebarQuietUnreadCount extends StatelessWidget {
   const RaftSidebarQuietUnreadCount({super.key, required this.count});
   final int count;
@@ -39,8 +37,6 @@ class RaftSidebarQuietUnreadCount extends StatelessWidget {
   }
 }
 
-/// Sidebar.tsx `sidebar-quiet-new-dot`: `ml-auto size-1.5 rounded-full
-/// bg-foreground-muted` (brutal `bg-black/50`).
 class RaftSidebarQuietNewDot extends StatelessWidget {
   const RaftSidebarQuietNewDot({super.key, required this.label});
   final String label;
@@ -65,7 +61,6 @@ class RaftSidebarQuietNewDot extends StatelessWidget {
   }
 }
 
-/// SidebarItemMetaIcon uses a 16px slot around the mounted 12px BellOff.
 class RaftSidebarMutedIcon extends StatelessWidget {
   const RaftSidebarMutedIcon({super.key, required this.label});
   final String label;
@@ -93,7 +88,6 @@ class RaftSidebarMutedIcon extends StatelessWidget {
   }
 }
 
-/// A draft is the fallback marker after a conversation's unread indicator.
 class RaftSidebarDraftIcon extends StatelessWidget {
   const RaftSidebarDraftIcon({super.key});
 
@@ -113,9 +107,6 @@ class RaftSidebarDraftIcon extends StatelessWidget {
   }
 }
 
-/// Sidebar.tsx ChannelRow `sidebar-mention-marker`: a 16px chip with an 10px
-/// AtSign, `border-line-strong bg-primary-soft text-primary-strong`
-/// (Brutal `border-black bg-soft-signal text-black`).
 class RaftSidebarMentionMarker extends StatelessWidget {
   const RaftSidebarMentionMarker({super.key, required this.label});
   final String label;

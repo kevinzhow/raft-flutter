@@ -5,8 +5,6 @@ import 'package:raft_client/raft_client.dart';
 
 import '../data/workspace_cache.dart';
 
-/// Only authored composer records cross this boundary. The primary engine
-/// remains the sole owner of the durable database; projections stay ephemeral.
 class DesktopDraftOwner {
   WorkspaceCache? cache;
   bool _retired = false;
@@ -49,8 +47,6 @@ class DesktopDraftOwner {
     if (!available || _revoked.contains(server) || !current()) {
       throw const RaftApiException.staleScope();
     }
-    // Capture the immutable database owner. Retirement fences queued work and
-    // drains already-started work before the account purge is permitted.
     final store = cache!;
     final writing = _writes.then((_) async {
       if (_retired || _revoked.contains(server) || !current()) {
@@ -107,7 +103,6 @@ typedef DesktopDraftWrite = Future<void> Function(
   dynamic value,
 );
 
-/// A child never opens SQLite. Other cache kinds have no durable projection.
 class DesktopDraftCache implements WorkspaceCache {
   DesktopDraftCache({required this.readRecord, required this.writeRecord});
   final DesktopDraftRead readRecord;
@@ -155,7 +150,6 @@ class DesktopDraftCache implements WorkspaceCache {
     if (identical(_pending[key], pending)) _pending.remove(key);
   }
 
-  // Authority changes are handled once by the primary database owner.
   @override
   Future<void> clearAccount(String origin, String principal) async {}
   @override

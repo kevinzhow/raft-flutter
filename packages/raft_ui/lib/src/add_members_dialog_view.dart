@@ -1,11 +1,4 @@
 import 'overlays/dialog.dart' show RaftDialog;
-// Presentation of the Web AddMembersDialog
-// (packages/web/src/components/channel/AddMembersDialog.tsx), opened from a
-// `channel:add_member` action card: DialogCard with the target-channel strip,
-// the agent's quoted reason, a warning banner, the framed ChannelMemberList
-// (Agents / Humans sections with one row per candidate and a remove-from-list
-// button) and Cancel / "Add N members". The adapter owns candidates, selection
-// and the batch add.
 import 'card.dart' show RaftCard;
 import 'hover_region.dart';
 
@@ -19,8 +12,6 @@ import 'recipes/button_variants.g.dart';
 import 'error_presentation.dart' show RaftErrorBanner;
 import 'theme.dart';
 
-/// One candidate row: [avatar] (adapter-built, `members-row`), [name],
-/// optional [secondary] line and the remove button's [removeLabel].
 @immutable
 class RaftAddMemberRow {
   const RaftAddMemberRow({
@@ -60,8 +51,6 @@ class RaftAddMembersDialogView extends StatelessWidget {
   final bool privateChannel, nothingToAdd, submitting;
   final List<RaftAddMemberRow> agents, humans;
 
-  /// A section header stays while any candidate of its kind exists even after
-  /// every row was removed from the list (null: shown when it has rows).
   final bool? agentSection, humanSection;
   final int selectedCount;
   final String? draftHint, error;
@@ -80,7 +69,6 @@ class RaftAddMembersDialogView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // `mb-3 flex items-center gap-2 border bg-layer-inset p-2 text-sm`.
             Container(
               key: const ValueKey('add-members-target'),
               margin: const EdgeInsets.only(bottom: 12),
@@ -129,7 +117,6 @@ class RaftAddMembersDialogView extends StatelessWidget {
               ),
             ),
             if (draftHint != null)
-              // `mb-3 border-l-2 pl-2 text-xs italic text-foreground-muted`.
               Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.only(left: 8),
@@ -230,8 +217,6 @@ class RaftAddMembersDialogView extends StatelessWidget {
   }
 }
 
-/// ChannelMemberListShell (`max-h-72 overflow-y-auto border bg-layer-panel
-/// shadow-raft-sm`) with ChannelMemberSectionHeader sections.
 class _MemberListShell extends StatelessWidget {
   const _MemberListShell({
     super.key,
@@ -285,10 +270,6 @@ class _MemberListShell extends StatelessWidget {
   }
 }
 
-/// ChannelMemberRow: `group flex items-start gap-2 px-3 py-2 hover:bg-fill-muted`,
-/// avatar `mt-1`, name `truncate text-sm` (humans bold, agents medium), muted
-/// `text-xs` secondary line and the `size-6 mt-1` remove button (hover-revealed
-/// on desktop, always shown on touch).
 class _Row extends StatefulWidget {
   const _Row({required this.row});
   final RaftAddMemberRow row;
@@ -344,7 +325,6 @@ class _RowState extends State<_Row> {
               ),
             ),
             const SizedBox(width: 8),
-            // `invisible` keeps the button's box so the row never shifts.
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Opacity(
@@ -366,8 +346,6 @@ class _RowState extends State<_Row> {
   }
 }
 
-/// `size-6 rounded-sm border border-line-muted bg-danger-soft text-danger-strong
-/// hover:bg-danger/30` with an `X size=12`.
 class _RemoveButton extends StatefulWidget {
   const _RemoveButton({
     super.key,

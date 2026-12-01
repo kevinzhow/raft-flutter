@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-/// Presentation for the existing non-anchored workspace chooser.
-/// The host owns membership, browser availability, route results and authority.
 Widget workspaceSwitcherDialog({
   required BuildContext context,
   required Iterable<RaftRecord> servers,

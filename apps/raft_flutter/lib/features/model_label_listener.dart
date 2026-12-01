@@ -3,9 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../data/workspace_controller.dart';
 import 'model_label_catalog.dart';
 
-/// Borrows the session catalog for a surface that displays model choices.
-/// The session owns fetching, authority fencing and disposal; the surface
-/// owns only its repaint listener.
 mixin ModelLabelCatalogListener<T extends StatefulWidget> on State<T> {
   WorkspaceController? get modelLabelWorkspace;
   WorkspaceController? _modelLabelOwner;

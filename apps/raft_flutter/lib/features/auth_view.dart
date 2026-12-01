@@ -36,13 +36,9 @@ String? authOriginError(String value) {
       : 'Enter the server origin, such as https://raft.example.com.';
 }
 
-/// Web `authServerErrorMessage(err, fallback)`: bad credentials get the
-/// localized sentence, otherwise the server's own text, else [fallback].
 String authFailureText(Object error, String fallback, {String? where}) =>
     serverErrorIs(error, 'Invalid email or password')
     ? 'Incorrect email or password.'
-    // Native only (no Web counterpart): the Android local-network permission
-    // the person has to grant is actionable, so it is shown as is.
     : serverErrorIs(error, localNetworkPermissionError)
     ? localNetworkPermissionError
     : userErrorText(
@@ -50,10 +46,6 @@ String authFailureText(Object error, String fallback, {String? where}) =>
         fallback: fallback,
         codeText: {
           'AUTH_INVALID_CREDENTIALS': 'Incorrect email or password.',
-          // Server v1.24 legacy_mobile_oauth_upgrade_required_v0: the native
-          // social sign-in / old sign-up answers 426 with this sentence
-          // (services/legacyMobileOAuthUpgrade.ts). Shown in the app's own
-          // language even though the request sent no Accept-Language.
           'APP_UPDATE_REQUIRED': where == 'auth register'
               ? appUpdateRequiredRegisterText
               : appUpdateRequiredText,
@@ -61,7 +53,6 @@ String authFailureText(Object error, String fallback, {String? where}) =>
         where: where,
       );
 
-/// Server v1.24 `APP_UPDATE_REQUIRED_MESSAGES.en` / `REGISTER_UPDATE_REQUIRED_MESSAGES.en`.
 const appUpdateRequiredText =
     'This version of Raft is no longer supported. Download the latest version at app.raft.build/download, then sign in.';
 const appUpdateRequiredRegisterText =
@@ -91,23 +82,13 @@ class AuthView extends StatefulWidget {
   });
   final Future<void> Function(String, String, String, bool)? onOAuth;
 
-  /// Runs a sign-in step on the app's session client. With it the browser
-  /// sign-in completes through it (so [onOAuth] is not needed), and the
-  /// "sign in and connect" continuation can add its handle to the request.
   final AuthAuthenticate? authenticate;
 
-  /// First mode shown: 'login', 'register', 'forgot' or 'reset' (a reset or
-  /// verification link opens straight into its page, like the Web query
-  /// params).
   final String initialMode;
 
-  /// Token of a password-reset link that opened the app (`?reset=`); the
-  /// reset page then asks only for the new password, like Web. Without it the
-  /// page also asks for the link or code (native clients have no URL).
   final String? resetToken;
   final RaftClient Function(String)? anonymousClientFactory;
 
-  /// The browser sign-in broker (tests inject a fake launcher).
   final NativeOAuthBroker Function()? oauthBrokerFactory;
   final String origin;
   final String? bootError, purpose;
@@ -138,25 +119,17 @@ class _AuthState extends State<AuthView> {
   bool providersLoading = false;
   NativeOAuthBroker? broker;
 
-  /// The pending "sign in and connect" this page continues, and why its last
-  /// attempt failed (a server `code`). Kept across the forgot-password page.
   PendingAccountLink? link;
 
-  /// The sign-in code waits for an explicit acceptance of the terms.
   SocialLegalStep? legal;
   bool legalChecked = false;
 
-  /// The terms the server named when an email sign-up was refused with
-  /// `TERMS_CHANGED` (this build predates them): the next explicit
-  /// acceptance names these, like the social legal step.
   LegalVersions? registerLegal;
   // ignore: raft_lints/avoid_imperative_notice_state -- Clears on submit, social sign-in start, cancel, restart and when a new link starts.
   String? linkFailure;
   Timer? providerDebounce;
   int providerRequest = 0;
 
-  /// Web SecondFactorSignInStep: the first step passed and the server asks
-  /// for the second (password or social sign-in). Memory only, like Web.
   SecondFactorRequired? secondFactor;
   RaftSecondFactorCodeMethod? secondFactorMethod;
   final secondFactorCode = TextEditingController();
@@ -164,7 +137,6 @@ class _AuthState extends State<AuthView> {
   // ignore: raft_lints/avoid_imperative_notice_state -- Each clears when the code is edited, on submit, on a method switch and when the step starts or ends.
   String? secondFactorFieldError, secondFactorBanner, secondFactorEnded;
 
-  /// "Can't use any of these?" and Finish reset take the second step's page.
   SecondFactorRecoveryView? recoveryView;
 
   @override
@@ -264,7 +236,6 @@ class _AuthState extends State<AuthView> {
       handoff = await active.begin(client, provider);
       if (mounted) await exchange(handoff, provider);
     } catch (e) {
-      // A sign-in the person cancelled reports nothing.
       if (mounted && !active.cancelled) {
         setState(() => socialFailed(e, handoff, provider));
       }
@@ -277,8 +248,6 @@ class _AuthState extends State<AuthView> {
     }
   }
 
-  /// The browser's one-time code, exchanged for a session. [accepting] adds
-  /// the explicit acceptance of the terms the server asked for.
   Future<void> exchange(
     OAuthHandoff handoff,
     String provider, {
@@ -304,8 +273,6 @@ class _AuthState extends State<AuthView> {
           );
   }
 
-  /// Web SocialAuthCallbackPage: the account-link page, the legal-acceptance
-  /// step, or `finishFailed` unless the server sent text.
   void socialFailed(Object e, OAuthHandoff? handoff, String provider) {
     final conflict = PendingAccountLink.fromError(e);
     legal = null;
@@ -354,10 +321,6 @@ class _AuthState extends State<AuthView> {
     }
   }
 
-  /// Web `startSecondFactorSignIn` + SecondFactorSignInStep: start with the
-  /// method this device used last (Web `initialMethod`), else the first
-  /// usable one; at the challenge's end the page says it expired (no
-  /// countdown).
   void startSecondFactor(SecondFactorRequired pending) {
     final usable = usableSecondFactorMethods(pending.challenge.methods);
     secondFactorExpiry?.cancel();
@@ -386,7 +349,6 @@ class _AuthState extends State<AuthView> {
       ? RaftSecondFactorCodeMethod.backupCode
       : RaftSecondFactorCodeMethod.totp;
 
-  /// "Back to sign in": drop this sign-in (Web `clearSecondFactorSignIn`).
   void endSecondFactor() {
     secondFactorExpiry?.cancel();
     secondFactorExpiry = null;
@@ -407,8 +369,6 @@ class _AuthState extends State<AuthView> {
     });
   }
 
-  /// Web SecondFactorSignInStep `submit` -> POST /auth/second-factor/verify;
-  /// its answer signs in exactly as the first step would have.
   Future<void> verifySecondFactor() async {
     final pending = secondFactor, method = secondFactorMethod;
     final run = widget.authenticate;
@@ -434,7 +394,6 @@ class _AuthState extends State<AuthView> {
           code: totp ? entered : null,
           backupCode: totp ? null : entered,
         );
-        // Web: remembered once the answer passed, before signing in.
         rememberSecondFactorMethod(
           totp ? SecondFactorMethod.totp : SecondFactorMethod.backupCode,
         );
@@ -451,9 +410,6 @@ class _AuthState extends State<AuthView> {
     }
   }
 
-  /// Web `useCodeFailure`: a wrong or used code under the field; an expired
-  /// challenge, too many tries or a lock end this sign-in; anything else in
-  /// the banner. A pending account link that failed returns to its page.
   void secondFactorFailed(Object e, RaftSecondFactorCodeMethod method) {
     if (link != null && isAccountLinkFailure(e)) {
       endSecondFactor();
@@ -492,8 +448,6 @@ class _AuthState extends State<AuthView> {
     }
   }
 
-  /// Web `formatClock` before sign-in: no account preference yet, so the
-  /// locale and the system's 12/24-hour setting decide.
   String _clock(DateTime value) => SourceTimeFormatter(
     locale: Localizations.localeOf(context).toLanguageTag(),
     systemTimeFormat: MediaQuery.alwaysUse24HourFormatOf(context)
@@ -501,8 +455,6 @@ class _AuthState extends State<AuthView> {
         : null,
   ).clock(value);
 
-  /// The server asked to sign in to the account that owns this email: the
-  /// page becomes "Connect to your existing account" (Web `accountLink`).
   void startLink(PendingAccountLink pending) {
     link = pending;
     linkFailure = null;
@@ -514,8 +466,6 @@ class _AuthState extends State<AuthView> {
     emailError = passwordError = null;
   }
 
-  /// "Don't connect {provider}" / "Back to sign in": drop the pending link on
-  /// the server, then show the ordinary sign-in page.
   Future<void> cancelLink() async {
     final pending = link;
     if (pending == null || busy) return;
@@ -536,7 +486,6 @@ class _AuthState extends State<AuthView> {
     }
   }
 
-  /// An expired link only continues by starting the provider again.
   void restartLink() {
     final pending = link;
     if (pending == null || busy) return;
@@ -580,9 +529,6 @@ class _AuthState extends State<AuthView> {
     }
   }
 
-  /// Web validation order (LoginPage / RegisterPage / ResetPasswordPage): the
-  /// first failing field shows its message under the control and nothing is
-  /// sent.
   bool validate() {
     String? email, pass, conf, tok;
     if (mode != 'reset' && !isValidAuthEmail(this.email.text)) {
@@ -689,7 +635,6 @@ class _AuthState extends State<AuthView> {
           } else if (mode == 'register' &&
               isLegalAcceptanceRejection(e) &&
               LegalVersions.fromError(e) != null) {
-            // Review the changed terms and agree again before retrying.
             registerLegal = LegalVersions.fromError(e);
             accepted = false;
             error = 'The Terms of Service or Privacy Policy changed. Review and continue.';
@@ -736,10 +681,6 @@ class _AuthState extends State<AuthView> {
     _ => RaftAuthMode.login,
   };
 
-  /// Platform exception (native client only): the Web page is served by its
-  /// own origin, a native client must be told which server to use. The origin
-  /// is edited from the brand bar instead of adding a form row, so the Web
-  /// card keeps its exact layout.
   Future<void> editServer() async {
     if (busy) return;
     String? next;
@@ -771,8 +712,6 @@ class _AuthState extends State<AuthView> {
     await loadProviders(requestPermission: true);
   }
 
-  /// Web `<form onSubmit>` on LoginPage, RegisterPage, ForgotPasswordPage
-  /// and ResetPasswordPage: Enter in any field submits, unless the submit
   /// button is disabled (RegisterPage before the terms are accepted).
   void submitFromField(String _) {
     if (busy || (mode == 'register' && !accepted)) return;
@@ -917,15 +856,10 @@ class _AuthState extends State<AuthView> {
       return RaftAuthResultPage(
         title: tr('Check your email'),
         descriptionSpan: _sentSpan(context),
-        // AuthBrandIntro `mb-5` and the `<div className="mb-6" />` that follows
-        // collapse to 24px: 4px on top of the intro's own 20.
         gapBeforeButton: 4,
         buttonLabel: tr('Back to sign in'),
         buttonIcon: RaftGlyph.arrowLeft,
         onButton: () => switchMode('login'),
-        // Native only: Web opens the reset link in the browser; a native
-        // client takes the link or code here. Pinned over the page bottom so
-        // the Web composition keeps its geometry.
         overlayLink: RaftAuthTextLink(
           label: tr('I Have a Reset Link'),
           onTap: () => switchMode('reset'),
@@ -1009,8 +943,6 @@ class _AuthState extends State<AuthView> {
                 key: Key(mode == 'reset' ? 'reset-password' : 'login-password'),
                 controller: password,
                 autofocus: pending != null,
-                // Web: plain Input type=password, no visibility toggle
-                // (LoginPage.tsx, RegisterPage.tsx).
                 obscureText: true,
                 autofillHints: mode == 'login'
                     ? const [AutofillHints.password]
@@ -1059,8 +991,6 @@ class _AuthState extends State<AuthView> {
             : 0,
         onProvider: (id) => social(id),
         onCancelBrowser: broker == null ? null : () => broker!.cancel(),
-        // "Browser didn't open?": the launcher failed or nothing came back
-        // after a few seconds (desktop). The URL stays out of logs.
         onCopyLink: broker?.helpUrl.value == null
             ? null
             : () => unawaited(
@@ -1076,15 +1006,11 @@ class _AuthState extends State<AuthView> {
         onPrivacy: () => managementLaunch('https://raft.build/privacy'),
       ),
     );
-    // The system-bar overlay fills its parent: a host that gives the page
-    // unbounded height (a scroll view) keeps the bare page.
     return LayoutBuilder(
       builder: (context, box) => box.hasBoundedHeight ? bars(page) : page,
     );
   }
 
-  /// pages.forgotPassword.sentTo: the address in `<strong font-mono
-  /// text-sm>`.
   InlineSpan _sentSpan(BuildContext context) {
     final template = raftText(
       context,

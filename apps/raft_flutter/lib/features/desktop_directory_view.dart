@@ -20,8 +20,6 @@ import 'pushed_server_page.dart';
 import 'sender_avatar_projection.dart';
 import 'workspace_menu_invite.dart';
 
-/// The classic Sidebar's Members/Computers column. This is a current-authority
-/// directory, separate from settings' member-role management and fleet routes.
 class DesktopDirectoryView extends StatefulWidget {
   const DesktopDirectoryView({
     super.key,
@@ -35,14 +33,11 @@ class DesktopDirectoryView extends StatefulWidget {
   });
   final WorkspaceController controller;
 
-  /// What each working agent is doing, shown in place of its description.
   final ChatAgentPresentation? activities;
   final bool computers, mobileRoot;
   final DesktopContentTarget? selected;
   final ValueChanged<DesktopContentTarget> onSelected;
 
-  /// Source `MemberHumanRow` / `MemberAgentRow` `onDoubleClick`: a mouse
-  /// double-click opens the DM with that person or agent.
   final Future<void> Function(DesktopContentTarget)? onOpenDm;
   @override
   State<DesktopDirectoryView> createState() => _DesktopDirectoryViewState();
@@ -54,15 +49,11 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
   final agentMenu = RaftMenuController();
   bool agentsExpanded = true, humansExpanded = true;
 
-  /// The row whose context menu is open (it keeps its pressed fill).
   String? menuRow;
   final collapsedMachineGroups = <String, bool>{};
   WorkspaceController? _listened;
   late String _authority;
 
-  /// Account, workspace, role and the visibility rules of this column. Rows
-  /// themselves are a projection of the server-scoped entity directory, which
-  /// fences its own data, so a channel change never touches this column.
   String get authority =>
       '${w.client.generation}|${w.client.user?.id}|${w.server?.id}|'
       '${w.server?.string('role')}|${identityHashCode(w)}|${w.client.origin}|'
@@ -74,8 +65,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
       !(w.server?.string('role') == 'member' &&
           w.server?.json['hideHumansFromMembers'] == true);
 
-  /// Kinds whose first read decides the column's first frame. Computer names
-  /// label the agent groups, so the Members column waits for them too.
   List<WorkspaceEntityKind> get waitKinds => [
     if (w.server != null) ...[
       if (!widget.computers && w.can('viewAgents')) WorkspaceEntityKind.agents,
@@ -106,8 +95,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
 
   void authorityChanged() => setState(resetAuthority);
 
-  /// A new account, workspace, role or visibility retires the open menu and
-  /// remembered folds; the rows follow the directory's own fencing.
   void resetAuthority() {
     _authority = authority;
     agentMenu.close();
@@ -141,15 +128,12 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
   List<Map<String, dynamic>> rows(WorkspaceEntityKind kind) =>
       w.server == null ? const [] : w.services.entityDirectory.rows(kind);
 
-  /// After the user's own creation the affected list is re-read in place.
   Future<void> reload(WorkspaceEntityKind kind) =>
       w.services.entityDirectory.refresh(kind, force: true);
 
   Future<void> refreshDirectory() =>
       Future.wait([for (final kind in waitKinds) reload(kind)]);
 
-  /// Create external agent (Web CreateExternalAgentDialog): Done opens the
-  /// agent's page in the directory.
   Future<void> createExternalAgent() async {
     final captured = authority;
     await showCreateExternalAgentDialog(
@@ -214,9 +198,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     ),
   );
 
-  /// Sidebar.tsx member-human / member-agent context menu (right click or
-  /// long press): Message, and for a managed agent Start / Stop and
-  /// Restart / Reset.
   Future<void> openMenu(
     Offset at,
     DesktopContentTarget target,
@@ -264,7 +245,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     final target = DesktopContentTarget(kind, id);
     final sourceAuthority = authority;
     final selected = widget.selected?.kind == kind && widget.selected?.id == id;
-    // Sidebar.tsx member rows use the same SidebarItem recipe as conversations.
     return RaftNavItem(
       key: ValueKey('desktop-directory-${kind.name}-$id'),
       label: name,
@@ -328,8 +308,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     );
   }
 
-  /// Sidebar.tsx `ComputerRow` for one machine (status dot, run label,
-  /// `→ vX`, Low disk), selected when it is the open detail.
   Widget computerRow(Map<String, dynamic> m) {
     final id = m['id'];
     if (id is! String) return const SizedBox.shrink();
@@ -360,9 +338,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     );
   }
 
-  /// Sidebar.tsx computers mode: heading (`COMPUTERS n` + Add computer),
-  /// rows (attached-by-me first, like sidebarMachineOrder.ts), and the
-  /// skeleton / "No computers yet" states.
   Widget computersList(RaftTokens t, List<Map<String, dynamic>> rows) {
     final loading = !w.services.entityDirectory.settled(
       WorkspaceEntityKind.computers,
@@ -389,7 +364,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     );
   }
 
-  /// Builds machine headers and agent rows in first-seen order.
   List<({String id, WidgetBuilder build})> agentMachineRows(
     List<Map<String, dynamic>> rows,
     List<Map<String, dynamic>> computers,
@@ -397,8 +371,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     final groups = <String, List<Map<String, dynamic>>>{};
     for (final value in rows) {
       final machine = value['machineId'];
-      // A cloud agent has no computer by design: its own group instead of
-      // "no computer" (`hostedRuntime` reaches managers only).
       final id = machine is String
           ? machine
           : value['hostedRuntime'] != null
@@ -438,9 +410,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
     ];
   }
 
-  /// Mobile elegant root: the floating tab bar's clearance (68 / 116 + inset)
-  /// arrives as MediaQuery padding from the adaptive workspace, so the recipe's
-  /// own 68 is dropped to avoid counting it twice.
   EdgeInsets directoryPadding(RaftSidebarRecipe recipe) {
     final inset = recipe
         .contentInset(headerInFlow: true)
@@ -585,8 +554,6 @@ class _DesktopDirectoryViewState extends State<DesktopDirectoryView> {
       viewportHeight: size.height,
       variant: RaftSidebarVariant.mountedProduct,
     );
-    // Web v1.24 Members / Agents are the row's main column, not a sidebar:
-    // no edge of their own; a profile opened beside them draws the seam.
     final frame = RaftMountedSidebarFrame(
       header: widget.mobileRoot
           ? RaftMobileRootHeader(

@@ -17,45 +17,15 @@ class DropDoneDetails {
 
   final List<DropItem> files;
 
-  /// RAFT PATCH: see [DropDoneEvent.error].
   final String? error;
   final Offset localPosition;
   final Offset globalPosition;
 
-  /// The raw text payload from the drag operation, passed through from [DropDoneEvent.rawText].
-  ///
-  /// Format: one URI per line for `text/uri-list` drops, or a single
-  /// transfer key when the drop was negotiated as
-  /// `application/vnd.portal.filetransfer`. GTK delivers one or the
-  /// other, never both mixed.
-  ///
-  /// URI payload example:
-  /// ```
-  /// file:///home/user/Documents/file.txt
-  /// file:///home/user/Pictures/photo.png
-  /// ```
-  ///
-  /// Portal payload example (Flatpak source app):
-  /// ```
-  /// f2c1ee0e-0547-4ea6-9c15-a9cf7dbfef98
-  /// ```
-  ///
-  /// The portal key is a token WITHOUT a URI scheme. It can be passed to
-  /// `org.freedesktop.portal.FileTransfer.RetrieveFiles` to obtain
-  /// sandbox-accessible paths. Lines with a scheme like `file://`,
-  /// `smb://`, or `http://` are URIs, not keys — distinguish by parsing
-  /// each line and checking `Uri.hasScheme`.
-  ///
-  /// Is `null` on platforms where raw text isn't exposed (Windows,
-  /// macOS, or when the platform channel doesn't provide it).
   final String? rawText;
 }
 
 class DropEventDetails {
-  DropEventDetails({
-    required this.localPosition,
-    required this.globalPosition,
-  });
+  DropEventDetails({required this.localPosition, required this.globalPosition});
 
   final Offset localPosition;
 
@@ -66,7 +36,6 @@ typedef OnDragDoneCallback = void Function(DropDoneDetails details);
 
 typedef OnDragCallback<Detail> = void Function(Detail details);
 
-/// A widget that accepts draggable files.
 class DropTarget extends StatefulWidget {
   const DropTarget({
     super.key,
@@ -80,35 +49,21 @@ class DropTarget extends StatefulWidget {
 
   final Widget child;
 
-  /// Callback when drag entered target area.
   final OnDragCallback<DropEventDetails>? onDragEntered;
 
-  /// Callback when drag exited target area.
   final OnDragCallback<DropEventDetails>? onDragExited;
 
-  /// Callback when drag hover on target area.
   final OnDragCallback<DropEventDetails>? onDragUpdated;
 
-  /// Callback when drag dropped on target area.
   final OnDragDoneCallback? onDragDone;
 
-  /// Whether to enable drop target.
-  ///
-  /// ATTENTION: You should disable drop target when you push a new page/widget in
-  /// front of this drop target, since the drop target will still receive drag events
-  /// even it is invisible.
-  /// https://github.com/MixinNetwork/flutter-plugins/issues/2
   final bool enable;
 
   @override
   State<DropTarget> createState() => _DropTargetState();
 }
 
-enum _DragTargetStatus {
-  enter,
-  update,
-  idle,
-}
+enum _DragTargetStatus { enter, update, idle }
 
 class _DropTargetState extends State<DropTarget> {
   _DragTargetStatus _status = _DragTargetStatus.idle;
@@ -195,13 +150,15 @@ class _DropTargetState extends State<DropTarget> {
         globalLocation: globalPosition,
         localLocation: position,
       );
-      widget.onDragDone?.call(DropDoneDetails(
-        files: event.files,
-        localPosition: position,
-        globalPosition: globalPosition,
-        rawText: event.rawText,
-        error: event.error,
-      ));
+      widget.onDragDone?.call(
+        DropDoneDetails(
+          files: event.files,
+          localPosition: position,
+          globalPosition: globalPosition,
+          rawText: event.rawText,
+          error: event.error,
+        ),
+      );
     }
   }
 

@@ -1,10 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
-// raft-ui 0.7.0 `SegmentedControl`: a radio group on a `fill-muted` track (`rounded-[11px]`, 3px padding, 2px gap) whose
-// items are 32px buttons. The checked item is the yellow sticker (brand fill, ink border, die-cut `sticker-edge` ring,
-// bold); the others are `foreground-muted` text that takes the `fill-pressed` wash on hover. An item holds an optional
-// 16px icon, a label and a mono count. A disabled group keeps the sticker and greys the ink.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -20,8 +16,6 @@ import '../tokens/tokens.dart';
 import 'css_box.dart';
 import 'ui_tokens.dart';
 
-/// `SegmentedControlItem` with its `SegmentedControlLabel` and `SegmentedControlCount`. [onPressed] null is
-/// `data-disabled`; [checked] is `data-checked`.
 class RaftSegmentedItem extends StatelessWidget {
   const RaftSegmentedItem({
     super.key,
@@ -40,10 +34,8 @@ class RaftSegmentedItem extends StatelessWidget {
   final String label;
   final RaftGlyph? glyph;
 
-  /// `SegmentedControlCount`: Space Mono 12.
   final String? count;
 
-  /// A small mono note inside the label (`Save 12%`).
   final String? labelSuffix;
   final bool checked;
   final VoidCallback? onPressed;
@@ -95,8 +87,6 @@ class RaftSegmentedItem extends StatelessWidget {
     final ink = textStyle.color ?? t.ink;
     final gap = item.columnGap ?? 0;
     final svg = item.target("& svg:not([class*='size-'])");
-    // Resolve the pack's structural radius before constructing its decoration,
-    // just as the generated track resolves its concentric radius below.
     final radius = t.size(
       framed ? 'radius.control' : 'radius.chip',
       fallback: framed ? item.borderRadius?.topLeft.x ?? 0 : 4,
@@ -104,17 +94,13 @@ class RaftSegmentedItem extends StatelessWidget {
     return RaftRecipeBox(
       style: item,
       tokens: tokens,
-      decorationOverride: (decoration) =>
-          raftSnapBorder(context, decoration).copyWith(
-            // Custom packs retain their structural option and radius binding;
-            // the item, label and count still consume the generated recipe.
-            borderRadius: BorderRadius.circular(radius),
-          ),
+      decorationOverride: (decoration) => raftSnapBorder(
+        context,
+        decoration,
+      ).copyWith(borderRadius: BorderRadius.circular(radius)),
       width: iconsOnly ? height : null,
       height: height,
       padding: iconsOnly ? EdgeInsets.zero : null,
-      // A separate item's bounded Wrap still hugs its content. Container's
-      // alignment would otherwise expand it to the whole available width.
       alignment: framed ? Alignment.center : null,
       applyText: false,
       growWithText: true,
@@ -137,8 +123,6 @@ class RaftSegmentedItem extends StatelessWidget {
                 ),
               ),
             ),
-          // Billing's product-owned note is preserved; the shared control's
-          // own item, label and count styles come from its generated slots.
           if (!iconsOnly && labelSuffix != null)
             Text(
               raftText(context, labelSuffix!),
@@ -170,8 +154,6 @@ class RaftSegmentedItem extends StatelessWidget {
   }
 }
 
-/// The `SegmentedControl` track: `bg-fill-muted rounded-[11px] p-[3px] gap-0.5`, as wide as its items. The web
-/// control is `flex-nowrap`; native large-text layouts wrap the items to retain access.
 class RaftSegmentedTrack extends StatelessWidget {
   const RaftSegmentedTrack({
     super.key,
@@ -182,12 +164,9 @@ class RaftSegmentedTrack extends StatelessWidget {
   });
   final List<Widget> children;
 
-  /// Optional owner for the native narrow-track viewport. The controlled
-  /// group uses it to reveal keyboard-focused items in either direction.
   final ScrollController? scrollController;
   final bool shrinkFrame;
 
-  /// `w-full *:flex-1`: the track fills its row and the items share it equally.
   final bool expand;
 
   @override
@@ -195,8 +174,6 @@ class RaftSegmentedTrack extends StatelessWidget {
     final t = RaftTokens.of(context);
     final framed = t.option('segmented.frame', or: 'framed') == 'framed';
 
-    // A custom pack can choose a separate (unframed) row; that explicit option
-    // goes ahead of the generated track surface.
     if (!framed) {
       final gap = t.size('space.segmentGap', fallback: 4);
       return Wrap(
@@ -234,10 +211,6 @@ class RaftSegmentedTrack extends StatelessWidget {
         children: children,
       );
     } else {
-      // Keep the generated one-row geometry, but make overflow reachable
-      // on native screens. Painting outside a smaller hit-test box leaves
-      // apparently visible options inert. The viewport clips only overflow;
-      // its source padding keeps edge rings inside the scrollable bounds.
       final behavior = ScrollConfiguration.of(context);
       content = ScrollConfiguration(
         behavior: behavior.copyWith(
@@ -261,15 +234,10 @@ class RaftSegmentedTrack extends StatelessWidget {
     return RaftRecipeBox(
       style: root,
       tokens: tokens,
-      // The one-row viewport owns this same generated padding so a selected
-      // item's ring does not get clipped at the inner content edge.
       padding: scrolls ? EdgeInsets.zero : null,
       applyText: false,
-      decorationOverride: (decoration) => decoration.copyWith(
-        // Preserve the recipe's concentric track/item radius difference
-        // when a custom pack changes the control radius.
-        borderRadius: BorderRadius.circular(trackRadius),
-      ),
+      decorationOverride: (decoration) =>
+          decoration.copyWith(borderRadius: BorderRadius.circular(trackRadius)),
       child: content,
     );
   }
@@ -290,23 +258,16 @@ class RaftSegmentedOption<T> {
   final T value;
   final String label;
 
-  /// Key of the segment (tests, parity interactions).
   final Key? itemKey;
 
-  /// A `font-mono text-[10px] font-bold text-black/60` note inside
-  /// the label (`gap-1.5`), e.g. BillingIntervalSegmentedControl's "Save 12%".
   final String? labelSuffix;
   final RaftGlyph? glyph;
   final String? tooltip;
 
-  /// `SegmentedControlCount` (buttons style).
   final String? count;
   final bool enabled;
 }
 
-/// raft-ui `SegmentedControl`, the one segmented control of the client: 2 to 4 segments in a gray track that switch
-/// how the same content is shown, the selected one a yellow sticker. One radio group: arrow keys select and move
-/// focus within it.
 class RaftSegmentedControl<T> extends StatefulWidget {
   const RaftSegmentedControl({
     super.key,
@@ -322,17 +283,12 @@ class RaftSegmentedControl<T> extends StatefulWidget {
     this.iconsOnly = false,
   });
 
-  /// The fit toolbar's compact form uses square segments and keeps their
-  /// labels accessible to assistive technology.
   final bool iconsOnly;
 
-  /// `className="w-full *:flex-1"`: the track fills its row, the segments share it equally.
   final bool expand;
 
-  /// `SegmentedControl disabled`: every item is inert and its ink greys; the sticker stays.
   final bool disabled;
 
-  /// A flex-shrinking CSS track may be narrower than its non-shrinking items.
   final bool shrinkFrame;
 
   final T value;
@@ -341,8 +297,6 @@ class RaftSegmentedControl<T> extends StatefulWidget {
   final String? label;
   final double visualHeight;
 
-  /// Passed to each segment's [RaftControl] (layout follows the Web box when
-  /// set to [visualHeight]).
   final double? minimumTargetSize;
   @override
   State<RaftSegmentedControl<T>> createState() =>
@@ -352,14 +306,10 @@ class RaftSegmentedControl<T> extends StatefulWidget {
 class _RaftSegmentedControlState<T> extends State<RaftSegmentedControl<T>> {
   final _scrollController = ScrollController();
 
-  /// Tab leaves the group (raft-ui SegmentedControl is one tab stop; the
-  /// arrows move within it): a closed loop would trap Tab between segments.
   final scope = FocusScopeNode(
     traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
   );
 
-  /// One node per segment: only the checked one (else the first enabled) is
-  /// a tab stop, the roving tabindex of the Web radio group.
   final _nodes = <FocusNode>[];
   FocusNode _node(int i) {
     while (_nodes.length <= i) {
@@ -407,8 +357,6 @@ class _RaftSegmentedControlState<T> extends State<RaftSegmentedControl<T>> {
     } else {
       scope.previousFocus();
     }
-    // Selection changes can resize the bold item. Reveal the final focused
-    // box after layout, on this track only (never scroll an outer form).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
       final target = scope.focusedChild?.context?.findRenderObject();
@@ -465,7 +413,6 @@ class _RaftSegmentedControlState<T> extends State<RaftSegmentedControl<T>> {
   );
 
   Widget _group(BuildContext context) {
-    // raft-ui `SegmentedControl` is `inline-flex w-fit`: the track hugs its items instead of stretching in a column.
     if (widget.expand) return _track();
     return Align(
       alignment: AlignmentDirectional.centerStart,

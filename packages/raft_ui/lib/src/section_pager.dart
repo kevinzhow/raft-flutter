@@ -2,14 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Controlled section paging. The owner supplies the accepted selection;
-/// neighboring pages do not mount their content until first selected.
-///
-/// Visited pages retain their elements. Inactive pages cannot receive focus,
-/// pointer input or accessibility actions, and their tickers are suspended.
-/// Swipes commit after scrolling stops, so owners do not mount data views or
-/// change the outgoing page's presentation during the drag/settling frames.
-/// Change [key] when the authority owning the content changes.
 class RaftSectionPager<T extends Object> extends StatefulWidget {
   const RaftSectionPager({
     super.key,
@@ -25,8 +17,6 @@ class RaftSectionPager<T extends Object> extends StatefulWidget {
   final List<T> sections;
   final T value;
 
-  /// Null when navigation is owned by controls outside the pager.
-  /// Such a pager exposes no section keyboard or accessibility actions.
   final ValueChanged<T>? onChanged;
   final Widget Function(BuildContext, T) builder;
   final WidgetBuilder? unvisitedBuilder;
@@ -70,8 +60,6 @@ class _RaftSectionPagerState<T extends Object>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || revision != syncRevision) return;
         if (controller.hasClients && controller.page != index.toDouble()) {
-          // Jumping directly also avoids activating intermediate sections
-          // (and starting their reads) when a distant tab is clicked.
           controller.jumpToPage(index);
         }
         synchronizing = false;
@@ -79,19 +67,15 @@ class _RaftSectionPagerState<T extends Object>
     }
   }
 
-  /// Pointers that went down inside the display's system Back edges.
   final edgePointers = <int>{};
 
   void _pointerDown(PointerDownEvent event) {
-    // A non-swiping host has no competing drag to guard.
     if (!widget.swipeEnabled ||
         Theme.of(context).platform != TargetPlatform.android) {
       return;
     }
     final insets = MediaQuery.systemGestureInsetsOf(context);
     if (insets.left <= 0 && insets.right <= 0) return;
-    // Insets are physical display edges, not logical start/end or the local
-    // bounds of a panel. Flutter pointer coordinates are in logical pixels.
     final view = View.of(context);
     final displayWidth = view.physicalSize.width / view.devicePixelRatio;
     final x = event.position.dx;
@@ -147,11 +131,6 @@ class _RaftSectionPagerState<T extends Object>
           return false;
         },
         child: Listener(
-          // Records where a pointer went down so the pager's own drag can
-          // ignore gestures that start in the system Back edges. Content
-          // still receives the pointer: a plain tap on a control in the edge
-          // strip (composer attach / send) must work, and Android cancels
-          // the pointer itself when its Back swipe takes over.
           behavior: HitTestBehavior.translucent,
           onPointerDown: _pointerDown,
           onPointerUp: (e) => edgePointers.remove(e.pointer),
@@ -207,8 +186,6 @@ class _RetainedSectionState<T extends Object> extends State<_RetainedSection<T>>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // Kept-alive sliver children need not re-enter itemBuilder when selection
-    // changes. Update their presentation directly, including offscreen pages.
     return ValueListenableBuilder<T>(
       valueListenable: widget.selection,
       child: widget.child,
@@ -229,11 +206,6 @@ class _RetainedSectionState<T extends Object> extends State<_RetainedSection<T>>
   }
 }
 
-// System back owns gestures which *start* in the display's side insets. The
-// pager's own drag must not scroll a page for them: a late cancellation from
-// the system can already have moved a page. Only the pager's drag is ignored;
-// controls inside the page still get ordinary taps in the edge strips, which
-// the system passes through (it takes over only once the finger swipes).
 class _EdgeGuardPhysics extends PageScrollPhysics {
   const _EdgeGuardPhysics(this.blocked, {super.parent});
 

@@ -8,7 +8,6 @@ import 'message_history_pages.dart';
 import 'workspace_message_host.dart';
 import 'workspace_message_windows.dart';
 
-/// Applies one complete authorized page before its coverage can be shared.
 class MessageHistoryReconciliation {
   static Future<bool> read(
     WorkspaceMessageHost host,
@@ -77,8 +76,6 @@ class MessageHistoryReconciliation {
         await db.acceptPage(page);
       } on HistoryCapacityExceeded {
         if (!allowOnlineOnly) rethrow;
-        // The complete authorized response can still repair this online
-        // window. No range/checkpoint is fabricated in the rolled-back store.
         durable = false;
       }
       if (!current()) return false;
@@ -168,8 +165,6 @@ class MessageHistoryReconciliation {
       if (!current()) return false;
       failed?.call(error);
       if (target != null && error.status == 404) {
-        // A missing target is not proof that its entire channel is revoked.
-        // A complete page around its saved seq can confirm the deletion.
         final held = initial[target],
             sequence = BigInt.tryParse('${initial[target]?['seq']}');
         if (held != null && sequence != null) {
@@ -192,7 +187,6 @@ class MessageHistoryReconciliation {
       db.reads.count(HistoryReadReason.failed);
       return false;
     } catch (error) {
-      // A transient read failure leaves the accepted local range on screen.
       if (current()) {
         failed?.call(error);
         db.reads.count(HistoryReadReason.failed);
@@ -206,8 +200,6 @@ class MessageHistoryReconciliation {
     MessageHistoryPage page,
     Map<String, Map<String, dynamic>> initial,
   ) async {
-    // Keep the original request revision: replaying an old response under a
-    // newly sampled revision could overwrite a newer event or resurrect a row.
     final merged = await db.reconcilePage(
       page.scope,
       page,

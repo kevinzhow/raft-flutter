@@ -1,10 +1,3 @@
-// Web v1.24 features/computer/RuntimeSignInDialog.tsx: sign a Computer's
-// runtime (Claude Code, Codex, Kimi, Qoder, Antigravity, Grok, CodeBuddy) in
-// from the app. The login runs on the Computer; this dialog shows its link
-// or device code and relays the pasted code or page address.
-//
-// The pasted code is never logged or traced, and is cleared once it is sent
-// or the login ends. Closing the dialog while a login runs cancels it.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -16,8 +9,6 @@ import 'agent_runtime_labels.dart';
 import 'icu_message.dart';
 import 'computer_runtime_sign_in_parts.dart';
 
-/// Opens the sign-in dialog for [runtime] (a runtime-auth id) on the
-/// Computer [machineId]; [runtimeId] is the Raft runtime id it is shown for.
 Future<void> showComputerRuntimeSignInDialog(
   BuildContext context, {
   required WorkspaceController controller,
@@ -44,13 +35,8 @@ const _regionLabels = <String, String>{
   'global': 'Kimi Code (kimi.ai/code)',
 };
 
-/// `invalid`: the server refused the value; `sendFailed`: it never got there
-/// (the value is kept to resend).
 enum _CodeState { idle, submitting, sent, invalid, sendFailed }
 
-/// The sign-in window's content and its login. [provider] is the provider to
-/// sign in for a runtime that signs in per provider (Pi, OpenCode): the
-/// dialog is named after it, and its paste step says what it takes.
 class ComputerRuntimeSignInView extends StatefulWidget {
   const ComputerRuntimeSignInView({
     super.key,
@@ -75,19 +61,13 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
   final code = TextEditingController();
   StreamSubscription<RuntimeAuthLoginPush>? pushes;
 
-  /// The login this dialog shows: its id, and whether it still runs.
   ({String id, bool running})? shown;
 
-  /// Pushes that arrive before the start request answers; non-null only
-  /// while it runs.
   List<RuntimeAuthLoginPush>? early;
   static const earlyLimit = 16;
   int attempt = 0;
   bool closed = false;
 
-  // What the person sees.
-  /// True once the Computer sent its first event; until then the dialog says
-  /// it is starting.
   bool started = false;
   String? authUrl;
   ({String userCode, String uri, int? expires})? deviceCode;
@@ -98,9 +78,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
   RuntimeAuthAccount? account;
   SignInFailure? failure;
 
-  /// Kimi asks for a region first, with nothing chosen: no default, no
-  /// guess. [region] is the choice; [startedRegion] the one the login runs
-  /// with, which Try again keeps.
   String? region, startedRegion;
 
   List<String> get regionChoices =>
@@ -112,14 +89,12 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
   void initState() {
     super.initState();
     pushes = widget.client.loginPushes.listen(route);
-    // Started once on open and again from Try again, never by a rebuild.
     if (!asksRegion) begin();
   }
 
   @override
   void dispose() {
     unawaited(pushes?.cancel());
-    // Gone without the close button (the page went away): end the login too.
     cancelRunning();
     code.dispose();
     super.dispose();
@@ -138,7 +113,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
     );
   }
 
-  /// Stops the shown login, if it still runs; returns its id when it did.
   String? releaseLogin() {
     final login = shown;
     if (login == null || !login.running) return null;
@@ -170,7 +144,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
             final pending = early ?? const <RuntimeAuthLoginPush>[];
             early = null;
             if (!mounted || closed) {
-              // Closed while starting: the login began anyway, so end it.
               cancelLogin(loginId);
               return;
             }
@@ -192,8 +165,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
         );
   }
 
-  /// Only this login's pushes are shown; the ones that arrive before its id
-  /// is known wait and are replayed (or dropped) once it is.
   void route(RuntimeAuthLoginPush push) {
     if (push.serverId != widget.serverId ||
         push.machineId != widget.machineId ||
@@ -229,8 +200,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
           case 'info':
             info = '${payload['message']}';
           default:
-            // A new prompt (first, or after a code the runtime did not
-            // accept) asks again.
             final message = payload['message'];
             codePrompt = (
               message: message is String ? message : null,
@@ -312,7 +281,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
         .then<void>(
           (_) {
             if (!mounted) return;
-            // Sent: the code has left this page, so it is not kept.
             setState(() {
               codeState = _CodeState.sent;
               code.clear();
@@ -320,8 +288,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
           },
           onError: (Object error) {
             if (!mounted) return;
-            // Only the status and the server's code are read: never the
-            // request or the value.
             final (:status, code: errorCode) = runtimeAuthRequestError(error);
             setState(() {
               if (errorCode == 'invalid_code' || status == 400) {
@@ -334,7 +300,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
                   retryable: true,
                 );
               } else if (errorCode == 'computer_offline') {
-                // An offline Computer has already ended the login on its side.
                 releaseLogin();
                 code.clear();
                 failure = signInStartFailure(status, errorCode);
@@ -454,16 +419,12 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
     ];
   }
 
-  /// One pink button per screen: opening the sign-in page leads until a code
-  /// is pasted, then sending it does.
   bool get codeEntered => codePrompt != null && code.text.trim().isNotEmpty;
 
   Widget _authLink(BuildContext context, String name) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: RaftSpace.x3,
     children: [
-      // Our own words for the prompt's kind, never the runtime's: the
-      // `instructions` are an English line from the runtime.
       signInHint(
         context,
         raftFormat(
@@ -473,13 +434,11 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
         ),
         key: const ValueKey('runtime-sign-in-hint'),
       ),
-      // Typing the code hands the pink button to Submit: this rebuilds on it.
       ListenableBuilder(
         listenable: code,
         builder: (context, _) => RaftButton(
           key: const ValueKey('runtime-sign-in-open-page'),
           label: raftText(context, 'Open sign-in page'),
-          // LeavingRaftMark: a link that leaves Raft says so after its label.
           semanticLabel:
               '${raftText(context, 'Open sign-in page')} ${raftText(context, '(opens in a new tab)')}',
           trailingGlyph: RaftGlyph.arrowUpRight,
@@ -516,7 +475,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
             child: RaftTextLink(
               key: const ValueKey('runtime-sign-in-device-link'),
               label: device.uri,
-              // `variant="strong" text-subhead`, the external mark after it.
               variant: RaftTextLinkVariant.strong,
               textStyle: t.scale(
                 RaftTypeScale.subhead,
@@ -532,7 +490,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
           device.userCode,
           copyLabel: raftText(context, 'Copy code'),
           codeKey: const ValueKey('runtime-sign-in-device-code'),
-          // `text-title tracking-widest`: the code is what the person types.
           large: true,
         ),
         if (expires != null)
@@ -564,8 +521,6 @@ class _SignInState extends State<ComputerRuntimeSignInView> {
         (codeState == _CodeState.idle && prompt.retry);
     final busy =
         codeState == _CodeState.submitting || codeState == _CodeState.sent;
-    // Pi's pasted step is ours to word (its prompt's own message is Pi's
-    // English), and so is OpenCode's; the others keep theirs.
     final hint = provider != null
         ? raftText(
             context,

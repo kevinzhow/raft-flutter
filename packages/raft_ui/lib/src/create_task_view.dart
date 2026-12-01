@@ -1,10 +1,5 @@
 import 'overlays/dialog.dart' show RaftDialog;
 
-// Presentation of the Web CreateTaskDialog
-// (packages/web/src/components/task/CreateTaskDialog.tsx): DialogCard with one
-// title Input per row (a ghost icon button once there are several), an outline
-// "Add another" button and Cancel / Create Task(s). The app adapter owns the
-// rows' controllers and the create command.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,29 +40,21 @@ class RaftCreateTaskDialogView extends StatelessWidget {
     this.channelField,
   });
 
-  /// The Channel picker when the channel is not fixed (the Tasks page).
   final Widget? channelField;
 
-  /// Task v2: the status the new tasks start in (Web CreateTaskStatusField);
-  /// null hides the field (before task v2).
   final String? status;
   final ValueChanged<String>? onStatusChanged;
 
-  /// One controller per title row (at least one).
   final List<TextEditingController> titles;
 
-  /// Rows with a non-blank title (the submit button's `count`).
   final int filledCount;
   final VoidCallback onClose, onAddRow;
 
-  /// Creates the tasks (the adapter's request may be asynchronous).
   final FutureOr<void> Function() onSubmit;
   final ValueChanged<int> onRemoveRow;
   final String? error;
   final bool submitting;
 
-  /// Task v2 "Create task from message" (Web CreateTaskSourceMessage): the
-  /// message the tasks hang under, quoted above the titles.
   final String? sourceSender, sourceText;
 
   @override
@@ -102,8 +89,6 @@ class RaftCreateTaskDialogView extends StatelessWidget {
               children: [
                 for (var i = 0; i < titles.length; i++)
                   Padding(
-                    // The final row's margin and Add Another's margin combine
-                    // into the 12px gap below; earlier Web rows use mb-2.
                     padding: EdgeInsets.only(
                       bottom: i == titles.length - 1 ? 0 : 8,
                     ),
@@ -119,7 +104,6 @@ class RaftCreateTaskDialogView extends StatelessWidget {
                             }),
                             autofocus: i == 0,
                             enabled: !submitting,
-                            // Web `<form onSubmit>`: Enter submits.
                             onSubmitted: (_) {
                               if (!submitting) onSubmit();
                             },
@@ -146,8 +130,6 @@ class RaftCreateTaskDialogView extends StatelessWidget {
                     label: 'Add another',
                     glyph: RaftGlyph.plus,
                     glyphSize: 16,
-                    // Web passes a plain Lucide Plus, without the
-                    // data-icon=inline-start selector marker.
                     iconInlineStart: false,
                     uiVariant: RaftButtonVariant.outline,
                     uiSize: RaftButtonSize.sm,
@@ -172,8 +154,6 @@ class RaftCreateTaskDialogView extends StatelessWidget {
             ],
           ],
         ),
-        // Preserve the usual gap while allowing large labels to flow onto
-        // another line when the available width is too small.
         footer: Wrap(
           alignment: WrapAlignment.end,
           crossAxisAlignment: WrapCrossAlignment.center,
@@ -208,9 +188,6 @@ class RaftCreateTaskDialogView extends StatelessWidget {
   }
 }
 
-/// `<blockquote className="rounded-control border border-line-hairline
-/// bg-layer-card px-3 py-2 text-footnote text-foreground-muted">`: the sender
-/// in `font-semibold text-foreground`, the text `line-clamp-3`.
 class _SourceMessageQuote extends StatelessWidget {
   const _SourceMessageQuote({required this.sender, required this.text});
   final String sender, text;
@@ -260,8 +237,6 @@ class _SourceMessageQuote extends StatelessWidget {
   }
 }
 
-/// Web v1.24 `CreateTaskChannelField`: the channel a create goes in, picked
-/// (the Tasks page's New task); [error] goes under the select.
 class RaftCreateTaskChannelField extends StatelessWidget {
   const RaftCreateTaskChannelField({
     super.key,
@@ -273,7 +248,6 @@ class RaftCreateTaskChannelField extends StatelessWidget {
   });
   final String label;
 
-  /// (id, already-displayed label) of each channel that can be picked.
   final List<({String id, String label})> options;
   final String? value;
   final ValueChanged<String>? onChanged;
@@ -310,8 +284,6 @@ class RaftCreateTaskChannelField extends StatelessWidget {
   }
 }
 
-/// Web v1.24 `CreateTaskStatusField`: the status a new task starts in, one of
-/// Backlog, Todo or In progress (shared TASK_CREATE_STATUSES).
 class RaftCreateTaskStatusField extends StatelessWidget {
   const RaftCreateTaskStatusField({
     super.key,
@@ -352,9 +324,6 @@ class RaftCreateTaskStatusField extends StatelessWidget {
   }
 }
 
-/// Web v1.24 `CreateTaskMessageDialog`: task v2's New task without a source
-/// message is a message the person sends; its first line is the task's
-/// title, the rest its description (Web `taskFromMessage`).
 class RaftCreateTaskMessageDialogView extends StatelessWidget {
   const RaftCreateTaskMessageDialogView({
     super.key,
@@ -375,13 +344,10 @@ class RaftCreateTaskMessageDialogView extends StatelessWidget {
   final VoidCallback onClose;
   final FutureOr<void> Function() onSubmit;
 
-  /// A title is written (the send button is enabled).
   final bool canSubmit;
 
-  /// `#name` (or `@peer`) of a fixed channel, said under the title.
   final String? channelLabel;
 
-  /// The Post in picker when the channel is not fixed (the Tasks page).
   final Widget? channelField;
   final String? error;
   final bool submitting;
@@ -418,8 +384,6 @@ class RaftCreateTaskMessageDialogView extends StatelessWidget {
               spacing: 6,
               children: [
                 CallbackShortcuts(
-                  // Enter is a new line (the rest is the description);
-                  // Ctrl/Cmd+Enter sends.
                   bindings: {
                     const SingleActivator(
                       LogicalKeyboardKey.enter,

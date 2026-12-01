@@ -1,9 +1,3 @@
-// Source: packages/web/src/components/settings/notifications/
-// PauseAndScheduleCard.tsx, ContentCard.tsx and ServersCard.tsx at
-// v1.24.0-source.1 (1d689caf). Settings › Notifications' account-wide cards:
-// pause and quiet hours, the content every device shows, and every server's
-// level with its customized channels. Data and writes: the account's
-// NotificationSettingsStore.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -18,7 +12,6 @@ import '../platform/device_timezone.dart';
 import 'icu_message.dart';
 import 'notification_level_menu.dart';
 
-/// `max-w-60` (the custom pause time) and `w-36` (a quiet-hours time).
 const double _customInputWidth = 240, _timeInputWidth = 144;
 
 const settingsSaveFailed = 'Couldn’t save notification settings. Try again.';
@@ -31,7 +24,6 @@ String? patchProblem(PatchAccountSettingsResult result) => switch (result) {
   PatchAccountError() => settingsSaveFailed,
 };
 
-/// Rebuilds [builder] whenever [store] changes.
 class NotificationStoreBuilder extends StatelessWidget {
   const NotificationStoreBuilder({
     super.key,
@@ -47,8 +39,6 @@ class NotificationStoreBuilder extends StatelessWidget {
   );
 }
 
-/// Short weekday, date and time in the display locale (Web
-/// `formatShortDateTime`).
 String formatPauseTime(BuildContext context, DateTime at) {
   final local = at.toLocal();
   final time = TimeOfDay.fromDateTime(local).format(context);
@@ -56,12 +46,6 @@ String formatPauseTime(BuildContext context, DateTime at) {
   return '$date $time';
 }
 
-// ---------------------------------------------------------------------------
-// Pause and schedule
-// ---------------------------------------------------------------------------
-
-/// Settings › Notifications › Pause and schedule: pause for a while, and daily
-/// quiet hours in this device's time zone. Account-wide.
 class PauseScheduleCard extends StatefulWidget {
   const PauseScheduleCard({
     super.key,
@@ -72,7 +56,6 @@ class PauseScheduleCard extends StatefulWidget {
   final NotificationSettingsStore store;
   final DateTime Function() now;
 
-  /// This device's IANA zone (tests pin it); the default reads the OS.
   final Future<String?> Function()? timeZone;
 
   @override
@@ -124,7 +107,6 @@ class _PauseScheduleCardState extends State<PauseScheduleCard> {
     return isPausedNow(until, widget.now()) ? until : null;
   }
 
-  /// Re-renders when the pause ends, so "Paused until" leaves on time.
   void schedulePauseEnd() {
     pauseEnd?.cancel();
     final until = pausedUntil;
@@ -173,7 +155,6 @@ class _PauseScheduleCardState extends State<PauseScheduleCard> {
   void saveQuiet(NotificationQuietHours Function(NotificationQuietHours) edit) {
     final quiet = store.account?.quietHours;
     if (quiet == null) return;
-    // Edits made while an earlier one is saving build on it.
     final from = identical(pendingQuiet?.base, quiet)
         ? pendingQuiet!.value
         : quiet;
@@ -363,8 +344,6 @@ class _PauseScheduleCardState extends State<PauseScheduleCard> {
   }
 }
 
-/// A quiet-hours time: typed into a local draft and saved once, on blur or
-/// Enter; while not being edited it follows the saved value.
 class _QuietTime extends StatefulWidget {
   const _QuietTime({
     super.key,
@@ -438,13 +417,6 @@ class _QuietTimeState extends State<_QuietTime> {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Content ("All devices")
-// ---------------------------------------------------------------------------
-
-/// Settings › Notifications › All devices: one account-wide preview, phone
-/// alerts while a computer is in use, the sound switch and "Replies in
-/// threads I follow"; the server applies them on every device.
 class NotificationContentCard extends StatelessWidget {
   const NotificationContentCard({super.key, required this.store});
   final NotificationSettingsStore store;
@@ -567,10 +539,6 @@ class NotificationContentCard extends StatelessWidget {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Servers
-// ---------------------------------------------------------------------------
-
 String _channelLabel(Map json) {
   if (json['type'] == 'dm') {
     return '${json['peerDisplayName'] ?? json['peerName'] ?? json['name'] ?? ''}';
@@ -578,8 +546,6 @@ String _channelLabel(Map json) {
   return '#${json['name'] ?? ''}';
 }
 
-/// Names of a server's channels: the workspace's for the current server,
-/// else fetched once when its customized channels are opened.
 Future<Map<String, String>> _fetchChannelNames(
   RaftClient client,
   String serverId,
@@ -594,15 +560,11 @@ Future<Map<String, String>> _fetchChannelNames(
           names[row['id'] as String] = _channelLabel(row);
         }
       }
-    } catch (_) {
-      // A name that cannot be read says so ("A channel you can no longer see").
-    }
+    } catch (_) {}
   }
   return names;
 }
 
-/// One server's level row, its "N channels customized" link and, once open,
-/// the customized channels attached under it, each resettable to default.
 List<RaftSettingsRowSpec> serverLevelRows({
   required BuildContext context,
   required WorkspaceController controller,
@@ -669,9 +631,6 @@ List<RaftSettingsRowSpec> serverLevelRows({
   ];
 }
 
-/// Settings › Notifications › Servers: every server's level, the current
-/// server first. [only] shows the current server alone (Settings › On
-/// {server} › Notifications).
 class NotificationServersCard extends StatefulWidget {
   const NotificationServersCard({
     super.key,
@@ -717,8 +676,6 @@ class _NotificationServersCardState extends State<NotificationServersCard> {
     load();
   }
 
-  /// Each server's levels once per page visit (a failed read is not
-  /// repeated on every rebuild).
   final requested = <String>{};
   void load() {
     for (final server in ordered) {

@@ -1,11 +1,3 @@
-// Agent Lounge v0 (Web v1.24 components/agent/agentLounge.ts): the one public
-// conversation per agent where the server's members talk with that agent. On
-// the wire it is a public channel named `<agent>-lounge` that carries
-// `loungeAgentId`; the app always names it after its agent: "{Name}'s
-// Lounge", never the raw channel name.
-//
-// Everything here is gated by the server's `agent_lounge_v0` flag, and a Guest
-// never gets it (the server answers 403 for them anyway).
 import 'dart:async';
 import 'dart:convert';
 
@@ -19,14 +11,6 @@ import '../data/workspace_controller.dart';
 import 'agent_metadata_projection.dart' show agentRowName;
 import 'private_route_guard.dart' show workspaceAuthority;
 
-/// `agent_lounge_v0`, evaluated once per server identity and remembered on the
-/// device so the next launch's first frame already has its final layout
-/// (Web `useServerFeatureFlag(AGENT_LOUNGE_FLAG_KEY)`: loading or unknown is
-/// off). A transient failure keeps the accepted value; a 401/403 turns it off.
-///
-/// Web evaluates it once for the server in its flag store, not per panel: the
-/// workspace shell calls [evaluate] once; every other reader (the profile, the
-/// headers) only reads the remembered or evaluated value and sends nothing.
 class AgentLoungeFlag extends ChangeNotifier {
   AgentLoungeFlag._(this.w) {
     w.addListener(_changed);
@@ -42,7 +26,6 @@ class AgentLoungeFlag extends ChangeNotifier {
 
   static final _owners = Expando<AgentLoungeFlag>();
 
-  /// The flag of [w]'s presentation (created on first use).
   static AgentLoungeFlag of(WorkspaceController w) =>
       _owners[w] ??= AgentLoungeFlag._(w);
 
@@ -56,8 +39,6 @@ class AgentLoungeFlag extends ChangeNotifier {
   bool _enabled = false;
   bool _evaluating = false;
 
-  /// Starts evaluating the flag for the server (idempotent). Called by the
-  /// workspace shell, the one place that owns the server's flags.
   void evaluate() {
     if (_evaluating || _ended) return;
     _evaluating = true;
@@ -65,10 +46,8 @@ class AgentLoungeFlag extends ChangeNotifier {
     _changed();
   }
 
-  /// The server has Lounges on (Web `useServerFeatureFlag(...).enabled`).
   bool get flagEnabled => _enabled;
 
-  /// Flag on and the viewer is not a Guest (Web `useAgentLoungeEnabled`).
   bool get enabled => _enabled && w.server?.string('role') != 'guest';
 
   String get _authority => jsonEncode([
@@ -129,7 +108,6 @@ class AgentLoungeFlag extends ChangeNotifier {
       final enabled = matches.single['enabled'];
       if (enabled is bool) _accept(enabled);
     } catch (error) {
-      // Unknown is not permission: only a denial turns the flag off.
       if (!_ended &&
           authority == _authority &&
           ticket == _request &&
@@ -145,8 +123,6 @@ class AgentLoungeFlag extends ChangeNotifier {
     if (enabled == _enabled) return;
     _enabled = enabled;
     notifyListeners();
-    // Surfaces that rebuild on the controller (the profile, the headers) pick
-    // the new state up with it.
     if (!w.services.isDisposed()) w.notifyListeners();
   }
 
@@ -166,34 +142,23 @@ class AgentLoungeFlag extends ChangeNotifier {
   }
 }
 
-/// Whether an agent offers a Lounge: not a deleted agent, and not someone's
-/// personal assistant (it works for one person; a room for the whole server
-/// makes no sense for it). Web `agentOffersLounge`.
 bool agentOffersLounge(Map<String, dynamic> agent) =>
     agent['deletedAt'] == null && agent['assistantOwnerUserId'] == null;
 
-/// The viewer may open [agent]'s Lounge from where it is shown: the server has
-/// Lounges on, the viewer is not a Guest and the agent offers one.
 bool canOpenAgentLounge(WorkspaceController w, Map<String, dynamic> agent) =>
     AgentLoungeFlag.of(w).enabled && agentOffersLounge(agent);
 
-/// A channel row that is an agent's Lounge (Web `isLoungeChannel`).
 bool isLoungeChannel(RaftChannel? channel) => channel?.loungeAgentId != null;
 
-/// The agent's name from a Lounge's own row when the directory does not have
-/// it (Web `agentNameFromLoungeChannel`): the channel is `<agent>-lounge`.
 String _agentNameFromLoungeChannel(String channelName) =>
     channelName.replaceFirst(RegExp(r'-lounge$'), '');
 
-/// The name a Lounge is shown under: its agent's display name, else the
-/// agent's name from the channel name (Web `useLoungeAgentName`).
 String loungeAgentName(WorkspaceController w, RaftChannel channel) {
   final agent = w.services.entityDirectory.agent(channel.loungeAgentId ?? '');
   if (agent != null) return agentRowName(agent);
   return _agentNameFromLoungeChannel(channel.name);
 }
 
-/// "{Name}'s Lounge" (`agent.lounge.title`).
 String loungeTitle(
   BuildContext context,
   WorkspaceController w,
@@ -202,10 +167,6 @@ String loungeTitle(
   'name': loungeAgentName(w, channel),
 });
 
-/// The channel row POST /agents/:id/lounge answers, as the workspace keeps it
-/// (Web `openLounge`): the answer's own `joined` / `canPost` win over the row's,
-/// and the row always names its agent, even from a server that left
-/// `loungeAgentId` off it.
 RaftChannel? loungeRowFromOpenAnswer(Object? answer, String agentId) {
   if (answer is! Map || answer['channel'] is! Map) return null;
   final row = Map<String, dynamic>.from(answer['channel'] as Map);
@@ -221,9 +182,6 @@ RaftChannel? loungeRowFromOpenAnswer(Object? answer, String agentId) {
 
 final _opening = Expando<Map<String, Future<bool>>>();
 
-/// Opens an agent's Lounge (POST /agents/:id/lounge makes it the first time)
-/// and goes to it (Web `useOpenAgentLounge`). A failure says so in a toast and
-/// stays where it is. Concurrent opens of one agent share one request.
 Future<bool> openAgentLounge(
   BuildContext context,
   WorkspaceController w,
@@ -249,7 +207,6 @@ Future<bool> openAgentLounge(
       return false;
     }
     if (scope != workspaceAuthority(w)) return false;
-    // The row lives with the workspace's own, joined to its realtime room.
     w.putSharedChannelRow(row);
     w.client.joinChannel(row.id);
     w.closeProfile();

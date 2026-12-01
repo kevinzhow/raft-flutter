@@ -19,8 +19,6 @@ import 'text_scaling.dart';
 import 'theme.dart';
 import 'tokens/raft_tokens.g.dart' show RaftDesktopMetrics;
 
-/// Global workspace actions occupy wide native desktop windows as well as
-/// browser/tablet layouts whose theme includes the workspace bar.
 bool raftShowsWorkspaceTopBar({
   required RaftTokens tokens,
   required double width,
@@ -30,8 +28,6 @@ bool raftShowsWorkspaceTopBar({
     (nativeWindowChrome ||
         tokens.option('shell.browserTopBar', or: 'hidden') == 'shown');
 
-/// The workspace frame row. The two side regions have equal widths, so
-/// the search trigger remains centred on the window while workspace names vary.
 class RaftWorkspaceTopBar extends StatelessWidget {
   static double heightFor(RaftTokens tokens) => tokens.desktop ? 44 : 48;
 
@@ -57,7 +53,6 @@ class RaftWorkspaceTopBar extends StatelessWidget {
   final VoidCallback? onDragStart, onDoubleTap;
   final bool preserveTextFieldFocusOnDrag;
 
-  /// Lets the host publish the real search field bounds to its overlay.
   final Key? searchKey;
   final FocusNode? searchFocus;
 
@@ -68,7 +63,6 @@ class RaftWorkspaceTopBar extends StatelessWidget {
         ? (RaftDesktopMetrics.railWidth - 1 - RaftDesktopMetrics.railItem) / 2 +
               1
         : 8.0 + leadingInset;
-    // The trailing frame glyph ends 20px from the window edge in AppTopBar.
     final trailingPadding = t.desktop
         ? 20 - (RaftDesktopMetrics.frameItemHeight - 20) / 2 + trailingInset
         : 8 + trailingInset;
@@ -100,7 +94,6 @@ class RaftWorkspaceTopBar extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 Positioned.fill(
-                  // AppKit routes the painted border as part of the Mac title bar.
                   bottom: preserveTextFieldFocusOnDrag ? 0 : borderInset,
                   child: preserveTextFieldFocusOnDrag
                       ? TextFieldTapRegion(child: drag)
@@ -154,8 +147,6 @@ class RaftWorkspaceTopBar extends StatelessWidget {
 
 enum _TopBarSlot { leading, navigation, search, trailing }
 
-/// Keep search centred, allowing its width to shrink when window controls and
-/// working agents need more space. No fixed estimate of a translated label's width.
 class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
   _WorkspaceTopBarLayout({
     required this.elasticSearch,
@@ -163,7 +154,6 @@ class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
     required this.workspaceMinimumWidth,
   });
 
-  /// The inner edge of either action region is 8px from the search field.
   static const double _innerGap = RaftSpace.x2;
   static const double _searchMaxWidth = 520;
 
@@ -187,8 +177,6 @@ class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
     final navigationGap = elasticSearch && hasNavigation ? _innerGap : 0.0;
     final leadingInsets =
         leadingPadding + nav.width + _innerGap + navigationGap;
-    // Size the strip against the preferred field width. The name button's
-    // non-truncating parts still need room when the strip no longer fits.
     final workspaceWidth = math.max(
       workspaceMinimumWidth,
       baseSide - leadingInsets,
@@ -257,8 +245,6 @@ class _WorkspaceTopBarLayout extends MultiChildLayoutDelegate {
       workspaceMinimumWidth != old.workspaceMinimumWidth;
 }
 
-/// SearchTrigger is a button drawn as a field; opening it uses the application's
-/// existing global-search controller rather than a second editable search.
 class RaftWorkspaceSearchTrigger extends StatelessWidget {
   const RaftWorkspaceSearchTrigger({
     super.key,

@@ -1,6 +1,3 @@
-// Web v1.24 components/saved/SavedPanel.tsx: the Saved page's row, context
-// menu, load-more sentinel and history-window banner. The page state stays in
-// ResourceView; this file only draws and composes.
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -8,12 +5,8 @@ import 'package:raft_ui/raft_ui.dart';
 import 'icu_message.dart';
 import 'sender_avatar_projection.dart';
 
-/// `PLAN_CONFIG.free.limits.messageHistoryDays` (SavedPanel `FREE_HISTORY_DAYS`).
 const savedFreeHistoryDays = 30;
 
-/// Web `HistoryWindowBanner surface="saved"`: one info line at the top of the
-/// list, with an Upgrade to Pro link. Payment happens on the Web (Kevin
-/// decision 7), so the link opens Plan & Billing there.
 class SavedHistoryBanner extends StatelessWidget {
   const SavedHistoryBanner({
     super.key,
@@ -31,7 +24,6 @@ class SavedHistoryBanner extends StatelessWidget {
     final source = listEmpty
         ? "{count, plural, =1 {Your saved message is older than {days} days.} other {All # of your saved messages are older than {days} days.}}"
         : "{count, plural, one {# more saved message is older than {days} days and isn't listed.} other {# more saved messages are older than {days} days and aren't listed.}}";
-    // `px-(--column-margin) pb-1 pt-2`.
     return Padding(
       // ds-allow: HistoryWindowBanner wrapper inset, not a Banner token
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
@@ -54,8 +46,6 @@ class SavedHistoryBanner extends StatelessWidget {
   }
 }
 
-/// SavedItem: meta row (`SAVED_ROW_META_CLASS`), message up to three lines and
-/// the unsave toggle (`self-center`).
 class SavedRowCard extends StatelessWidget {
   const SavedRowCard({
     super.key,
@@ -148,8 +138,6 @@ class SavedRowCard extends StatelessWidget {
   }
 }
 
-/// SavedPanel `saved-infinite-scroll-sentinel`: `flex min-h-10
-/// items-center justify-center py-3`, "Loading" while a page is in flight.
 Widget savedSentinel({
   required bool loading,
   required bool hasMore,
@@ -164,9 +152,6 @@ Widget savedSentinel({
   return RaftInfiniteScrollSentinel(loading: loading);
 }
 
-/// SavedPanel `ContextMenuContent`: Copy link, Copy Markdown, a separator,
-/// Remove from Saved (BookmarkMinus). [onCopyLink] is null while the server
-/// has no slug.
 Widget savedMenuContent(
   BuildContext context, {
   required VoidCallback onDismiss,

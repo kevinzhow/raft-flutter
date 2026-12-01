@@ -1,9 +1,3 @@
-// Web components/settings/HostedRuntimeSpendCard.tsx: the server's cloud
-// agent spend on the Plan page, as the provider reports it
-// (`GET /billing/hosted-runtime-usage`): today against the daily limit, the
-// last 30 UTC days and spend by agent. Read once when the page opens. Hidden
-// when the server has no cloud runtime or the viewer is not an owner or admin
-// (4xx but 400 and 429); a warning when the provider does not answer.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -266,7 +260,6 @@ class _AgentHostedSpendCardState extends State<AgentHostedSpendCard> {
           ],
         );
     }
-    // One of Plan & Billing's cards, titled like the others (Web v1.24).
     return RaftCard(
       key: const ValueKey('hosted-runtime-spend'),
       child: Column(

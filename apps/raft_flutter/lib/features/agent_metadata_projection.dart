@@ -9,8 +9,6 @@ import '../data/runtime_error.dart'
         spawnLookupReason;
 import 'agent_metadata_catalog.dart';
 
-/// Only the adapter constructs this from the current authorized workspace.
-/// Account/origin/server and authority revision must all be retained.
 typedef AgentPresentationScope = ({
   String origin,
   String principal,
@@ -18,7 +16,6 @@ typedef AgentPresentationScope = ({
   int authorityRevision,
 });
 
-/// Display fields only, from the authorized directory; no credentials/config.
 class AgentPresentationIdentity {
   const AgentPresentationIdentity({
     required this.id,
@@ -35,7 +32,6 @@ class AgentPresentationIdentity {
   final String id, status;
   final String? runtime, machineId, model, description;
 
-  /// A cloud agent (`hostedRuntime` reaches managers only, like Web).
   final bool external, deleted, hosted;
   final DateTime? lastSeenAt;
 }
@@ -63,19 +59,12 @@ class AgentAmbientDisplay {
   final String activity, detailKind, detail;
   final bool online, external, deactivated;
 
-  /// The status words that replace the activity text while the agent is held
-  /// (Web `AgentDisplayState` `blocked` / `likelyOnline` / `paused`), as the
-  /// English catalog key; null when none applies.
   final String? heldText;
 
-  /// The error's code while the activity is an error (Web `activityErrorCode`).
   final String? errorCode;
   bool get showPresence => !deactivated;
 }
 
-/// Mounted source resolveAgentDisplayState: no 90-second expiry for managed
-/// current activity. External presence uses a strict 120000ms lastSeen floor.
-/// This deliberately differs from REST normalizeActivity(active) => working.
 AgentAmbientDisplay resolveAgentAmbientDisplay({
   required AgentPresentationIdentity identity,
   required DateTime now,
@@ -103,7 +92,6 @@ AgentAmbientDisplay resolveAgentAmbientDisplay({
   );
 }
 
-/// Source /agents hydration, not the no-entry fallback above.
 AgentAmbientActivity normalizeAgentSnapshotActivity({
   required String status,
   String? activity,
@@ -120,25 +108,16 @@ AgentAmbientActivity normalizeAgentSnapshotActivity({
   detail: detail,
 );
 
-/// Web `a || b`: [preferred] unless it is null or an empty string. Server
-/// `displayName` can be `""`, which `??` would keep.
 String nonEmptyOr(Object? preferred, Object? fallback) {
   if (preferred is String && preferred.isNotEmpty) return preferred;
   return fallback == null ? '' : '$fallback';
 }
 
-/// Web `agent.displayName || agent.name`.
 String agentRowName(Map row) => nonEmptyOr(row['displayName'], row['name']);
 
-/// The typed detail kind of a directory row: REST rows carry
-/// `activityDetailKind` (agentOrchestrator formatActivityFromSnapshot), the
-/// socket patch keeps `detailKind`.
 String? agentRowDetailKind(Map row) =>
     (row['activityDetailKind'] ?? row['detailKind']) as String?;
 
-/// The lookup reason of the row's current `runtime_unavailable` start failure:
-/// the socket patch's own value when it has one, else the REST row's typed
-/// `spawnFailure` carrier.
 String? agentRowSpawnLookupReason(Map row) {
   if (row.containsKey('spawnLookupReason')) {
     return row['spawnLookupReason'] is String
@@ -148,13 +127,9 @@ String? agentRowSpawnLookupReason(Map row) {
   return spawnLookupReason(agentRowDetailKind(row), row['spawnFailure']);
 }
 
-/// The typed `spawnFailure` carrier of the row's current `runtime_unavailable`
-/// start failure (socket patch or REST row).
 Map<String, dynamic>? agentRowSpawnFailure(Map row) =>
     spawnFailureCarrier(agentRowDetailKind(row), row['spawnFailure']);
 
-/// A directory row's current activity as the source hydrates it:
-/// normalizeActivity(activityKind ?? activity, status).
 AgentAmbientActivity agentRowActivity(Map row) {
   final status = row['status'] is String ? row['status'] as String : 'offline';
   return normalizeAgentSnapshotActivity(
@@ -168,8 +143,6 @@ AgentAmbientActivity agentRowActivity(Map row) {
   );
 }
 
-/// Ambient display of one directory row (`/agents` row merged with socket
-/// patches). [live] is a newer `{activity, detail, detailKind}` frame.
 AgentAmbientDisplay agentRowAmbientDisplay(
   Map row, {
   Map? live,
@@ -206,9 +179,6 @@ AgentAmbientDisplay agentRowAmbientDisplay(
       m != null &&
       (sourceAgentActivities.contains(m['activityKind']) ||
           sourceAgentActivities.contains(m['activity']));
-  // Web resolveAgentDisplayState: a paused assistant first; an external agent
-  // is never held or "likely online"; then the server's blockedReason; then
-  // an active agent with no activity state yet.
   final held = row['assistantPausedAt'] != null
       ? 'Paused'
       : external
@@ -243,8 +213,6 @@ AgentAmbientDisplay agentRowAmbientDisplay(
   );
 }
 
-/// Source utils/activity.ts getActivityTextDescriptor: either a catalog
-/// [source] with [values], or a [raw] server string shown verbatim.
 typedef AgentActivityDescriptor = ({
   String source,
   Map<String, Object?> values,
@@ -269,7 +237,6 @@ String? _errorMessage(Object? value) {
   return null;
 }
 
-/// Source getActivityErrorDisplayDetail: the `message` of a JSON error blob.
 String agentActivityErrorDetail(String? detail) {
   final trimmed = detail?.trim() ?? '';
   if (trimmed.isEmpty) return '';
@@ -284,9 +251,6 @@ String agentActivityErrorDetail(String? detail) {
   return trimmed;
 }
 
-/// Source utils/activity.ts getActivityTextDescriptor (Web v1.24.0).
-/// [errorCode] is the error's code (`errorCode` / `activityErrorCode`), read
-/// only for an error: a coded error reads as its title for every viewer.
 AgentActivityDescriptor agentActivityDescriptor(
   String activity, [
   String? detail,
@@ -328,8 +292,6 @@ AgentActivityDescriptor agentActivityDescriptor(
       }
       return text.isNotEmpty ? raw(text) : key('Working…');
     case 'error':
-      // A coded error reads as its title; an uncoded one a member reads
-      // arrives as the server's fixed generic line, shown as the catalog's.
       final code = runtimeErrorCodeCopy(errorCode);
       if (code != null) return key(code.title);
       final error = agentActivityErrorDetail(text);
@@ -359,9 +321,6 @@ String _plainFormat(String source, Map<String, Object?> values) =>
       (m) => values.containsKey(m[1]) ? '${values[m[1]]}' : m[0]!,
     );
 
-/// Source formatActivityText(activity, detail, detailKind). [translate]
-/// localizes a catalog [source] (default: English); raw server strings are
-/// never translated.
 String agentActivityText(
   String activity,
   String? detail,
@@ -374,9 +333,6 @@ String agentActivityText(
   return d.raw ? d.source : translate(d.source, d.values);
 }
 
-/// Source formatAgentDisplayStateText: an external agent that is not online
-/// but was seen reads "Last active <time>" ([relativeTime] formats it).
-/// `withDetail: false` withholds the activity detail (public projections).
 String agentDisplayText(
   AgentAmbientDisplay display, {
   DateTime? lastSeenAt,
@@ -402,8 +358,6 @@ String agentDisplayText(
       : agentActivityText(display.activity, '', null, translate: translate);
 }
 
-/// Source resolveAgentServerRoleDisplay: null hides the chip; otherwise
-/// `(known, label)` where label is `admin`/`member` or the title-cased role.
 ({bool known, String label})? agentServerRoleChip(
   Object? serverRole, {
   Object? deletedAt,
@@ -422,7 +376,6 @@ String agentDisplayText(
   );
 }
 
-/// No network access. Adapter supplies a server/account/authority-fenced catalog.
 class AgentModelLabelCatalog {
   AgentModelLabelCatalog({
     required this.scope,
@@ -446,10 +399,6 @@ class AgentModelLabelCatalog {
   final Map<String, Map<String, Map<String, String>>> machines;
 }
 
-/// The accepted catalog of each owner (a workspace session's catalog store), by
-/// scope: lets [agentPresentationModelLabel] find the server's shared name
-/// without every caller threading the store through. A row's scope names the
-/// session it belongs to, so a stale scope never matches.
 abstract final class AgentModelLabelRegistry {
   static final _byOwner = <Object, AgentModelLabelCatalog>{};
 
@@ -482,8 +431,6 @@ String? agentPresentationModelLabel({
   return sourceRuntimeModelLabels[identity.runtime]?[model] ?? model;
 }
 
-/// Never translate a private description or replace it with the literal Agent.
-/// Human role labels are translated by the adapter, not looked up as identity.
 String? agentPresentationSubtitle(AgentPresentationIdentity identity) {
   final value = identity.description;
   return value != null && value.isNotEmpty ? value : null;
@@ -508,11 +455,6 @@ class AgentAmbientSnapshot {
   final Map<String, int> versions;
 }
 
-/// Transient ambient state, separate from ChatAgentPresentation's work ticker.
-/// No timers, persistence, HTTP, callbacks, raw error carriers or model config.
-/// Authority adoption clears directory and activity; catalog resolution separately
-/// requires the same full scope. Socket timestamps
-/// never adjudicate current state: only per-agent serverSeq does so.
 class AgentAmbientProjection {
   AgentAmbientProjection(AgentPresentationScope scope) : _scope = scope;
   AgentPresentationScope _scope;
@@ -548,8 +490,6 @@ class AgentAmbientProjection {
   AgentAmbientSnapshot beginSnapshot() =>
       AgentAmbientSnapshot._(scope, ++_requestId, _versions);
 
-  /// Preserve any socket state changed after this particular REST request.
-  /// Source resets sequence baselines after authoritative REST/reconnect.
   bool hydrate(
     AgentAmbientSnapshot request,
     Map<String, AgentAmbientActivity> activities,

@@ -8,7 +8,6 @@ import 'cause_notice.dart';
 import 'user_error.dart';
 import 'workspace_cache.dart';
 
-/// raft-shared `SUPPORTED_TRANSLATION_LANGUAGES` (value → English label).
 const messageTranslationLanguages = <String, String>{
   'en': 'English',
   'zh-cn': 'Simplified Chinese',
@@ -23,12 +22,8 @@ const messageTranslationLanguages = <String, String>{
   'ru': 'Russian',
 };
 
-/// Web `FOLLOW_DISPLAY_LANGUAGE_TARGET`: the translation-target choice that
-/// stores no preference, so messages are translated into the display
-/// language. Older builds stored the same choice as `browser`.
 const followDisplayLanguageTarget = 'display';
 
-/// raft-shared `normalizeTranslationLanguageCode`.
 String? normalizeTranslationLanguage(String? language) {
   final normalized = language?.trim().toLowerCase();
   if (normalized == null || normalized.isEmpty) return null;
@@ -45,9 +40,6 @@ enum MessageTranslationDisplay { translated, original, bilingual }
 
 enum MessageTranslationStatus { pending, translated, skipped, failed, notFound }
 
-/// One cached translation (Web translationStore `TranslationEntry`). It is
-/// current only for its [targetLanguage] and the [originalContent] it was
-/// requested for, so an edit or a new target language reads as absent.
 @immutable
 class MessageTranslationEntry {
   const MessageTranslationEntry({
@@ -66,7 +58,6 @@ class MessageTranslationEntry {
   final String? reason, translatedContent, sourceLanguage, targetLanguage;
   final String? originalContent;
 
-  /// The request whose 30 s timeout fails this entry while still pending.
   final int? pendingBatch;
   final bool? showOriginal;
 
@@ -74,7 +65,6 @@ class MessageTranslationEntry {
       status == MessageTranslationStatus.translated &&
       (translatedContent?.trim().isNotEmpty ?? false);
 
-  /// Web `shouldRenderTranslationIndicator`.
   bool get indicated =>
       hasContent ||
       status == MessageTranslationStatus.pending ||
@@ -103,7 +93,6 @@ class MessageTranslationEntry {
   );
 }
 
-/// The viewer's translation preferences (`/auth/me`) joined with the
 /// server's gate (`/servers/:id/translation-settings`).
 @immutable
 class MessageTranslationSettings {
@@ -123,18 +112,14 @@ class MessageTranslationSettings {
   final MessageTranslationDisplay display;
   final bool serverEnabled, providerAvailable, canManage;
 
-  /// Whether the server gate has been read for the current server.
   final bool loaded;
   bool get available => loaded && serverEnabled && providerAvailable;
 
-  /// Web MessageItem `translationTargetLanguage`.
   String? get targetLanguage => available && mode != MessageTranslationMode.off
       ? effectiveLanguage
       : null;
 }
 
-/// Per-row projection of Web MessageItem's translation fields. Pure: built
-/// from the cached entry and settings with a few map reads.
 @immutable
 class MessageTranslationPresentation {
   const MessageTranslationPresentation({
@@ -149,31 +134,22 @@ class MessageTranslationPresentation {
   });
   static const none = MessageTranslationPresentation();
 
-  /// The current entry for this row (`activeTranslationEntry`).
   final MessageTranslationEntry? entry;
   final bool eligible;
 
-  /// Auto mode with no translation yet: the body is a one-line skeleton.
   final bool skeleton;
 
-  /// Auto mode, nothing cached for this revision and target: request it.
   final bool needsRequest;
 
-  /// Manual mode: the message menu offers Translate.
   final bool manualAction;
   final bool showingOriginal;
   final String? translatedContent;
 
-  /// Bilingual view: the original renders below the translation.
   final bool bilingual;
   bool get manualPending => entry?.status == MessageTranslationStatus.pending;
   bool get indicated => entry?.indicated ?? false;
 }
 
-/// A public server being read without membership (Web translationStore
-/// `publicServerProjection`): its gate comes from the public readback, the
-/// requests go to the slug-scoped public route, and for a signed-out visitor
-/// the preferences live in the browser ([preferences]) instead of /auth/me.
 @immutable
 class PublicTranslationScope {
   const PublicTranslationScope({
@@ -186,8 +162,6 @@ class PublicTranslationScope {
   final String serverId, slug;
   final bool enabled, available;
 
-  /// The visitor's local preference record (signed out); null reads the
-  /// signed-in user's own.
   final Map<String, dynamic> Function()? preferences;
 
   PublicTranslationScope withAvailable(bool value) => PublicTranslationScope(
@@ -208,7 +182,6 @@ class _ServerGate {
   final bool enabled, available, canManage;
 }
 
-/// The session and device facts needed by message translations.
 abstract interface class MessageTranslationAuthority {
   RaftClient get client;
   RaftRecord? get server;
@@ -222,22 +195,7 @@ abstract interface class MessageTranslationAuthority {
   void saveTranslationGate(String serverId, Map<String, dynamic>? gate);
 }
 
-/// Web `useTranslationStore`, owned by the workspace session: settings for the
-/// selected server, the translation cache keyed by message id, and the
 /// batched `/message-translations:batch` requests. Like Web the cache
-/// survives channel and server switches, an entry is current only for its
-/// target language and original content (an edit or a new language reads as
-/// absent and is requested again), and it is dropped with the account.
-///
-/// Unlike Web (memory only), settled entries and the server gate are also
-/// saved in the device workspace cache under (origin, principal, server) and
-/// painted when the server is selected, before any channel frame, so a
-/// restart shows cached translations at the first frame. Only stable results
-/// are saved (translated, and skips that depend on the content alone);
-/// pending, failed and quota/provider skips are asked again. Writes are
-/// debounced ([persistDelay]); the device keeps the most recently used
-/// entries per server and deletes them with their channel, server or
-/// account.
 class MessageTranslationStore extends ChangeNotifier {
   MessageTranslationStore(this.w) {
     _followers.add(this);
@@ -249,18 +207,12 @@ class MessageTranslationStore extends ChangeNotifier {
     });
   }
 
-  /// Device languages, most preferred first (Web `navigator.languages`).
-  /// They only seed [displayLanguageTarget] until the app reports its locale.
   @visibleForTesting
   static List<String> Function() deviceLanguages = () => [
     for (final locale in WidgetsBinding.instance.platformDispatcher.locales)
       locale.toLanguageTag(),
   ];
 
-  /// The display locale the no-preference translation target follows (Web
-  /// translationStore `displayLanguageTarget`), in translation-language ids
-  /// (`en`, `zh-cn`). Seeded from the device like the first render's locale;
-  /// [followDisplayLanguage] keeps it current.
   static String get displayLanguageTarget =>
       _followed ??
       (deviceLanguages().firstOrNull?.toLowerCase().startsWith('zh') == true
@@ -268,12 +220,8 @@ class MessageTranslationStore extends ChangeNotifier {
           : 'en');
   static String? _followed;
 
-  /// The live stores, told when the display language changes (Web's one
-  /// module-level store; here each workspace has its own).
   static final _followers = <MessageTranslationStore>{};
 
-  /// Web `followDisplayLanguage(locale)`: the display language changed, so the
-  /// translation target of a person with no preference follows it.
   static void followDisplayLanguage(String locale) {
     final next = normalizeTranslationLanguage(locale) ?? 'en';
     final changed = displayLanguageTarget != next;
@@ -291,19 +239,13 @@ class MessageTranslationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Web `PENDING_TIMEOUT_MS` (+250 ms scheduling slack).
   static const pendingTimeout = Duration(milliseconds: 30250);
 
-  /// Coalesces rows built in the same scroll burst into one batch.
   static const batchDelay = Duration(milliseconds: 120);
   static const maxBatch = 200;
 
-  /// Coalesces a batch response (and the touches of one scroll burst) into
-  /// one device write.
   static const persistDelay = Duration(milliseconds: 800);
 
-  /// Skip reasons that depend only on the message content and target
-  /// language: a restart would get the same answer from the server's cache.
   static const _stableSkips = {
     'same_language',
     'system_message',
@@ -324,9 +266,6 @@ class MessageTranslationStore extends ChangeNotifier {
   final _queued = <String, RaftMessage>{};
   Timer? _flush;
 
-  /// The failed settings read of the server in view. Kept per server so a
-  /// read that failed for one server never shows under another, and cleared
-  /// with the account (see [_adopt]) or by the next read of that server.
   final _settingsErrors = CauseNotices<String>();
   String? get settingsError {
     _adopt();
@@ -334,34 +273,25 @@ class MessageTranslationStore extends ChangeNotifier {
     return id == null ? null : _settingsErrors.messageFor(id);
   }
 
-  /// Web translationStore: the server's text or `settings.translation.loadFailed`.
   static String _settingsLoadFailed(Object failure) => userErrorText(
     failure,
     fallback: 'Failed to load translation settings',
     where: 'translation settings',
   );
 
-  /// Servers whose gate was read (or set) in this session; a gate restored
-  /// from the device is shown but still read once.
   final _verified = <String>{};
 
-  /// Servers whose device entries were restored in this session.
   final _restored = <String>{};
 
-  /// Where an entry is saved: message id → (server, channel).
   final _homes = <String, (String, String)>{};
 
-  /// Restored entries not shown yet this session; the first use marks them
-  /// most recently used on the device.
   final _fromDevice = <String>{};
 
-  /// Entries changed since the last device write.
   final _dirty = <String>{};
   final _revokedChannelSeq = <(String, String), int>{};
   int _revocationTick = 0;
   Timer? _persist;
 
-  /// Drops everything learned under another account.
   void _adopt() {
     final next = (w.client.origin, w.client.user?.id);
     if (_identity == next) return;
@@ -379,7 +309,6 @@ class MessageTranslationStore extends ChangeNotifier {
     _restored.clear();
     _homes.clear();
     _fromDevice.clear();
-    // Unwritten changes belong to the previous account.
     _dirty.clear();
     _revokedChannelSeq.clear();
     _persist?.cancel();
@@ -391,9 +320,6 @@ class MessageTranslationStore extends ChangeNotifier {
     _settingsErrors.clearAll();
   }
 
-  /// Drops cached, queued and dirty translations of a revoked channel/thread
-  /// scope so neither pending debounced flushes nor in-flight restores can
-  /// resurrect them (even after switching servers).
   void revokeChannel(String serverId, String channelId) {
     _revokedChannelSeq[(serverId, channelId)] = ++_revocationTick;
     final ids = [
@@ -413,7 +339,6 @@ class MessageTranslationStore extends ChangeNotifier {
     if (ids.isNotEmpty) notifyListeners();
   }
 
-  /// Drops cached, queued and dirty translations of a revoked server.
   void revokeServer(String serverId) {
     final ids = [
       for (final entry in _homes.entries)
@@ -440,8 +365,6 @@ class MessageTranslationStore extends ChangeNotifier {
   PublicTranslationScope? _public;
   _ServerGate? _publicGate;
 
-  /// Reads [scope]'s public server instead of the selected one until
-  /// [clearPublicServer]. The gate needs no request: it came with the page.
   void usePublicServer(PublicTranslationScope scope) {
     _adopt();
     final same =
@@ -467,11 +390,8 @@ class MessageTranslationStore extends ChangeNotifier {
     _public = null;
     _publicGate = null;
     _memo = null;
-    // Called while the public page is unmounted, in the middle of a frame:
-    // nothing is told; the next read of the settings sees the server again.
   }
 
-  /// The signed-out visitor's local preferences changed.
   void publicPreferencesChanged() {
     _memo = null;
     notifyListeners();
@@ -483,8 +403,6 @@ class MessageTranslationStore extends ChangeNotifier {
   MessageTranslationSettings? _memo;
   Object? _memoUser, _memoGate;
 
-  /// Settings are read for every row build: memoised on the identity of the
-  /// accepted user record and server gate they derive from.
   MessageTranslationSettings get settings {
     _adopt();
     final user =
@@ -531,16 +449,11 @@ class MessageTranslationStore extends ChangeNotifier {
     );
   }
 
-  /// Web `loadSettings(serverId)`: once per server. Failures other than
-  /// 404/501 are retried only on [force].
   void ensureSettings({bool force = false}) {
     _adopt();
     final id = _serverId;
-    // A public server's gate came with its page: nothing to read.
     if (_public != null) return;
     if (_disposed || id == null || _loading.contains(id)) return;
-    // Web loads once per server id; a role change keeps the accepted gate.
-    // A gate restored from the device is shown while it is read once.
     if (!force && (_verified.contains(id) || _failedLoads.contains(id))) {
       return;
     }
@@ -580,8 +493,6 @@ class MessageTranslationStore extends ChangeNotifier {
     }());
   }
 
-  /// An accepted gate of [id]: current for this session and saved, stamped
-  /// with the role it was read under.
   void _acceptGate(String id, _ServerGate gate) {
     _servers[id] = gate;
     _verified.add(id);
@@ -605,8 +516,6 @@ class MessageTranslationStore extends ChangeNotifier {
     );
   }
 
-  /// Web `updateServerTranslationEnabled`: the admin toggle's accepted
-  /// response becomes the gate at once.
   void adoptServerSettings(Object? response) {
     _adopt();
     final id = _serverId;
@@ -615,7 +524,6 @@ class MessageTranslationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Web MessageItem's derived translation fields for [message].
   MessageTranslationPresentation present(RaftMessage message) {
     final s = settings;
     final target = s.targetLanguage;
@@ -637,7 +545,6 @@ class MessageTranslationStore extends ChangeNotifier {
                 raw.originalContent == message.content)
         ? raw
         : null;
-    // A restored entry shown again is the most recently used on the device.
     if (entry != null && _fromDevice.remove(message.id)) _save(message.id);
     final hasContent = entry?.hasContent ?? false;
     final display = switch (entry?.showOriginal) {
@@ -673,8 +580,6 @@ class MessageTranslationStore extends ChangeNotifier {
     );
   }
 
-  /// System rows, optimistic sends and rows whose body is a structured card
-  /// (action card, forwarded bundle) have no translatable body.
   bool _translatable(RaftMessage message) {
     if (message.string('messageType') == 'system') return false;
     if (message.json['pendingSend'] == true) return false;
@@ -683,9 +588,6 @@ class MessageTranslationStore extends ChangeNotifier {
         !const {'action-card', 'forwarded-bundle'}.contains(metadata['kind']);
   }
 
-  /// Auto mode: queue a row that entered the timeline's built window. Rows
-  /// built in the same burst share one batch (Web requests the visible
-  /// window on scroll; already-cached and in-flight ids are skipped).
   void want(RaftMessage message) {
     if (_disposed || _queued.containsKey(message.id)) return;
     _queued[message.id] = message;
@@ -701,12 +603,9 @@ class MessageTranslationStore extends ChangeNotifier {
     unawaited(requestTranslations(batch));
   }
 
-  /// Manual "Translate" (Web `handleManualTranslate`) and failed-row Retry
-  /// (Web `retryMessage`): a forced single-message request.
   Future<void> translate(RaftMessage message) =>
       requestTranslations([message], force: true);
 
-  /// Web `setShowOriginal`.
   void setShowOriginal(String messageId, bool showOriginal) {
     final entry = _entries[messageId];
     if (entry == null) return;
@@ -715,7 +614,6 @@ class MessageTranslationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Web translationStore `requestTranslations`.
   Future<void> requestTranslations(
     List<RaftMessage> messages, {
     bool force = false,
@@ -769,7 +667,6 @@ class MessageTranslationStore extends ChangeNotifier {
     _timeouts[serial] = Timer(pendingTimeout, () => _timeout(serial, ids));
     notifyListeners();
     if (candidates.length > batch.length) {
-      // Web sends the first 200; the rest wait for the next window report.
       for (final m in candidates.skip(maxBatch)) {
         want(m);
       }
@@ -873,17 +770,12 @@ class MessageTranslationStore extends ChangeNotifier {
         (requestPublic != null) == (_public != null) &&
         (requestPublic == null || requestPublic.slug == _public?.slug);
     if (!sameScope) {
-      // The request was retired by a workspace or public-server switch, not
-      // answered for the current scope: drop only entries still owned by this
-      // batch and never disable the newly active server's gate.
       for (final id in ids) {
         if (_entries[id]?.pendingBatch == serial) _entries.remove(id);
       }
       return;
     }
     if (unavailable == 404 || unavailable == 501) {
-      // Web: the API is not mounted here; forget our pending rows and hide the
-      // UI for the originating server/public scope.
       for (final id in ids) {
         if (_entries[id]?.pendingBatch == serial) _entries.remove(id);
       }
@@ -932,7 +824,6 @@ class MessageTranslationStore extends ChangeNotifier {
     if (changed) notifyListeners();
   }
 
-  /// Web `normalizeEntry`.
   MessageTranslationEntry _entry(
     Map raw,
     String? originalContent,
@@ -966,9 +857,6 @@ class MessageTranslationStore extends ChangeNotifier {
         : entry;
   }
 
-  /// Restores the selected server's saved gate and entries, once per server
-  /// and session. Entries already in memory are fresher and kept. The workspace
-  /// awaits this when selecting the server, before the cached channels paint.
   Future<void> restore() async {
     _adopt();
     final server = _serverId, role = w.server?.string('role');
@@ -984,7 +872,6 @@ class MessageTranslationStore extends ChangeNotifier {
     ).wait;
     if (_disposed || epoch != _epoch) return;
     if (gate is Map && _servers[server] == null) {
-      // Never adopted under another role than it was read under.
       if (gate['role'] == role && role != null) {
         _servers[server] = _gate(gate);
       } else {
@@ -1006,8 +893,6 @@ class MessageTranslationStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether [entry] is saved on the device: a settled answer bound to the
-  /// target language and original content it was requested for.
   static bool _persistable(MessageTranslationEntry entry) =>
       entry.targetLanguage != null &&
       entry.originalContent != null &&
@@ -1039,7 +924,6 @@ class MessageTranslationStore extends ChangeNotifier {
     return _persistable(entry) ? entry : null;
   }
 
-  /// Queues [id]'s current entry for the next device write.
   void _save(String id) {
     if (_disposed || w.cache == null || !_homes.containsKey(id)) return;
     final entry = _entries[id];
@@ -1048,11 +932,9 @@ class MessageTranslationStore extends ChangeNotifier {
     _persist ??= Timer(persistDelay, flushDevice);
   }
 
-  /// Writes the changed entries now, as part of the workspace's cache flush.
   void flushDevice() {
     _persist?.cancel();
     _persist = null;
-    // An account switch drops changes made under the previous account.
     _adopt();
     if (_disposed || _dirty.isEmpty) return;
     final byServer = <String, List<Map<String, dynamic>>>{};

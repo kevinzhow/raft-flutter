@@ -4,11 +4,8 @@ import 'package:raft_sync/raft_sync.dart';
 import 'conversation_window.dart';
 import 'message_window_snapshot.dart';
 
-/// Accepted paging facts returned to the presentation adapter.
 typedef ThreadPageBoundary = ({bool more, bool limited});
 
-/// Cached identity and boundary facts are immutable; only this owner updates
-/// independently resolved parent metadata through its admission boundary.
 class CachedMessageThread {
   CachedMessageThread(
     this.parentChannelId,
@@ -51,13 +48,22 @@ class CachedMessageThread {
     contextWindow: contextWindow,
   );
 
-  CachedMessageThread withBoundary({required bool more, required bool context}) =>
-    CachedMessageThread(parentChannelId, threadChannelId, token, authority,
-      generation, more, historyLimited, parent, contextWindow: context);
+  CachedMessageThread withBoundary({
+    required bool more,
+    required bool context,
+  }) => CachedMessageThread(
+    parentChannelId,
+    threadChannelId,
+    token,
+    authority,
+    generation,
+    more,
+    historyLimited,
+    parent,
+    contextWindow: context,
+  );
 }
 
-/// Tail refreshes retain only history before the refreshed page. A focused
-/// context or an explicit access limit has its own authoritative membership.
 ({
   List<Map<String, dynamic>> rows,
   Set<String> visible,
@@ -89,22 +95,10 @@ reconcileThreadPage(
   );
 }
 
-/// Resident conversation windows.
-///
-/// The read regression keeps 51 windows open, so the cap sits one step above
-/// that. An app left on a busy server otherwise keeps every channel it has
-/// opened; a Mac profile of that path climbed from 9 windows to 176.
 const cachedConversationWindowLimit = 64;
 
 final _appliedRevision = Expando<int>('conversation window revision');
 
-/// Windows a ledger notification must refresh.
-///
-/// A message refreshes its channel and the parent of a thread that received
-/// it. A cleared channel, a permission notification, or a gap in the change
-/// record refreshes every open window. The applied revision is registered
-/// with the ledger, so an attachment read cannot drop unseen changes. That
-/// registration does not itself discard the record.
 List<T> dueWindows<T extends ConversationWindow>(
   MessageLedger ledger,
   Map<ConversationWindowScope, T> windows,
@@ -134,10 +128,6 @@ List<T> dueWindows<T extends ConversationWindow>(
   ];
 }
 
-/// Keeps [scope] newest and drops the oldest inactive projections past the cap.
-///
-/// Dropped windows are retired. Their ledger rows stay, so opening the same
-/// scope again reads those rows back. The window on screen is not dropped.
 T holdWindow<T extends ConversationWindow>(
   Map<ConversationWindowScope, T> windows,
   ConversationWindowScope scope,

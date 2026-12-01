@@ -2,14 +2,6 @@ import 'dart:convert';
 
 import 'device_preferences.dart';
 
-/// What the Create Agent dialog remembers per server: the computer and runtime
-/// of the last agent created there (Web `createAgentLastConfig.ts`, same
-/// storage key and JSON, kept in the device preferences instead of
-/// localStorage). The runtime's settings (model and the rest) are not
-/// remembered: the runtime's server form owns their defaults. Records written
-/// before that still carry `model` / `customModelMode`; they parse and those
-/// fields are ignored. Best effort: a failed read or write never blocks
-/// creating an agent.
 class CreateAgentLastConfig {
   const CreateAgentLastConfig({required this.machineId, required this.runtime});
   final String machineId, runtime;
@@ -23,8 +15,6 @@ class CreateAgentLastConfig {
   static bool _valid(Object? value) =>
       value is String && value.length <= _maxValueLength && value.isNotEmpty;
 
-  /// Web `parseCreateAgentLastConfig`: any malformed record is "nothing
-  /// remembered"; other keys are ignored.
   static CreateAgentLastConfig? parse(Object? value) {
     if (value is! Map) return null;
     final machineId = value['machineId'], runtime = value['runtime'];
@@ -37,7 +27,6 @@ class CreateAgentLastConfig {
 
   Map<String, Object> toJson() => {'machineId': machineId, 'runtime': runtime};
 
-  /// The remembered configuration for [serverId], or null.
   static CreateAgentLastConfig? read(String? serverId) {
     if (serverId == null || serverId.isEmpty) return null;
     try {
@@ -48,8 +37,6 @@ class CreateAgentLastConfig {
     }
   }
 
-  /// Remembers this configuration for [serverId]; ignored when it is invalid
-  /// or storage is unavailable.
   void write(String? serverId) {
     if (serverId == null || serverId.isEmpty) return;
     if (parse(toJson()) == null) return;
@@ -58,8 +45,6 @@ class CreateAgentLastConfig {
         storageKey(serverId),
         jsonEncode(toJson()),
       );
-    } catch (_) {
-      // Preferences are best effort and must never make agent creation fail.
-    }
+    } catch (_) {}
   }
 }

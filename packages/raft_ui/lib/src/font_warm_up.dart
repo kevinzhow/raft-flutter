@@ -15,26 +15,9 @@ import 'recipes/token_binding.dart';
 import 'theme.dart';
 import 'tooltip.dart';
 
-/// The engine resolves a font once per (family list, weight, slant, font
-/// variations); size, line height and colour reuse that result. Resolving a
-/// list that names system families (`Noto Sans CJK *`, `sans-serif`) asks
-/// fontconfig for each of them, which on Linux takes 60-80 ms the first time
-/// a combination is laid out — a visible stall when, say, the first
-/// "Back to bottom" button or a bold run scrolls in.
-///
-/// [RaftFontWarmUp] lays out one short sample (Latin, CJK and emoji) per
-/// distinct combination the message list and its chrome use. Samples run in
-/// short event-loop turns (one cold lookup, or a millisecond of warm ones),
-/// only while the user is not interacting (no pointer or key input for
-/// [quietPeriod]) and no watched list is scrolling; ambient
-/// animations such as a spinner do not hold them back. Already-resolved
-/// combinations cost a fraction of a millisecond.
 abstract final class RaftFontWarmUp {
-  /// Debug builds (widget tests, hot reload) skip the warm-up: it only moves
-  /// work in time and would leave idle timers behind in fake-async tests.
   static bool enabled = !kDebugMode;
 
-  /// Input-free time required before a sample may run.
   static Duration quietPeriod = const Duration(milliseconds: 250);
 
   static final _done = <_FontKey>{};
@@ -42,17 +25,12 @@ abstract final class RaftFontWarmUp {
   static final _themes = <(bool, Locale?)>{};
   static final _positions = <WeakReference<ScrollPosition>>[];
   static final _watched = Expando<bool>('raftFontWarmUp');
-  // Ambient animation does not hold the warm-up back (see the class comment),
-  // but every step still waits a positive delay so the platform event loop
-  // (native input on Windows) runs between steps.
   static final _idle = RaftIdleTimer(yieldToAnimation: false);
   static bool _inputHooked = false;
   static final _sinceInput = Stopwatch();
 
-  /// Whether input and watched scrolling are quiet enough for preparation.
   static bool get isIdle => _sinceInput.elapsed >= quietPeriod && !_scrolling;
 
-  /// Pending samples (for tests and diagnostics).
   @visibleForTesting
   static int get pending => _queue.length;
 
@@ -65,9 +43,6 @@ abstract final class RaftFontWarmUp {
     _positions.clear();
   }
 
-  /// Schedules the samples for [context]'s theme once per
-  /// brightness and font mode, and pauses them while [context]'s scrollable moves. Cheap
-  /// to call from every build.
   static void schedule(BuildContext context) {
     if (!enabled) return;
     final position = Scrollable.maybeOf(context)?.position;
@@ -118,9 +93,6 @@ abstract final class RaftFontWarmUp {
     _idle.start(delay, _run);
   }
 
-  /// Longest a turn may keep resolving already-warm combinations (fractions of
-  /// a millisecond each). A cold fontconfig lookup blows the budget and ends
-  /// the turn after that one sample.
   static const _turnBudget = Duration(microseconds: 1500);
 
   static void _run() {
@@ -147,7 +119,6 @@ abstract final class RaftFontWarmUp {
   }
 }
 
-/// Starts the warm-up for the app's theme after its first frame.
 class RaftFontWarmUpScope extends StatelessWidget {
   const RaftFontWarmUpScope({super.key, required this.child});
   final Widget child;
@@ -158,12 +129,6 @@ class RaftFontWarmUpScope extends StatelessWidget {
   }
 }
 
-/// Families, weights, slants and variations used by message rows, Markdown,
-/// code blocks, row chrome (toolbar tooltips, the floating timeline buttons)
-/// and the theme's text styles — each both as declared and as merged into
-/// the ambient text style (which supplies the fallback list when a style
-/// names only a family). Chrome comes first: row text is usually already
-/// resolved by the first frame of the list.
 List<TextStyle> raftFontWarmUpStyles(ThemeData theme) {
   final t =
       theme.extension<RaftTokens>() ??
@@ -174,8 +139,6 @@ List<TextStyle> raftFontWarmUpStyles(ThemeData theme) {
   const italic = TextStyle(fontStyle: FontStyle.italic);
   final row = RaftMessageRowRecipe(t, viewportWidth: 1280);
   final declared = <TextStyle>[
-    // Every variant and size except `on-frame` and `xl`, the combinations
-    // warmed so far.
     for (final variant in RaftButtonRecipeVariant.values)
       for (final size in RaftButtonRecipeSize.values)
         if (variant != RaftButtonRecipeVariant.onFrame &&
@@ -186,14 +149,10 @@ List<TextStyle> raftFontWarmUpStyles(ThemeData theme) {
             tokens: recipeTokens,
           ).root.textStyle(recipeTokens),
     RaftTooltipRecipe(t).text,
-    // Inline thread replies under a message (the first one scrolled in used
-    // to resolve these combinations during layout).
     RaftInlineThreadRecipe(t).summary,
     RaftInlineThreadRecipe(t).sender,
     RaftInlineThreadRecipe(t).preview,
     RaftInlineThreadRecipe(t).clock,
-    // Transfer chips over images, and the headings task cards and the composer
-    // place in the heading family (each optical size is its own instance).
     RaftTypography.mono(
       t,
       size: 11,
@@ -248,9 +207,6 @@ List<TextStyle> raftFontWarmUpStyles(ThemeData theme) {
     ])
       ?style,
   ];
-  // Markdown and the page merge a declared style into the Material text
-  // style they sit in (a heading into titleLarge, ...), and whatever that
-  // supplies (fallback list, optical-size axis) is part of the engine's key.
   final parents = <TextStyle>[
     ambient,
     for (final parent in [
@@ -269,7 +225,6 @@ List<TextStyle> raftFontWarmUpStyles(ThemeData theme) {
   ];
 }
 
-/// The engine's font cache key: everything else in a style is irrelevant.
 @immutable
 class _FontKey {
   _FontKey(TextStyle style)

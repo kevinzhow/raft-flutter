@@ -14,8 +14,6 @@ import 'workspace_message_host.dart';
 import 'workspace_messages.dart';
 import 'user_error.dart';
 
-/// Event-driven repair for an actually presented conversation. Failed gaps
-/// retry with bounded backoff while connected, or resume on reconnect.
 class HistoryGapRecovery extends ChangeNotifier {
   HistoryGapRecovery._(WorkspaceMessageHost host, this.thread)
     : w = host.messageDomain;
@@ -58,7 +56,6 @@ class HistoryGapRecovery extends ChangeNotifier {
   bool failed(String id) => w.session.connected && _failed.contains(id);
   String? error(String id) => failed(id) ? _errors[id] : null;
 
-  /// Explicit recovery after the bounded automatic attempts have failed.
   void retry(String id) {
     final gap = _gaps[id];
     if (_closed || gap == null || !w.session.connected || !failed(id)) return;
@@ -202,8 +199,6 @@ class HistoryGapRecovery extends ChangeNotifier {
       );
       success = proof != null;
       if (proof != null && !proof.limited && proof.lower <= proof.upper) {
-        // Merged coverage now prevents repeats; retain attempts only for an
-        // unproven boundary, not one entry for every successful history page.
         _attempted.remove((identity, next.before));
       }
       if (success && current()) {
@@ -217,8 +212,6 @@ class HistoryGapRecovery extends ChangeNotifier {
     }
     if (!current()) return;
     if (!success) {
-      // A transient failure stays quiet for the initial try and two retries.
-      // Offline work resumes on reconnect without displaying an error.
       final denied =
           failure is RaftApiException &&
           {401, 403}.contains((failure as RaftApiException).status);
@@ -259,8 +252,6 @@ class HistoryGapRecovery extends ChangeNotifier {
       _attempts.remove(next.before);
       if (_attempts.isEmpty) _retry.cancel();
     }
-    // Accepted coverage may leave a smaller interval. Verify its new boundary
-    // rather than retrying the same failed request.
     _again = true;
   }
 }

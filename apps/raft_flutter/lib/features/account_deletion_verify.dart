@@ -1,11 +1,3 @@
-// Delete Account's proof that it is the person (Web features/settings/
-// account/DeleteAccountVerifyDialog.tsx, design §4), as the server's
-// `methods` ask, over the Delete Account page:
-//   - two-step verification: the app's "Verify it's you" ([showVerifyItsYou]:
-//     authenticator code, backup code), sent as `secondFactor`;
-//   - a password: `password`, in the same request;
-//   - neither (social sign-in only): an emailed 6-digit code, `emailCode`.
-// One field each: a small dialog (a sheet on a phone).
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -17,16 +9,12 @@ import 'account_security_answer.dart';
 import 'account_security_dialogs.dart';
 import 'second_factor_step_up.dart';
 
-/// Shows the step [reauth] names. Resolves when the dialog closes: cancelled,
-/// or another phase took over ([submit] answered "moved").
 Future<void> showAccountDeletionProof(
   BuildContext context,
   RaftClient client,
   AccountDeletionReauth reauth, {
   required AccountDeletionSubmit submit,
 
-  /// To the proof a refusal names instead (Send code's 409
-  /// `email_code_not_available`); sends nothing.
   required void Function(AccountDeletionReauth reauth) moveToReauth,
   required VoidCallback onSignOut,
 }) async {
@@ -159,8 +147,6 @@ class _PasswordStepState extends State<_PasswordStep>
   );
 }
 
-/// No password and no two-step verification: send a code to the account's
-/// email, then type it.
 class _EmailCodeStep extends StatefulWidget {
   const _EmailCodeStep({
     required this.client,
@@ -199,7 +185,6 @@ class _EmailCodeStepState extends State<_EmailCodeStep>
       setState(() => sent = true);
     } catch (error) {
       if (!mounted) return;
-      // One went out a moment ago: it still works, so ask for it.
       if (SecondFactorFailure.of(error).code == 'email_code_recently_sent') {
         setState(() {
           sent = true;
@@ -210,8 +195,6 @@ class _EmailCodeStepState extends State<_EmailCodeStep>
         });
         return;
       }
-      // Never the deletion itself from here: a 409 email_code_not_available
-      // names the proof to use instead, and the dialog only moves to it.
       final refusal = AccountDeletionRefusal.of(error);
       if (refusal is AccountDeletionSignInAgain) {
         setState(() => signInAgain = true);
@@ -291,8 +274,6 @@ class _EmailCodeStepState extends State<_EmailCodeStep>
           ),
       ],
       children: [
-        // Before sending, one sentence: it will send an email, and where. After,
-        // the code field's label names where it went.
         if (!sent)
           RaftDialogDescription(
             raftFormat(context, "We'll email a code to {email}.", {

@@ -1,8 +1,5 @@
 import 'dart:collection';
 
-/// A map that forgets its least recently used entry once it holds more than
-/// [maxEntries]. Reading or writing a key makes it the most recent. Values must
-/// not be null (a miss is `null`).
 class BoundedLruMap<K, V extends Object> extends MapBase<K, V> {
   BoundedLruMap(this.maxEntries) {
     if (maxEntries < 1) throw ArgumentError('maxEntries must be positive.');
@@ -44,8 +41,6 @@ class BoundedLruMap<K, V extends Object> extends MapBase<K, V> {
   int get length => _entries.length;
 }
 
-/// A set that forgets its least recently added element once it holds more than
-/// [maxEntries]; adding an element again makes it the most recent.
 class BoundedLruSet<E> extends SetBase<E> {
   BoundedLruSet(this.maxEntries) {
     if (maxEntries < 1) throw ArgumentError('maxEntries must be positive.');

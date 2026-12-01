@@ -1,6 +1,3 @@
-/// Web v1.21.12 `resolveAddMachineConnectedMachine`: setup creates its own
-/// Computer row instead of using the raw-daemon registration placeholder.
-/// A different row must belong to this user and be new or newly online.
 ({Map<String, dynamic> machine, bool requiresConfirmation})?
 resolveComputerConnectionMatch(
   Iterable<Map<String, dynamic>> machines,
