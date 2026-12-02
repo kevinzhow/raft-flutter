@@ -12,7 +12,7 @@ This skill checks the core stateful promises of `raft-flutter` using two complem
 
 ## Sync Baseline
 
-- **Last confirmed true to code at commit:** `116f21440` (`sam/slim-388-verify`)
+- **Last confirmed true to code at commit:** `94138f8f7` (`sam/slim-388-verify`)
 - When any covered file below changes after this commit, rerun both commands below and confirm the model in `check_sync_models.py` still matches `read_state.dart` and `core.dart` before moving this commit hash forward. Use `/maintain-formal-verification-skill` for a full drift audit.
 
 ## Covered Files & Promises
