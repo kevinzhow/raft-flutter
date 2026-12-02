@@ -1,10 +1,18 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
+// Source: raft-ui-0.5.52/foundation.css, raft-web-a98ae00/index.css, tailwindcss-4.3.3/theme.css
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
 import 'package:flutter/painting.dart';
 import 'package:flutter/foundation.dart';
 
+/// One layer of a CSS `box-shadow` list, in CSS units.
+///
+/// Flutter's [BoxShadow] has no `inset`. Outer layers convert with
+/// [toBoxShadow]; inset layers must be painted by the component inside its
+/// padding box (clip to the inner rounded rect, draw an even-odd ring offset by
+/// [offset], deflated by [spread], blurred with [blurSigma]) — see
+/// `RaftFieldBorder` for the reference painter and docs/design-tokens.md.
 @immutable
 class RaftCssShadow {
   const RaftCssShadow({
@@ -17,12 +25,17 @@ class RaftCssShadow {
   final bool inset;
   final Offset offset;
 
+  /// CSS blur radius (px). CSS blurs with a Gaussian of sigma = blur / 2.
   final double blur;
   final double spread;
   final Color color;
 
+  /// Gaussian sigma the browser uses for this layer.
   double get blurSigma => blur / 2;
 
+  /// Outer layer as a Flutter [BoxShadow]. `blurRadius` carries the CSS blur
+  /// value verbatim (the repository-wide convention); Flutter derives sigma as
+  /// `0.57735 * blurRadius + 0.5`, slightly softer than CSS `blur / 2`.
   BoxShadow toBoxShadow() {
     assert(!inset, 'inset shadows cannot be expressed as BoxShadow');
     return BoxShadow(color: color, offset: offset, blurRadius: blur, spreadRadius: spread);
@@ -41,18 +54,23 @@ class RaftCssShadow {
   int get hashCode => Object.hash(inset, offset, blur, spread, color);
 }
 
+/// A full CSS `box-shadow` value. [layers] keeps CSS order (first = top-most).
 @immutable
 class RaftShadow {
   const RaftShadow(this.layers);
   final List<RaftCssShadow> layers;
 
+  /// Outer layers as BoxShadows in CSS declaration order.
   List<BoxShadow> get outer => [
     for (final l in layers)
       if (!l.inset) l.toBoxShadow(),
   ];
 
+  /// Outer layers in Flutter paint order: BoxDecoration paints index 0 first
+  /// (bottom-most) while CSS paints the first layer on top, so this reverses.
   List<BoxShadow> get paintOrder => outer.reversed.toList(growable: false);
 
+  /// Inset layers in CSS order; paint inside the padding box (see class docs).
   List<RaftCssShadow> get inset => [
     for (final l in layers)
       if (l.inset) l,
@@ -60,6 +78,7 @@ class RaftShadow {
   bool get hasInset => layers.any((l) => l.inset);
 }
 
+/// `--theme-shadow-*`: field schema filled from [RaftLight] / [RaftDark] via raft_token_mapping.dart.
 @immutable
 class RaftThemeShadows {
   const RaftThemeShadows({required this.xs, required this.sm, required this.md, required this.lg, required this.xl});

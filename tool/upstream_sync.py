@@ -382,6 +382,9 @@ def _walk_files(base: Path, exts, skip_dirs=("build", ".dart_tool", "node_module
 def build_our_index(repo: Path) -> OurIndex:
     repo = Path(repo)
     ix = OurIndex(repo)
+    packed_src = repo / "tool/l10n/zh_catalog.json"
+    if packed_src.is_file():
+        ix.catalog.update(json.loads(packed_src.read_text(encoding="utf-8")))
     l10n = repo / "packages/raft_ui/lib/src/l10n"
     if l10n.is_dir():
         for p in sorted(l10n.glob("zh_*.dart")):

@@ -1,4 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
+// Source: raft-ui-0.5.52/foundation.css, raft-ui-0.5.52/styles.css
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -6,7 +7,12 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+/// Tier 2: the colour variables of the raft-ui 0.5.52 theme blocks, as a field schema.
+///
+/// Components still read these names. The per-theme values are no longer
 /// generated from the 0.5.52 CSS: [RaftTokenSet] fills this tier for the Raft
+/// light and dark looks from [RaftLight] / [RaftDark] through the explicit
+/// old-name to new-token table in raft_token_mapping.dart.
 @immutable
 class RaftSemanticColors {
   const RaftSemanticColors({

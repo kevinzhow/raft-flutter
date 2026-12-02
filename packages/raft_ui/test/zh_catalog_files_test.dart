@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart'
     show raftChinese, raftChineseLateAdditions, raftFormat;
+import 'package:raft_ui/src/l10n/packed_zh.dart' show decodePackedZh;
 import 'package:raft_ui/src/l10n/zh_index.g.dart'
     show zhCatalogAll, zhCatalogParts;
 
@@ -106,6 +107,7 @@ void main() {
     }
 
     zhCatalogParts.forEach(add);
+    add('packed_zh.dart', decodePackedZh());
     add('raftChineseLateAdditions', raftChineseLateAdditions);
     expect(
       duplicates,

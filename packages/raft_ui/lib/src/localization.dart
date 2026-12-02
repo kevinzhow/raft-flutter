@@ -46,15 +46,11 @@ List<InlineSpan> raftRichText(
 
 late final Map<String, String> raftChinese = Map.unmodifiable({
   ...zhCatalogAll,
+  ...decodePackedZh(),
   ...raftChineseLateAdditions,
 });
 
-late final Map<String, String> raftChineseLateAdditions = Map.unmodifiable({
-  ...decodePackedZh(),
-  ..._raftChineseLateAdditions,
-});
-
-const _raftChineseLateAdditions = <String, String>{
+const Map<String, String> raftChineseLateAdditions = <String, String>{
   "Show": "显示",
   "Hide": "隐藏",
   "Share": "分享",

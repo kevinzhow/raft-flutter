@@ -541,6 +541,75 @@ void main() {
       expect(stored.any((row) => row['messageId'] == 'm_secret'), isFalse);
     });
 
+    test('CE-CN-7b [FIXED]: MessageTranslationStore.revokeServer fences in-flight restore() and ensureSettings()', () async {
+      final adapter = _ScriptAdapter();
+      final settingsGate = Completer<({int status, Object body})>();
+      adapter.handlers['GET /servers/s1/translation-settings'] = (_) =>
+          settingsGate.future;
+
+      final cache = DriftWorkspaceCache(NativeDatabase.memory());
+      addTearDown(cache.close);
+      final client = await _signedInClient(
+        adapter,
+        user: {
+          'id': 'alice',
+          'preferredLanguage': 'en',
+          'preferredTranslationMode': 'manual',
+        },
+      );
+      addTearDown(client.dispose);
+      final w = WorkspaceController(client, cache: cache);
+      addTearDown(w.dispose);
+      w.server = RaftRecord({'id': 's1', 'role': 'member'});
+      w.saveTranslationGate('s1', {
+        'translationEnabled': true,
+        'translationAvailable': true,
+        'canManageTranslation': false,
+        'role': 'member',
+      });
+      await cache.writeTranslations('https://ce.invalid', 'alice', 's1', [
+        {
+          'messageId': 'm_revoked',
+          'channelId': 'c1',
+          'status': 'translated',
+          'translatedContent': 'SECRET_TRANSLATION',
+          'targetLanguage': 'en',
+          'originalContent': 'Origine',
+        },
+      ]);
+      await w.flushCache();
+
+      // Start both restore() and ensureSettings(), then revoke server s1
+      // before either completes.
+      final restoreFuture = w.translations.restore();
+      w.translations.ensureSettings();
+      w.translations.revokeServer('s1');
+
+      await restoreFuture;
+      settingsGate.complete((
+        status: 200,
+        body: {
+          'translationEnabled': true,
+          'translationAvailable': true,
+          'canManageTranslation': false,
+        },
+      ));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+
+      final msg = RaftMessage({
+        'id': 'm_revoked',
+        'channelId': 'c1',
+        'seq': 1,
+        'senderId': 'bob',
+        'senderType': 'user',
+        'content': 'Origine',
+      });
+      expect(w.translations.settings.loaded, isFalse);
+      expect(w.translations.settings.serverEnabled, isFalse);
+      expect(w.translations.present(msg).translatedContent, isNull);
+    });
+
     test('CE-CN-8 [FIXED]: WorkspaceEntityDirectory REST computers refresh clears _offlineObservedAt after machine recovers online', () async {
       const scope = WorkspaceEntityScope(
         origin: 'https://ce.invalid',

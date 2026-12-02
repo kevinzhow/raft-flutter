@@ -53,7 +53,7 @@ def print_result(name, explored, complete, broken, invariants):
 
 
 # ==============================================================================
-# MODEL 1: ReadStateLedger (packages/raft_sync/lib/src/read_state.dart:65-174)
+# MODEL 1: ReadStateLedger (packages/raft_sync/lib/src/read_state.dart:45-174)
 # State: (acc_ver, acc_gen, revoked_at, reset_at, gen, revoked_since_req, inflight)
 #   inflight: None or (req_gen, kind, snap_ver, auth_absence)
 # ==============================================================================
@@ -74,7 +74,7 @@ def make_m1_next(drop_revoke_fence=False):
                     f"StartSnapshot(gen={gen}, present v={v})",
                     (acc_ver, acc_gen, revoked_at, reset_at, gen, False, (gen, "present", v, True)),
                 )
-        # 2. consumeUpdate (read_state.dart:65-80)
+        # 2. consumeUpdate (read_state.dart:45-80)
         for v in (1, 2, 3):
             if acc_ver is not None and v <= acc_ver:
                 continue
@@ -83,14 +83,14 @@ def make_m1_next(drop_revoke_fence=False):
                 f"consumeUpdate(v={v})",
                 (v, ngen, None, reset_at, ngen, False, inflight),
             )
-        # 3. revoke() (read_state.dart:152-160)
+        # 3. revoke() (read_state.dart:157-163)
         if acc_ver is not None or inflight is not None:
             ngen = gen + 1
             yield (
                 "revoke()",
                 (None, None, ngen, reset_at, ngen, True, inflight),
             )
-        # 4. reset() (read_state.dart:162-171)
+        # 4. reset() (read_state.dart:165-173)
         if acc_ver is not None or inflight is not None:
             ngen = gen + 1
             yield (
@@ -223,7 +223,7 @@ M2_INVARIANTS = [
 def run_all():
     failed = False
     for name, init, next_fn, invs in [
-        ("ReadStateLedger (read_state.dart:65-174)", M1_INIT, make_m1_next(), M1_INVARIANTS),
+        ("ReadStateLedger (read_state.dart:45-174)", M1_INIT, make_m1_next(), M1_INVARIANTS),
         ("SyncCore Contiguous Domain (core.dart:243-355)", M2_INIT, make_m2_next(), M2_INVARIANTS),
     ]:
         explored, complete, broken = bfs_check(name, init, next_fn, invs)

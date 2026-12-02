@@ -1,4 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
+// Source: raft-ui-0.5.52/styles.css, raft-web-a98ae00/index.css
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -6,6 +7,12 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+/// Tier 2b: effective Tailwind colour aliases (`bg-brutal-cyan`, `text-status-busy`, ...).
+///
+/// raft-ui styles.css @theme declares the bare brutal aliases; the Web product
+/// index.css @theme re-declares several with hex literals and wins (later
+/// @theme declaration). These are NOT the `--primary-*` ladders. Values: see
+/// [RaftSemanticColors] and raft_token_mapping.dart.
 @immutable
 class RaftProductColors {
   const RaftProductColors({

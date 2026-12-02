@@ -93,12 +93,14 @@ def zh_missing(src, strings):
     web = src / 'packages/web/src'
     en, zh = catalog(web / 'i18n/messages/en.ts'), catalog(web / 'i18n/messages/zh-cn.ts')
     by_en = {v: zh[k] for k, v in en.items() if k in zh}
+    packed_src = ROOT / 'tool/l10n/zh_catalog.json'
+    packed_keys = set(json.loads(packed_src.read_text(encoding='utf8')).keys()) if packed_src.is_file() else set()
     existing = ''
     for path in sorted((ROOT / 'packages/raft_ui/lib/src/l10n').glob('zh_*.dart')):
         if not path.name.endswith('.g.dart'):
             existing += path.read_text(encoding='utf8')
     for text in sorted(strings):
-        if text in by_en and dart(text) not in existing and json.dumps(text, ensure_ascii=False) not in existing:
+        if text in by_en and text not in packed_keys and dart(text) not in existing and json.dumps(text, ensure_ascii=False) not in existing:
             print(f'  {json.dumps(text, ensure_ascii=False)}: {json.dumps(by_en[text], ensure_ascii=False)},')
 
 

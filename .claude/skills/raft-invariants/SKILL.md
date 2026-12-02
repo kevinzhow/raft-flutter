@@ -8,7 +8,7 @@ description: Formal model checking and deterministic property-based invariant ve
 This skill checks the core stateful promises of `raft-flutter` using two complementary layers:
 
 1. **Bounded explicit-state BFS model checker** (`.claude/skills/raft-invariants/scripts/check_sync_models.py`, pure Python 3.11+): exhaustively explores all interleavings up to generation/sequence bounds for `ReadStateLedger` and `SyncCore` contiguous domains, producing the shortest step-by-step counterexample on any break.
-2. **Real-code Dart invariant & property-based test suites** (76 deterministic tests across 7 suites in 5 packages): execute the actual Dart classes directly on all 34 historically proven invariant contracts (`[FIXED]` guards) and 40 randomized/exhaustive P1–P10 property tests derived from 427 historical bug-fix commits.
+2. **Real-code Dart invariant & property-based test suites** (77 deterministic tests across 7 suites in 5 packages): execute the actual Dart classes directly on all 37 targeted invariant counterexample guards (`[FIXED]` guards) and 40 randomized/exhaustive P1–P10 property tests derived from 427 historical bug-fix commits.
 
 ## Sync Baseline
 
@@ -54,4 +54,4 @@ python3 .claude/skills/raft-invariants/scripts/check_sync_models.py --test-mutat
 ## Scope & Honest Limitations
 
 - `check_sync_models.py` exhaustively checks `ReadStateLedger` up to `generation <= 4` and `SyncCore` up to `seq <= 5` with 1 concurrent in-flight snapshot and 2 epochs (`e1`, `e2`). It does not model network transport framing, SQLite disk corruption, or multi-isolate memory races outside the Dart event loop.
-- The 7 Dart suites run deterministic seeded PBT sequences (`P1–P10`) and 36 targeted counterexample guards directly on the real classes; they prove absence of violations across those seeds and state spaces, not unbounded symbolic proofs over arbitrary Dart heap graphs.
+- The 7 Dart suites run deterministic seeded PBT sequences (`P1–P10`) and 37 targeted counterexample guards directly on the real classes; they prove absence of violations across those seeds and state spaces, not unbounded symbolic proofs over arbitrary Dart heap graphs.

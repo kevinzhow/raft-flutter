@@ -3,6 +3,8 @@
 // ignore_for_file: lines_longer_than_80_chars
 part of 'icons.dart';
 
+/// Category nav sprite cells of emoji-picker-react: `[column][state]` -> shapes
+/// `(path data, filled, stroked, stroke width)` in the 20-unit cell (cell-local coordinates).
 const _emojiNavColumns = <String, int>{'smileys_people': 0, 'animals_nature': 1, 'food_drink': 2, 'travel_places': 3, 'activities': 4, 'objects': 5, 'symbols': 6, 'flags': 7, 'suggested': 8};
 const _emojiNavRows = <String, int>{'normal': 0, 'darkActive': 1, 'darkNormal': 2, 'active': 3};
 

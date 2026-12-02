@@ -138,8 +138,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/menu_popup_backend.dart",
-              "bytes": 25039,
-              "sha256": "228f63b093b986c604d1d7bd63a922aeaa119f812bfca341d5d8b6e3da0f2aa7"
+              "bytes": 21443,
+              "sha256": "b5dbff21d4b6eaa04c806c88f4bd62e82397fdc718c199dc685fe98438e0f5dd"
             }
           ],
           "reason": "Data/options/slot metadata or callback signature; does not extend Widget/State/RenderObject. This record grants no style exemption, mount or visual acceptance."
@@ -151,8 +151,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/menu_popup_backend.dart",
-              "bytes": 25039,
-              "sha256": "228f63b093b986c604d1d7bd63a922aeaa119f812bfca341d5d8b6e3da0f2aa7"
+              "bytes": 21443,
+              "sha256": "b5dbff21d4b6eaa04c806c88f4bd62e82397fdc718c199dc685fe98438e0f5dd"
             }
           ],
           "reason": "Data/options/slot metadata or callback signature; does not extend Widget/State/RenderObject. This record grants no style exemption, mount or visual acceptance."
@@ -164,8 +164,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/menu_popup_backend.dart",
-              "bytes": 25039,
-              "sha256": "228f63b093b986c604d1d7bd63a922aeaa119f812bfca341d5d8b6e3da0f2aa7"
+              "bytes": 21443,
+              "sha256": "b5dbff21d4b6eaa04c806c88f4bd62e82397fdc718c199dc685fe98438e0f5dd"
             }
           ],
           "reason": "Data/options/slot metadata or callback signature; does not extend Widget/State/RenderObject. This record grants no style exemption, mount or visual acceptance."
@@ -177,8 +177,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/menu_popup_backend.dart",
-              "bytes": 25039,
-              "sha256": "228f63b093b986c604d1d7bd63a922aeaa119f812bfca341d5d8b6e3da0f2aa7"
+              "bytes": 21443,
+              "sha256": "b5dbff21d4b6eaa04c806c88f4bd62e82397fdc718c199dc685fe98438e0f5dd"
             }
           ],
           "reason": "Data/options/slot metadata or callback signature; does not extend Widget/State/RenderObject. This record grants no style exemption, mount or visual acceptance."
@@ -269,8 +269,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/choice_dialog.dart",
-              "bytes": 9540,
-              "sha256": "1da2c834cc8d95a4bde3e475107db687ac2b29f08a18a731b171c44d7ea48fc9"
+              "bytes": 8681,
+              "sha256": "6c5a286f7fcc179979fe18928268c4dc9f276b8f9657c5e8ddda0b0e509b11d0"
             }
           ],
           "reason": "Data/options/slot metadata or callback signature; does not extend Widget/State/RenderObject. This record grants no style exemption, mount or visual acceptance."
@@ -444,8 +444,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/combobox_panel.dart",
-              "bytes": 26020,
-              "sha256": "6f9e898f1184301cd51ecf35658bb9abfc970b4a1d60863f29ab8e42153d0f94"
+              "bytes": 22894,
+              "sha256": "8df03ab3f1b03e8deb82e850a743ab549a5be256ac933dd58cd950328ffba28b"
             }
           ],
           "reason": "Public option/item data model; it does not extend Widget/State/RenderObject and is not a canonical rendering component. This source record grants no style exemption or visual acceptance."
@@ -513,8 +513,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/select_field.dart",
-              "bytes": 20502,
-              "sha256": "254b63085a2e9ec82df7159f74b1e2ebda13dea214ba8736c884eef23afb660b"
+              "bytes": 16212,
+              "sha256": "96b8f8bd3ec7ed3941834409e77455a846ef5481777200ad75b9cd41517e4c34"
             }
           ],
           "reason": "Public option/item data model; it does not extend Widget/State/RenderObject and is not a canonical rendering component. This source record grants no style exemption or visual acceptance."
@@ -594,8 +594,8 @@
           "sourceBindings": [
             {
               "file": "packages/raft_ui/lib/src/toggle_group.dart",
-              "bytes": 5137,
-              "sha256": "fedc61f60267d009a27189e9a5a9447393306087cd3f3d4eb7137e9e2a26f12e"
+              "bytes": 4233,
+              "sha256": "cc9d40f0ba06c41b9b7b0faa3e6a1e79c647686e91da778871585291b3e2d5fc"
             }
           ],
           "reason": "Public option/item data model; it does not extend Widget/State/RenderObject and is not a canonical rendering component. This source record grants no style exemption or visual acceptance."

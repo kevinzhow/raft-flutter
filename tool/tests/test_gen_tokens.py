@@ -176,72 +176,6 @@ class ChromeOracle(unittest.TestCase):
         self.assertEqual(compared, 228)
         self.assertEqual(misses, FIT_EXCEPTIONS)
 
-    @staticmethod
-    def _iter_recipe_colors(text):
-        import base64, struct
-        for argb, src in re.findall(r"CssColor\(0x([0-9A-Fa-f]{8}), '([^']+)'", text):
-            yield int(argb, 16), src
-        for m in re.finditer(r"const (?:String )?_(?:data|utilData)\s*=\s*((?:'[^']*'\s*)+);", text):
-            b64 = ''.join(re.findall(r"'([^']*)'", m.group(1)))
-            src_bytes = base64.b64decode(b64)
-            pos = 0
-            def u():
-                nonlocal pos
-                v, shift = 0, 0
-                while True:
-                    b = src_bytes[pos]; pos += 1
-                    v |= (b & 0x7F) << shift
-                    if b < 0x80: return v
-                    shift += 7
-            out = bytearray(u())
-            op = 0
-            while pos < len(src_bytes):
-                b = src_bytes[pos]; pos += 1
-                if b < 0x80:
-                    ln = b + 1
-                    out[op:op + ln] = src_bytes[pos:pos + ln]
-                    pos += ln; op += ln
-                else:
-                    if b < 0xC0:
-                        ln = ((b >> 3) & 7) + 3
-                        dist = (((b & 7) << 8) | src_bytes[pos]) + 1; pos += 1
-                    else:
-                        ln = (b & 0x3F) + 3
-                        if ln == 66: ln += u()
-                        dist = ((src_bytes[pos] << 8) | src_bytes[pos + 1]) + 1; pos += 2
-                    for _ in range(ln):
-                        out[op] = out[op - dist]; op += 1
-            raw = bytes(out); rpos = 0
-            def ru():
-                nonlocal rpos
-                v, shift = 0, 0
-                while True:
-                    b = raw[rpos]; rpos += 1
-                    v |= (b & 0x7F) << shift
-                    if b < 0x80: return v
-                    shift += 7
-            def rstr():
-                nonlocal rpos
-                ln = ru(); s = raw[rpos:rpos + ln].decode('utf-8'); rpos += ln; return s
-            strs = [rstr() for _ in range(ru())]
-            for _ in range(ru()):
-                tag = raw[rpos]; rpos += 1
-                if tag == 0: ru(); ru()
-                elif tag == 1: rpos += 8; ru()
-                elif tag in (2, 3, 7): ru()
-                elif tag == 4:
-                    argb = struct.unpack_from('>I', raw, rpos)[0]; rpos += 4
-                    si = ru()
-                    has_paint = raw[rpos]; rpos += 1
-                    if has_paint: rpos += 32
-                    if si: yield argb, strs[si - 1]
-                elif tag in (5, 8): ru(); ru(); ru()
-                elif tag == 6:
-                    ru()
-                    for _ in range(ru()): ru()
-                elif tag in (9, 10):
-                    for _ in range(ru()): ru()
-
     def test_recipe_opaque_literals_equal_chrome_bytes(self):
         literals = self.oracle['literals']
         current = json.loads((gen.SRC / 'raft-ui-0.95.3/chrome-opaque-literals.json').read_text())
@@ -249,7 +183,7 @@ class ChromeOracle(unittest.TestCase):
         self.assertEqual(current['source']['stylesSha256'], gen.sha256(gen.SRC / gen.RAFT_UI_CURRENT['styles']))
         compared = 0
         for path in gen.recipe_files():
-            for v, src in self._iter_recipe_colors(path.read_text()):
+            for v, src in gen.iter_recipe_colors(path.read_text()):
                 if v >> 24 != 255:
                     continue
                 with self.subTest(literal=src):
@@ -257,6 +191,7 @@ class ChromeOracle(unittest.TestCase):
                     self.assertEqual([(v >> 16) & 255, (v >> 8) & 255, v & 255], expected)
                 compared += 1
         self.assertGreaterEqual(compared, 4)  # the Raft recipes only
+        self.assertGreaterEqual(len(gen.recipe_literals()), 4)
 
 
 class LegacyReadbackOracle(unittest.TestCase):

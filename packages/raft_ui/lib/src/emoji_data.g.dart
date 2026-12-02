@@ -3,6 +3,8 @@
 // ignore_for_file: lines_longer_than_80_chars
 import 'emoji_picker.dart' show RaftEmojiEntry;
 
+/// Emoji by category (emoji-picker-react order), `unified` code points, search words and
+/// the five skin-tone variants where the emoji has them.
 final Map<String, List<RaftEmojiEntry>> raftEmojiByCategory = _decodeRaftEmoji();
 
 const _skinTones = <String>['1f3fb', '1f3fc', '1f3fd', '1f3fe', '1f3ff'];

@@ -287,6 +287,7 @@ class MessageTranslationStore extends ChangeNotifier {
 
   final _dirty = <String>{};
   final _revokedChannelSeq = <(String, String), int>{};
+  final _revokedServerSeq = <String, int>{};
   int _revocationTick = 0;
   Timer? _persist;
 
@@ -319,6 +320,7 @@ class MessageTranslationStore extends ChangeNotifier {
     _fromDevice.clear();
     _dirty.clear();
     _revokedChannelSeq.clear();
+    _revokedServerSeq.clear();
     _cancelTimers();
     _settingsErrors.clearAll();
   }
@@ -349,6 +351,7 @@ class MessageTranslationStore extends ChangeNotifier {
   }
 
   void revokeServer(String serverId) {
+    _revokedServerSeq[serverId] = ++_revocationTick;
     final evicted = _evictWhere((home) => home.$1 == serverId);
     _servers.remove(serverId);
     _verified.remove(serverId);
@@ -460,15 +463,21 @@ class MessageTranslationStore extends ChangeNotifier {
     _loading.add(id);
     _failedLoads.remove(id);
     _settingsErrors.clear(id);
-    final epoch = _epoch, generation = w.client.generation;
+    final epoch = _epoch,
+        generation = w.client.generation,
+        revocationTick = _revocationTick;
     if (force) notifyListeners();
     unawaited(() async {
       try {
         final data = await w.client.get('/servers/$id/translation-settings');
-        if (epoch != _epoch) return;
+        if (epoch != _epoch || (_revokedServerSeq[id] ?? 0) > revocationTick) {
+          return;
+        }
         _acceptGate(id, _gate(data));
       } catch (e) {
-        if (epoch != _epoch) return;
+        if (epoch != _epoch || (_revokedServerSeq[id] ?? 0) > revocationTick) {
+          return;
+        }
         if (e is RaftApiException && (e.status == 404 || e.status == 501)) {
           _acceptGate(
             id,
@@ -483,7 +492,7 @@ class MessageTranslationStore extends ChangeNotifier {
           _settingsErrors.raise(id, _settingsLoadFailed(e));
         }
       } finally {
-        if (epoch == _epoch) {
+        if (epoch == _epoch && (_revokedServerSeq[id] ?? 0) <= revocationTick) {
           _loading.remove(id);
           notifyListeners();
         }
@@ -848,7 +857,11 @@ class MessageTranslationStore extends ChangeNotifier {
       w.readDeviceTranslations(server),
       w.readTranslationGate(server),
     ).wait;
-    if (_disposed || epoch != _epoch) return;
+    if (_disposed ||
+        epoch != _epoch ||
+        (_revokedServerSeq[server] ?? 0) > revocationTick) {
+      return;
+    }
     if (gate is Map && _servers[server] == null) {
       if (gate['role'] == role && role != null) {
         _servers[server] = _gate(gate);

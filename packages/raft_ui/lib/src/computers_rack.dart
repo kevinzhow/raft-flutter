@@ -15,7 +15,8 @@ import 'raft/css_box.dart' show RaftCssBox;
 import 'raft/status.dart';
 import 'raft/ui_tokens.dart';
 import 'theme.dart';
-import 'tokens/raft_tokens.g.dart' show RaftRadius, RaftTypeScale;
+import 'tokens/raft_tokens.g.dart'
+    show RaftRadius, RaftTypeScale, RaftTypeStyle;
 
 enum RaftRackLayout { list, phone, card }
 
@@ -36,8 +37,30 @@ double raftRackRuntimeColumnsWidth(int usage, bool other) =>
 
 enum RaftRackDot { online, offline, upgrade, upgrading }
 
+TextStyle _type(
+  RaftTokens t,
+  RaftTypeStyle s, {
+  Color? color,
+  FontWeight? weight,
+  bool mono = false,
+}) =>
+    (mono
+            ? RaftTypography.mono(
+                t,
+                size: s.fontSize,
+                line: s.lineHeight,
+                color: color,
+              )
+            : RaftTypography.body(
+                t,
+                size: s.fontSize,
+                line: s.lineHeight,
+                color: color,
+              ))
+        .copyWith(fontWeight: weight);
+
 TextStyle _monoHint(RaftTokens t) =>
-    t.scale(RaftTypeScale.monoMeta, mono: true, color: t.ui.foregroundHint);
+    _type(t, RaftTypeScale.monoMeta, mono: true, color: t.ui.foregroundHint);
 
 Text _singleLine(String text, TextStyle style, {Key? key}) => Text(
   text,
@@ -177,7 +200,8 @@ class RaftRackResource extends StatelessWidget {
     final t = RaftTokens.of(context);
     final used = meter.used;
     final valueText = used == null ? '—' : meter.text;
-    final mono = t.scale(
+    final mono = _type(
+      t,
       RaftTypeScale.monoMeta,
       mono: true,
       color: meter.warn ? t.colors['warning-strong'] : t.ui.foregroundHint,
@@ -201,7 +225,8 @@ class RaftRackResource extends StatelessWidget {
             width: 76,
             child: Text(
               meter.label,
-              style: t.scale(
+              style: _type(
+                t,
                 RaftTypeScale.footnote,
                 color: t.muted,
                 weight: meter.emphasized ? FontWeight.w700 : null,
@@ -263,7 +288,8 @@ class RaftRackGroupTitle extends StatelessWidget {
           Flexible(
             child: _singleLine(
               title,
-              t.scale(
+              _type(
+                t,
                 RaftTypeScale.subhead,
                 color: t.strong,
                 weight: FontWeight.w700,
@@ -309,7 +335,7 @@ class RaftRackListHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final hint = t.ui.foregroundHint;
-    final style = t.scale(RaftTypeScale.caption, color: hint);
+    final style = _type(t, RaftTypeScale.caption, color: hint);
 
     Widget heading(
       String label,
@@ -483,7 +509,8 @@ class _RaftRackRowState extends State<RaftRackRow> {
       builder: (_, _) => ExcludeSemantics(
         child: _singleLine(
           c.name,
-          t.scale(
+          _type(
+            t,
             RaftTypeScale.callout,
             color: t.strong,
             weight: FontWeight.w700,
@@ -524,7 +551,7 @@ class _RaftRackRowState extends State<RaftRackRow> {
     );
     final owner = _singleLine(
       c.owner,
-      t.scale(RaftTypeScale.caption, color: t.ui.foregroundHint),
+      _type(t, RaftTypeScale.caption, color: t.ui.foregroundHint),
       key: ValueKey('rack-row-owner-${c.id}'),
     );
     final meters = [?c.disk, ?c.memory];
@@ -594,7 +621,7 @@ class _RaftRackRowState extends State<RaftRackRow> {
                   children: [
                     Text(
                       widget.otherRuntimesLabel,
-                      style: t.scale(RaftTypeScale.footnote, color: t.muted),
+                      style: _type(t, RaftTypeScale.footnote, color: t.muted),
                     ),
                     Expanded(
                       child: _singleLine(c.otherRuntimes.join(', '), hint),
@@ -758,7 +785,7 @@ class RaftRackAttentionSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final style = t.scale(RaftTypeScale.callout, color: t.muted);
+    final style = _type(t, RaftTypeScale.callout, color: t.muted);
     return _band(
       t.ui.lineHairline,
       key: const ValueKey('computers-attention-summary'),
@@ -932,7 +959,8 @@ class RaftForceUnbindAgentList extends StatelessWidget {
                       child: _startColumn([
                         Text(
                           a.name,
-                          style: t.scale(
+                          style: _type(
+                            t,
                             RaftTypeScale.body,
                             color: t.strong,
                             weight: FontWeight.w600,
@@ -940,7 +968,11 @@ class RaftForceUnbindAgentList extends StatelessWidget {
                         ),
                         Text(
                           a.meta,
-                          style: t.scale(RaftTypeScale.callout, color: t.muted),
+                          style: _type(
+                            t,
+                            RaftTypeScale.callout,
+                            color: t.muted,
+                          ),
                         ),
                       ]),
                     ),
@@ -969,7 +1001,7 @@ class RaftRackRecovery extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (label != null)
-          Text(label!, style: t.scale(RaftTypeScale.footnote, color: t.muted)),
+          Text(label!, style: _type(t, RaftTypeScale.footnote, color: t.muted)),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 192, maxWidth: 520),
           child: command,

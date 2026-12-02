@@ -1600,11 +1600,117 @@ def oracle_css(m: Model):
     return '\n'.join([theme, read_source('foundation'), fonts, web_dark, read_source(ROLES)])
 
 
+def iter_recipe_colors(text: str):
+    """Yield (argb, css_source) from both literal and LZ77-packed recipe tables."""
+    import base64
+    import struct
+
+    for argb, src in re.findall(r"CssColor\(0x([0-9A-Fa-f]{8}), '([^']+)'", text):
+        yield int(argb, 16), src
+    for m in re.finditer(
+            r"const (?:String )?_(?:data|utilData)\s*=\s*((?:'[^']*'\s*)+);",
+            text):
+        b64 = ''.join(re.findall(r"'([^']*)'", m.group(1)))
+        src_bytes = base64.b64decode(b64)
+        pos = 0
+
+        def u():
+            nonlocal pos
+            v, shift = 0, 0
+            while True:
+                b = src_bytes[pos]
+                pos += 1
+                v |= (b & 0x7F) << shift
+                if b < 0x80:
+                    return v
+                shift += 7
+
+        out = bytearray(u())
+        op = 0
+        while pos < len(src_bytes):
+            b = src_bytes[pos]
+            pos += 1
+            if b < 0x80:
+                ln = b + 1
+                out[op:op + ln] = src_bytes[pos:pos + ln]
+                pos += ln
+                op += ln
+            else:
+                if b < 0xC0:
+                    ln = ((b >> 3) & 7) + 3
+                    dist = (((b & 7) << 8) | src_bytes[pos]) + 1
+                    pos += 1
+                else:
+                    ln = (b & 0x3F) + 3
+                    if ln == 66:
+                        ln += u()
+                    dist = ((src_bytes[pos] << 8) | src_bytes[pos + 1]) + 1
+                    pos += 2
+                for _ in range(ln):
+                    out[op] = out[op - dist]
+                    op += 1
+        raw = bytes(out)
+        rpos = 0
+
+        def ru():
+            nonlocal rpos
+            v, shift = 0, 0
+            while True:
+                b = raw[rpos]
+                rpos += 1
+                v |= (b & 0x7F) << shift
+                if b < 0x80:
+                    return v
+                shift += 7
+
+        def rstr():
+            nonlocal rpos
+            ln = ru()
+            s = raw[rpos:rpos + ln].decode('utf-8')
+            rpos += ln
+            return s
+
+        strs = [rstr() for _ in range(ru())]
+        for _ in range(ru()):
+            tag = raw[rpos]
+            rpos += 1
+            if tag == 0:
+                ru()
+                ru()
+            elif tag == 1:
+                rpos += 8
+                ru()
+            elif tag in (2, 3, 7):
+                ru()
+            elif tag == 4:
+                argb = struct.unpack_from('>I', raw, rpos)[0]
+                rpos += 4
+                si = ru()
+                has_paint = raw[rpos]
+                rpos += 1
+                if has_paint:
+                    rpos += 32
+                if si:
+                    yield argb, strs[si - 1]
+            elif tag in (5, 8):
+                ru()
+                ru()
+                ru()
+            elif tag == 6:
+                ru()
+                for _ in range(ru()):
+                    ru()
+            elif tag in (9, 10):
+                for _ in range(ru()):
+                    ru()
+
+
 def recipe_literals():
     """Literal colour sources the recipe generator converted (tool/recipes)."""
     found = set()
     for path in recipe_files():
-        found.update(re.findall(r"CssColor\(0x[0-9A-Fa-f]{8}, '([^']+)'\)", path.read_text()))
+        for _argb, src in iter_recipe_colors(path.read_text()):
+            found.add(src)
     return sorted(found)
 
 

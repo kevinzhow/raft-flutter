@@ -1,9 +1,11 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
+// Source: raft-ui-0.5.52/foundation.css, raft-ui-0.5.52/styles.css
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
 import 'dart:ui';
 
+/// Tier 1: raw brutal ramps (`--color-brutal-{hue}-{step}`) and `--color-black`/`--color-white`.
 abstract final class RaftPrimitiveColors {
   static const brutalYellow50 = Color(0xfffff9ed); static const brutalYellow100 = Color(0xfffff6e3); static const brutalYellow200 = Color(0xffffe9b9);
   static const brutalYellow300 = Color(0xffffdf91); static const brutalYellow400 = Color(0xffffd441); static const brutalYellow500 = Color(0xffd3ad03);
