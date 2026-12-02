@@ -1089,7 +1089,7 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
           onPressed: widget.busy ? null : widget.actions.onDelete,
         ),
     ];
-    final runtimeLabel = runtimeLabelWithStatus(
+    String runtimeLabel() => runtimeLabelWithStatus(
       context,
       runtime,
       deprecated: deprecatedHere(runtime),
@@ -1351,12 +1351,12 @@ class _AgentDetailPanelState extends State<AgentDetailPanel>
                       enabled: canViewRuntimeUsage(w, m),
                       runtimeId: runtime,
                       machineId: '${m?['id'] ?? ''}',
-                      label: runtimeLabel,
+                      label: runtimeLabel(),
                       runtimeVersion: m?['runtimeVersions'] is Map
                           ? (m!['runtimeVersions'] as Map)[runtime] as String?
                           : null,
                       chip: (status) => RaftRecipeBadge(
-                        runtimeLabel,
+                        runtimeLabel(),
                         appearance: RaftBadgeRecipeAppearance.soft,
                         variant: RaftBadgeRecipeVariant.information,
                         mono: true,

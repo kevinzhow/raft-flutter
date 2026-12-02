@@ -30369,19 +30369,19 @@
         "owner": "SAM-SLIM",
         "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackListHeader@7577/METHOD:build@8144/FUNCTION:heading@8325": {
+      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackListHeader@8148/METHOD:build@8715/FUNCTION:heading@8897": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP1 v1.24 alignment",
         "reason": "Source census candidate (WP-COMP1 Computers rack / Computer page); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackToolbar@23883/METHOD:build@24172/FUNCTION:<anonymous>@24381/FUNCTION:strip@24603": {
+      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:RaftRackToolbar@24471/METHOD:build@24760/FUNCTION:<anonymous>@24969/FUNCTION:strip@25191": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "SAM-SLIM",
         "reason": "Refactored in #raft-flutter:#388; preserves existing behavior."
       },
-      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:_RaftRackRowState@11094/METHOD:build@12695/FUNCTION:slots@14800": {
+      "packages/raft_ui/lib/src/computers_rack.dart#local-function:CLASS:_RaftRackRowState@11666/METHOD:build@13267/FUNCTION:slots@15386": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "WP-COMP1 v1.24 alignment",

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:analyzer/dart/analysis/results.dart';
@@ -165,7 +166,12 @@ class RecipeMetadataVisitor extends RecursiveAstVisitor<void> {
         }
       }
     }
-    if (name != null) inventory.recipes[name] = {'file': file, 'axes': axes};
+    if (name != null) {
+      if (axes.isEmpty && inventory.bundleRecipeAxes.isEmpty) {
+        _loadBundleAxesFallback(inventory);
+      }
+      inventory.recipes[name] = {'file': file, 'axes': axes};
+    }
     super.visitClassDeclaration(node);
   }
 
@@ -178,6 +184,28 @@ class RecipeMetadataVisitor extends RecursiveAstVisitor<void> {
       }
     }
     super.visitTopLevelVariableDeclaration(node);
+  }
+}
+
+void _loadBundleAxesFallback(OwnershipInventory inventory) {
+  const rel = 'packages/raft_theme/lib/recipes/recipe_utilities.g.dart';
+  for (final base in [Directory.current.path, Platform.script.toFilePath()]) {
+    var dir = Directory(base);
+    if (!dir.existsSync()) dir = File(base).parent;
+    for (var i = 0; i < 6; i++) {
+      final candidate = File('${dir.path}/$rel');
+      if (candidate.existsSync()) {
+        final match = RegExp(
+          r"const\s+(?:String\s+)?_recipeData\s*=\s*'([^']+)';",
+        ).firstMatch(candidate.readAsStringSync());
+        if (match != null) {
+          _decodeBundleAxes(match.group(1)!, inventory.bundleRecipeAxes);
+        }
+        return;
+      }
+      if (dir.parent.path == dir.path) break;
+      dir = dir.parent;
+    }
   }
 }
 

@@ -981,9 +981,12 @@ class WorkspaceController extends ChangeNotifier
   int get savedRevision => _channels.savedRevision;
   set savedRevision(int value) => _channels.savedRevision = value;
   @override
-  Future<dynamic> command(String method, String path, {dynamic data}) =>
-      presentationSource?.command(method, path, data: data) ??
-      apiGateway.command(method, path, data: data);
+  Future<dynamic> command(String method, String path, {dynamic data}) async {
+    if (presentationSource != null) {
+      return presentationSource!.command(method, path, data: data);
+    }
+    return apiGateway.command(method, path, data: data);
+  }
 
   @override
   Future<void> hydrateReactionViewer(RaftMessage message) =>

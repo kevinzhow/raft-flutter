@@ -65,10 +65,12 @@ class LinuxDependencies extends ChangeNotifier {
   Future<void> inspect([LinuxDependency? feature]) =>
       _request('inspect', feature);
 
-  Future<void> ensure(LinuxDependency feature) => !supported
-      ? Future<void>.value()
-      : _ensuring[feature] ??= _ensure(feature)
-            .whenComplete(() => _ensuring.remove(feature));
+  Future<void> ensure(LinuxDependency feature) {
+    if (!supported) return Future<void>.value();
+    return _ensuring[feature] ??= _ensure(feature).whenComplete(() {
+      _ensuring.remove(feature);
+    });
+  }
 
   Future<void> _ensure(LinuxDependency f) async {
     await _request('ensure', f);

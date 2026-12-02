@@ -32,6 +32,7 @@ Future<DesktopWindows?> initializeDesktopWindows(List<String> arguments) async {
     return null;
   }
   final current = await WindowController.fromCurrentEngine();
+  // QA-only metadata;
   if (const bool.fromEnvironment('RAFT_MULTIWINDOW_QA')) {
     unawaited(
       _host
