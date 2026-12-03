@@ -23,14 +23,12 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_archive.dart' show archiveRequestErrorText;
-import '../data/migration_error.dart';
+import '../data/migration_error.dart' show agentMigrationRequiresUpgrade;
 import '../data/user_error.dart' show logUserError;
 import '../data/workspace_controller.dart';
-import '../data/workspace_entity_directory.dart';
 import 'account_deletion_agent_groups.dart';
 import 'account_deletion_frame.dart' show accountDeletionList;
 import 'account_deletion_rows.dart';
-import 'agent_migration_presentation.dart';
 import 'agent_migration_start_dialog.dart';
 import 'billing_view.dart' show RaftBillingPlans;
 
@@ -402,54 +400,17 @@ Future<bool> showAccountDeletionMove(
   WorkspaceController w,
   Map<String, dynamic> agent,
 ) async {
-  final computers = w.services.entityDirectory.rows(
-    WorkspaceEntityKind.computers,
-  );
-  String? name(Object? id) =>
-      computers.where((m) => m['id'] == id).firstOrNull?['name'] as String?;
-  final targets = [
-    for (final m in computers)
-      if (m['isComputer'] == true && m['id'] != agent['machineId']) m,
-  ];
   final agentId = '${agent['id']}';
-  var started = false, proRequired = false;
-  await showRaftForm<void>(
+  final (
+    started: started,
+    proRequired: proRequired,
+  ) = await showExistingComputerMigration(
     context,
-    builder: (dialog) => AgentMigrationStartDialog(
-      targets: targets,
-      controller: w,
-      sourceMachineId: agent['machineId'] as String?,
-      sourceName: name(agent['machineId']),
-      openComputers: (_) {},
-      start: (target) async {
-        try {
-          await w.client.post(
-            '/agents/$agentId/migrate',
-            data: {'targetComputer': target},
-          );
-          started = true;
-        } catch (e) {
-          if (isMigrationProPlanRequiredError(e)) {
-            proRequired = true;
-            return;
-          }
-          if (e is RaftApiException && const [401, 403].contains(e.status)) {
-            rethrow;
-          }
-          logUserError(e, where: 'agent migration start');
-          throw AgentMigrationStartFailure(
-            migrationStartErrorPresentation(
-              e,
-              MigrationComputers(
-                sourceName: name(agent['machineId']),
-                targetName: name(target),
-                sourceId: agent['machineId'] as String?,
-                targetId: target,
-              ),
-            ),
-          );
-        }
-      },
+    w,
+    agent,
+    request: (target) => w.client.post(
+      '/agents/$agentId/migrate',
+      data: {'targetComputer': target},
     ),
   );
   // Web handleProRequired: the server is the authority on the plan; the

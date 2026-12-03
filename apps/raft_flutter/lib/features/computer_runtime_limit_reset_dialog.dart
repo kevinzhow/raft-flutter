@@ -169,8 +169,6 @@ class _LimitResetDialog extends StatelessWidget {
   final int resetsAvailable;
   final void Function(RuntimeLimitResetOutcome outcome) onOutcome;
 
-  static const _marker = '\u0001';
-
   Future<void> confirm(BuildContext context) async {
     final runtime = rackRuntimeDisplayName(runtimeId);
     ({Map<String, dynamic> result, Map<String, dynamic>? snapshot}) reply;
@@ -202,46 +200,25 @@ class _LimitResetDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = RaftTokens.of(context);
-    final style = RaftConfirmDialog.messageStyle(t);
-    final accountLabel = account ?? raftText(context, 'this account');
-    // The account is bold: split the message around where it goes.
     final text = icuText(
       context,
       "This uses one of {account}'s resets to restore its {runtime} usage limits now. {count, plural, one {# reset} other {# resets}} left.",
       {
-        'account': _marker,
+        'account': limitResetAccountMarker,
         'runtime': rackRuntimeDisplayName(runtimeId),
         'count': resetsAvailable,
       },
     );
-    final parts = text.split(_marker);
     return RaftConfirmDialog(
       surfaceKey: const ValueKey('runtime-limit-reset-dialog'),
       title: raftText(context, 'Use a limit reset?'),
       plainMessage: true,
       maxWidth: 448,
-      content: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: parts.first),
-            if (parts.length > 1) ...[
-              TextSpan(
-                text: accountLabel,
-                style: RaftTypography.body(
-                  t,
-                  size: 14,
-                  line: 14 * 1.625,
-                  color: t.strong,
-                  weight: FontWeight.w600,
-                ),
-              ),
-              TextSpan(text: parts.sublist(1).join(_marker)),
-            ],
-          ],
-        ),
+      content: limitResetMessage(
+        context,
+        text,
+        account: account,
         key: const ValueKey('runtime-limit-reset-message'),
-        style: style,
       ),
       confirmLabel: raftText(context, 'Use a reset'),
       confirmKey: const ValueKey('runtime-limit-reset-confirm'),
@@ -250,4 +227,39 @@ class _LimitResetDialog extends StatelessWidget {
       onConfirm: () => confirm(context),
     );
   }
+}
+
+const limitResetAccountMarker = '\u0001';
+
+/// Emphasizes the account at the position supplied by the translated prompt.
+Widget limitResetMessage(
+  BuildContext context,
+  String text, {
+  required String? account,
+  required Key key,
+}) {
+  final t = RaftTokens.of(context);
+  final parts = text.split(limitResetAccountMarker);
+  return Text.rich(
+    TextSpan(
+      children: [
+        TextSpan(text: parts.first),
+        if (parts.length > 1) ...[
+          TextSpan(
+            text: account ?? raftText(context, 'this account'),
+            style: RaftTypography.body(
+              t,
+              size: 14,
+              line: 14 * 1.625,
+              color: t.strong,
+              weight: FontWeight.w600,
+            ),
+          ),
+          TextSpan(text: parts.sublist(1).join(limitResetAccountMarker)),
+        ],
+      ],
+    ),
+    key: key,
+    style: RaftConfirmDialog.messageStyle(t),
+  );
 }

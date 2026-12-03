@@ -440,8 +440,6 @@ Future<void> showComputerClaudeLimitResetConfirmDialog(
   overModal: overModal,
 );
 
-const _marker = '\u0001';
-
 RaftConfirmDialog _confirmDialog(
   BuildContext context, {
   required RuntimeAuthClient client,
@@ -453,14 +451,12 @@ RaftConfirmDialog _confirmDialog(
   required String idempotencyKey,
   required void Function(ClaudeLimitResetOutcome outcome) onOutcome,
 }) {
-  final t = RaftTokens.of(context);
   final name = claudeKindName(context, kind);
-  final parts = icuText(
+  final text = icuText(
     context,
     "Refills {account}'s limits now, through Claude Code on this Computer \u00b7 this can't be undone",
-    {'account': _marker},
-  ).split(_marker);
-  final accountLabel = account ?? raftText(context, 'this account');
+    {'account': limitResetAccountMarker},
+  );
   Future<void> confirm() async {
     Map<String, dynamic> result;
     Map<String, dynamic>? snapshot;
@@ -509,27 +505,11 @@ RaftConfirmDialog _confirmDialog(
     title: raftFormat(context, "Use a {kind}?", {'kind': name}),
     plainMessage: true,
     maxWidth: 448,
-    content: Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: parts.first),
-          if (parts.length > 1) ...[
-            TextSpan(
-              text: accountLabel,
-              style: RaftTypography.body(
-                t,
-                size: 14,
-                line: 14 * 1.625,
-                color: t.strong,
-                weight: FontWeight.w600,
-              ),
-            ),
-            TextSpan(text: parts.sublist(1).join(_marker)),
-          ],
-        ],
-      ),
+    content: limitResetMessage(
+      context,
+      text,
+      account: account,
       key: const ValueKey('claude-limit-reset-confirm'),
-      style: RaftConfirmDialog.messageStyle(t),
     ),
     confirmLabel: raftFormat(context, "Yes, use my {kind}", {'kind': name}),
     confirmKey: const ValueKey('claude-limit-reset-confirm-action'),

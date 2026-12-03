@@ -4,14 +4,76 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/agent_hosted_runtime.dart';
+import '../data/migration_error.dart';
+import '../data/user_error.dart' show logUserError;
 import '../data/workspace_controller.dart';
+import '../data/workspace_entity_directory.dart';
 import 'agent_hosted_model_choice.dart';
 import 'agent_hosted_provider.dart';
 import 'agent_migration_panel.dart';
 import 'agent_migration_presentation.dart';
+
+/// Shows the existing-computer picker for a move opened outside the profile.
+Future<({bool started, bool proRequired})> showExistingComputerMigration(
+  BuildContext context,
+  WorkspaceController w,
+  Map<String, dynamic> agent, {
+  String? initialTarget,
+  required Future<dynamic> Function(String target) request,
+}) async {
+  final computers = w.services.entityDirectory.rows(
+    WorkspaceEntityKind.computers,
+  );
+  String? name(Object? id) =>
+      computers.where((m) => m['id'] == id).firstOrNull?['name'] as String?;
+  final targets = [
+    for (final m in computers)
+      if (m['isComputer'] == true && m['id'] != agent['machineId']) m,
+  ];
+  var started = false, proRequired = false;
+  await showRaftForm<void>(
+    context,
+    builder: (dialog) => AgentMigrationStartDialog(
+      targets: targets,
+      initialTarget: initialTarget,
+      controller: w,
+      sourceMachineId: agent['machineId'] as String?,
+      sourceName: name(agent['machineId']),
+      openComputers: (_) {},
+      start: (target) async {
+        try {
+          await request(target);
+          started = true;
+        } catch (e) {
+          if (isMigrationProPlanRequiredError(e)) {
+            proRequired = true;
+            return;
+          }
+          if (e is RaftApiException && const [401, 403].contains(e.status)) {
+            rethrow;
+          }
+          logUserError(e, where: 'agent migration start');
+          throw AgentMigrationStartFailure(
+            migrationStartErrorPresentation(
+              e,
+              MigrationComputers(
+                sourceName: name(agent['machineId']),
+                targetName: name(target),
+                sourceId: agent['machineId'] as String?,
+                targetId: target,
+              ),
+            ),
+          );
+        }
+      },
+    ),
+  );
+  return (started: started, proRequired: proRequired);
+}
 
 /// The target picker, move notes and recovery for a refused start.
 class AgentMigrationStartDialog extends StatefulWidget {

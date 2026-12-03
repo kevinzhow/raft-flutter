@@ -3,18 +3,12 @@
 // Move to Another Computer dialog for that one agent with the computer
 // preselected. A started move opens the agent's profile, where its progress
 // shows.
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
-import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import '../../data/migration_error.dart';
+import '../../data/migration_error.dart' show agentMigrationRequiresUpgrade;
 import '../../data/raft_location.dart' show RaftProfileKind;
-import '../../data/user_error.dart' show logUserError;
 import '../../data/workspace_controller.dart';
-import '../../data/workspace_entity_directory.dart';
-import '../agent_migration_presentation.dart';
 import '../agent_migration_start_dialog.dart';
 import '../billing_view.dart' show RaftBillingPlans;
 
@@ -81,59 +75,20 @@ Future<void> showRackMoveDialog(
     if (viewPlans == true) w.setSection('billing');
     return;
   }
-  final computers = w.services.entityDirectory.rows(
-    WorkspaceEntityKind.computers,
-  );
-  String? name(Object? id) =>
-      computers.where((m) => m['id'] == id).firstOrNull?['name'] as String?;
-  final targets = [
-    for (final m in computers)
-      if (m['isComputer'] == true && m['id'] != agent['machineId']) m,
-  ];
-  var proRequired = false;
   final agentId = '${agent['id']}';
-  var started = false;
-  // A form: a sheet on a phone; Esc, the X, a press on the overlay and a drag
-  // down all close it, as Web's AgentMigrationDialog does.
-  await showRaftForm<void>(
+  // A form opens as a sheet on phones and a dialog on wider layouts.
+  final (
+    started: started,
+    proRequired: proRequired,
+  ) = await showExistingComputerMigration(
     context,
-    builder: (dialog) => AgentMigrationStartDialog(
-      targets: targets,
-      initialTarget: targetId,
-      controller: w,
-      sourceMachineId: agent['machineId'] as String?,
-      sourceName: name(agent['machineId']),
-      openComputers: (_) {},
-      start: (target) async {
-        try {
-          await w.command(
-            'POST',
-            '/agents/$agentId/migrate',
-            data: {'targetComputer': target},
-          );
-          started = true;
-        } catch (e) {
-          if (isMigrationProPlanRequiredError(e)) {
-            proRequired = true;
-            return;
-          }
-          if (e is RaftApiException && const [401, 403].contains(e.status)) {
-            rethrow;
-          }
-          logUserError(e, where: 'agent migration start');
-          throw AgentMigrationStartFailure(
-            migrationStartErrorPresentation(
-              e,
-              MigrationComputers(
-                sourceName: name(agent['machineId']),
-                targetName: name(target),
-                sourceId: agent['machineId'] as String?,
-                targetId: target,
-              ),
-            ),
-          );
-        }
-      },
+    w,
+    agent,
+    initialTarget: targetId,
+    request: (target) => w.command(
+      'POST',
+      '/agents/$agentId/migrate',
+      data: {'targetComputer': target},
     ),
   );
   if (proRequired && context.mounted) {

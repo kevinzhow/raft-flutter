@@ -9258,6 +9258,12 @@
         "owner": "design-system alignment",
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
+      "apps/raft_flutter/lib/features/agent_migration_start_dialog.dart#function:showExistingComputerMigration": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Computers",
+        "reason": "Shared form opener for the computer rack and account-deletion migration routes."
+      },
       "apps/raft_flutter/lib/features/agent_migration_start_dialog.dart#class:AgentMigrationStartDialog": {
         "role": "unresolved",
         "familyRefs": [],
@@ -48015,6 +48021,12 @@
         "owner": "WP-COMP2 rack runtime usage",
         "reason": "Source census candidate (WP-COMP2 rack runtime usage columns: usage cells, headings, Other cell, usage reads); resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/computer_runtime_limit_reset_dialog.dart#function:limitResetMessage": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Computers",
+        "reason": "Shared account disclosure within the two runtime limit-reset dialogs."
+      },
       "apps/raft_flutter/lib/features/computer_runtime_limit_reset_dialog.dart#class:_LimitResetDialog": {
         "role": "unresolved",
         "familyRefs": [],
@@ -62431,7 +62443,8 @@
         "owner": "WP-COMP1 v1.24 alignment",
         "kind": "dialog",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/computers_rack/rack_move_dialog.dart#function:showRackMoveDialog"
+          "apps/raft_flutter/lib/features/computers_rack/rack_move_dialog.dart#function:showRackMoveDialog",
+          "apps/raft_flutter/lib/features/agent_migration_start_dialog.dart#function:showExistingComputerMigration"
         ],
         "mountStatus": "unresolved",
         "reason": "Drop of a dragged agent on a rack row opens the Move to Another Computer dialog (WP-COMP1 part 2); no real-entry capture acceptance is inferred."
@@ -63169,7 +63182,8 @@
         "owner": "WP-ACCT delete account",
         "kind": "dialog",
         "declarationRefs": [
-          "apps/raft_flutter/lib/features/account_deletion_agent_row.dart#function:showAccountDeletionMove"
+          "apps/raft_flutter/lib/features/account_deletion_agent_row.dart#function:showAccountDeletionMove",
+          "apps/raft_flutter/lib/features/agent_migration_start_dialog.dart#function:showExistingComputerMigration"
         ],
         "mountStatus": "unresolved",
         "reason": "New entry function (server v1.24 Delete Account); no real-entry capture acceptance is inferred."
