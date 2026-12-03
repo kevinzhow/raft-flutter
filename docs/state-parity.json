@@ -14579,12 +14579,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.advancedFilters": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.build": {
         "role": "unresolved",
         "familyRefs": [],
@@ -14628,12 +14622,6 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.enabledActivityToolbar": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
-      "apps/raft_flutter/lib/features/resource_view.dart#method:_ResourceViewState.filterMenu": {
         "role": "unresolved",
         "familyRefs": [],
         "owner": "design-system alignment",

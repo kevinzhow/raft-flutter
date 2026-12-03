@@ -606,7 +606,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   int catalogRequest = 0;
   String taskLayout = 'list';
   bool initializedTaskLayout = false;
-  bool extraFilters = false;
   int? totalCount;
 
   /// Saved rows behind the plan's history window (`historyHidden.count` of
@@ -2712,98 +2711,22 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
           widget.section == 'search'
               ? searchHeader(scope)
               : resourceHeader(scope),
-        if (widget.section != 'search' &&
-            widget.section != 'activity' &&
-            (widget.section != 'tasks' || extraFilters) &&
-            (widget.section != 'saved' || extraFilters))
+        if (!const {
+          'search',
+          'activity',
+          'tasks',
+          'saved',
+        }.contains(widget.section))
           Padding(
             padding: RaftLayoutMetrics.toolbarInset,
             child: Row(
               children: [
-                if (['search', 'saved'].contains(widget.section))
-                  Expanded(
-                    child: RaftTextInput(
-                      controller: query,
-                      hintText: raftText(
-                        context,
-                        widget.section == 'search'
-                            ? 'Search messages'
-                            : 'Filter saved messages',
-                      ),
-                      leadingGlyph: RaftGlyph.search,
-                      onSubmitted: (_) => load(),
-                    ),
-                  )
-                else if (widget.section == 'tasks')
-                  Expanded(
-                    child: RaftSelectField<String>(
-                      value: filter,
-                      label: 'Task status',
-                      items:
-                          [
-                                'all',
-                                'todo',
-                                'in_progress',
-                                'in_review',
-                                'done',
-                                'closed',
-                              ]
-                              .map(
-                                (s) => RaftSelectItem(
-                                  value: s,
-                                  label: raftText(
-                                    context,
-                                    s == 'all' ? 'All' : raftTaskStatusLabel(s),
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                      onChanged: (s) {
-                        filter = s!;
-                        load();
-                      },
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: Text(
-                      '${rows.length} ${widget.section}',
-                      style: RaftTokens.of(context)
-                          .scale(RaftTypeScale.headline),
-                    ),
+                Expanded(
+                  child: Text(
+                    '${rows.length} ${widget.section}',
+                    style: RaftTokens.of(context).scale(RaftTypeScale.headline),
                   ),
-                if (widget.section == 'tasks')
-                  RaftTooltip(
-                    message: raftText(
-                      context,
-                      taskLayout == 'board'
-                          ? 'Show Task List'
-                          : 'Show Task Board',
-                    ),
-                    child: RaftButton.iconAction(
-                      icon: RaftIcon(
-                        taskLayout == 'board'
-                            ? RaftGlyph.layoutList
-                            : RaftGlyph.columns3,
-                        size: 12,
-                      ),
-                      onPressed: () {
-                        taskLayout = taskLayout == 'board' ? 'list' : 'board';
-                        rememberTaskView(taskLayout);
-                        load();
-                      },
-                    ),
-                  ),
-                if (widget.section == 'tasks')
-                  RaftTooltip(
-                    message: raftText(context, 'New task'),
-                    child: RaftButton.iconAction(
-                      onPressed: w.server?.string('role') == 'guest'
-                          ? null
-                          : () => createTask(sourceScope: scope),
-                      icon: const RaftIcon(RaftGlyph.plus, size: 12),
-                    ),
-                  ),
+                ),
               ],
             ),
           ),
@@ -2811,7 +2734,6 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
             !(activityPhoneBar && activityShowsList))
           activityToolbar(scope),
         if (widget.section == 'search') searchFilters(),
-        if (widget.section == 'saved' && extraFilters) advancedFilters(),
         if (widget.section == 'tasks') taskFilters(),
         // Web Inbox and Saved render no error line when the first read fails:
         // the (empty) list stays as is.
@@ -4609,197 +4531,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     }
   }
 
-  static const double _filterTriggerMaxWidth = 220;
-  static const double _filterFieldWidth = 220;
   static const double _taskDragFeedbackWidth = 292;
-
-  Widget filterMenu(
-    String title,
-    String label,
-    Map<String, String> options,
-    void Function(String) changed, {
-    bool labelIsContent = false,
-  }) {
-    final scope = authority;
-    final displayLabel = labelIsContent ? label : raftText(context, label);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _filterTriggerMaxWidth),
-      child: RaftDropdownMenu(
-        key: ValueKey(('filter-menu', title, scope)),
-        kind: RaftMenuKind.dropdownMenu,
-        label: displayLabel,
-        tooltip: raftText(context, title),
-        entries: [
-          for (final option in options.entries)
-            RaftMenuEntry(
-              label: raftText(context, option.value),
-              onPressed: () {
-                if (accepts(scope)) changed(option.key);
-              },
-            ),
-        ],
-        triggerBuilder: (context, focusNode, onPressed) =>
-            RaftPickerTriggerButton(
-              label: displayLabel,
-              semanticLabel: raftText(context, title),
-              tooltip: raftText(context, title),
-              focusNode: focusNode,
-              onPressed: onPressed,
-            ),
-      ),
-    );
-  }
-
-  Widget advancedFilters() {
-    final scope = authority;
-    final channelOptions = <String, String>{
-      '': 'All Channels',
-      for (final c in [...w.channels, ...w.dms])
-        c.id: '${c.type == 'dm' ? '@' : '#'}${c.name}',
-    };
-    if (widget.section == 'activity') {
-      for (final group in activityGroups) {
-        final id = group['channelId'], label = group['channelName'];
-        if (id is String && label is String && label.isNotEmpty) {
-          channelOptions[id] =
-              '${group['channelType'] == 'dm' ? '@' : '#'}$label (${group['count'] ?? 0})';
-        }
-      }
-    }
-    final options = <String, ResourceSender>{
-      for (final sender in senders) sender.key: sender,
-    };
-    for (final row in rows) {
-      final id = row['senderId'],
-          type = row['senderType'],
-          label = row['senderName'];
-      if (id is String &&
-          ['user', 'agent'].contains(type) &&
-          label is String &&
-          label.isNotEmpty) {
-        options['$type:$id'] = ResourceSender(id, type, label);
-      }
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: RaftSpace.x3),
-      child: Wrap(
-        spacing: RaftSpace.x1,
-        children: [
-          if (widget.section == 'activity')
-            SizedBox(
-              width: _filterFieldWidth,
-              child: RaftTextInput(
-                controller: query,
-                hintText: raftText(context, 'Filter Activity'),
-                leadingGlyph: RaftGlyph.search,
-                onSubmitted: (_) {
-                  if (accepts(scope)) load();
-                },
-              ),
-            ),
-          filterMenu(
-            'Filter by Channel',
-            channelOptions[advanced.channelId] ?? 'All Channels',
-            channelOptions,
-            (id) {
-              advanced.channelId = id.isEmpty ? null : id;
-              load();
-            },
-          ),
-          if (widget.section == 'search') ...[
-            filterMenu(
-              'Filter by Sender',
-              advanced.sender?.label ?? 'All Senders',
-              {
-                '': 'All Senders',
-                for (final sender in options.values)
-                  sender.key:
-                      '${sender.label} · ${sender.type == 'user' ? raftText(context, 'Human') : raftText(context, 'Agent')}',
-              },
-              (key) {
-                advanced.selectSender(options[key]);
-                load();
-              },
-              labelIsContent: advanced.sender != null,
-            ),
-            RaftToggleGroup<String>(
-              multiple: true,
-              semanticLabel: 'Search scope',
-              value: {...advanced.scopes},
-              onChanged: (next) {
-                if (!accepts(scope)) return;
-                for (final key in const ['mentioned', 'humans', 'agents']) {
-                  if (next.contains(key) != advanced.scopes.contains(key)) {
-                    advanced.toggleScope(key);
-                  }
-                }
-                load();
-              },
-              items: [
-                for (final entry in const {
-                  'mentioned': 'Mentions Me',
-                  'humans': 'Humans',
-                  'agents': 'Agents',
-                }.entries)
-                  RaftToggleGroupItem(value: entry.key, label: entry.value),
-              ],
-            ),
-            filterMenu(
-              'Search Date Range',
-              // ignore: raft_lints/avoid_render_index_assertion -- timeRange is validated against the four known values when restored (search_memory.dart) and only set from the dropdown.
-              const {
-                'any': 'Any time',
-                'today': 'Today',
-                '7d': 'Last 7 days',
-                '30d': 'Last 30 days',
-              }[advanced.timeRange]!,
-              const {
-                'any': 'Any time',
-                'today': 'Today',
-                '7d': 'Last 7 days',
-                '30d': 'Last 30 days',
-              },
-              (value) {
-                advanced.timeRange = value;
-                load();
-              },
-            ),
-            filterMenu(
-              'Sort Search Results',
-              advanced.searchSort == 'recent' ? 'Recent' : 'Relevant',
-              const {'relevance': 'Relevant', 'recent': 'Recent'},
-              (value) {
-                advanced.searchSort = value;
-                load();
-              },
-            ),
-          ] else ...[
-            filterMenu(
-              'Sort Conversations',
-              advanced.direction == 'asc' ? 'Oldest First' : 'Newest First',
-              const {'desc': 'Newest First', 'asc': 'Oldest First'},
-              (value) {
-                advanced.direction = value;
-                load();
-              },
-            ),
-          ],
-          RaftTouchTargetExpander(
-            minSize: const Size.square(RaftMetrics.touchTarget),
-            child: RaftTaskFilterButton(
-              onPressed: () {
-                if (!accepts(scope)) return;
-                advanced = ResourceFilters();
-                query.clear();
-                load();
-              },
-              child: Text(raftText(context, 'Clear All')),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> activityAction(
     Map<String, dynamic> row,
