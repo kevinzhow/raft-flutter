@@ -18082,7 +18082,7 @@
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/raftbench_hosted_controller.dart",
-     "needle": "'POST',\n        '/raftbench/agents'"
+     "needle": "request('POST', '/raftbench/agents'"
     }
    ],
    "justification": "Web v1.24.0 RaftBench (Settings > RaftBench for an owner or admin on a server with raftbench_overview_v0), ported in WP-ADMIN.",

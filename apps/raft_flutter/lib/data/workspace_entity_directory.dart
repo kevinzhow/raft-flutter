@@ -691,6 +691,12 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
+  void _publishEntityChange(WorkspaceEntityKind kind, [String? id]) {
+    _authorsChanged(kind, id);
+    _persist(kind);
+    notifyListeners();
+  }
+
   Map<String, dynamic>? _lookup(WorkspaceEntityKind kind, String id) {
     synchronize();
     if (_disposed || _scope?.allows(kind) != true) return null;
@@ -1014,9 +1020,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           return;
         }
         row.addAll(patch);
-        _presence.invalidate(id);
-        _persist(WorkspaceEntityKind.agents);
-        notifyListeners();
+        _publishPresenceChange(id);
       // Source agentStore.applyAgentSeen: monotonic, no request.
       case 'agent:seen' when agents:
         final id = payload['agentId'], seen = payload['lastSeenAt'];
@@ -1062,9 +1066,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
               accepted != null &&
               !accepted.containsKey(id)) {
             accepted[id] = _copy(value);
-            _authorsChanged(WorkspaceEntityKind.agents, id);
-            _persist(WorkspaceEntityKind.agents);
-            notifyListeners();
+            _publishEntityChange(WorkspaceEntityKind.agents, id);
           }
         }
         _scheduleReload(const {WorkspaceEntityKind.agents});
@@ -1080,9 +1082,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
             ...row,
             'deletedAt': DateTime.now().toUtc().toIso8601String(),
           };
-          _authorsChanged(WorkspaceEntityKind.agents, id);
-          _persist(WorkspaceEntityKind.agents);
-          notifyListeners();
+          _publishEntityChange(WorkspaceEntityKind.agents, id);
         }
         _scheduleReload(const {WorkspaceEntityKind.agents});
       case 'agent:updated' when agents:
@@ -1130,9 +1130,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
         } else if (status == 'online') {
           _offlineObservedAt.remove(id);
         }
-        _computerRevision++;
-        _persist(WorkspaceEntityKind.computers);
-        notifyListeners();
+        _publishEntityChange(WorkspaceEntityKind.computers);
         if (!daemonAlias) {
           _scheduleReload(const {
             WorkspaceEntityKind.computers,
@@ -1178,9 +1176,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           return;
         }
         row.addAll(patch);
-        _computerRevision++;
-        _persist(WorkspaceEntityKind.computers);
-        notifyListeners();
+        _publishEntityChange(WorkspaceEntityKind.computers);
       // Source machine:updated / machine:upgrade-request / successful restart:
       // re-read the machine list only.
       case 'machine:updated' ||
@@ -1228,9 +1224,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           return;
         }
         members![update.userId] = {...row, ...update.profile};
-        _authorsChanged(WorkspaceEntityKind.members, update.userId);
-        _persist(WorkspaceEntityKind.members);
-        notifyListeners();
+        _publishEntityChange(WorkspaceEntityKind.members, update.userId);
       // Source refreshMembersForServer: re-read members of the current server.
       case 'server:member-added' ||
               'server:member:left' ||
@@ -1263,12 +1257,16 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
     }
   }
 
+  void _publishPresenceChange(String id) {
+    _presence.invalidate(id);
+    _persist(WorkspaceEntityKind.agents);
+    notifyListeners();
+  }
+
   void _patchAgent(String id, bool Function(Map<String, dynamic> row) patch) {
     final row = _rows[WorkspaceEntityKind.agents]?[id];
     if (row != null && patch(row)) {
-      _presence.invalidate(id);
-      _persist(WorkspaceEntityKind.agents);
-      notifyListeners();
+      _publishPresenceChange(id);
     }
   }
 
@@ -1295,9 +1293,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       final next = {...old, ...patch};
       if (_sameValue(old, next)) return;
       rows![id as String] = next;
-      _authorsChanged(WorkspaceEntityKind.agents, id);
-      _persist(WorkspaceEntityKind.agents);
-      notifyListeners();
+      _publishEntityChange(WorkspaceEntityKind.agents, id);
     };
   }
 
@@ -1316,9 +1312,7 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
       final next = {...old, ..._copy(patch)};
       if (_sameValue(old, next)) return;
       rows![id] = next;
-      _computerRevision++;
-      _persist(WorkspaceEntityKind.computers);
-      notifyListeners();
+      _publishEntityChange(WorkspaceEntityKind.computers);
     };
   }
 

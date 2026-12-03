@@ -512,29 +512,10 @@ class RaftbenchHostedController extends ChangeNotifier
   @override
   Future<void> createServiceAgent() async {
     if (!_current() || saving) return;
-    saving = true;
-    _writing = true;
-    saveError = null;
-    _changed();
-    try {
-      await request(
-        'POST',
-        '/raftbench/agents',
-        data: const <String, Object?>{},
-      );
-    } catch (error) {
-      if (_current()) {
-        saveError = errorCode(error);
-        _changed();
-      }
-    } finally {
-      _writing = false;
-      saving = false;
-      if (_current()) {
-        _changed();
-        unawaited(load());
-      }
-    }
+    await _writeAgent(
+      () =>
+          request('POST', '/raftbench/agents', data: const <String, Object?>{}),
+    );
   }
 
   /// Bind a ready service agent (`PUT /raftbench/assignment`). The first
@@ -543,12 +524,8 @@ class RaftbenchHostedController extends ChangeNotifier
   Future<void> assignAgent(String agentId) async {
     final snapshot = data;
     if (!_current() || snapshot == null || assignmentBlocked) return;
-    saving = true;
-    _writing = true;
-    saveError = null;
-    _changed();
-    try {
-      await request(
+    await _writeAgent(
+      () => request(
         'PUT',
         '/raftbench/assignment',
         data: {
@@ -559,9 +536,25 @@ class RaftbenchHostedController extends ChangeNotifier
             'historyFrom': _startIso(dateValue),
           },
         },
-      );
-      page = 1;
-      onEnabled(true);
+      ),
+      onSaved: () {
+        page = 1;
+        onEnabled(true);
+      },
+    );
+  }
+
+  Future<void> _writeAgent(
+    Future<void> Function() write, {
+    void Function()? onSaved,
+  }) async {
+    saving = true;
+    _writing = true;
+    saveError = null;
+    _changed();
+    try {
+      await write();
+      onSaved?.call();
     } catch (error) {
       if (_current()) {
         saveError = errorCode(error);

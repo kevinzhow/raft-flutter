@@ -392,41 +392,38 @@ class MessageTranslationStore extends ChangeNotifier {
     _settingsErrors.clearAll();
   }
 
+  bool _evictTranslations(bool Function((String, String) home) matches) {
+    final ids = [
+      for (final entry in _homes.entries)
+        if (matches(entry.value)) entry.key,
+    ];
+    for (final id in ids) {
+      _entries.remove(id);
+      _homes.remove(id);
+      _dirty.remove(id);
+      _fromDevice.remove(id);
+    }
+    return ids.isNotEmpty;
+  }
+
   /// Drops cached, queued and dirty translations of a revoked channel/thread
   /// scope so neither pending debounced flushes nor in-flight restores can
   /// resurrect them (even after switching servers).
   void revokeChannel(String serverId, String channelId) {
     _revokedChannelSeq[(serverId, channelId)] = ++_revocationTick;
-    final ids = [
-      for (final entry in _homes.entries)
-        if (entry.value.$1 == serverId && entry.value.$2 == channelId)
-          entry.key,
-    ];
-    for (final id in ids) {
-      _entries.remove(id);
-      _homes.remove(id);
-      _dirty.remove(id);
-      _fromDevice.remove(id);
-    }
+    final evicted = _evictTranslations(
+      (home) => home.$1 == serverId && home.$2 == channelId,
+    );
     if (_public == null && _serverId == serverId) {
       _queued.removeWhere((_, message) => message.channelId == channelId);
     }
-    if (ids.isNotEmpty) notifyListeners();
+    if (evicted) notifyListeners();
   }
 
   /// Drops cached, queued and dirty translations of a revoked server.
   void revokeServer(String serverId) {
     _revokedServerSeq[serverId] = ++_revocationTick;
-    final ids = [
-      for (final entry in _homes.entries)
-        if (entry.value.$1 == serverId) entry.key,
-    ];
-    for (final id in ids) {
-      _entries.remove(id);
-      _homes.remove(id);
-      _dirty.remove(id);
-      _fromDevice.remove(id);
-    }
+    final evicted = _evictTranslations((home) => home.$1 == serverId);
     _servers.remove(serverId);
     _verified.remove(serverId);
     _restored.remove(serverId);
@@ -436,7 +433,7 @@ class MessageTranslationStore extends ChangeNotifier {
     if (_public == null && _serverId == serverId) {
       _queued.clear();
     }
-    if (ids.isNotEmpty) notifyListeners();
+    if (evicted) notifyListeners();
   }
 
   PublicTranslationScope? _public;
@@ -560,20 +557,14 @@ class MessageTranslationStore extends ChangeNotifier {
         final data = await w.client.get('/servers/$id/translation-settings');
         if (!current()) return;
         _acceptGate(id, _gate(data));
-      } on RaftApiException catch (e) {
+      } catch (e) {
         if (!current()) return;
-        if (e.status == 404 || e.status == 501) {
+        if (e is RaftApiException && (e.status == 404 || e.status == 501)) {
           _acceptGate(
             id,
             _ServerGate(enabled: false, available: false, canManage: false),
           );
         } else if (generation == w.client.generation) {
-          _failedLoads.add(id);
-          _settingsErrors.raise(id, _settingsLoadFailed(e));
-        }
-      } catch (e) {
-        if (!current()) return;
-        if (generation == w.client.generation) {
           _failedLoads.add(id);
           _settingsErrors.raise(id, _settingsLoadFailed(e));
         }
