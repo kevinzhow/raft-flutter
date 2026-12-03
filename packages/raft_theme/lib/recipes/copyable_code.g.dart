@@ -85,7 +85,7 @@ abstract final class RaftCopyableCodeRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([size?.css], states, tokens);
+    final s = _recipe.resolveSlots([size?.css], states, tokens);
     return RaftCopyableCodeRecipeStyle(
       root: s[0],
       code: s[1],
@@ -100,7 +100,7 @@ abstract final class RaftCopyableCodeRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

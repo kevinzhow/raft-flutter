@@ -103,7 +103,7 @@ abstract final class RaftMessageForwardedBundleItemRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([action?.css], states, tokens);
+    final s = _recipe.resolveSlots([action?.css], states, tokens);
     return RaftMessageForwardedBundleItemRecipeStyle(
       root: s[0],
       meta: s[1],
@@ -121,7 +121,7 @@ abstract final class RaftMessageForwardedBundleItemRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

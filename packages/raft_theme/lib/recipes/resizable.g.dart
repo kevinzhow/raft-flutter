@@ -55,7 +55,7 @@ abstract final class RaftResizableRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([], states, tokens);
+    final s = _recipe.resolveSlots([], states, tokens);
     return RaftResizableRecipeStyle(group: s[0], panel: s[1], handle: s[2]);
   }
 
@@ -64,7 +64,7 @@ abstract final class RaftResizableRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

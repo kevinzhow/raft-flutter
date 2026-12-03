@@ -94,7 +94,7 @@ abstract final class RaftHeadingRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([level?.css, variant?.css], states, tokens);
+    final s = _recipe.resolveSlots([level?.css, variant?.css], states, tokens);
     return RaftHeadingRecipeStyle(base: s[0]);
   }
 
@@ -103,7 +103,7 @@ abstract final class RaftHeadingRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

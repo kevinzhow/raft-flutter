@@ -58,7 +58,7 @@ abstract final class RaftDragRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([opaque?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([opaque?.toString()], states, tokens);
     return RaftDragRecipeStyle(lift: s[0], placeholder: s[1], hint: s[2]);
   }
 
@@ -67,7 +67,7 @@ abstract final class RaftDragRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

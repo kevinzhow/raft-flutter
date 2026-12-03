@@ -79,7 +79,7 @@ abstract final class RaftSeparatorRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([orientation?.css], states, tokens);
+    final s = _recipe.resolveSlots([orientation?.css], states, tokens);
     return RaftSeparatorRecipeStyle(
       root: s[0],
       labeledRoot: s[1],
@@ -93,7 +93,7 @@ abstract final class RaftSeparatorRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

@@ -53,7 +53,7 @@ abstract final class RaftTaskCompletionControlRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([preview?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([preview?.toString()], states, tokens);
     return RaftTaskCompletionControlRecipeStyle(root: s[0], indicator: s[1]);
   }
 
@@ -62,7 +62,7 @@ abstract final class RaftTaskCompletionControlRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

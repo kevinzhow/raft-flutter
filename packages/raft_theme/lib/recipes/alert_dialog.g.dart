@@ -86,7 +86,7 @@ abstract final class RaftAlertDialogRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([nested?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([nested?.toString()], states, tokens);
     return RaftAlertDialogRecipeStyle(
       overlay: s[0],
       content: s[1],
@@ -103,7 +103,7 @@ abstract final class RaftAlertDialogRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

@@ -116,7 +116,7 @@ abstract final class RaftCommentRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([clamp?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([clamp?.toString()], states, tokens);
     return RaftCommentRecipeStyle(
       margin: s[0],
       marginItem: s[1],
@@ -138,7 +138,7 @@ abstract final class RaftCommentRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

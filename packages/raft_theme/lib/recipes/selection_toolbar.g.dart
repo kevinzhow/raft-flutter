@@ -110,7 +110,7 @@ abstract final class RaftSelectionToolbarRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([menu?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([menu?.toString()], states, tokens);
     return RaftSelectionToolbarRecipeStyle(
       dock: s[0],
       root: s[1],
@@ -131,7 +131,7 @@ abstract final class RaftSelectionToolbarRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

@@ -95,7 +95,7 @@ abstract final class RaftTaskCardRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([], states, tokens);
+    final s = _recipe.resolveSlots([], states, tokens);
     return RaftTaskCardRecipeStyle(
       root: s[0],
       row: s[1],
@@ -114,7 +114,7 @@ abstract final class RaftTaskCardRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

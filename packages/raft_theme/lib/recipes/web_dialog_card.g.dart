@@ -111,7 +111,7 @@ abstract final class RaftWebDialogCardRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve(
+    final s = _recipe.resolveSlots(
       [presentation?.css, description?.toString()],
       states,
       tokens,
@@ -134,7 +134,7 @@ abstract final class RaftWebDialogCardRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

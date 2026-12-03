@@ -100,7 +100,7 @@ abstract final class RaftSegmentedControlRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve(
+    final s = _recipe.resolveSlots(
       [
         variant?.css,
         iconsOnlyBelow?.css,
@@ -123,7 +123,7 @@ abstract final class RaftSegmentedControlRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

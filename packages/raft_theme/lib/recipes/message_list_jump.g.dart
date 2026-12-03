@@ -69,7 +69,7 @@ abstract final class RaftMessageListJumpRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([side?.css], states, tokens);
+    final s = _recipe.resolveSlots([side?.css], states, tokens);
     return RaftMessageListJumpRecipeStyle(
       controls: s[0],
       group: s[1],
@@ -82,7 +82,7 @@ abstract final class RaftMessageListJumpRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

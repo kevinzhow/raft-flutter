@@ -77,7 +77,7 @@ abstract final class RaftPanelNoticeRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([status?.css], states, tokens);
+    final s = _recipe.resolveSlots([status?.css], states, tokens);
     return RaftPanelNoticeRecipeStyle(root: s[0], content: s[1], actions: s[2]);
   }
 
@@ -86,7 +86,7 @@ abstract final class RaftPanelNoticeRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

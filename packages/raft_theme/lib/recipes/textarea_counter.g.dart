@@ -44,7 +44,7 @@ abstract final class RaftTextareaCounterRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([overLimit?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([overLimit?.toString()], states, tokens);
     return RaftTextareaCounterRecipeStyle(root: s[0]);
   }
 
@@ -53,7 +53,7 @@ abstract final class RaftTextareaCounterRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

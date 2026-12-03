@@ -134,7 +134,7 @@ abstract final class RaftButtonRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([variant?.css, size?.css], states, tokens);
+    final s = _recipe.resolveSlots([variant?.css, size?.css], states, tokens);
     return RaftButtonRecipeStyle(
       root: s[0],
       content: s[1],
@@ -147,7 +147,7 @@ abstract final class RaftButtonRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

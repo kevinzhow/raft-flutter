@@ -98,7 +98,7 @@ abstract final class RaftSansRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([size?.css, variant?.css], states, tokens);
+    final s = _recipe.resolveSlots([size?.css, variant?.css], states, tokens);
     return RaftSansRecipeStyle(base: s[0]);
   }
 
@@ -107,7 +107,7 @@ abstract final class RaftSansRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

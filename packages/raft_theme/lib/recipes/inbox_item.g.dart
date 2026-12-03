@@ -210,7 +210,7 @@ abstract final class RaftInboxItemRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([density?.css, reveal?.css], states, tokens);
+    final s = _recipe.resolveSlots([density?.css, reveal?.css], states, tokens);
     return RaftInboxItemRecipeStyle(
       item: s[0],
       itemTrigger: s[1],
@@ -244,7 +244,7 @@ abstract final class RaftInboxItemRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

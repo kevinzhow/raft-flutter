@@ -181,7 +181,7 @@ abstract final class RaftComboboxRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([inputOwner?.css], states, tokens);
+    final s = _recipe.resolveSlots([inputOwner?.css], states, tokens);
     return RaftComboboxRecipeStyle(
       trigger: s[0],
       triggerCount: s[1],
@@ -212,7 +212,7 @@ abstract final class RaftComboboxRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

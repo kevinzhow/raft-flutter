@@ -80,7 +80,7 @@ abstract final class RaftAppShellRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([overlay?.toString()], states, tokens);
+    final s = _recipe.resolveSlots([overlay?.toString()], states, tokens);
     return RaftAppShellRecipeStyle(
       root: s[0],
       railSlot: s[1],
@@ -96,7 +96,7 @@ abstract final class RaftAppShellRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

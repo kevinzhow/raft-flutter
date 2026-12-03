@@ -79,7 +79,7 @@ abstract final class RaftPullToRefreshIndicatorRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([platform?.css], states, tokens);
+    final s = _recipe.resolveSlots([platform?.css], states, tokens);
     return RaftPullToRefreshIndicatorRecipeStyle(
       root: s[0],
       surface: s[1],
@@ -93,7 +93,7 @@ abstract final class RaftPullToRefreshIndicatorRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

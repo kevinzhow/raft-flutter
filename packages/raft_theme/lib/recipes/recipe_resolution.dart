@@ -20,7 +20,7 @@ final class RaftGeneratedRecipe {
   final List<List<int>> _combinations;
   final List<RaftRecipePackBinding> _bindings;
 
-  List<RaftSlotStyle> resolve(
+  List<RaftSlotStyle> resolveSlots(
     List<String?> values,
     RaftRecipeStates states,
     RaftTokenResolver? tokens,
@@ -37,12 +37,12 @@ final class RaftGeneratedRecipe {
     bindings: _bindings,
   );
 
-  Map<String, RaftSlotStyle> resolveProps(
+  Map<String, RaftSlotStyle> resolveNamedSlots(
     Map<String, String?> props,
     RaftRecipeStates states,
     RaftTokenResolver? tokens,
   ) {
-    final slots = resolve(
+    final slots = resolveSlots(
       [for (final axis in _axes) props[axis.name]],
       states,
       tokens,

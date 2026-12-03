@@ -72,7 +72,7 @@ abstract final class RaftWebSelectionRowRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve(
+    final s = _recipe.resolveSlots(
       [checked?.toString(), disabled?.toString(), italic?.toString()],
       states,
       tokens,
@@ -90,7 +90,7 @@ abstract final class RaftWebSelectionRowRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

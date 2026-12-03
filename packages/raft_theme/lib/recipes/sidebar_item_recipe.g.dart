@@ -132,7 +132,7 @@ abstract final class RaftSidebarItemRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve(
+    final s = _recipe.resolveSlots(
       [interactive?.toString(), wrap?.toString(), stacked?.toString()],
       states,
       tokens,
@@ -160,7 +160,7 @@ abstract final class RaftSidebarItemRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

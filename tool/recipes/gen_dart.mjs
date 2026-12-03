@@ -384,12 +384,12 @@ for (const r of model.recipes) {
   L.push('');
   const paramList = [...params, 'RaftRecipeStates states = RaftRecipeStates.none', 'RaftTokenResolver? tokens'];
   L.push(`  static ${C}Style resolve({${paramList.join(', ')}}) {`);
-  L.push(`    final s = _recipe.resolve([${values.join(', ')}], states, tokens);`);
+  L.push(`    final s = _recipe.resolveSlots([${values.join(', ')}], states, tokens);`);
   L.push(`    return ${C}Style(${slotIds.map((s, i) => `${s}: s[${i}]`).join(', ')});`);
   L.push('  }');
   L.push('');
   L.push('  /// Resolve by raw tailwind-variants props (`{\'size\': \'md\'}`); for tooling and tests.');
-  L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveProps(props, states, tokens);');
+  L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);');
   L.push('');
   // local class-list pool
   const local = new Map();

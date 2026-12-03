@@ -121,7 +121,7 @@ abstract final class RaftAvatarRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([type_?.css, size?.css], states, tokens);
+    final s = _recipe.resolveSlots([type_?.css, size?.css], states, tokens);
     return RaftAvatarRecipeStyle(
       root: s[0],
       image: s[1],
@@ -138,7 +138,7 @@ abstract final class RaftAvatarRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

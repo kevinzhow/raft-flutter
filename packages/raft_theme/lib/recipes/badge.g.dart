@@ -93,7 +93,11 @@ abstract final class RaftBadgeRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([appearance?.css, variant?.css], states, tokens);
+    final s = _recipe.resolveSlots(
+      [appearance?.css, variant?.css],
+      states,
+      tokens,
+    );
     return RaftBadgeRecipeStyle(root: s[0]);
   }
 
@@ -102,7 +106,7 @@ abstract final class RaftBadgeRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

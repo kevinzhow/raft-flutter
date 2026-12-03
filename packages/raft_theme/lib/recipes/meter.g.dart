@@ -93,7 +93,11 @@ abstract final class RaftMeterRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([warning?.toString(), size?.css], states, tokens);
+    final s = _recipe.resolveSlots(
+      [warning?.toString(), size?.css],
+      states,
+      tokens,
+    );
     return RaftMeterRecipeStyle(
       root: s[0],
       header: s[1],
@@ -109,7 +113,7 @@ abstract final class RaftMeterRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

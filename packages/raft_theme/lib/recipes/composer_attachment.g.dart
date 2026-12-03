@@ -146,7 +146,7 @@ abstract final class RaftComposerAttachmentRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([side?.css], states, tokens);
+    final s = _recipe.resolveSlots([side?.css], states, tokens);
     return RaftComposerAttachmentRecipeStyle(
       attachments: s[0],
       attachmentsScrollArea: s[1],
@@ -171,7 +171,7 @@ abstract final class RaftComposerAttachmentRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

@@ -113,7 +113,7 @@ abstract final class RaftContextMenuRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = _recipe.resolve([], states, tokens);
+    final s = _recipe.resolveSlots([], states, tokens);
     return RaftContextMenuRecipeStyle(
       trigger: s[0],
       positioner: s[1],
@@ -135,7 +135,7 @@ abstract final class RaftContextMenuRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) => _recipe.resolveProps(props, states, tokens);
+  }) => _recipe.resolveNamedSlots(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
