@@ -724,13 +724,16 @@ List<RaftSlotStyle> raftResolveRecipe(
     states.viewportHeight,
     states.containerWidth,
   );
-  return [
-    for (var i = 0; i < combos[index].length; i++)
+  final combination = combos[index];
+  final slots = <RaftSlotStyle>[];
+  for (var i = 0; i < combination.length; i++) {
+    final classes = lists[combination[i]];
+    slots.add(
       _bindRecipePack(
         _bindSlotTemplate(
           cache.putIfAbsent(
-            _SlotTemplateKey(lists[combos[index][i]], states),
-            () => engine.resolveSlot(lists[combos[index][i]], states),
+            _SlotTemplateKey(classes, states),
+            () => engine.resolveSlot(classes, states),
           ),
           tokens,
         ),
@@ -739,7 +742,9 @@ List<RaftSlotStyle> raftResolveRecipe(
             : RaftRecipeContext(recipeName, slotNames[i], props, contextStates),
         bindings,
       ),
-  ];
+    );
+  }
+  return slots;
 }
 
 RaftSlotStyle _bindRecipePack(

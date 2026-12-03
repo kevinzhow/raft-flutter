@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `listRow`.
 // ignore_for_file: type=lint
 
+import 'recipe_combination_table.dart';
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
@@ -447,62 +448,50 @@ abstract final class RaftListRowRecipe {
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
-  static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 1, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    ..._combinationBlock0,
-    [0, 13, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 13, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    ..._combinationBlock0,
-    [0, 14, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 14, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    ..._combinationBlock1,
-    [0, 16, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 16, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    ..._combinationBlock1,
-    [0, 17, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 17, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 18, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 18, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 19, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 19, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 20, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 20, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 21, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 21, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 22, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 22, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 23, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 23, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 24, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 24, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    ..._combinationBlock2,
-    ..._combinationBlock2,
-    ..._combinationBlock3,
-    ..._combinationBlock3,
-  ];
-
-  static const List<List<int>> _combinationBlock0 = [
-    [0, 12, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 12, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-  ];
-
-  static const List<List<int>> _combinationBlock1 = [
-    [0, 15, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 15, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-  ];
-
-  static const List<List<int>> _combinationBlock2 = [
-    [0, 25, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 25, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 26, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 26, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-  ];
-
-  static const List<List<int>> _combinationBlock3 = [
-    [0, 27, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 27, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-    [0, 28, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-    [0, 28, 2, 3, 4, 5, 6, 11, 8, 9, 10],
-  ];
+  static const _combos = RaftRecipeCombinationTable(48, [
+    RaftRecipeCombinationColumn([], [0]),
+    RaftRecipeCombinationColumn(
+      [
+        (stride: 16, options: 3),
+        (stride: 8, options: 2),
+        (stride: 4, options: 2),
+        (stride: 2, options: 2),
+      ],
+      [
+        1,
+        12,
+        13,
+        12,
+        14,
+        15,
+        16,
+        15,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        25,
+        26,
+        27,
+        28,
+        27,
+        28,
+      ],
+    ),
+    RaftRecipeCombinationColumn([], [2]),
+    RaftRecipeCombinationColumn([], [3]),
+    RaftRecipeCombinationColumn([], [4]),
+    RaftRecipeCombinationColumn([], [5]),
+    RaftRecipeCombinationColumn([], [6]),
+    RaftRecipeCombinationColumn([(stride: 1, options: 2)], [7, 11]),
+    RaftRecipeCombinationColumn([], [8]),
+    RaftRecipeCombinationColumn([], [9]),
+    RaftRecipeCombinationColumn([], [10]),
+  ]);
 }

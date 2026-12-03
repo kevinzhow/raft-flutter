@@ -295,13 +295,72 @@ function combinationDeclarations(combinations, axes) {
   ];
 }
 
+function projectedCombinationDeclarations(combinations, axes, dense) {
+  const slotCount = combinations[0].length;
+  const cellCount = combinations.length * slotCount;
+  if (cellCount < 256) return null;
+  const axisPositions = [];
+  let stride = 1;
+  for (const axis of axes.toReversed()) {
+    const options = axis.values.length + Number(axis.allowsUnset);
+    axisPositions.unshift({stride, options});
+    stride *= options;
+  }
+  const optionAt = (index, axis) => Math.floor(index / axis.stride) % axis.options;
+  const columns = [];
+  let projectedCells = 0;
+  for (let slot = 0; slot < slotCount; slot++) {
+    const contributing = axisPositions.filter((axis) =>
+      combinations.some((row, index) =>
+        optionAt(index, axis) < axis.options - 1 && row[slot] !== combinations[index + axis.stride][slot],
+      ),
+    );
+    const classLists = [];
+    for (const [index, row] of combinations.entries()) {
+      const projected = contributing.reduce((value, axis) => value * axis.options + optionAt(index, axis), 0);
+      if (classLists[projected] !== undefined && classLists[projected] !== row[slot]) {
+        throw new Error(`Recipe projection changed slot ${slot} at combination ${index}`);
+      }
+      classLists[projected] = row[slot];
+    }
+    projectedCells += classLists.length + 2 * contributing.length;
+    const positions = contributing.map(({stride, options}) => `(stride: ${stride}, options: ${options})`);
+    columns.push(`    RaftRecipeCombinationColumn([${positions.join(', ')}], [${classLists.join(', ')}]),`);
+  }
+  const projected = [
+    `  static const _combos = RaftRecipeCombinationTable(${combinations.length}, [`,
+    ...columns,
+    '  ]);',
+  ];
+  // Small tables resolve directly. Project only when fewer stored cells also
+  // make the source substantially smaller than the const-spread form.
+  return projectedCells * 4 < cellCount && projected.join('\n').length * 2 < dense.join('\n').length
+    ? projected
+    : null;
+}
+
 const barrel = [];
 const registry = [];
 for (const r of model.recipes) {
   const C = r.dartClass;
   const file = `${snake(r.name)}.g.dart`;
+  const local = new Map();
+  const lists = [];
+  const combos = r.combos.map((c) =>
+    r.slots.map((s) => {
+      const g = c.slots[s];
+      if (!local.has(g)) {
+        local.set(g, lists.length);
+        lists.push(model.classLists[g]);
+      }
+      return local.get(g);
+    }),
+  );
+  const dense = combinationDeclarations(combos, r.axes);
+  const projected = projectedCombinationDeclarations(combos, r.axes, dense);
   const L = [
     HEADER(`Recipe \`${r.name}\`.`),
+    ...(projected ? ["import 'recipe_combination_table.dart';"] : []),
     "import 'recipe_resolution.dart';",
     "import 'recipe_runtime.dart';",
     "import 'recipe_utilities.g.dart';",
@@ -391,24 +450,11 @@ for (const r of model.recipes) {
   L.push('  /// Resolve by raw tailwind-variants props (`{\'size\': \'md\'}`); for tooling and tests.');
   L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);');
   L.push('');
-  // local class-list pool
-  const local = new Map();
-  const lists = [];
-  const combos = r.combos.map((c) =>
-    r.slots.map((s) => {
-      const g = c.slots[s];
-      if (!local.has(g)) {
-        local.set(g, lists.length);
-        lists.push(model.classLists[g]);
-      }
-      return local.get(g);
-    }),
-  );
   L.push('  /// Distinct class lists (indices into [raftRecipeUtilities]).');
   L.push(...classListDeclarations(lists));
   L.push('');
   L.push('  /// Per combination (mixed radix over [axes]): class list per slot.');
-  L.push(...combinationDeclarations(combos, r.axes));
+  L.push(...(projected ?? dense));
   L.push('}');
   L.push('');
   write(join(outDir, file), L.join('\n'));
