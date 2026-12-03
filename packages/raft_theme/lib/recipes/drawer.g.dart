@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `drawer`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -152,6 +153,15 @@ abstract final class RaftDrawerRecipe {
     RaftRecipeAxis('nested', ['false', 'true'], null, true),
   ];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftDrawerRecipeStyle resolve({
     RaftDrawerRecipeSide? side,
     RaftDrawerRecipeAxis? axis,
@@ -160,16 +170,10 @@ abstract final class RaftDrawerRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
+    final s = _recipe.resolve(
       [side?.css, axis?.css, snapPoints?.toString(), nested?.toString()],
       states,
       tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
     );
     return RaftDrawerRecipeStyle(
       overlay: s[0],
@@ -196,20 +200,7 @@ abstract final class RaftDrawerRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

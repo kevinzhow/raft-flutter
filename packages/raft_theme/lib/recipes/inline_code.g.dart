@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `inlineCode`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -40,22 +41,21 @@ abstract final class RaftInlineCodeRecipe {
     RaftRecipeAxis('appearance', ['default', 'message'], 'default', false),
   ];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftInlineCodeRecipeStyle resolve({
     RaftInlineCodeRecipeAppearance? appearance,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [appearance?.css],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
+    final s = _recipe.resolve([appearance?.css], states, tokens);
     return RaftInlineCodeRecipeStyle(root: s[0]);
   }
 
@@ -64,20 +64,7 @@ abstract final class RaftInlineCodeRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

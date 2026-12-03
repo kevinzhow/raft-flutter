@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `materialProgress`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -57,21 +58,20 @@ abstract final class RaftMaterialProgressRecipe {
   ];
   static const List<RaftRecipeAxis> axes = [];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftMaterialProgressRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
+    final s = _recipe.resolve([], states, tokens);
     return RaftMaterialProgressRecipeStyle(
       root: s[0],
       determinate: s[1],
@@ -86,20 +86,7 @@ abstract final class RaftMaterialProgressRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

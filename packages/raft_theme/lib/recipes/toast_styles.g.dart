@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `toastStyles`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -144,6 +145,15 @@ abstract final class RaftToastRecipe {
     RaftRecipeAxis('layout', ['stacked', 'inline'], 'stacked', false),
   ];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftToastRecipeStyle resolve({
     RaftToastRecipePlacement? placement,
     RaftToastRecipeStrategy? strategy,
@@ -151,16 +161,10 @@ abstract final class RaftToastRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
+    final s = _recipe.resolve(
       [placement?.css, strategy?.css, layout?.css],
       states,
       tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
     );
     return RaftToastRecipeStyle(
       viewport: s[0],
@@ -183,20 +187,7 @@ abstract final class RaftToastRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

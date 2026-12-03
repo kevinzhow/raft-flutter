@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `resizable`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -41,21 +42,20 @@ abstract final class RaftResizableRecipe {
   static const List<String> slotNames = ['group', 'panel', 'handle'];
   static const List<RaftRecipeAxis> axes = [];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftResizableRecipeStyle resolve({
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
+    final s = _recipe.resolve([], states, tokens);
     return RaftResizableRecipeStyle(group: s[0], panel: s[1], handle: s[2]);
   }
 
@@ -64,20 +64,7 @@ abstract final class RaftResizableRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

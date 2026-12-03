@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `sidebarItemRecipe`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -115,6 +116,15 @@ abstract final class RaftSidebarItemRecipe {
     RaftRecipeAxis('stacked', ['false', 'true'], 'false', false),
   ];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftSidebarItemRecipeStyle resolve({
     bool? interactive,
     bool? wrap,
@@ -122,16 +132,10 @@ abstract final class RaftSidebarItemRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
+    final s = _recipe.resolve(
       [interactive?.toString(), wrap?.toString(), stacked?.toString()],
       states,
       tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
     );
     return RaftSidebarItemRecipeStyle(
       sidebarItem: s[0],
@@ -156,20 +160,7 @@ abstract final class RaftSidebarItemRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

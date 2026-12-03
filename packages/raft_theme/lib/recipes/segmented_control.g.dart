@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `segmentedControl`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -82,6 +83,15 @@ abstract final class RaftSegmentedControlRecipe {
     RaftRecipeAxis('iconsOnlyMeasured', ['true', 'false'], null, true),
   ];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftSegmentedControlRecipeStyle resolve({
     RaftSegmentedControlRecipeVariant? variant,
     RaftSegmentedControlRecipeIconsOnlyBelow? iconsOnlyBelow,
@@ -90,11 +100,7 @@ abstract final class RaftSegmentedControlRecipe {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
+    final s = _recipe.resolve(
       [
         variant?.css,
         iconsOnlyBelow?.css,
@@ -103,8 +109,6 @@ abstract final class RaftSegmentedControlRecipe {
       ],
       states,
       tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
     );
     return RaftSegmentedControlRecipeStyle(
       root: s[0],
@@ -119,20 +123,7 @@ abstract final class RaftSegmentedControlRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

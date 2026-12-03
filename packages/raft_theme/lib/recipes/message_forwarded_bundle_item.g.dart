@@ -3,6 +3,7 @@
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageForwardedBundleItem`.
 // ignore_for_file: type=lint
 
+import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
@@ -88,22 +89,21 @@ abstract final class RaftMessageForwardedBundleItemRecipe {
     RaftRecipeAxis('action', ['static', 'interactive'], 'static', false),
   ];
 
+  static const _recipe = RaftGeneratedRecipe(
+    raftRecipeEngine,
+    recipeName,
+    slotNames,
+    axes,
+    _lists,
+    _combos,
+  );
+
   static RaftMessageForwardedBundleItemRecipeStyle resolve({
     RaftMessageForwardedBundleItemRecipeAction? action,
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
   }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [action?.css],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
+    final s = _recipe.resolve([action?.css], states, tokens);
     return RaftMessageForwardedBundleItemRecipeStyle(
       root: s[0],
       meta: s[1],
@@ -121,20 +121,7 @@ abstract final class RaftMessageForwardedBundleItemRecipe {
     Map<String, String?> props, {
     RaftRecipeStates states = RaftRecipeStates.none,
     RaftTokenResolver? tokens,
-  }) {
-    final s = raftResolveRecipe(
-      raftRecipeEngine,
-      axes,
-      _lists,
-      _combos,
-      [for (final a in axes) props[a.name]],
-      states,
-      tokens,
-      recipeName: recipeName,
-      slotNames: slotNames,
-    );
-    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};
-  }
+  }) => _recipe.resolveProps(props, states, tokens);
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [

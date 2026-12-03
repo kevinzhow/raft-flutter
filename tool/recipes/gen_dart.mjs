@@ -300,7 +300,13 @@ const registry = [];
 for (const r of model.recipes) {
   const C = r.dartClass;
   const file = `${snake(r.name)}.g.dart`;
-  const L = [HEADER(`Recipe \`${r.name}\`.`), "import 'recipe_runtime.dart';", "import 'recipe_utilities.g.dart';", ''];
+  const L = [
+    HEADER(`Recipe \`${r.name}\`.`),
+    "import 'recipe_resolution.dart';",
+    "import 'recipe_runtime.dart';",
+    "import 'recipe_utilities.g.dart';",
+    '',
+  ];
   const params = [];
   const values = [];
   for (const a of r.axes) {
@@ -373,18 +379,17 @@ for (const r of model.recipes) {
     }
     L.push('  ];', '');
   }
+  const bindingArgs = bindings.length ? ', bindings: _packBindings' : '';
+  L.push(`  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos${bindingArgs});`);
+  L.push('');
   const paramList = [...params, 'RaftRecipeStates states = RaftRecipeStates.none', 'RaftTokenResolver? tokens'];
   L.push(`  static ${C}Style resolve({${paramList.join(', ')}}) {`);
-  const bindingArgs = `recipeName: recipeName, slotNames: slotNames${bindings.length ? ', bindings: _packBindings' : ''}`;
-  L.push(`    final s = raftResolveRecipe(raftRecipeEngine, axes, _lists, _combos, [${values.join(', ')}], states, tokens, ${bindingArgs});`);
+  L.push(`    final s = _recipe.resolve([${values.join(', ')}], states, tokens);`);
   L.push(`    return ${C}Style(${slotIds.map((s, i) => `${s}: s[${i}]`).join(', ')});`);
   L.push('  }');
   L.push('');
   L.push('  /// Resolve by raw tailwind-variants props (`{\'size\': \'md\'}`); for tooling and tests.');
-  L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) {');
-  L.push(`    final s = raftResolveRecipe(raftRecipeEngine, axes, _lists, _combos, [for (final a in axes) props[a.name]], states, tokens, ${bindingArgs});`);
-  L.push('    return {for (var i = 0; i < slotNames.length; i++) slotNames[i]: s[i]};');
-  L.push('  }');
+  L.push('  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveProps(props, states, tokens);');
   L.push('');
   // local class-list pool
   const local = new Map();
