@@ -229,7 +229,9 @@ emit(join(dartCatalog, 'display_catalogs.g.dart'),
   + `const raftDisplayLanguages = <String, (Locale, String)>{\n${registry}\n};\n\n`
   + `const displayCatalogs = <String, Map<String, String>>{\n${maps('DisplayCatalog')}\n};\n\n`
   + `const displayVariants = <String, Map<(String, String), String>>{\n${maps('DisplayVariants')}\n};\n\n`
-  + `const displayKeyed = <String, Map<(String, String), String>>{\n${maps('DisplayKeyed')}\n};\n\n`
+  + `const displayKeyed = <String, Map<(String, String), String>>{\n${maps('DisplayKeyed')}\n};\n`);
+emit(join(root, 'packages/raft_ui/test/support/display_english_fallbacks.g.dart'),
+  `${header}\n// Explicit English fallbacks for the catalog coverage test.\n\n`
   + `const _sharedEnglishFallbacks = <String>{\n${dartStrings(shared)}\n};\n\n`
   + `const displayEnglishFallbacks = <String, Set<String>>{\n${byLanguage}\n};\n`);
 
