@@ -635,6 +635,26 @@ def render(pack: dict) -> str:
     return json.dumps(pack, indent=2, ensure_ascii=False) + '\n'
 
 
+def shared_mode_sections(pack: dict, body: str) -> dict[str, str]:
+    """Name full mode-independent JSON fields whose rendered bytes match."""
+    light = pack['modes']['light']
+    dark = pack['modes']['dark']
+    sections = {}
+    for name in ('palette', 'geometry', 'type', 'font', 'case', 'options'):
+        if name not in light or name not in dark or light[name] != dark[name]:
+            continue
+        # The field is three levels deep in the pack. Retain its exact
+        # indentation, key order and separator.
+        lines = render({name: light[name]}).split('\n')[1:-2]
+        field = '\n'.join('    ' + line for line in lines)
+        for separator in (',\n', '\n'):
+            fragment = field + separator
+            if body.count(fragment) == 2:
+                sections[fragment] = '_shared' + name.capitalize()
+                break
+    return sections
+
+
 def render_pack_dart(pack: dict) -> str:
     header = (
         "// GENERATED - do not edit. Regenerate with `tool/theme-adapters/build_raft_pack.py`.\n"
@@ -652,10 +672,31 @@ def render_pack_dart(pack: dict) -> str:
     quote = "'" * 3
     if quote in body:
         raise SystemExit("the pack contains a triple quote")
+
+    def literal(text: str) -> str:
+        # Dart strips the first newline of a multiline literal. Add one so
+        # a leading newline in the JSON fragment itself survives.
+        return 'r' + quote + '\n' + text + quote
+
+    sections = shared_mode_sections(pack, body)
+    declarations = ''.join(
+        f'const String {name} = {literal(field)};\n\n'
+        for field, name in sections.items()
+    )
+    pieces = (
+        re.split('(' + '|'.join(map(re.escape, sections)) + ')', body)
+        if sections else [body]
+    )
+    operands = '\n'.join(
+        "    '$" + sections[piece] + "'" if piece in sections
+        else '    ' + literal(piece)
+        for piece in pieces if piece
+    )
     return (
         header
         + "const String raftThemePackId = '" + pack["id"] + "';\n\n"
-        + "const String raftThemePackJson = r" + quote + body + quote + ";\n"
+        + declarations
+        + 'const String raftThemePackJson =\n' + operands + ';\n'
     )
 
 
