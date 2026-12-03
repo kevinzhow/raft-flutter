@@ -7,6 +7,8 @@ import 'package:raft_ui/raft_ui.dart';
 /// Which conversation the history window hid messages in (Web `HistoryLimitContext`).
 enum HistoryLimitScope { channel, thread, conversation }
 
+enum _HistoryCount { singular, plural, capped }
+
 /// The line under the title of the history notice. [count] is already formatted
 /// for the locale; [one] is `count == 1`; [capped] reads "over {count}"; [agentTries]
 /// is how often the server's agents reached behind the window in the past 7 days.
@@ -27,145 +29,62 @@ String historyLimitCountedHint(
     'agentTries': agentTries,
   };
   final tries = agentTries <= 0 ? 0 : (agentTries == 1 ? 1 : 2);
-  final one_ = capped ? false : one;
-  return switch ((scope, capped, one_, tries)) {
-    (HistoryLimitScope.channel, false, true, 0) => raftFormat(
-      context,
-      "{channel} has {count} message older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.channel, false, true, 1) => raftFormat(
-      context,
-      "{channel} has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.channel, false, true, 2) => raftFormat(
-      context,
-      "{channel} has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.channel, false, false, 0) => raftFormat(
-      context,
-      "{channel} has {count} messages older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.channel, false, false, 1) => raftFormat(
-      context,
-      "{channel} has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.channel, false, false, 2) => raftFormat(
-      context,
-      "{channel} has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.channel, true, false, 0) => raftFormat(
-      context,
-      "{channel} has over {count} messages older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.channel, true, false, 1) => raftFormat(
-      context,
-      "{channel} has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.channel, true, false, 2) => raftFormat(
-      context,
-      "{channel} has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.thread, false, true, 0) => raftFormat(
-      context,
-      "This thread has {count} reply older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.thread, false, true, 1) => raftFormat(
-      context,
-      "This thread has {count} reply older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.thread, false, true, 2) => raftFormat(
-      context,
-      "This thread has {count} reply older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.thread, false, false, 0) => raftFormat(
-      context,
-      "This thread has {count} replies older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.thread, false, false, 1) => raftFormat(
-      context,
-      "This thread has {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.thread, false, false, 2) => raftFormat(
-      context,
-      "This thread has {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.thread, true, false, 0) => raftFormat(
-      context,
-      "This thread has over {count} replies older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.thread, true, false, 1) => raftFormat(
-      context,
-      "This thread has over {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.thread, true, false, 2) => raftFormat(
-      context,
-      "This thread has over {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, false, true, 0) => raftFormat(
-      context,
-      "This conversation has {count} message older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, false, true, 1) => raftFormat(
-      context,
-      "This conversation has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, false, true, 2) => raftFormat(
-      context,
-      "This conversation has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, false, false, 0) => raftFormat(
-      context,
-      "This conversation has {count} messages older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, false, false, 1) => raftFormat(
-      context,
-      "This conversation has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, false, false, 2) => raftFormat(
-      context,
-      "This conversation has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, true, false, 0) => raftFormat(
-      context,
-      "This conversation has over {count} messages older than {days} days that you and your agents can't read on Free.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, true, false, 1) => raftFormat(
-      context,
-      "This conversation has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    (HistoryLimitScope.conversation, true, false, 2) => raftFormat(
-      context,
-      "This conversation has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
-    _ => '',
-  };
+  final quantity = capped
+      ? _HistoryCount.capped
+      : one
+      ? _HistoryCount.singular
+      : _HistoryCount.plural;
+  return raftFormat(
+    context,
+    (switch ((scope, quantity)) {
+      (.channel, .singular) => const [
+        "{channel} has {count} message older than {days} days that you and your agents can't read on Free.",
+        "{channel} has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "{channel} has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.channel, .plural) => const [
+        "{channel} has {count} messages older than {days} days that you and your agents can't read on Free.",
+        "{channel} has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "{channel} has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.channel, .capped) => const [
+        "{channel} has over {count} messages older than {days} days that you and your agents can't read on Free.",
+        "{channel} has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "{channel} has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.thread, .singular) => const [
+        "This thread has {count} reply older than {days} days that you and your agents can't read on Free.",
+        "This thread has {count} reply older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "This thread has {count} reply older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.thread, .plural) => const [
+        "This thread has {count} replies older than {days} days that you and your agents can't read on Free.",
+        "This thread has {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "This thread has {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.thread, .capped) => const [
+        "This thread has over {count} replies older than {days} days that you and your agents can't read on Free.",
+        "This thread has over {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "This thread has over {count} replies older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.conversation, .singular) => const [
+        "This conversation has {count} message older than {days} days that you and your agents can't read on Free.",
+        "This conversation has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "This conversation has {count} message older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.conversation, .plural) => const [
+        "This conversation has {count} messages older than {days} days that you and your agents can't read on Free.",
+        "This conversation has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "This conversation has {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+      (.conversation, .capped) => const [
+        "This conversation has over {count} messages older than {days} days that you and your agents can't read on Free.",
+        "This conversation has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this once in the past 7 days.",
+        "This conversation has over {count} messages older than {days} days that you and your agents can't read on Free, and your agents ran into this {agentTries} times in the past 7 days.",
+      ],
+    })[tries],
+    values,
+  );
 }
 
 /// "The message you opened was sent on {date}": [date] is formatted by the caller.
@@ -180,22 +99,12 @@ String historyLimitTargetHint(
     'days': days,
     'agentTries': agentTries,
   };
-  return switch (agentTries <= 0 ? 0 : (agentTries == 1 ? 1 : 2)) {
-    0 => raftFormat(
-      context,
-      "The message you opened was sent on {date}, more than {days} days ago, so you and your agents can't read it on Free.",
-      values,
-    ),
-    1 => raftFormat(
-      context,
-      "The message you opened was sent on {date}, more than {days} days ago, so you and your agents can't read it on Free, and your agents ran into this once in the past 7 days.",
-      values,
-    ),
-    2 => raftFormat(
-      context,
-      "The message you opened was sent on {date}, more than {days} days ago, so you and your agents can't read it on Free, and your agents ran into this {agentTries} times in the past 7 days.",
-      values,
-    ),
+  return raftFormat(context, switch (agentTries <= 0
+      ? 0
+      : (agentTries == 1 ? 1 : 2)) {
+    0 => "The message you opened was sent on {date}, more than {days} days ago, so you and your agents can't read it on Free.",
+    1 => "The message you opened was sent on {date}, more than {days} days ago, so you and your agents can't read it on Free, and your agents ran into this once in the past 7 days.",
+    2 => "The message you opened was sent on {date}, more than {days} days ago, so you and your agents can't read it on Free, and your agents ran into this {agentTries} times in the past 7 days.",
     _ => '',
-  };
+  }, values);
 }
