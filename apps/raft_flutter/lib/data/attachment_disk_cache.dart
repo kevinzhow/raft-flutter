@@ -368,23 +368,30 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     if (bytes.isEmpty || bytes.length > maxEntryBytes) return;
     final index = await _open();
     if (index == null) return;
-    final path = _path(index, key);
-    await _serial(
-      () => _access.write(path, () async {
-        final part = '$path.${_sequence++}$_partSuffix';
-        try {
-          await Directory(p.dirname(path)).create(recursive: true);
-          await File(part).writeAsBytes(bytes, flush: true);
-          await File(part).rename(path);
-        } on FileSystemException {
-          await _quietly(() => File(part).delete());
-          return;
-        }
-        _register(index, path, bytes.length);
-        await _trim(index, keep: path);
-      }),
-    );
+    await _writeBytes(index, _path(index, key), bytes);
   }
+
+  Future<void> _writeBytes(
+    _DiskIndex index,
+    String path,
+    Uint8List bytes, {
+    bool publicEntry = false,
+  }) => _serial(
+    () => _access.write(path, () async {
+      final part = '$path.${_sequence++}$_partSuffix';
+      try {
+        await Directory(p.dirname(path)).create(recursive: true);
+        await File(part).writeAsBytes(bytes, flush: true);
+        await File(part).rename(path);
+      } on FileSystemException {
+        await _quietly(() => File(part).delete());
+        return;
+      }
+      _register(index, path, bytes.length);
+      if (publicEntry) await _trimPublic(index, keep: path);
+      await _trim(index, keep: path);
+    }),
+  );
 
   /// True when the bytes entry is stored; no read and no LRU touch.
   Future<bool> contains(AttachmentImageStoreKey key) async {
@@ -480,23 +487,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     if (bytes.isEmpty || bytes.length > publicMaxEntryBytes) return;
     final index = await _open();
     if (index == null) return;
-    final path = _publicPath(index, key);
-    await _serial(
-      () => _access.write(path, () async {
-        final part = '$path.${_sequence++}$_partSuffix';
-        try {
-          await index.publicDirectory.create(recursive: true);
-          await File(part).writeAsBytes(bytes, flush: true);
-          await File(part).rename(path);
-        } on FileSystemException {
-          await _quietly(() => File(part).delete());
-          return;
-        }
-        _register(index, path, bytes.length);
-        await _trimPublic(index, keep: path);
-        await _trim(index, keep: path);
-      }),
-    );
+    await _writeBytes(index, _publicPath(index, key), bytes, publicEntry: true);
   }
 
   Future<void> removePublic(String key) async {
