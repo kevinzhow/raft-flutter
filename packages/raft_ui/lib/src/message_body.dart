@@ -792,6 +792,21 @@ class RaftMessageBody extends StatelessWidget {
 /// first child is the bullet slot) to [listItemGap], through nested lists.
 const _listItemGap = 2.0;
 
+/// Rebuilds a Markdown row or column without changing its widget type or layout.
+Widget _withMarkdownFlexChildren(Flex widget, List<Widget> children) {
+  final create = widget is Row ? Row.new : Column.new;
+  return create(
+    key: widget.key,
+    mainAxisAlignment: widget.mainAxisAlignment,
+    mainAxisSize: widget.mainAxisSize,
+    crossAxisAlignment: widget.crossAxisAlignment,
+    textDirection: widget.textDirection,
+    verticalDirection: widget.verticalDirection,
+    textBaseline: widget.textBaseline,
+    children: children,
+  );
+}
+
 Widget _tightenListItemGaps(Widget widget, double blockSpacing) {
   if (widget is RaftMarkdownAnchorBlock)
     return widget.withChild(_tightenListItemGaps(widget.child, blockSpacing));
@@ -807,45 +822,27 @@ Widget _tightenListItemGaps(Widget widget, double blockSpacing) {
           for (var i = 0; i < kids.length; i++)
             i.isEven ? isItem(kids[i]) : isSpacer(kids[i]),
         ].every((ok) => ok);
-    return Column(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [
-        for (var i = 0; i < kids.length; i++)
-          if (list && i.isOdd)
-            const SizedBox(height: _listItemGap)
-          else
-            _tightenListItemGaps(kids[i], blockSpacing),
-      ],
-    );
+    return _withMarkdownFlexChildren(widget, [
+      for (var i = 0; i < kids.length; i++)
+        if (list && i.isOdd)
+          const SizedBox(height: _listItemGap)
+        else
+          _tightenListItemGaps(kids[i], blockSpacing),
+    ]);
   }
   if (widget is Row && isItem(widget)) {
     final content = widget.children.last;
-    return Row(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [
-        widget.children.first,
-        content is Flexible
-            ? Flexible(
-                key: content.key,
-                flex: content.flex,
-                fit: content.fit,
-                child: _tightenListItemGaps(content.child, blockSpacing),
-              )
-            : content,
-      ],
-    );
+    return _withMarkdownFlexChildren(widget, [
+      widget.children.first,
+      content is Flexible
+          ? Flexible(
+              key: content.key,
+              flex: content.flex,
+              fit: content.fit,
+              child: _tightenListItemGaps(content.child, blockSpacing),
+            )
+          : content,
+    ]);
   }
   return widget;
 }
@@ -958,40 +955,24 @@ bool _isSpacer(Widget w) => w is SizedBox && w.child == null;
 
 Widget _joinBlocks(Widget widget) {
   if (widget is Column) {
-    return Column(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [for (final child in widget.children) _joinBlock(child)],
-    );
+    return _withMarkdownFlexChildren(widget, [
+      for (final child in widget.children) _joinBlock(child),
+    ]);
   }
   if (widget is Row) {
     // A list item: marker slot, then its content (blocks of its own).
-    return Row(
-      key: widget.key,
-      mainAxisAlignment: widget.mainAxisAlignment,
-      mainAxisSize: widget.mainAxisSize,
-      crossAxisAlignment: widget.crossAxisAlignment,
-      textDirection: widget.textDirection,
-      verticalDirection: widget.verticalDirection,
-      textBaseline: widget.textBaseline,
-      children: [
-        for (final child in widget.children)
-          if (child is Flexible)
-            Flexible(
-              key: child.key,
-              flex: child.flex,
-              fit: child.fit,
-              child: _joinBlock(child.child),
-            )
-          else
-            child,
-      ],
-    );
+    return _withMarkdownFlexChildren(widget, [
+      for (final child in widget.children)
+        if (child is Flexible)
+          Flexible(
+            key: child.key,
+            flex: child.flex,
+            fit: child.fit,
+            child: _joinBlock(child.child),
+          )
+        else
+          child,
+    ]);
   }
   if (widget is Padding) {
     return Padding(
@@ -1389,6 +1370,52 @@ Iterable<String> _markdownBareLinks(
   }
 }
 
+mixin _BlockCopyFeedback<T extends StatefulWidget> on State<T> {
+  bool copied = false;
+  // ignore: raft_lints/avoid_imperative_notice_state -- Block copy/export feedback is cleared by a successful copy, a source change or a new export attempt.
+  String? copyError;
+  int revision = 0;
+  Timer? _copiedTimer;
+
+  void invalidateCopyFeedback() {
+    revision++;
+    _copiedTimer?.cancel();
+  }
+
+  void resetCopyFeedback() {
+    invalidateCopyFeedback();
+    copied = false;
+    copyError = null;
+  }
+
+  Future<void> copyText(
+    String Function() currentSource,
+    Future<void> Function(String)? onCopy,
+  ) async {
+    final current = revision, source = currentSource();
+    try {
+      if (onCopy != null) {
+        await onCopy(source);
+      } else {
+        await Clipboard.setData(ClipboardData(text: source));
+      }
+      if (!mounted || current != revision || source != currentSource()) return;
+      setState(() {
+        copied = true;
+        copyError = null;
+      });
+      _copiedTimer?.cancel();
+      _copiedTimer = Timer(const Duration(seconds: 2), () {
+        if (mounted && current == revision) setState(() => copied = false);
+      });
+    } catch (_) {
+      if (mounted && current == revision) {
+        setState(() => copyError = 'Could not copy code.');
+      }
+    }
+  }
+}
+
 class RaftMermaidBlock extends StatefulWidget {
   const RaftMermaidBlock({
     super.key,
@@ -1410,17 +1437,13 @@ class RaftMermaidBlock extends StatefulWidget {
 /// non-default view is kept, the 500 most recent.
 final _mermaidCodeView = <String>{};
 
-class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
+class _RaftMermaidBlockState extends State<RaftMermaidBlock>
+    with _BlockCopyFeedback<RaftMermaidBlock> {
   late bool showSource = _mermaidCodeView.contains(widget.source);
-  bool copied = false;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Mermaid toolbar message: cleared by a successful copy, at the start of every export and when the source changes.
-  String? copyError;
   double zoom = 1;
   Offset pan = Offset.zero;
   core.RenderScene? scene;
-  int revision = 0;
   bool? renderedDark;
-  Timer? copiedTimer;
   DialogRoute<void>? expandedRoute;
   NavigatorState? expandedNavigator;
   void closeExpanded() {
@@ -1452,11 +1475,8 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
     super.didUpdateWidget(old);
     if (old.source != widget.source) {
       closeExpanded();
-      copiedTimer?.cancel();
-      revision++;
+      resetCopyFeedback();
       scene = null;
-      copied = false;
-      copyError = null;
       zoom = 1;
       pan = Offset.zero;
     }
@@ -1464,8 +1484,7 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
 
   @override
   void dispose() {
-    revision++;
-    copiedTimer?.cancel();
+    invalidateCopyFeedback();
     closeExpanded();
     super.dispose();
   }
@@ -1519,29 +1538,7 @@ class _RaftMermaidBlockState extends State<RaftMermaidBlock> {
     );
   }
 
-  Future<void> copy() async {
-    final current = revision, source = widget.source;
-    try {
-      if (widget.onCopy != null) {
-        await widget.onCopy!(source);
-      } else {
-        await Clipboard.setData(ClipboardData(text: source));
-      }
-      if (!mounted || current != revision || source != widget.source) return;
-      setState(() {
-        copied = true;
-        copyError = null;
-      });
-      copiedTimer?.cancel();
-      copiedTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted && current == revision) setState(() => copied = false);
-      });
-    } catch (_) {
-      if (mounted && current == revision) {
-        setState(() => copyError = 'Could not copy code.');
-      }
-    }
-  }
+  Future<void> copy() => copyText(() => widget.source, widget.onCopy);
 
   Future<void> export(String extension) async {
     if (widget.onExport == null) return;
@@ -2438,54 +2435,23 @@ class RaftCodeBlock extends StatefulWidget {
   State<RaftCodeBlock> createState() => _RaftCodeBlockState();
 }
 
-class _RaftCodeBlockState extends State<RaftCodeBlock> {
-  bool hovered = false, focused = false, copied = false;
+class _RaftCodeBlockState extends State<RaftCodeBlock>
+    with _BlockCopyFeedback<RaftCodeBlock> {
+  bool hovered = false, focused = false;
   bool buttonHovered = false;
   // The horizontal scroller overflows: it is then a labelled Tab stop.
   bool overflows = false;
-  // ignore: raft_lints/avoid_imperative_notice_state -- Code block copy message: cleared by a successful copy and when the code changes.
-  String? error;
-  int revision = 0;
-  Timer? copiedTimer;
-  Future<void> copy() async {
-    final current = revision, source = widget.code;
-    try {
-      if (widget.onCopy != null) {
-        await widget.onCopy!(source);
-      } else {
-        await Clipboard.setData(ClipboardData(text: source));
-      }
-      if (!mounted || current != revision || source != widget.code) return;
-      setState(() {
-        copied = true;
-        error = null;
-      });
-      copiedTimer?.cancel();
-      copiedTimer = Timer(const Duration(seconds: 2), () {
-        if (mounted && current == revision) setState(() => copied = false);
-      });
-    } catch (_) {
-      if (mounted && current == revision) {
-        setState(() => error = 'Could not copy code.');
-      }
-    }
-  }
+  Future<void> copy() => copyText(() => widget.code, widget.onCopy);
 
   @override
   void didUpdateWidget(RaftCodeBlock old) {
     super.didUpdateWidget(old);
-    if (old.code != widget.code) {
-      revision++;
-      copiedTimer?.cancel();
-      copied = false;
-      error = null;
-    }
+    if (old.code != widget.code) resetCopyFeedback();
   }
 
   @override
   void dispose() {
-    revision++;
-    copiedTimer?.cancel();
+    invalidateCopyFeedback();
     super.dispose();
   }
 
@@ -2634,10 +2600,10 @@ class _RaftCodeBlockState extends State<RaftCodeBlock> {
                     ),
                 ],
               ),
-              if (error != null)
+              if (copyError != null)
                 Semantics(
                   liveRegion: true,
-                  child: Text(raftText(context, error!)),
+                  child: Text(raftText(context, copyError!)),
                 ),
             ],
           ),
@@ -2651,12 +2617,12 @@ class _RaftCodeBlockState extends State<RaftCodeBlock> {
     return Semantics(
       container: true,
       label: raftCodeBlockSemanticsLabel(context, widget.code, widget.language),
-      value: error != null
-          ? raftText(context, error!)
+      value: copyError != null
+          ? raftText(context, copyError!)
           : copied
           ? raftText(context, 'Copied')
           : null,
-      liveRegion: error != null || copied,
+      liveRegion: copyError != null || copied,
       onTap: canCopy ? copy : null,
       onTapHint: canCopy ? raftText(context, 'Copy Code') : null,
       // An overflowing Raft block keeps its labelled `Code` region node (the

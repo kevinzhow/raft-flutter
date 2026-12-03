@@ -30808,6 +30808,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/message_body.dart#function:_withMarkdownFlexChildren": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "Preserves the original markdown row or column layout while replacing child widgets during list spacing and selection composition."
+      },
       "packages/raft_ui/lib/src/message_body.dart#method:RaftCodeBlock.createState": {
         "role": "unresolved",
         "familyRefs": [],
