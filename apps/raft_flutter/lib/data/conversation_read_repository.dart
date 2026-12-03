@@ -522,6 +522,7 @@ class ConversationReadRepository {
     if (latest != null && maxRead >= latest) {
       count = 0;
     } else if (rows.isNotEmpty &&
+        (latest == null || RaftMessage(rows.last).seq >= latest) &&
         !_isContext(id) &&
         !(id == _channelId() && _hasNewer()) &&
         RaftMessage(rows.first).seq <= maxRead) {
@@ -536,6 +537,20 @@ class ConversationReadRepository {
     if (count == null || unread[id] == count) return;
     unread = {...unread, id: count};
     if (count == 0) clearMention(id);
+  }
+
+  /// Drops receiver-local unread, mention, activity and pending read/unread
+  /// queue state for a revoked channel/thread scope so refreshes cannot
+  /// resurrect it.
+  void clearRevokedChannel(String scope) {
+    unread.remove(scope);
+    clearMention(scope);
+    latestActivity.remove(scope);
+    queue
+      ..dropReceipt(scope)
+      ..forgetPending(scope)
+      ..forgetSuppression(scope)
+      ..forgetManualUnread(scope);
   }
 
   Future<void> refreshUnread() async {
@@ -553,11 +568,13 @@ class ConversationReadRepository {
       if (client.serverId != serverId || client.user?.id != principal) return;
       final counts = value is Map ? value['channels'] ?? value : {};
       if (counts is Map) {
+        final revoked = _revokedChannels();
         final next = <String, int>{};
         final nextMentions = <String>{};
         final nextNew = <String>{};
         for (final e in counts.entries) {
           final id = e.key.toString(), entry = e.value;
+          if (revoked.contains(id)) continue;
           if (entry is num) {
             next[id] = queue.isSuppressed(id) ? 0 : entry.toInt();
             continue;
@@ -619,8 +636,12 @@ class ConversationReadRepository {
           if (entry['hasNew'] == true) nextNew.add(id);
         }
         // Held answers keep their count, rows or no rows (Web applies them
-        // after the snapshot).
+        // after the snapshot), except scopes revoked since the receipt was held.
         for (final held in queue.receipts) {
+          if (revoked.contains(held.key)) {
+            queue.dropReceipt(held.key);
+            continue;
+          }
           next[held.key] = held.value.unreadCount;
         }
         unread = next;
@@ -705,8 +726,11 @@ class ConversationReadRepository {
       );
     } catch (_) {
       if (!same()) return true;
-      // Source: the cursor stays queued and the 30 s floor holds the clear.
-      if ((unread[id] ?? 0) != 0 || mentions.contains(id)) {
+      // Source: the cursor stays queued and the 30 s floor holds the clear,
+      // unless newer activity already arrived past the attempted cursor.
+      final latest = latestActivity[id];
+      final covered = latest == null || latest <= read.seq;
+      if (covered && ((unread[id] ?? 0) != 0 || mentions.contains(id))) {
         unread = {...unread, id: 0};
         clearMention(id);
         persistUnread();
@@ -741,9 +765,23 @@ class ConversationReadRepository {
         principalId: client.user!.id,
       );
     }
-    // Source clearUnread: the read tail is the latest; no snapshot GET.
-    if ((unread[id] ?? 0) != 0) unread = {...unread, id: 0};
-    clearMention(id);
+    // Only clear unread/mention when this receipt covers the latest known
+    // activity; newer arrivals during the in-flight POST must survive.
+    final ackSeq =
+        (receipt is Map ? canonicalUint64(receipt['maxReadSeq']) : null) ??
+        read.seq;
+    final state = client.serverId != null && client.user != null
+        ? _readState().state(client.serverId!, client.user!.id, id)
+        : null;
+    final stateSeq = state?['maxReadSeq'];
+    final effectiveMaxRead = stateSeq is int && BigInt.from(stateSeq) > ackSeq
+        ? BigInt.from(stateSeq)
+        : ackSeq;
+    final latest = latestActivity[id];
+    if (latest == null || latest <= effectiveMaxRead) {
+      if ((unread[id] ?? 0) != 0) unread = {...unread, id: 0};
+      clearMention(id);
+    }
     persistReadState();
     _changed();
     return true;

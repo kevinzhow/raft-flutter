@@ -22,8 +22,8 @@ class _Pending {
 
 /// One read of a scope; [rerunSince] is set when another was asked meanwhile.
 class GapRead {
-  GapRead._(this.generation, this.startEpoch);
-  final int generation, startEpoch;
+  GapRead._(this.generation, this.channelGeneration, this.startEpoch);
+  final int generation, channelGeneration, startEpoch;
   BigInt? rerunSince;
 }
 
@@ -48,6 +48,7 @@ class LiveGapFill {
   final _inFlight = <String, GapRead>{};
   final _timers = <String, Timer>{};
   final _failures = <String, int>{};
+  final _channelGeneration = <String, int>{};
   int _epoch = 0;
 
   /// Bumped by a full reset (server switch, sign-out): a read started before
@@ -88,15 +89,22 @@ class LiveGapFill {
 
   /// Start a read of [channelId]; pending rows that arrived before it are
   /// the ones it covers.
-  GapRead start(String channelId) =>
-      _inFlight[channelId] = GapRead._(_generation, _epoch);
+  GapRead start(String channelId) => _inFlight[channelId] = GapRead._(
+    _generation,
+    _channelGeneration[channelId] ?? 0,
+    _epoch,
+  );
+
+  bool _stale(String channelId, GapRead read) =>
+      read.generation != _generation ||
+      read.channelGeneration != (_channelGeneration[channelId] ?? 0);
 
   /// A read from [since] answered: every row it returned, and every pending
   /// row it covers (arrived before it started, hole at or after [since]), is
   /// settled. Returns how many remain.
   int settle(String channelId, BigInt since, GapRead read, Set<String> ids) {
     final pending = _pending[channelId];
-    if (pending == null || read.generation != _generation) return 0;
+    if (pending == null || _stale(channelId, read)) return 0;
     pending.removeWhere(
       (entry) =>
           ids.contains(entry.messageId) ||
@@ -116,7 +124,7 @@ class LiveGapFill {
     void Function(BigInt since) rerun,
   ) {
     if (identical(_inFlight[channelId], read)) _inFlight.remove(channelId);
-    if (read.generation != _generation) return;
+    if (_stale(channelId, read)) return;
     if (outcome == GapReadOutcome.read) _failures.remove(channelId);
     final owed = owedSince(channelId);
     final asked = read.rerunSince;
@@ -124,7 +132,7 @@ class LiveGapFill {
       rerun(owed == null || asked < owed ? asked : owed);
     } else if (outcome == GapReadOutcome.failed) {
       _retry(channelId);
-    } else if (outcome == GapReadOutcome.read && owed != null) {
+    } else if (owed != null) {
       _schedule(channelId, Duration.zero);
     }
   }
@@ -138,11 +146,14 @@ class LiveGapFill {
     if (channelId != null) {
       _failures.remove(channelId);
       _pending.remove(channelId);
+      _inFlight.remove(channelId);
+      _channelGeneration[channelId] = (_channelGeneration[channelId] ?? 0) + 1;
       return;
     }
     _failures.clear();
     _pending.clear();
     _inFlight.clear();
+    _channelGeneration.clear();
     _generation++;
   }
 

@@ -424,9 +424,7 @@ class WorkspaceMessages implements WorkspaceMessageHost {
       message.json['pendingSend'] == true;
 
   void clearRevokedChannelProjection(String scope) {
-    channels.unread.remove(scope);
-    channels.clearMention(scope);
-    channels.latestActivity.remove(scope);
+    channels.reads.clearRevokedChannel(scope);
     summariesByChannel.remove(scope);
   }
 

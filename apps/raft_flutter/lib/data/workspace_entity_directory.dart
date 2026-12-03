@@ -862,6 +862,9 @@ class WorkspaceEntityDirectory extends ChangeNotifier {
           _latestComputerVersion = latest is String ? latest : null;
           _latestComputerReleaseNotes = computerReleaseNotesOf(value);
           _offlineFromRefusal.clear();
+          _offlineObservedAt.removeWhere(
+            (id, _) => accepted[id]?['status'] != 'offline',
+          );
         }
         if (kind == WorkspaceEntityKind.agents) {
           _tombstones

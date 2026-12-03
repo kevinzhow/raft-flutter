@@ -250,6 +250,8 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   /// True when the private entry at [path] was last opened [idleExpiry] ago
   /// or more and nothing holds it open. The public namespace follows its own
   /// rules and never expires here.
+  bool _isPinned(String path) => (_pins[path] ?? 0) > 0;
+
   bool _expired(
     _DiskIndex index,
     String path,
@@ -257,7 +259,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     DateTime? now,
   ]) =>
       !index.isPublic(path) &&
-      !_pins.containsKey(path) &&
+      !_isPinned(path) &&
       (now ?? _clock()).difference(lastUsed) >= idleExpiry;
 
   /// The start-up pass: deletes every private entry unopened for
@@ -322,7 +324,13 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     return _readBytes(index, _path(index, key));
   }
 
-  Future<Uint8List?> _readBytes(_DiskIndex index, String path) async {
+  Future<Uint8List?> _readBytes(_DiskIndex index, String path) async =>
+      (await _readBytesWithEntry(index, path))?.$1;
+
+  Future<(Uint8List, _DiskEntry)?> _readBytesWithEntry(
+    _DiskIndex index,
+    String path,
+  ) async {
     final entry = index.files[path];
     if (entry == null) return null;
     if (_expired(index, path, entry.$2)) {
@@ -337,7 +345,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
       final now = _clock();
       index.files[path] = (bytes.length, now, entry.$3);
       await _quietly(() => File(path).setLastModified(now));
-      return lookup.valid ? bytes : null;
+      return lookup.valid ? (bytes, entry) : null;
     } on FileSystemException {
       // Release our handle before queued removal can wait for it.
     } finally {
@@ -408,11 +416,15 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
   /// [previewFreshness], or without the header is deleted and reported as a
   /// miss.
   Future<Uint8List?> readPreview(AttachmentImageStoreKey key) async {
-    final bytes = await read(key);
-    if (bytes == null) return null;
+    final index = await _open();
+    if (index == null) return null;
+    final path = _path(index, key);
+    final result = await _readBytesWithEntry(index, path);
+    if (result == null) return null;
+    final (bytes, entry) = result;
     final body = _previewBody(bytes);
     if (body == null) {
-      await remove(key);
+      await _discard(index, path, entry);
       return null;
     }
     return body;
@@ -594,17 +606,16 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     );
     final waiter = _Waiter(onProgress);
     job.waiters.add(waiter);
-    final detached = Completer<void>();
     unawaited(
       cancel?.whenCancel.then<void>((_) {
         // After the download finished the waiter already owns its pin.
         if (job.finished || !job.waiters.remove(waiter)) return;
         if (job.waiters.isEmpty) job.shared.cancel();
-        detached.complete();
+        if (!waiter.detached.isCompleted) waiter.detached.complete();
       }),
     );
-    await Future.any([job.done.future, detached.future]);
-    if (!job.waiters.contains(waiter)) return null;
+    await Future.any([job.done.future, waiter.detached.future]);
+    if (job.purged || !job.waiters.contains(waiter)) return null;
     return AttachmentCachedFile._(this, File(path));
   }
 
@@ -626,7 +637,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
             waiter.progress?.call(received, total);
           }
         });
-        if (job.shared.isCancelled) {
+        if (job.purged || job.shared.isCancelled) {
           throw const FileSystemException('download cancelled');
         }
         final length = await part.length();
@@ -637,12 +648,17 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         }
         await _serial(
           () => _access.write(path, () async {
+            if (job.purged || job.shared.isCancelled) {
+              throw const FileSystemException('download cancelled');
+            }
             await part.rename(path);
             _register(index, path, length);
             // From this instant the entry is findable, every caller still
             // attached owns one pin, and later callers open the stored file:
             // nothing below (eviction included) can lose it.
-            _pins[path] = (_pins[path] ?? 0) + job.waiters.length;
+            if (job.waiters.isNotEmpty) {
+              _pins[path] = (_pins[path] ?? 0) + job.waiters.length;
+            }
             job.finished = true;
             if (identical(_downloads[path], job)) _downloads.remove(path);
             await _trim(index, keep: path);
@@ -651,6 +667,9 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
         job.done.complete();
       } catch (error, trace) {
         await _quietly(part.delete);
+        if (job.purged) {
+          await _quietly(() => part.parent.delete());
+        }
         job.finished = true;
         if (identical(_downloads[path], job)) _downloads.remove(path);
         job.done.completeError(error, trace);
@@ -690,7 +709,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
           ..sort((a, b) => a.value.$2.compareTo(b.value.$2));
     for (final entry in oldest) {
       if (index.total <= maxBytes * 9 ~/ 10) break;
-      if (entry.key == keep || _pins.containsKey(entry.key)) continue;
+      if (entry.key == keep || _isPinned(entry.key)) continue;
       await _delete(index, entry.key);
     }
   }
@@ -743,7 +762,7 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     if (index == null) return;
     await _serial(() async {
       for (final path in index.files.keys.toList()) {
-        if (_pins.containsKey(path)) continue;
+        if (_isPinned(path)) continue;
         if (namespace != null &&
             index.isPublic(path) !=
                 (namespace == AttachmentCacheNamespace.public)) {
@@ -825,11 +844,27 @@ class AttachmentDiskCache implements AttachmentImageByteStore {
     String principal,
   ) async => installed?.purgeAccount(origin, principal);
 
+  void _purgeDownloads(String directory) {
+    for (final path in _downloads.keys.toList()) {
+      if (!p.isWithin(directory, path)) continue;
+      final job = _downloads.remove(path);
+      if (job == null) continue;
+      job.purged = true;
+      for (final waiter in job.waiters.toList()) {
+        if (!waiter.detached.isCompleted) waiter.detached.complete();
+      }
+      job.waiters.clear();
+      if (!job.shared.isCancelled) job.shared.cancel('purged');
+    }
+  }
+
   Future<void> _purge(String relative) async {
     final index = await _open();
     if (index == null) return;
+    final directory = p.join(index.directory.path, relative);
+    _purgeDownloads(directory);
     await _serial(() async {
-      final directory = p.join(index.directory.path, relative);
+      _purgeDownloads(directory);
       // Revoked data goes even if a preview still holds it; that preview's
       // own authority check closes it.
       for (final path in index.files.keys.toList()) {
@@ -952,6 +987,7 @@ class _DiskIndex {
 class _Waiter {
   _Waiter(this.progress);
   final void Function(int received, int total)? progress;
+  final Completer<void> detached = Completer<void>();
 }
 
 class _Download {
@@ -959,4 +995,5 @@ class _Download {
   final Set<_Waiter> waiters = {};
   final Completer<void> done = Completer<void>();
   bool finished = false;
+  bool purged = false;
 }

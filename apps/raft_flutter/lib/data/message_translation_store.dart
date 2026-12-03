@@ -355,6 +355,9 @@ class MessageTranslationStore extends ChangeNotifier {
 
   /// Entries changed since the last device write.
   final _dirty = <String>{};
+  final _revokedChannelSeq = <(String, String), int>{};
+  final _revokedServerSeq = <String, int>{};
+  int _revocationTick = 0;
   Timer? _persist;
 
   /// Drops everything learned under another account.
@@ -377,6 +380,8 @@ class MessageTranslationStore extends ChangeNotifier {
     _fromDevice.clear();
     // Unwritten changes belong to the previous account.
     _dirty.clear();
+    _revokedChannelSeq.clear();
+    _revokedServerSeq.clear();
     _persist?.cancel();
     _persist = null;
     for (final timer in _timeouts.values) {
@@ -384,6 +389,53 @@ class MessageTranslationStore extends ChangeNotifier {
     }
     _timeouts.clear();
     _settingsErrors.clearAll();
+  }
+
+  /// Drops cached, queued and dirty translations of a revoked channel/thread
+  /// scope so neither pending debounced flushes nor in-flight restores can
+  /// resurrect them (even after switching servers).
+  void revokeChannel(String serverId, String channelId) {
+    _revokedChannelSeq[(serverId, channelId)] = ++_revocationTick;
+    final ids = [
+      for (final entry in _homes.entries)
+        if (entry.value.$1 == serverId && entry.value.$2 == channelId)
+          entry.key,
+    ];
+    for (final id in ids) {
+      _entries.remove(id);
+      _homes.remove(id);
+      _dirty.remove(id);
+      _fromDevice.remove(id);
+    }
+    if (_public == null && _serverId == serverId) {
+      _queued.removeWhere((_, message) => message.channelId == channelId);
+    }
+    if (ids.isNotEmpty) notifyListeners();
+  }
+
+  /// Drops cached, queued and dirty translations of a revoked server.
+  void revokeServer(String serverId) {
+    _revokedServerSeq[serverId] = ++_revocationTick;
+    final ids = [
+      for (final entry in _homes.entries)
+        if (entry.value.$1 == serverId) entry.key,
+    ];
+    for (final id in ids) {
+      _entries.remove(id);
+      _homes.remove(id);
+      _dirty.remove(id);
+      _fromDevice.remove(id);
+    }
+    _servers.remove(serverId);
+    _verified.remove(serverId);
+    _restored.remove(serverId);
+    _loading.remove(serverId);
+    _failedLoads.remove(serverId);
+    _settingsErrors.clear(serverId);
+    if (_public == null && _serverId == serverId) {
+      _queued.clear();
+    }
+    if (ids.isNotEmpty) notifyListeners();
   }
 
   PublicTranslationScope? _public;
@@ -496,15 +548,19 @@ class MessageTranslationStore extends ChangeNotifier {
     _loading.add(id);
     _failedLoads.remove(id);
     _settingsErrors.clear(id);
-    final epoch = _epoch, generation = w.client.generation;
+    final epoch = _epoch,
+        generation = w.client.generation,
+        revocationTick = _revocationTick;
+    bool current() =>
+        epoch == _epoch && (_revokedServerSeq[id] ?? 0) <= revocationTick;
     if (force) notifyListeners();
     unawaited(() async {
       try {
         final data = await w.client.get('/servers/$id/translation-settings');
-        if (epoch != _epoch) return;
+        if (!current()) return;
         _acceptGate(id, _gate(data));
       } on RaftApiException catch (e) {
-        if (epoch != _epoch) return;
+        if (!current()) return;
         if (e.status == 404 || e.status == 501) {
           _acceptGate(
             id,
@@ -515,13 +571,13 @@ class MessageTranslationStore extends ChangeNotifier {
           _settingsErrors.raise(id, _settingsLoadFailed(e));
         }
       } catch (e) {
-        if (epoch != _epoch) return;
+        if (!current()) return;
         if (generation == w.client.generation) {
           _failedLoads.add(id);
           _settingsErrors.raise(id, _settingsLoadFailed(e));
         }
       } finally {
-        if (epoch == _epoch) {
+        if (current()) {
           _loading.remove(id);
           notifyListeners();
         }
@@ -718,7 +774,9 @@ class MessageTranslationStore extends ChangeNotifier {
     final serial = ++_batch, epoch = _epoch;
     final generation = w.client.generation;
     final original = {for (final m in batch) m.id: m.content};
-    final server = _public == null ? _serverId : null;
+    final requestPublic = _public;
+    final requestServerId = _serverId;
+    final server = requestPublic == null ? requestServerId : null;
     for (final m in batch) {
       if (server != null) _homes[m.id] = (server, m.channelId);
       _fromDevice.remove(m.id);
@@ -740,7 +798,7 @@ class MessageTranslationStore extends ChangeNotifier {
       }
     }
     try {
-      final scope = _public;
+      final scope = requestPublic;
       final data = await w.client.post(
         scope == null
             ? '/message-translations:batch'
@@ -763,6 +821,7 @@ class MessageTranslationStore extends ChangeNotifier {
         final id = '${result['messageId']}';
         answered.add(id);
         final previous = _entries[id];
+        if (previous?.pendingBatch != serial) continue;
         final entry = _entry(result, original[id], previous?.showOriginal);
         _entries[id] = entry.status == MessageTranslationStatus.pending
             ? MessageTranslationEntry(
@@ -778,6 +837,7 @@ class MessageTranslationStore extends ChangeNotifier {
       }
       for (final id in ids) {
         if (answered.contains(id)) continue;
+        if (_entries[id]?.pendingBatch != serial) continue;
         _entries[id] = MessageTranslationEntry(
           messageId: id,
           status: MessageTranslationStatus.notFound,
@@ -788,10 +848,27 @@ class MessageTranslationStore extends ChangeNotifier {
       }
     } on RaftApiException catch (e) {
       if (epoch != _epoch) return;
-      _fail(ids, original, target, generation, unavailable: e.status);
+      _fail(
+        ids,
+        original,
+        target,
+        serial,
+        generation,
+        requestServerId,
+        requestPublic,
+        unavailable: e.status,
+      );
     } catch (_) {
       if (epoch != _epoch) return;
-      _fail(ids, original, target, generation);
+      _fail(
+        ids,
+        original,
+        target,
+        serial,
+        generation,
+        requestServerId,
+        requestPublic,
+      );
     } finally {
       if (epoch == _epoch) {
         _inFlight.remove(key);
@@ -807,14 +884,33 @@ class MessageTranslationStore extends ChangeNotifier {
     List<String> ids,
     Map<String, String> original,
     String target,
-    int generation, {
+    int serial,
+    int generation,
+    String? requestServerId,
+    PublicTranslationScope? requestPublic, {
     int? unavailable,
   }) {
+    final sameScope =
+        generation == w.client.generation &&
+        requestServerId == _serverId &&
+        (requestPublic != null) == (_public != null) &&
+        (requestPublic == null || requestPublic.slug == _public?.slug);
+    if (!sameScope) {
+      // The request was retired by a workspace or public-server switch, not
+      // answered for the current scope: drop only entries still owned by this
+      // batch and never disable the newly active server's gate.
+      for (final id in ids) {
+        if (_entries[id]?.pendingBatch == serial) _entries.remove(id);
+      }
+      return;
+    }
     if (unavailable == 404 || unavailable == 501) {
-      // Web: the API is not mounted here; forget the rows and hide the UI.
-      ids.forEach(_entries.remove);
-      final id = _serverId;
-      if (_public != null) {
+      // Web: the API is not mounted here; forget our pending rows and hide the
+      // UI for the originating server/public scope.
+      for (final id in ids) {
+        if (_entries[id]?.pendingBatch == serial) _entries.remove(id);
+      }
+      if (requestPublic != null) {
         _public = _public!.withAvailable(false);
         _publicGate = _ServerGate(
           enabled: _public!.enabled,
@@ -822,22 +918,18 @@ class MessageTranslationStore extends ChangeNotifier {
           canManage: false,
         );
         _memo = null;
-      } else if (id != null) {
-        _servers[id] = _ServerGate(
-          enabled: _servers[id]?.enabled ?? false,
+      } else if (requestServerId != null) {
+        _servers[requestServerId] = _ServerGate(
+          enabled: _servers[requestServerId]?.enabled ?? false,
           available: false,
-          canManage: _servers[id]?.canManage ?? false,
+          canManage: _servers[requestServerId]?.canManage ?? false,
         );
+        _memo = null;
       }
       return;
     }
-    if (generation != w.client.generation) {
-      // The request was retired by a workspace switch, not answered: leave
-      // the rows uncached so the next visit asks again.
-      ids.forEach(_entries.remove);
-      return;
-    }
     for (final id in ids) {
+      if (_entries[id]?.pendingBatch != serial) continue;
       _entries[id] = MessageTranslationEntry(
         messageId: id,
         status: MessageTranslationStatus.failed,
@@ -908,11 +1000,16 @@ class MessageTranslationStore extends ChangeNotifier {
     }
     if (!_restored.add(server)) return;
     final epoch = _epoch;
+    final revocationTick = _revocationTick;
     final (rows, gate) = await (
       w.readDeviceTranslations(server),
       w.readTranslationGate(server),
     ).wait;
-    if (_disposed || epoch != _epoch) return;
+    if (_disposed ||
+        epoch != _epoch ||
+        (_revokedServerSeq[server] ?? 0) > revocationTick) {
+      return;
+    }
     if (gate is Map && _servers[server] == null) {
       // Never adopted under another role than it was read under.
       if (gate['role'] == role && role != null) {
@@ -925,6 +1022,9 @@ class MessageTranslationStore extends ChangeNotifier {
       final entry = _restoredEntry(row);
       final channel = row['channelId'];
       if (entry == null || channel is! String) continue;
+      if ((_revokedChannelSeq[(server, channel)] ?? 0) > revocationTick) {
+        continue;
+      }
       if (_entries.containsKey(entry.messageId)) continue;
       _entries[entry.messageId] = entry;
       _homes[entry.messageId] = (server, channel);

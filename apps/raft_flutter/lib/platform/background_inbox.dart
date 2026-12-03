@@ -280,7 +280,10 @@ class BackgroundNotificationPolicy {
 
   /// Thread and task conversations use their parent channel's level.
   NotificationLevel levelOf(Map row) {
-    final child = row['kind'] == 'thread' || row['kind'] == 'task';
+    final child =
+        row['kind'] == 'thread' ||
+        row['kind'] == 'task' ||
+        row['conversationKind'] == 'task';
     final channel = row[child ? 'parentChannelId' : 'channelId'];
     return resolveEffectiveLevel(
       server: server,

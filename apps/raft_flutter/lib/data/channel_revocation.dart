@@ -16,6 +16,7 @@ class ChannelRevocationPlan {
     messageIds = Set.unmodifiable({
       ...messages.map((m) => m['id']),
       ...parentMessageIds,
+      ...?summaries[channelId]?.keys,
       if (identity != null &&
           (identity.parentChannelId == channelId ||
               threadChannelId == channelId))

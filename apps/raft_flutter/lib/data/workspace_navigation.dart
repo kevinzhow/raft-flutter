@@ -95,6 +95,7 @@ class WorkspaceNavigation {
   static const _profileQuery = <String, String?>{
     'profile': null,
     'agentTab': null,
+    'profileChannel': null,
   };
 
   /// The shell column's Artifact address (`artifact=`, `version=`,
@@ -110,10 +111,10 @@ class WorkspaceNavigation {
           to.withQuery(artifactSlotRemoval).uri;
 
   /// Navigate the profile slot without bumping the window revision.
-  void navigateProfile(RaftLocation next) {
+  void navigateProfile(RaftLocation next, {RaftNavigationKind? kind}) {
     final keep = profileOnlyTransition(location, next);
     final before = _revision;
-    navigate(next, kind: location.panelNavigationKindTo(next));
+    navigate(next, kind: kind ?? location.panelNavigationKindTo(next));
     if (keep) _revision = before;
   }
 
@@ -253,6 +254,7 @@ class WorkspaceNavigation {
     if (_index > 0 && _entries[_index - 1].uri == to.uri) {
       _entries.removeRange(_index, _entries.length);
       _index--;
+      if (_phoneFloor > _index) _phoneFloor = _index;
     } else {
       _entries[_index] = to;
     }
@@ -277,6 +279,7 @@ class WorkspaceNavigation {
       if (_entries[at].uri != _entries[at - 1].uri) continue;
       _entries.removeAt(at);
       if (_index >= at) _index--;
+      if (_phoneFloor >= at) _phoneFloor--;
       changed = true;
     }
     return changed;
@@ -301,7 +304,7 @@ class WorkspaceNavigation {
           : location.legacyTask != null
           ? location.withQuery({'legacyTask': null})
           : location.profile != null
-          ? location.withQuery({'profile': null})
+          ? location.withoutProfile()
           : location.content != null
           ? location.withQuery({
               'open': null,
@@ -313,8 +316,14 @@ class WorkspaceNavigation {
           : location.thread != null
           ? location.withQuery({'thread': null})
           : mobileTabHome(location);
-      if (location.task != null || location.legacyTask != null) {
+      if (location.channelPage == null &&
+          (location.task != null || location.legacyTask != null)) {
         navigateTask(fallback, kind: RaftNavigationKind.replace);
+      } else if (location.channelPage == null &&
+          location.task == null &&
+          location.legacyTask == null &&
+          location.profile != null) {
+        navigateProfile(fallback, kind: RaftNavigationKind.replace);
       } else {
         navigate(fallback, kind: RaftNavigationKind.replace);
       }
@@ -422,15 +431,21 @@ class WorkspaceNavigation {
     'administration',
     'billing',
   };
+  static String _settingsSectionForSlug(String slug) =>
+      switch (settingsTab(slug)) {
+        'server' => 'workspace-settings',
+        final tab when settingsSections.contains(tab) => tab,
+        _ => 'settings',
+      };
+
   static String sectionFor(RaftLocation value) => switch (value.route) {
     RaftRoute.channel || RaftRoute.dm => 'chat',
     RaftRoute.agent || RaftRoute.human || RaftRoute.members => 'members',
     RaftRoute.computer || RaftRoute.computers => 'computers',
     RaftRoute.settings =>
-      value.settingsPath.isEmpty ||
-              !settingsSections.contains(value.settingsPath.first)
+      value.settingsPath.isEmpty
           ? 'settings'
-          : value.settingsPath.first,
+          : _settingsSectionForSlug(value.settingsPath.first),
     RaftRoute.home => 'home',
     RaftRoute.releaseNotes => 'settings',
     RaftRoute.unknown => 'home',

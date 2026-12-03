@@ -74,6 +74,11 @@ extension SharedClientSession on RaftClient {
       return false;
     }
     if (previous != null && next.revision < previous.revision) return false;
+    if (previous != null &&
+        (next.credentialRevision > previous.credentialRevision ||
+            next.session.accessToken != previous.session.accessToken)) {
+      _lastRotatedAt = DateTime.now();
+    }
     _sharedSnapshot = next;
     _session = next.session;
     final record = RaftRecord(
@@ -114,12 +119,17 @@ extension SharedClientSession on RaftClient {
         _sharedSnapshot?.epoch != before.epoch) {
       throw const RaftApiException.staleScope();
     }
-    if (next.revision < _sharedSnapshot!.revision) return;
+    if (next.revision < _sharedSnapshot!.revision) {
+      _lastRotatedAt = DateTime.now();
+      return;
+    }
     if (!_acceptSharedSession(next)) throw const RaftApiException.staleScope();
+    _lastRotatedAt = DateTime.now();
   }
 
   void _retireSharedSession() {
     _sharedRevoked = true;
+    _lastRotatedAt = null;
     if (_session == null && user == null) return;
     _session = null;
     user = null;
