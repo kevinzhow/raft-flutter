@@ -79,12 +79,12 @@ abstract final class RaftTaskCompletionControlRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    _classList0,
+    _classPrefix0,
     [2395],
-    [..._classList0, 1809],
+    [..._classPrefix0, 1809],
     [2395, 1621],
   ];
-  static const List<int> _classList0 = [
+  static const List<int> _classPrefix0 = [
     2484,
     1879,
     2569,

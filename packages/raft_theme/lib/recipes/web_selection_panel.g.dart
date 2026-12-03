@@ -152,7 +152,7 @@ abstract final class RaftWebSelectionPanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    _classList0,
+    _classPrefix0,
     [1425, 2549, 1897, 1901, 1491, 2456, 2432, 2324],
     [1946, 2145],
     [2311],
@@ -162,9 +162,9 @@ abstract final class RaftWebSelectionPanelRecipe {
     [1425, 1676, 2084, 2549, 1897, 1491, 943, 954, 2454, 2650, 1907],
     [1707, 2163, 1426, 934, 2637, 2648, 2297, 2360],
     [2549, 2575],
-    [..._classList0, 2735],
+    [..._classPrefix0, 2735],
   ];
-  static const List<int> _classList0 = [
+  static const List<int> _classPrefix0 = [
     1943,
     2175,
     2302,

@@ -175,7 +175,7 @@ abstract final class RaftPopoverRecipe {
   static const List<List<int>> _lists = [
     [2533],
     [1895, 2796, 2297, 1170, 1171],
-    _classList2,
+    _classPrefix0,
     [1425, 1897, 1901, 2454, 2147, 1491, 2466, 2405, 2351],
     [1425, 2163, 1429, 1490, 2456, 2434, 2326, 1910],
     [1425, 1433, 1897, 1903, 1491, 2456, 2326, 1910],
@@ -233,9 +233,9 @@ abstract final class RaftPopoverRecipe {
     ],
     [1424, 1881, 934],
     [938],
-    [..._classList2, 2766, 1992],
+    [..._classPrefix0, 2766, 1992],
   ];
-  static const List<int> _classList2 = [
+  static const List<int> _classPrefix0 = [
     1943,
     2175,
     2302,

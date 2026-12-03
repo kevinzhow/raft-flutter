@@ -118,7 +118,7 @@ abstract final class RaftCopyableCodeRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [1630, 1425, 2775, 2163, 1897, 1491],
-    [2163, 1426, 1479, 2513, 940, 954, 913, 2665, 2648, 2454, 1916, 2476],
+    [..._classPrefix0, 2476],
     [938, 2775, 2163, 2020, 977],
     [2549, 9, 8, 392],
     [
@@ -148,7 +148,20 @@ abstract final class RaftCopyableCodeRecipe {
       18,
       19,
     ],
-    [2163, 1426, 1479, 2513, 940, 954, 913, 2665, 2648, 2454, 1916, 2146, 2477],
+    [..._classPrefix0, 2146, 2477],
+  ];
+  static const List<int> _classPrefix0 = [
+    2163,
+    1426,
+    1479,
+    2513,
+    940,
+    954,
+    913,
+    2665,
+    2648,
+    2454,
+    1916,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -194,32 +194,49 @@ function shareLists(literals, prefix, elementType) {
 const isTheme = (a) => a.key === 'theme' && a.values.join(',') === 'brutal,elegant' && !a.allowsUnset;
 const isBool = (a) => a.values.length === 2 && a.values.includes('true') && a.values.includes('false');
 
-// A list that extends another class list can reference its exact prefix.
-// Keep short lists inline so naming the prefix does not add much boilerplate.
+// Class sequences that start alike share their common prefix. Sorting is only
+// for finding prefixes: the utility order and the row indices stay the same.
 function classListDeclarations(lists) {
-  const byValue = new Map(lists.map((list, index) => [list.join(','), index]));
-  const prefixes = new Map();
-  for (const [index, list] of lists.entries()) {
-    for (let end = list.length - 1; end >= 8; end--) {
-      const prefixIndex = byValue.get(list.slice(0, end).join(','));
-      if (prefixIndex !== undefined) {
-        prefixes.set(index, prefixIndex);
-        break;
-      }
+  const minPrefixLength = 8;
+  const ordered = lists.toSorted((a, b) => {
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      if (a[i] !== b[i]) return a[i] - b[i];
     }
+    return a.length - b.length;
+  });
+  const prefixes = new Map();
+  for (let i = 1; i < ordered.length; i++) {
+    const previous = ordered[i - 1];
+    const list = ordered[i];
+    let length = 0;
+    while (length < Math.min(previous.length, list.length) && previous[length] === list[length]) length++;
+    if (length < minPrefixLength) continue;
+    const prefix = list.slice(0, length);
+    prefixes.set(prefix.join(','), prefix);
   }
-  const shared = new Set(prefixes.values());
-  const literal = (index, list) => {
-    const prefixIndex = prefixes.get(index);
-    if (prefixIndex === undefined) return `[${list.join(', ')}]`;
-    const remainder = list.slice(lists[prefixIndex].length);
-    return `[..._classList${prefixIndex}, ${remainder.join(', ')}]`;
-  };
+  const definitions = new Map();
+  function literal(list, maxPrefixLength) {
+    for (let length = maxPrefixLength; length >= minPrefixLength; length--) {
+      const key = list.slice(0, length).join(',');
+      const prefix = prefixes.get(key);
+      if (!prefix) continue;
+      if (!definitions.has(key)) {
+        const expression = literal(prefix, length - 1);
+        const name = `_classPrefix${definitions.size}`;
+        definitions.set(key, {name, expression});
+      }
+      const {name} = definitions.get(key);
+      if (length === list.length) return name;
+      return `[...${name}, ${list.slice(length).join(', ')}]`;
+    }
+    return `[${list.join(', ')}]`;
+  }
+  const rows = lists.map((list) => `    ${literal(list, list.length)},`);
   return [
     '  static const List<List<int>> _lists = [',
-    ...lists.map((list, index) => `    ${shared.has(index) ? `_classList${index}` : literal(index, list)},`),
+    ...rows,
     '  ];',
-    ...[...shared].map((index) => `  static const List<int> _classList${index} = ${literal(index, lists[index])};`),
+    ...[...definitions.values()].map(({name, expression}) => `  static const List<int> ${name} = ${expression};`),
   ];
 }
 

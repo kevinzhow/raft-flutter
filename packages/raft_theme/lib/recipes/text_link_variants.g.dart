@@ -83,12 +83,12 @@ abstract final class RaftTextLinkRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    _classList0,
-    [..._classList0, 976, 777, 784, 778],
-    _classList2,
-    [..._classList2, 976, 777, 784, 778],
+    _classPrefix1,
+    [..._classPrefix1, 976, 777, 784, 778],
+    _classPrefix2,
+    [..._classPrefix2, 976, 777, 784, 778],
   ];
-  static const List<int> _classList0 = [
+  static const List<int> _classPrefix0 = [
     2507,
     1362,
     2734,
@@ -97,22 +97,9 @@ abstract final class RaftTextLinkRecipe {
     1464,
     1377,
     1387,
-    1478,
-    2653,
-    1830,
   ];
-  static const List<int> _classList2 = [
-    2507,
-    1362,
-    2734,
-    2239,
-    2297,
-    1464,
-    1377,
-    1387,
-    1482,
-    2648,
-  ];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 1478, 2653, 1830];
+  static const List<int> _classPrefix2 = [..._classPrefix0, 1482, 2648];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

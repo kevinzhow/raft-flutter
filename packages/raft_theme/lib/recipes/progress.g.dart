@@ -147,7 +147,7 @@ abstract final class RaftProgressRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 568],
+    [..._classPrefix0, 568],
     [1425, 2163, 1897, 1901, 1493],
     [2163, 2731, 2647, 1482, 2648],
     [2549, 2606, 1479, 2666, 2650],
@@ -168,9 +168,20 @@ abstract final class RaftProgressRecipe {
       1885,
       1888,
     ],
-    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 569],
-    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 570],
-    [1647, 1514, 2775, 2163, 1490, 571, 572, 1481, 1193, 566],
+    [..._classPrefix0, 569],
+    [..._classPrefix0, 570],
+    [..._classPrefix0, 566],
+  ];
+  static const List<int> _classPrefix0 = [
+    1647,
+    1514,
+    2775,
+    2163,
+    1490,
+    571,
+    572,
+    1481,
+    1193,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

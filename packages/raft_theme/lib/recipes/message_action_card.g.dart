@@ -170,7 +170,7 @@ abstract final class RaftMessageActionCardRecipe {
     [938, 2190, 2647, 1480, 2653],
     [938, 1835, 2190, 1836, 1479, 2666, 1480, 2606, 2650],
     [2179, 2549, 2197, 2638, 1482, 2653],
-    _classList7,
+    _classPrefix0,
     [
       1425,
       2549,
@@ -195,15 +195,15 @@ abstract final class RaftMessageActionCardRecipe {
       1464,
       348,
     ],
-    [..._classList7, 814],
-    [..._classList7, 817],
-    [..._classList7, 815],
-    [..._classList7, 812],
-    [..._classList7, 818],
-    [..._classList7, 820],
-    [..._classList7, 813],
+    [..._classPrefix0, 814],
+    [..._classPrefix0, 817],
+    [..._classPrefix0, 815],
+    [..._classPrefix0, 812],
+    [..._classPrefix0, 818],
+    [..._classPrefix0, 820],
+    [..._classPrefix0, 813],
   ];
-  static const List<int> _classList7 = [
+  static const List<int> _classPrefix0 = [
     1879,
     1702,
     1897,

@@ -95,38 +95,23 @@ abstract final class RaftLabelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [
-      1639,
-      1879,
-      2774,
-      1897,
-      1489,
-      997,
-      2533,
-      1205,
-      1211,
-      1481,
-      2653,
-      2638,
-      1482,
-    ],
+    [..._classPrefix0, 2638, 1482],
     [1587, 2650],
     [2211, 1587, 1480, 2704, 2650],
-    [
-      1639,
-      1879,
-      2774,
-      1897,
-      1489,
-      997,
-      2533,
-      1205,
-      1211,
-      1481,
-      2653,
-      2647,
-      1482,
-    ],
+    [..._classPrefix0, 2647, 1482],
+  ];
+  static const List<int> _classPrefix0 = [
+    1639,
+    1879,
+    2774,
+    1897,
+    1489,
+    997,
+    2533,
+    1205,
+    1211,
+    1481,
+    2653,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

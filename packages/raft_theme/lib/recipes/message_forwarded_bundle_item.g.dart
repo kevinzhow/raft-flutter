@@ -143,12 +143,12 @@ abstract final class RaftMessageForwardedBundleItemRecipe {
     [1481, 2647, 1474, 2648],
     [2163, 2020, 2784],
     [1425, 1433, 2192, 1490],
-    _classList5,
+    _classPrefix0,
     [2163, 2731],
     [2549, 1479, 1480, 2650],
-    [..._classList5, 997, 1449, 1454, 1452, 1826, 699, 1457, 1464],
+    [..._classPrefix0, 997, 1449, 1454, 1452, 1826, 699, 1457, 1464],
   ];
-  static const List<int> _classList5 = [
+  static const List<int> _classPrefix0 = [
     1879,
     2020,
     1897,

@@ -118,12 +118,22 @@ abstract final class RaftFieldRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [1633, 1425, 1429, 1490],
-    [1634, 1425, 1899, 1491, 147, 94, 118, 133, 2638],
+    [..._classPrefix0, 2638],
     [938, 2783, 1586, 1481, 2653, 2638, 1482],
     [2783, 1586, 2638, 2650],
     [2783, 1586, 2638, 1482, 2644],
-    [1634, 1425, 1899, 1491, 147, 94, 118, 133, 2647],
+    [..._classPrefix0, 2647],
     [938, 2783, 1586, 1481, 2653, 2647, 1482],
+  ];
+  static const List<int> _classPrefix0 = [
+    1634,
+    1425,
+    1899,
+    1491,
+    147,
+    94,
+    118,
+    133,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

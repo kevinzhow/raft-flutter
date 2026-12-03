@@ -105,13 +105,13 @@ abstract final class RaftMessageEmbedRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    _classList0,
+    _classPrefix0,
     [2163, 2454, 2468],
     [2163],
-    [..._classList0, 2775, 2008, 1981],
-    [..._classList0, 2775, 2011],
+    [..._classPrefix1, 2008, 1981],
+    [..._classPrefix1, 2011],
   ];
-  static const List<int> _classList0 = [
+  static const List<int> _classPrefix0 = [
     1529,
     938,
     2163,
@@ -129,6 +129,7 @@ abstract final class RaftMessageEmbedRecipe {
     2219,
     2218,
   ];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 2775];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

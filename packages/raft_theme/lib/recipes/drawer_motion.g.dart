@@ -127,27 +127,27 @@ abstract final class RaftDrawerMotionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    _classList0,
-    _classList1,
+    _classPrefix0,
+    _classPrefix1,
     [2726, 1390, 1401, 2185, 1595, 1596],
     [2726, 1390, 2185, 1595, 1596],
-    [..._classList0, 518],
-    [..._classList1, 526, 533],
-    [..._classList1, 527, 534],
-    _classList7,
-    [..._classList7, 526, 533],
-    [..._classList7, 527, 534],
-    _classList10,
-    [..._classList10, 526, 533],
-    [..._classList10, 527, 534],
-    _classList13,
-    [..._classList13, 526, 533],
-    [..._classList13, 527, 534],
-    _classList16,
-    [..._classList16, 526, 533],
-    [..._classList16, 527, 534],
+    [..._classPrefix0, 518],
+    [..._classPrefix1, 526, 533],
+    [..._classPrefix1, 527, 534],
+    _classPrefix2,
+    [..._classPrefix2, 526, 533],
+    [..._classPrefix2, 527, 534],
+    _classPrefix3,
+    [..._classPrefix3, 526, 533],
+    [..._classPrefix3, 527, 534],
+    _classPrefix4,
+    [..._classPrefix4, 526, 533],
+    [..._classPrefix4, 527, 534],
+    _classPrefix5,
+    [..._classPrefix5, 526, 533],
+    [..._classPrefix5, 527, 534],
   ];
-  static const List<int> _classList0 = [
+  static const List<int> _classPrefix0 = [
     2283,
     2726,
     1391,
@@ -158,7 +158,7 @@ abstract final class RaftDrawerMotionRecipe {
     1218,
     2185,
   ];
-  static const List<int> _classList1 = [
+  static const List<int> _classPrefix1 = [
     508,
     511,
     503,
@@ -189,10 +189,10 @@ abstract final class RaftDrawerMotionRecipe {
     1287,
     2185,
   ];
-  static const List<int> _classList7 = [..._classList1, 515, 531, 538];
-  static const List<int> _classList10 = [..._classList1, 514, 532, 537];
-  static const List<int> _classList13 = [..._classList1, 512, 530, 535];
-  static const List<int> _classList16 = [..._classList1, 513, 529, 536];
+  static const List<int> _classPrefix2 = [..._classPrefix1, 515, 531, 538];
+  static const List<int> _classPrefix3 = [..._classPrefix1, 514, 532, 537];
+  static const List<int> _classPrefix4 = [..._classPrefix1, 512, 530, 535];
+  static const List<int> _classPrefix5 = [..._classPrefix1, 513, 529, 536];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

@@ -196,13 +196,13 @@ abstract final class RaftChoiceListRecipe {
   static const List<List<int>> _lists = [
     [1514, 2163, 1491],
     [249],
-    _classList2,
+    _classPrefix0,
     [2145, 2163, 2311],
     [1514, 1520, 1501, 1510],
     [983, 988, 1514, 1525, 1528, 1501, 1510],
     [983, 988, 1514, 1525, 1528],
     [983, 2453, 2431, 2324, 1481, 2638, 1474, 2650],
-    _classList8,
+    _classPrefix1,
     [1425, 1708, 2549, 1897],
     [1514, 2163, 1426, 1488],
     [2731, 1482, 2648, 1852],
@@ -210,16 +210,26 @@ abstract final class RaftChoiceListRecipe {
     [2484, 2797, 989, 1425, 1708, 1897, 2539, 2404, 2199, 2386, 1481, 2672],
     [2453, 2468, 1481, 2637, 2650],
     [2549, 961, 955, 2311],
-    [..._classList8, 2406],
+    [..._classPrefix1, 2406],
     [2163, 1491, 1425, 2145, 1426, 1429],
-    [..._classList2, 2145, 1426],
+    [..._classPrefix0, 2145, 1426],
     [2145, 2163, 2311, 1426],
     [2484, 2797, 989, 1425, 1708, 1897, 2539, 2199, 2386, 1481, 2672, 2409],
-    [..._classList8, 2407],
+    [..._classPrefix1, 2407],
     [2145, 2163, 2311, 1947],
     [2145, 2163, 2311, 1947, 1426],
   ];
-  static const List<int> _classList8 = [
+  static const List<int> _classPrefix0 = [
+    1425,
+    2163,
+    1429,
+    2302,
+    2512,
+    940,
+    954,
+    912,
+  ];
+  static const List<int> _classPrefix1 = [
     983,
     1425,
     2163,
@@ -237,16 +247,6 @@ abstract final class RaftChoiceListRecipe {
     2232,
     2230,
     1205,
-  ];
-  static const List<int> _classList2 = [
-    1425,
-    2163,
-    1429,
-    2302,
-    2512,
-    940,
-    954,
-    912,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

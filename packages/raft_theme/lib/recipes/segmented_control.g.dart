@@ -136,7 +136,7 @@ abstract final class RaftSegmentedControlRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    _classList0,
+    _classPrefix1,
     [
       1879,
       2163,
@@ -182,63 +182,63 @@ abstract final class RaftSegmentedControlRecipe {
     ],
     [2731],
     [1479, 2666, 1480],
-    [..._classList0, 1264, 1265, 1263, 1266, 1262],
-    _classList5,
-    [..._classList5, 1264, 1265, 1263, 1266, 1262],
-    _classList7,
-    [..._classList7, 1264, 1265, 1263, 1266, 1262],
-    _classList9,
-    [..._classList9, 1264, 1265, 1263, 1266, 1262],
-    _classList11,
-    [..._classList11, 1264, 1265, 1263, 1266, 1262],
-    _classList13,
-    [..._classList13, 1264, 1265, 1263, 1266, 1262],
-    _classList15,
-    [..._classList15, 1264, 1265, 1263, 1266, 1262],
-    _classList17,
-    [..._classList17, 1264, 1265, 1263, 1266, 1262],
-    _classList19,
-    [..._classList19, 1264, 1265, 1263, 1266, 1262],
-    _classList21,
-    [..._classList21, 1264, 1265, 1263, 1266, 1262],
-    _classList23,
-    [..._classList23, 1264, 1265, 1263, 1266, 1262],
-    _classList25,
-    [..._classList25, 1264, 1265, 1263, 1266, 1262],
-    _classList27,
-    [..._classList27, 1264, 1265, 1263, 1266, 1262],
-    _classList29,
-    [..._classList29, 1264, 1265, 1263, 1266, 1262],
-    _classList31,
-    [..._classList31, 1264, 1265, 1263, 1266, 1262],
-    _classList33,
-    [..._classList33, 1264, 1265, 1263, 1266, 1262],
-    _classList35,
-    [..._classList35, 1264, 1265, 1263, 1266, 1262],
-    _classList37,
-    [..._classList37, 1264, 1265, 1263, 1266, 1262],
-    _classList39,
-    [..._classList39, 1264, 1265, 1263, 1266, 1262],
-    _classList41,
-    [..._classList41, 1264, 1265, 1263, 1266, 1262],
-    _classList43,
-    [..._classList43, 1264, 1265, 1263, 1266, 1262],
-    _classList45,
-    [..._classList45, 1264, 1265, 1263, 1266, 1262],
-    _classList47,
-    [..._classList47, 1264, 1265, 1263, 1266, 1262],
-    _classList49,
-    [..._classList49, 1264, 1265, 1263, 1266, 1262],
-    _classList51,
-    [..._classList51, 1264, 1265, 1263, 1266, 1262],
-    _classList53,
-    [..._classList53, 1264, 1265, 1263, 1266, 1262],
-    _classList55,
-    [..._classList55, 1264, 1265, 1263, 1266, 1262],
-    _classList57,
-    [..._classList57, 1264, 1265, 1263, 1266, 1262],
+    [..._classPrefix1, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix2,
+    [..._classPrefix2, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix3,
+    [..._classPrefix3, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix4,
+    [..._classPrefix4, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix5,
+    [..._classPrefix5, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix6,
+    [..._classPrefix6, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix7,
+    [..._classPrefix7, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix8,
+    [..._classPrefix8, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix9,
+    [..._classPrefix9, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix10,
+    [..._classPrefix10, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix11,
+    [..._classPrefix11, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix12,
+    [..._classPrefix12, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix13,
+    [..._classPrefix13, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix14,
+    [..._classPrefix14, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix15,
+    [..._classPrefix15, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix16,
+    [..._classPrefix16, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix17,
+    [..._classPrefix17, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix18,
+    [..._classPrefix18, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix19,
+    [..._classPrefix19, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix20,
+    [..._classPrefix20, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix21,
+    [..._classPrefix21, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix22,
+    [..._classPrefix22, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix23,
+    [..._classPrefix23, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix24,
+    [..._classPrefix24, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix25,
+    [..._classPrefix25, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix26,
+    [..._classPrefix26, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix27,
+    [..._classPrefix27, 1264, 1265, 1263, 1266, 1262],
+    _classPrefix28,
+    [..._classPrefix28, 1264, 1265, 1263, 1266, 1262],
   ];
-  static const List<int> _classList0 = [
+  static const List<int> _classPrefix0 = [
     1879,
     2163,
     1897,
@@ -247,6 +247,9 @@ abstract final class RaftSegmentedControlRecipe {
     1431,
     1497,
     2505,
+  ];
+  static const List<int> _classPrefix1 = [
+    ..._classPrefix0,
     896,
     2318,
     574,
@@ -256,8 +259,8 @@ abstract final class RaftSegmentedControlRecipe {
     1290,
     1291,
   ];
-  static const List<int> _classList5 = [
-    ..._classList0,
+  static const List<int> _classPrefix2 = [
+    ..._classPrefix1,
     2549,
     1233,
     1234,
@@ -265,16 +268,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList7 = [
-    ..._classList0,
+  static const List<int> _classPrefix3 = [
+    ..._classPrefix1,
     227,
     228,
     226,
     229,
     225,
   ];
-  static const List<int> _classList9 = [
-    ..._classList7,
+  static const List<int> _classPrefix4 = [
+    ..._classPrefix3,
     2549,
     1233,
     1234,
@@ -282,16 +285,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList11 = [
-    ..._classList0,
+  static const List<int> _classPrefix5 = [
+    ..._classPrefix1,
     217,
     218,
     216,
     219,
     215,
   ];
-  static const List<int> _classList13 = [
-    ..._classList11,
+  static const List<int> _classPrefix6 = [
+    ..._classPrefix5,
     2549,
     1233,
     1234,
@@ -299,16 +302,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList15 = [
-    ..._classList0,
+  static const List<int> _classPrefix7 = [
+    ..._classPrefix1,
     212,
     213,
     211,
     214,
     210,
   ];
-  static const List<int> _classList17 = [
-    ..._classList15,
+  static const List<int> _classPrefix8 = [
+    ..._classPrefix7,
     2549,
     1233,
     1234,
@@ -316,16 +319,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList19 = [
-    ..._classList0,
+  static const List<int> _classPrefix9 = [
+    ..._classPrefix1,
     206,
     207,
     205,
     208,
     204,
   ];
-  static const List<int> _classList21 = [
-    ..._classList19,
+  static const List<int> _classPrefix10 = [
+    ..._classPrefix9,
     2549,
     1233,
     1234,
@@ -333,16 +336,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList23 = [
-    ..._classList0,
+  static const List<int> _classPrefix11 = [
+    ..._classPrefix1,
     222,
     223,
     221,
     224,
     220,
   ];
-  static const List<int> _classList25 = [
-    ..._classList23,
+  static const List<int> _classPrefix12 = [
+    ..._classPrefix11,
     2549,
     1233,
     1234,
@@ -350,16 +353,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList27 = [
-    ..._classList0,
+  static const List<int> _classPrefix13 = [
+    ..._classPrefix1,
     196,
     197,
     195,
     198,
     194,
   ];
-  static const List<int> _classList29 = [
-    ..._classList27,
+  static const List<int> _classPrefix14 = [
+    ..._classPrefix13,
     2549,
     1233,
     1234,
@@ -367,15 +370,8 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList31 = [
-    1879,
-    2163,
-    1897,
-    2774,
-    2020,
-    1431,
-    1497,
-    2505,
+  static const List<int> _classPrefix15 = [
+    ..._classPrefix0,
     2318,
     574,
     2064,
@@ -397,8 +393,8 @@ abstract final class RaftSegmentedControlRecipe {
     44,
     40,
   ];
-  static const List<int> _classList33 = [
-    ..._classList31,
+  static const List<int> _classPrefix16 = [
+    ..._classPrefix15,
     2549,
     1233,
     1234,
@@ -406,16 +402,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList35 = [
-    ..._classList31,
+  static const List<int> _classPrefix17 = [
+    ..._classPrefix15,
     227,
     228,
     226,
     229,
     225,
   ];
-  static const List<int> _classList37 = [
-    ..._classList35,
+  static const List<int> _classPrefix18 = [
+    ..._classPrefix17,
     2549,
     1233,
     1234,
@@ -423,16 +419,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList39 = [
-    ..._classList31,
+  static const List<int> _classPrefix19 = [
+    ..._classPrefix15,
     217,
     218,
     216,
     219,
     215,
   ];
-  static const List<int> _classList41 = [
-    ..._classList39,
+  static const List<int> _classPrefix20 = [
+    ..._classPrefix19,
     2549,
     1233,
     1234,
@@ -440,16 +436,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList43 = [
-    ..._classList31,
+  static const List<int> _classPrefix21 = [
+    ..._classPrefix15,
     212,
     213,
     211,
     214,
     210,
   ];
-  static const List<int> _classList45 = [
-    ..._classList43,
+  static const List<int> _classPrefix22 = [
+    ..._classPrefix21,
     2549,
     1233,
     1234,
@@ -457,16 +453,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList47 = [
-    ..._classList31,
+  static const List<int> _classPrefix23 = [
+    ..._classPrefix15,
     206,
     207,
     205,
     208,
     204,
   ];
-  static const List<int> _classList49 = [
-    ..._classList47,
+  static const List<int> _classPrefix24 = [
+    ..._classPrefix23,
     2549,
     1233,
     1234,
@@ -474,16 +470,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList51 = [
-    ..._classList31,
+  static const List<int> _classPrefix25 = [
+    ..._classPrefix15,
     222,
     223,
     221,
     224,
     220,
   ];
-  static const List<int> _classList53 = [
-    ..._classList51,
+  static const List<int> _classPrefix26 = [
+    ..._classPrefix25,
     2549,
     1233,
     1234,
@@ -491,16 +487,16 @@ abstract final class RaftSegmentedControlRecipe {
     1235,
     1231,
   ];
-  static const List<int> _classList55 = [
-    ..._classList31,
+  static const List<int> _classPrefix27 = [
+    ..._classPrefix15,
     196,
     197,
     195,
     198,
     194,
   ];
-  static const List<int> _classList57 = [
-    ..._classList55,
+  static const List<int> _classPrefix28 = [
+    ..._classPrefix27,
     2549,
     1233,
     1234,

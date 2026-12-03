@@ -151,7 +151,7 @@ abstract final class RaftMessageImageGalleryRecipe {
   static const List<List<int>> _lists = [
     [191, 2775, 2018, 2591],
     [1514, 1489],
-    _classList2,
+    _classPrefix0,
     [938, 2588],
     [691, 1881, 1425, 1897, 1902, 918],
     [691, 1881, 2725, 1396, 1819, 2297, 1446, 1447],
@@ -177,22 +177,22 @@ abstract final class RaftMessageImageGalleryRecipe {
       1464,
       474,
     ],
-    [..._classList2, 426],
-    [..._classList2, 425, 423],
-    _classList9,
-    [..._classList9, 426],
-    [..._classList9, 425, 423],
-    _classList12,
-    [..._classList12, 426],
-    [..._classList12, 425, 423],
-    _classList15,
-    [..._classList15, 426],
-    [..._classList15, 425, 423],
+    [..._classPrefix0, 426],
+    [..._classPrefix0, 425, 423],
+    _classPrefix1,
+    [..._classPrefix1, 426],
+    [..._classPrefix1, 425, 423],
+    _classPrefix2,
+    [..._classPrefix2, 426],
+    [..._classPrefix2, 425, 423],
+    _classPrefix3,
+    [..._classPrefix3, 426],
+    [..._classPrefix3, 425, 423],
     [1514, 1489, 1515],
     [1514, 1489, 1516],
     [1514, 1489, 1517],
   ];
-  static const List<int> _classList2 = [
+  static const List<int> _classPrefix0 = [
     1637,
     2484,
     2302,
@@ -206,8 +206,8 @@ abstract final class RaftMessageImageGalleryRecipe {
     1905,
     2512,
   ];
-  static const List<int> _classList9 = [..._classList2, 424, 428];
-  static const List<int> _classList12 = [
+  static const List<int> _classPrefix1 = [..._classPrefix0, 424, 428];
+  static const List<int> _classPrefix2 = [
     1637,
     2484,
     2302,
@@ -217,7 +217,7 @@ abstract final class RaftMessageImageGalleryRecipe {
     954,
     896,
   ];
-  static const List<int> _classList15 = [..._classList12, 424, 428];
+  static const List<int> _classPrefix3 = [..._classPrefix2, 424, 428];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

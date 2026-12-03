@@ -171,15 +171,7 @@ abstract final class RaftSelectionToolbarRecipe {
     [2549, 2404, 2779, 2638, 2650, 1239],
     [1487, 2080],
     [
-      462,
-      2056,
-      2551,
-      1902,
-      2448,
-      740,
-      2503,
-      2123,
-      2133,
+      ..._classPrefix0,
       2108,
       2106,
       2076,
@@ -199,15 +191,7 @@ abstract final class RaftSelectionToolbarRecipe {
     [1808, 1247, 462, 2056, 2551, 2448, 740, 2503, 2123, 2130],
     [462, 2551, 740, 2503, 2123],
     [
-      462,
-      2056,
-      2551,
-      1902,
-      2448,
-      740,
-      2503,
-      2123,
-      2133,
+      ..._classPrefix0,
       2106,
       2076,
       2075,
@@ -222,6 +206,17 @@ abstract final class RaftSelectionToolbarRecipe {
       2097,
       2107,
     ],
+  ];
+  static const List<int> _classPrefix0 = [
+    462,
+    2056,
+    2551,
+    1902,
+    2448,
+    740,
+    2503,
+    2123,
+    2133,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
