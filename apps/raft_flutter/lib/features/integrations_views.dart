@@ -1125,7 +1125,6 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
                   controller: w,
                   clientId: app.id,
                   service: app.source['clientId'] as String?,
-                  canManage: true,
                   topInset: awaitingApproval ? 0 : RaftSpace.x4,
                   groupLabel: (g) => _groupLabel(modal, g),
                   onError: (message) {
@@ -1904,7 +1903,7 @@ class _InstalledApp {
   String? get logoUrl => source['logoUrl'] as String?;
 }
 
-/// InstalledAppNotifications: GET
+/// InstalledAppNotifications for managers: GET
 /// /integrations/marketplace/:id/install/app-notifications, the approved /
 /// subscribed / active columns, and the approve action (PUT …/grant).
 class _InstalledAppPermissions extends StatefulWidget {
@@ -1912,7 +1911,6 @@ class _InstalledAppPermissions extends StatefulWidget {
     required this.controller,
     required this.clientId,
     required this.service,
-    required this.canManage,
     required this.topInset,
     required this.groupLabel,
     required this.onError,
@@ -1921,7 +1919,6 @@ class _InstalledAppPermissions extends StatefulWidget {
   final WorkspaceController controller;
   final String clientId;
   final String? service;
-  final bool canManage;
   final double topInset;
   final String Function(String group) groupLabel;
   final ValueChanged<String?> onError;
@@ -2154,14 +2151,12 @@ class _InstalledAppPermissionsState extends State<_InstalledAppPermissions> {
                 ],
               ],
             ),
-            action: widget.canManage
-                ? RaftButton(
-                    label: tr(saving ? 'Approving...' : 'Approve update'),
-                    tone: RaftButtonRecipeVariant.outline,
-                    size: RaftButtonRecipeSize.md,
-                    onPressed: saving ? null : () => approve(reviewed),
-                  )
-                : null,
+            action: RaftButton(
+              label: tr(saving ? 'Approving...' : 'Approve update'),
+              tone: RaftButtonRecipeVariant.outline,
+              size: RaftButtonRecipeSize.md,
+              onPressed: saving ? null : () => approve(reviewed),
+            ),
           ),
         ] else if (confirmed != null) ...[
           const SizedBox(height: RaftSpace.x3),
