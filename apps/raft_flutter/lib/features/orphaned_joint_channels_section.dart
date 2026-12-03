@@ -5,9 +5,9 @@ import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/feature_flag_client_facts.dart';
+import '../data/source_list_format.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
-import 'agent_activity_summaries.dart' show joinConjunction;
 import 'management_support.dart'
     show
         cachedServerFlag,

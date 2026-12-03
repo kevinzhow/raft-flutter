@@ -23,6 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/source_list_format.dart';
 import 'channel_side_drop_targets.dart';
 import 'channel_side_layout.dart';
 import 'channel_side_store.dart';
@@ -51,17 +52,11 @@ String channelSideDragTitle(BuildContext context, ChannelSideSection s) =>
       _ => s.name,
     };
 
-/// "A, B and C" the way `Intl.ListFormat` writes a conjunction.
-String channelSideNames(BuildContext context, List<String> names) {
-  final zh = Localizations.localeOf(context).languageCode == 'zh';
-  if (names.length < 2) return names.join();
-  final head = names.sublist(0, names.length - 1);
-  return zh
-      ? '${head.join('、')}和${names.last}'
-      : names.length == 2
-      ? '${names[0]} and ${names[1]}'
-      : '${head.join(', ')}, and ${names.last}';
-}
+String channelSideNames(BuildContext context, List<String> names) =>
+    joinConjunction(
+      names,
+      chinese: Localizations.localeOf(context).languageCode == 'zh',
+    );
 
 typedef _Head = ({BuildContext context, FocusNode focus});
 

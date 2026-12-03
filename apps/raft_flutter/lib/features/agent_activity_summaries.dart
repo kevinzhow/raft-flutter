@@ -4,7 +4,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/source_list_format.dart';
 import 'icu_message.dart';
+
+export '../data/source_list_format.dart' show joinConjunction;
 
 /// `PAGE_SIZE`.
 const activitySummariesPageSize = 30;
@@ -421,19 +424,6 @@ const turnActionMessages = <String, String>{
   'run_checks':
       'ran tests or checks {count, plural, one {once} other {# times}}',
 };
-
-/// `Intl.ListFormat` conjunction.
-String joinConjunction(List<String> parts, {required bool chinese}) {
-  if (parts.length < 2) return parts.join();
-  if (chinese) {
-    return parts.length == 2
-        ? '${parts[0]}和${parts[1]}'
-        : '${parts.sublist(0, parts.length - 1).join('、')}和${parts.last}';
-  }
-  return parts.length == 2
-      ? '${parts[0]} and ${parts[1]}'
-      : '${parts.sublist(0, parts.length - 1).join(', ')}, and ${parts.last}';
-}
 
 /// Web `formatTurnActions`: "ran 3 commands, read a file".
 String formatTurnActions(

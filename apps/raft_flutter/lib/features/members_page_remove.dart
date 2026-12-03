@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/source_list_format.dart';
 import '../data/workspace_controller.dart';
-import 'agent_activity_summaries.dart' show joinConjunction;
 import 'icu_message.dart';
 import 'member_removal_impact.dart';
 

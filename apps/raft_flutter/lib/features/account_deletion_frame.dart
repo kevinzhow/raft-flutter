@@ -8,6 +8,8 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import '../data/source_list_format.dart';
+
 /// Web metrics (Tailwind steps) that [RaftSpace] has no step for.
 abstract final class AccountDeletionMetrics {
   /// `gap-2.5`.
@@ -171,14 +173,7 @@ TextSpan accountDeletionDateSpan(
 }
 
 /// `Intl.ListFormat` conjunction for the server names.
-String accountDeletionList(BuildContext context, List<String> names) {
-  if (Localizations.localeOf(context).languageCode == 'zh') {
-    return names.join('、');
-  }
-  return switch (names.length) {
-    0 => '',
-    1 => names.single,
-    2 => '${names[0]} and ${names[1]}',
-    _ => '${names.take(names.length - 1).join(', ')}, and ${names.last}',
-  };
-}
+String accountDeletionList(BuildContext context, List<String> names) =>
+    Localizations.localeOf(context).languageCode == 'zh'
+    ? names.join('、')
+    : joinConjunction(names, chinese: false);
