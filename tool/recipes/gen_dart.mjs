@@ -123,30 +123,42 @@ function write(path, content) {
 // ---------------------------------------------------------- utilities
 const STATUS = { resolved: 'resolved', descendant: 'descendant', marker: 'marker', 'no-css': 'noCss' };
 const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
+
+function shareLists(literals, prefix, elementType) {
+  const counts = new Map();
+  for (const literal of literals) counts.set(literal, (counts.get(literal) ?? 0) + 1);
+  const shared = new Map();
+  for (const [literal, count] of counts) {
+    if (count > 1 && literal !== '[]') shared.set(literal, `_${prefix}${shared.size}`);
+  }
+  return {
+    reference: (literal) => shared.get(literal) ?? literal,
+    declarations: [...shared].map(([literal, name]) => `const ${name} = <${elementType}>${literal};`),
+  };
+}
+
 {
-  const declarationCounts = new Map();
-  const utilityDeclarations = model.utilities.map((u) => u.layers.map((layer) => {
+  const utilityLayers = model.utilities.map((u) => u.layers.map((layer) => {
     const declarations = layer.decls.map((d) =>
       `RaftDecl(${str(d.prop)}, ${ref(d.value)}${d.important ? ', true' : ''})`,
     );
-    const literal = `[${declarations.join(', ')}]`;
-    declarationCounts.set(literal, (declarationCounts.get(literal) ?? 0) + 1);
-    return literal;
+    return {
+      target: str(layer.target),
+      specificity: specInt(layer.spec),
+      conditions: `[${layer.atoms.map(str).join(', ')}]`,
+      declarations: `[${declarations.join(', ')}]`,
+    };
   }));
-  const sharedDeclarations = new Map();
+  const layers = utilityLayers.flat();
+  const sharedDeclarations = shareLists(layers.map((layer) => layer.declarations), 'declarations', 'RaftDecl');
+  const sharedConditions = shareLists(layers.map((layer) => layer.conditions), 'conditions', 'String');
   const rows = model.utilities.map((u, utilityIndex) => {
-    const layers = u.layers.map((layer, layerIndex) => {
-      const literal = utilityDeclarations[utilityIndex][layerIndex];
-      let declarations = literal;
-      if (declarationCounts.get(literal) > 1) {
-        if (!sharedDeclarations.has(literal)) {
-          sharedDeclarations.set(literal, `_declarations${sharedDeclarations.size}`);
-        }
-        declarations = sharedDeclarations.get(literal);
-      }
-      return `RaftLayer(${str(layer.target)}, [${layer.atoms.map(str).join(', ')}], ${specInt(layer.spec)}, ${declarations})`;
+    const resolvedLayers = utilityLayers[utilityIndex].map((layer) => {
+      const conditions = sharedConditions.reference(layer.conditions);
+      const declarations = sharedDeclarations.reference(layer.declarations);
+      return `RaftLayer(${layer.target}, ${conditions}, ${layer.specificity}, ${declarations})`;
     });
-    return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, [${layers.join(', ')}]),`;
+    return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, [${resolvedLayers.join(', ')}]),`;
   });
   const registered = Object.entries(model.registered).map(([k, v]) => `  ${str(k)}: ${v ? ref(v) : 'null'},`);
   const body = [
@@ -168,7 +180,9 @@ const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
     '',
     'const RaftRecipeEngine raftRecipeEngine = RaftRecipeEngine(raftRecipeUtilities, raftRecipeRegistered);',
     '',
-    ...[...sharedDeclarations].map(([literal, name]) => `const ${name} = <RaftDecl>${literal};`),
+    ...sharedDeclarations.declarations,
+    '',
+    ...sharedConditions.declarations,
     '',
     ...poolDecls,
     '',

@@ -75,7 +75,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       ),
       RaftLayer(
         ':is(& *)[data-slot=\'combobox-clear\']',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations5,
       ),
@@ -623,7 +623,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       ),
       RaftLayer(
         ':is(& *)[data-slot="sidebar-group-label"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations38,
       ),
@@ -915,7 +915,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       ]),
       RaftLayer(
         ':is(& > *)[data-slot="button"]:first-child::after',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         3001,
         [RaftDecl('left', CssNum(-6.5, 'px'))],
       ),
@@ -946,7 +946,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       ]),
       RaftLayer(
         ':is(& > *)[data-slot="button"]:last-child::after',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         3001,
         _declarations55,
       ),
@@ -991,7 +991,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftLayer(':is(& > *)[data-slot="button"]', [], 2000, _declarations4),
       RaftLayer(
         ':is(& > *)[data-slot="button"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations5,
       ),
@@ -1022,7 +1022,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       ),
       RaftLayer(
         ':is(& > *)[data-slot="combobox-input"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations62,
       ),
@@ -1423,12 +1423,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftLayer(':is(& > *)[data-slot="switch"]', [], 2000, [
         RaftDecl('margin-top', CssCalc(_v59)),
       ]),
-      RaftLayer(
-        ':is(& > *)[data-slot="switch"]',
-        ['pointer-fine', 'width>=768'],
-        2000,
-        [RaftDecl('margin-top', CssCalc(_v61))],
-      ),
+      RaftLayer(':is(& > *)[data-slot="switch"]', _conditions0, 2000, [
+        RaftDecl('margin-top', CssCalc(_v61)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -1464,7 +1461,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftLayer(':is(& > *)[data-slot="text-link"]', [], 2000, _declarations37),
       RaftLayer(
         ':is(& > *)[data-slot="text-link"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations38,
       ),
@@ -1804,7 +1801,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['container-width<672'],
+        _conditions1,
         2000,
         _declarations97,
       ),
@@ -1817,7 +1814,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<672'],
+        _conditions1,
         2000,
         _declarations98,
       ),
@@ -1830,7 +1827,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<672'],
+        _conditions1,
         2000,
         _declarations24,
       ),
@@ -1843,7 +1840,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<672'],
+        _conditions1,
         2000,
         _declarations99,
       ),
@@ -1856,7 +1853,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['container-width<672'],
+        _conditions1,
         2000,
         _declarations97,
       ),
@@ -1866,66 +1863,31 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '@max-[28rem]/announcement:flex-col',
     2212,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:announcement (width < 28rem)'],
-        1000,
-        _declarations100,
-      ),
-    ],
+    [RaftLayer('self', _conditions2, 1000, _declarations100)],
   ),
   RaftUtility(
     '@max-[28rem]/announcement:ml-0',
     2210,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:announcement (width < 28rem)'],
-        1000,
-        _declarations101,
-      ),
-    ],
+    [RaftLayer('self', _conditions2, 1000, _declarations101)],
   ),
   RaftUtility(
     '@max-[28rem]/announcement:w-full',
     2211,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:announcement (width < 28rem)'],
-        1000,
-        _declarations2,
-      ),
-    ],
+    [RaftLayer('self', _conditions2, 1000, _declarations2)],
   ),
   RaftUtility(
     '@max-[320px]/inbox-item-row:hidden',
     2193,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:inbox-item-row (width < 320px)'],
-        1000,
-        _declarations68,
-      ),
-    ],
+    [RaftLayer('self', _conditions3, 1000, _declarations68)],
   ),
   RaftUtility(
     '@max-[320px]/inbox-item-row:inline-flex',
     2194,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:inbox-item-row (width < 320px)'],
-        1000,
-        _declarations43,
-      ),
-    ],
+    [RaftLayer('self', _conditions3, 1000, _declarations43)],
   ),
   RaftUtility(
     '@max-lg:**:data-[slot=segmented-control-count]:sr-only',
@@ -1934,7 +1896,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['container-width<512'],
+        _conditions4,
         2000,
         _declarations97,
       ),
@@ -1947,7 +1909,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<512'],
+        _conditions4,
         2000,
         _declarations98,
       ),
@@ -1960,7 +1922,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<512'],
+        _conditions4,
         2000,
         _declarations24,
       ),
@@ -1973,7 +1935,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<512'],
+        _conditions4,
         2000,
         _declarations99,
       ),
@@ -1986,7 +1948,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['container-width<512'],
+        _conditions4,
         2000,
         _declarations97,
       ),
@@ -2007,7 +1969,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['container-width<448'],
+        _conditions5,
         2000,
         _declarations97,
       ),
@@ -2020,7 +1982,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<448'],
+        _conditions5,
         2000,
         _declarations98,
       ),
@@ -2033,7 +1995,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<448'],
+        _conditions5,
         2000,
         _declarations24,
       ),
@@ -2046,7 +2008,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<448'],
+        _conditions5,
         2000,
         _declarations99,
       ),
@@ -2059,7 +2021,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['container-width<448'],
+        _conditions5,
         2000,
         _declarations97,
       ),
@@ -2072,7 +2034,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['container-width<384'],
+        _conditions6,
         2000,
         _declarations97,
       ),
@@ -2085,7 +2047,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<384'],
+        _conditions6,
         2000,
         _declarations98,
       ),
@@ -2098,7 +2060,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<384'],
+        _conditions6,
         2000,
         _declarations24,
       ),
@@ -2111,7 +2073,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<384'],
+        _conditions6,
         2000,
         _declarations99,
       ),
@@ -2124,7 +2086,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['container-width<384'],
+        _conditions6,
         2000,
         _declarations97,
       ),
@@ -2137,7 +2099,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['container-width<576'],
+        _conditions7,
         2000,
         _declarations97,
       ),
@@ -2150,7 +2112,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<576'],
+        _conditions7,
         2000,
         _declarations98,
       ),
@@ -2163,7 +2125,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<576'],
+        _conditions7,
         2000,
         _declarations24,
       ),
@@ -2176,7 +2138,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<576'],
+        _conditions7,
         2000,
         _declarations99,
       ),
@@ -2189,7 +2151,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['container-width<576'],
+        _conditions7,
         2000,
         _declarations97,
       ),
@@ -2202,7 +2164,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['container-width<320'],
+        _conditions8,
         2000,
         _declarations97,
       ),
@@ -2215,7 +2177,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<320'],
+        _conditions8,
         2000,
         _declarations98,
       ),
@@ -2228,7 +2190,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<320'],
+        _conditions8,
         2000,
         _declarations24,
       ),
@@ -2241,7 +2203,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['container-width<320'],
+        _conditions8,
         2000,
         _declarations99,
       ),
@@ -2254,7 +2216,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['container-width<320'],
+        _conditions8,
         2000,
         _declarations97,
       ),
@@ -2264,53 +2226,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '@min-[360px]/bundle:auto-rows-32',
     2229,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:bundle (width >= 360px)'],
-        1000,
-        _declarations103,
-      ),
-    ],
+    [RaftLayer('self', _conditions9, 1000, _declarations103)],
   ),
   RaftUtility(
     '@min-[360px]/bundle:auto-rows-36',
     2230,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:bundle (width >= 360px)'],
-        1000,
-        _declarations104,
-      ),
-    ],
+    [RaftLayer('self', _conditions9, 1000, _declarations104)],
   ),
   RaftUtility(
     '@min-[360px]/gallery:auto-rows-[8rem]',
     2231,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:gallery (width >= 360px)'],
-        1000,
-        _declarations103,
-      ),
-    ],
+    [RaftLayer('self', _conditions10, 1000, _declarations103)],
   ),
   RaftUtility(
     '@min-[360px]/gallery:auto-rows-[9rem]',
     2232,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:gallery (width >= 360px)'],
-        1000,
-        _declarations104,
-      ),
-    ],
+    [RaftLayer('self', _conditions10, 1000, _declarations104)],
   ),
   RaftUtility(
     '@min-[452px]:has-[~[data-slot=banner-description]~[data-slot=banner-action]:not([data-wrap])]:col-end-[span_2]',
@@ -2333,136 +2267,68 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2234,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        [RaftDecl('grid-column-end', CssKeyword('auto'))],
-      ),
+      RaftLayer('self', _conditions11, 2000, [
+        RaftDecl('grid-column-end', CssKeyword('auto')),
+      ]),
     ],
   ),
   RaftUtility(
     '@min-[452px]:not-data-wrap:col-start-[calc(var(--banner-text-col,1)+1)]',
     2233,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        _declarations105,
-      ),
-    ],
+    [RaftLayer('self', _conditions11, 2000, _declarations105)],
   ),
   RaftUtility(
     '@min-[452px]:not-data-wrap:flex-nowrap',
     2238,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        _declarations106,
-      ),
-    ],
+    [RaftLayer('self', _conditions11, 2000, _declarations106)],
   ),
   RaftUtility(
     '@min-[452px]:not-data-wrap:h-lh',
     2237,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        _declarations40,
-      ),
-    ],
+    [RaftLayer('self', _conditions11, 2000, _declarations40)],
   ),
   RaftUtility(
     '@min-[452px]:not-data-wrap:mt-0',
     2236,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        _declarations107,
-      ),
-    ],
+    [RaftLayer('self', _conditions11, 2000, _declarations107)],
   ),
   RaftUtility(
     '@min-[452px]:not-data-wrap:row-start-(--banner-last-row,1)',
     2235,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        [RaftDecl('grid-row-start', _v87)],
-      ),
+      RaftLayer('self', _conditions11, 2000, [
+        RaftDecl('grid-row-start', _v87),
+      ]),
     ],
   ),
   RaftUtility(
     '@min-[452px]:not-data-wrap:self-end',
     2239,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container-width>=452', 'not:data-wrap'],
-        2000,
-        _declarations108,
-      ),
-    ],
+    [RaftLayer('self', _conditions11, 2000, _declarations108)],
   ),
   RaftUtility('@min-md/tasks:flex', 2242, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['container:tasks (width >= 28rem)'],
-      1000,
-      _declarations33,
-    ),
+    RaftLayer('self', _conditions12, 1000, _declarations33),
   ]),
   RaftUtility('@min-md/tasks:flex-wrap', 2243, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['container:tasks (width >= 28rem)'],
-      1000,
-      _declarations109,
-    ),
+    RaftLayer('self', _conditions12, 1000, _declarations109),
   ]),
   RaftUtility('@min-md/tasks:items-center', 2244, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['container:tasks (width >= 28rem)'],
-      1000,
-      _declarations35,
-    ),
+    RaftLayer('self', _conditions12, 1000, _declarations35),
   ]),
   RaftUtility(
     '@min-md/tasks:justify-between',
     2245,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['container:tasks (width >= 28rem)'],
-        1000,
-        _declarations1,
-      ),
-    ],
+    [RaftLayer('self', _conditions12, 1000, _declarations1)],
   ),
   RaftUtility('@min-md/tasks:mr-auto', 2241, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['container:tasks (width >= 28rem)'],
-      1000,
-      _declarations110,
-    ),
+    RaftLayer('self', _conditions12, 1000, _declarations110),
   ]),
   RaftUtility('[&+&]:pt-2', 2532, RaftUtilityStatus.descendant, [
     RaftLayer('& + .\\[\\&\\+\\&\\]\\:pt-2', [], 2000, _declarations111),
@@ -2503,7 +2369,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& > [data-slot=toast-body]:only-child',
-        ['not:data-has-description'],
+        _conditions13,
         4000,
         _declarations77,
       ),
@@ -2516,7 +2382,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& > [data-slot=toast-body]:only-child',
-        ['not:data-has-description'],
+        _conditions13,
         4000,
         _declarations112,
       ),
@@ -2527,16 +2393,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2543,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        [
-          'not:data-has-actions',
-          'not:data-has-description',
-          'not:data-has-icon',
-        ],
-        4000,
-        [RaftDecl('min-height', _v88)],
-      ),
+      RaftLayer('self', _conditions14, 4000, [RaftDecl('min-height', _v88)]),
     ],
   ),
   RaftUtility(
@@ -2544,16 +2401,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2544,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        [
-          'not:data-has-actions',
-          'not:data-has-description',
-          'not:data-has-icon',
-        ],
-        4000,
-        [RaftDecl('min-width', _v89)],
-      ),
+      RaftLayer('self', _conditions14, 4000, [RaftDecl('min-width', _v89)]),
     ],
   ),
   RaftUtility(
@@ -2561,16 +2409,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2545,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        [
-          'not:data-has-actions',
-          'not:data-has-description',
-          'not:data-has-icon',
-        ],
-        4000,
-        [RaftDecl('padding-left', _v90), RaftDecl('padding-right', _v90)],
-      ),
+      RaftLayer('self', _conditions14, 4000, [
+        RaftDecl('padding-left', _v90),
+        RaftDecl('padding-right', _v90),
+      ]),
     ],
   ),
   RaftUtility(
@@ -2578,16 +2420,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2546,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        [
-          'not:data-has-actions',
-          'not:data-has-description',
-          'not:data-has-icon',
-        ],
-        4000,
-        [RaftDecl('padding-top', _v91), RaftDecl('padding-bottom', _v91)],
-      ),
+      RaftLayer('self', _conditions14, 4000, [
+        RaftDecl('padding-top', _v91),
+        RaftDecl('padding-bottom', _v91),
+      ]),
     ],
   ),
   RaftUtility(
@@ -3373,12 +3209,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('[&>svg]:size-control-icon', 2634, RaftUtilityStatus.descendant, [
     RaftLayer('& > svg', [], 1001, _declarations148),
-    RaftLayer(
-      '& > svg',
-      ['pointer-fine', 'width>=768'],
-      1001,
-      _declarations125,
-    ),
+    RaftLayer('& > svg', _conditions0, 1001, _declarations125),
   ]),
   RaftUtility('[&>svg]:stroke-2', 2639, RaftUtilityStatus.descendant, [
     RaftLayer('& > svg', [], 1001, _declarations12),
@@ -3468,7 +3299,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& [data-slot=toast-body]',
-        ['data-has-description'],
+        _conditions15,
         3000,
         _declarations81,
       ),
@@ -3481,7 +3312,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& [data-slot=toast-icon]',
-        ['data-has-description'],
+        _conditions15,
         3000,
         _declarations81,
       ),
@@ -3507,7 +3338,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& [data-slot=sidebar-section-chevron]',
-        ['data-panel-open'],
+        _conditions16,
         3000,
         _declarations154,
       ),
@@ -3520,7 +3351,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& [data-slot=system-message-group-chevron]',
-        ['data-panel-open'],
+        _conditions16,
         3000,
         _declarations95,
       ),
@@ -3533,7 +3364,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& > [data-slot=description-item] + [data-slot=description-item] > [data-slot=description-term]',
-        ['data-stacked'],
+        _conditions17,
         5000,
         _declarations155,
       ),
@@ -3546,7 +3377,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& > [data-slot=description-item] > *',
-        ['data-stacked'],
+        _conditions17,
         3000,
         _declarations156,
       ),
@@ -3559,7 +3390,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& > [data-slot=description-item] > [data-slot=description-details]',
-        ['data-stacked'],
+        _conditions17,
         4000,
         _declarations123,
       ),
@@ -4119,12 +3950,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ),
   RaftUtility('[&_strong]:text-mono-meta', 2479, RaftUtilityStatus.descendant, [
     RaftLayer('& strong', [], 1001, _declarations189),
-    RaftLayer(
-      '& strong',
-      ['pointer-fine', 'width>=768'],
-      1001,
-      _declarations190,
-    ),
+    RaftLayer('& strong', _conditions0, 1001, _declarations190),
   ]),
   RaftUtility(
     '[&_strong]:text-sticker-ink',
@@ -4188,7 +4014,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftLayer('& svg:not([class*=\'size-\'])', [], 2001, _declarations148),
       RaftLayer(
         '& svg:not([class*=\'size-\'])',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2001,
         _declarations125,
       ),
@@ -4710,7 +4536,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, _declarations199),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations197),
+      RaftLayer('self', _conditions0, 1000, _declarations197),
     ],
   ),
   RaftUtility(
@@ -4719,7 +4545,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('--icon-inset', CssCalc(_v198))]),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations200),
+      RaftLayer('self', _conditions0, 1000, _declarations200),
     ],
   ),
   RaftUtility(
@@ -4728,7 +4554,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('--icon-inset', CssCalc(_v201))]),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations198),
+      RaftLayer('self', _conditions0, 1000, _declarations198),
     ],
   ),
   RaftUtility(
@@ -5204,30 +5030,22 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[@media(hover:none)]:opacity-100',
     2689,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['hover-none'], 1000, _declarations44),
-    ],
+    [RaftLayer('self', _conditions18, 1000, _declarations44)],
   ),
   RaftUtility('[@media(hover:none)]:size-5', 2688, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover-none'], 1000, _declarations52),
+    RaftLayer('self', _conditions18, 1000, _declarations52),
   ]),
   RaftUtility(
     '[@media(max-height:600px)]:[--shell-header-height:var(--header-height-short)]',
     2698,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['height<=600'],
-        1000,
-        [RaftDecl('--shell-header-height', _v226)],
-      ),
-      RaftLayer(
-        'self',
-        ['height<=600', 'pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--shell-header-height', CssCalc(_v229))],
-      ),
+      RaftLayer('self', _conditions19, 1000, [
+        RaftDecl('--shell-header-height', _v226),
+      ]),
+      RaftLayer('self', _conditions20, 1000, [
+        RaftDecl('--shell-header-height', CssCalc(_v229)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -5243,70 +5061,53 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2691,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['height<=600'], 1000, [RaftDecl('height', _v226)]),
-      RaftLayer(
-        'self',
-        ['height<=600', 'pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('height', CssCalc(_v229))],
-      ),
+      RaftLayer('self', _conditions19, 1000, [RaftDecl('height', _v226)]),
+      RaftLayer('self', _conditions20, 1000, [
+        RaftDecl('height', CssCalc(_v229)),
+      ]),
     ],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:min-h-8',
     2692,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations117),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations117)],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:pb-1.5',
     2697,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations203),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations203)],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:ps-[calc(var(--raft-frame-inset-start,0px)+(var(--rail-width-short)-1px-var(--rail-item-short))/2)]',
     2695,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations204),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations204)],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:pt-1.5',
     2696,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations202),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations202)],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:py-1',
     2694,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations205),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations205)],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:size-(--rail-item-short)',
     2690,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations206),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations206)],
   ),
   RaftUtility(
     '[@media(max-height:600px)]:w-(--rail-width-short)',
     2693,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600'], 1000, _declarations207),
-    ],
+    [RaftLayer('self', _conditions19, 1000, _declarations207)],
   ),
   RaftUtility(
     '[[data-size=\'2xs\']>&]:[&>svg]:size-3',
@@ -5440,82 +5241,46 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[[data-slot=code-block-body]>&]:col-start-2',
     2717,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=code-block-body'],
-        2000,
-        _declarations213,
-      ),
-    ],
+    [RaftLayer('self', _conditions21, 2000, _declarations213)],
   ),
   RaftUtility(
     '[[data-slot=code-block-body]>&]:ml-3',
     2721,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=code-block-body'],
-        2000,
-        [RaftDecl('margin-left', CssNum(12, 'px'))],
-      ),
+      RaftLayer('self', _conditions21, 2000, [
+        RaftDecl('margin-left', CssNum(12, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     '[[data-slot=code-block-body]>&]:mr-[calc(var(--control-embedded-inset)-0.75rem-1px)]',
     2720,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=code-block-body'],
-        2000,
-        _declarations114,
-      ),
-    ],
+    [RaftLayer('self', _conditions21, 2000, _declarations114)],
   ),
   RaftUtility(
     '[[data-slot=code-block-body]>&]:my-[calc(var(--control-embedded-inset)-0.5rem-1px)]',
     2719,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=code-block-body'],
-        2000,
-        [
-          RaftDecl('margin-top', CssCalc(_v238)),
-          RaftDecl('margin-bottom', CssCalc(_v238)),
-        ],
-      ),
+      RaftLayer('self', _conditions21, 2000, [
+        RaftDecl('margin-top', CssCalc(_v238)),
+        RaftDecl('margin-bottom', CssCalc(_v238)),
+      ]),
     ],
   ),
   RaftUtility(
     '[[data-slot=code-block-body]>&]:row-start-1',
     2718,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=code-block-body'],
-        2000,
-        _declarations10,
-      ),
-    ],
+    [RaftLayer('self', _conditions21, 2000, _declarations10)],
   ),
   RaftUtility(
     '[[data-slot=code-block-body]>&]:z-raised',
     2716,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=code-block-body'],
-        2000,
-        _declarations25,
-      ),
-    ],
+    [RaftLayer('self', _conditions21, 2000, _declarations25)],
   ),
   RaftUtility(
     '[[data-slot=comment-entry]+&]:mt-1',
@@ -5535,12 +5300,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2723,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=dialog-header'],
-        2000,
-        _declarations212,
-      ),
+      RaftLayer('self', _conditions22, 2000, _declarations212),
       RaftLayer(
         'self',
         ['ancestor:data-slot=dialog-header', 'pointer-fine', 'width>=768'],
@@ -5553,14 +5313,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[[data-slot=dialog-header]+&]:pt-3',
     2724,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=dialog-header'],
-        2000,
-        _declarations215,
-      ),
-    ],
+    [RaftLayer('self', _conditions22, 2000, _declarations215)],
   ),
   RaftUtility(
     '[[data-slot=field]>&]:-mt-0.5',
@@ -5579,27 +5332,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[[data-slot=form-section]+&]:border-line-hairline',
     2727,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=form-section'],
-        2000,
-        _declarations216,
-      ),
-    ],
+    [RaftLayer('self', _conditions23, 2000, _declarations216)],
   ),
   RaftUtility(
     '[[data-slot=form-section]+&]:border-t',
     2726,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=form-section'],
-        2000,
-        _declarations217,
-      ),
-    ],
+    [RaftLayer('self', _conditions23, 2000, _declarations217)],
   ),
   RaftUtility(
     '[[data-slot=list-row-body]>&]:mt-0.5',
@@ -5631,26 +5370,14 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[[data-slot=list-row][data-interactive]:not([data-attached])+&]:before:block',
     2731,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        ['ancestor:data-slot=list-row+data-interactive+not:data-attached'],
-        4001,
-        _declarations219,
-      ),
-    ],
+    [RaftLayer('::before', _conditions24, 4001, _declarations219)],
   ),
   RaftUtility(
     '[[data-slot=list-row][data-interactive]:not([data-attached])+&]:pt-(--settings-row-inset)',
     2730,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=list-row+data-interactive+not:data-attached'],
-        4000,
-        [RaftDecl('padding-top', _v240)],
-      ),
+      RaftLayer('self', _conditions24, 4000, [RaftDecl('padding-top', _v240)]),
     ],
   ),
   RaftUtility(
@@ -5709,49 +5436,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[[data-stacked]>[data-slot=message-action-card-property]+[data-slot=message-action-card-property]>&]:mt-2',
     2736,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'ancestor:data-slot=message-action-card-property',
-          'ancestor:data-stacked',
-        ],
-        4000,
-        _declarations155,
-      ),
-    ],
+    [RaftLayer('self', _conditions25, 4000, _declarations155)],
   ),
   RaftUtility(
     '[[data-stacked]>[data-slot=message-action-card-property]>&]:min-h-0',
     2737,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'ancestor:data-slot=message-action-card-property',
-          'ancestor:data-stacked',
-        ],
-        3000,
-        _declarations123,
-      ),
-    ],
+    [RaftLayer('self', _conditions25, 3000, _declarations123)],
   ),
   RaftUtility(
     '[[data-stacked]>[data-slot=message-action-card-property]>&]:py-0',
     2738,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'ancestor:data-slot=message-action-card-property',
-          'ancestor:data-stacked',
-        ],
-        3000,
-        _declarations23,
-      ),
-    ],
+    [RaftLayer('self', _conditions25, 3000, _declarations23)],
   ),
   RaftUtility(
     '[[data-toast-placement^=top]_&[data-ending-style]:not([data-swipe-direction])]:transform-[translateY(-120%)_scale(0.98)]',
@@ -5829,21 +5526,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('[button&]:bg-transparent', 2745, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations13),
+    RaftLayer('self', _conditions26, 1001, _declarations13),
   ]),
   RaftUtility('[button&]:border-0', 2744, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations14),
+    RaftLayer('self', _conditions26, 1001, _declarations14),
   ]),
   RaftUtility('[button&]:cursor-pointer', 2742, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations223),
+    RaftLayer('self', _conditions26, 1001, _declarations223),
   ]),
   RaftUtility(
     '[button&]:decoration-[1.5px]',
     2748,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['button'], 1001, _declarations131),
-    ],
+    [RaftLayer('self', _conditions26, 1001, _declarations131)],
   ),
   RaftUtility(
     '[button&]:enabled:active:overlay-medium',
@@ -5870,17 +5565,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     '[button&]:enabled:hover:overlay-medium',
     2753,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['button', 'enabled', 'hover'], 3001, _declarations222),
-    ],
+    [RaftLayer('self', _conditions27, 3001, _declarations222)],
   ),
   RaftUtility(
     '[button&]:enabled:hover:underline',
     2754,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['button', 'enabled', 'hover'], 3001, _declarations133),
-    ],
+    [RaftLayer('self', _conditions27, 3001, _declarations133)],
   ),
   RaftUtility(
     '[button&]:focus-visible:shadow-focus',
@@ -5891,24 +5582,22 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('[button&]:outline-none', 2750, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations170),
+    RaftLayer('self', _conditions26, 1001, _declarations170),
   ]),
   RaftUtility('[button&]:p-0', 2746, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations129),
+    RaftLayer('self', _conditions26, 1001, _declarations129),
   ]),
   RaftUtility('[button&]:rounded-chip', 2743, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations59),
+    RaftLayer('self', _conditions26, 1001, _declarations59),
   ]),
   RaftUtility('[button&]:text-start', 2747, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['button'], 1001, _declarations224),
+    RaftLayer('self', _conditions26, 1001, _declarations224),
   ]),
   RaftUtility(
     '[button&]:underline-offset-[3px]',
     2749,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['button'], 1001, _declarations134),
-    ],
+    [RaftLayer('self', _conditions26, 1001, _declarations134)],
   ),
   RaftUtility(
     '[contain-intrinsic-block-size:auto_1lh]',
@@ -5950,16 +5639,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2757,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['ancestor:label'],
-        1002,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssCalc(_v250)),
-          RaftDecl('bottom', CssCalc(_v250)),
-        ],
-      ),
+      RaftLayer('::after', _conditions28, 1002, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssCalc(_v250)),
+        RaftDecl('bottom', CssCalc(_v250)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -5967,16 +5651,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2758,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['ancestor:label'],
-        1002,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssCalc(_v252)),
-          RaftDecl('bottom', CssCalc(_v252)),
-        ],
-      ),
+      RaftLayer('::after', _conditions28, 1002, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssCalc(_v252)),
+        RaftDecl('bottom', CssCalc(_v252)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -5984,12 +5663,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2756,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:label'],
-        1001,
-        [RaftDecl('margin-top', _v248), RaftDecl('margin-bottom', _v248)],
-      ),
+      RaftLayer('self', _conditions28, 1001, [
+        RaftDecl('margin-top', _v248),
+        RaftDecl('margin-bottom', _v248),
+      ]),
     ],
   ),
   RaftUtility('[li+li>&]:before:block', 2759, RaftUtilityStatus.resolved, [
@@ -6039,72 +5716,55 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1416,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['active'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('background-color', _v256),
-        ],
-      ),
-      RaftLayer(
-        '::after',
-        ['active'],
-        2001,
-        [RaftDecl('background-color', _v259)],
-      ),
+      RaftLayer('::after', _conditions29, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('background-color', _v256),
+      ]),
+      RaftLayer('::after', _conditions29, 2001, [
+        RaftDecl('background-color', _v259),
+      ]),
     ],
   ),
   RaftUtility(
     'active:before:bg-fill-medium',
     1413,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['active'], 2001, _declarations226),
-    ],
+    [RaftLayer('::before', _conditions29, 2001, _declarations226)],
   ),
   RaftUtility(
     'active:before:transition-none',
     1414,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['active'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('transition-property', CssKeyword('none')),
-        ],
-      ),
+      RaftLayer('::before', _conditions29, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('transition-property', CssKeyword('none')),
+      ]),
     ],
   ),
   RaftUtility('active:bg-brand-soft', 1405, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['active'], 2000, _declarations227),
+    RaftLayer('self', _conditions29, 2000, _declarations227),
   ]),
   RaftUtility('active:bg-fill-frame-medium', 1406, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['active'], 2000, _declarations228),
+    RaftLayer('self', _conditions29, 2000, _declarations228),
   ]),
   RaftUtility('active:bg-fill-medium', 1407, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['active'], 2000, _declarations126),
+    RaftLayer('self', _conditions29, 2000, _declarations126),
   ]),
   RaftUtility('active:cursor-grabbing', 1404, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['active'], 2000, _declarations229),
+    RaftLayer('self', _conditions29, 2000, _declarations229),
   ]),
   RaftUtility('active:overlay-medium', 1408, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['active'], 2000, _declarations222),
+    RaftLayer('self', _conditions29, 2000, _declarations222),
   ]),
   RaftUtility(
     'active:overlay-sticker-medium',
     1409,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active'], 2000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions29, 2000, _declarations230)],
   ),
   RaftUtility('active:text-foreground', 1410, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['active'], 2000, _declarations128),
+    RaftLayer('self', _conditions29, 2000, _declarations128),
   ]),
   RaftUtility('after:-inset-2', 1275, RaftUtilityStatus.resolved, [
     RaftLayer('::after', [], 1001, [
@@ -6130,12 +5790,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('bottom', CssCalc(_v266)),
         RaftDecl('left', CssCalc(_v266)),
       ]),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations232,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations232),
     ],
   ),
   RaftUtility(
@@ -6144,12 +5799,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('::after', [], 1001, _declarations233),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations234,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations234),
     ],
   ),
   RaftUtility(
@@ -6172,12 +5822,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('::after', [], 1001, _declarations235),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations232,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations232),
     ],
   ),
   RaftUtility(
@@ -6250,12 +5895,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('top', CssCalc(_v266)),
         RaftDecl('bottom', CssCalc(_v266)),
       ]),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations239,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations239),
     ],
   ),
   RaftUtility(
@@ -6268,15 +5908,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('top', CssCalc(_v279)),
         RaftDecl('bottom', CssCalc(_v279)),
       ]),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        [
-          RaftDecl('top', CssNum(-12.5, 'px')),
-          RaftDecl('bottom', CssNum(-12.5, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions0, 1001, [
+        RaftDecl('top', CssNum(-12.5, 'px')),
+        RaftDecl('bottom', CssNum(-12.5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -6297,12 +5932,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('::after', [], 1001, _declarations240),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations239,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations239),
     ],
   ),
   RaftUtility('after:-mb-px', 1309, RaftUtilityStatus.resolved, [
@@ -6481,12 +6111,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('content', CssVar('--tw-content')),
         RaftDecl('top', CssNum(17, 'px')),
       ]),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        [RaftDecl('top', CssNum(18, 'px'))],
-      ),
+      RaftLayer('::after', _conditions0, 1001, [
+        RaftDecl('top', CssNum(18, 'px')),
+      ]),
     ],
   ),
   RaftUtility('after:transition-opacity', 1328, RaftUtilityStatus.resolved, [
@@ -6549,143 +6176,101 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'aria-disabled:[--list-row-ink-2:var(--foreground-disabled)]',
     1592,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations259),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations259)],
   ),
   RaftUtility(
     'aria-disabled:[--list-row-ink-3:var(--foreground-disabled)]',
     1593,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations260),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations260)],
   ),
   RaftUtility(
     'aria-disabled:[--list-row-ink:var(--foreground-disabled)]',
     1594,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations261),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations261)],
   ),
   RaftUtility(
     'aria-disabled:active:scale-none',
     1598,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['active', 'aria-disabled=true'],
-        3000,
-        [RaftDecl('scale', CssKeyword('none'))],
-      ),
+      RaftLayer('self', _conditions31, 3000, [
+        RaftDecl('scale', CssKeyword('none')),
+      ]),
     ],
   ),
   RaftUtility(
     'aria-disabled:active:translate-none',
     1597,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['active', 'aria-disabled=true'],
-        3000,
-        _declarations262,
-      ),
-    ],
+    [RaftLayer('self', _conditions31, 3000, _declarations262)],
   ),
   RaftUtility('aria-disabled:bg-fill-muted', 1584, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-disabled=true'], 2000, _declarations263),
+    RaftLayer('self', _conditions30, 2000, _declarations263),
   ]),
   RaftUtility('aria-disabled:bg-none', 1586, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-disabled=true'], 2000, _declarations29),
+    RaftLayer('self', _conditions30, 2000, _declarations29),
   ]),
   RaftUtility(
     'aria-disabled:bg-transparent',
     1585,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations13),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations13)],
   ),
   RaftUtility(
     'aria-disabled:border-line-hairline',
     1582,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations216),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations216)],
   ),
   RaftUtility(
     'aria-disabled:border-transparent',
     1583,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations127),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations127)],
   ),
   RaftUtility(
     'aria-disabled:cursor-not-allowed',
     1581,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations264),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations264)],
   ),
   RaftUtility(
     'aria-disabled:hover:no-underline',
     1596,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['aria-disabled=true', 'hover'],
-        3000,
-        _declarations265,
-      ),
-    ],
+    [RaftLayer('self', _conditions32, 3000, _declarations265)],
   ),
   RaftUtility(
     'aria-disabled:hover:translate-none',
     1595,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['aria-disabled=true', 'hover'],
-        3000,
-        _declarations262,
-      ),
-    ],
+    [RaftLayer('self', _conditions32, 3000, _declarations262)],
   ),
   RaftUtility('aria-disabled:inset-ring-0', 1591, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-disabled=true'], 2000, _declarations266),
+    RaftLayer('self', _conditions30, 2000, _declarations266),
   ]),
   RaftUtility('aria-disabled:opacity-100', 1589, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-disabled=true'], 2000, _declarations44),
+    RaftLayer('self', _conditions30, 2000, _declarations44),
   ]),
   RaftUtility('aria-disabled:opacity-40', 1588, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-disabled=true'], 2000, _declarations267),
+    RaftLayer('self', _conditions30, 2000, _declarations267),
   ]),
   RaftUtility('aria-disabled:ring-0', 1590, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-disabled=true'], 2000, _declarations15),
+    RaftLayer('self', _conditions30, 2000, _declarations15),
   ]),
   RaftUtility(
     'aria-disabled:text-foreground-disabled',
     1587,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations268),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations268)],
   ),
   RaftUtility(
     'aria-disabled:transform-none',
     1580,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-disabled=true'], 2000, _declarations269),
-    ],
+    [RaftLayer('self', _conditions30, 2000, _declarations269)],
   ),
   RaftUtility(
     'aria-expanded:bg-fill-frame-medium',
@@ -6709,37 +6294,31 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('aria-pressed:bg-selected', 1602, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-pressed=true'], 2000, _declarations270),
+    RaftLayer('self', _conditions33, 2000, _declarations270),
   ]),
   RaftUtility(
     'aria-pressed:border-sticker-ink',
     1601,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-pressed=true'], 2000, _declarations271),
-    ],
+    [RaftLayer('self', _conditions33, 2000, _declarations271)],
   ),
   RaftUtility('aria-pressed:ring-[1.5px]', 1604, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-pressed=true'], 2000, _declarations186),
+    RaftLayer('self', _conditions33, 2000, _declarations186),
   ]),
   RaftUtility(
     'aria-pressed:ring-sticker-edge',
     1605,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-pressed=true'], 2000, _declarations187),
-    ],
+    [RaftLayer('self', _conditions33, 2000, _declarations187)],
   ),
   RaftUtility(
     'aria-pressed:text-sticker-ink',
     1603,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['aria-pressed=true'], 2000, _declarations191),
-    ],
+    [RaftLayer('self', _conditions33, 2000, _declarations191)],
   ),
   RaftUtility('aria-pressed:z-raised', 1600, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['aria-pressed=true'], 2000, _declarations25),
+    RaftLayer('self', _conditions33, 2000, _declarations25),
   ]),
   RaftUtility(
     'aria-selected:active:bg-info-soft',
@@ -7709,7 +7288,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2469,
     RaftUtilityStatus.descendant,
     [
-      RaftLayer('& pre span', ['dark'], 1002, [RaftDecl('color', _v385)]),
+      RaftLayer('& pre span', _conditions34, 1002, [RaftDecl('color', _v385)]),
     ],
   ),
   RaftUtility(
@@ -7717,7 +7296,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2248,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['dark'], 1000, [RaftDecl('--badge-ring', _v386)]),
+      RaftLayer('self', _conditions34, 1000, [RaftDecl('--badge-ring', _v386)]),
     ],
   ),
   RaftUtility(
@@ -7725,15 +7304,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2247,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['dark'],
-        1000,
-        [
-          RaftDecl('--tw-shadow', CssList([_v388, _v390])),
-          RaftDecl('box-shadow', _v23),
-        ],
-      ),
+      RaftLayer('self', _conditions34, 1000, [
+        RaftDecl('--tw-shadow', CssList([_v388, _v390])),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility(
@@ -7748,9 +7322,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[busy=true]:cursor-wait',
     1826,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-busy=true'], 2000, _declarations298),
-    ],
+    [RaftLayer('self', _conditions35, 2000, _declarations298)],
   ),
   RaftUtility(
     'data-[busy=true]:disabled:opacity-100',
@@ -7764,17 +7336,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[busy=true]:opacity-dimmed',
     1827,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-busy=true'], 2000, _declarations300),
-    ],
+    [RaftLayer('self', _conditions35, 2000, _declarations300)],
   ),
   RaftUtility(
     'data-[busy=true]:pointer-events-none',
     1825,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-busy=true'], 2000, _declarations146),
-    ],
+    [RaftLayer('self', _conditions35, 2000, _declarations146)],
   ),
   RaftUtility(
     'data-[direction=down]:bottom-0',
@@ -7791,17 +7359,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[disabled=true]:bg-fill-muted',
     1835,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled=true'], 2000, _declarations263),
-    ],
+    [RaftLayer('self', _conditions36, 2000, _declarations263)],
   ),
   RaftUtility(
     'data-[disabled=true]:cursor-default',
     1833,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled=true'], 2000, _declarations86),
-    ],
+    [RaftLayer('self', _conditions36, 2000, _declarations86)],
   ),
   RaftUtility(
     'data-[disabled=true]:hover:bg-transparent',
@@ -7815,46 +7379,35 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[disabled=true]:opacity-100',
     1837,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled=true'], 2000, _declarations44),
-    ],
+    [RaftLayer('self', _conditions36, 2000, _declarations44)],
   ),
   RaftUtility(
     'data-[disabled=true]:pointer-events-none',
     1831,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled=true'], 2000, _declarations146),
-    ],
+    [RaftLayer('self', _conditions36, 2000, _declarations146)],
   ),
   RaftUtility(
     'data-[disabled=true]:text-foreground-disabled',
     1836,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled=true'], 2000, _declarations268),
-    ],
+    [RaftLayer('self', _conditions36, 2000, _declarations268)],
   ),
   RaftUtility(
     'data-[disabled=true]:touch-auto',
     1834,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-disabled=true'],
-        2000,
-        [RaftDecl('touch-action', CssKeyword('auto'))],
-      ),
+      RaftLayer('self', _conditions36, 2000, [
+        RaftDecl('touch-action', CssKeyword('auto')),
+      ]),
     ],
   ),
   RaftUtility(
     'data-[disabled=true]:transform-none',
     1832,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled=true'], 2000, _declarations269),
-    ],
+    [RaftLayer('self', _conditions36, 2000, _declarations269)],
   ),
   RaftUtility(
     'data-[dragging-source=true]:cursor-grabbing',
@@ -7868,33 +7421,24 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[dragging=true]:will-change-transform',
     1841,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-dragging=true'], 2000, _declarations302),
-    ],
+    [RaftLayer('self', _conditions37, 2000, _declarations302)],
   ),
   RaftUtility(
     'data-[dragging=true]:z-raised',
     1840,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-dragging=true'], 2000, _declarations25),
-    ],
+    [RaftLayer('self', _conditions37, 2000, _declarations25)],
   ),
   RaftUtility(
     'data-[drop-collapsed=true]:data-[drop-state=allowed]:[outline:1.5px_dashed_var(--line-strong)]',
     1843,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-drop-collapsed=true', 'data-drop-state=allowed'],
-        3000,
-        [
-          RaftDecl('outline-width', CssNum(1.5, 'px')),
-          RaftDecl('outline-style', CssKeyword('dashed')),
-          RaftDecl('outline-color', _v363),
-        ],
-      ),
+      RaftLayer('self', _conditions38, 3000, [
+        RaftDecl('outline-width', CssNum(1.5, 'px')),
+        RaftDecl('outline-style', CssKeyword('dashed')),
+        RaftDecl('outline-color', _v363),
+      ]),
     ],
   ),
   RaftUtility(
@@ -7902,12 +7446,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1844,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-drop-collapsed=true', 'data-drop-state=allowed'],
-        3000,
-        [RaftDecl('outline-offset', CssNum(4, 'px'))],
-      ),
+      RaftLayer('self', _conditions38, 3000, [
+        RaftDecl('outline-offset', CssNum(4, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -7930,25 +7471,18 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[exit=finish]:duration-150',
     1847,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-exit=finish'], 2000, _declarations6),
-    ],
+    [RaftLayer('self', _conditions39, 2000, _declarations6)],
   ),
   RaftUtility('data-[exit=finish]:ease-out', 1848, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-exit=finish'], 2000, _declarations159),
+    RaftLayer('self', _conditions39, 2000, _declarations159),
   ]),
   RaftUtility('data-[exit=finish]:scale-0', 1846, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['data-exit=finish'],
-      2000,
-      [
-        RaftDecl('--tw-scale-x', CssNum(0, '%')),
-        RaftDecl('--tw-scale-y', CssNum(0, '%')),
-        RaftDecl('--tw-scale-z', CssNum(0, '%')),
-        RaftDecl('scale', _v393),
-      ],
-    ),
+    RaftLayer('self', _conditions39, 2000, [
+      RaftDecl('--tw-scale-x', CssNum(0, '%')),
+      RaftDecl('--tw-scale-y', CssNum(0, '%')),
+      RaftDecl('--tw-scale-z', CssNum(0, '%')),
+      RaftDecl('scale', _v393),
+    ]),
   ]),
   RaftUtility(
     'data-[fit=contain]:object-contain',
@@ -7981,33 +7515,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[icon-kind=avatar]:bg-transparent',
     1855,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-icon-kind=avatar'], 2000, _declarations13),
-    ],
+    [RaftLayer('self', _conditions40, 2000, _declarations13)],
   ),
   RaftUtility(
     'data-[icon-kind=avatar]:border-transparent',
     1854,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-icon-kind=avatar'], 2000, _declarations127),
-    ],
+    [RaftLayer('self', _conditions40, 2000, _declarations127)],
   ),
   RaftUtility(
     'data-[icon-kind=avatar]:size-auto',
     1853,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-icon-kind=avatar'], 2000, _declarations303),
-    ],
+    [RaftLayer('self', _conditions40, 2000, _declarations303)],
   ),
   RaftUtility(
     'data-[indeterminate]:inset-y-0',
     1856,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-indeterminate'], 2000, _declarations304),
-    ],
+    [RaftLayer('self', _conditions41, 2000, _declarations304)],
   ),
   RaftUtility(
     'data-[interactive=true]:active:overlay-medium',
@@ -8047,58 +7573,44 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[layout=grid]:grid-cols-3',
     1861,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-layout=grid'], 2000, _declarations305),
-    ],
+    [RaftLayer('self', _conditions42, 2000, _declarations305)],
   ),
   RaftUtility(
     'data-[layout=grid]:grid-flow-row',
     1860,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-layout=grid'],
-        2000,
-        [RaftDecl('grid-auto-flow', CssKeyword('row'))],
-      ),
+      RaftLayer('self', _conditions42, 2000, [
+        RaftDecl('grid-auto-flow', CssKeyword('row')),
+      ]),
     ],
   ),
   RaftUtility(
     'data-[loading=true]:cursor-wait',
     1863,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-loading=true'], 2000, _declarations298),
-    ],
+    [RaftLayer('self', _conditions43, 2000, _declarations298)],
   ),
   RaftUtility(
     'data-[loading=true]:invisible',
     1862,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-loading=true'], 2000, _declarations306),
-    ],
+    [RaftLayer('self', _conditions43, 2000, _declarations306)],
   ),
   RaftUtility(
     'data-[loading=true]:opacity-100',
     1864,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-loading=true'], 2000, _declarations44),
-    ],
+    [RaftLayer('self', _conditions43, 2000, _declarations44)],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:-mb-3',
     1866,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal'],
-        2000,
-        [RaftDecl('margin-bottom', CssNum(-12, 'px'))],
-      ),
+      RaftLayer('self', _conditions44, 2000, [
+        RaftDecl('margin-bottom', CssNum(-12, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -8106,15 +7618,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1872,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['data-orientation=horizontal'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssNum(-1, 'px')),
-        ],
-      ),
+      RaftLayer('::before', _conditions44, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssNum(-1, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -8122,44 +7629,27 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1874,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['data-orientation=horizontal'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('height', CssNum(1, 'px')),
-        ],
-      ),
+      RaftLayer('::before', _conditions44, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('height', CssNum(1, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:before:left-0',
     1873,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        ['data-orientation=horizontal'],
-        2001,
-        _declarations250,
-      ),
-    ],
+    [RaftLayer('::before', _conditions44, 2001, _declarations250)],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:before:w-full',
     1875,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['data-orientation=horizontal'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('width', CssNum(100, '%')),
-        ],
-      ),
+      RaftLayer('::before', _conditions44, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('width', CssNum(100, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -8167,39 +7657,22 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1869,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal'],
-        2000,
-        [RaftDecl('cursor', CssKeyword('ns-resize'))],
-      ),
+      RaftLayer('self', _conditions44, 2000, [
+        RaftDecl('cursor', CssKeyword('ns-resize')),
+      ]),
     ],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:flex-row',
     1870,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal'],
-        2000,
-        _declarations307,
-      ),
-    ],
+    [RaftLayer('self', _conditions44, 2000, _declarations307)],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:flex-wrap',
     1871,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal'],
-        2000,
-        _declarations109,
-      ),
-    ],
+    [RaftLayer('self', _conditions44, 2000, _declarations109)],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:focus-visible:keyboard:before:h-0.5',
@@ -8225,54 +7698,34 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[orientation=horizontal]:h-3',
     1867,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal'],
-        2000,
-        _declarations308,
-      ),
-    ],
+    [RaftLayer('self', _conditions44, 2000, _declarations308)],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:mr-0',
     1865,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal'],
-        2000,
-        _declarations309,
-      ),
-    ],
+    [RaftLayer('self', _conditions44, 2000, _declarations309)],
   ),
   RaftUtility(
     'data-[orientation=horizontal]:w-full',
     1868,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-orientation=horizontal'], 2000, _declarations2),
-    ],
+    [RaftLayer('self', _conditions44, 2000, _declarations2)],
   ),
   RaftUtility(
     'data-[orientation=vertical]:flex-col',
     1876,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-orientation=vertical'], 2000, _declarations100),
-    ],
+    [RaftLayer('self', _conditions45, 2000, _declarations100)],
   ),
   RaftUtility(
     'data-[orientation=vertical]:items-stretch',
     1877,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-orientation=vertical'], 2000, _declarations310),
-    ],
+    [RaftLayer('self', _conditions45, 2000, _declarations310)],
   ),
   RaftUtility('data-[panel-open]:mb-2', 1878, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-panel-open'], 2000, _declarations311),
+    RaftLayer('self', _conditions16, 2000, _declarations311),
   ]),
   RaftUtility(
     'data-[reorderable=true]:cursor-pointer',
@@ -8286,115 +7739,78 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[selected=true]:[&_svg]:text-sticker-ink',
     2514,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& svg', ['data-selected=true'], 2001, _declarations191),
-    ],
+    [RaftLayer('& svg', _conditions46, 2001, _declarations191)],
   ),
   RaftUtility(
     'data-[selected=true]:active:before:overlay-sticker-medium',
     1895,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        ['active', 'data-selected=true'],
-        3001,
-        _declarations312,
-      ),
-    ],
+    [RaftLayer('::before', _conditions47, 3001, _declarations312)],
   ),
   RaftUtility(
     'data-[selected=true]:active:bg-info-soft',
     1894,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['active', 'data-selected=true'],
-        3000,
-        _declarations272,
-      ),
-    ],
+    [RaftLayer('self', _conditions47, 3000, _declarations272)],
   ),
   RaftUtility(
     'data-[selected=true]:before:bg-brand-soft',
     1889,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['data-selected=true'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('background-color', _v260),
-        ],
-      ),
+      RaftLayer('::before', _conditions46, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('background-color', _v260),
+      ]),
     ],
   ),
   RaftUtility(
     'data-[selected=true]:before:bg-selected',
     1890,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-selected=true'], 2001, _declarations313),
-    ],
+    [RaftLayer('::before', _conditions46, 2001, _declarations313)],
   ),
   RaftUtility(
     'data-[selected=true]:before:border-sticker-ink',
     1888,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-selected=true'], 2001, _declarations245),
-    ],
+    [RaftLayer('::before', _conditions46, 2001, _declarations245)],
   ),
   RaftUtility(
     'data-[selected=true]:before:ring-[1.5px]',
     1891,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-selected=true'], 2001, _declarations314),
-    ],
+    [RaftLayer('::before', _conditions46, 2001, _declarations314)],
   ),
   RaftUtility(
     'data-[selected=true]:before:ring-sticker-edge',
     1892,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-selected=true'], 2001, _declarations315),
-    ],
+    [RaftLayer('::before', _conditions46, 2001, _declarations315)],
   ),
   RaftUtility(
     'data-[selected=true]:bg-info-soft',
     1881,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations272),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations272)],
   ),
   RaftUtility(
     'data-[selected=true]:bg-layer-frame-active',
     1882,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations27),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations27)],
   ),
   RaftUtility(
     'data-[selected=true]:border-line-frame-active',
     1880,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations28),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations28)],
   ),
   RaftUtility(
     'data-[selected=true]:font-bold',
     1883,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations163),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations163)],
   ),
   RaftUtility(
     'data-[selected=true]:hover:bg-info-soft',
@@ -8413,33 +7829,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[selected=true]:ring-[1.5px]',
     1886,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations186),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations186)],
   ),
   RaftUtility(
     'data-[selected=true]:ring-sticker-edge',
     1887,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations187),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations187)],
   ),
   RaftUtility(
     'data-[selected=true]:text-foreground',
     1884,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations128),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations128)],
   ),
   RaftUtility(
     'data-[selected=true]:text-foreground-on-frame-active',
     1885,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-selected=true'], 2000, _declarations30),
-    ],
+    [RaftLayer('self', _conditions46, 2000, _declarations30)],
   ),
   RaftUtility(
     'data-[separator=active]:before:bg-foreground-muted',
@@ -8450,311 +7858,200 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-[side=bottom]:-top-1', 1897, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=bottom'], 2000, _declarations96),
+    RaftLayer('self', _conditions48, 2000, _declarations96),
   ]),
   RaftUtility('data-[side=bottom]:border-l', 1901, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=bottom'], 2000, _declarations289),
+    RaftLayer('self', _conditions48, 2000, _declarations289),
   ]),
   RaftUtility('data-[side=bottom]:border-t', 1900, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=bottom'], 2000, _declarations217),
+    RaftLayer('self', _conditions48, 2000, _declarations217),
   ]),
   RaftUtility(
     'data-[side=bottom]:rotate-180',
     1899,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=bottom'], 2000, _declarations317),
-    ],
+    [RaftLayer('self', _conditions48, 2000, _declarations317)],
   ),
   RaftUtility(
     'data-[side=bottom]:top-[-5px]',
     1898,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-side=bottom'],
-        2000,
-        [RaftDecl('top', CssNum(-5, 'px'))],
-      ),
+      RaftLayer('self', _conditions48, 2000, [
+        RaftDecl('top', CssNum(-5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'data-[side=inline-end]:data-[dir=ltr]:-left-1',
     1905,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=ltr', 'data-side=inline-end'],
-        3000,
-        _declarations318,
-      ),
-    ],
+    [RaftLayer('self', _conditions49, 3000, _declarations318)],
   ),
   RaftUtility(
     'data-[side=inline-end]:data-[dir=ltr]:border-b',
     1906,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=ltr', 'data-side=inline-end'],
-        3000,
-        _declarations285,
-      ),
-    ],
+    [RaftLayer('self', _conditions49, 3000, _declarations285)],
   ),
   RaftUtility(
     'data-[side=inline-end]:data-[dir=ltr]:border-l',
     1907,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=ltr', 'data-side=inline-end'],
-        3000,
-        _declarations289,
-      ),
-    ],
+    [RaftLayer('self', _conditions49, 3000, _declarations289)],
   ),
   RaftUtility(
     'data-[side=inline-end]:data-[dir=rtl]:-right-1',
     1908,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=rtl', 'data-side=inline-end'],
-        3000,
-        _declarations94,
-      ),
-    ],
+    [RaftLayer('self', _conditions50, 3000, _declarations94)],
   ),
   RaftUtility(
     'data-[side=inline-end]:data-[dir=rtl]:border-r',
     1910,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=rtl', 'data-side=inline-end'],
-        3000,
-        _declarations292,
-      ),
-    ],
+    [RaftLayer('self', _conditions50, 3000, _declarations292)],
   ),
   RaftUtility(
     'data-[side=inline-end]:data-[dir=rtl]:border-t',
     1909,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=rtl', 'data-side=inline-end'],
-        3000,
-        _declarations217,
-      ),
-    ],
+    [RaftLayer('self', _conditions50, 3000, _declarations217)],
   ),
   RaftUtility(
     'data-[side=inline-end]:left-[-7px]',
     1902,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=inline-end'], 2000, _declarations319),
-    ],
+    [RaftLayer('self', _conditions51, 2000, _declarations319)],
   ),
   RaftUtility(
     'data-[side=inline-end]:left-[-8px]',
     1903,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=inline-end'], 2000, _declarations320),
-    ],
+    [RaftLayer('self', _conditions51, 2000, _declarations320)],
   ),
   RaftUtility(
     'data-[side=inline-end]:rotate-90',
     1904,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=inline-end'], 2000, _declarations154),
-    ],
+    [RaftLayer('self', _conditions51, 2000, _declarations154)],
   ),
   RaftUtility(
     'data-[side=inline-start]:-rotate-90',
     1913,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=inline-start'], 2000, _declarations95),
-    ],
+    [RaftLayer('self', _conditions52, 2000, _declarations95)],
   ),
   RaftUtility(
     'data-[side=inline-start]:data-[dir=ltr]:-right-1',
     1914,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=ltr', 'data-side=inline-start'],
-        3000,
-        _declarations94,
-      ),
-    ],
+    [RaftLayer('self', _conditions53, 3000, _declarations94)],
   ),
   RaftUtility(
     'data-[side=inline-start]:data-[dir=ltr]:border-r',
     1916,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=ltr', 'data-side=inline-start'],
-        3000,
-        _declarations292,
-      ),
-    ],
+    [RaftLayer('self', _conditions53, 3000, _declarations292)],
   ),
   RaftUtility(
     'data-[side=inline-start]:data-[dir=ltr]:border-t',
     1915,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=ltr', 'data-side=inline-start'],
-        3000,
-        _declarations217,
-      ),
-    ],
+    [RaftLayer('self', _conditions53, 3000, _declarations217)],
   ),
   RaftUtility(
     'data-[side=inline-start]:data-[dir=rtl]:-left-1',
     1917,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=rtl', 'data-side=inline-start'],
-        3000,
-        _declarations318,
-      ),
-    ],
+    [RaftLayer('self', _conditions54, 3000, _declarations318)],
   ),
   RaftUtility(
     'data-[side=inline-start]:data-[dir=rtl]:border-b',
     1918,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=rtl', 'data-side=inline-start'],
-        3000,
-        _declarations285,
-      ),
-    ],
+    [RaftLayer('self', _conditions54, 3000, _declarations285)],
   ),
   RaftUtility(
     'data-[side=inline-start]:data-[dir=rtl]:border-l',
     1919,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-dir=rtl', 'data-side=inline-start'],
-        3000,
-        _declarations289,
-      ),
-    ],
+    [RaftLayer('self', _conditions54, 3000, _declarations289)],
   ),
   RaftUtility(
     'data-[side=inline-start]:right-[-7px]',
     1911,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=inline-start'], 2000, _declarations321),
-    ],
+    [RaftLayer('self', _conditions52, 2000, _declarations321)],
   ),
   RaftUtility(
     'data-[side=inline-start]:right-[-8px]',
     1912,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=inline-start'], 2000, _declarations322),
-    ],
+    [RaftLayer('self', _conditions52, 2000, _declarations322)],
   ),
   RaftUtility('data-[side=left]:-right-1', 1920, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=left'], 2000, _declarations94),
+    RaftLayer('self', _conditions55, 2000, _declarations94),
   ]),
   RaftUtility('data-[side=left]:-rotate-90', 1923, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=left'], 2000, _declarations95),
+    RaftLayer('self', _conditions55, 2000, _declarations95),
   ]),
   RaftUtility('data-[side=left]:border-r', 1925, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=left'], 2000, _declarations292),
+    RaftLayer('self', _conditions55, 2000, _declarations292),
   ]),
   RaftUtility('data-[side=left]:border-t', 1924, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=left'], 2000, _declarations217),
+    RaftLayer('self', _conditions55, 2000, _declarations217),
   ]),
   RaftUtility(
     'data-[side=left]:right-[-7px]',
     1921,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=left'], 2000, _declarations321),
-    ],
+    [RaftLayer('self', _conditions55, 2000, _declarations321)],
   ),
   RaftUtility(
     'data-[side=left]:right-[-8px]',
     1922,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=left'], 2000, _declarations322),
-    ],
+    [RaftLayer('self', _conditions55, 2000, _declarations322)],
   ),
   RaftUtility('data-[side=right]:-left-1', 1926, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=right'], 2000, _declarations318),
+    RaftLayer('self', _conditions56, 2000, _declarations318),
   ]),
   RaftUtility('data-[side=right]:border-b', 1930, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=right'], 2000, _declarations285),
+    RaftLayer('self', _conditions56, 2000, _declarations285),
   ]),
   RaftUtility('data-[side=right]:border-l', 1931, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=right'], 2000, _declarations289),
+    RaftLayer('self', _conditions56, 2000, _declarations289),
   ]),
   RaftUtility(
     'data-[side=right]:left-[-7px]',
     1927,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=right'], 2000, _declarations319),
-    ],
+    [RaftLayer('self', _conditions56, 2000, _declarations319)],
   ),
   RaftUtility(
     'data-[side=right]:left-[-8px]',
     1928,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=right'], 2000, _declarations320),
-    ],
+    [RaftLayer('self', _conditions56, 2000, _declarations320)],
   ),
   RaftUtility('data-[side=right]:rotate-90', 1929, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=right'], 2000, _declarations154),
+    RaftLayer('self', _conditions56, 2000, _declarations154),
   ]),
   RaftUtility('data-[side=top]:-bottom-1', 1932, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=top'], 2000, _declarations90),
+    RaftLayer('self', _conditions57, 2000, _declarations90),
   ]),
   RaftUtility('data-[side=top]:border-b', 1935, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=top'], 2000, _declarations285),
+    RaftLayer('self', _conditions57, 2000, _declarations285),
   ]),
   RaftUtility('data-[side=top]:border-r', 1934, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-side=top'], 2000, _declarations292),
+    RaftLayer('self', _conditions57, 2000, _declarations292),
   ]),
   RaftUtility(
     'data-[side=top]:bottom-[-5px]',
     1933,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-side=top'], 2000, _declarations323),
-    ],
+    [RaftLayer('self', _conditions57, 2000, _declarations323)],
   ),
   RaftUtility(
     'data-[size=lg]:rounded-(--control-radius)',
@@ -8787,17 +8084,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[sorting=true]:overflow-x-hidden',
     2087,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-sorting=true'], 2000, _declarations326),
-    ],
+    [RaftLayer('self', _conditions58, 2000, _declarations326)],
   ),
   RaftUtility(
     'data-[sorting=true]:overflow-y-hidden',
     2088,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-sorting=true'], 2000, _declarations327),
-    ],
+    [RaftLayer('self', _conditions58, 2000, _declarations327)],
   ),
   RaftUtility(
     'data-[state=copied]:**:data-[icon=check]:opacity-100',
@@ -8806,7 +8099,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="check"]',
-        ['data-state=copied'],
+        _conditions59,
         3000,
         _declarations44,
       ),
@@ -8819,7 +8112,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="check"]',
-        ['data-state=copied'],
+        _conditions59,
         3000,
         _declarations328,
       ),
@@ -8832,7 +8125,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="copy"]',
-        ['data-state=copied'],
+        _conditions59,
         3000,
         _declarations329,
       ),
@@ -8845,7 +8138,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="copy"]',
-        ['data-state=copied'],
+        _conditions59,
         3000,
         _declarations168,
       ),
@@ -8858,7 +8151,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="copy"]',
-        ['data-state=copied'],
+        _conditions59,
         3000,
         _declarations330,
       ),
@@ -8877,7 +8170,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="check"]',
-        ['data-state=idle'],
+        _conditions60,
         3000,
         _declarations329,
       ),
@@ -8890,7 +8183,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="check"]',
-        ['data-state=idle'],
+        _conditions60,
         3000,
         _declarations168,
       ),
@@ -8903,7 +8196,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="check"]',
-        ['data-state=idle'],
+        _conditions60,
         3000,
         _declarations330,
       ),
@@ -8916,7 +8209,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="copy"]',
-        ['data-state=idle'],
+        _conditions60,
         3000,
         _declarations44,
       ),
@@ -8929,7 +8222,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-icon="copy"]',
-        ['data-state=idle'],
+        _conditions60,
         3000,
         _declarations328,
       ),
@@ -8942,7 +8235,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [],
   ),
   RaftUtility('data-[state=idle]:opacity-0', 2094, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-state=idle'], 2000, _declarations168),
+    RaftLayer('self', _conditions60, 2000, _declarations168),
   ]),
   RaftUtility(
     'data-[state=pulling]:transition-none',
@@ -8956,33 +8249,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-[variant=block]:bg-fill-muted',
     2114,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-variant=block'], 2000, _declarations263),
-    ],
+    [RaftLayer('self', _conditions61, 2000, _declarations263)],
   ),
   RaftUtility(
     'data-[variant=block]:rounded-sticker',
     2113,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-variant=block'], 2000, _declarations188),
-    ],
+    [RaftLayer('self', _conditions61, 2000, _declarations188)],
   ),
   RaftUtility(
     'data-[variant=line]:bg-fill-muted',
     2119,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-variant=line'], 2000, _declarations263),
-    ],
+    [RaftLayer('self', _conditions62, 2000, _declarations263)],
   ),
   RaftUtility(
     'data-[variant=line]:rounded-sticker',
     2118,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-variant=line'], 2000, _declarations188),
-    ],
+    [RaftLayer('self', _conditions62, 2000, _declarations188)],
   ),
   RaftUtility('data-[x=left]:left-0', 2120, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['data-x=left'], 2000, _declarations145),
@@ -9000,41 +8285,30 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-active:active:before:overlay-sticker-medium',
     1637,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['active', 'data-active'], 3001, _declarations312),
-    ],
+    [RaftLayer('::before', _conditions63, 3001, _declarations312)],
   ),
   RaftUtility(
     'data-active:active:overlay-sticker-medium',
     1636,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'data-active'], 3000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions63, 3000, _declarations230)],
   ),
   RaftUtility(
     'data-active:before:bg-selected',
     1631,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-active'], 2001, _declarations313),
-    ],
+    [RaftLayer('::before', _conditions64, 2001, _declarations313)],
   ),
   RaftUtility(
     'data-active:before:inset-ring-[1.5px]',
     1633,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['data-active'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('--tw-inset-ring-shadow', _v132),
-          RaftDecl('box-shadow', _v23),
-        ],
-      ),
+      RaftLayer('::before', _conditions64, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('--tw-inset-ring-shadow', _v132),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9042,65 +8316,50 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1635,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['data-active'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('--tw-inset-ring-color', _v133),
-        ],
-      ),
+      RaftLayer('::before', _conditions64, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('--tw-inset-ring-color', _v133),
+      ]),
     ],
   ),
   RaftUtility(
     'data-active:before:ring-[1.5px]',
     1632,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-active'], 2001, _declarations314),
-    ],
+    [RaftLayer('::before', _conditions64, 2001, _declarations314)],
   ),
   RaftUtility(
     'data-active:before:ring-sticker-edge',
     1634,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-active'], 2001, _declarations315),
-    ],
+    [RaftLayer('::before', _conditions64, 2001, _declarations315)],
   ),
   RaftUtility('data-active:bg-brand-soft', 1616, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations227),
+    RaftLayer('self', _conditions64, 2000, _declarations227),
   ]),
   RaftUtility('data-active:bg-selected', 1617, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations270),
+    RaftLayer('self', _conditions64, 2000, _declarations270),
   ]),
   RaftUtility('data-active:border-[1.5px]', 1612, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations284),
+    RaftLayer('self', _conditions64, 2000, _declarations284),
   ]),
   RaftUtility(
     'data-active:border-line-strong',
     1613,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-active'], 2000, _declarations291),
-    ],
+    [RaftLayer('self', _conditions64, 2000, _declarations291)],
   ),
   RaftUtility(
     'data-active:border-sticker-ink',
     1614,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-active'], 2000, _declarations271),
-    ],
+    [RaftLayer('self', _conditions64, 2000, _declarations271)],
   ),
   RaftUtility(
     'data-active:border-sticker-paper',
     1615,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-active'], 2000, _declarations294),
-    ],
+    [RaftLayer('self', _conditions64, 2000, _declarations294)],
   ),
   RaftUtility(
     'data-active:focus-visible:keyboard:before:shadow-[inset_0_0_0_3.5px_var(--foreground)]',
@@ -9124,49 +8383,40 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-active:font-bold', 1621, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations163),
+    RaftLayer('self', _conditions64, 2000, _declarations163),
   ]),
   RaftUtility('data-active:p-[11.5px]', 1618, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['data-active'],
-      2000,
-      [
-        RaftDecl('padding-top', CssNum(11.5, 'px')),
-        RaftDecl('padding-right', CssNum(11.5, 'px')),
-        RaftDecl('padding-bottom', CssNum(11.5, 'px')),
-        RaftDecl('padding-left', CssNum(11.5, 'px')),
-      ],
-    ),
+    RaftLayer('self', _conditions64, 2000, [
+      RaftDecl('padding-top', CssNum(11.5, 'px')),
+      RaftDecl('padding-right', CssNum(11.5, 'px')),
+      RaftDecl('padding-bottom', CssNum(11.5, 'px')),
+      RaftDecl('padding-left', CssNum(11.5, 'px')),
+    ]),
   ]),
   RaftUtility('data-active:pe-[5.5px]', 1620, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations333),
+    RaftLayer('self', _conditions64, 2000, _declarations333),
   ]),
   RaftUtility('data-active:ps-[2.5px]', 1619, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations334),
+    RaftLayer('self', _conditions64, 2000, _declarations334),
   ]),
   RaftUtility('data-active:ring-[1.5px]', 1629, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations186),
+    RaftLayer('self', _conditions64, 2000, _declarations186),
   ]),
   RaftUtility(
     'data-active:ring-sticker-edge',
     1630,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-active'], 2000, _declarations187),
-    ],
+    [RaftLayer('self', _conditions64, 2000, _declarations187)],
   ),
   RaftUtility(
     'data-active:shadow-[inset_-2px_0_0_var(--foreground)]',
     1624,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-active'],
-        2000,
-        [RaftDecl('--tw-shadow', _v409), RaftDecl('box-shadow', _v23)],
-      ),
+      RaftLayer('self', _conditions64, 2000, [
+        RaftDecl('--tw-shadow', _v409),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9174,12 +8424,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1625,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-active'],
-        2000,
-        [RaftDecl('--tw-shadow', _v410), RaftDecl('box-shadow', _v23)],
-      ),
+      RaftLayer('self', _conditions64, 2000, [
+        RaftDecl('--tw-shadow', _v410),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9187,12 +8435,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1626,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-active'],
-        2000,
-        [RaftDecl('--tw-shadow', _v411), RaftDecl('box-shadow', _v23)],
-      ),
+      RaftLayer('self', _conditions64, 2000, [
+        RaftDecl('--tw-shadow', _v411),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9200,60 +8446,50 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1627,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-active'],
-        2000,
-        [RaftDecl('--tw-shadow', _v412), RaftDecl('box-shadow', _v23)],
-      ),
+      RaftLayer('self', _conditions64, 2000, [
+        RaftDecl('--tw-shadow', _v412),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility('data-active:shadow-float', 1628, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations335),
+    RaftLayer('self', _conditions64, 2000, _declarations335),
   ]),
   RaftUtility('data-active:text-foreground', 1622, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations128),
+    RaftLayer('self', _conditions64, 2000, _declarations128),
   ]),
   RaftUtility(
     'data-active:text-sticker-ink',
     1623,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-active'], 2000, _declarations191),
-    ],
+    [RaftLayer('self', _conditions64, 2000, _declarations191)],
   ),
   RaftUtility('data-active:z-raised', 1611, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-active'], 2000, _declarations25),
+    RaftLayer('self', _conditions64, 2000, _declarations25),
   ]),
   RaftUtility(
     'data-anchor-hidden:invisible',
     1640,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-anchor-hidden'], 2000, _declarations306),
-    ],
+    [RaftLayer('self', _conditions65, 2000, _declarations306)],
   ),
   RaftUtility(
     'data-anchor-hidden:pointer-events-none',
     1639,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-anchor-hidden'], 2000, _declarations146),
-    ],
+    [RaftLayer('self', _conditions65, 2000, _declarations146)],
   ),
   RaftUtility('data-animate:duration-150', 1642, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-animate'], 2000, _declarations6),
+    RaftLayer('self', _conditions66, 2000, _declarations6),
   ]),
   RaftUtility('data-animate:ease-out', 1643, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-animate'], 2000, _declarations159),
+    RaftLayer('self', _conditions66, 2000, _declarations159),
   ]),
   RaftUtility(
     'data-animate:transition-transform',
     1641,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-animate'], 2000, _declarations42),
-    ],
+    [RaftLayer('self', _conditions66, 2000, _declarations42)],
   ),
   RaftUtility('data-armed:opacity-100', 1644, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['data-armed'], 2000, _declarations44),
@@ -9262,136 +8498,94 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-checked:active:bg-selected',
     1657,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'data-checked'], 3000, _declarations270),
-    ],
+    [RaftLayer('self', _conditions67, 3000, _declarations270)],
   ),
   RaftUtility(
     'data-checked:active:overlay-sticker-medium',
     1658,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'data-checked'], 3000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions67, 3000, _declarations230)],
   ),
   RaftUtility('data-checked:bg-selected', 1647, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-checked'], 2000, _declarations270),
+    RaftLayer('self', _conditions68, 2000, _declarations270),
   ]),
   RaftUtility(
     'data-checked:bg-sticker-paper',
     1648,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-checked'], 2000, _declarations281),
-    ],
+    [RaftLayer('self', _conditions68, 2000, _declarations281)],
   ),
   RaftUtility(
     'data-checked:border-sticker-ink',
     1646,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-checked'], 2000, _declarations271),
-    ],
+    [RaftLayer('self', _conditions68, 2000, _declarations271)],
   ),
   RaftUtility(
     'data-checked:data-disabled:bg-fill-muted',
     1672,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-checked', 'data-disabled'],
-        3000,
-        _declarations263,
-      ),
-    ],
+    [RaftLayer('self', _conditions69, 3000, _declarations263)],
   ),
   RaftUtility(
     'data-checked:data-disabled:border-foreground-disabled',
     1671,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-checked', 'data-disabled'],
-        3000,
-        _declarations288,
-      ),
-    ],
+    [RaftLayer('self', _conditions69, 3000, _declarations288)],
   ),
   RaftUtility(
     'data-checked:data-disabled:shadow-[0_0_0_1.5px_var(--foreground-disabled)]',
     1673,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-checked', 'data-disabled'],
-        3000,
-        _declarations336,
-      ),
-    ],
+    [RaftLayer('self', _conditions69, 3000, _declarations336)],
   ),
   RaftUtility('data-checked:font-bold', 1649, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-checked'], 2000, _declarations163),
+    RaftLayer('self', _conditions68, 2000, _declarations163),
   ]),
   RaftUtility(
     'data-checked:hover:bg-selected',
     1655,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-checked', 'hover'], 3000, _declarations270),
-    ],
+    [RaftLayer('self', _conditions70, 3000, _declarations270)],
   ),
   RaftUtility('data-checked:ring-[1.5px]', 1653, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-checked'], 2000, _declarations186),
+    RaftLayer('self', _conditions68, 2000, _declarations186),
   ]),
   RaftUtility(
     'data-checked:ring-sticker-edge',
     1654,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-checked'], 2000, _declarations187),
-    ],
+    [RaftLayer('self', _conditions68, 2000, _declarations187)],
   ),
   RaftUtility(
     'data-checked:shadow-[0_0_0_1.5px_var(--sticker-ink)]',
     1651,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-checked'],
-        2000,
-        [RaftDecl('--tw-shadow', _v417), RaftDecl('box-shadow', _v23)],
-      ),
+      RaftLayer('self', _conditions68, 2000, [
+        RaftDecl('--tw-shadow', _v417),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility('data-checked:shadow-none', 1652, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-checked'], 2000, _declarations16),
+    RaftLayer('self', _conditions68, 2000, _declarations16),
   ]),
   RaftUtility(
     'data-checked:text-sticker-ink',
     1650,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-checked'], 2000, _declarations191),
-    ],
+    [RaftLayer('self', _conditions68, 2000, _declarations191)],
   ),
   RaftUtility(
     'data-checked:translate-x-[calc(var(--switch-width)-var(--switch-height))]',
     1645,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-checked'],
-        2000,
-        [
-          RaftDecl('--tw-translate-x', _v419),
-          RaftDecl('translate', CssSeq([_v78, _v79])),
-        ],
-      ),
+      RaftLayer('self', _conditions68, 2000, [
+        RaftDecl('--tw-translate-x', _v419),
+        RaftDecl('translate', CssSeq([_v78, _v79])),
+      ]),
       RaftLayer(
         'self',
         ['data-checked', 'pointer-fine', 'width>=768'],
@@ -9421,12 +8615,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1953,
     RaftUtilityStatus.descendant,
     [
-      RaftLayer(
-        ':is(& > *)[data-slot="avatar"]',
-        ['data-deleted'],
-        3000,
-        [RaftDecl('--tw-grayscale', _v420), RaftDecl('filter', _v406)],
-      ),
+      RaftLayer(':is(& > *)[data-slot="avatar"]', _conditions71, 3000, [
+        RaftDecl('--tw-grayscale', _v420),
+        RaftDecl('filter', _v406),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9436,7 +8628,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="avatar"]',
-        ['data-deleted'],
+        _conditions71,
         3000,
         _declarations300,
       ),
@@ -9449,7 +8641,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot=\'select-icon\']',
-        ['data-disabled'],
+        _conditions72,
         3000,
         _declarations268,
       ),
@@ -9462,7 +8654,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-picker-trigger-indicator]',
-        ['data-disabled'],
+        _conditions72,
         3000,
         _declarations268,
       ),
@@ -9472,60 +8664,46 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-disabled:[&>label]:cursor-not-allowed',
     2602,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > label', ['data-disabled'], 2001, _declarations264),
-    ],
+    [RaftLayer('& > label', _conditions72, 2001, _declarations264)],
   ),
   RaftUtility(
     'data-disabled:[&>label]:text-foreground-disabled',
     2603,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > label', ['data-disabled'], 2001, _declarations268),
-    ],
+    [RaftLayer('& > label', _conditions72, 2001, _declarations268)],
   ),
   RaftUtility(
     'data-disabled:[&>label_*]:text-foreground-disabled',
     2604,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > label *', ['data-disabled'], 2001, _declarations268),
-    ],
+    [RaftLayer('& > label *', _conditions72, 2001, _declarations268)],
   ),
   RaftUtility(
     'data-disabled:[&>svg]:text-foreground-disabled',
     2654,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > svg', ['data-disabled'], 2001, _declarations268),
-    ],
+    [RaftLayer('& > svg', _conditions72, 2001, _declarations268)],
   ),
   RaftUtility('data-disabled:bg-fill-muted', 1665, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-disabled'], 2000, _declarations263),
+    RaftLayer('self', _conditions72, 2000, _declarations263),
   ]),
   RaftUtility(
     'data-disabled:bg-transparent',
     1666,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations13),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations13)],
   ),
   RaftUtility(
     'data-disabled:border-foreground-disabled',
     1664,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations288),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations288)],
   ),
   RaftUtility(
     'data-disabled:cursor-not-allowed',
     1663,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations264),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations264)],
   ),
   RaftUtility(
     'data-disabled:data-placeholder:text-foreground-disabled',
@@ -9549,47 +8727,37 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-disabled:opacity-100', 1668, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-disabled'], 2000, _declarations44),
+    RaftLayer('self', _conditions72, 2000, _declarations44),
   ]),
   RaftUtility(
     'data-disabled:pointer-events-none',
     1661,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations146),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations146)],
   ),
   RaftUtility(
     'data-disabled:shadow-[0_0_0_1.5px_var(--foreground-disabled)]',
     1669,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations336),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations336)],
   ),
   RaftUtility(
     'data-disabled:text-foreground-disabled',
     1667,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations268),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations268)],
   ),
   RaftUtility(
     'data-disabled:transform-none',
     1662,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-disabled'], 2000, _declarations269),
-    ],
+    [RaftLayer('self', _conditions72, 2000, _declarations269)],
   ),
   RaftUtility(
     'data-ending-style:blur-(--drawer-blur)',
     1682,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-ending-style'], 2000, _declarations337),
-    ],
+    [RaftLayer('self', _conditions73, 2000, _declarations337)],
   ),
   RaftUtility(
     'data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+120%))]',
@@ -9651,24 +8819,17 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-ending-style:duration-150',
     1683,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-ending-style'], 2000, _declarations6),
-    ],
+    [RaftLayer('self', _conditions73, 2000, _declarations6)],
   ),
   RaftUtility(
     'data-ending-style:duration-180',
     1684,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-ending-style'],
-        2000,
-        [
-          RaftDecl('--tw-duration', CssNum(180, 'ms')),
-          RaftDecl('transition-duration', CssNum(180, 'ms')),
-        ],
-      ),
+      RaftLayer('self', _conditions73, 2000, [
+        RaftDecl('--tw-duration', CssNum(180, 'ms')),
+        RaftDecl('transition-duration', CssNum(180, 'ms')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9676,82 +8837,61 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1685,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-ending-style'],
-        2000,
-        [
-          RaftDecl('--tw-duration', CssCalc(_v433)),
-          RaftDecl('transition-duration', CssCalc(_v433)),
-        ],
-      ),
+      RaftLayer('self', _conditions73, 2000, [
+        RaftDecl('--tw-duration', CssCalc(_v433)),
+        RaftDecl('transition-duration', CssCalc(_v433)),
+      ]),
     ],
   ),
   RaftUtility('data-ending-style:h-0', 1676, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-ending-style'], 2000, _declarations338),
+    RaftLayer('self', _conditions73, 2000, _declarations338),
   ]),
   RaftUtility('data-ending-style:hidden', 1675, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-ending-style'], 2000, _declarations68),
+    RaftLayer('self', _conditions73, 2000, _declarations68),
   ]),
   RaftUtility('data-ending-style:opacity-0', 1681, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-ending-style'], 2000, _declarations168),
+    RaftLayer('self', _conditions73, 2000, _declarations168),
   ]),
   RaftUtility(
     'data-ending-style:pointer-events-none',
     1674,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-ending-style'], 2000, _declarations146),
-    ],
+    [RaftLayer('self', _conditions73, 2000, _declarations146)],
   ),
   RaftUtility(
     'data-ending-style:scale-[0.99]',
     1678,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-ending-style'],
-        2000,
-        [RaftDecl('scale', CssNum(0.99))],
-      ),
+      RaftLayer('self', _conditions73, 2000, [RaftDecl('scale', CssNum(0.99))]),
     ],
   ),
   RaftUtility(
     'data-ending-style:transform-(--closed-transform)',
     1679,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-ending-style'], 2000, _declarations339),
-    ],
+    [RaftLayer('self', _conditions73, 2000, _declarations339)],
   ),
   RaftUtility(
     'data-ending-style:transform-[scale(0.99)]',
     1680,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-ending-style'],
-        2000,
-        [RaftDecl('transform', _v435)],
-      ),
+      RaftLayer('self', _conditions73, 2000, [RaftDecl('transform', _v435)]),
     ],
   ),
   RaftUtility(
     'data-ending-style:translate-y-full',
     1677,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-ending-style'], 2000, _declarations340),
-    ],
+    [RaftLayer('self', _conditions73, 2000, _declarations340)],
   ),
   RaftUtility(
     'data-expanded:h-(--toast-height)',
     1686,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['data-expanded'], 2000, [RaftDecl('height', _v217)]),
+      RaftLayer('self', _conditions74, 2000, [RaftDecl('height', _v217)]),
     ],
   ),
   RaftUtility(
@@ -9759,12 +8899,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1687,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-expanded'],
-        2000,
-        [RaftDecl('transform', _v438)],
-      ),
+      RaftLayer('self', _conditions74, 2000, [RaftDecl('transform', _v438)]),
     ],
   ),
   RaftUtility(
@@ -9774,7 +8909,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['data-fit-label'],
+        _conditions75,
         3000,
         _declarations97,
       ),
@@ -9787,7 +8922,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['data-fit-label'],
+        _conditions75,
         3000,
         _declarations98,
       ),
@@ -9800,7 +8935,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['data-fit-label'],
+        _conditions75,
         3000,
         _declarations24,
       ),
@@ -9813,7 +8948,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['data-fit-label'],
+        _conditions75,
         3000,
         _declarations99,
       ),
@@ -9826,47 +8961,44 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['data-fit-label'],
+        _conditions75,
         3000,
         _declarations97,
       ),
     ],
   ),
   RaftUtility('data-fit-label:gap-1', 1690, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-label'], 2000, _declarations341),
+    RaftLayer('self', _conditions75, 2000, _declarations341),
   ]),
   RaftUtility('data-fit-label:px-0', 1691, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-label'], 2000, _declarations98),
+    RaftLayer('self', _conditions75, 2000, _declarations98),
   ]),
   RaftUtility('data-fit-label:px-2', 1692, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-label'], 2000, _declarations342),
+    RaftLayer('self', _conditions75, 2000, _declarations342),
   ]),
   RaftUtility('data-fit-label:sr-only', 1688, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-label'], 2000, _declarations97),
+    RaftLayer('self', _conditions75, 2000, _declarations97),
   ]),
   RaftUtility('data-fit-label:w-8', 1689, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-label'], 2000, _declarations343),
+    RaftLayer('self', _conditions75, 2000, _declarations343),
   ]),
   RaftUtility('data-fit-more:hidden', 1693, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['data-fit-more'], 2000, _declarations68),
   ]),
   RaftUtility('data-fit-plus:px-0', 1695, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-plus'], 2000, _declarations98),
+    RaftLayer('self', _conditions76, 2000, _declarations98),
   ]),
   RaftUtility('data-fit-plus:w-8', 1694, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-plus'], 2000, _declarations343),
+    RaftLayer('self', _conditions76, 2000, _declarations343),
   ]),
   RaftUtility(
     'data-fit-search:[--fit-scroll-basis:auto]',
     1697,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-fit-search'],
-        2000,
-        [RaftDecl('--fit-scroll-basis', CssKeyword('auto'))],
-      ),
+      RaftLayer('self', _conditions77, 2000, [
+        RaftDecl('--fit-scroll-basis', CssKeyword('auto')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -9874,41 +9006,35 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1698,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-fit-search'],
-        2000,
-        [RaftDecl('--fit-scroll-grow', CssNum(0))],
-      ),
+      RaftLayer('self', _conditions77, 2000, [
+        RaftDecl('--fit-scroll-grow', CssNum(0)),
+      ]),
     ],
   ),
   RaftUtility('data-fit-search:relative', 1696, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-search'], 2000, _declarations24),
+    RaftLayer('self', _conditions77, 2000, _declarations24),
   ]),
   RaftUtility('data-fit-shown:inline-flex', 1699, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['data-fit-shown'], 2000, _declarations43),
   ]),
   RaftUtility('data-fit-wrap:grow', 1701, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-wrap'], 2000, _declarations73),
+    RaftLayer('self', _conditions78, 2000, _declarations73),
   ]),
   RaftUtility(
     'data-fit-wrap:mt-(--fit-gap)',
     1700,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-fit-wrap'],
-        2000,
-        [RaftDecl('margin-top', CssVar('--fit-gap'))],
-      ),
+      RaftLayer('self', _conditions78, 2000, [
+        RaftDecl('margin-top', CssVar('--fit-gap')),
+      ]),
     ],
   ),
   RaftUtility('data-fit-wrapping:flex-wrap', 1702, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-wrapping'], 2000, _declarations109),
+    RaftLayer('self', _conditions79, 2000, _declarations109),
   ]),
   RaftUtility('data-fit-wrapping:gap-y-0', 1703, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-fit-wrapping'], 2000, _declarations344),
+    RaftLayer('self', _conditions79, 2000, _declarations344),
   ]),
   RaftUtility(
     'data-has-actions:grid-cols-[minmax(0,1fr)_auto]',
@@ -9935,34 +9061,28 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-has-value:bg-info-soft', 1706, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-has-value'], 2000, _declarations272),
+    RaftLayer('self', _conditions80, 2000, _declarations272),
   ]),
   RaftUtility(
     'data-has-value:hover:bg-info-soft',
     1709,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-has-value', 'hover'], 3000, _declarations272),
-    ],
+    [RaftLayer('self', _conditions81, 3000, _declarations272)],
   ),
   RaftUtility(
     'data-has-value:hover:overlay-medium',
     1710,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-has-value', 'hover'], 3000, _declarations222),
-    ],
+    [RaftLayer('self', _conditions81, 3000, _declarations222)],
   ),
   RaftUtility('data-has-value:inset-ring-0', 1708, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-has-value'], 2000, _declarations266),
+    RaftLayer('self', _conditions80, 2000, _declarations266),
   ]),
   RaftUtility(
     'data-has-value:text-foreground',
     1707,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-has-value'], 2000, _declarations128),
-    ],
+    [RaftLayer('self', _conditions80, 2000, _declarations128)],
   ),
   RaftUtility('data-hidden:hidden', 1712, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['data-hidden'], 2000, _declarations68),
@@ -9982,7 +9102,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-count"]',
-        ['data-icons-only'],
+        _conditions82,
         3000,
         _declarations97,
       ),
@@ -9995,7 +9115,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['data-icons-only'],
+        _conditions82,
         3000,
         _declarations98,
       ),
@@ -10008,7 +9128,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['data-icons-only'],
+        _conditions82,
         3000,
         _declarations24,
       ),
@@ -10021,7 +9141,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-item"]',
-        ['data-icons-only'],
+        _conditions82,
         3000,
         _declarations99,
       ),
@@ -10034,51 +9154,39 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="segmented-control-label"]',
-        ['data-icons-only'],
+        _conditions82,
         3000,
         _declarations97,
       ),
     ],
   ),
   RaftUtility('data-indeterminate:absolute', 1717, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-indeterminate'], 2000, _declarations82),
+    RaftLayer('self', _conditions41, 2000, _declarations82),
   ]),
   RaftUtility(
     'data-indeterminate:animate-[raft-progress-indeterminate_1.4s_ease-in-out_infinite]',
     1720,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-indeterminate'],
-        2000,
-        [RaftDecl('animation', _v443)],
-      ),
+      RaftLayer('self', _conditions41, 2000, [RaftDecl('animation', _v443)]),
     ],
   ),
   RaftUtility(
     'data-indeterminate:origin-left',
     1719,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-indeterminate'], 2000, _declarations347),
-    ],
+    [RaftLayer('self', _conditions41, 2000, _declarations347)],
   ),
   RaftUtility(
     'data-indeterminate:shadow-none',
     1721,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-indeterminate'], 2000, _declarations16),
-    ],
+    [RaftLayer('self', _conditions41, 2000, _declarations16)],
   ),
   RaftUtility('data-indeterminate:w-1/2', 1718, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['data-indeterminate'],
-      2000,
-      [RaftDecl('width', CssNum(50, '%'))],
-    ),
+    RaftLayer('self', _conditions41, 2000, [
+      RaftDecl('width', CssNum(50, '%')),
+    ]),
   ]),
   RaftUtility(
     'data-instant:transition-none',
@@ -10095,7 +9203,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="kbd"]',
-        ['data-invalid'],
+        _conditions83,
         3000,
         _declarations275,
       ),
@@ -10108,7 +9216,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="kbd"]',
-        ['data-invalid'],
+        _conditions83,
         3000,
         _declarations348,
       ),
@@ -10121,7 +9229,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="kbd"]',
-        ['data-invalid'],
+        _conditions83,
         3000,
         _declarations349,
       ),
@@ -10131,53 +9239,31 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-invalid:border-danger-strong',
     1724,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-invalid'], 2000, _declarations286),
-    ],
+    [RaftLayer('self', _conditions83, 2000, _declarations286)],
   ),
   RaftUtility(
     'data-invalid:focus-visible:border-danger-strong',
     1728,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-invalid', 'focus-visible'],
-        3000,
-        _declarations286,
-      ),
-    ],
+    [RaftLayer('self', _conditions84, 3000, _declarations286)],
   ),
   RaftUtility(
     'data-invalid:focus-visible:ring-0',
     1729,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-invalid', 'focus-visible'],
-        3000,
-        _declarations15,
-      ),
-    ],
+    [RaftLayer('self', _conditions84, 3000, _declarations15)],
   ),
   RaftUtility(
     'data-invalid:focus-visible:ring-[color-mix(in_oklch,var(--danger)_60%,transparent)]',
     1730,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-invalid', 'focus-visible'],
-        3000,
-        [RaftDecl('--tw-ring-color', _v206)],
-      ),
-      RaftLayer(
-        'self',
-        ['data-invalid', 'focus-visible'],
-        3000,
-        [RaftDecl('--tw-ring-color', _v446)],
-      ),
+      RaftLayer('self', _conditions84, 3000, [
+        RaftDecl('--tw-ring-color', _v206),
+      ]),
+      RaftLayer('self', _conditions84, 3000, [
+        RaftDecl('--tw-ring-color', _v446),
+      ]),
     ],
   ),
   RaftUtility(
@@ -10189,15 +9275,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-invalid:inset-ring', 1725, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-invalid'], 2000, _declarations350),
+    RaftLayer('self', _conditions83, 2000, _declarations350),
   ]),
   RaftUtility(
     'data-invalid:inset-ring-danger-strong',
     1726,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-invalid'], 2000, _declarations348),
-    ],
+    [RaftLayer('self', _conditions83, 2000, _declarations348)],
   ),
   RaftUtility('data-limited:opacity-0', 1740, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['data-limited'], 2000, _declarations168),
@@ -10215,21 +9299,14 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1743,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-nested-drawer-open'],
-        2000,
-        [RaftDecl('height', _v448)],
-      ),
+      RaftLayer('self', _conditions85, 2000, [RaftDecl('height', _v448)]),
     ],
   ),
   RaftUtility(
     'data-nested-drawer-open:overflow-hidden',
     1744,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-nested-drawer-open'], 2000, _declarations351),
-    ],
+    [RaftLayer('self', _conditions85, 2000, _declarations351)],
   ),
   RaftUtility(
     'data-nested-drawer-swiping:duration-0',
@@ -10243,197 +9320,152 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-overflowing:overflow-x-auto',
     1749,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-overflowing'], 2000, _declarations179),
-    ],
+    [RaftLayer('self', _conditions86, 2000, _declarations179)],
   ),
   RaftUtility(
     'data-overflowing:overflow-y-hidden',
     1750,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-overflowing'], 2000, _declarations327),
-    ],
+    [RaftLayer('self', _conditions86, 2000, _declarations327)],
   ),
   RaftUtility(
     'data-overflowing:overscroll-x-contain',
     1751,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-overflowing'],
-        2000,
-        [RaftDecl('overscroll-behavior-x', CssKeyword('contain'))],
-      ),
+      RaftLayer('self', _conditions86, 2000, [
+        RaftDecl('overscroll-behavior-x', CssKeyword('contain')),
+      ]),
     ],
   ),
   RaftUtility(
     'data-overflowing:scrollbar-none',
     1748,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-overflowing'], 2000, _declarations353),
-    ],
+    [RaftLayer('self', _conditions86, 2000, _declarations353)],
   ),
   RaftUtility(
     'data-panel-open:[&>svg]:rotate-180',
     2655,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > svg', ['data-panel-open'], 2001, _declarations317),
-    ],
+    [RaftLayer('& > svg', _conditions16, 2001, _declarations317)],
   ),
   RaftUtility(
     'data-panel-open:[&_svg]:rotate-90',
     2513,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& svg', ['data-panel-open'], 2001, _declarations154),
-    ],
+    [RaftLayer('& svg', _conditions16, 2001, _declarations154)],
   ),
   RaftUtility('data-placeholder:font-field', 1756, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-placeholder'], 2000, _declarations0),
+    RaftLayer('self', _conditions87, 2000, _declarations0),
   ]),
   RaftUtility(
     'data-placeholder:font-medium',
     1757,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-placeholder'], 2000, _declarations354),
-    ],
+    [RaftLayer('self', _conditions87, 2000, _declarations354)],
   ),
   RaftUtility(
     'data-placeholder:text-foreground-hint',
     1758,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-placeholder'], 2000, _declarations39),
-    ],
+    [RaftLayer('self', _conditions87, 2000, _declarations39)],
   ),
   RaftUtility(
     'data-popup-open:[--mi-row-fill:var(--fill-subtle)]',
     1771,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations355),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations355)],
   ),
   RaftUtility(
     'data-popup-open:before:bg-fill-medium',
     1774,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-popup-open'], 2001, _declarations226),
-    ],
+    [RaftLayer('::before', _conditions88, 2001, _declarations226)],
   ),
   RaftUtility(
     'data-popup-open:bg-brand-soft',
     1763,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations227),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations227)],
   ),
   RaftUtility(
     'data-popup-open:bg-fill-frame-medium',
     1764,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations228),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations228)],
   ),
   RaftUtility(
     'data-popup-open:bg-fill-medium',
     1765,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations126),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations126)],
   ),
   RaftUtility(
     'data-popup-open:border-[1.5px]',
     1761,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations284),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations284)],
   ),
   RaftUtility(
     'data-popup-open:border-line-strong',
     1762,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations291),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations291)],
   ),
   RaftUtility(
     'data-popup-open:overlay-medium',
     1766,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations222),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations222)],
   ),
   RaftUtility(
     'data-popup-open:overlay-sticker-medium',
     1767,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations230)],
   ),
   RaftUtility('data-popup-open:pe-[5.5px]', 1769, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-popup-open'], 2000, _declarations333),
+    RaftLayer('self', _conditions88, 2000, _declarations333),
   ]),
   RaftUtility('data-popup-open:ps-[2.5px]', 1768, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-popup-open'], 2000, _declarations334),
+    RaftLayer('self', _conditions88, 2000, _declarations334),
   ]),
   RaftUtility(
     'data-popup-open:text-foreground',
     1770,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-popup-open'], 2000, _declarations128),
-    ],
+    [RaftLayer('self', _conditions88, 2000, _declarations128)],
   ),
   RaftUtility(
     'data-pressed:active:bg-selected',
     1785,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'data-pressed'], 3000, _declarations270),
-    ],
+    [RaftLayer('self', _conditions89, 3000, _declarations270)],
   ),
   RaftUtility(
     'data-pressed:active:overlay-sticker-medium',
     1786,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'data-pressed'], 3000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions89, 3000, _declarations230)],
   ),
   RaftUtility(
     'data-pressed:bg-attention-soft',
     1778,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-pressed'], 2000, _declarations274),
-    ],
+    [RaftLayer('self', _conditions90, 2000, _declarations274)],
   ),
   RaftUtility('data-pressed:bg-selected', 1779, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-pressed'], 2000, _declarations270),
+    RaftLayer('self', _conditions90, 2000, _declarations270),
   ]),
   RaftUtility(
     'data-pressed:border-sticker-ink',
     1777,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-pressed'], 2000, _declarations271),
-    ],
+    [RaftLayer('self', _conditions90, 2000, _declarations271)],
   ),
   RaftUtility('data-pressed:font-bold', 1780, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-pressed'], 2000, _declarations163),
+    RaftLayer('self', _conditions90, 2000, _declarations163),
   ]),
   RaftUtility(
     'data-pressed:hover:bg-selected',
@@ -10444,50 +9476,40 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-pressed:ring-[1.5px]', 1782, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-pressed'], 2000, _declarations186),
+    RaftLayer('self', _conditions90, 2000, _declarations186),
   ]),
   RaftUtility(
     'data-pressed:ring-sticker-edge',
     1783,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-pressed'], 2000, _declarations187),
-    ],
+    [RaftLayer('self', _conditions90, 2000, _declarations187)],
   ),
   RaftUtility(
     'data-pressed:text-sticker-ink',
     1781,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-pressed'], 2000, _declarations191),
-    ],
+    [RaftLayer('self', _conditions90, 2000, _declarations191)],
   ),
   RaftUtility('data-pressed:z-raised', 1776, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-pressed'], 2000, _declarations25),
+    RaftLayer('self', _conditions90, 2000, _declarations25),
   ]),
   RaftUtility(
     'data-recording:bg-layer-card',
     1793,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-recording'], 2000, _declarations279),
-    ],
+    [RaftLayer('self', _conditions91, 2000, _declarations279)],
   ),
   RaftUtility(
     'data-recording:border-[1.5px]',
     1791,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-recording'], 2000, _declarations284),
-    ],
+    [RaftLayer('self', _conditions91, 2000, _declarations284)],
   ),
   RaftUtility(
     'data-recording:border-line-field',
     1792,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-recording'], 2000, _declarations290),
-    ],
+    [RaftLayer('self', _conditions91, 2000, _declarations290)],
   ),
   RaftUtility(
     'data-recording:data-invalid:border-danger-strong',
@@ -10503,40 +9525,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-recording:h-control', 1789, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-recording'], 2000, _declarations356),
-    RaftLayer(
-      'self',
-      ['data-recording', 'pointer-fine', 'width>=768'],
-      2000,
-      _declarations357,
-    ),
+    RaftLayer('self', _conditions91, 2000, _declarations356),
+    RaftLayer('self', _conditions92, 2000, _declarations357),
   ]),
   RaftUtility('data-recording:mx-0', 1787, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-recording'], 2000, _declarations141),
+    RaftLayer('self', _conditions91, 2000, _declarations141),
   ]),
   RaftUtility(
     'data-recording:my-[calc((24px-var(--control-height))/2)]',
     1788,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-recording'],
-        2000,
-        [
-          RaftDecl('margin-top', CssCalc(_v450)),
-          RaftDecl('margin-bottom', CssCalc(_v450)),
-        ],
-      ),
-      RaftLayer(
-        'self',
-        ['data-recording', 'pointer-fine', 'width>=768'],
-        2000,
-        [
-          RaftDecl('margin-top', CssNum(-5, 'px')),
-          RaftDecl('margin-bottom', CssNum(-5, 'px')),
-        ],
-      ),
+      RaftLayer('self', _conditions91, 2000, [
+        RaftDecl('margin-top', CssCalc(_v450)),
+        RaftDecl('margin-bottom', CssCalc(_v450)),
+      ]),
+      RaftLayer('self', _conditions92, 2000, [
+        RaftDecl('margin-top', CssNum(-5, 'px')),
+        RaftDecl('margin-bottom', CssNum(-5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -10544,32 +9551,22 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1794,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-recording'],
-        2000,
-        [
-          RaftDecl('padding-left', CssNum(6.5, 'px')),
-          RaftDecl('padding-right', CssNum(6.5, 'px')),
-        ],
-      ),
+      RaftLayer('self', _conditions91, 2000, [
+        RaftDecl('padding-left', CssNum(6.5, 'px')),
+        RaftDecl('padding-right', CssNum(6.5, 'px')),
+      ]),
     ],
   ),
   RaftUtility('data-recording:py-0', 1795, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-recording'], 2000, _declarations23),
+    RaftLayer('self', _conditions91, 2000, _declarations23),
   ]),
   RaftUtility(
     'data-recording:rounded-(--control-radius)',
     1790,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['data-recording'], 2000, _declarations324),
-      RaftLayer(
-        'self',
-        ['data-recording', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations325,
-      ),
+      RaftLayer('self', _conditions91, 2000, _declarations324),
+      RaftLayer('self', _conditions92, 2000, _declarations325),
     ],
   ),
   RaftUtility(
@@ -10579,7 +9576,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot=\'select-item-text\']',
-        ['data-selected'],
+        _conditions93,
         3000,
         _declarations163,
       ),
@@ -10589,68 +9586,52 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'data-selected:before:bg-fill-cell-selected',
     1799,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['data-selected'], 2001, _declarations299),
-    ],
+    [RaftLayer('::before', _conditions93, 2001, _declarations299)],
   ),
   RaftUtility('data-selected:bg-info-soft', 1797, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-selected'], 2000, _declarations272),
+    RaftLayer('self', _conditions93, 2000, _declarations272),
   ]),
   RaftUtility('data-selected:font-bold', 1798, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-selected'], 2000, _declarations163),
+    RaftLayer('self', _conditions93, 2000, _declarations163),
   ]),
   RaftUtility(
     'data-soft-keyboard:max-h-[calc(var(--dialog-visible-height)-env(safe-area-inset-top,0px)-var(--header-height)-16px)]',
     1802,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-soft-keyboard'],
-        2000,
-        [RaftDecl('max-height', CssCalc(_v453))],
-      ),
+      RaftLayer('self', _conditions94, 2000, [
+        RaftDecl('max-height', CssCalc(_v453)),
+      ]),
     ],
   ),
   RaftUtility(
     'data-soft-keyboard:max-h-none',
     1803,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-soft-keyboard'], 2000, _declarations121),
-    ],
+    [RaftLayer('self', _conditions94, 2000, _declarations121)],
   ),
   RaftUtility(
     'data-soft-keyboard:top-[calc(var(--dialog-visible-top)+env(safe-area-inset-top,0px)+var(--header-height))]',
     1800,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-soft-keyboard'],
-        2000,
-        [RaftDecl('top', CssCalc(_v455))],
-      ),
+      RaftLayer('self', _conditions94, 2000, [RaftDecl('top', CssCalc(_v455))]),
     ],
   ),
   RaftUtility('data-soft-keyboard:top-auto', 1801, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-soft-keyboard'], 2000, _declarations48),
+    RaftLayer('self', _conditions94, 2000, _declarations48),
   ]),
   RaftUtility(
     'data-soft-keyboard:translate-none',
     1805,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-soft-keyboard'], 2000, _declarations262),
-    ],
+    [RaftLayer('self', _conditions94, 2000, _declarations262)],
   ),
   RaftUtility(
     'data-soft-keyboard:translate-y-0',
     1804,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-soft-keyboard'], 2000, _declarations149),
-    ],
+    [RaftLayer('self', _conditions94, 2000, _declarations149)],
   ),
   RaftUtility(
     'data-stacked:*:data-[slot=button]:w-full',
@@ -10659,7 +9640,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="button"]',
-        ['data-stacked'],
+        _conditions17,
         3000,
         _declarations2,
       ),
@@ -10672,7 +9653,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& > * > [data-slot=button]:only-child',
-        ['data-stacked'],
+        _conditions17,
         4000,
         _declarations2,
       ),
@@ -10683,94 +9664,71 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1809,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-stacked'],
-        2000,
-        [RaftDecl('flex-direction', _v456)],
-      ),
+      RaftLayer('self', _conditions17, 2000, [
+        RaftDecl('flex-direction', _v456),
+      ]),
     ],
   ),
   RaftUtility('data-stacked:grid-cols-1', 1808, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-stacked'], 2000, _declarations358),
+    RaftLayer('self', _conditions17, 2000, _declarations358),
   ]),
   RaftUtility('data-stacked:items-stretch', 1810, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-stacked'], 2000, _declarations310),
+    RaftLayer('self', _conditions17, 2000, _declarations310),
   ]),
   RaftUtility('data-stacked:ms-0', 1806, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-stacked'], 2000, _declarations101),
+    RaftLayer('self', _conditions17, 2000, _declarations101),
   ]),
   RaftUtility('data-stacked:w-full', 1807, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-stacked'], 2000, _declarations2),
+    RaftLayer('self', _conditions17, 2000, _declarations2),
   ]),
   RaftUtility(
     'data-starting-style:blur-(--drawer-blur)',
     1818,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-starting-style'], 2000, _declarations337),
-    ],
+    [RaftLayer('self', _conditions95, 2000, _declarations337)],
   ),
   RaftUtility('data-starting-style:h-0', 1811, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-starting-style'], 2000, _declarations338),
+    RaftLayer('self', _conditions95, 2000, _declarations338),
   ]),
   RaftUtility(
     'data-starting-style:opacity-0',
     1817,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-starting-style'], 2000, _declarations168),
-    ],
+    [RaftLayer('self', _conditions95, 2000, _declarations168)],
   ),
   RaftUtility(
     'data-starting-style:scale-[0.97]',
     1813,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-starting-style'],
-        2000,
-        [RaftDecl('scale', CssNum(0.97))],
-      ),
+      RaftLayer('self', _conditions95, 2000, [RaftDecl('scale', CssNum(0.97))]),
     ],
   ),
   RaftUtility(
     'data-starting-style:transform-(--closed-transform)',
     1814,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-starting-style'], 2000, _declarations339),
-    ],
+    [RaftLayer('self', _conditions95, 2000, _declarations339)],
   ),
   RaftUtility(
     'data-starting-style:transform-[scale(0.97)]',
     1815,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-starting-style'],
-        2000,
-        [RaftDecl('transform', _v458)],
-      ),
+      RaftLayer('self', _conditions95, 2000, [RaftDecl('transform', _v458)]),
     ],
   ),
   RaftUtility(
     'data-starting-style:transform-[translateY(120%)_scale(0.98)]',
     1816,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-starting-style'], 2000, _declarations152),
-    ],
+    [RaftLayer('self', _conditions95, 2000, _declarations152)],
   ),
   RaftUtility(
     'data-starting-style:translate-y-full',
     1812,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-starting-style'], 2000, _declarations340),
-    ],
+    [RaftLayer('self', _conditions95, 2000, _declarations340)],
   ),
   RaftUtility(
     'data-sticker-edge:ring-[1.5px]',
@@ -10797,15 +9755,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('data-visible:opacity-100', 1823, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['data-visible'], 2000, _declarations44),
+    RaftLayer('self', _conditions96, 2000, _declarations44),
   ]),
   RaftUtility(
     'data-visible:pointer-events-auto',
     1822,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-visible'], 2000, _declarations87),
-    ],
+    [RaftLayer('self', _conditions96, 2000, _declarations87)],
   ),
   RaftUtility('decoration-1', 906, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -10839,7 +9795,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot=\'select-icon\']',
-        ['disabled'],
+        _conditions97,
         3000,
         _declarations268,
       ),
@@ -10852,7 +9808,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-picker-trigger-indicator]',
-        ['disabled'],
+        _conditions97,
         3000,
         _declarations268,
       ),
@@ -10862,59 +9818,49 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'disabled:[&>svg:first-child]:text-foreground-disabled',
     2661,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > svg:first-child', ['disabled'], 3001, _declarations268),
-    ],
+    [RaftLayer('& > svg:first-child', _conditions97, 3001, _declarations268)],
   ),
   RaftUtility(
     'disabled:[--list-row-ink-2:var(--foreground-disabled)]',
     1441,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['disabled'], 2000, _declarations259),
-    ],
+    [RaftLayer('self', _conditions97, 2000, _declarations259)],
   ),
   RaftUtility(
     'disabled:[--list-row-ink-3:var(--foreground-disabled)]',
     1442,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['disabled'], 2000, _declarations260),
-    ],
+    [RaftLayer('self', _conditions97, 2000, _declarations260)],
   ),
   RaftUtility(
     'disabled:[--list-row-ink:var(--foreground-disabled)]',
     1443,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['disabled'], 2000, _declarations261),
-    ],
+    [RaftLayer('self', _conditions97, 2000, _declarations261)],
   ),
   RaftUtility('disabled:bg-fill-muted', 1432, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations263),
+    RaftLayer('self', _conditions97, 2000, _declarations263),
   ]),
   RaftUtility('disabled:bg-none', 1434, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations29),
+    RaftLayer('self', _conditions97, 2000, _declarations29),
   ]),
   RaftUtility('disabled:bg-transparent', 1433, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations13),
+    RaftLayer('self', _conditions97, 2000, _declarations13),
   ]),
   RaftUtility(
     'disabled:border-line-hairline',
     1430,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['disabled'], 2000, _declarations216),
-    ],
+    [RaftLayer('self', _conditions97, 2000, _declarations216)],
   ),
   RaftUtility('disabled:border-transparent', 1431, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations127),
+    RaftLayer('self', _conditions97, 2000, _declarations127),
   ]),
   RaftUtility('disabled:cursor-default', 1427, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations86),
+    RaftLayer('self', _conditions97, 2000, _declarations86),
   ]),
   RaftUtility('disabled:cursor-not-allowed', 1428, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations264),
+    RaftLayer('self', _conditions97, 2000, _declarations264),
   ]),
   RaftUtility(
     'disabled:data-placeholder:text-foreground-disabled',
@@ -10930,54 +9876,45 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('disabled:inset-ring-0', 1440, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations266),
+    RaftLayer('self', _conditions97, 2000, _declarations266),
   ]),
   RaftUtility('disabled:opacity-100', 1438, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations44),
+    RaftLayer('self', _conditions97, 2000, _declarations44),
   ]),
   RaftUtility('disabled:opacity-40', 1436, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations267),
+    RaftLayer('self', _conditions97, 2000, _declarations267),
   ]),
   RaftUtility('disabled:opacity-45', 1437, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['disabled'],
-      2000,
-      [RaftDecl('opacity', CssNum(45, '%'))],
-    ),
+    RaftLayer('self', _conditions97, 2000, [
+      RaftDecl('opacity', CssNum(45, '%')),
+    ]),
   ]),
   RaftUtility(
     'disabled:placeholder:text-foreground-disabled',
     1444,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::placeholder', ['disabled'], 2001, _declarations268),
-    ],
+    [RaftLayer('::placeholder', _conditions97, 2001, _declarations268)],
   ),
   RaftUtility(
     'disabled:pointer-events-none',
     1425,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['disabled'], 2000, _declarations146),
-    ],
+    [RaftLayer('self', _conditions97, 2000, _declarations146)],
   ),
   RaftUtility('disabled:resize-none', 1429, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations359),
+    RaftLayer('self', _conditions97, 2000, _declarations359),
   ]),
   RaftUtility('disabled:ring-0', 1439, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations15),
+    RaftLayer('self', _conditions97, 2000, _declarations15),
   ]),
   RaftUtility(
     'disabled:text-foreground-disabled',
     1435,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['disabled'], 2000, _declarations268),
-    ],
+    [RaftLayer('self', _conditions97, 2000, _declarations268)],
   ),
   RaftUtility('disabled:transform-none', 1426, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['disabled'], 2000, _declarations269),
+    RaftLayer('self', _conditions97, 2000, _declarations269),
   ]),
   RaftUtility('duration-100', 966, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -11060,25 +9997,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'enabled:active:bg-fill-medium',
     1422,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'enabled'], 3000, _declarations126),
-    ],
+    [RaftLayer('self', _conditions98, 3000, _declarations126)],
   ),
   RaftUtility(
     'enabled:active:overlay-medium',
     1423,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'enabled'], 3000, _declarations222),
-    ],
+    [RaftLayer('self', _conditions98, 3000, _declarations222)],
   ),
   RaftUtility(
     'enabled:active:overlay-sticker-medium',
     1424,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['active', 'enabled'], 3000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions98, 3000, _declarations230)],
   ),
   RaftUtility(
     'enabled:focus-visible:bg-brand-soft',
@@ -11089,31 +10020,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('enabled:hover:bg-brand-soft', 1417, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['enabled', 'hover'], 3000, _declarations227),
+    RaftLayer('self', _conditions99, 3000, _declarations227),
   ]),
   RaftUtility(
     'enabled:hover:bg-fill-medium',
     1418,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['enabled', 'hover'], 3000, _declarations126),
-    ],
+    [RaftLayer('self', _conditions99, 3000, _declarations126)],
   ),
   RaftUtility(
     'enabled:hover:overlay-medium',
     1419,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['enabled', 'hover'], 3000, _declarations222),
-    ],
+    [RaftLayer('self', _conditions99, 3000, _declarations222)],
   ),
   RaftUtility(
     'enabled:hover:overlay-sticker-medium',
     1420,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['enabled', 'hover'], 3000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions99, 3000, _declarations230)],
   ),
   RaftUtility('end-0', 23, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations332),
@@ -11134,57 +10059,41 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1345,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['first-child'],
-        2000,
-        [RaftDecl('--dialog-body-top', CssNum(20, 'px'))],
-      ),
-      RaftLayer(
-        'self',
-        ['first-child', 'pointer-fine', 'width>=768'],
-        2000,
-        [RaftDecl('--dialog-body-top', CssNum(16, 'px'))],
-      ),
+      RaftLayer('self', _conditions100, 2000, [
+        RaftDecl('--dialog-body-top', CssNum(20, 'px')),
+      ]),
+      RaftLayer('self', _conditions101, 2000, [
+        RaftDecl('--dialog-body-top', CssNum(16, 'px')),
+      ]),
     ],
   ),
   RaftUtility('first:border-t-0', 1339, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations295),
+    RaftLayer('self', _conditions100, 2000, _declarations295),
   ]),
   RaftUtility('first:mt-0', 1337, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations107),
+    RaftLayer('self', _conditions100, 2000, _declarations107),
   ]),
   RaftUtility('first:pt-(--surface-inset)', 1340, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations212),
-    RaftLayer(
-      'self',
-      ['first-child', 'pointer-fine', 'width>=768'],
-      2000,
-      _declarations162,
-    ),
+    RaftLayer('self', _conditions100, 2000, _declarations212),
+    RaftLayer('self', _conditions101, 2000, _declarations162),
   ]),
   RaftUtility('first:pt-0', 1341, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations115),
+    RaftLayer('self', _conditions100, 2000, _declarations115),
   ]),
   RaftUtility('first:pt-2', 1342, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations111),
+    RaftLayer('self', _conditions100, 2000, _declarations111),
   ]),
   RaftUtility('first:pt-3', 1343, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations215),
+    RaftLayer('self', _conditions100, 2000, _declarations215),
   ]),
   RaftUtility('first:pt-4', 1344, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['first-child'], 2000, _declarations162),
+    RaftLayer('self', _conditions100, 2000, _declarations162),
   ]),
   RaftUtility('first:rounded-t-container', 1338, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['first-child'],
-      2000,
-      [
-        RaftDecl('border-top-left-radius', CssNum(10, 'px')),
-        RaftDecl('border-top-right-radius', CssNum(10, 'px')),
-      ],
-    ),
+    RaftLayer('self', _conditions100, 2000, [
+      RaftDecl('border-top-left-radius', CssNum(10, 'px')),
+      RaftDecl('border-top-right-radius', CssNum(10, 'px')),
+    ]),
   ]),
   RaftUtility('fixed', 12, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('position', CssKeyword('fixed'))]),
@@ -11234,16 +10143,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1400,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['focus-visible'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('outline-style', _v469),
-          RaftDecl('outline-width', CssNum(2, 'px')),
-        ],
-      ),
+      RaftLayer('::before', _conditions102, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('outline-style', _v469),
+        RaftDecl('outline-width', CssNum(2, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11251,15 +10155,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1402,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['focus-visible'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('outline-color', _v99),
-        ],
-      ),
+      RaftLayer('::before', _conditions102, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('outline-color', _v99),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11267,16 +10166,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1403,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['focus-visible'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('--tw-outline-style', CssKeyword('none')),
-          RaftDecl('outline-style', CssKeyword('none')),
-        ],
-      ),
+      RaftLayer('::before', _conditions102, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('--tw-outline-style', CssKeyword('none')),
+        RaftDecl('outline-style', CssKeyword('none')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11284,31 +10178,23 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1401,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['focus-visible'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('outline-offset', CssNum(2, 'px')),
-        ],
-      ),
+      RaftLayer('::before', _conditions102, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('outline-offset', CssNum(2, 'px')),
+      ]),
     ],
   ),
   RaftUtility('focus-visible:bg-brand-soft', 1388, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations227),
+    RaftLayer('self', _conditions102, 2000, _declarations227),
   ]),
   RaftUtility(
     'focus-visible:keyboard:-outline-offset-2',
     2385,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('outline-offset', CssNum(-2, 'px'))],
-      ),
+      RaftLayer('self', _conditions103, 2000, [
+        RaftDecl('outline-offset', CssNum(-2, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11316,122 +10202,67 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2393,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('background-color', _v99),
-        ],
-      ),
+      RaftLayer('::before', _conditions103, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('background-color', _v99),
+      ]),
     ],
   ),
   RaftUtility(
     'focus-visible:keyboard:before:inset-ring-2',
     2394,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2001,
-        _declarations360,
-      ),
-    ],
+    [RaftLayer('::before', _conditions103, 2001, _declarations360)],
   ),
   RaftUtility(
     'focus-visible:keyboard:before:inset-ring-foreground',
     2395,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2001,
-        _declarations361,
-      ),
-    ],
+    [RaftLayer('::before', _conditions103, 2001, _declarations361)],
   ),
   RaftUtility(
     'focus-visible:keyboard:before:w-0.5',
     2392,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('width', CssNum(2, 'px')),
-        ],
-      ),
+      RaftLayer('::before', _conditions103, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('width', CssNum(2, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'focus-visible:keyboard:inset-ring-2',
     2381,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations177,
-      ),
-    ],
+    [RaftLayer('self', _conditions103, 2000, _declarations177)],
   ),
   RaftUtility(
     'focus-visible:keyboard:inset-ring-foreground',
     2382,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations178,
-      ),
-    ],
+    [RaftLayer('self', _conditions103, 2000, _declarations178)],
   ),
   RaftUtility(
     'focus-visible:keyboard:outline-1',
     2383,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations362,
-      ),
-    ],
+    [RaftLayer('self', _conditions103, 2000, _declarations362)],
   ),
   RaftUtility(
     'focus-visible:keyboard:outline-2',
     2384,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations363,
-      ),
-    ],
+    [RaftLayer('self', _conditions103, 2000, _declarations363)],
   ),
   RaftUtility(
     'focus-visible:keyboard:outline-foreground',
     2388,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('outline-color', _v99)],
-      ),
+      RaftLayer('self', _conditions103, 2000, [
+        RaftDecl('outline-color', _v99),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11439,12 +10270,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2389,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('outline-color', _v256)],
-      ),
+      RaftLayer('self', _conditions103, 2000, [
+        RaftDecl('outline-color', _v256),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11452,12 +10280,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2390,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('outline-color', _v363)],
-      ),
+      RaftLayer('self', _conditions103, 2000, [
+        RaftDecl('outline-color', _v363),
+      ]),
     ],
   ),
   RaftUtility(
@@ -11465,151 +10290,115 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2386,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('outline-offset', CssNum(1, 'px'))],
-      ),
+      RaftLayer('self', _conditions103, 2000, [
+        RaftDecl('outline-offset', CssNum(1, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'focus-visible:keyboard:outline-offset-2',
     2387,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations364,
-      ),
-    ],
+    [RaftLayer('self', _conditions103, 2000, _declarations364)],
   ),
   RaftUtility(
     'focus-visible:keyboard:outline-white',
     2391,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('outline-color', _v470)],
-      ),
+      RaftLayer('self', _conditions103, 2000, [
+        RaftDecl('outline-color', _v470),
+      ]),
     ],
   ),
   RaftUtility('focus-visible:outline-2', 1396, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations363),
+    RaftLayer('self', _conditions102, 2000, _declarations363),
   ]),
   RaftUtility('focus-visible:outline-none', 1399, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations170),
+    RaftLayer('self', _conditions102, 2000, _declarations170),
   ]),
   RaftUtility(
     'focus-visible:outline-offset-2',
     1397,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['focus-visible'], 2000, _declarations364),
-    ],
+    [RaftLayer('self', _conditions102, 2000, _declarations364)],
   ),
   RaftUtility(
     'focus-visible:outline-transparent',
     1398,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['focus-visible'], 2000, _declarations365),
-    ],
+    [RaftLayer('self', _conditions102, 2000, _declarations365)],
   ),
   RaftUtility('focus-visible:ring-0', 1392, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations15),
+    RaftLayer('self', _conditions102, 2000, _declarations15),
   ]),
   RaftUtility(
     'focus-visible:ring-line-strong',
     1393,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible'],
-        2000,
-        [RaftDecl('--tw-ring-color', _v363)],
-      ),
+      RaftLayer('self', _conditions102, 2000, [
+        RaftDecl('--tw-ring-color', _v363),
+      ]),
     ],
   ),
   RaftUtility('focus-visible:ring-offset-0', 1394, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['focus-visible'],
-      2000,
-      [
-        RaftDecl('--tw-ring-offset-width', CssNum(0, 'px')),
-        RaftDecl('--tw-ring-offset-shadow', _v472),
-      ],
-    ),
+    RaftLayer('self', _conditions102, 2000, [
+      RaftDecl('--tw-ring-offset-width', CssNum(0, 'px')),
+      RaftDecl('--tw-ring-offset-shadow', _v472),
+    ]),
   ]),
   RaftUtility(
     'focus-visible:ring-offset-layer-sidebar',
     1395,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['focus-visible'],
-        2000,
-        [RaftDecl('--tw-ring-offset-color', _v343)],
-      ),
+      RaftLayer('self', _conditions102, 2000, [
+        RaftDecl('--tw-ring-offset-color', _v343),
+      ]),
     ],
   ),
   RaftUtility('focus-visible:shadow-focus', 1390, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations169),
+    RaftLayer('self', _conditions102, 2000, _declarations169),
   ]),
   RaftUtility('focus-visible:shadow-none', 1391, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations16),
+    RaftLayer('self', _conditions102, 2000, _declarations16),
   ]),
   RaftUtility(
     'focus-visible:text-foreground',
     1389,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['focus-visible'], 2000, _declarations128),
-    ],
+    [RaftLayer('self', _conditions102, 2000, _declarations128)],
   ),
   RaftUtility('focus-visible:z-raised', 1387, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus-visible'], 2000, _declarations25),
+    RaftLayer('self', _conditions102, 2000, _declarations25),
   ]),
   RaftUtility(
     'focus-within:[--mi-header-mask:linear-gradient(to_left,transparent_calc(var(--mi-toolbar-width)+8px),black_calc(var(--mi-toolbar-width)+20px))]',
     1351,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['focus-within'], 2000, _declarations366),
-    ],
+    [RaftLayer('self', _conditions104, 2000, _declarations366)],
   ),
   RaftUtility(
     'focus-within:[--mi-toolbar-opacity:1]',
     1352,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['focus-within'], 2000, _declarations367),
-    ],
+    [RaftLayer('self', _conditions104, 2000, _declarations367)],
   ),
   RaftUtility(
     'focus-within:[--mi-toolbar-pe:auto]',
     1353,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['focus-within'], 2000, _declarations368),
-    ],
+    [RaftLayer('self', _conditions104, 2000, _declarations368)],
   ),
   RaftUtility('focus:border-transparent', 1385, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus'], 2000, _declarations127),
+    RaftLayer('self', _conditions105, 2000, _declarations127),
   ]),
   RaftUtility('focus:flex', 1384, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus'], 2000, _declarations33),
+    RaftLayer('self', _conditions105, 2000, _declarations33),
   ]),
   RaftUtility('focus:ring-0', 1386, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['focus'], 2000, _declarations15),
+    RaftLayer('self', _conditions105, 2000, _declarations15),
   ]),
   RaftUtility('font-bold', 840, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations163),
@@ -11858,51 +10647,27 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ]),
   ]),
   RaftUtility('group', -1, RaftUtilityStatus.descendant, [
-    RaftLayer(
-      '& .r-code-copy',
-      ['hover'],
-      3000,
-      [RaftDecl('opacity', CssNum(0.55))],
-    ),
+    RaftLayer('& .r-code-copy', _conditions106, 3000, [
+      RaftDecl('opacity', CssNum(0.55)),
+    ]),
   ]),
   RaftUtility(
     'group-data-[active=true]/inbox-item:[--inbox-item-revealed:1]',
     1160,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-active=true'],
-        2000,
-        _declarations370,
-      ),
-    ],
+    [RaftLayer('self', _conditions107, 2000, _declarations370)],
   ),
   RaftUtility(
     'group-data-[active=true]/inbox-item:opacity-100',
     1159,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-active=true'],
-        2000,
-        _declarations44,
-      ),
-    ],
+    [RaftLayer('self', _conditions107, 2000, _declarations44)],
   ),
   RaftUtility(
     'group-data-[active=true]/inbox-item:pointer-events-auto',
     1158,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-active=true'],
-        2000,
-        _declarations87,
-      ),
-    ],
+    [RaftLayer('self', _conditions107, 2000, _declarations87)],
   ),
   RaftUtility(
     'group-data-[dragging=true]/task-draggable:not-in-data-drag-origin:shadow-float',
@@ -11937,209 +10702,131 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-[drop-state=allowed]:block',
     1163,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group:data-drop-state=allowed'],
-        2000,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('self', _conditions108, 2000, _declarations143)],
   ),
   RaftUtility(
     'group-data-[drop-state=allowed]:hidden',
     1164,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group:data-drop-state=allowed'],
-        2000,
-        _declarations68,
-      ),
-    ],
+    [RaftLayer('self', _conditions108, 2000, _declarations68)],
   ),
   RaftUtility(
     'group-data-[drop-state=blocked]:block',
     1165,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group:data-drop-state=blocked'],
-        2000,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('self', _conditions109, 2000, _declarations143)],
   ),
   RaftUtility(
     'group-data-[drop-state=blocked]:hidden',
     1166,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group:data-drop-state=blocked'],
-        2000,
-        _declarations68,
-      ),
-    ],
+    [RaftLayer('self', _conditions109, 2000, _declarations68)],
   ),
   RaftUtility(
     'group-data-[drop-state=blocked]:text-foreground-muted',
     1167,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group:data-drop-state=blocked'],
-        2000,
-        _declarations138,
-      ),
-    ],
+    [RaftLayer('self', _conditions109, 2000, _declarations138)],
   ),
   RaftUtility(
     'group-data-[invalid]/field:font-bold',
     1168,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/field:data-invalid'], 2000, _declarations163),
-    ],
+    [RaftLayer('self', _conditions110, 2000, _declarations163)],
   ),
   RaftUtility(
     'group-data-[size=2xs]/avatar:-bottom-0.5',
     1170,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=2xs'], 2000, _declarations89),
-    ],
+    [RaftLayer('self', _conditions111, 2000, _declarations89)],
   ),
   RaftUtility(
     'group-data-[size=2xs]/avatar:-right-0.5',
     1169,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=2xs'], 2000, _declarations93),
-    ],
+    [RaftLayer('self', _conditions111, 2000, _declarations93)],
   ),
   RaftUtility(
     'group-data-[size=2xs]/avatar:border',
     1172,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=2xs'], 2000, _declarations283),
-    ],
+    [RaftLayer('self', _conditions111, 2000, _declarations283)],
   ),
   RaftUtility(
     'group-data-[size=2xs]/avatar:outline',
     1173,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=2xs'], 2000, _declarations362),
-    ],
+    [RaftLayer('self', _conditions111, 2000, _declarations362)],
   ),
   RaftUtility(
     'group-data-[size=2xs]/avatar:size-[7px]',
     1171,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=2xs'], 2000, _declarations371),
-    ],
+    [RaftLayer('self', _conditions111, 2000, _declarations371)],
   ),
   RaftUtility(
     'group-data-[size=3xs]/avatar:-bottom-0.5',
     1175,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=3xs'], 2000, _declarations89),
-    ],
+    [RaftLayer('self', _conditions112, 2000, _declarations89)],
   ),
   RaftUtility(
     'group-data-[size=3xs]/avatar:-right-0.5',
     1174,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=3xs'], 2000, _declarations93),
-    ],
+    [RaftLayer('self', _conditions112, 2000, _declarations93)],
   ),
   RaftUtility(
     'group-data-[size=3xs]/avatar:border',
     1177,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=3xs'], 2000, _declarations283),
-    ],
+    [RaftLayer('self', _conditions112, 2000, _declarations283)],
   ),
   RaftUtility(
     'group-data-[size=3xs]/avatar:outline',
     1178,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=3xs'], 2000, _declarations362),
-    ],
+    [RaftLayer('self', _conditions112, 2000, _declarations362)],
   ),
   RaftUtility(
     'group-data-[size=3xs]/avatar:size-1.5',
     1176,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=3xs'], 2000, _declarations372),
-    ],
+    [RaftLayer('self', _conditions112, 2000, _declarations372)],
   ),
   RaftUtility(
     'group-data-[size=lg]/avatar:[&>svg]:block',
     2646,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer(
-        '& > svg',
-        ['group/avatar:data-size=lg'],
-        2001,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('& > svg', _conditions113, 2001, _declarations143)],
   ),
   RaftUtility(
     'group-data-[size=lg]/avatar:[&>svg]:size-2',
     2647,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer(
-        '& > svg',
-        ['group/avatar:data-size=lg'],
-        2001,
-        _declarations209,
-      ),
-    ],
+    [RaftLayer('& > svg', _conditions113, 2001, _declarations209)],
   ),
   RaftUtility(
     'group-data-[size=lg]/avatar:bottom-[-5px]',
     1180,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=lg'], 2000, _declarations323),
-    ],
+    [RaftLayer('self', _conditions113, 2000, _declarations323)],
   ),
   RaftUtility(
     'group-data-[size=lg]/avatar:right-[-5px]',
     1179,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['group/avatar:data-size=lg'],
-        2000,
-        [RaftDecl('right', CssNum(-5, 'px'))],
-      ),
+      RaftLayer('self', _conditions113, 2000, [
+        RaftDecl('right', CssNum(-5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'group-data-[size=lg]/avatar:size-3.5',
     1181,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=lg'], 2000, _declarations41),
-    ],
+    [RaftLayer('self', _conditions113, 2000, _declarations41)],
   ),
   RaftUtility(
     'group-data-[size=lg]/progress:h-2.5',
@@ -12158,67 +10845,43 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-[size=md]/avatar:[&>svg]:block',
     2648,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer(
-        '& > svg',
-        ['group/avatar:data-size=md'],
-        2001,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('& > svg', _conditions114, 2001, _declarations143)],
   ),
   RaftUtility(
     'group-data-[size=md]/avatar:[&>svg]:size-1.5',
     2649,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer(
-        '& > svg',
-        ['group/avatar:data-size=md'],
-        2001,
-        _declarations372,
-      ),
-    ],
+    [RaftLayer('& > svg', _conditions114, 2001, _declarations372)],
   ),
   RaftUtility(
     'group-data-[size=md]/avatar:size-[11px]',
     1183,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=md'], 2000, _declarations192),
-    ],
+    [RaftLayer('self', _conditions114, 2000, _declarations192)],
   ),
   RaftUtility(
     'group-data-[size=md]/avatar:size-[19px]',
     1184,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=md'], 2000, _declarations373),
-    ],
+    [RaftLayer('self', _conditions114, 2000, _declarations373)],
   ),
   RaftUtility(
     'group-data-[size=sm]/avatar:bottom-[-3px]',
     1186,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=sm'], 2000, _declarations297),
-    ],
+    [RaftLayer('self', _conditions115, 2000, _declarations297)],
   ),
   RaftUtility(
     'group-data-[size=sm]/avatar:right-[-3px]',
     1185,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=sm'], 2000, _declarations374),
-    ],
+    [RaftLayer('self', _conditions115, 2000, _declarations374)],
   ),
   RaftUtility(
     'group-data-[size=sm]/avatar:size-[9px]',
     1187,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=sm'], 2000, _declarations375),
-    ],
+    [RaftLayer('self', _conditions115, 2000, _declarations375)],
   ),
   RaftUtility(
     'group-data-[size=sm]/meter:h-1.5',
@@ -12246,117 +10909,81 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1191,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['group/avatar:data-size=xl'],
-        2000,
-        [RaftDecl('bottom', CssNum(-8, 'px'))],
-      ),
+      RaftLayer('self', _conditions116, 2000, [
+        RaftDecl('bottom', CssNum(-8, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'group-data-[size=xl]/avatar:-right-2',
     1190,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xl'], 2000, _declarations322),
-    ],
+    [RaftLayer('self', _conditions116, 2000, _declarations322)],
   ),
   RaftUtility(
     'group-data-[size=xl]/avatar:[&>svg]:block',
     2650,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer(
-        '& > svg',
-        ['group/avatar:data-size=xl'],
-        2001,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('& > svg', _conditions116, 2001, _declarations143)],
   ),
   RaftUtility(
     'group-data-[size=xl]/avatar:[&>svg]:size-2',
     2651,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer(
-        '& > svg',
-        ['group/avatar:data-size=xl'],
-        2001,
-        _declarations209,
-      ),
-    ],
+    [RaftLayer('& > svg', _conditions116, 2001, _declarations209)],
   ),
   RaftUtility(
     'group-data-[size=xl]/avatar:border-2',
     1193,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['group/avatar:data-size=xl'],
-        2000,
-        [
-          RaftDecl('border-top-style', _v12),
-          RaftDecl('border-right-style', _v12),
-          RaftDecl('border-bottom-style', _v12),
-          RaftDecl('border-left-style', _v12),
-          RaftDecl('border-top-width', CssNum(2, 'px')),
-          RaftDecl('border-right-width', CssNum(2, 'px')),
-          RaftDecl('border-bottom-width', CssNum(2, 'px')),
-          RaftDecl('border-left-width', CssNum(2, 'px')),
-        ],
-      ),
+      RaftLayer('self', _conditions116, 2000, [
+        RaftDecl('border-top-style', _v12),
+        RaftDecl('border-right-style', _v12),
+        RaftDecl('border-bottom-style', _v12),
+        RaftDecl('border-left-style', _v12),
+        RaftDecl('border-top-width', CssNum(2, 'px')),
+        RaftDecl('border-right-width', CssNum(2, 'px')),
+        RaftDecl('border-bottom-width', CssNum(2, 'px')),
+        RaftDecl('border-left-width', CssNum(2, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'group-data-[size=xl]/avatar:size-5',
     1192,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xl'], 2000, _declarations52),
-    ],
+    [RaftLayer('self', _conditions116, 2000, _declarations52)],
   ),
   RaftUtility(
     'group-data-[size=xs]/avatar:-bottom-0.5',
     1195,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xs'], 2000, _declarations89),
-    ],
+    [RaftLayer('self', _conditions117, 2000, _declarations89)],
   ),
   RaftUtility(
     'group-data-[size=xs]/avatar:-right-0.5',
     1194,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xs'], 2000, _declarations93),
-    ],
+    [RaftLayer('self', _conditions117, 2000, _declarations93)],
   ),
   RaftUtility(
     'group-data-[size=xs]/avatar:border',
     1197,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xs'], 2000, _declarations283),
-    ],
+    [RaftLayer('self', _conditions117, 2000, _declarations283)],
   ),
   RaftUtility(
     'group-data-[size=xs]/avatar:outline',
     1198,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xs'], 2000, _declarations362),
-    ],
+    [RaftLayer('self', _conditions117, 2000, _declarations362)],
   ),
   RaftUtility(
     'group-data-[size=xs]/avatar:size-[7px]',
     1196,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/avatar:data-size=xs'], 2000, _declarations371),
-    ],
+    [RaftLayer('self', _conditions117, 2000, _declarations371)],
   ),
   RaftUtility(
     'group-data-[tone=unread]/list-row:font-bold',
@@ -12388,53 +11015,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-[unread=true]/inbox-item:after:block',
     1335,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['group/inbox-item:data-unread=true'],
-        2001,
-        _declarations219,
-      ),
-    ],
+    [RaftLayer('::after', _conditions118, 2001, _declarations219)],
   ),
   RaftUtility(
     'group-data-[unread=true]/inbox-item:after:hidden',
     1336,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['group/inbox-item:data-unread=true'],
-        2001,
-        _declarations249,
-      ),
-    ],
+    [RaftLayer('::after', _conditions118, 2001, _declarations249)],
   ),
   RaftUtility(
     'group-data-[unread=true]/inbox-item:font-bold',
     1201,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-unread=true'],
-        2000,
-        _declarations163,
-      ),
-    ],
+    [RaftLayer('self', _conditions118, 2000, _declarations163)],
   ),
   RaftUtility(
     'group-data-[unread=true]/inbox-item:text-foreground',
     1202,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-unread=true'],
-        2000,
-        _declarations128,
-      ),
-    ],
+    [RaftLayer('self', _conditions118, 2000, _declarations128)],
   ),
   RaftUtility(
     'group-data-active/lightbox-thumb:bg-transparent',
@@ -12508,27 +11107,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-fit-collapse/fit-group:contents',
     1142,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/fit-group:data-fit-collapse'],
-        2000,
-        _declarations63,
-      ),
-    ],
+    [RaftLayer('self', _conditions119, 2000, _declarations63)],
   ),
   RaftUtility(
     'group-data-fit-collapse/fit-group:hidden',
     1143,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/fit-group:data-fit-collapse'],
-        2000,
-        _declarations68,
-      ),
-    ],
+    [RaftLayer('self', _conditions119, 2000, _declarations68)],
   ),
   RaftUtility(
     'group-data-interactive/list-row:group-data-[tone=danger]/list-row:[&>svg]:size-4.5',
@@ -12560,9 +11145,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-invalid/field:text-danger-strong',
     1144,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/field:data-invalid'], 2000, _declarations349),
-    ],
+    [RaftLayer('self', _conditions110, 2000, _declarations349)],
   ),
   RaftUtility(
     'group-data-measuring/ellipsis:hidden',
@@ -12615,27 +11198,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-open/system-group:mb-0',
     1149,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/system-group:data-open'],
-        2000,
-        _declarations120,
-      ),
-    ],
+    [RaftLayer('self', _conditions120, 2000, _declarations120)],
   ),
   RaftUtility(
     'group-data-open/system-group:pb-1.5',
     1150,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/system-group:data-open'],
-        2000,
-        _declarations203,
-      ),
-    ],
+    [RaftLayer('self', _conditions120, 2000, _declarations203)],
   ),
   RaftUtility(
     'group-data-panel-open:rotate-0',
@@ -12654,66 +11223,31 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-data-popup-open/inbox-item:[--inbox-item-revealed:1]',
     1154,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-popup-open'],
-        2000,
-        _declarations370,
-      ),
-    ],
+    [RaftLayer('self', _conditions121, 2000, _declarations370)],
   ),
   RaftUtility(
     'group-data-popup-open/inbox-item:opacity-100',
     1153,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-popup-open'],
-        2000,
-        _declarations44,
-      ),
-    ],
+    [RaftLayer('self', _conditions121, 2000, _declarations44)],
   ),
   RaftUtility(
     'group-data-popup-open/inbox-item:pointer-events-auto',
     1152,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:data-popup-open'],
-        2000,
-        _declarations87,
-      ),
-    ],
+    [RaftLayer('self', _conditions121, 2000, _declarations87)],
   ),
   RaftUtility(
     'group-data-read/notification-center-item:font-semibold',
     1155,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/notification-center-item:data-read'],
-        2000,
-        _declarations132,
-      ),
-    ],
+    [RaftLayer('self', _conditions122, 2000, _declarations132)],
   ),
   RaftUtility(
     'group-data-read/notification-center-item:text-foreground-muted',
     1156,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/notification-center-item:data-read'],
-        2000,
-        _declarations138,
-      ),
-    ],
+    [RaftLayer('self', _conditions122, 2000, _declarations138)],
   ),
   RaftUtility(
     'group-data-swiping/drawer-popup:select-none',
@@ -12732,40 +11266,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-focus-within/inbox-item:[--inbox-item-revealed:1]',
     1123,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:focus-within'],
-        2000,
-        _declarations370,
-      ),
-    ],
+    [RaftLayer('self', _conditions123, 2000, _declarations370)],
   ),
   RaftUtility(
     'group-focus-within/inbox-item:opacity-100',
     1122,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:focus-within'],
-        2000,
-        _declarations44,
-      ),
-    ],
+    [RaftLayer('self', _conditions123, 2000, _declarations44)],
   ),
   RaftUtility(
     'group-focus-within/inbox-item:pointer-events-auto',
     1121,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['group/inbox-item:focus-within'],
-        2000,
-        _declarations87,
-      ),
-    ],
+    [RaftLayer('self', _conditions123, 2000, _declarations87)],
   ),
   RaftUtility(
     'group-focus-within/toast:[animation-play-state:paused]',
@@ -12795,38 +11308,29 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'group-hover/inbox-item:[--inbox-item-revealed:1]',
     1132,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/inbox-item:hover'], 2000, _declarations370),
-    ],
+    [RaftLayer('self', _conditions124, 2000, _declarations370)],
   ),
   RaftUtility(
     'group-hover/inbox-item:opacity-100',
     1131,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/inbox-item:hover'], 2000, _declarations44),
-    ],
+    [RaftLayer('self', _conditions124, 2000, _declarations44)],
   ),
   RaftUtility(
     'group-hover/inbox-item:pointer-events-auto',
     1130,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group/inbox-item:hover'], 2000, _declarations87),
-    ],
+    [RaftLayer('self', _conditions124, 2000, _declarations87)],
   ),
   RaftUtility(
     'group-hover/lightbox-thumb:bg-layer-backdrop-nested/70',
     1133,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['group/lightbox-thumb:hover'], 2000, _declarations277),
-      RaftLayer(
-        'self',
-        ['group/lightbox-thumb:hover'],
-        2000,
-        [RaftDecl('background-color', _v504)],
-      ),
+      RaftLayer('self', _conditions125, 2000, _declarations277),
+      RaftLayer('self', _conditions125, 2000, [
+        RaftDecl('background-color', _v504),
+      ]),
     ],
   ),
   RaftUtility(
@@ -12846,24 +11350,22 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('group-hover:text-foreground', 1125, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['group:hover'], 2000, _declarations128),
+    RaftLayer('self', _conditions126, 2000, _declarations128),
   ]),
   RaftUtility(
     'group-hover:text-foreground/20',
     1126,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['group:hover'], 2000, _declarations128),
-      RaftLayer('self', ['group:hover'], 2000, _declarations381),
+      RaftLayer('self', _conditions126, 2000, _declarations128),
+      RaftLayer('self', _conditions126, 2000, _declarations381),
     ],
   ),
   RaftUtility(
     'group-hover:text-transparent',
     1127,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['group:hover'], 2000, _declarations382),
-    ],
+    [RaftLayer('self', _conditions126, 2000, _declarations382)],
   ),
   RaftUtility('group/action-card', -1, RaftUtilityStatus.marker, []),
   RaftUtility('group/attachment', -1, RaftUtilityStatus.marker, []),
@@ -12913,7 +11415,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('h-(--bar-button-size)', 215, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations383),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations54),
+    RaftLayer('self', _conditions0, 1000, _declarations54),
   ]),
   RaftUtility(
     'h-(--code-block-header-height)',
@@ -12936,18 +11438,18 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('h-(--frame-item-height)', 219, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v199)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations357),
+    RaftLayer('self', _conditions0, 1000, _declarations357),
   ]),
   RaftUtility('h-(--header-height)', 220, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v210)]),
   ]),
   RaftUtility('h-(--option-height)', 221, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v511)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations357),
+    RaftLayer('self', _conditions0, 1000, _declarations357),
   ]),
   RaftUtility('h-(--row-height)', 222, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v512)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations357),
+    RaftLayer('self', _conditions0, 1000, _declarations357),
   ]),
   RaftUtility('h-(--segment-size)', 223, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v83)]),
@@ -12962,7 +11464,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ),
   RaftUtility('h-(--switch-height)', 225, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v57)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations62),
+    RaftLayer('self', _conditions0, 1000, _declarations62),
   ]),
   RaftUtility(
     'h-(--task-dnd-placeholder-height,72px)',
@@ -12978,7 +11480,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, _declarations182),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations62),
+      RaftLayer('self', _conditions0, 1000, _declarations62),
     ],
   ),
   RaftUtility('h-(--toast-stack-height)', 228, RaftUtilityStatus.resolved, [
@@ -13068,7 +11570,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('height', CssCalc(_v518))]),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations385),
+      RaftLayer('self', _conditions0, 1000, _declarations385),
     ],
   ),
   RaftUtility(
@@ -13092,15 +11594,15 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('h-control', 259, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations356),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations357),
+    RaftLayer('self', _conditions0, 1000, _declarations357),
   ]),
   RaftUtility('h-control-cta', 260, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v522)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations384),
+    RaftLayer('self', _conditions0, 1000, _declarations384),
   ]),
   RaftUtility('h-control-embedded', 261, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations61),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations62),
+    RaftLayer('self', _conditions0, 1000, _declarations62),
   ]),
   RaftUtility('h-fit', 262, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('height', _v523)]),
@@ -13148,7 +11650,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1553,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['has:>data-inbox-item-time'], 2000, _declarations182),
+      RaftLayer('self', _conditions127, 2000, _declarations182),
       RaftLayer(
         'self',
         ['has:>data-inbox-item-time', 'pointer-fine', 'width>=768'],
@@ -13161,9 +11663,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-[>[data-inbox-item-time]]:items-baseline',
     1554,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>data-inbox-item-time'], 2000, _declarations65),
-    ],
+    [RaftLayer('self', _conditions127, 2000, _declarations65)],
   ),
   RaftUtility(
     'has-[>[data-popup-open]]:[--split-action-main-tint:var(--fill-subtle)]',
@@ -13238,12 +11738,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1561,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:>data-slot=card-leading'],
-        2000,
-        [RaftDecl('--card-text-col', CssNum(2))],
-      ),
+      RaftLayer('self', _conditions128, 2000, [
+        RaftDecl('--card-text-col', CssNum(2)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -13251,26 +11748,16 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1562,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:>data-slot=card-leading'],
-        2000,
-        [RaftDecl('--card-trailing-col', CssNum(3))],
-      ),
+      RaftLayer('self', _conditions128, 2000, [
+        RaftDecl('--card-trailing-col', CssNum(3)),
+      ]),
     ],
   ),
   RaftUtility(
     'has-[>[data-slot=card-leading]]:grid-cols-[auto_minmax(0,1fr)]',
     1560,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:>data-slot=card-leading'],
-        2000,
-        _declarations346,
-      ),
-    ],
+    [RaftLayer('self', _conditions128, 2000, _declarations346)],
   ),
   RaftUtility(
     'has-[>[data-slot=card-leading]]:has-[>[data-slot=card-trailing]]:grid-cols-[auto_minmax(0,1fr)_auto]',
@@ -13315,61 +11802,29 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-[>[data-slot=message-reference-indicator],>[data-slot=message-reference-read-mark]]:inline-block',
     1568,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'has:>data-slot=message-reference-indicator>data-slot=message-reference-read-mark',
-        ],
-        2000,
-        _declarations389,
-      ),
-    ],
+    [RaftLayer('self', _conditions129, 2000, _declarations389)],
   ),
   RaftUtility(
     'has-[>[data-slot=message-reference-indicator],>[data-slot=message-reference-read-mark]]:mr-2.5',
     1567,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        [
-          'has:>data-slot=message-reference-indicator>data-slot=message-reference-read-mark',
-        ],
-        2000,
-        [RaftDecl('margin-right', CssNum(10, 'px'))],
-      ),
+      RaftLayer('self', _conditions129, 2000, [
+        RaftDecl('margin-right', CssNum(10, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'has-[>[data-slot=message-reference-indicator],>[data-slot=message-reference-read-mark]]:overflow-visible',
     1569,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'has:>data-slot=message-reference-indicator>data-slot=message-reference-read-mark',
-        ],
-        2000,
-        _declarations390,
-      ),
-    ],
+    [RaftLayer('self', _conditions129, 2000, _declarations390)],
   ),
   RaftUtility(
     'has-[>[data-slot=message-reference-indicator],>[data-slot=message-reference-read-mark]]:relative',
     1566,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'has:>data-slot=message-reference-indicator>data-slot=message-reference-read-mark',
-        ],
-        2000,
-        _declarations24,
-      ),
-    ],
+    [RaftLayer('self', _conditions129, 2000, _declarations24)],
   ),
   RaftUtility(
     'has-[>[data-slot=sidebar-item-meta-icon]]:items-center',
@@ -13388,25 +11843,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-[>[data-slot=spinner]]:[--banner-text-col:2]',
     1573,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>data-slot=spinner'], 2000, _declarations391),
-    ],
+    [RaftLayer('self', _conditions130, 2000, _declarations391)],
   ),
   RaftUtility(
     'has-[>[data-slot=spinner]]:grid-cols-[16px_minmax(0,1fr)]',
     1571,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>data-slot=spinner'], 2000, _declarations392),
-    ],
+    [RaftLayer('self', _conditions130, 2000, _declarations392)],
   ),
   RaftUtility(
     'has-[>[data-slot=spinner]]:grid-cols-[20px_minmax(0,1fr)]',
     1572,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>data-slot=spinner'], 2000, _declarations393),
-    ],
+    [RaftLayer('self', _conditions130, 2000, _declarations393)],
   ),
   RaftUtility(
     'has-[>svg,>[data-slot=spinner],>[data-slot=message-reference-icon]]:px-[4.5px]',
@@ -13428,62 +11877,40 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-[>svg]:[--banner-text-col:2]',
     1577,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>svg'], 1001, _declarations391),
-    ],
+    [RaftLayer('self', _conditions131, 1001, _declarations391)],
   ),
   RaftUtility(
     'has-[>svg]:grid-cols-[16px_minmax(0,1fr)]',
     1574,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>svg'], 1001, _declarations392),
-    ],
+    [RaftLayer('self', _conditions131, 1001, _declarations392)],
   ),
   RaftUtility(
     'has-[>svg]:grid-cols-[20px_minmax(0,1fr)]',
     1575,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:>svg'], 1001, _declarations393),
-    ],
+    [RaftLayer('self', _conditions131, 1001, _declarations393)],
   ),
   RaftUtility('has-[>svg]:pl-[18px]', 1576, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['has:>svg'], 1001, _declarations394),
+    RaftLayer('self', _conditions131, 1001, _declarations394),
   ]),
   RaftUtility(
     'has-[[data-slot=composer-attachments-scroll-area]]:min-w-0',
     1534,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=composer-attachments-scroll-area'],
-        2000,
-        _declarations66,
-      ),
-    ],
+    [RaftLayer('self', _conditions132, 2000, _declarations66)],
   ),
   RaftUtility(
     'has-[[data-slot=composer-attachments-scroll-area]]:p-0',
     1535,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=composer-attachments-scroll-area'],
-        2000,
-        _declarations129,
-      ),
-    ],
+    [RaftLayer('self', _conditions132, 2000, _declarations129)],
   ),
   RaftUtility(
     'has-[[data-slot=file-preview]]:size-9',
     1536,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-slot=file-preview'], 2000, _declarations130),
-    ],
+    [RaftLayer('self', _conditions133, 2000, _declarations130)],
   ),
   RaftUtility(
     'has-[[data-slot=file-row-open]:active]:overlay-medium',
@@ -13515,45 +11942,22 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-[[data-slot=inbox-item-open]:focus-visible]:keyboard:before:inset-ring-2',
     2402,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        [
-          'has:data-slot=inbox-item-open+focus-visible',
-          'not:in:root+data-input-modality=pointer',
-        ],
-        3001,
-        _declarations360,
-      ),
-    ],
+    [RaftLayer('::before', _conditions134, 3001, _declarations360)],
   ),
   RaftUtility(
     'has-[[data-slot=inbox-item-open]:focus-visible]:keyboard:before:inset-ring-foreground',
     2403,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        [
-          'has:data-slot=inbox-item-open+focus-visible',
-          'not:in:root+data-input-modality=pointer',
-        ],
-        3001,
-        _declarations361,
-      ),
-    ],
+    [RaftLayer('::before', _conditions134, 3001, _declarations361)],
   ),
   RaftUtility(
     'has-[[data-slot=input-group-control]:disabled]:[--ig-addon-fg:var(--foreground-disabled)]',
     1542,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-slot=input-group-control+disabled'],
-        3000,
-        [RaftDecl('--ig-addon-fg', _v290)],
-      ),
+      RaftLayer('self', _conditions135, 3000, [
+        RaftDecl('--ig-addon-fg', _v290),
+      ]),
     ],
   ),
   RaftUtility(
@@ -13561,52 +11965,28 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1543,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-slot=input-group-control+disabled'],
-        3000,
-        [RaftDecl('--ig-text-fg', _v290)],
-      ),
+      RaftLayer('self', _conditions135, 3000, [
+        RaftDecl('--ig-text-fg', _v290),
+      ]),
     ],
   ),
   RaftUtility(
     'has-[[data-slot=input-group-control]:disabled]:bg-fill-muted',
     1541,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=input-group-control+disabled'],
-        3000,
-        _declarations263,
-      ),
-    ],
+    [RaftLayer('self', _conditions135, 3000, _declarations263)],
   ),
   RaftUtility(
     'has-[[data-slot=input-group-control]:disabled]:border-line-hairline',
     1540,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=input-group-control+disabled'],
-        3000,
-        _declarations216,
-      ),
-    ],
+    [RaftLayer('self', _conditions135, 3000, _declarations216)],
   ),
   RaftUtility(
     'has-[[data-slot=input-group-control]:disabled]:cursor-not-allowed',
     1539,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=input-group-control+disabled'],
-        3000,
-        _declarations264,
-      ),
-    ],
+    [RaftLayer('self', _conditions135, 3000, _declarations264)],
   ),
   RaftUtility(
     'has-[[data-slot=input-group-control][data-invalid]]:border-danger-strong',
@@ -13651,27 +12031,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-[[data-slot=sortable-composer-attachments-list]]:min-w-0',
     1547,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=sortable-composer-attachments-list'],
-        2000,
-        _declarations66,
-      ),
-    ],
+    [RaftLayer('self', _conditions136, 2000, _declarations66)],
   ),
   RaftUtility(
     'has-[[data-slot=sortable-composer-attachments-list]]:pt-0',
     1548,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=sortable-composer-attachments-list'],
-        2000,
-        _declarations115,
-      ),
-    ],
+    [RaftLayer('self', _conditions136, 2000, _declarations115)],
   ),
   RaftUtility(
     'has-[strong]:text-foreground',
@@ -13688,38 +12054,29 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-data-[icon=inline-end]:pr-2.5',
     1502,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-icon=inline-end'], 2000, _declarations396),
-    ],
+    [RaftLayer('self', _conditions137, 2000, _declarations396)],
   ),
   RaftUtility(
     'has-data-[icon=inline-end]:pr-3.5',
     1503,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-icon=inline-end'],
-        2000,
-        [RaftDecl('padding-right', CssNum(14, 'px'))],
-      ),
+      RaftLayer('self', _conditions137, 2000, [
+        RaftDecl('padding-right', CssNum(14, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'has-data-[icon=inline-start]:pl-2.5',
     1504,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-icon=inline-start'], 2000, _declarations397),
-    ],
+    [RaftLayer('self', _conditions138, 2000, _declarations397)],
   ),
   RaftUtility(
     'has-data-[icon=inline-start]:pl-3.5',
     1505,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-icon=inline-start'], 2000, _declarations398),
-    ],
+    [RaftLayer('self', _conditions138, 2000, _declarations398)],
   ),
   RaftUtility(
     'has-data-[input-group-trim=inline-end]:[--ig-control-pr:0]',
@@ -13738,51 +12095,31 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-data-[slot=composer-attachments-scroll-area]:block',
     1508,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=composer-attachments-scroll-area'],
-        2000,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('self', _conditions132, 2000, _declarations143)],
   ),
   RaftUtility(
     'has-data-[slot=composer-attachments-scroll-area]:relative',
     1507,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=composer-attachments-scroll-area'],
-        2000,
-        _declarations24,
-      ),
-    ],
+    [RaftLayer('self', _conditions132, 2000, _declarations24)],
   ),
   RaftUtility(
     'has-data-[slot=file-preview]:bg-transparent',
     1511,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-slot=file-preview'], 2000, _declarations13),
-    ],
+    [RaftLayer('self', _conditions133, 2000, _declarations13)],
   ),
   RaftUtility(
     'has-data-[slot=file-preview]:border-0',
     1510,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-slot=file-preview'], 2000, _declarations14),
-    ],
+    [RaftLayer('self', _conditions133, 2000, _declarations14)],
   ),
   RaftUtility(
     'has-data-[slot=file-preview]:overflow-visible',
     1509,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-slot=file-preview'], 2000, _declarations390),
-    ],
+    [RaftLayer('self', _conditions133, 2000, _declarations390)],
   ),
   RaftUtility(
     'has-data-[slot=inbox-item-leading]:grid-cols-[auto_minmax(0,1fr)_auto]',
@@ -13802,26 +12139,17 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1513,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-slot=inbox-item-line'],
-        2000,
-        [RaftDecl('container-type', _v80), RaftDecl('container-name', _v533)],
-      ),
+      RaftLayer('self', _conditions139, 2000, [
+        RaftDecl('container-type', _v80),
+        RaftDecl('container-name', _v533),
+      ]),
     ],
   ),
   RaftUtility(
     'has-data-[slot=inbox-item-line]:[--inbox-item-content-end:-1]',
     1514,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=inbox-item-line'],
-        2000,
-        _declarations399,
-      ),
-    ],
+    [RaftLayer('self', _conditions139, 2000, _declarations399)],
   ),
   RaftUtility(
     'has-data-[slot=inbox-item-line]:hover:[--inbox-item-time-display:inline]',
@@ -13926,74 +12254,43 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('has-data-[slot=kbd]:pr-2.5', 1521, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['has:data-slot=kbd'], 2000, _declarations396),
+    RaftLayer('self', _conditions140, 2000, _declarations396),
   ]),
   RaftUtility('has-data-[slot=kbd]:py-1', 1520, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['has:data-slot=kbd'], 2000, _declarations205),
+    RaftLayer('self', _conditions140, 2000, _declarations205),
   ]),
   RaftUtility(
     'has-data-[slot=message-item-delegated-by-button]:max-w-[45%]',
     1524,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=message-item-delegated-by-button'],
-        2000,
-        _declarations402,
-      ),
-    ],
+    [RaftLayer('self', _conditions141, 2000, _declarations402)],
   ),
   RaftUtility(
     'has-data-[slot=message-item-delegated-by-button]:whitespace-pre',
     1525,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=message-item-delegated-by-button'],
-        2000,
-        _declarations403,
-      ),
-    ],
+    [RaftLayer('self', _conditions141, 2000, _declarations403)],
   ),
   RaftUtility(
     'has-data-[slot=message-item-delegated-by-name]:max-w-[45%]',
     1526,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=message-item-delegated-by-name'],
-        2000,
-        _declarations402,
-      ),
-    ],
+    [RaftLayer('self', _conditions142, 2000, _declarations402)],
   ),
   RaftUtility(
     'has-data-[slot=message-item-delegated-by-name]:whitespace-pre',
     1527,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=message-item-delegated-by-name'],
-        2000,
-        _declarations403,
-      ),
-    ],
+    [RaftLayer('self', _conditions142, 2000, _declarations403)],
   ),
   RaftUtility(
     'has-data-[slot=message-item-delegated-by]:[--mi-owner-basis:3rem]',
     1522,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-slot=message-item-delegated-by'],
-        2000,
-        [RaftDecl('--mi-owner-basis', CssNum(48, 'px'))],
-      ),
+      RaftLayer('self', _conditions143, 2000, [
+        RaftDecl('--mi-owner-basis', CssNum(48, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14001,12 +12298,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1523,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-slot=message-item-delegated-by'],
-        2000,
-        [RaftDecl('--mi-owner-flex', _v535)],
-      ),
+      RaftLayer('self', _conditions143, 2000, [
+        RaftDecl('--mi-owner-flex', _v535),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14081,30 +12375,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-data-[slot=sortable-composer-attachments-list]:block',
     1533,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=sortable-composer-attachments-list'],
-        2000,
-        _declarations143,
-      ),
-    ],
+    [RaftLayer('self', _conditions136, 2000, _declarations143)],
   ),
   RaftUtility(
     'has-data-disabled:cursor-not-allowed',
     1489,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-disabled'], 2000, _declarations264),
-    ],
+    [RaftLayer('self', _conditions144, 2000, _declarations264)],
   ),
   RaftUtility(
     'has-data-disabled:text-foreground-disabled',
     1490,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-disabled'], 2000, _declarations268),
-    ],
+    [RaftLayer('self', _conditions144, 2000, _declarations268)],
   ),
   RaftUtility(
     'has-data-invalid:border-danger-strong',
@@ -14118,102 +12401,70 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'has-data-popup-open:[--mi-ct-color:var(--foreground-hint)]',
     1495,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations404),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations404)],
   ),
   RaftUtility(
     'has-data-popup-open:[--mi-header-mask:linear-gradient(to_left,transparent_calc(var(--mi-toolbar-width)+8px),black_calc(var(--mi-toolbar-width)+20px))]',
     1496,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations366),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations366)],
   ),
   RaftUtility(
     'has-data-popup-open:[--mi-row-fill:var(--fill-subtle)]',
     1497,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations355),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations355)],
   ),
   RaftUtility(
     'has-data-popup-open:[--mi-toolbar-opacity:1]',
     1498,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations367),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations367)],
   ),
   RaftUtility(
     'has-data-popup-open:[--mi-toolbar-pe:auto]',
     1499,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations368),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations368)],
   ),
   RaftUtility(
     'has-data-popup-open:opacity-100',
     1494,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations44),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations44)],
   ),
   RaftUtility(
     'has-data-popup-open:overlay-subtle',
     1493,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations201),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations201)],
   ),
   RaftUtility(
     'has-data-popup-open:pointer-events-auto',
     1492,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:data-popup-open'], 2000, _declarations87),
-    ],
+    [RaftLayer('self', _conditions145, 2000, _declarations87)],
   ),
   RaftUtility('has-disabled:bg-fill-muted', 1488, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['has:disabled'], 2000, _declarations263),
+    RaftLayer('self', _conditions146, 2000, _declarations263),
   ]),
   RaftUtility(
     'has-disabled:border-line-hairline',
     1487,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['has:disabled'], 2000, _declarations216),
-    ],
+    [RaftLayer('self', _conditions146, 2000, _declarations216)],
   ),
   RaftUtility(
     'has-focus-visible:keyboard:inset-ring-2',
     2399,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations177,
-      ),
-    ],
+    [RaftLayer('self', _conditions147, 2000, _declarations177)],
   ),
   RaftUtility(
     'has-focus-visible:keyboard:inset-ring-foreground',
     2400,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        _declarations178,
-      ),
-    ],
+    [RaftLayer('self', _conditions147, 2000, _declarations178)],
   ),
   RaftUtility(
     'has-focus-visible:shadow-focus',
@@ -14233,13 +12484,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="checkbox-indicator-graphic"]',
-        ['hover'],
+        _conditions106,
         3000,
         _declarations128,
       ),
       RaftLayer(
         ':is(& > *)[data-slot="checkbox-indicator-graphic"]',
-        ['hover'],
+        _conditions106,
         3000,
         _declarations381,
       ),
@@ -14249,89 +12500,74 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'hover:[--mi-ct-color:var(--foreground-hint)]',
     1370,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['hover'], 2000, _declarations404),
-    ],
+    [RaftLayer('self', _conditions106, 2000, _declarations404)],
   ),
   RaftUtility(
     'hover:[--mi-header-mask:linear-gradient(to_left,transparent_calc(var(--mi-toolbar-width)+8px),black_calc(var(--mi-toolbar-width)+20px))]',
     1371,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['hover'], 2000, _declarations366),
-    ],
+    [RaftLayer('self', _conditions106, 2000, _declarations366)],
   ),
   RaftUtility(
     'hover:[--mi-toolbar-opacity:1]',
     1372,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['hover'], 2000, _declarations367),
-    ],
+    [RaftLayer('self', _conditions106, 2000, _declarations367)],
   ),
   RaftUtility(
     'hover:[--mi-toolbar-pe:auto]',
     1373,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['hover'], 2000, _declarations368),
-    ],
+    [RaftLayer('self', _conditions106, 2000, _declarations368)],
   ),
   RaftUtility(
     'hover:before:bg-foreground-muted',
     1382,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::before', ['hover'], 2001, _declarations316),
-    ],
+    [RaftLayer('::before', _conditions106, 2001, _declarations316)],
   ),
   RaftUtility('hover:bg-brand-soft', 1355, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations227),
+    RaftLayer('self', _conditions106, 2000, _declarations227),
   ]),
   RaftUtility('hover:bg-fill-frame-medium', 1356, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations228),
+    RaftLayer('self', _conditions106, 2000, _declarations228),
   ]),
   RaftUtility('hover:bg-fill-medium', 1357, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations126),
+    RaftLayer('self', _conditions106, 2000, _declarations126),
   ]),
   RaftUtility('hover:bg-fill-subtle', 1358, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations151),
+    RaftLayer('self', _conditions106, 2000, _declarations151),
   ]),
   RaftUtility('hover:bg-ink-8', 1359, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, [RaftDecl('background-color', _v536)]),
+    RaftLayer('self', _conditions106, 2000, [
+      RaftDecl('background-color', _v536),
+    ]),
   ]),
   RaftUtility('hover:bg-none', 1361, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations29),
+    RaftLayer('self', _conditions106, 2000, _declarations29),
   ]),
   RaftUtility('hover:bg-transparent', 1360, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations13),
+    RaftLayer('self', _conditions106, 2000, _declarations13),
   ]),
   RaftUtility(
     'hover:border-sticker-paper/80',
     1354,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['hover'], 2000, _declarations294),
-      RaftLayer(
-        'self',
-        ['hover'],
-        2000,
-        [
-          RaftDecl('border-top-color', _v538),
-          RaftDecl('border-right-color', _v538),
-          RaftDecl('border-bottom-color', _v538),
-          RaftDecl('border-left-color', _v538),
-        ],
-      ),
+      RaftLayer('self', _conditions106, 2000, _declarations294),
+      RaftLayer('self', _conditions106, 2000, [
+        RaftDecl('border-top-color', _v538),
+        RaftDecl('border-right-color', _v538),
+        RaftDecl('border-bottom-color', _v538),
+        RaftDecl('border-left-color', _v538),
+      ]),
     ],
   ),
   RaftUtility(
     'hover:data-checked:shadow-none',
     1656,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['data-checked', 'hover'], 3000, _declarations16),
-    ],
+    [RaftLayer('self', _conditions70, 3000, _declarations16)],
   ),
   RaftUtility(
     'hover:data-indeterminate:shadow-none',
@@ -14342,44 +12578,39 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('hover:decoration-current', 1369, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['hover'],
-      2000,
-      [RaftDecl('text-decoration-color', _v16)],
-    ),
+    RaftLayer('self', _conditions106, 2000, [
+      RaftDecl('text-decoration-color', _v16),
+    ]),
   ]),
   RaftUtility('hover:overlay-medium', 1362, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations222),
+    RaftLayer('self', _conditions106, 2000, _declarations222),
   ]),
   RaftUtility(
     'hover:overlay-sticker-medium',
     1363,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['hover'], 2000, _declarations230),
-    ],
+    [RaftLayer('self', _conditions106, 2000, _declarations230)],
   ),
   RaftUtility('hover:overlay-subtle', 1364, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations201),
+    RaftLayer('self', _conditions106, 2000, _declarations201),
   ]),
   RaftUtility(
     'hover:text-[color-mix(in_oklab,var(--foreground-link)_80%,var(--foreground))]',
     1365,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['hover'], 2000, _declarations405),
-      RaftLayer('self', ['hover'], 2000, [RaftDecl('color', _v540)]),
+      RaftLayer('self', _conditions106, 2000, _declarations405),
+      RaftLayer('self', _conditions106, 2000, [RaftDecl('color', _v540)]),
     ],
   ),
   RaftUtility('hover:text-foreground', 1366, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations128),
+    RaftLayer('self', _conditions106, 2000, _declarations128),
   ]),
   RaftUtility('hover:text-white', 1367, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations406),
+    RaftLayer('self', _conditions106, 2000, _declarations406),
   ]),
   RaftUtility('hover:underline', 1368, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['hover'], 2000, _declarations133),
+    RaftLayer('self', _conditions106, 2000, _declarations133),
   ]),
   RaftUtility('image-transparency-bg', 570, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -14413,27 +12644,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'in-data-[slot=message-action-card-header-description]:inline',
     1470,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=message-action-card-header-description'],
-        1000,
-        _declarations407,
-      ),
-    ],
+    [RaftLayer('self', _conditions148, 1000, _declarations407)],
   ),
   RaftUtility(
     'in-data-[slot=message-action-card-header-description]:mt-0',
     1469,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=message-action-card-header-description'],
-        1000,
-        _declarations107,
-      ),
-    ],
+    [RaftLayer('self', _conditions148, 1000, _declarations107)],
   ),
   RaftUtility(
     'in-data-[slot=system-message-group-panel]:py-1.5',
@@ -14453,18 +12670,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1473,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=tooltip-content'],
-        1000,
-        [RaftDecl('--tw-shadow', _v571), RaftDecl('box-shadow', _v23)],
-      ),
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=tooltip-content'],
-        1000,
-        [RaftDecl('--tw-shadow', _v575)],
-      ),
+      RaftLayer('self', _conditions149, 1000, [
+        RaftDecl('--tw-shadow', _v571),
+        RaftDecl('box-shadow', _v23),
+      ]),
+      RaftLayer('self', _conditions149, 1000, [RaftDecl('--tw-shadow', _v575)]),
     ],
   ),
   RaftUtility(
@@ -14472,18 +12682,8 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1472,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=tooltip-content'],
-        1000,
-        _declarations409,
-      ),
-      RaftLayer(
-        'self',
-        ['ancestor:data-slot=tooltip-content'],
-        1000,
-        _declarations410,
-      ),
+      RaftLayer('self', _conditions149, 1000, _declarations409),
+      RaftLayer('self', _conditions149, 1000, _declarations410),
     ],
   ),
   RaftUtility(
@@ -14499,64 +12699,39 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1475,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-state=pulling'],
-        1000,
-        [RaftDecl('opacity', _v577)],
-      ),
+      RaftLayer('self', _conditions150, 1000, [RaftDecl('opacity', _v577)]),
     ],
   ),
   RaftUtility(
     'in-data-[state=pulling]:transition-none',
     1476,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-state=pulling'],
-        1000,
-        _declarations331,
-      ),
-    ],
+    [RaftLayer('self', _conditions150, 1000, _declarations331)],
   ),
   RaftUtility(
     'in-data-[toast-placement\$=right]:left-auto',
     1477,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement\$=right'],
-        1000,
-        [RaftDecl('left', CssKeyword('auto'))],
-      ),
+      RaftLayer('self', _conditions151, 1000, [
+        RaftDecl('left', CssKeyword('auto')),
+      ]),
     ],
   ),
   RaftUtility(
     'in-data-[toast-placement\$=right]:mx-0',
     1478,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement\$=right'],
-        1000,
-        _declarations141,
-      ),
-    ],
+    [RaftLayer('self', _conditions151, 1000, _declarations141)],
   ),
   RaftUtility(
     'in-data-[toast-placement^=top]:[--toast-peek-dir:1]',
     1482,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement^=top'],
-        1000,
-        [RaftDecl('--toast-peek-dir', CssNum(1))],
-      ),
+      RaftLayer('self', _conditions152, 1000, [
+        RaftDecl('--toast-peek-dir', CssNum(1)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14564,12 +12739,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1483,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement^=top'],
-        1000,
-        [RaftDecl('--toast-y', CssCalc(_v579))],
-      ),
+      RaftLayer('self', _conditions152, 1000, [
+        RaftDecl('--toast-y', CssCalc(_v579)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14577,15 +12749,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1485,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['ancestor:data-toast-placement^=top'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('bottom', CssNum(100, '%')),
-        ],
-      ),
+      RaftLayer('::before', _conditions152, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('bottom', CssNum(100, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14593,15 +12760,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1484,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::before',
-        ['ancestor:data-toast-placement^=top'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssKeyword('auto')),
-        ],
-      ),
+      RaftLayer('::before', _conditions152, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssKeyword('auto')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14609,12 +12771,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1480,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement^=top'],
-        1000,
-        [RaftDecl('bottom', CssKeyword('auto'))],
-      ),
+      RaftLayer('self', _conditions152, 1000, [
+        RaftDecl('bottom', CssKeyword('auto')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -14622,26 +12781,16 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1481,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement^=top'],
-        1000,
-        [RaftDecl('transform-origin', CssKeyword('top'))],
-      ),
+      RaftLayer('self', _conditions152, 1000, [
+        RaftDecl('transform-origin', CssKeyword('top')),
+      ]),
     ],
   ),
   RaftUtility(
     'in-data-[toast-placement^=top]:top-0',
     1479,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-toast-placement^=top'],
-        1000,
-        _declarations301,
-      ),
-    ],
+    [RaftLayer('self', _conditions152, 1000, _declarations301)],
   ),
   RaftUtility(
     'in-data-disabled:text-foreground-disabled',
@@ -14652,67 +12801,37 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('in-data-fit-collapse:block', 1447, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-collapse'], 1000, _declarations143),
+    RaftLayer('self', _conditions153, 1000, _declarations143),
   ]),
   RaftUtility(
     'in-data-fit-collapse:data-open:absolute',
     1746,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-collapse', 'data-open'],
-        2000,
-        _declarations82,
-      ),
-    ],
+    [RaftLayer('self', _conditions154, 2000, _declarations82)],
   ),
   RaftUtility(
     'in-data-fit-collapse:data-open:min-w-0',
     1747,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-collapse', 'data-open'],
-        2000,
-        _declarations66,
-      ),
-    ],
+    [RaftLayer('self', _conditions154, 2000, _declarations66)],
   ),
   RaftUtility(
     'in-data-fit-collapse:focus-within:absolute',
     1450,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-collapse', 'focus-within'],
-        2000,
-        _declarations82,
-      ),
-    ],
+    [RaftLayer('self', _conditions155, 2000, _declarations82)],
   ),
   RaftUtility(
     'in-data-fit-collapse:focus-within:min-w-0',
     1451,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-collapse', 'focus-within'],
-        2000,
-        _declarations66,
-      ),
-    ],
+    [RaftLayer('self', _conditions155, 2000, _declarations66)],
   ),
   RaftUtility(
     'in-data-fit-collapse:inline-flex',
     1448,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['ancestor:data-fit-collapse'], 1000, _declarations43),
-    ],
+    [RaftLayer('self', _conditions153, 1000, _declarations43)],
   ),
   RaftUtility(
     'in-data-fit-collapse:not-data-open:not-focus-within:hidden',
@@ -14728,102 +12847,70 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('in-data-fit-label:contents', 1453, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-label'], 1000, _declarations63),
+    RaftLayer('self', _conditions156, 1000, _declarations63),
   ]),
   RaftUtility('in-data-fit-label:hidden', 1454, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-label'], 1000, _declarations68),
+    RaftLayer('self', _conditions156, 1000, _declarations68),
   ]),
   RaftUtility('in-data-fit-label:px-0', 1456, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-label'], 1000, _declarations98),
+    RaftLayer('self', _conditions156, 1000, _declarations98),
   ]),
   RaftUtility('in-data-fit-label:sr-only', 1452, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-label'], 1000, _declarations97),
+    RaftLayer('self', _conditions156, 1000, _declarations97),
   ]),
   RaftUtility('in-data-fit-label:w-8', 1455, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-label'], 1000, _declarations343),
+    RaftLayer('self', _conditions156, 1000, _declarations343),
   ]),
   RaftUtility('in-data-fit-plus:block', 1458, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-plus'], 1000, _declarations143),
+    RaftLayer('self', _conditions157, 1000, _declarations143),
   ]),
   RaftUtility('in-data-fit-plus:hidden', 1459, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-plus'], 1000, _declarations68),
+    RaftLayer('self', _conditions157, 1000, _declarations68),
   ]),
   RaftUtility('in-data-fit-plus:px-0', 1461, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-plus'], 1000, _declarations98),
+    RaftLayer('self', _conditions157, 1000, _declarations98),
   ]),
   RaftUtility('in-data-fit-plus:sr-only', 1457, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-plus'], 1000, _declarations97),
+    RaftLayer('self', _conditions157, 1000, _declarations97),
   ]),
   RaftUtility('in-data-fit-plus:w-8', 1460, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['ancestor:data-fit-plus'], 1000, _declarations343),
+    RaftLayer('self', _conditions157, 1000, _declarations343),
   ]),
   RaftUtility(
     'in-data-stacked:active:bg-layer-card',
     1466,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['active', 'ancestor:data-stacked'],
-        2000,
-        _declarations279,
-      ),
-    ],
+    [RaftLayer('self', _conditions158, 2000, _declarations279)],
   ),
   RaftUtility(
     'in-data-stacked:active:overlay-medium',
     1467,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['active', 'ancestor:data-stacked'],
-        2000,
-        _declarations222,
-      ),
-    ],
+    [RaftLayer('self', _conditions158, 2000, _declarations222)],
   ),
   RaftUtility(
     'in-data-stacked:bg-layer-card',
     1463,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['ancestor:data-stacked'], 1000, _declarations279),
-    ],
+    [RaftLayer('self', _conditions159, 1000, _declarations279)],
   ),
   RaftUtility(
     'in-data-stacked:border-line-strong',
     1462,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['ancestor:data-stacked'], 1000, _declarations291),
-    ],
+    [RaftLayer('self', _conditions159, 1000, _declarations291)],
   ),
   RaftUtility(
     'in-data-stacked:hover:bg-layer-card',
     1464,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-stacked', 'hover'],
-        2000,
-        _declarations279,
-      ),
-    ],
+    [RaftLayer('self', _conditions160, 2000, _declarations279)],
   ),
   RaftUtility(
     'in-data-stacked:hover:overlay-medium',
     1465,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-stacked', 'hover'],
-        2000,
-        _declarations222,
-      ),
-    ],
+    [RaftLayer('self', _conditions160, 2000, _declarations222)],
   ),
   RaftUtility('inert:invisible', 1445, RaftUtilityStatus.resolved, [
     RaftLayer('self', ['is([inert], [inert] *)'], 2000, _declarations306),
@@ -14941,22 +13028,20 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2398,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:focus-visible', 'not:in:root+data-input-modality=pointer'],
-        2000,
-        [RaftDecl('--tw-shadow', _v581), RaftDecl('box-shadow', _v23)],
-      ),
+      RaftLayer('self', _conditions147, 2000, [
+        RaftDecl('--tw-shadow', _v581),
+        RaftDecl('box-shadow', _v23),
+      ]),
     ],
   ),
   RaftUtility('last:[&>td]:border-b-0', 2671, RaftUtilityStatus.descendant, [
-    RaftLayer('& > td', ['last-child'], 2001, _declarations150),
+    RaftLayer('& > td', _conditions161, 2001, _declarations150),
   ]),
   RaftUtility('last:mb-0', 1346, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['last-child'], 2000, _declarations120),
+    RaftLayer('self', _conditions161, 2000, _declarations120),
   ]),
   RaftUtility('last:pb-4', 1347, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['last-child'], 2000, _declarations414),
+    RaftLayer('self', _conditions161, 2000, _declarations414),
   ]),
   RaftUtility('leading-10', 829, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -15042,12 +13127,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('--tw-leading', _v582),
         RaftDecl('line-height', _v582),
       ]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--tw-leading', _v583), RaftDecl('line-height', _v583)],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--tw-leading', _v583),
+        RaftDecl('line-height', _v583),
+      ]),
     ],
   ),
   RaftUtility('leading-none', 838, RaftUtilityStatus.resolved, [
@@ -15241,7 +13324,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-action"]:active',
-        ['width<768'],
+        _conditions162,
         3000,
         _declarations228,
       ),
@@ -15254,7 +13337,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-action"]:hover',
-        ['width<768'],
+        _conditions162,
         3000,
         _declarations228,
       ),
@@ -15267,7 +13350,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-action"]',
-        ['width<768'],
+        _conditions162,
         2000,
         _declarations31,
       ),
@@ -15280,7 +13363,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-meta"]',
-        ['width<768'],
+        _conditions162,
         2000,
         _declarations32,
       ),
@@ -15293,7 +13376,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-title-trigger"] > svg',
-        ['width<768'],
+        _conditions162,
         2001,
         _declarations32,
       ),
@@ -15306,7 +13389,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-title-trigger"]:active',
-        ['width<768'],
+        _conditions162,
         3000,
         _declarations228,
       ),
@@ -15319,7 +13402,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-title-trigger"][data-popup-open]',
-        ['width<768'],
+        _conditions162,
         3000,
         _declarations228,
       ),
@@ -15332,7 +13415,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-title-trigger"]:hover',
-        ['width<768'],
+        _conditions162,
         3000,
         _declarations228,
       ),
@@ -15345,7 +13428,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-title-trigger"]',
-        ['width<768'],
+        _conditions162,
         2000,
         _declarations31,
       ),
@@ -15358,7 +13441,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="panel-title"]',
-        ['width<768'],
+        _conditions162,
         2000,
         _declarations31,
       ),
@@ -15371,7 +13454,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="panel-header-icon"]',
-        ['width<768'],
+        _conditions162,
         2000,
         _declarations68,
       ),
@@ -15384,7 +13467,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="tabs-list"]',
-        ['width<768'],
+        _conditions162,
         2000,
         _declarations102,
       ),
@@ -15395,115 +13478,96 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2164,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['width<768'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssCalc(_v610)),
-          RaftDecl('bottom', CssCalc(_v610)),
-        ],
-      ),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width<768', 'width>=768'],
-        1001,
-        [RaftDecl('top', CssCalc(_v613)), RaftDecl('bottom', CssCalc(_v613))],
-      ),
+      RaftLayer('::after', _conditions162, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssCalc(_v610)),
+        RaftDecl('bottom', CssCalc(_v610)),
+      ]),
+      RaftLayer('::after', _conditions163, 1001, [
+        RaftDecl('top', CssCalc(_v613)),
+        RaftDecl('bottom', CssCalc(_v613)),
+      ]),
     ],
   ),
   RaftUtility('max-md:after:inset-x-0', 2163, RaftUtilityStatus.resolved, [
-    RaftLayer('::after', ['width<768'], 1001, _declarations251),
+    RaftLayer('::after', _conditions162, 1001, _declarations251),
   ]),
   RaftUtility('max-md:bg-layer-canvas', 2154, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations278),
+    RaftLayer('self', _conditions162, 1000, _declarations278),
   ]),
   RaftUtility('max-md:bg-layer-frame', 2155, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations280),
+    RaftLayer('self', _conditions162, 1000, _declarations280),
   ]),
   RaftUtility('max-md:border-l-0', 2153, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations293),
+    RaftLayer('self', _conditions162, 1000, _declarations293),
   ]),
   RaftUtility('max-md:flex-col', 2149, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations100),
+    RaftLayer('self', _conditions162, 1000, _declarations100),
   ]),
   RaftUtility('max-md:font-semibold', 2161, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations132),
+    RaftLayer('self', _conditions162, 1000, _declarations132),
   ]),
   RaftUtility('max-md:gap-0', 2151, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations369),
+    RaftLayer('self', _conditions162, 1000, _declarations369),
   ]),
   RaftUtility('max-md:gap-2', 2152, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations164),
+    RaftLayer('self', _conditions162, 1000, _declarations164),
   ]),
   RaftUtility('max-md:h-auto', 2146, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations387),
+    RaftLayer('self', _conditions162, 1000, _declarations387),
   ]),
   RaftUtility('max-md:hidden', 2145, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations68),
+    RaftLayer('self', _conditions162, 1000, _declarations68),
   ]),
   RaftUtility('max-md:items-end', 2150, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations412),
+    RaftLayer('self', _conditions162, 1000, _declarations412),
   ]),
   RaftUtility('max-md:max-w-none', 2148, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations122),
+    RaftLayer('self', _conditions162, 1000, _declarations122),
   ]),
   RaftUtility('max-md:min-h-11', 2147, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations416),
+    RaftLayer('self', _conditions162, 1000, _declarations416),
   ]),
   RaftUtility(
     'max-md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)]',
     2159,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['width<768'],
-        1000,
-        [RaftDecl('padding-bottom', CssCalc(_v614))],
-      ),
+      RaftLayer('self', _conditions162, 1000, [
+        RaftDecl('padding-bottom', CssCalc(_v614)),
+      ]),
     ],
   ),
   RaftUtility(
     'max-md:pt-[env(safe-area-inset-top,0px)]',
     2158,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['width<768'], 1000, _declarations417),
-    ],
+    [RaftLayer('self', _conditions162, 1000, _declarations417)],
   ),
   RaftUtility('max-md:px-4', 2156, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations102),
+    RaftLayer('self', _conditions162, 1000, _declarations102),
   ]),
   RaftUtility('max-md:py-2.5', 2157, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations418),
+    RaftLayer('self', _conditions162, 1000, _declarations418),
   ]),
   RaftUtility('max-md:sticky', 2142, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations419),
+    RaftLayer('self', _conditions162, 1000, _declarations419),
   ]),
   RaftUtility('max-md:text-body', 2160, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations420),
-    RaftLayer(
-      'self',
-      ['pointer-fine', 'width<768', 'width>=768'],
-      1000,
-      _declarations421,
-    ),
+    RaftLayer('self', _conditions162, 1000, _declarations420),
+    RaftLayer('self', _conditions163, 1000, _declarations421),
   ]),
   RaftUtility(
     'max-md:text-foreground-on-frame',
     2162,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['width<768'], 1000, _declarations31),
-    ],
+    [RaftLayer('self', _conditions162, 1000, _declarations31)],
   ),
   RaftUtility('max-md:top-0', 2143, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations301),
+    RaftLayer('self', _conditions162, 1000, _declarations301),
   ]),
   RaftUtility('max-md:z-chrome', 2144, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width<768'], 1000, _declarations422),
+    RaftLayer('self', _conditions162, 1000, _declarations422),
   ]),
   RaftUtility('max-w-(--available-width)', 343, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('max-width', _v617)]),
@@ -15654,12 +13718,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('margin-bottom', CssCalc(_v631))]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('margin-bottom', CssCalc(_v632))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('margin-bottom', CssCalc(_v632)),
+      ]),
     ],
   ),
   RaftUtility('mb-px', 154, RaftUtilityStatus.resolved, [
@@ -15669,71 +13730,58 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'md:[@media(max-height:600px)]:py-0',
     2700,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['height<=600', 'width>=768'], 1000, _declarations23),
-    ],
+    [RaftLayer('self', _conditions164, 1000, _declarations23)],
   ),
   RaftUtility(
     'md:[@media(max-height:600px)]:py-[calc((var(--row-height)-20px)/2)]',
     2701,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['height<=600', 'width>=768'], 1000, _declarations425),
-      RaftLayer(
-        'self',
-        ['height<=600', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations426,
-      ),
+      RaftLayer('self', _conditions164, 1000, _declarations425),
+      RaftLayer('self', _conditions20, 1000, _declarations426),
     ],
   ),
   RaftUtility('md:border-r', 2189, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations292),
+    RaftLayer('self', _conditions165, 1000, _declarations292),
   ]),
   RaftUtility('md:flex', 2178, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations33),
+    RaftLayer('self', _conditions165, 1000, _declarations33),
   ]),
   RaftUtility('md:flex-1', 2181, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations69),
+    RaftLayer('self', _conditions165, 1000, _declarations69),
   ]),
   RaftUtility('md:flex-row', 2184, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations307),
+    RaftLayer('self', _conditions165, 1000, _declarations307),
   ]),
   RaftUtility('md:gap-2', 2187, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations164),
+    RaftLayer('self', _conditions165, 1000, _declarations164),
   ]),
   RaftUtility('md:items-baseline', 2185, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations65),
+    RaftLayer('self', _conditions165, 1000, _declarations65),
   ]),
   RaftUtility('md:justify-start', 2186, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations413),
+    RaftLayer('self', _conditions165, 1000, _declarations413),
   ]),
   RaftUtility(
     'md:max-h-[calc(100dvh-var(--dialog-top,8vh)-16px)]',
     2179,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['width>=768'],
-        1000,
-        [RaftDecl('max-height', CssCalc(_v637))],
-      ),
+      RaftLayer('self', _conditions165, 1000, [
+        RaftDecl('max-height', CssCalc(_v637)),
+      ]),
     ],
   ),
   RaftUtility('md:max-w-md', 2180, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations424),
+    RaftLayer('self', _conditions165, 1000, _declarations424),
   ]),
   RaftUtility('md:me-2', 2177, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['width>=768'],
-      1000,
-      [RaftDecl('margin-right', CssNum(8, 'px'))],
-    ),
+    RaftLayer('self', _conditions165, 1000, [
+      RaftDecl('margin-right', CssNum(8, 'px')),
+    ]),
   ]),
   RaftUtility('md:overflow-clip', 2188, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations427),
+    RaftLayer('self', _conditions165, 1000, _declarations427),
   ]),
   RaftUtility(
     'md:pointer-fine:**:data-[slot=button]:after:inset-x-[-3px]',
@@ -15742,7 +13790,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="button"]::after',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2001,
         _declarations53,
       ),
@@ -15753,12 +13801,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2376,
     RaftUtilityStatus.descendant,
     [
-      RaftLayer(
-        ':is(& > *)[data-slot="avatar"]',
-        ['pointer-fine', 'width>=768'],
-        2000,
-        [RaftDecl('margin-right', CssNum(-3, 'px'))],
-      ),
+      RaftLayer(':is(& > *)[data-slot="avatar"]', _conditions0, 2000, [
+        RaftDecl('margin-right', CssNum(-3, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15768,13 +13813,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="tabs-list"][data-variant="default"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         3000,
         _declarations428,
       ),
       RaftLayer(
         ':is(& > *)[data-slot="tabs-list"][data-variant="default"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         3000,
         _declarations429,
       ),
@@ -15787,13 +13832,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="tabs-list"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations430,
       ),
       RaftLayer(
         ':is(& > *)[data-slot="tabs-list"]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations102,
       ),
@@ -15804,18 +13849,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2302,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('margin-right', CssCalc(_v646))],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('margin-right', CssNum(-5, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('margin-right', CssCalc(_v646)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('margin-right', CssNum(-5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15836,18 +13875,8 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2593,
     RaftUtilityStatus.descendant,
     [
-      RaftLayer(
-        '& > [role=menuitem]',
-        ['pointer-fine', 'width>=768'],
-        2000,
-        _declarations431,
-      ),
-      RaftLayer(
-        '& > [role=menuitem]',
-        ['pointer-fine', 'width>=768'],
-        2000,
-        _declarations432,
-      ),
+      RaftLayer('& > [role=menuitem]', _conditions0, 2000, _declarations431),
+      RaftLayer('& > [role=menuitem]', _conditions0, 2000, _declarations432),
     ],
   ),
   RaftUtility(
@@ -15857,7 +13886,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& [data-slot=sidebar-group-label]',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2000,
         _declarations342,
       ),
@@ -15870,7 +13899,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         '& svg:not([class*=\'size-\'])',
-        ['pointer-fine', 'width>=768'],
+        _conditions0,
         2001,
         _declarations11,
       ),
@@ -15881,18 +13910,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2346,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--banner-button', _v196)],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--banner-button', CssNum(34, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--banner-button', _v196),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--banner-button', CssNum(34, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15900,18 +13923,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2347,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--cell-pad-x', CssCalc(_v647))],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--cell-pad-x', CssCalc(_v648))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--cell-pad-x', CssCalc(_v647)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--cell-pad-x', CssCalc(_v648)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15919,18 +13936,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2348,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--column-margin', _v643)],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--column-margin', CssNum(16, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--column-margin', _v643),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--column-margin', CssNum(16, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15938,18 +13949,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2349,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--control-embedded-size', CssCalc(_v649))],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--control-embedded-size', CssCalc(_v650))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--control-embedded-size', CssCalc(_v649)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--control-embedded-size', CssCalc(_v650)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15957,8 +13962,8 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2350,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations199),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations197),
+      RaftLayer('self', _conditions0, 1000, _declarations199),
+      RaftLayer('self', _conditions0, 1000, _declarations197),
     ],
   ),
   RaftUtility(
@@ -15966,13 +13971,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2351,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--icon-inset', CssCalc(_v652))],
-      ),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations200),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--icon-inset', CssCalc(_v652)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, _declarations200),
     ],
   ),
   RaftUtility(
@@ -15980,12 +13982,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2352,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--ig-hit', CssNum(0, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--ig-hit', CssNum(0, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -15993,18 +13992,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2353,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--segment-size', _v196)],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--segment-size', CssNum(34, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--segment-size', _v196),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--segment-size', CssNum(34, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -16012,12 +14005,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2354,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('--title-trigger-inset', CssVar('--icon-inset'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('--title-trigger-inset', CssVar('--icon-inset')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -16025,21 +14015,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2358,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('right', CssCalc(_v275)),
-        ],
-      ),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations55,
-      ),
+      RaftLayer('::after', _conditions0, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('right', CssCalc(_v275)),
+      ]),
+      RaftLayer('::after', _conditions0, 1001, _declarations55),
     ],
   ),
   RaftUtility(
@@ -16047,18 +14027,8 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2355,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations233,
-      ),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations234,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations233),
+      RaftLayer('::after', _conditions0, 1001, _declarations234),
     ],
   ),
   RaftUtility(
@@ -16066,133 +14036,67 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2356,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations235,
-      ),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations232,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations235),
+      RaftLayer('::after', _conditions0, 1001, _declarations232),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:after:-inset-e-[calc(--spacing(4)+1.5px)]',
     2359,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations236,
-      ),
-    ],
+    [RaftLayer('::after', _conditions0, 1001, _declarations236)],
   ),
   RaftUtility(
     'md:pointer-fine:after:-inset-y-[calc(var(--control-hit-inset)+1.5px)]',
     2357,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations240,
-      ),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations239,
-      ),
+      RaftLayer('::after', _conditions0, 1001, _declarations240),
+      RaftLayer('::after', _conditions0, 1001, _declarations239),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:after:hidden',
     2362,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations249,
-      ),
-    ],
+    [RaftLayer('::after', _conditions0, 1001, _declarations249)],
   ),
   RaftUtility(
     'md:pointer-fine:after:left-0',
     2361,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        _declarations250,
-      ),
-    ],
+    [RaftLayer('::after', _conditions0, 1001, _declarations250)],
   ),
   RaftUtility(
     'md:pointer-fine:after:right-[calc(-2*var(--control-hit-inset)-1.5px)]',
     2360,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('right', CssCalc(_v654)),
-        ],
-      ),
-      RaftLayer(
-        '::after',
-        ['pointer-fine', 'width>=768'],
-        1001,
-        [RaftDecl('right', CssNum(-11.5, 'px'))],
-      ),
+      RaftLayer('::after', _conditions0, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('right', CssCalc(_v654)),
+      ]),
+      RaftLayer('::after', _conditions0, 1001, [
+        RaftDecl('right', CssNum(-11.5, 'px')),
+      ]),
     ],
   ),
   RaftUtility('md:pointer-fine:block', 2303, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations143),
+    RaftLayer('self', _conditions0, 1000, _declarations143),
   ]),
   RaftUtility(
     'md:pointer-fine:data-fit-label:px-0',
     2374,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-fit-label', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations98,
-      ),
-    ],
+    [RaftLayer('self', _conditions166, 2000, _declarations98)],
   ),
   RaftUtility(
     'md:pointer-fine:data-fit-label:w-(--control-height)',
     2373,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-fit-label', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations433,
-      ),
-      RaftLayer(
-        'self',
-        ['data-fit-label', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations434,
-      ),
+      RaftLayer('self', _conditions166, 2000, _declarations433),
+      RaftLayer('self', _conditions166, 2000, _declarations434),
     ],
   ),
   RaftUtility(
@@ -16200,57 +14104,40 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2375,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-fit-plus', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations433,
-      ),
-      RaftLayer(
-        'self',
-        ['data-fit-plus', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations434,
-      ),
+      RaftLayer('self', _conditions167, 2000, _declarations433),
+      RaftLayer('self', _conditions167, 2000, _declarations434),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:first:pt-1.5',
     2363,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['first-child', 'pointer-fine', 'width>=768'],
-        2000,
-        _declarations202,
-      ),
-    ],
+    [RaftLayer('self', _conditions101, 2000, _declarations202)],
   ),
   RaftUtility('md:pointer-fine:flex', 2304, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations33),
+    RaftLayer('self', _conditions0, 1000, _declarations33),
   ]),
   RaftUtility('md:pointer-fine:gap-1', 2322, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations341),
+    RaftLayer('self', _conditions0, 1000, _declarations341),
   ]),
   RaftUtility(
     'md:pointer-fine:h-(--bar-button-size)',
     2309,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations383),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations54),
+      RaftLayer('self', _conditions0, 1000, _declarations383),
+      RaftLayer('self', _conditions0, 1000, _declarations54),
     ],
   ),
   RaftUtility('md:pointer-fine:h-5', 2310, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations182),
+    RaftLayer('self', _conditions0, 1000, _declarations182),
   ]),
   RaftUtility('md:pointer-fine:h-6', 2311, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations386),
+    RaftLayer('self', _conditions0, 1000, _declarations386),
   ]),
   RaftUtility('md:pointer-fine:h-control', 2312, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations356),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations357),
+    RaftLayer('self', _conditions0, 1000, _declarations356),
+    RaftLayer('self', _conditions0, 1000, _declarations357),
   ]),
   RaftUtility(
     'md:pointer-fine:in-data-chevron-at-end:hidden',
@@ -16269,45 +14156,21 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'md:pointer-fine:in-data-fit-label:hidden',
     2368,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-label', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations68,
-      ),
-    ],
+    [RaftLayer('self', _conditions168, 1000, _declarations68)],
   ),
   RaftUtility(
     'md:pointer-fine:in-data-fit-label:sr-only',
     2367,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-label', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations97,
-      ),
-    ],
+    [RaftLayer('self', _conditions168, 1000, _declarations97)],
   ),
   RaftUtility(
     'md:pointer-fine:in-data-fit-label:w-(--control-height)',
     2369,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-label', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations433,
-      ),
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-label', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations434,
-      ),
+      RaftLayer('self', _conditions168, 1000, _declarations433),
+      RaftLayer('self', _conditions168, 1000, _declarations434),
     ],
   ),
   RaftUtility(
@@ -16315,205 +14178,125 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2370,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-plus', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations433,
-      ),
-      RaftLayer(
-        'self',
-        ['ancestor:data-fit-plus', 'pointer-fine', 'width>=768'],
-        1000,
-        _declarations434,
-      ),
+      RaftLayer('self', _conditions169, 1000, _declarations433),
+      RaftLayer('self', _conditions169, 1000, _declarations434),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:justify-center',
     2321,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations51),
-    ],
+    [RaftLayer('self', _conditions0, 1000, _declarations51)],
   ),
   RaftUtility('md:pointer-fine:me-0', 2301, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations309),
+    RaftLayer('self', _conditions0, 1000, _declarations309),
   ]),
   RaftUtility(
     'md:pointer-fine:min-h-(--bar-button-size)',
     2313,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('min-height', _v193)],
-      ),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations435),
+      RaftLayer('self', _conditions0, 1000, [RaftDecl('min-height', _v193)]),
+      RaftLayer('self', _conditions0, 1000, _declarations435),
     ],
   ),
   RaftUtility('md:pointer-fine:min-h-6', 2314, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations436),
+    RaftLayer('self', _conditions0, 1000, _declarations436),
   ]),
   RaftUtility(
     'md:pointer-fine:min-h-control',
     2315,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations437),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations438),
+      RaftLayer('self', _conditions0, 1000, _declarations437),
+      RaftLayer('self', _conditions0, 1000, _declarations438),
     ],
   ),
   RaftUtility('md:pointer-fine:min-w-6', 2320, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations439),
+    RaftLayer('self', _conditions0, 1000, _declarations439),
   ]),
   RaftUtility(
     'md:pointer-fine:mx-[calc((var(--control-icon-size)-var(--bar-button-size))/2)]',
     2300,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('margin-left', CssCalc(_v656)),
-          RaftDecl('margin-right', CssCalc(_v656)),
-        ],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('margin-left', CssNum(-5, 'px')),
-          RaftDecl('margin-right', CssNum(-5, 'px')),
-        ],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('margin-left', CssCalc(_v656)),
+        RaftDecl('margin-right', CssCalc(_v656)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('margin-left', CssNum(-5, 'px')),
+        RaftDecl('margin-right', CssNum(-5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:not-data-fit-label:aria-disabled:bg-fill-muted',
     2372,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'aria-disabled=true',
-          'not:data-fit-label',
-          'pointer-fine',
-          'width>=768',
-        ],
-        3000,
-        _declarations263,
-      ),
-    ],
+    [RaftLayer('self', _conditions170, 3000, _declarations263)],
   ),
   RaftUtility(
     'md:pointer-fine:not-data-fit-label:aria-disabled:border-line-hairline',
     2371,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        [
-          'aria-disabled=true',
-          'not:data-fit-label',
-          'pointer-fine',
-          'width>=768',
-        ],
-        3000,
-        _declarations216,
-      ),
-    ],
+    [RaftLayer('self', _conditions170, 3000, _declarations216)],
   ),
   RaftUtility(
     'md:pointer-fine:not-data-fit-label:disabled:bg-fill-muted',
     2365,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['disabled', 'not:data-fit-label', 'pointer-fine', 'width>=768'],
-        3000,
-        _declarations263,
-      ),
-    ],
+    [RaftLayer('self', _conditions171, 3000, _declarations263)],
   ),
   RaftUtility(
     'md:pointer-fine:not-data-fit-label:disabled:border-line-hairline',
     2364,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['disabled', 'not:data-fit-label', 'pointer-fine', 'width>=768'],
-        3000,
-        _declarations216,
-      ),
-    ],
+    [RaftLayer('self', _conditions171, 3000, _declarations216)],
   ),
   RaftUtility('md:pointer-fine:not-sr-only', 2298, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['pointer-fine', 'width>=768'],
-      1000,
-      [
-        RaftDecl('position', CssKeyword('static')),
-        RaftDecl('width', CssKeyword('auto')),
-        RaftDecl('height', CssKeyword('auto')),
-        RaftDecl('padding-top', CssNum(0)),
-        RaftDecl('padding-right', CssNum(0)),
-        RaftDecl('padding-bottom', CssNum(0)),
-        RaftDecl('padding-left', CssNum(0)),
-        RaftDecl('margin-top', CssNum(0)),
-        RaftDecl('margin-right', CssNum(0)),
-        RaftDecl('margin-bottom', CssNum(0)),
-        RaftDecl('margin-left', CssNum(0)),
-        RaftDecl('overflow-x', CssKeyword('visible')),
-        RaftDecl('overflow-y', CssKeyword('visible')),
-        RaftDecl('clip-path', CssKeyword('none')),
-        RaftDecl('white-space', CssKeyword('normal')),
-      ],
-    ),
+    RaftLayer('self', _conditions0, 1000, [
+      RaftDecl('position', CssKeyword('static')),
+      RaftDecl('width', CssKeyword('auto')),
+      RaftDecl('height', CssKeyword('auto')),
+      RaftDecl('padding-top', CssNum(0)),
+      RaftDecl('padding-right', CssNum(0)),
+      RaftDecl('padding-bottom', CssNum(0)),
+      RaftDecl('padding-left', CssNum(0)),
+      RaftDecl('margin-top', CssNum(0)),
+      RaftDecl('margin-right', CssNum(0)),
+      RaftDecl('margin-bottom', CssNum(0)),
+      RaftDecl('margin-left', CssNum(0)),
+      RaftDecl('overflow-x', CssKeyword('visible')),
+      RaftDecl('overflow-y', CssKeyword('visible')),
+      RaftDecl('clip-path', CssKeyword('none')),
+      RaftDecl('white-space', CssKeyword('normal')),
+    ]),
   ]),
   RaftUtility(
     'md:pointer-fine:p-(--page-inset)',
     2326,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('padding-top', _v643),
-          RaftDecl('padding-right', _v643),
-          RaftDecl('padding-bottom', _v643),
-          RaftDecl('padding-left', _v643),
-        ],
-      ),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations440),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-top', _v643),
+        RaftDecl('padding-right', _v643),
+        RaftDecl('padding-bottom', _v643),
+        RaftDecl('padding-left', _v643),
+      ]),
+      RaftLayer('self', _conditions0, 1000, _declarations440),
     ],
   ),
   RaftUtility('md:pointer-fine:pb-1.5', 2342, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations203),
+    RaftLayer('self', _conditions0, 1000, _declarations203),
   ]),
   RaftUtility(
     'md:pointer-fine:pl-(--sidebar-glyph-axis)',
     2343,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-left', _v643)],
-      ),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations441),
+      RaftLayer('self', _conditions0, 1000, [RaftDecl('padding-left', _v643)]),
+      RaftLayer('self', _conditions0, 1000, _declarations441),
     ],
   ),
   RaftUtility(
@@ -16521,58 +14304,49 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2344,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-left', CssCalc(_v657))],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-left', CssNum(40, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-left', CssCalc(_v657)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-left', CssNum(40, 'px')),
+      ]),
     ],
   ),
   RaftUtility('md:pointer-fine:pl-2.5', 2345, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations397),
+    RaftLayer('self', _conditions0, 1000, _declarations397),
   ]),
   RaftUtility('md:pointer-fine:pr-2.5', 2339, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations396),
+    RaftLayer('self', _conditions0, 1000, _declarations396),
   ]),
   RaftUtility('md:pointer-fine:pr-3', 2340, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations442),
+    RaftLayer('self', _conditions0, 1000, _declarations442),
   ]),
   RaftUtility(
     'md:pointer-fine:pr-[calc(max(0px,calc(8px-var(--scrollbar-size,0px)))+10px)]',
     2341,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-right', CssCalc(_v660))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-right', CssCalc(_v660)),
+      ]),
     ],
   ),
   RaftUtility('md:pointer-fine:pt-1', 2336, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations443),
+    RaftLayer('self', _conditions0, 1000, _declarations443),
   ]),
   RaftUtility('md:pointer-fine:pt-1.5', 2337, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations202),
+    RaftLayer('self', _conditions0, 1000, _declarations202),
   ]),
   RaftUtility('md:pointer-fine:pt-2', 2338, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations111),
+    RaftLayer('self', _conditions0, 1000, _declarations111),
   ]),
   RaftUtility(
     'md:pointer-fine:px-(--page-inset)',
     2327,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations430),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations102),
+      RaftLayer('self', _conditions0, 1000, _declarations430),
+      RaftLayer('self', _conditions0, 1000, _declarations102),
     ],
   ),
   RaftUtility(
@@ -16580,59 +14354,47 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2328,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations430),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations102),
+      RaftLayer('self', _conditions0, 1000, _declarations430),
+      RaftLayer('self', _conditions0, 1000, _declarations102),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:px-(--title-trigger-inset)',
     2329,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations444),
-    ],
+    [RaftLayer('self', _conditions0, 1000, _declarations444)],
   ),
   RaftUtility('md:pointer-fine:px-2', 2330, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations342),
+    RaftLayer('self', _conditions0, 1000, _declarations342),
   ]),
   RaftUtility(
     'md:pointer-fine:px-[calc((var(--bar-button-size)-var(--control-icon-size)-3px)/2)]',
     2331,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('padding-left', CssCalc(_v662)),
-          RaftDecl('padding-right', CssCalc(_v662)),
-        ],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('padding-left', CssNum(3.5, 'px')),
-          RaftDecl('padding-right', CssNum(3.5, 'px')),
-        ],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-left', CssCalc(_v662)),
+        RaftDecl('padding-right', CssCalc(_v662)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-left', CssNum(3.5, 'px')),
+        RaftDecl('padding-right', CssNum(3.5, 'px')),
+      ]),
     ],
   ),
   RaftUtility('md:pointer-fine:py-0', 2332, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations23),
+    RaftLayer('self', _conditions0, 1000, _declarations23),
   ]),
   RaftUtility('md:pointer-fine:py-2', 2333, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations84),
+    RaftLayer('self', _conditions0, 1000, _declarations84),
   ]),
   RaftUtility(
     'md:pointer-fine:py-[calc((var(--header-height)-1px-var(--control-height))/2)]',
     2334,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations428),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations429),
+      RaftLayer('self', _conditions0, 1000, _declarations428),
+      RaftLayer('self', _conditions0, 1000, _declarations429),
     ],
   ),
   RaftUtility(
@@ -16640,24 +14402,14 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2335,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('padding-top', CssCalc(_v664)),
-          RaftDecl('padding-bottom', CssCalc(_v664)),
-        ],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('padding-top', CssCalc(_v666)),
-          RaftDecl('padding-bottom', CssCalc(_v666)),
-        ],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-top', CssCalc(_v664)),
+        RaftDecl('padding-bottom', CssCalc(_v664)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-top', CssCalc(_v666)),
+        RaftDecl('padding-bottom', CssCalc(_v666)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -16665,48 +14417,44 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2323,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations445),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations59),
+      RaftLayer('self', _conditions0, 1000, _declarations445),
+      RaftLayer('self', _conditions0, 1000, _declarations59),
     ],
   ),
   RaftUtility(
     'md:pointer-fine:rounded-control',
     2324,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations325),
-    ],
+    [RaftLayer('self', _conditions0, 1000, _declarations325)],
   ),
   RaftUtility(
     'md:pointer-fine:rounded-sticker',
     2325,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations188),
-    ],
+    [RaftLayer('self', _conditions0, 1000, _declarations188)],
   ),
   RaftUtility(
     'md:pointer-fine:size-(--bar-button-size)',
     2305,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations446),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations447),
+      RaftLayer('self', _conditions0, 1000, _declarations446),
+      RaftLayer('self', _conditions0, 1000, _declarations447),
     ],
   ),
   RaftUtility('md:pointer-fine:size-4', 2306, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations11),
+    RaftLayer('self', _conditions0, 1000, _declarations11),
   ]),
   RaftUtility('md:pointer-fine:size-auto', 2307, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations303),
+    RaftLayer('self', _conditions0, 1000, _declarations303),
   ]),
   RaftUtility(
     'md:pointer-fine:size-control',
     2308,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations431),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations432),
+      RaftLayer('self', _conditions0, 1000, _declarations431),
+      RaftLayer('self', _conditions0, 1000, _declarations432),
     ],
   ),
   RaftUtility(
@@ -16714,18 +14462,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2299,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('top', CssCalc(_v670))],
-      ),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('top', CssNum(-21, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [RaftDecl('top', CssCalc(_v670))]),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('top', CssNum(-21, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -16733,42 +14473,42 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2316,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations433),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations434),
+      RaftLayer('self', _conditions0, 1000, _declarations433),
+      RaftLayer('self', _conditions0, 1000, _declarations434),
     ],
   ),
   RaftUtility('md:pointer-fine:w-5', 2317, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations448),
+    RaftLayer('self', _conditions0, 1000, _declarations448),
   ]),
   RaftUtility('md:pointer-fine:w-7', 2318, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations449),
+    RaftLayer('self', _conditions0, 1000, _declarations449),
   ]),
   RaftUtility('md:pointer-fine:w-auto', 2319, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations7),
+    RaftLayer('self', _conditions0, 1000, _declarations7),
   ]),
   RaftUtility('md:py-0', 2190, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations23),
+    RaftLayer('self', _conditions165, 1000, _declarations23),
   ]),
   RaftUtility(
     'md:py-[calc((var(--row-height)-20px)/2)]',
     2191,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer('self', ['width>=768'], 1000, _declarations425),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations426),
+      RaftLayer('self', _conditions165, 1000, _declarations425),
+      RaftLayer('self', _conditions0, 1000, _declarations426),
     ],
   ),
   RaftUtility('md:shrink-1000', 2182, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations450),
+    RaftLayer('self', _conditions165, 1000, _declarations450),
   ]),
   RaftUtility('md:top-(--dialog-top,8vh)', 2176, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, [RaftDecl('top', _v635)]),
+    RaftLayer('self', _conditions165, 1000, [RaftDecl('top', _v635)]),
   ]),
   RaftUtility('md:translate-y-0', 2183, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations149),
+    RaftLayer('self', _conditions165, 1000, _declarations149),
   ]),
   RaftUtility('md:whitespace-nowrap', 2192, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['width>=768'], 1000, _declarations45),
+    RaftLayer('self', _conditions165, 1000, _declarations45),
   ]),
   RaftUtility('me-5', 124, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('margin-right', CssNum(20, 'px'))]),
@@ -16782,12 +14522,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('min-height', _v671)]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('min-height', CssNum(22, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('min-height', CssNum(22, 'px')),
+      ]),
     ],
   ),
   RaftUtility('min-h-(--header-height)', 282, RaftUtilityStatus.resolved, [
@@ -16795,7 +14532,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('min-h-(--row-height)', 283, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('min-height', _v512)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations438),
+    RaftLayer('self', _conditions0, 1000, _declarations438),
   ]),
   RaftUtility('min-h-0', 284, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations123),
@@ -16833,12 +14570,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('min-height', CssCalc(_v674))]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('min-height', CssNum(90, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('min-height', CssNum(90, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -16847,17 +14581,14 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('min-height', CssCalc(_v676))]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('min-height', CssNum(60, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('min-height', CssNum(60, 'px')),
+      ]),
     ],
   ),
   RaftUtility('min-h-control', 296, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations437),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations438),
+    RaftLayer('self', _conditions0, 1000, _declarations438),
   ]),
   RaftUtility('min-h-dvh', 297, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('min-height', CssNum(100, 'dvh'))]),
@@ -16867,11 +14598,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('min-h-option', 299, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('min-height', _v511)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations438),
+    RaftLayer('self', _conditions0, 1000, _declarations438),
   ]),
   RaftUtility('min-w-(--bar-button-size)', 377, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('min-width', _v193)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations57),
+    RaftLayer('self', _conditions0, 1000, _declarations57),
   ]),
   RaftUtility('min-w-(--fit-search-min)', 378, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('min-width', _v677)]),
@@ -16939,7 +14670,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& *)[data-slot="copyable-code-icon"]',
-        ['motion-reduce'],
+        _conditions172,
         2000,
         _declarations331,
       ),
@@ -16949,36 +14680,28 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'motion-reduce:[&>svg]:transition-none',
     2656,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& > svg', ['motion-reduce'], 1001, _declarations331),
-    ],
+    [RaftLayer('& > svg', _conditions172, 1001, _declarations331)],
   ),
   RaftUtility('motion-reduce:animate-none', 2139, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['motion-reduce'], 1000, _declarations453),
+    RaftLayer('self', _conditions172, 1000, _declarations453),
   ]),
   RaftUtility('motion-reduce:scale-x-100', 2137, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['motion-reduce'],
-      1000,
-      [RaftDecl('--tw-scale-x', CssNum(100, '%')), RaftDecl('scale', _v393)],
-    ),
+    RaftLayer('self', _conditions172, 1000, [
+      RaftDecl('--tw-scale-x', CssNum(100, '%')),
+      RaftDecl('scale', _v393),
+    ]),
   ]),
   RaftUtility(
     'motion-reduce:transform-none',
     2138,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['motion-reduce'], 1000, _declarations269),
-    ],
+    [RaftLayer('self', _conditions172, 1000, _declarations269)],
   ),
   RaftUtility(
     'motion-reduce:transition-none',
     2140,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['motion-reduce'], 1000, _declarations331),
-    ],
+    [RaftLayer('self', _conditions172, 1000, _declarations331)],
   ),
   RaftUtility('mr-1.5', 145, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('margin-right', CssNum(6, 'px'))]),
@@ -17021,12 +14744,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('mt-option-inset', 141, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('margin-top', CssCalc(_v682))]),
-    RaftLayer(
-      'self',
-      ['pointer-fine', 'width>=768'],
-      1000,
-      [RaftDecl('margin-top', CssCalc(_v684))],
-    ),
+    RaftLayer('self', _conditions0, 1000, [
+      RaftDecl('margin-top', CssCalc(_v684)),
+    ]),
   ]),
   RaftUtility('mx-0.5', 107, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -17086,7 +14806,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('narrow-dialog-enter', -1, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('animation', _v686)]),
-    RaftLayer('self', ['motion-reduce'], 1000, _declarations453),
+    RaftLayer('self', _conditions172, 1000, _declarations453),
   ]),
   RaftUtility('no-underline', 902, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations265),
@@ -17129,26 +14849,16 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1518,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['has:data-slot=inbox-item-trailing', 'not:data-density=compact'],
-        3000,
-        [RaftDecl('--inbox-item-content-display', CssKeyword('grid'))],
-      ),
+      RaftLayer('self', _conditions173, 3000, [
+        RaftDecl('--inbox-item-content-display', CssKeyword('grid')),
+      ]),
     ],
   ),
   RaftUtility(
     'not-data-[density=compact]:has-data-[slot=inbox-item-trailing]:[--inbox-item-content-end:-1]',
     1519,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['has:data-slot=inbox-item-trailing', 'not:data-density=compact'],
-        3000,
-        _declarations399,
-      ),
-    ],
+    [RaftLayer('self', _conditions173, 3000, _declarations399)],
   ),
   RaftUtility(
     'not-data-[frame=bar]:*:data-[slot=message-embed-content]:first:overflow-clip',
@@ -17157,7 +14867,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="message-embed-content"]:first-child',
-        ['not:data-frame=bar'],
+        _conditions174,
         4000,
         _declarations427,
       ),
@@ -17170,7 +14880,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="message-embed-content"]:first-child',
-        ['not:data-frame=bar'],
+        _conditions174,
         4000,
         [
           RaftDecl('border-top-left-radius', CssNum(9, 'px')),
@@ -17186,7 +14896,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="message-embed-content"]:last-child',
-        ['not:data-frame=bar'],
+        _conditions174,
         4000,
         _declarations427,
       ),
@@ -17199,7 +14909,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="message-embed-content"]:last-child',
-        ['not:data-frame=bar'],
+        _conditions174,
         4000,
         [
           RaftDecl('border-bottom-right-radius', CssNum(9, 'px')),
@@ -17212,17 +14922,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'not-data-[icon-kind=avatar]:[&_svg]:size-3.5',
     2511,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& svg', ['not:data-icon-kind=avatar'], 2001, _declarations41),
-    ],
+    [RaftLayer('& svg', _conditions175, 2001, _declarations41)],
   ),
   RaftUtility(
     'not-data-[icon-kind=avatar]:[&_svg]:stroke-2',
     2512,
     RaftUtilityStatus.descendant,
-    [
-      RaftLayer('& svg', ['not:data-icon-kind=avatar'], 2001, _declarations12),
-    ],
+    [RaftLayer('& svg', _conditions175, 2001, _declarations12)],
   ),
   RaftUtility(
     'not-data-active:data-[tone=away]:text-foreground-hint',
@@ -17254,35 +14960,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'not-data-active:focus-visible:keyboard:before:inset-ring-2',
     2396,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        [
-          'focus-visible',
-          'not:data-active',
-          'not:in:root+data-input-modality=pointer',
-        ],
-        3001,
-        _declarations360,
-      ),
-    ],
+    [RaftLayer('::before', _conditions176, 3001, _declarations360)],
   ),
   RaftUtility(
     'not-data-active:focus-visible:keyboard:before:inset-ring-foreground',
     2397,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::before',
-        [
-          'focus-visible',
-          'not:data-active',
-          'not:in:root+data-input-modality=pointer',
-        ],
-        3001,
-        _declarations361,
-      ),
-    ],
+    [RaftLayer('::before', _conditions176, 3001, _declarations361)],
   ),
   RaftUtility(
     'not-data-active:not-data-selected:data-popup-open:before:bg-fill-cell-hover',
@@ -17407,40 +15091,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'not-data-recording:hover:inset-ring',
     1379,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['hover', 'not:data-recording'],
-        3000,
-        _declarations350,
-      ),
-    ],
+    [RaftLayer('self', _conditions177, 3000, _declarations350)],
   ),
   RaftUtility(
     'not-data-recording:hover:inset-ring-line-hairline',
     1380,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['hover', 'not:data-recording'],
-        3000,
-        _declarations411,
-      ),
-    ],
+    [RaftLayer('self', _conditions177, 3000, _declarations411)],
   ),
   RaftUtility(
     'not-data-recording:hover:overlay-medium',
     1378,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['hover', 'not:data-recording'],
-        3000,
-        _declarations222,
-      ),
-    ],
+    [RaftLayer('self', _conditions177, 3000, _declarations222)],
   ),
   RaftUtility(
     'not-data-selected:data-popup-open:overlay-subtle',
@@ -17468,12 +15131,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2105,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-tone=away', 'not:aria-disabled=true', 'not:disabled'],
-        4000,
-        [RaftDecl('--list-row-ink-2', _v36)],
-      ),
+      RaftLayer('self', _conditions178, 4000, [
+        RaftDecl('--list-row-ink-2', _v36),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17481,12 +15141,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2106,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-tone=away', 'not:aria-disabled=true', 'not:disabled'],
-        4000,
-        [RaftDecl('--list-row-ink', _v36)],
-      ),
+      RaftLayer('self', _conditions178, 4000, [
+        RaftDecl('--list-row-ink', _v36),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17598,33 +15255,25 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1116,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['not:forced-colors'],
-        1000,
-        [RaftDecl('background-color', CssVar('--badge-fill'))],
-      ),
+      RaftLayer('self', _conditions179, 1000, [
+        RaftDecl('background-color', CssVar('--badge-fill')),
+      ]),
     ],
   ),
   RaftUtility(
     'not-forced-colors:inset-ring',
     1118,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['not:forced-colors'], 1000, _declarations350),
-    ],
+    [RaftLayer('self', _conditions179, 1000, _declarations350)],
   ),
   RaftUtility(
     'not-forced-colors:inset-ring-(--badge-ring)',
     1119,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['not:forced-colors'],
-        1000,
-        [RaftDecl('--tw-inset-ring-color', CssVar('--badge-ring'))],
-      ),
+      RaftLayer('self', _conditions179, 1000, [
+        RaftDecl('--tw-inset-ring-color', CssVar('--badge-ring')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17632,12 +15281,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     1117,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['not:forced-colors'],
-        1000,
-        [RaftDecl('color', _v689)],
-      ),
+      RaftLayer('self', _conditions179, 1000, [RaftDecl('color', _v689)]),
     ],
   ),
   RaftUtility('not-italic', 900, RaftUtilityStatus.resolved, [
@@ -17650,35 +15294,26 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     'not-pointer-fine:after:absolute',
     1330,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['not:pointer-fine'], 1001, _declarations241),
-    ],
+    [RaftLayer('::after', _conditions180, 1001, _declarations241)],
   ),
   RaftUtility(
     'not-pointer-fine:after:content-[\'\']',
     1332,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['not:pointer-fine'], 1001, _declarations72),
-    ],
+    [RaftLayer('::after', _conditions180, 1001, _declarations72)],
   ),
   RaftUtility(
     'not-pointer-fine:after:inset-[-11px]',
     1331,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['not:pointer-fine'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssNum(-11, 'px')),
-          RaftDecl('right', CssNum(-11, 'px')),
-          RaftDecl('bottom', CssNum(-11, 'px')),
-          RaftDecl('left', CssNum(-11, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions180, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssNum(-11, 'px')),
+        RaftDecl('right', CssNum(-11, 'px')),
+        RaftDecl('bottom', CssNum(-11, 'px')),
+        RaftDecl('left', CssNum(-11, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17714,7 +15349,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('not-pointer-fine:pb-1.5', 1120, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['not:pointer-fine'], 1000, _declarations203),
+    RaftLayer('self', _conditions180, 1000, _declarations203),
   ]),
   RaftUtility('nth-[-n+2]:col-[1/2]', 2124, RaftUtilityStatus.resolved, [
     RaftLayer(
@@ -17729,12 +15364,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2130,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n+2)'],
-        2000,
-        [RaftDecl('--inbox-item-skeleton-body', CssNum(70, '%'))],
-      ),
+      RaftLayer('self', _conditions181, 2000, [
+        RaftDecl('--inbox-item-skeleton-body', CssNum(70, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17742,12 +15374,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2131,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n+2)'],
-        2000,
-        [RaftDecl('--inbox-item-skeleton-context', CssNum(64, 'px'))],
-      ),
+      RaftLayer('self', _conditions181, 2000, [
+        RaftDecl('--inbox-item-skeleton-context', CssNum(64, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17755,12 +15384,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2132,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n+2)'],
-        2000,
-        [RaftDecl('--inbox-item-skeleton-title', CssNum(45, '%'))],
-      ),
+      RaftLayer('self', _conditions181, 2000, [
+        RaftDecl('--inbox-item-skeleton-title', CssNum(45, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17768,12 +15394,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2133,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n+2)'],
-        2000,
-        [RaftDecl('--list-row-skeleton-description', CssNum(60, '%'))],
-      ),
+      RaftLayer('self', _conditions181, 2000, [
+        RaftDecl('--list-row-skeleton-description', CssNum(60, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17781,12 +15404,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2134,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n+2)'],
-        2000,
-        [RaftDecl('--list-row-skeleton-title', CssNum(35, '%'))],
-      ),
+      RaftLayer('self', _conditions181, 2000, [
+        RaftDecl('--list-row-skeleton-title', CssNum(35, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17794,12 +15414,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2125,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n)'],
-        2000,
-        [RaftDecl('--inbox-item-skeleton-body', CssNum(75, '%'))],
-      ),
+      RaftLayer('self', _conditions182, 2000, [
+        RaftDecl('--inbox-item-skeleton-body', CssNum(75, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17807,12 +15424,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2126,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n)'],
-        2000,
-        [RaftDecl('--inbox-item-skeleton-context', CssNum(96, 'px'))],
-      ),
+      RaftLayer('self', _conditions182, 2000, [
+        RaftDecl('--inbox-item-skeleton-context', CssNum(96, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17820,12 +15434,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2127,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n)'],
-        2000,
-        [RaftDecl('--inbox-item-skeleton-title', CssNum(55, '%'))],
-      ),
+      RaftLayer('self', _conditions182, 2000, [
+        RaftDecl('--inbox-item-skeleton-title', CssNum(55, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17833,12 +15444,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2128,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n)'],
-        2000,
-        [RaftDecl('--list-row-skeleton-description', CssNum(70, '%'))],
-      ),
+      RaftLayer('self', _conditions182, 2000, [
+        RaftDecl('--list-row-skeleton-description', CssNum(70, '%')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -17846,12 +15454,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2129,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['nth-child(3n)'],
-        2000,
-        [RaftDecl('--list-row-skeleton-title', CssNum(55, '%'))],
-      ),
+      RaftLayer('self', _conditions182, 2000, [
+        RaftDecl('--list-row-skeleton-title', CssNum(55, '%')),
+      ]),
     ],
   ),
   RaftUtility('object-contain', 645, RaftUtilityStatus.resolved, [
@@ -17861,20 +15466,14 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftLayer('self', [], 1000, _declarations135),
   ]),
   RaftUtility('only:col-auto', 1348, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['only-child'],
-      2000,
-      [RaftDecl('grid-column', CssKeyword('auto'))],
-    ),
+    RaftLayer('self', _conditions183, 2000, [
+      RaftDecl('grid-column', CssKeyword('auto')),
+    ]),
   ]),
   RaftUtility('only:row-auto', 1349, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['only-child'],
-      2000,
-      [RaftDecl('grid-row', CssKeyword('auto'))],
-    ),
+    RaftLayer('self', _conditions183, 2000, [
+      RaftDecl('grid-row', CssKeyword('auto')),
+    ]),
   ]),
   RaftUtility(
     'opacity-(--mi-toolbar-opacity,0)',
@@ -18063,7 +15662,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('pb-(--page-inset)', 740, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('padding-bottom', _v643)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations414),
+    RaftLayer('self', _conditions0, 1000, _declarations414),
   ]),
   RaftUtility(
     'pb-(--sidebar-content-bottom,8px)',
@@ -18075,7 +15674,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ),
   RaftUtility('pb-(--surface-inset)', 742, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations456),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations414),
+    RaftLayer('self', _conditions0, 1000, _declarations414),
   ]),
   RaftUtility('pb-0', 743, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations388),
@@ -18147,12 +15746,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('padding-bottom', CssCalc(_v705))]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-bottom', CssCalc(_v706))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-bottom', CssCalc(_v706)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18195,13 +15791,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, _declarations459),
-      RaftLayer(
-        'self',
-        ['width>=768'],
-        1000,
-        [RaftDecl('padding-right', CssCalc(_v711))],
-      ),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations459),
+      RaftLayer('self', _conditions165, 1000, [
+        RaftDecl('padding-right', CssCalc(_v711)),
+      ]),
+      RaftLayer('self', _conditions0, 1000, _declarations459),
     ],
   ),
   RaftUtility('pl-0', 762, RaftUtilityStatus.resolved, [
@@ -18288,16 +15881,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2281,
     RaftUtilityStatus.descendant,
     [
-      RaftLayer(
-        ':is(& > *)[data-slot="button"]::after',
-        ['pointer-coarse'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssNum(-9.5, 'px')),
-          RaftDecl('bottom', CssNum(-9.5, 'px')),
-        ],
-      ),
+      RaftLayer(':is(& > *)[data-slot="button"]::after', _conditions184, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssNum(-9.5, 'px')),
+        RaftDecl('bottom', CssNum(-9.5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18307,7 +15895,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="panel-action"]::after',
-        ['pointer-coarse'],
+        _conditions184,
         2001,
         _declarations461,
       ),
@@ -18320,7 +15908,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="panel-action"]::after',
-        ['pointer-coarse'],
+        _conditions184,
         2001,
         _declarations241,
       ),
@@ -18333,7 +15921,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="panel-toggle-action"]::after',
-        ['pointer-coarse'],
+        _conditions184,
         2001,
         _declarations461,
       ),
@@ -18346,59 +15934,45 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     [
       RaftLayer(
         ':is(& > *)[data-slot="panel-toggle-action"]::after',
-        ['pointer-coarse'],
+        _conditions184,
         2001,
         _declarations241,
       ),
     ],
   ),
   RaftUtility('pointer-coarse:-mr-6', 2254, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['pointer-coarse'],
-      1000,
-      [RaftDecl('margin-right', CssNum(-24, 'px'))],
-    ),
+    RaftLayer('self', _conditions184, 1000, [
+      RaftDecl('margin-right', CssNum(-24, 'px')),
+    ]),
   ]),
   RaftUtility(
     'pointer-coarse:after:-inset-3',
     2264,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-coarse'], 1001, _declarations231),
-    ],
+    [RaftLayer('::after', _conditions184, 1001, _declarations231)],
   ),
   RaftUtility(
     'pointer-coarse:after:-inset-y-2.5',
     2266,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-coarse'], 1001, _declarations237),
-    ],
+    [RaftLayer('::after', _conditions184, 1001, _declarations237)],
   ),
   RaftUtility(
     'pointer-coarse:after:-inset-y-3',
     2267,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-coarse'], 1001, _declarations238),
-    ],
+    [RaftLayer('::after', _conditions184, 1001, _declarations238)],
   ),
   RaftUtility(
     'pointer-coarse:after:-inset-y-[calc(--spacing(3)+1.5px)]',
     2268,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-coarse'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssNum(-13.5, 'px')),
-          RaftDecl('bottom', CssNum(-13.5, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions184, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssNum(-13.5, 'px')),
+        RaftDecl('bottom', CssNum(-13.5, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18406,15 +15980,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2272,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-coarse'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('left', CssNum(-6, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions184, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('left', CssNum(-6, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18422,15 +15991,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2270,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-coarse'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('right', CssNum(-14, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions184, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('right', CssNum(-14, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18438,98 +16002,65 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2269,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-coarse'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssCalc(_v718)),
-        ],
-      ),
+      RaftLayer('::after', _conditions184, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssCalc(_v718)),
+      ]),
     ],
   ),
   RaftUtility(
     'pointer-coarse:after:absolute',
     2263,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-coarse'], 1001, _declarations241),
-    ],
+    [RaftLayer('::after', _conditions184, 1001, _declarations241)],
   ),
   RaftUtility(
     'pointer-coarse:after:bottom-0',
     2271,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-coarse'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('bottom', CssNum(0, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions184, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('bottom', CssNum(0, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'pointer-coarse:after:content-[\'\']',
     2273,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-coarse'], 1001, _declarations72),
-    ],
+    [RaftLayer('::after', _conditions184, 1001, _declarations72)],
   ),
   RaftUtility(
     'pointer-coarse:after:inset-x-0',
     2265,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-coarse'], 1001, _declarations251),
-    ],
+    [RaftLayer('::after', _conditions184, 1001, _declarations251)],
   ),
   RaftUtility(
     'pointer-coarse:data-[orientation=horizontal]:-mb-6',
     2279,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal', 'pointer-coarse'],
-        2000,
-        [RaftDecl('margin-bottom', CssNum(-24, 'px'))],
-      ),
+      RaftLayer('self', _conditions185, 2000, [
+        RaftDecl('margin-bottom', CssNum(-24, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
     'pointer-coarse:data-[orientation=horizontal]:h-6',
     2280,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal', 'pointer-coarse'],
-        2000,
-        _declarations386,
-      ),
-    ],
+    [RaftLayer('self', _conditions185, 2000, _declarations386)],
   ),
   RaftUtility(
     'pointer-coarse:data-[orientation=horizontal]:mr-0',
     2278,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['data-orientation=horizontal', 'pointer-coarse'],
-        2000,
-        _declarations309,
-      ),
-    ],
+    [RaftLayer('self', _conditions185, 2000, _declarations309)],
   ),
   RaftUtility('pointer-coarse:gap-3', 2259, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-coarse'], 1000, _declarations64),
+    RaftLayer('self', _conditions184, 1000, _declarations64),
   ]),
   RaftUtility(
     'pointer-coarse:has-[>[data-reveal=hover]]:[--inbox-item-aside-room:--spacing(11)]',
@@ -18545,80 +16076,60 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('pointer-coarse:inline', 2255, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-coarse'], 1000, _declarations407),
+    RaftLayer('self', _conditions184, 1000, _declarations407),
   ]),
   RaftUtility('pointer-coarse:min-h-11', 2256, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-coarse'], 1000, _declarations416),
+    RaftLayer('self', _conditions184, 1000, _declarations416),
   ]),
   RaftUtility('pointer-coarse:min-h-14', 2257, RaftUtilityStatus.resolved, [
-    RaftLayer(
-      'self',
-      ['pointer-coarse'],
-      1000,
-      [RaftDecl('min-height', CssNum(56, 'px'))],
-    ),
+    RaftLayer('self', _conditions184, 1000, [
+      RaftDecl('min-height', CssNum(56, 'px')),
+    ]),
   ]),
   RaftUtility(
     'pointer-coarse:mt-[calc((--spacing(11)-1lh)/2)]',
     2253,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-coarse'],
-        1000,
-        [RaftDecl('margin-top', CssCalc(_v612))],
-      ),
+      RaftLayer('self', _conditions184, 1000, [
+        RaftDecl('margin-top', CssCalc(_v612)),
+      ]),
     ],
   ),
   RaftUtility('pointer-coarse:only:static', 2274, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['only-child', 'pointer-coarse'], 2000, _declarations47),
+    RaftLayer('self', _conditions186, 2000, _declarations47),
   ]),
   RaftUtility(
     'pointer-coarse:only:translate-y-0',
     2275,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        'self',
-        ['only-child', 'pointer-coarse'],
-        2000,
-        _declarations149,
-      ),
-    ],
+    [RaftLayer('self', _conditions186, 2000, _declarations149)],
   ),
   RaftUtility('pointer-coarse:opacity-100', 2262, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-coarse'], 1000, _declarations44),
+    RaftLayer('self', _conditions184, 1000, _declarations44),
   ]),
   RaftUtility(
     'pointer-coarse:pointer-events-auto',
     2252,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('self', ['pointer-coarse'], 1000, _declarations87),
-    ],
+    [RaftLayer('self', _conditions184, 1000, _declarations87)],
   ),
   RaftUtility('pointer-coarse:py-2', 2260, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-coarse'], 1000, _declarations84),
+    RaftLayer('self', _conditions184, 1000, _declarations84),
   ]),
   RaftUtility(
     'pointer-coarse:py-[calc((--spacing(11)-1lh)/2)]',
     2261,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['pointer-coarse'],
-        1000,
-        [
-          RaftDecl('padding-top', CssCalc(_v612)),
-          RaftDecl('padding-bottom', CssCalc(_v612)),
-        ],
-      ),
+      RaftLayer('self', _conditions184, 1000, [
+        RaftDecl('padding-top', CssCalc(_v612)),
+        RaftDecl('padding-bottom', CssCalc(_v612)),
+      ]),
     ],
   ),
   RaftUtility('pointer-coarse:w-6', 2258, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['pointer-coarse'], 1000, _declarations462),
+    RaftLayer('self', _conditions184, 1000, _declarations462),
   ]),
   RaftUtility('pointer-events-auto', 7, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations87),
@@ -18627,33 +16138,26 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftLayer('self', [], 1000, _declarations146),
   ]),
   RaftUtility('pointer-fine:after:absolute', 2293, RaftUtilityStatus.resolved, [
-    RaftLayer('::after', ['pointer-fine'], 1001, _declarations241),
+    RaftLayer('::after', _conditions187, 1001, _declarations241),
   ]),
   RaftUtility(
     'pointer-fine:after:content-[\'\']',
     2295,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer('::after', ['pointer-fine'], 1001, _declarations72),
-    ],
+    [RaftLayer('::after', _conditions187, 1001, _declarations72)],
   ),
   RaftUtility(
     'pointer-fine:after:inset-[-3px]',
     2294,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['pointer-fine'],
-        1001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssNum(-3, 'px')),
-          RaftDecl('right', CssNum(-3, 'px')),
-          RaftDecl('bottom', CssNum(-3, 'px')),
-          RaftDecl('left', CssNum(-3, 'px')),
-        ],
-      ),
+      RaftLayer('::after', _conditions187, 1001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssNum(-3, 'px')),
+        RaftDecl('right', CssNum(-3, 'px')),
+        RaftDecl('bottom', CssNum(-3, 'px')),
+        RaftDecl('left', CssNum(-3, 'px')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18754,13 +16258,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     ],
   ),
   RaftUtility('print:line-clamp-none', 2249, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['print'], 1000, _declarations415),
+    RaftLayer('self', _conditions188, 1000, _declarations415),
   ]),
   RaftUtility('print:overflow-visible', 2250, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['print'], 1000, _declarations390),
+    RaftLayer('self', _conditions188, 1000, _declarations390),
   ]),
   RaftUtility('print:whitespace-normal', 2251, RaftUtilityStatus.resolved, [
-    RaftLayer('self', ['print'], 1000, _declarations463),
+    RaftLayer('self', _conditions188, 1000, _declarations463),
   ]),
   RaftUtility('ps-1', 696, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('padding-left', CssNum(4, 'px'))]),
@@ -18777,7 +16281,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('padding-left', CssCalc(_v729))]),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations204),
+      RaftLayer('self', _conditions0, 1000, _declarations204),
     ],
   ),
   RaftUtility('pt-(--dialog-body-top)', 703, RaftUtilityStatus.resolved, [
@@ -18785,11 +16289,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('pt-(--page-top)', 704, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('padding-top', _v731)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations215),
+    RaftLayer('self', _conditions0, 1000, _declarations215),
   ]),
   RaftUtility('pt-(--surface-inset)', 705, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations212),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations162),
+    RaftLayer('self', _conditions0, 1000, _declarations162),
   ]),
   RaftUtility('pt-0', 706, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations115),
@@ -18832,12 +16336,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('padding-top', CssCalc(_v734))]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-top', CssCalc(_v735))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-top', CssCalc(_v735)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18846,12 +16347,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, [RaftDecl('padding-top', CssCalc(_v736))]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('padding-top', CssCalc(_v737))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-top', CssCalc(_v737)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -18871,19 +16369,19 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('px-(--column-margin)', 656, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations102),
-    RaftLayer('self', ['width>=768'], 1000, _declarations85),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations102),
+    RaftLayer('self', _conditions165, 1000, _declarations85),
+    RaftLayer('self', _conditions0, 1000, _declarations102),
   ]),
   RaftUtility('px-(--header-air)', 657, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
       RaftDecl('padding-left', _v41),
       RaftDecl('padding-right', _v41),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations464),
+    RaftLayer('self', _conditions0, 1000, _declarations464),
   ]),
   RaftUtility('px-(--surface-inset)', 658, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations85),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations102),
+    RaftLayer('self', _conditions0, 1000, _declarations102),
   ]),
   RaftUtility('px-(--title-trigger-inset)', 659, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations444),
@@ -19032,7 +16530,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, _declarations425),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations426),
+      RaftLayer('self', _conditions0, 1000, _declarations426),
     ],
   ),
   RaftUtility(
@@ -19055,15 +16553,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('padding-top', CssCalc(_v742)),
         RaftDecl('padding-bottom', CssCalc(_v742)),
       ]),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [
-          RaftDecl('padding-top', CssCalc(_v744)),
-          RaftDecl('padding-bottom', CssCalc(_v744)),
-        ],
-      ),
+      RaftLayer('self', _conditions0, 1000, [
+        RaftDecl('padding-top', CssCalc(_v744)),
+        RaftDecl('padding-bottom', CssCalc(_v744)),
+      ]),
     ],
   ),
   RaftUtility('py-option-inset', 693, RaftUtilityStatus.resolved, [
@@ -19071,15 +16564,10 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftDecl('padding-top', CssCalc(_v682)),
       RaftDecl('padding-bottom', CssCalc(_v682)),
     ]),
-    RaftLayer(
-      'self',
-      ['pointer-fine', 'width>=768'],
-      1000,
-      [
-        RaftDecl('padding-top', CssCalc(_v684)),
-        RaftDecl('padding-bottom', CssCalc(_v684)),
-      ],
-    ),
+    RaftLayer('self', _conditions0, 1000, [
+      RaftDecl('padding-top', CssCalc(_v684)),
+      RaftDecl('padding-bottom', CssCalc(_v684)),
+    ]),
   ]),
   RaftUtility('py-px', 694, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -19166,12 +16654,12 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, _declarations445),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations59),
+      RaftLayer('self', _conditions0, 1000, _declarations59),
     ],
   ),
   RaftUtility('rounded-(--control-radius)', 525, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations324),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations325),
+    RaftLayer('self', _conditions0, 1000, _declarations325),
   ]),
   RaftUtility('rounded-[11px]', 529, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -19416,21 +16904,21 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('size-(--bar-button-size)', 177, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations446),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations447),
+    RaftLayer('self', _conditions0, 1000, _declarations447),
   ]),
   RaftUtility('size-(--frame-item-height)', 178, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
       RaftDecl('width', _v199),
       RaftDecl('height', _v199),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations432),
+    RaftLayer('self', _conditions0, 1000, _declarations432),
   ]),
   RaftUtility('size-(--rail-item)', 179, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
       RaftDecl('width', _v726),
       RaftDecl('height', _v726),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations206),
+    RaftLayer('self', _conditions0, 1000, _declarations206),
   ]),
   RaftUtility('size-(--spinner-pixel)', 180, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -19564,7 +17052,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('width', CssCalc(_v757)),
         RaftDecl('height', CssCalc(_v757)),
       ]),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations125),
+      RaftLayer('self', _conditions0, 1000, _declarations125),
     ],
   ),
   RaftUtility(
@@ -19576,7 +17064,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
         RaftDecl('width', CssCalc(_v758)),
         RaftDecl('height', CssCalc(_v758)),
       ]),
-      RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations41),
+      RaftLayer('self', _conditions0, 1000, _declarations41),
     ],
   ),
   RaftUtility('size-auto', 211, RaftUtilityStatus.resolved, [
@@ -19584,11 +17072,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('size-control', 212, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations431),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations432),
+    RaftLayer('self', _conditions0, 1000, _declarations432),
   ]),
   RaftUtility('size-control-icon', 213, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations148),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations125),
+    RaftLayer('self', _conditions0, 1000, _declarations125),
   ]),
   RaftUtility('size-full', 214, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations17),
@@ -19630,12 +17118,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2286,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['enabled', 'pointer-coarse'],
-        2000,
-        [RaftDecl('anchor-name', CssKeyword('--badge'))],
-      ),
+      RaftLayer('self', _conditions189, 2000, [
+        RaftDecl('anchor-name', CssKeyword('--badge')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -19643,12 +17128,9 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2287,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        'self',
-        ['enabled', 'pointer-coarse'],
-        2000,
-        [RaftDecl('anchor-scope', CssKeyword('--badge'))],
-      ),
+      RaftLayer('self', _conditions189, 2000, [
+        RaftDecl('anchor-scope', CssKeyword('--badge')),
+      ]),
     ],
   ),
   RaftUtility(
@@ -19656,58 +17138,34 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2292,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['enabled', 'pointer-coarse'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('position-anchor', CssKeyword('--badge')),
-        ],
-      ),
+      RaftLayer('::after', _conditions189, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('position-anchor', CssKeyword('--badge')),
+      ]),
     ],
   ),
   RaftUtility(
     'supports-[anchor-scope:all]:pointer-coarse:enabled:after:absolute',
     2288,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['enabled', 'pointer-coarse'],
-        2001,
-        _declarations241,
-      ),
-    ],
+    [RaftLayer('::after', _conditions189, 2001, _declarations241)],
   ),
   RaftUtility(
     'supports-[anchor-scope:all]:pointer-coarse:enabled:after:content-[\'\']',
     2291,
     RaftUtilityStatus.resolved,
-    [
-      RaftLayer(
-        '::after',
-        ['enabled', 'pointer-coarse'],
-        2001,
-        _declarations72,
-      ),
-    ],
+    [RaftLayer('::after', _conditions189, 2001, _declarations72)],
   ),
   RaftUtility(
     'supports-[anchor-scope:all]:pointer-coarse:enabled:after:inset-x-[min(anchor(inside),anchor(center)-22px)]',
     2289,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['enabled', 'pointer-coarse'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('left', _v762),
-          RaftDecl('right', _v762),
-        ],
-      ),
+      RaftLayer('::after', _conditions189, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('left', _v762),
+        RaftDecl('right', _v762),
+      ]),
     ],
   ),
   RaftUtility(
@@ -19715,16 +17173,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     2290,
     RaftUtilityStatus.resolved,
     [
-      RaftLayer(
-        '::after',
-        ['enabled', 'pointer-coarse'],
-        2001,
-        [
-          RaftDecl('content', CssVar('--tw-content')),
-          RaftDecl('top', CssCalc(_v761)),
-          RaftDecl('bottom', CssCalc(_v761)),
-        ],
-      ),
+      RaftLayer('::after', _conditions189, 2001, [
+        RaftDecl('content', CssVar('--tw-content')),
+        RaftDecl('top', CssCalc(_v761)),
+        RaftDecl('bottom', CssCalc(_v761)),
+      ]),
     ],
   ),
   RaftUtility(
@@ -19858,7 +17311,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('text-body', 797, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations420),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations421),
+    RaftLayer('self', _conditions0, 1000, _declarations421),
   ]),
   RaftUtility('text-brand-strong', 869, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('color', _v783)]),
@@ -19868,12 +17321,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftDecl('font-size', CssNum(14, 'px')),
       RaftDecl('line-height', _v784),
     ]),
-    RaftLayer(
-      'self',
-      ['pointer-fine', 'width>=768'],
-      1000,
-      [RaftDecl('line-height', _v616)],
-    ),
+    RaftLayer('self', _conditions0, 1000, [RaftDecl('line-height', _v616)]),
   ]),
   RaftUtility('text-caption', 790, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
@@ -19881,21 +17329,21 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftDecl('line-height', _v137),
       RaftDecl('font-weight', _v785),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations190),
+    RaftLayer('self', _conditions0, 1000, _declarations190),
   ]),
   RaftUtility('text-card-title', 799, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [
       RaftDecl('font-size', _v786),
       RaftDecl('line-height', _v787),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations421),
+    RaftLayer('self', _conditions0, 1000, _declarations421),
   ]),
   RaftUtility('text-center', 778, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations112),
   ]),
   RaftUtility('text-control', 800, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations37),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations421),
+    RaftLayer('self', _conditions0, 1000, _declarations421),
   ]),
   RaftUtility('text-current', 870, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('color', _v16)]),
@@ -19916,11 +17364,11 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftDecl('font-size', _v788),
       RaftDecl('line-height', _v789),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations421),
+    RaftLayer('self', _conditions0, 1000, _declarations421),
   ]),
   RaftUtility('text-footnote', 802, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations37),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations38),
+    RaftLayer('self', _conditions0, 1000, _declarations38),
   ]),
   RaftUtility('text-foreground', 873, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations128),
@@ -19964,7 +17412,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftDecl('line-height', _v616),
       RaftDecl('font-weight', _v795),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations420),
+    RaftLayer('self', _conditions0, 1000, _declarations420),
   ]),
   RaftUtility('text-info-strong', 884, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('color', _v796)]),
@@ -19993,7 +17441,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ]),
   RaftUtility('text-mono-meta', 805, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, _declarations189),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations190),
+    RaftLayer('self', _conditions0, 1000, _declarations190),
   ]),
   RaftUtility('text-pretty', 850, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('text-wrap', CssKeyword('pretty'))]),
@@ -20018,7 +17466,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
       RaftDecl('font-size', CssNum(15, 'px')),
       RaftDecl('line-height', _v784),
     ]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations421),
+    RaftLayer('self', _conditions0, 1000, _declarations421),
   ]),
   RaftUtility('text-success', 887, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('color', _v207)]),
@@ -20124,12 +17572,7 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
     RaftUtilityStatus.resolved,
     [
       RaftLayer('self', [], 1000, _declarations83),
-      RaftLayer(
-        'self',
-        ['pointer-fine', 'width>=768'],
-        1000,
-        [RaftDecl('top', CssNum(2, 'px'))],
-      ),
+      RaftLayer('self', _conditions0, 1000, [RaftDecl('top', CssNum(2, 'px'))]),
     ],
   ),
   RaftUtility(
@@ -20475,16 +17918,13 @@ const List<RaftUtility> raftRecipeUtilities = <RaftUtility>[
   ),
   RaftUtility('w-(--rail-width)', 306, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('width', _v724)]),
-    RaftLayer('self', ['pointer-fine', 'width>=768'], 1000, _declarations207),
+    RaftLayer('self', _conditions0, 1000, _declarations207),
   ]),
   RaftUtility('w-(--switch-width)', 307, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('width', _v418)]),
-    RaftLayer(
-      'self',
-      ['pointer-fine', 'width>=768'],
-      1000,
-      [RaftDecl('width', CssNum(38, 'px'))],
-    ),
+    RaftLayer('self', _conditions0, 1000, [
+      RaftDecl('width', CssNum(38, 'px')),
+    ]),
   ]),
   RaftUtility('w-0', 308, RaftUtilityStatus.resolved, [
     RaftLayer('self', [], 1000, [RaftDecl('width', CssNum(0, 'px'))]),
@@ -22027,6 +19467,260 @@ const _declarations465 = <RaftDecl>[
 ];
 const _declarations466 = <RaftDecl>[RaftDecl('background-color', _v748)];
 const _declarations467 = <RaftDecl>[RaftDecl('z-index', CssNum(50))];
+
+const _conditions0 = <String>['pointer-fine', 'width>=768'];
+const _conditions1 = <String>['container-width<672'];
+const _conditions2 = <String>['container:announcement (width < 28rem)'];
+const _conditions3 = <String>['container:inbox-item-row (width < 320px)'];
+const _conditions4 = <String>['container-width<512'];
+const _conditions5 = <String>['container-width<448'];
+const _conditions6 = <String>['container-width<384'];
+const _conditions7 = <String>['container-width<576'];
+const _conditions8 = <String>['container-width<320'];
+const _conditions9 = <String>['container:bundle (width >= 360px)'];
+const _conditions10 = <String>['container:gallery (width >= 360px)'];
+const _conditions11 = <String>['container-width>=452', 'not:data-wrap'];
+const _conditions12 = <String>['container:tasks (width >= 28rem)'];
+const _conditions13 = <String>['not:data-has-description'];
+const _conditions14 = <String>[
+  'not:data-has-actions',
+  'not:data-has-description',
+  'not:data-has-icon',
+];
+const _conditions15 = <String>['data-has-description'];
+const _conditions16 = <String>['data-panel-open'];
+const _conditions17 = <String>['data-stacked'];
+const _conditions18 = <String>['hover-none'];
+const _conditions19 = <String>['height<=600'];
+const _conditions20 = <String>['height<=600', 'pointer-fine', 'width>=768'];
+const _conditions21 = <String>['ancestor:data-slot=code-block-body'];
+const _conditions22 = <String>['ancestor:data-slot=dialog-header'];
+const _conditions23 = <String>['ancestor:data-slot=form-section'];
+const _conditions24 = <String>[
+  'ancestor:data-slot=list-row+data-interactive+not:data-attached',
+];
+const _conditions25 = <String>[
+  'ancestor:data-slot=message-action-card-property',
+  'ancestor:data-stacked',
+];
+const _conditions26 = <String>['button'];
+const _conditions27 = <String>['button', 'enabled', 'hover'];
+const _conditions28 = <String>['ancestor:label'];
+const _conditions29 = <String>['active'];
+const _conditions30 = <String>['aria-disabled=true'];
+const _conditions31 = <String>['active', 'aria-disabled=true'];
+const _conditions32 = <String>['aria-disabled=true', 'hover'];
+const _conditions33 = <String>['aria-pressed=true'];
+const _conditions34 = <String>['dark'];
+const _conditions35 = <String>['data-busy=true'];
+const _conditions36 = <String>['data-disabled=true'];
+const _conditions37 = <String>['data-dragging=true'];
+const _conditions38 = <String>[
+  'data-drop-collapsed=true',
+  'data-drop-state=allowed',
+];
+const _conditions39 = <String>['data-exit=finish'];
+const _conditions40 = <String>['data-icon-kind=avatar'];
+const _conditions41 = <String>['data-indeterminate'];
+const _conditions42 = <String>['data-layout=grid'];
+const _conditions43 = <String>['data-loading=true'];
+const _conditions44 = <String>['data-orientation=horizontal'];
+const _conditions45 = <String>['data-orientation=vertical'];
+const _conditions46 = <String>['data-selected=true'];
+const _conditions47 = <String>['active', 'data-selected=true'];
+const _conditions48 = <String>['data-side=bottom'];
+const _conditions49 = <String>['data-dir=ltr', 'data-side=inline-end'];
+const _conditions50 = <String>['data-dir=rtl', 'data-side=inline-end'];
+const _conditions51 = <String>['data-side=inline-end'];
+const _conditions52 = <String>['data-side=inline-start'];
+const _conditions53 = <String>['data-dir=ltr', 'data-side=inline-start'];
+const _conditions54 = <String>['data-dir=rtl', 'data-side=inline-start'];
+const _conditions55 = <String>['data-side=left'];
+const _conditions56 = <String>['data-side=right'];
+const _conditions57 = <String>['data-side=top'];
+const _conditions58 = <String>['data-sorting=true'];
+const _conditions59 = <String>['data-state=copied'];
+const _conditions60 = <String>['data-state=idle'];
+const _conditions61 = <String>['data-variant=block'];
+const _conditions62 = <String>['data-variant=line'];
+const _conditions63 = <String>['active', 'data-active'];
+const _conditions64 = <String>['data-active'];
+const _conditions65 = <String>['data-anchor-hidden'];
+const _conditions66 = <String>['data-animate'];
+const _conditions67 = <String>['active', 'data-checked'];
+const _conditions68 = <String>['data-checked'];
+const _conditions69 = <String>['data-checked', 'data-disabled'];
+const _conditions70 = <String>['data-checked', 'hover'];
+const _conditions71 = <String>['data-deleted'];
+const _conditions72 = <String>['data-disabled'];
+const _conditions73 = <String>['data-ending-style'];
+const _conditions74 = <String>['data-expanded'];
+const _conditions75 = <String>['data-fit-label'];
+const _conditions76 = <String>['data-fit-plus'];
+const _conditions77 = <String>['data-fit-search'];
+const _conditions78 = <String>['data-fit-wrap'];
+const _conditions79 = <String>['data-fit-wrapping'];
+const _conditions80 = <String>['data-has-value'];
+const _conditions81 = <String>['data-has-value', 'hover'];
+const _conditions82 = <String>['data-icons-only'];
+const _conditions83 = <String>['data-invalid'];
+const _conditions84 = <String>['data-invalid', 'focus-visible'];
+const _conditions85 = <String>['data-nested-drawer-open'];
+const _conditions86 = <String>['data-overflowing'];
+const _conditions87 = <String>['data-placeholder'];
+const _conditions88 = <String>['data-popup-open'];
+const _conditions89 = <String>['active', 'data-pressed'];
+const _conditions90 = <String>['data-pressed'];
+const _conditions91 = <String>['data-recording'];
+const _conditions92 = <String>['data-recording', 'pointer-fine', 'width>=768'];
+const _conditions93 = <String>['data-selected'];
+const _conditions94 = <String>['data-soft-keyboard'];
+const _conditions95 = <String>['data-starting-style'];
+const _conditions96 = <String>['data-visible'];
+const _conditions97 = <String>['disabled'];
+const _conditions98 = <String>['active', 'enabled'];
+const _conditions99 = <String>['enabled', 'hover'];
+const _conditions100 = <String>['first-child'];
+const _conditions101 = <String>['first-child', 'pointer-fine', 'width>=768'];
+const _conditions102 = <String>['focus-visible'];
+const _conditions103 = <String>[
+  'focus-visible',
+  'not:in:root+data-input-modality=pointer',
+];
+const _conditions104 = <String>['focus-within'];
+const _conditions105 = <String>['focus'];
+const _conditions106 = <String>['hover'];
+const _conditions107 = <String>['group/inbox-item:data-active=true'];
+const _conditions108 = <String>['group:data-drop-state=allowed'];
+const _conditions109 = <String>['group:data-drop-state=blocked'];
+const _conditions110 = <String>['group/field:data-invalid'];
+const _conditions111 = <String>['group/avatar:data-size=2xs'];
+const _conditions112 = <String>['group/avatar:data-size=3xs'];
+const _conditions113 = <String>['group/avatar:data-size=lg'];
+const _conditions114 = <String>['group/avatar:data-size=md'];
+const _conditions115 = <String>['group/avatar:data-size=sm'];
+const _conditions116 = <String>['group/avatar:data-size=xl'];
+const _conditions117 = <String>['group/avatar:data-size=xs'];
+const _conditions118 = <String>['group/inbox-item:data-unread=true'];
+const _conditions119 = <String>['group/fit-group:data-fit-collapse'];
+const _conditions120 = <String>['group/system-group:data-open'];
+const _conditions121 = <String>['group/inbox-item:data-popup-open'];
+const _conditions122 = <String>['group/notification-center-item:data-read'];
+const _conditions123 = <String>['group/inbox-item:focus-within'];
+const _conditions124 = <String>['group/inbox-item:hover'];
+const _conditions125 = <String>['group/lightbox-thumb:hover'];
+const _conditions126 = <String>['group:hover'];
+const _conditions127 = <String>['has:>data-inbox-item-time'];
+const _conditions128 = <String>['has:>data-slot=card-leading'];
+const _conditions129 = <String>[
+  'has:>data-slot=message-reference-indicator>data-slot=message-reference-read-mark',
+];
+const _conditions130 = <String>['has:>data-slot=spinner'];
+const _conditions131 = <String>['has:>svg'];
+const _conditions132 = <String>[
+  'has:data-slot=composer-attachments-scroll-area',
+];
+const _conditions133 = <String>['has:data-slot=file-preview'];
+const _conditions134 = <String>[
+  'has:data-slot=inbox-item-open+focus-visible',
+  'not:in:root+data-input-modality=pointer',
+];
+const _conditions135 = <String>['has:data-slot=input-group-control+disabled'];
+const _conditions136 = <String>[
+  'has:data-slot=sortable-composer-attachments-list',
+];
+const _conditions137 = <String>['has:data-icon=inline-end'];
+const _conditions138 = <String>['has:data-icon=inline-start'];
+const _conditions139 = <String>['has:data-slot=inbox-item-line'];
+const _conditions140 = <String>['has:data-slot=kbd'];
+const _conditions141 = <String>[
+  'has:data-slot=message-item-delegated-by-button',
+];
+const _conditions142 = <String>['has:data-slot=message-item-delegated-by-name'];
+const _conditions143 = <String>['has:data-slot=message-item-delegated-by'];
+const _conditions144 = <String>['has:data-disabled'];
+const _conditions145 = <String>['has:data-popup-open'];
+const _conditions146 = <String>['has:disabled'];
+const _conditions147 = <String>[
+  'has:focus-visible',
+  'not:in:root+data-input-modality=pointer',
+];
+const _conditions148 = <String>[
+  'ancestor:data-slot=message-action-card-header-description',
+];
+const _conditions149 = <String>['ancestor:data-slot=tooltip-content'];
+const _conditions150 = <String>['ancestor:data-state=pulling'];
+const _conditions151 = <String>['ancestor:data-toast-placement\$=right'];
+const _conditions152 = <String>['ancestor:data-toast-placement^=top'];
+const _conditions153 = <String>['ancestor:data-fit-collapse'];
+const _conditions154 = <String>['ancestor:data-fit-collapse', 'data-open'];
+const _conditions155 = <String>['ancestor:data-fit-collapse', 'focus-within'];
+const _conditions156 = <String>['ancestor:data-fit-label'];
+const _conditions157 = <String>['ancestor:data-fit-plus'];
+const _conditions158 = <String>['active', 'ancestor:data-stacked'];
+const _conditions159 = <String>['ancestor:data-stacked'];
+const _conditions160 = <String>['ancestor:data-stacked', 'hover'];
+const _conditions161 = <String>['last-child'];
+const _conditions162 = <String>['width<768'];
+const _conditions163 = <String>['pointer-fine', 'width<768', 'width>=768'];
+const _conditions164 = <String>['height<=600', 'width>=768'];
+const _conditions165 = <String>['width>=768'];
+const _conditions166 = <String>['data-fit-label', 'pointer-fine', 'width>=768'];
+const _conditions167 = <String>['data-fit-plus', 'pointer-fine', 'width>=768'];
+const _conditions168 = <String>[
+  'ancestor:data-fit-label',
+  'pointer-fine',
+  'width>=768',
+];
+const _conditions169 = <String>[
+  'ancestor:data-fit-plus',
+  'pointer-fine',
+  'width>=768',
+];
+const _conditions170 = <String>[
+  'aria-disabled=true',
+  'not:data-fit-label',
+  'pointer-fine',
+  'width>=768',
+];
+const _conditions171 = <String>[
+  'disabled',
+  'not:data-fit-label',
+  'pointer-fine',
+  'width>=768',
+];
+const _conditions172 = <String>['motion-reduce'];
+const _conditions173 = <String>[
+  'has:data-slot=inbox-item-trailing',
+  'not:data-density=compact',
+];
+const _conditions174 = <String>['not:data-frame=bar'];
+const _conditions175 = <String>['not:data-icon-kind=avatar'];
+const _conditions176 = <String>[
+  'focus-visible',
+  'not:data-active',
+  'not:in:root+data-input-modality=pointer',
+];
+const _conditions177 = <String>['hover', 'not:data-recording'];
+const _conditions178 = <String>[
+  'data-tone=away',
+  'not:aria-disabled=true',
+  'not:disabled',
+];
+const _conditions179 = <String>['not:forced-colors'];
+const _conditions180 = <String>['not:pointer-fine'];
+const _conditions181 = <String>['nth-child(3n+2)'];
+const _conditions182 = <String>['nth-child(3n)'];
+const _conditions183 = <String>['only-child'];
+const _conditions184 = <String>['pointer-coarse'];
+const _conditions185 = <String>[
+  'data-orientation=horizontal',
+  'pointer-coarse',
+];
+const _conditions186 = <String>['only-child', 'pointer-coarse'];
+const _conditions187 = <String>['pointer-fine'];
+const _conditions188 = <String>['print'];
+const _conditions189 = <String>['enabled', 'pointer-coarse'];
 
 const _v0 = CssVar('--field-font-weight', null, 'fieldFontWeight');
 const _v1 = CssKeyword('space-between');
