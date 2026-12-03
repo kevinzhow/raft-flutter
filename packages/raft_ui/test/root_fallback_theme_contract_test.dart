@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_theme/raft_theme.dart' show raftThemePackFormat;
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 
@@ -46,4 +49,53 @@ void main() {
       }),
     );
   }
+
+  testWidgets('user pack legacy fallback keeps both stack disclosure states', (
+    tester,
+  ) async {
+    final pack = RaftThemePack.parse(
+      jsonEncode({
+        'format': raftThemePackFormat,
+        'id': 'user:legacy-root-error',
+        'name': {'en': 'Legacy root error'},
+        'version': '1.0.0',
+        'extends': 'raft',
+        'modes': {
+          'light': {
+            'options': {'rootError.look': 'legacy'},
+          },
+          'dark': {},
+        },
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme(pack: pack),
+        home: RaftRootErrorFallback(
+          message: 'Test error',
+          stack: 'Native stack content',
+          componentStack: 'Component stack content',
+          onReload: () {},
+        ),
+      ),
+    );
+    final card = tester.widget<Container>(
+      find.byKey(const ValueKey('root-error-card')),
+    );
+    expect(
+      (card.decoration! as BoxDecoration).borderRadius,
+      BorderRadius.circular(8),
+    );
+    expect(find.text('Native stack content'), findsNothing);
+    expect(find.text('Component stack content'), findsOneWidget);
+    await tester.tap(find.text('Stack trace'));
+    await tester.pump();
+    expect(find.text('Native stack content'), findsOneWidget);
+    expect(find.text('Component stack content'), findsOneWidget);
+    await tester.tap(find.text('Component stack'));
+    await tester.pump();
+    expect(find.text('Component stack content'), findsNothing);
+    expect(find.text('Native stack content'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

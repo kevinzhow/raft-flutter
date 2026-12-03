@@ -26325,6 +26325,12 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/conversation_row_interaction.dart#method:ConversationRowInteraction.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "conversation list interactions",
+        "reason": "Composes focus, hover and activation on the caller's conversation row surface."
+      },
       "packages/raft_ui/lib/src/conversation_surface.dart#class:RaftConversationSurface": {
         "role": "unresolved",
         "familyRefs": [],
@@ -29323,6 +29329,18 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+      },
+      "packages/raft_ui/lib/src/inline_media.dart#function:_audioFileIcon": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "attachment audio",
+        "reason": "Composes the same audio file badge at the inline and preview sizes."
+      },
+      "packages/raft_ui/lib/src/inline_media.dart#function:_audioFileTitle": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "attachment audio",
+        "reason": "Composes the shared audio file name and type label for the inline and preview entries."
       },
       "packages/raft_ui/lib/src/inline_media.dart#class:RaftAudioPreview": {
         "role": "unresolved",
@@ -35188,6 +35206,18 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "packages/raft_ui/lib/src/root_error_fallback.dart#function:_disclosureBody": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "root error fallback",
+        "reason": "Composes the shared stack disclosure while retaining each look’s styles and state."
+      },
+      "packages/raft_ui/lib/src/root_error_fallback.dart#function:_scrollPage": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "root error fallback",
+        "reason": "Composes the shared scrollable root fallback with each look’s card, colors and safe area."
+      },
       "packages/raft_ui/lib/src/root_error_fallback.dart#class:RaftRootErrorFallback": {
         "role": "unresolved",
         "familyRefs": [],
@@ -37442,6 +37472,18 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#function:_setupStepFooter": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "server setup",
+        "reason": "Composes the session controls and step action in the shared setup footer."
+      },
+      "packages/raft_ui/lib/src/setup_steps.dart#function:_setupStepHeader": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "server setup",
+        "reason": "Composes the shared setup heading and separation rule."
       },
       "packages/raft_ui/lib/src/setup_steps.dart#class:RaftSetupComputerCard": {
         "role": "unresolved",

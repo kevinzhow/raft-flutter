@@ -71,6 +71,61 @@ Color _seamColor(RaftTokens t) =>
 double _stickerStroke(BuildContext context, RaftTokens t) =>
     raftControlBorderPx(context, t.size('border.sticker', fallback: 1.5));
 
+Widget _setupStepHeader(
+  BuildContext context,
+  RaftTokens tokens, {
+  required bool wide,
+  required Key key,
+  required String title,
+  required String hint,
+}) => Container(
+  key: key,
+  padding: EdgeInsets.fromLTRB(wide ? 36 : 24, 24, wide ? 36 : 24, 16),
+  decoration: BoxDecoration(
+    border: Border(
+      bottom: BorderSide(
+        color: _seamColor(tokens),
+        width: _seamStroke(context, tokens),
+      ),
+    ),
+  ),
+  child: _StepHeading(
+    eyebrow: raftText(context, 'Set up your server'),
+    title: title,
+    hint: hint,
+  ),
+);
+
+Widget _setupStepFooter(
+  BuildContext context,
+  RaftTokens tokens, {
+  required bool wide,
+  required Widget session,
+  required Widget action,
+}) => Container(
+  padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 20, vertical: 12),
+  decoration: BoxDecoration(
+    border: Border(
+      top: BorderSide(
+        color: _seamColor(tokens),
+        width: _seamStroke(context, tokens),
+      ),
+    ),
+  ),
+  child: wide
+      ? Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(child: session),
+            action,
+          ],
+        )
+      : Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [action, const SizedBox(height: 12), session],
+        ),
+);
+
 /// ServerSetupSurveyStep: header (eyebrow, title, hint), two [chip groups],
 /// footer with the session link and the Continue button.
 class RaftSetupSurveyCard extends StatelessWidget {
@@ -128,40 +183,6 @@ class RaftSetupSurveyCard extends StatelessWidget {
         onPressed: canContinue ? onContinue : null,
       ),
     );
-    final footer = Container(
-      padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 20, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: _seamColor(t), width: _seamStroke(context, t)),
-        ),
-      ),
-      child: wide
-          ? Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: _SessionFooter(
-                    onSwitchServer: onSwitchServer,
-                    onDeleteServer: onDeleteServer,
-                    showDeleteServer: showDeleteServer,
-                  ),
-                ),
-                cont,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                cont,
-                const SizedBox(height: 12),
-                _SessionFooter(
-                  onSwitchServer: onSwitchServer,
-                  onDeleteServer: onDeleteServer,
-                  showDeleteServer: showDeleteServer,
-                ),
-              ],
-            ),
-    );
     final body = Padding(
       padding: EdgeInsets.symmetric(horizontal: wide ? 36 : 24, vertical: 24),
       child: Column(
@@ -207,37 +228,33 @@ class RaftSetupSurveyCard extends StatelessWidget {
         mainAxisSize: frameHeight != null ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          _setupStepHeader(
+            context,
+            t,
+            wide: wide,
             key: const Key('setup-survey-header'),
-            padding: EdgeInsets.fromLTRB(
-              wide ? 36 : 24,
-              24,
-              wide ? 36 : 24,
-              16,
-            ),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: _seamColor(t),
-                  width: _seamStroke(context, t),
-                ),
-              ),
-            ),
-            child: _StepHeading(
-              eyebrow: tr('Set up your server'),
-              title: raftFormat(context, 'Tell {agentName} about you', {
-                'agentName': agentName,
-              }),
-              hint: tr(
-                'She reads this before she says hello, and starts you somewhere that fits your work.',
-              ),
+            title: raftFormat(context, 'Tell {agentName} about you', {
+              'agentName': agentName,
+            }),
+            hint: tr(
+              'She reads this before she says hello, and starts you somewhere that fits your work.',
             ),
           ),
           if (frameHeight != null)
             Expanded(child: SingleChildScrollView(child: body))
           else
             body,
-          footer,
+          _setupStepFooter(
+            context,
+            t,
+            wide: wide,
+            session: _SessionFooter(
+              onSwitchServer: onSwitchServer,
+              onDeleteServer: onDeleteServer,
+              showDeleteServer: showDeleteServer,
+            ),
+            action: cont,
+          ),
         ],
       ),
     );
@@ -511,45 +528,16 @@ class RaftSetupHandoffCard extends StatelessWidget {
             Expanded(child: Center(child: body))
           else
             body,
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: wide ? 36 : 20,
-              vertical: 12,
+          _setupStepFooter(
+            context,
+            t,
+            wide: wide,
+            session: _SessionFooter(
+              onSwitchServer: onSwitchServer,
+              onDeleteServer: onDeleteServer,
+              showDeleteServer: showDeleteServer,
             ),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: _seamColor(t),
-                  width: _seamStroke(context, t),
-                ),
-              ),
-            ),
-            child: wide
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: _SessionFooter(
-                          onSwitchServer: onSwitchServer,
-                          onDeleteServer: onDeleteServer,
-                          showDeleteServer: showDeleteServer,
-                        ),
-                      ),
-                      done,
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      done,
-                      const SizedBox(height: 12),
-                      _SessionFooter(
-                        onSwitchServer: onSwitchServer,
-                        onDeleteServer: onDeleteServer,
-                        showDeleteServer: showDeleteServer,
-                      ),
-                    ],
-                  ),
+            action: done,
           ),
         ],
       ),
@@ -687,40 +675,6 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
       expand: !wide,
       onPressed: widget.loading || !widget.runtimeReady ? null : widget.onNext,
     );
-    final footer = Container(
-      padding: EdgeInsets.symmetric(horizontal: sideBody, vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: _seamColor(t), width: _seamStroke(context, t)),
-        ),
-      ),
-      child: wide
-          ? Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: _SessionFooter(
-                    onSwitchServer: widget.onSwitchServer,
-                    onDeleteServer: widget.onDeleteServer,
-                    showDeleteServer: widget.showDeleteServer,
-                  ),
-                ),
-                next,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                next,
-                const SizedBox(height: 12),
-                _SessionFooter(
-                  onSwitchServer: widget.onSwitchServer,
-                  onDeleteServer: widget.onDeleteServer,
-                  showDeleteServer: widget.showDeleteServer,
-                ),
-              ],
-            ),
-    );
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: sideBody, vertical: 16),
       child: Column(
@@ -774,33 +728,29 @@ class _RaftSetupComputerCardState extends State<RaftSetupComputerCard> {
         mainAxisSize: md ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
+          _setupStepHeader(
+            context,
+            t,
+            wide: wide,
             key: const Key('setup-computer-header'),
-            padding: EdgeInsets.fromLTRB(
-              wide ? 36 : 24,
-              24,
-              wide ? 36 : 24,
-              16,
-            ),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: _seamColor(t),
-                  width: _seamStroke(context, t),
-                ),
-              ),
-            ),
-            child: _StepHeading(
-              eyebrow: tr('Set up your server'),
-              title: tr(title),
-              hint: tr(body),
-            ),
+            title: tr(title),
+            hint: tr(body),
           ),
           if (md)
             Expanded(child: SingleChildScrollView(child: content))
           else
             content,
-          footer,
+          _setupStepFooter(
+            context,
+            t,
+            wide: wide,
+            session: _SessionFooter(
+              onSwitchServer: widget.onSwitchServer,
+              onDeleteServer: widget.onDeleteServer,
+              showDeleteServer: widget.showDeleteServer,
+            ),
+            action: next,
+          ),
         ],
       ),
     );

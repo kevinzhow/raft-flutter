@@ -9,12 +9,13 @@
 import 'package:flutter/material.dart';
 
 import '../raft_ui.dart';
+import 'settings_select_width.dart';
 
 /// Web `@container` `@max-lg`: under 32rem the control goes under the text.
 const double _narrowWidth = 512;
 
-/// `SelectTrigger fit`: 11rem to 20rem; under the text `max-w-sm` (24rem).
-const double _fitMin = 176, _fitMax = 320, _belowMax = 384;
+/// Below the row text, the control has `max-w-sm` (24rem).
+const double _belowMax = 384;
 
 /// raft-ui `SaveStatus` with a `SaveStatusError`: the failure of a setting that
 /// applies at once, `text-footnote text-danger-strong`, an alert. Empty it
@@ -157,31 +158,10 @@ class RaftAdminRowSelect<T> extends StatelessWidget {
       placeholder: placeholder,
     );
     if (_ControlBelow.of(context)) return select;
-    final style = RaftTokens.of(context)
-        .scale(RaftTypeScale.body, weight: FontWeight.w500);
-    var widest = 0.0;
-    for (final text in [
+    final width = settingsSelectWidth(context, [
       for (final item in items) item.label,
       raftText(context, placeholder),
-    ]) {
-      final painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      if (painter.width > widest) widest = painter.width;
-      painter.dispose();
-    }
-    final width =
-        (widest +
-                RaftSpace.x3 * 2 +
-                RaftSpace.x4 +
-                RaftSpace.x2 +
-                RaftSpace.hairline * 2 +
-                RaftSpace.x1)
-            .clamp(_fitMin, _fitMax)
-            .toDouble();
+    ]);
     return SizedBox(width: width, child: select);
   }
 }

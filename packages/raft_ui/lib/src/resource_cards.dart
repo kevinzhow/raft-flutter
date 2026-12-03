@@ -1,12 +1,9 @@
-import 'raft/list_row_action.dart';
-import 'hover_region.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/rendering.dart';
 
 import '../recipes.dart' hide RaftPanelHeaderRecipe;
+import 'conversation_row_interaction.dart';
 import 'design_primitives.dart';
 import 'recipe_surface.dart';
 import 'theme.dart';
@@ -239,52 +236,12 @@ class RaftConversationCard extends StatefulWidget {
 }
 
 class _RaftConversationCardState extends State<RaftConversationCard> {
-  bool hovered = false, focused = false;
-  final focusNode = FocusNode(debugLabel: 'conversation-card');
-  Offset? lastPointer;
-  Duration? pendingTapTime, lastTapTime;
-  Offset? pendingTapPosition, lastTapPosition;
-  int clickCount = 0;
+  final _interaction = ConversationRowInteraction('conversation-card');
 
   @override
   void dispose() {
-    focusNode.dispose();
+    _interaction.dispose();
     super.dispose();
-  }
-
-  void openContextMenu(Offset at) {
-    // A DOM `role=button tabIndex=0` row takes focus on the mousedown that
-    // precedes `contextmenu`, so its group-focus-within chrome stays visible
-    // while the menu is open. Saved rows style popup-open instead.
-    if (!widget.saved) focusNode.requestFocus();
-    widget.onContextMenu?.call(at);
-  }
-
-  void deliverActivation() {
-    final callback = pendingTapPosition != null
-        ? widget.onPointerActivate ?? widget.onActivate
-        : widget.onActivate;
-    if (callback == null) {
-      widget.onOpen();
-      return;
-    }
-    final time = pendingTapTime, position = pendingTapPosition;
-    final interval = time != null && lastTapTime != null
-        ? time - lastTapTime!
-        : null;
-    final repeat =
-        interval != null &&
-        interval >= Duration.zero &&
-        interval <= widget.doubleClickInterval &&
-        position != null &&
-        lastTapPosition != null &&
-        (position - lastTapPosition!).distance <= kDoubleTapSlop;
-    clickCount = repeat ? clickCount + 1 : 1;
-    lastTapTime = time;
-    lastTapPosition = position;
-    pendingTapTime = null;
-    pendingTapPosition = null;
-    callback(clickCount);
   }
 
   @override
@@ -292,8 +249,8 @@ class _RaftConversationCardState extends State<RaftConversationCard> {
     final t = RaftTokens.of(context);
     final recipe = RaftConversationCardRecipe(t, saved: widget.saved);
     final showActions =
-        hovered ||
-        focused ||
+        _interaction.hovered ||
+        _interaction.focused ||
         widget.popupOpen ||
         (!recipe.flat && RaftDensityScope.of(context) == RaftDensity.touch) ||
         (recipe.flat && widget.selected);
@@ -307,12 +264,14 @@ class _RaftConversationCardState extends State<RaftConversationCard> {
     ).root;
     // InboxRow: only `hover:bg-fill-muted` changes the fill; focus-within just
     // reveals the row action.
-    final base = hovered ? recipe.hoverBackground : recipe.background;
+    final base = _interaction.hovered
+        ? recipe.hoverBackground
+        : recipe.background;
     final background = selected ? recipe.selectedFill(base) : base;
     Widget surface(Widget child) {
       if (recipe.flat) {
         if (widget.saved) {
-          final filled = hovered || widget.popupOpen;
+          final filled = _interaction.hovered || widget.popupOpen;
           return Material(
             color: recipe.background,
             child: Stack(
@@ -334,7 +293,7 @@ class _RaftConversationCardState extends State<RaftConversationCard> {
           );
         }
         return Material(
-          color: !selected && (hovered || widget.popupOpen)
+          color: !selected && (_interaction.hovered || widget.popupOpen)
               ? recipe.hoverBackground
               : background,
           child: Stack(
@@ -357,7 +316,8 @@ class _RaftConversationCardState extends State<RaftConversationCard> {
       }
       if (widget.saved) {
         return Material(
-          color: hovered || focused || widget.popupOpen
+          color:
+              _interaction.hovered || _interaction.focused || widget.popupOpen
               ? recipe.hoverBackground
               : recipe.background,
           shape: RoundedRectangleBorder(
@@ -406,84 +366,51 @@ class _RaftConversationCardState extends State<RaftConversationCard> {
 
     return _ConversationActionScope(
       visible: widget.actions != null && showActions,
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        // Source group-focus-within includes the row's nested action button.
-        onFocusChange: (value) => setState(() => focused = value),
-        child: RaftHoverRegion(
-          onEnter: (_) => setState(() => hovered = true),
-          onExit: (_) => setState(() => hovered = false),
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (e) => lastPointer = e.position,
-            child: surface(
-              RaftListRowAction(
-                selected: selected,
-                semanticLabel: widget.semanticLabel,
-                onTapDown: // InkWell.onDoubleTap would delay the first onTap before the
-                    // consumer sees it. Count successful primary
-                    // taps without installing a double-tap recognizer instead.
-                    widget.onActivate == null &&
-                        widget.onPointerActivate == null
-                    ? null
-                    : (details) {
-                        pendingTapTime = SchedulerBinding
-                            .instance
-                            .currentSystemFrameTimeStamp;
-                        pendingTapPosition = details.globalPosition;
-                      },
-                onTapCancel: () {
-                  pendingTapTime = null;
-                  pendingTapPosition = null;
-                },
-                onPressed: deliverActivation,
-                focusNode: focusNode,
-                onLongPress: widget.onContextMenu == null
-                    ? null
-                    : () => openContextMenu(lastPointer ?? Offset.zero),
-                onSecondaryTapDown: widget.onContextMenu == null
-                    ? null
-                    : (details) => openContextMenu(details.globalPosition),
-                child: Padding(
-                  // RecipeBox includes its CSS border in Container padding;
-                  // the Saved Material shape only paints the border.
-                  padding: recipe.contentInset.add(
-                    EdgeInsets.all(widget.saved ? recipe.border.width : 0),
-                  ),
-                  child: Stack(
-                    children: [
-                      widget.child,
-                      if (widget.actions != null)
-                        Positioned(
-                          right: 0,
-                          top: 0,
-                          child: ExcludeSemantics(
-                            excluding: !showActions,
-                            child: IgnorePointer(
-                              ignoring: !showActions,
-                              child: AnimatedOpacity(
-                                opacity: showActions ? 1 : 0,
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : RaftConversationCardRecipe.actionFade,
-                                child: Material(
-                                  color: selected
-                                      ? recipe.selectedFill(recipe.background)
-                                      : recipe.background,
-                                  child: widget.actions!,
-                                ),
-                              ),
-                            ),
-                          ),
+      child: _interaction.build(
+        update: setState,
+        surface: surface,
+        selected: selected,
+        semanticLabel: widget.semanticLabel,
+        onOpen: widget.onOpen,
+        onActivate: widget.onActivate,
+        onPointerActivate: widget.onPointerActivate,
+        onContextMenu: widget.onContextMenu,
+        doubleClickInterval: widget.doubleClickInterval,
+        // Saved rows style popup-open without moving the focus.
+        focusOnContextMenu: !widget.saved,
+        child: Padding(
+          // RecipeBox includes its CSS border in Container padding;
+          // the Saved Material shape only paints the border.
+          padding: recipe.contentInset.add(
+            EdgeInsets.all(widget.saved ? recipe.border.width : 0),
+          ),
+          child: Stack(
+            children: [
+              widget.child,
+              if (widget.actions != null)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: ExcludeSemantics(
+                    excluding: !showActions,
+                    child: IgnorePointer(
+                      ignoring: !showActions,
+                      child: AnimatedOpacity(
+                        opacity: showActions ? 1 : 0,
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : RaftConversationCardRecipe.actionFade,
+                        child: Material(
+                          color: selected
+                              ? recipe.selectedFill(recipe.background)
+                              : recipe.background,
+                          child: widget.actions!,
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
-                decorate: false,
-              ),
-            ),
+            ],
           ),
         ),
       ),

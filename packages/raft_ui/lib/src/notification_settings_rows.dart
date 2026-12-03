@@ -10,17 +10,15 @@ import 'package:flutter/material.dart';
 import 'banner.dart';
 import 'localization.dart';
 import 'raft/list_row.dart';
-import 'raft/ui_tokens.dart';
 import 'select_field.dart';
+import 'settings_select_width.dart';
 import 'space.dart';
-import 'theme.dart';
-import 'tokens/tokens.dart';
 
 /// Web `@container` `@max-lg`: under 32rem the select goes under the text.
 const double raftSettingsRowNarrowWidth = 512;
 
-/// `SelectTrigger fit`: 11rem to 20rem; under the text `max-w-sm` (24rem).
-const double _fitMin = 176, _fitMax = 320, _belowMax = 384;
+/// Below the row text, the control has `max-w-sm` (24rem).
+const double _belowMax = 384;
 
 /// One settings row of a [RaftSettingsRowGroup].
 @immutable
@@ -201,33 +199,10 @@ class RaftSettingsSelect<T> extends StatelessWidget {
     if (inlineWidth case final width?) {
       return SizedBox(width: width, child: select);
     }
-    // The trigger's label is the body step (`text-body` in the select recipe).
-    final style = RaftTokens.of(context)
-        .scale(RaftTypeScale.body, weight: FontWeight.w500);
-    var widest = 0.0;
-    for (final label in [
+    final width = settingsSelectWidth(context, [
       for (final item in items) item.label,
       if (placeholder != null) raftText(context, placeholder!),
-    ]) {
-      final painter = TextPainter(
-        text: TextSpan(text: label, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      if (painter.width > widest) widest = painter.width;
-      painter.dispose();
-    }
-    // Trigger padding (px-3 twice), the chevron and its gap, the borders.
-    final width =
-        (widest +
-                RaftSpace.x3 * 2 +
-                RaftSpace.x4 +
-                RaftSpace.x2 +
-                RaftSpace.hairline * 2 +
-                RaftSpace.x1)
-            .clamp(_fitMin, _fitMax)
-            .toDouble();
+    ]);
     return SizedBox(width: width, child: select);
   }
 }

@@ -1,11 +1,8 @@
-import 'raft/list_row_action.dart';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
-import 'package:flutter/scheduler.dart';
 
-import 'hover_region.dart';
+import 'conversation_row_interaction.dart';
 import 'design_primitives.dart';
 import 'icons.dart';
 import 'theme.dart';
@@ -104,49 +101,12 @@ class RaftConversationListRow extends StatefulWidget {
 }
 
 class _RaftConversationListRowState extends State<RaftConversationListRow> {
-  bool hovered = false, focused = false;
-  final focusNode = FocusNode(debugLabel: 'conversation-list-row');
-  Offset? lastPointer;
-  Duration? pendingTapTime, lastTapTime;
-  Offset? pendingTapPosition, lastTapPosition;
-  int clickCount = 0;
+  final _interaction = ConversationRowInteraction('conversation-list-row');
 
   @override
   void dispose() {
-    focusNode.dispose();
+    _interaction.dispose();
     super.dispose();
-  }
-
-  void openContextMenu(Offset at) {
-    focusNode.requestFocus();
-    widget.onContextMenu?.call(at);
-  }
-
-  void deliverActivation() {
-    final callback = pendingTapPosition != null
-        ? widget.onPointerActivate ?? widget.onActivate
-        : widget.onActivate;
-    if (callback == null) {
-      widget.onOpen();
-      return;
-    }
-    final time = pendingTapTime, position = pendingTapPosition;
-    final interval = time != null && lastTapTime != null
-        ? time - lastTapTime!
-        : null;
-    final repeat =
-        interval != null &&
-        interval >= Duration.zero &&
-        interval <= widget.doubleClickInterval &&
-        position != null &&
-        lastTapPosition != null &&
-        (position - lastTapPosition!).distance <= kDoubleTapSlop;
-    clickCount = repeat ? clickCount + 1 : 1;
-    lastTapTime = time;
-    lastTapPosition = position;
-    pendingTapTime = null;
-    pendingTapPosition = null;
-    callback(clickCount);
   }
 
   @override
@@ -157,10 +117,10 @@ class _RaftConversationListRowState extends State<RaftConversationListRow> {
     final showAction =
         widget.action != null &&
         !touch &&
-        (hovered || focused || widget.popupOpen);
+        (_interaction.hovered || _interaction.focused || widget.popupOpen);
     final fill = widget.selected
         ? t.colors['info-soft']!
-        : hovered || widget.popupOpen
+        : _interaction.hovered || widget.popupOpen
         ? t.colors['fill-muted']!
         : Colors.transparent;
     final fade = MediaQuery.disableAnimationsOf(context)
@@ -168,157 +128,118 @@ class _RaftConversationListRowState extends State<RaftConversationListRow> {
         : const Duration(milliseconds: 150);
     return _ListRowActionScope(
       visible: showAction,
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onFocusChange: (value) => setState(() => focused = value),
-        child: RaftHoverRegion(
-          onEnter: (_) => setState(() => hovered = true),
-          onExit: (_) => setState(() => hovered = false),
-          child: Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (e) => lastPointer = e.position,
-            child: Material(
-              color: fill,
-              child: RaftListRowAction(
-                selected: widget.selected,
-                semanticLabel: widget.semanticLabel,
-                onTapDown:
-                    widget.onActivate == null &&
-                        widget.onPointerActivate == null
-                    ? null
-                    : (details) {
-                        pendingTapTime = SchedulerBinding
-                            .instance
-                            .currentSystemFrameTimeStamp;
-                        pendingTapPosition = details.globalPosition;
-                      },
-                onTapCancel: () {
-                  pendingTapTime = null;
-                  pendingTapPosition = null;
-                },
-                onPressed: deliverActivation,
-                focusNode: focusNode,
-                onLongPress: widget.onContextMenu == null
-                    ? null
-                    : () => openContextMenu(lastPointer ?? Offset.zero),
-                onSecondaryTapDown: widget.onContextMenu == null
-                    ? null
-                    : (details) => openContextMenu(details.globalPosition),
-                child: Stack(
-                  children: [
-                    if (widget.separator)
-                      Positioned(
-                        left: 64,
-                        right: 0,
-                        top: 0,
-                        height: 1,
-                        child: ColoredBox(color: t.colors['line-hairline']!),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          widget.leading,
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: DefaultTextStyle.merge(
-                                        style:
-                                            RaftConversationListRow.titleStyle(
-                                              t,
-                                              widget.strong,
-                                            ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        child: widget.title,
-                                      ),
-                                    ),
-                                    for (final badge
-                                        in widget.titleTrailing) ...[
-                                      const SizedBox(width: 8),
-                                      badge,
-                                    ],
-                                    if (widget.timestamp != null) ...[
-                                      const SizedBox(width: 8),
-                                      AnimatedOpacity(
-                                        opacity: showAction ? 0 : 1,
-                                        duration: fade,
-                                        child: DefaultTextStyle.merge(
-                                          style:
-                                              RaftConversationListRow.timestampStyle(
-                                                t,
-                                              ),
-                                          child: widget.timestamp!,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+      child: _interaction.build(
+        update: setState,
+        surface: (row) => Material(color: fill, child: row),
+        selected: widget.selected,
+        semanticLabel: widget.semanticLabel,
+        onOpen: widget.onOpen,
+        onActivate: widget.onActivate,
+        onPointerActivate: widget.onPointerActivate,
+        onContextMenu: widget.onContextMenu,
+        doubleClickInterval: widget.doubleClickInterval,
+        child: Stack(
+          children: [
+            if (widget.separator)
+              Positioned(
+                left: 64,
+                right: 0,
+                top: 0,
+                height: 1,
+                child: ColoredBox(color: t.colors['line-hairline']!),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  widget.leading,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DefaultTextStyle.merge(
+                                style: RaftConversationListRow.titleStyle(
+                                  t,
+                                  widget.strong,
                                 ),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: DefaultTextStyle.merge(
-                                        style:
-                                            RaftConversationListRow.bodyStyle(
-                                              t,
-                                              widget.strong,
-                                            ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        child: widget.body,
-                                      ),
-                                    ),
-                                    for (final mark in widget.bodyTrailing) ...[
-                                      const SizedBox(width: 8),
-                                      AnimatedOpacity(
-                                        opacity: showAction ? 0 : 1,
-                                        duration: fade,
-                                        child: mark,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (widget.action != null)
-                      Positioned(
-                        right: 12,
-                        top: 0,
-                        bottom: 0,
-                        child: Center(
-                          child: ExcludeSemantics(
-                            excluding: !showAction,
-                            child: IgnorePointer(
-                              ignoring: !showAction,
-                              child: AnimatedOpacity(
-                                opacity: showAction ? 1 : 0,
-                                duration: fade,
-                                child: widget.action,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                child: widget.title,
                               ),
                             ),
-                          ),
+                            for (final badge in widget.titleTrailing) ...[
+                              const SizedBox(width: 8),
+                              badge,
+                            ],
+                            if (widget.timestamp != null) ...[
+                              const SizedBox(width: 8),
+                              AnimatedOpacity(
+                                opacity: showAction ? 0 : 1,
+                                duration: fade,
+                                child: DefaultTextStyle.merge(
+                                  style: RaftConversationListRow.timestampStyle(
+                                    t,
+                                  ),
+                                  child: widget.timestamp!,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                      ),
-                  ],
-                ),
-                decorate: false,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DefaultTextStyle.merge(
+                                style: RaftConversationListRow.bodyStyle(
+                                  t,
+                                  widget.strong,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                child: widget.body,
+                              ),
+                            ),
+                            for (final mark in widget.bodyTrailing) ...[
+                              const SizedBox(width: 8),
+                              AnimatedOpacity(
+                                opacity: showAction ? 0 : 1,
+                                duration: fade,
+                                child: mark,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
+            if (widget.action != null)
+              Positioned(
+                right: 12,
+                top: 0,
+                bottom: 0,
+                child: Center(
+                  child: ExcludeSemantics(
+                    excluding: !showAction,
+                    child: IgnorePointer(
+                      ignoring: !showAction,
+                      child: AnimatedOpacity(
+                        opacity: showAction ? 1 : 0,
+                        duration: fade,
+                        child: widget.action,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

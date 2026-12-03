@@ -1,7 +1,6 @@
 // Web components/errors/RootErrorFallback.tsx: the page the app root shows
 // when a render error escapes every other boundary. Presentation only: the
 // app passes the error text and the reload action.
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'raft_selection_area.dart';
@@ -182,42 +181,16 @@ class RaftRootErrorFallback extends StatelessWidget {
         ),
       ),
     );
-    return Material(
+    return _scrollPage(
       color: t.canvas,
-      child: DefaultTextStyle.merge(
-        style: TextStyle(
-          fontFamily: t.headingFont,
-          color: t.semantic.foreground,
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            primary: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: box.hasBoundedHeight ? box.maxHeight : 0,
-              ),
-              child: Padding(
-                // `p-6 safe-top safe-bottom`: `.safe-bottom` replaces the bottom 1.5rem
-                // with inset + 1rem; `.safe-top` keeps the top 1.5rem.
-                padding: EdgeInsets.fromLTRB(
-                  24 + safe.left,
-                  24 + safe.top,
-                  24 + safe.right,
-                  16 + safe.bottom,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 672),
-                    child: RaftCssPixelSnap(
-                      child: RaftSelectionArea(child: card),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      textStyle: TextStyle(
+        fontFamily: t.headingFont,
+        color: t.semantic.foreground,
       ),
+      safe: safe,
+      // The legacy safe-bottom replaces the 1.5rem padding with inset + 1rem.
+      bottomPadding: 16,
+      card: card,
     );
   }
 }
@@ -325,40 +298,52 @@ extension on RaftRootErrorFallback {
         ),
       ),
     );
-    return Material(
+    return _scrollPage(
       color: c['layer-canvas'],
-      child: DefaultTextStyle.merge(
-        style: TextStyle(fontFamily: t.bodyFont, color: c['foreground']),
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            primary: false,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: box.hasBoundedHeight ? box.maxHeight : 0,
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24 + safe.left,
-                  24 + safe.top,
-                  24 + safe.right,
-                  24 + safe.bottom,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 672),
-                    child: RaftCssPixelSnap(
-                      child: RaftSelectionArea(child: card),
-                    ),
-                  ),
-                ),
+      textStyle: TextStyle(fontFamily: t.bodyFont, color: c['foreground']),
+      safe: safe,
+      bottomPadding: 24,
+      card: card,
+    );
+  }
+}
+
+Widget _scrollPage({
+  required Color? color,
+  required TextStyle textStyle,
+  required EdgeInsets safe,
+  required double bottomPadding,
+  required Widget card,
+}) => Material(
+  color: color,
+  child: DefaultTextStyle.merge(
+    style: textStyle,
+    child: LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        primary: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: box.hasBoundedHeight ? box.maxHeight : 0,
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              24 + safe.left,
+              24 + safe.top,
+              24 + safe.right,
+              bottomPadding + safe.bottom,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 672),
+                child: RaftCssPixelSnap(child: RaftSelectionArea(child: card)),
               ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
+    ),
+  ),
+);
 
 /// `<details>` of the v1.21.23 fallback: a 13/18 600 summary with the native
 /// marker and a `max-h-48` scrollable `<pre>` 8px below.
@@ -382,39 +367,15 @@ class _WebDisclosure extends StatefulWidget {
 class _WebDisclosureState extends State<_WebDisclosure> {
   late bool open = widget.open;
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      RaftInteractive(
-        semanticLabel: widget.title,
-        onPressed: () => setState(() => open = !open),
-        builder: (context, state) => Opacity(
-          opacity: state.pressed ? .6 : 1,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 13,
-                height: 18,
-                child: CustomPaint(
-                  painter: _DisclosureMarker(open: open, color: widget.marker),
-                ),
-              ),
-              Expanded(child: Text(widget.title, style: widget.summary)),
-            ],
-          ),
-        ),
-      ),
-      if (open) ...[
-        const SizedBox(height: 8),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 192),
-          child: SingleChildScrollView(
-            primary: false,
-            child: Text(widget.body, style: widget.mono),
-          ),
-        ),
-      ],
-    ],
+  Widget build(BuildContext context) => _disclosureBody(
+    title: widget.title,
+    body: widget.body,
+    open: open,
+    onToggle: () => setState(() => open = !open),
+    markerHeight: 18,
+    markerColor: widget.marker,
+    titleStyle: widget.summary,
+    bodyStyle: widget.mono,
   );
 }
 
@@ -468,70 +429,74 @@ class _ErrorDisclosure extends StatefulWidget {
 
 class _ErrorDisclosureState extends State<_ErrorDisclosure> {
   late bool open = widget.initiallyOpen;
-  final tap = TapGestureRecognizer();
-
-  @override
-  void dispose() {
-    tap.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     return _ErrorBox(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RaftInteractive(
-            semanticLabel: widget.title,
-            onPressed: () => setState(() => open = !open),
-            builder: (context, state) => Opacity(
-              opacity: state.pressed ? .6 : 1,
-              child: Row(
-                children: [
-                  // The native disclosure marker: a 7px triangle, 6px before
-                  // the title.
-                  SizedBox(
-                    width: 13,
-                    height: 16,
-                    child: CustomPaint(
-                      painter: _DisclosureMarker(open: open, color: t.strong),
-                    ),
-                  ),
-                  Expanded(
-                    child: Text(
-                      widget.title,
-                      style: RaftTypography.heading(
-                        t,
-                        size: 12,
-                        line: 16,
-                        color: t.strong,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (open) ...[
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 192),
-              child: SingleChildScrollView(
-                primary: false,
-                child: Text(
-                  widget.body,
-                  style: _mono(t, 12, 16).copyWith(color: t.muted),
-                ),
-              ),
-            ),
-          ],
-        ],
+      child: _disclosureBody(
+        title: widget.title,
+        body: widget.body,
+        open: open,
+        onToggle: () => setState(() => open = !open),
+        // The native disclosure marker: a 7px triangle, 6px before the title.
+        markerHeight: 16,
+        markerColor: t.strong,
+        titleStyle: RaftTypography.heading(
+          t,
+          size: 12,
+          line: 16,
+          color: t.strong,
+        ),
+        bodyStyle: _mono(t, 12, 16).copyWith(color: t.muted),
       ),
     );
   }
 }
+
+Widget _disclosureBody({
+  required String title,
+  required String body,
+  required bool open,
+  required VoidCallback onToggle,
+  required double markerHeight,
+  required Color markerColor,
+  required TextStyle titleStyle,
+  required TextStyle bodyStyle,
+}) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    RaftInteractive(
+      semanticLabel: title,
+      onPressed: onToggle,
+      builder: (context, state) => Opacity(
+        opacity: state.pressed ? .6 : 1,
+        child: Row(
+          children: [
+            SizedBox(
+              width: 13,
+              height: markerHeight,
+              child: CustomPaint(
+                painter: _DisclosureMarker(open: open, color: markerColor),
+              ),
+            ),
+            Expanded(child: Text(title, style: titleStyle)),
+          ],
+        ),
+      ),
+    ),
+    if (open) ...[
+      const SizedBox(height: 8),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 192),
+        child: SingleChildScrollView(
+          primary: false,
+          child: Text(body, style: bodyStyle),
+        ),
+      ),
+    ],
+  ],
+);
 
 class _DisclosureMarker extends CustomPainter {
   const _DisclosureMarker({required this.open, required this.color});

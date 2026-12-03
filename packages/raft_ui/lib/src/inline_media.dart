@@ -696,16 +696,6 @@ class RaftInlineAudio extends StatelessWidget {
     final downloadLabel = raftFormat(context, 'Download {filename}', {
       'filename': filename,
     });
-    final headerIcon = Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: ui.fillMuted,
-        borderRadius: t.corner('radius.chip', fallback: 6),
-      ),
-      child: RaftIcon(RaftGlyph.music, size: 18, color: ui.foregroundMuted),
-    );
     final download = state == RaftInlineMediaState.failed || onDownload == null
         ? null
         : RaftButton(
@@ -727,40 +717,9 @@ class RaftInlineAudio extends StatelessWidget {
             child: Row(
               spacing: RaftSpace.x2,
               children: [
-                headerIcon,
+                _audioFileIcon(t, extent: 36, iconSize: 18),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RaftTooltip(
-                        message: filename,
-                        child: RaftCssText(
-                          filename,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t
-                              .scale(
-                                RaftTypeScale.callout,
-                                weight: FontWeight.w600,
-                                color: ui.foreground,
-                              )
-                              .copyWith(
-                                fontVariations: const [
-                                  FontVariation.weight(600),
-                                ],
-                              ),
-                        ),
-                      ),
-                      RaftCssText(
-                        raftText(context, 'Audio file'),
-                        style: t.scale(
-                          RaftTypeScale.monoMeta,
-                          mono: true,
-                          color: ui.foregroundHint,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _audioFileTitle(context, t, filename, tooltip: true),
                 ),
               ],
             ),
@@ -947,6 +906,59 @@ class RaftInlineAudio extends StatelessWidget {
   }
 }
 
+Widget _audioFileIcon(
+  RaftTokens tokens, {
+  required double extent,
+  required double iconSize,
+}) => Container(
+  width: extent,
+  height: extent,
+  alignment: Alignment.center,
+  decoration: BoxDecoration(
+    color: tokens.ui.fillMuted,
+    borderRadius: tokens.corner('radius.chip', fallback: 6),
+  ),
+  child: RaftIcon(
+    RaftGlyph.music,
+    size: iconSize,
+    color: tokens.ui.foregroundMuted,
+  ),
+);
+
+Widget _audioFileTitle(
+  BuildContext context,
+  RaftTokens tokens,
+  String filename, {
+  bool tooltip = false,
+}) {
+  final title = RaftCssText(
+    filename,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: tokens
+        .scale(
+          RaftTypeScale.callout,
+          weight: FontWeight.w600,
+          color: tokens.ui.foreground,
+        )
+        .copyWith(fontVariations: const [FontVariation.weight(600)]),
+  );
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      tooltip ? RaftTooltip(message: filename, child: title) : title,
+      RaftCssText(
+        raftText(context, 'Audio file'),
+        style: tokens.scale(
+          RaftTypeScale.monoMeta,
+          mono: true,
+          color: tokens.ui.foregroundHint,
+        ),
+      ),
+    ],
+  );
+}
+
 /// Web `AudioPreviewBody` (modal variant): `<Card className="w-full max-w-xl p-4">`
 /// with the 36px rounded-chip music badge, name and "Audio file" over the audio rails.
 class RaftAudioPreview extends StatelessWidget {
@@ -974,7 +986,6 @@ class RaftAudioPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
-    final ui = t.ui;
     // Centred when the card fits; scrolls when it does not (landscape, large
     // text, a short window).
     return LayoutBuilder(
@@ -1001,53 +1012,9 @@ class RaftAudioPreview extends StatelessWidget {
                       child: Row(
                         spacing: RaftSpace.x3,
                         children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: ui.fillMuted,
-                              borderRadius: t.corner(
-                                'radius.chip',
-                                fallback: 6,
-                              ),
-                            ),
-                            child: RaftIcon(
-                              RaftGlyph.music,
-                              size: 20,
-                              color: ui.foregroundMuted,
-                            ),
-                          ),
+                          _audioFileIcon(t, extent: 40, iconSize: 20),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                RaftCssText(
-                                  filename,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: t
-                                      .scale(
-                                        RaftTypeScale.callout,
-                                        weight: FontWeight.w600,
-                                        color: ui.foreground,
-                                      )
-                                      .copyWith(
-                                        fontVariations: const [
-                                          FontVariation.weight(600),
-                                        ],
-                                      ),
-                                ),
-                                RaftCssText(
-                                  raftText(context, 'Audio file'),
-                                  style: t.scale(
-                                    RaftTypeScale.monoMeta,
-                                    mono: true,
-                                    color: ui.foregroundHint,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            child: _audioFileTitle(context, t, filename),
                           ),
                         ],
                       ),

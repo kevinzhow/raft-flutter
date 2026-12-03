@@ -154,58 +154,76 @@ void main() {
     await tester.tap(find.text('Retained card'));
     expect(details, [1]);
   });
-  testWidgets(
-    'pointer override excludes keyboard, semantics and nested actions',
-    (tester) async {
-      final pointer = <int>[], activation = <int>[];
-      var nested = 0;
-      final semantics = tester.ensureSemantics();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: raftTheme(),
-          home: Scaffold(
-            body: RaftConversationCard(
-              onOpen: () {},
-              onActivate: activation.add,
-              onPointerActivate: pointer.add,
-              actions: RaftIconButton(
-                glyph: RaftGlyph.check,
-                tooltip: 'Done',
-                onPressed: () => nested++,
-              ),
-              child: const SizedBox(
-                height: 64,
-                child: Text('Pointer override'),
+  for (final listRow in [false, true]) {
+    testWidgets(
+      '${listRow ? 'List row' : 'Card'} pointer override excludes keyboard, semantics and nested actions',
+      (tester) async {
+        final pointer = <int>[], activation = <int>[];
+        var nested = 0;
+        final semantics = tester.ensureSemantics();
+        try {
+          final done = RaftIconButton(
+            glyph: RaftGlyph.check,
+            tooltip: 'Done',
+            onPressed: () => nested++,
+          );
+          const label = Text('Pointer override');
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+              home: Scaffold(
+                body: listRow
+                    ? RaftConversationListRow(
+                        leading: const SizedBox.square(dimension: 36),
+                        title: label,
+                        body: const Text('Latest message'),
+                        semanticLabel: 'Pointer override',
+                        onOpen: () {},
+                        onActivate: activation.add,
+                        onPointerActivate: pointer.add,
+                        action: done,
+                      )
+                    : RaftConversationCard(
+                        semanticLabel: 'Pointer override',
+                        onOpen: () {},
+                        onActivate: activation.add,
+                        onPointerActivate: pointer.add,
+                        actions: done,
+                        child: const SizedBox(height: 64, child: label),
+                      ),
               ),
             ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Pointer override'));
-      expect(pointer, [1]);
-      expect(activation, isEmpty);
-      Focus.of(tester.element(find.text('Pointer override'))).requestFocus();
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(activation, [1]);
-      expect(pointer, [1]);
-      tester.binding.performSemanticsAction(
-        SemanticsActionEvent(
-          type: SemanticsAction.tap,
-          viewId: tester.view.viewId,
-          nodeId: tester
-              .getSemantics(find.bySemanticsLabel('Pointer override'))
-              .id,
-        ),
-      );
-      expect(activation, [1, 1]);
-      expect(pointer, [1]);
-      await tester.tap(find.byTooltip('Done'));
-      expect(nested, 1);
-      expect(pointer, [1]);
-      expect(activation, [1, 1]);
-      await tester.pumpWidget(const SizedBox());
-      semantics.dispose();
-    },
-  );
+          );
+          await tester.tap(find.text('Pointer override'));
+          expect(pointer, [1]);
+          expect(activation, isEmpty);
+          Focus.of(tester.element(find.text('Pointer override')))
+              .requestFocus();
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          expect(activation, [1]);
+          expect(pointer, [1]);
+          final row = tester.getSemantics(find.byType(RaftListRowAction));
+          expect(row.label, contains('Pointer override'));
+          tester.binding.performSemanticsAction(
+            SemanticsActionEvent(
+              type: SemanticsAction.tap,
+              viewId: tester.view.viewId,
+              nodeId: row.id,
+            ),
+          );
+          expect(activation, [1, 1]);
+          expect(pointer, [1]);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('Done'));
+          expect(nested, 1);
+          expect(pointer, [1]);
+          expect(activation, [1, 1]);
+        } finally {
+          await tester.pumpWidget(const SizedBox());
+          semantics.dispose();
+        }
+      },
+    );
+  }
 }
