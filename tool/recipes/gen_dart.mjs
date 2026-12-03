@@ -121,7 +121,7 @@ function write(path, content) {
 }
 
 // ---------------------------------------------------------- utilities
-const STATUS = { resolved: 'resolved', descendant: 'descendant', marker: 'marker', 'no-css': 'noCss' };
+const STATUS = { descendant: 'descendant', marker: 'marker', 'no-css': 'noCss' };
 const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
 
 function shareLists(literals, prefix, elementType) {
@@ -158,7 +158,9 @@ function shareLists(literals, prefix, elementType) {
       const declarations = sharedDeclarations.reference(layer.declarations);
       return `RaftLayer(${layer.target}, ${conditions}, ${layer.specificity}, ${declarations})`;
     });
-    return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, [${resolvedLayers.join(', ')}]),`;
+    const layers = `[${resolvedLayers.join(', ')}]`;
+    if (u.status === 'resolved') return `  RaftUtility.resolved(${str(u.name)}, ${u.order}, ${layers}),`;
+    return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, ${layers}),`;
   });
   const registered = Object.entries(model.registered).map(([k, v]) => `  ${str(k)}: ${v ? ref(v) : 'null'},`);
   const body = [

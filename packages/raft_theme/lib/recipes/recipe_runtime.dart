@@ -232,6 +232,10 @@ enum RaftUtilityStatus { resolved, descendant, marker, noCss }
 /// compiled stylesheet, i.e. the cascade order among equal specificity).
 final class RaftUtility {
   const RaftUtility(this.name, this.order, this.status, this.layers);
+
+  const RaftUtility.resolved(this.name, this.order, this.layers)
+    : status = RaftUtilityStatus.resolved;
+
   final String name;
   final int order;
   final RaftUtilityStatus status;
