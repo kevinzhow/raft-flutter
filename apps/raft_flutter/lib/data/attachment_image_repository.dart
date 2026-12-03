@@ -592,7 +592,7 @@ class _SourceFetch {
       },
     );
     transfer.addListener(() {
-      for (final waiter in waiters) {
+      for (final waiter in List.of(waiters)) {
         waiter.report(transfer.value);
       }
     });
@@ -682,6 +682,7 @@ class AttachmentImageRepository {
     final watch = Stopwatch()..start();
     return () => watch.elapsed;
   }
+
   final LinkedHashMap<AttachmentImageKey, _ImageEntry> _entries =
       LinkedHashMap();
   final Map<AttachmentImageKey, _SourceFetch> _fetches = {};
@@ -829,7 +830,9 @@ class AttachmentImageRepository {
     while (_entries.length + entries > maxEntries ||
         _encoded + encoded > maxEncodedBytes ||
         _decoded + decoded > maxDecodedBytes) {
-      final idle = _entries.values.where((e) => e.leases.isEmpty && e.value != null);
+      final idle = _entries.values.where(
+        (e) => e.leases.isEmpty && e.value != null,
+      );
       if (idle.isEmpty) {
         // In-use bitmaps can temporarily exceed the idle cache target. Their
         // leases, not an LRU eviction, decide when they leave the screen.
@@ -846,7 +849,9 @@ class AttachmentImageRepository {
 
   void _trimRetained() {
     while (_decoded > maxDecodedBytes) {
-      final idle = _entries.values.where((e) => e.leases.isEmpty && e.value != null);
+      final idle = _entries.values.where(
+        (e) => e.leases.isEmpty && e.value != null,
+      );
       if (idle.isEmpty) break;
       _drop(idle.first);
     }
@@ -942,7 +947,8 @@ class AttachmentImageRepository {
           } else {
             final pinned = _entries.values.fold<int>(
               0,
-              (total, entry) => total +
+              (total, entry) =>
+                  total +
                   (entry.leases.isEmpty ? 0 : entry.value?.decodedBytes ?? 0),
             );
             final pressure = _pressureUntil;
@@ -952,7 +958,9 @@ class AttachmentImageRepository {
             // OS warning tightens new decodes without blanking the current
             // picture. No timer is needed to end the pressure interval.
             final budget = math.min(
-              e.foreground && !constrained ? maxActiveDecodedBytes : maxDecodedBytes,
+              e.foreground && !constrained
+                  ? maxActiveDecodedBytes
+                  : maxDecodedBytes,
               maxActiveDecodedBytes - pinned,
             );
             decoded = await decodeAttachmentImage(
@@ -1011,7 +1019,10 @@ class AttachmentImageRepository {
   }
 
   /// [work], or [StaleAttachmentImage] as soon as [e] is dropped.
-  static Future<Uint8List> _untilDropped(_ImageEntry e, Future<Uint8List> work) {
+  static Future<Uint8List> _untilDropped(
+    _ImageEntry e,
+    Future<Uint8List> work,
+  ) {
     if (e.cancel.isCancelled) return Future.error(const StaleAttachmentImage());
     final done = Completer<Uint8List>();
     unawaited(

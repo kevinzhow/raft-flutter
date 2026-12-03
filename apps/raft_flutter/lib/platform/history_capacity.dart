@@ -156,6 +156,10 @@ class SqliteHistoryCapacity implements HistoryCapacity {
           free != null && free - addedBytes < (1 << 30)) {
         _hardFull.add(account);
         _refusedBytes[account] = addedBytes;
+        if (automatic && !_closed) {
+          _pending.add(account);
+          if (!_timer.isActive) _schedule();
+        }
         throw const HistoryCapacityExceeded();
       }
       _hardFull.remove(account);
@@ -257,7 +261,12 @@ class SqliteHistoryCapacity implements HistoryCapacity {
         [a.origin, a.principal, '$bytes'],
       );
     });
-    await maintain(a);
+    while (!_closed) {
+      final running = _maintenance[a];
+      if (running == null) break;
+      await running.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    }
+    if (!_closed) await maintain(a);
   }
 
   @override
@@ -407,37 +416,39 @@ class SqliteHistoryCapacity implements HistoryCapacity {
             )
           : running;
     }
-    late final Future<HistoryDiskUsage> result;
-    bool current() => !_closed && identical(_maintenance[a], result);
-    result =
+    late final Future<HistoryDiskUsage> tracked;
+    bool current() => !_closed && identical(_maintenance[a], tracked);
+    tracked =
         _maintain(
-          a,
-          compact: compact,
-          allowFullVacuum: allowFullVacuum,
-          current: current,
-        ).then(
-          (value) {
-            if (current()) {
-              _unavailable.remove(a);
-              if (!value.protectedFull) {
-                _retries.remove(a);
-                _retryTimers.remove(a)?.cancel();
-              }
-            }
-            return value;
-          },
-          onError: (Object error, StackTrace stack) {
-            if (current()) {
-              _unavailable.add(a);
-              _retryLater(a);
-            }
-            Error.throwWithStackTrace(error, stack);
-          },
-        );
-    _maintenance[a] = result;
-    return result.whenComplete(() {
-      if (identical(_maintenance[a], result)) _maintenance.remove(a);
-    });
+              a,
+              compact: compact,
+              allowFullVacuum: allowFullVacuum,
+              current: current,
+            )
+            .then(
+              (value) {
+                if (current()) {
+                  _unavailable.remove(a);
+                  if (!value.protectedFull) {
+                    _retries.remove(a);
+                    _retryTimers.remove(a)?.cancel();
+                  }
+                }
+                return value;
+              },
+              onError: (Object error, StackTrace stack) {
+                if (current()) {
+                  _unavailable.add(a);
+                  _retryLater(a);
+                }
+                Error.throwWithStackTrace(error, stack);
+              },
+            )
+            .whenComplete(() {
+              if (identical(_maintenance[a], tracked)) _maintenance.remove(a);
+            });
+    _maintenance[a] = tracked;
+    return tracked;
   }
 
   Future<HistoryDiskUsage> _maintain(
@@ -511,6 +522,13 @@ class SqliteHistoryCapacity implements HistoryCapacity {
       _retryLater(a);
     } else {
       _blocked.remove(a);
+      final refused = _refusedBytes[a] ?? 0;
+      if (measured.budget == 0 ||
+          measured.retainedCharge + (refused * 3 + 1) ~/ 2 <=
+              measured.budget * 3 ~/ 2) {
+        _hardFull.remove(a);
+        _refusedBytes.remove(a);
+      }
     }
     measured = measured.withProtectedFull(blocked);
     // Admission depends on body counters, so even a failed compaction cannot

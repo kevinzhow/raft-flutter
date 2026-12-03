@@ -21,6 +21,7 @@ class ReadWriteQueue {
   final Map<String, _Suppression> _suppressed = {};
   final Set<String> _manualUnread = {};
   final Map<String, PendingUnreadReceipt> _receipts = {};
+  int _epoch = 0;
 
   // Pending reads -----------------------------------------------------------
 
@@ -58,6 +59,7 @@ class ReadWriteQueue {
     final existing = _inFlight[id];
     if (existing != null) return existing;
     if (_pending[id] == null) return Future.value();
+    final epoch = _epoch;
     late final Future<void> run;
     run = () async {
       try {
@@ -65,16 +67,19 @@ class ReadWriteQueue {
           final entry = _pending[id];
           if (entry == null) return;
           final ok = await Future.sync(() => send(entry));
+          if (epoch != _epoch || !identical(_inFlight[id], run)) return;
           if (!ok) return;
           forgetPending(id, upTo: entry.seq);
           final next = _pending[id];
           if (next == null || next.seq <= entry.seq) return;
         }
       } finally {
-        if (identical(_inFlight[id], run)) _inFlight.remove(id);
+        if (epoch == _epoch && identical(_inFlight[id], run)) {
+          _inFlight.remove(id);
+        }
       }
     }();
-    _inFlight[id] = run;
+    if (epoch == _epoch) _inFlight[id] = run;
     return run;
   }
 
@@ -148,6 +153,7 @@ class ReadWriteQueue {
 
   /// Everything for a new identity (Web resetPendingReads and friends).
   void reset() {
+    _epoch++;
     _pending.clear();
     _inFlight.clear();
     _suppressed.clear();

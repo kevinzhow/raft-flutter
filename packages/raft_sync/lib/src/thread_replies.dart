@@ -487,15 +487,19 @@ class ThreadRepliesSync {
         normalized.epoch != canonical) {
       return _rebaseline(normalized);
     }
-    if (canonical == null && normalized.epoch != null) {
-      _canonicalEpoch[id] = normalized.epoch!;
-    }
     final outcome = core.ingestFrame(threadRepliesDomain, normalized.frame);
     if (outcome['kind'] == 'duplicate_dropped') {
+      final latched = core.scopeSyncState(threadRepliesDomain, id)?['epoch'];
+      if (canonical == null && latched is String) {
+        _canonicalEpoch[id] = latched;
+      }
       return const ThreadRepliesResult('duplicate_dropped');
     }
     if (outcome['kind'] == 'epoch_rebaseline_requested') {
       return _rebaseline(normalized);
+    }
+    if (canonical == null && normalized.epoch != null) {
+      _canonicalEpoch[id] = normalized.epoch!;
     }
     final accepted = scope(id)!;
     _legacy[id] = accepted;

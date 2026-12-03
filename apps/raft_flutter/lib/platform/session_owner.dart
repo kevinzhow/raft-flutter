@@ -57,13 +57,26 @@ class NativeSessionOwner {
   /// Foreground: take the session now. Synchronous; a registered guest is
   /// preempted, a stale registration is replaced. Idempotent.
   Future<void> claim() {
-    if (!supported || _port != null) return _guestSettled;
+    if (!supported) return _guestSettled;
+    final currentPort = _port;
+    if (currentPort != null &&
+        _foreground &&
+        IsolateNameServer.lookupPortByName(sessionOwnerName) ==
+            currentPort.sendPort) {
+      return _guestSettled;
+    }
+    final oldSendPort = currentPort?.sendPort;
+    if (currentPort != null) {
+      currentPort.close();
+      _port = null;
+      _foreground = false;
+    }
     final previous = <SendPort>[];
     ReceivePort? port;
     for (var attempt = 0; attempt < 4 && _port == null; attempt++) {
       final existing = IsolateNameServer.lookupPortByName(sessionOwnerName);
       if (existing != null) {
-        previous.add(existing);
+        if (existing != oldSendPort) previous.add(existing);
         IsolateNameServer.removePortNameMapping(sessionOwnerName);
       }
       port = ReceivePort();
@@ -140,10 +153,7 @@ class NativeSessionOwner {
     try {
       existing.send(['poll', reply.sendPort]);
       Object? first;
-      if (await messages.moveNext().timeout(
-        timeout,
-        onTimeout: () => false,
-      )) {
+      if (await messages.moveNext().timeout(timeout, onTimeout: () => false)) {
         first = messages.current;
       }
       if (first == null) {
@@ -210,8 +220,7 @@ class NativeSessionOwner {
   void release() {
     final port = _port;
     if (port == null) return;
-    if (IsolateNameServer.lookupPortByName(sessionOwnerName) ==
-        port.sendPort) {
+    if (IsolateNameServer.lookupPortByName(sessionOwnerName) == port.sendPort) {
       IsolateNameServer.removePortNameMapping(sessionOwnerName);
     }
     port.close();
@@ -236,7 +245,8 @@ class GuestSessionStore implements SessionStore {
   /// Fence further writes; completes when in-flight writes have finished.
   Future<void> preempt() {
     _preempted = true;
-    return Future.wait(_writes.toList()).then<void>((_) {}, onError: (Object _) {});
+    return Future.wait(_writes.toList())
+        .then<void>((_) {}, onError: (Object _) {});
   }
 
   @override
@@ -262,8 +272,9 @@ class GuestSessionStore implements SessionStore {
     return write.whenComplete(() => _writes.remove(write));
   }
 
-  static bool _sameCredentials(Session? a, Session? b) =>
-      a == null || b == null
+  static bool _sameCredentials(Session? a, Session? b) => a == null || b == null
       ? a == b
-      : a.refreshToken == b.refreshToken && a.accessToken == b.accessToken;
+      : a.refreshToken == b.refreshToken &&
+            a.accessToken == b.accessToken &&
+            a.refreshAttemptId == b.refreshAttemptId;
 }

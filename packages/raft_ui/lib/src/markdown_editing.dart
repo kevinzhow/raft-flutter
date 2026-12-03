@@ -88,7 +88,9 @@ abstract final class RaftMarkdownFormat {
     var lineEnd = text.indexOf('\n', last);
     if (lineEnd < 0) lineEnd = text.length;
     final lines = text.substring(lineStart, lineEnd).split('\n');
-    final marker = ordered ? RegExp(r'^\d+\. ') : RegExp(RegExp.escape(prefix));
+    final marker = ordered
+        ? RegExp(r'^\d+\. ')
+        : RegExp('^${RegExp.escape(prefix)}');
     final all = lines.every((l) => marker.hasMatch(l));
     final out = [
       for (final (i, l) in lines.indexed)

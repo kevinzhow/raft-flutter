@@ -20,6 +20,8 @@ BigInt? canonicalWireSeq(dynamic value) =>
 
 class ReadStateLedger {
   final Map<String, Map<String, dynamic>> _accepted = {};
+  final Map<String, int> _revokedAt = {};
+  int _resetAt = 0;
   int generation = 0;
   final SyncCore core = SyncCore(
     domains: [
@@ -76,6 +78,7 @@ class ReadStateLedger {
     if (old != null && payload['readStateVersion'] <= old['readStateVersion'])
       return 'stale';
     _accepted[id] = {...fact, 'generation': ++generation};
+    _revokedAt.remove(id);
     return 'accepted';
   }
 
@@ -87,15 +90,22 @@ class ReadStateLedger {
     required int generationAtRequest,
     bool authoritativeAbsence = true,
   }) {
-    final id = key(serverId, principalId, scopeId),
-        old = _accepted[key(serverId, principalId, scopeId)];
+    final id = key(serverId, principalId, scopeId), old = _accepted[id];
     if (frontier is! Map || frontier['kind'] == 'corrupt') return 'corrupt';
-    final superseded =
-        old != null && (old['generation'] as int) > generationAtRequest;
+    var fence = _resetAt;
+    final revoked = _revokedAt[id];
+    if (revoked != null && revoked > fence) fence = revoked;
+    final acceptedGen = old?['generation'] as int?;
+    if (acceptedGen != null && acceptedGen > fence) fence = acceptedGen;
+    final superseded = fence > generationAtRequest;
     if (frontier['kind'] == 'absent') {
       if (superseded || old != null && !authoritativeAbsence) return 'stale';
       _accepted.remove(id);
       core.revokeScope('read_state', id);
+      if (old != null) {
+        generation++;
+        _revokedAt[id] = generation;
+      }
       return 'cleared';
     }
     if (frontier['kind'] != 'present' || !_safe(frontier['readStateVersion']))
@@ -152,6 +162,7 @@ class ReadStateLedger {
     _accepted.remove(id);
     core.revokeScope('read_state', id);
     generation++;
+    _revokedAt[id] = generation;
   }
 
   void reset() {
@@ -159,6 +170,8 @@ class ReadStateLedger {
       core.revokeScope('read_state', id);
     }
     _accepted.clear();
+    _revokedAt.clear();
     generation++;
+    _resetAt = generation;
   }
 }
