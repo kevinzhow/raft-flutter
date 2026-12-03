@@ -425,31 +425,11 @@ class NativeSharing {
     Uint8List bytes, {
     required String filename,
     required bool Function() authorized,
-  }) async {
-    if (!supported || !authorized()) return null;
-    final root = await _stagingDirectory();
-    final folder = await Directory(
-      p.join(
-        root.path,
-        'raft-share',
-        'share-${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    ).create(recursive: true);
-    final file = File(
-      p.join(folder.path, AttachmentFiles.safeFilename(filename)),
-    );
-    try {
-      await file.writeAsBytes(bytes, flush: true);
-      if (!authorized()) {
-        await folder.delete(recursive: true);
-        return null;
-      }
-      return SharedFileLease(file);
-    } catch (_) {
-      if (await folder.exists()) await folder.delete(recursive: true);
-      rethrow;
-    }
-  }
+  }) => _prepareShare(
+    filename: filename,
+    authorized: authorized,
+    write: (file) => file.writeAsBytes(bytes, flush: true),
+  );
 
   /// A private copy of a local [source] (a file the attachment cache holds)
   /// for the share sheet, so the cache's own file is never handed out.
@@ -457,6 +437,33 @@ class NativeSharing {
     File source, {
     required String filename,
     required bool Function() authorized,
+  }) => _prepareShare(
+    filename: filename,
+    authorized: authorized,
+    write: (file) => source.copy(file.path),
+  );
+
+  Future<SharedFileLease?> prepareAttachment({
+    required String url,
+    required String filename,
+    required CancelToken cancel,
+    required bool Function() authorized,
+    required void Function(int, int) onProgress,
+  }) => _prepareShare(
+    filename: filename,
+    authorized: () => authorized() && !cancel.isCancelled,
+    write: (file) => _dio.download(
+      AttachmentFiles.attachmentUri(url).toString(),
+      file.path,
+      cancelToken: cancel,
+      onReceiveProgress: onProgress,
+    ),
+  );
+
+  Future<SharedFileLease?> _prepareShare({
+    required String filename,
+    required bool Function() authorized,
+    required Future<void> Function(File) write,
   }) async {
     if (!supported || !authorized()) return null;
     final root = await _stagingDirectory();
@@ -471,45 +478,8 @@ class NativeSharing {
       p.join(folder.path, AttachmentFiles.safeFilename(filename)),
     );
     try {
-      await source.copy(file.path);
+      await write(file);
       if (!authorized()) {
-        await folder.delete(recursive: true);
-        return null;
-      }
-      return SharedFileLease(file);
-    } catch (_) {
-      if (await folder.exists()) await folder.delete(recursive: true);
-      rethrow;
-    }
-  }
-
-  Future<SharedFileLease?> prepareAttachment({
-    required String url,
-    required String filename,
-    required CancelToken cancel,
-    required bool Function() authorized,
-    required void Function(int, int) onProgress,
-  }) async {
-    if (!supported || !authorized() || cancel.isCancelled) return null;
-    final root = await _stagingDirectory();
-    final folder = await Directory(
-      p.join(
-        root.path,
-        'raft-share',
-        'share-${DateTime.now().microsecondsSinceEpoch}',
-      ),
-    ).create(recursive: true);
-    final file = File(
-      p.join(folder.path, AttachmentFiles.safeFilename(filename)),
-    );
-    try {
-      await _dio.download(
-        AttachmentFiles.attachmentUri(url).toString(),
-        file.path,
-        cancelToken: cancel,
-        onReceiveProgress: onProgress,
-      );
-      if (!authorized() || cancel.isCancelled) {
         await folder.delete(recursive: true);
         return null;
       }

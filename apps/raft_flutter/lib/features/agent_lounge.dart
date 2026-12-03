@@ -6,18 +6,15 @@
 //
 // Everything here is gated by the server's `agent_lounge_v0` flag, and a Guest
 // never gets it (the server answers 403 for them anyway).
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import '../data/device_preferences.dart';
 import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
 import 'agent_metadata_projection.dart' show agentRowName;
 import 'private_route_guard.dart' show workspaceAuthority;
+import 'server_rollout_flags.dart';
 
 /// `agent_lounge_v0`, evaluated once per server identity and remembered on the
 /// device so the next launch's first frame already has its final layout
@@ -27,17 +24,10 @@ import 'private_route_guard.dart' show workspaceAuthority;
 /// Web evaluates it once for the server in its flag store, not per panel: the
 /// workspace shell calls [evaluate] once; every other reader (the profile, the
 /// headers) only reads the remembered or evaluated value and sends nothing.
-class AgentLoungeFlag extends ChangeNotifier {
-  AgentLoungeFlag._(this.w) {
-    w.addListener(_changed);
-    _events = w.client.events.listen((event) {
-      if (_evaluating &&
-          (event.name == 'server:updated' || event.name == 'connected')) {
-        _changed(reevaluate: true);
-      }
-    });
-    w.services.disposeWithSession(dispose);
-    _changed();
+class AgentLoungeFlag extends ServerRolloutFlags {
+  AgentLoungeFlag._(super.w)
+    : super(evaluateImmediately: false, includeRoleInAuthority: false) {
+    watchWorkspace();
   }
 
   static final _owners = Expando<AgentLoungeFlag>();
@@ -48,122 +38,29 @@ class AgentLoungeFlag extends ChangeNotifier {
 
   static const key = RaftFeatureFlags.agentLounge;
 
-  final WorkspaceController w;
-  StreamSubscription<RaftEvent>? _events;
-  String? _scope;
-  int _request = 0;
-  bool _ended = false;
-  bool _enabled = false;
-  bool _evaluating = false;
-
-  /// Starts evaluating the flag for the server (idempotent). Called by the
-  /// workspace shell, the one place that owns the server's flags.
-  void evaluate() {
-    if (_evaluating || _ended) return;
-    _evaluating = true;
-    _scope = null;
-    _changed();
-  }
-
-  /// The server has Lounges on (Web `useServerFeatureFlag(...).enabled`).
-  bool get flagEnabled => _enabled;
-
-  /// Flag on and the viewer is not a Guest (Web `useAgentLoungeEnabled`).
-  bool get enabled => _enabled && w.server?.string('role') != 'guest';
-
-  String get _authority => jsonEncode([
-    w.client.origin,
-    w.client.generation,
-    w.client.user?.id,
-    w.server?.id,
-  ]);
-
-  List<Object?> get _memoryScope => [
-    w.client.origin,
-    w.client.user?.id,
-    w.server?.id,
-    w.server?.string('role'),
-  ];
-
-  bool _remembered() => w.server != null && w.client.user != null
-      ? FeatureFlagMemory.read(_memoryScope, key) ?? false
-      : false;
-
-  void _changed({bool reevaluate = false}) {
-    if (_ended || w.services.isDisposed()) {
-      _retire();
-      return;
-    }
-    final next = _authority;
-    final same = _scope == next;
-    if (same && !reevaluate) return;
-    _scope = next;
-    final ticket = ++_request;
-    if (!same) {
-      final remembered = _remembered();
-      if (remembered != _enabled) {
-        _enabled = remembered;
-        notifyListeners();
-      }
-    }
-    final server = w.server;
-    if (_evaluating && server != null && w.client.user != null) {
-      unawaited(_load(next, ticket, server.id));
-    }
-  }
-
-  Future<void> _load(String authority, int ticket, String server) async {
-    try {
-      final value = await w.client.post(
-        '/feature-flags/evaluate',
-        data: featureFlagEvaluateBody(keys: const [key], serverId: server),
-      );
-      if (_ended || authority != _authority || ticket != _request) return;
-      final rows = value is Map ? value['evaluations'] : null;
-      if (rows is! List) return;
-      final matches = rows
-          .whereType<Map>()
-          .where((row) => row['key'] == key)
-          .toList(growable: false);
-      if (matches.length != 1) return;
-      final enabled = matches.single['enabled'];
-      if (enabled is bool) _accept(enabled);
-    } catch (error) {
-      // Unknown is not permission: only a denial turns the flag off.
-      if (!_ended &&
-          authority == _authority &&
-          ticket == _request &&
-          error is RaftApiException &&
-          [401, 403].contains(error.status)) {
-        _accept(false);
-      }
-    }
-  }
-
-  void _accept(bool enabled) {
-    FeatureFlagMemory.write(_memoryScope, {key: enabled});
-    if (enabled == _enabled) return;
-    _enabled = enabled;
-    notifyListeners();
-    // Surfaces that rebuild on the controller (the profile, the headers) pick
-    // the new state up with it.
-    if (!w.services.isDisposed()) w.notifyListeners();
-  }
-
-  void _retire() {
-    if (_ended) return;
-    _ended = true;
-    ++_request;
-    w.removeListener(_changed);
-    unawaited(_events?.cancel());
-    _events = null;
+  @override
+  void onAccepted(Map<String, bool> accepted, {required bool changed}) {
+    if (changed && !w.services.isDisposed()) w.notifyListeners();
   }
 
   @override
-  void dispose() {
-    _retire();
-    super.dispose();
-  }
+  List<String> get rolloutKeys => const [key];
+
+  @override
+  bool rolloutValuesChanged(
+    Map<String, bool> before,
+    Map<String, bool> after,
+  ) => (before[key] ?? false) != (after[key] ?? false);
+
+  /// Starts evaluating the flag for the server (idempotent). Called by the
+  /// workspace shell, the one place that owns the server's flags.
+  void evaluate() => beginEvaluation();
+
+  /// The server has Lounges on (Web `useServerFeatureFlag(...).enabled`).
+  bool get flagEnabled => rolloutValue(key) ?? false;
+
+  /// Flag on and the viewer is not a Guest (Web `useAgentLoungeEnabled`).
+  bool get enabled => flagEnabled && w.server?.string('role') != 'guest';
 }
 
 /// Whether an agent offers a Lounge: not a deleted agent, and not someone's

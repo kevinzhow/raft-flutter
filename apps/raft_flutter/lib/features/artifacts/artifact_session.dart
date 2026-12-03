@@ -14,6 +14,7 @@ import '../../data/attachment_image_repository.dart';
 import '../../data/device_preferences.dart';
 import '../../data/feature_flag_client_facts.dart';
 import '../../data/workspace_controller.dart';
+import '../server_rollout_flags.dart';
 import 'artifact_api.dart';
 import 'artifact_attachment_saves.dart';
 import 'artifact_models.dart';
@@ -76,12 +77,7 @@ class ArtifactSession extends ChangeNotifier {
     w.server?.string('role'),
   ]);
 
-  List<Object?> get _memoryScope => [
-    w.client.origin,
-    w.client.user?.id,
-    w.server?.id,
-    w.server?.string('role'),
-  ];
+  List<Object?> get _memoryScope => serverRolloutMemoryScope(w);
 
   void _changed({bool reevaluate = false}) {
     if (_ended || w.services.isDisposed()) return;
@@ -108,31 +104,15 @@ class ArtifactSession extends ChangeNotifier {
     }
   }
 
-  Future<void> _evaluate(String authority, int ticket, String server) async {
-    try {
-      final value = await w.client.post(
-        '/feature-flags/evaluate',
-        data: featureFlagEvaluateBody(keys: const [flagKey], serverId: server),
+  Future<void> _evaluate(String authority, int ticket, String server) =>
+      evaluateServerRollouts(
+        w.client,
+        server: server,
+        keys: () => const [flagKey],
+        isCurrent: () =>
+            !_ended && authority == _authority && ticket == _ticket,
+        accept: (values) => _accept(values[flagKey]!),
       );
-      if (_ended || authority != _authority || ticket != _ticket) return;
-      final rows = value is Map ? value['evaluations'] : null;
-      if (rows is! List) return;
-      final matches = rows
-          .whereType<Map>()
-          .where((row) => row['key'] == flagKey)
-          .toList(growable: false);
-      if (matches.length != 1 || matches.single['enabled'] is! bool) return;
-      _accept(matches.single['enabled'] as bool);
-    } catch (error) {
-      if (!_ended &&
-          authority == _authority &&
-          ticket == _ticket &&
-          error is RaftApiException &&
-          [401, 403].contains(error.status)) {
-        _accept(false);
-      }
-    }
-  }
 
   void _accept(bool enabled) {
     FeatureFlagMemory.write(_memoryScope, {flagKey: enabled});

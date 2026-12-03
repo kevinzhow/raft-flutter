@@ -9,6 +9,7 @@ import '../data/device_preferences.dart';
 import '../data/feature_flag_client_facts.dart';
 import '../data/workspace_controller.dart';
 import 'channel_announcement_store.dart';
+import 'server_rollout_flags.dart';
 
 class ChannelAnnouncementSession extends ChangeNotifier {
   ChannelAnnouncementSession._(this.w)
@@ -50,12 +51,7 @@ class ChannelAnnouncementSession extends ChangeNotifier {
     w.server?.json['permissions'],
   ]);
 
-  List<Object?> get _memoryScope => [
-    w.client.origin,
-    w.client.user?.id,
-    w.server?.id,
-    w.server?.string('role'),
-  ];
+  List<Object?> get _memoryScope => serverRolloutMemoryScope(w);
 
   void _storeChanged() {
     if (!_ended) notifyListeners();
@@ -81,31 +77,15 @@ class ChannelAnnouncementSession extends ChangeNotifier {
     }
   }
 
-  Future<void> _evaluate(String authority, int ticket, String server) async {
-    try {
-      final result = await w.client.post(
-        '/feature-flags/evaluate',
-        data: featureFlagEvaluateBody(keys: const [flagKey], serverId: server),
+  Future<void> _evaluate(String authority, int ticket, String server) =>
+      evaluateServerRollouts(
+        w.client,
+        server: server,
+        keys: () => const [flagKey],
+        isCurrent: () =>
+            !_ended && authority == _authority && ticket == _ticket,
+        accept: (values) => _setEnabled(values[flagKey]!),
       );
-      if (_ended || authority != _authority || ticket != _ticket) return;
-      final rows = result is Map ? result['evaluations'] : null;
-      if (rows is! List) return;
-      final matches = rows
-          .whereType<Map>()
-          .where((row) => row['key'] == flagKey)
-          .toList();
-      if (matches.length != 1 || matches.single['enabled'] is! bool) return;
-      _setEnabled(matches.single['enabled'] as bool);
-    } catch (error) {
-      if (!_ended &&
-          authority == _authority &&
-          ticket == _ticket &&
-          error is RaftApiException &&
-          [401, 403].contains(error.status)) {
-        _setEnabled(false);
-      }
-    }
-  }
 
   void _setEnabled(bool value) {
     FeatureFlagMemory.write(_memoryScope, {flagKey: value});

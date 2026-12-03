@@ -210,17 +210,7 @@ class AttachmentFiles {
   }) async {
     if (!authorized()) return null;
     final name = safeFilename(filename);
-    final String? destination;
-    if (pickDestination != null) {
-      destination = await pickDestination!(name, mimeType);
-    } else if (Platform.isAndroid) {
-      destination = await channel.invokeMethod<String>('chooseSave', {
-        'filename': name,
-        'mimeType': mimeType,
-      });
-    } else {
-      destination = (await getSaveLocation(suggestedName: name))?.path;
-    }
+    final destination = await _pickSaveDestination(name, mimeType);
     if (destination == null || !authorized()) return null;
     await _writeSaved(source, destination);
     return destination;
@@ -235,17 +225,7 @@ class AttachmentFiles {
   }) async {
     if (!authorized()) return null;
     final name = safeFilename(filename);
-    final String? destination;
-    if (pickDestination != null) {
-      destination = await pickDestination!(name, mimeType);
-    } else if (Platform.isAndroid) {
-      destination = await channel.invokeMethod<String>('chooseSave', {
-        'filename': name,
-        'mimeType': mimeType,
-      });
-    } else {
-      destination = (await getSaveLocation(suggestedName: name))?.path;
-    }
+    final destination = await _pickSaveDestination(name, mimeType);
     if (destination == null || !authorized()) return null;
     final folder = await Directory(
       p.join(
@@ -269,6 +249,18 @@ class AttachmentFiles {
     } finally {
       if (await folder.exists()) await folder.delete(recursive: true);
     }
+  }
+
+  Future<String?> _pickSaveDestination(String name, String mimeType) async {
+    final picker = pickDestination;
+    if (picker != null) return picker(name, mimeType);
+    if (Platform.isAndroid) {
+      return channel.invokeMethod<String>('chooseSave', {
+        'filename': name,
+        'mimeType': mimeType,
+      });
+    }
+    return (await getSaveLocation(suggestedName: name))?.path;
   }
 
   /// Saves an image into the device photo library (Android: MediaStore
