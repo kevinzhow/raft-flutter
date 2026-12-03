@@ -124,10 +124,27 @@ function write(path, content) {
 const STATUS = { resolved: 'resolved', descendant: 'descendant', marker: 'marker', 'no-css': 'noCss' };
 const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
 {
-  const rows = model.utilities.map((u) => {
-    const layers = u.layers.map((l) => {
-      const decls = l.decls.map((d) => `RaftDecl(${str(d.prop)}, ${ref(d.value)}${d.important ? ', true' : ''})`);
-      return `RaftLayer(${str(l.target)}, [${l.atoms.map(str).join(', ')}], ${specInt(l.spec)}, [${decls.join(', ')}])`;
+  const declarationCounts = new Map();
+  const utilityDeclarations = model.utilities.map((u) => u.layers.map((layer) => {
+    const declarations = layer.decls.map((d) =>
+      `RaftDecl(${str(d.prop)}, ${ref(d.value)}${d.important ? ', true' : ''})`,
+    );
+    const literal = `[${declarations.join(', ')}]`;
+    declarationCounts.set(literal, (declarationCounts.get(literal) ?? 0) + 1);
+    return literal;
+  }));
+  const sharedDeclarations = new Map();
+  const rows = model.utilities.map((u, utilityIndex) => {
+    const layers = u.layers.map((layer, layerIndex) => {
+      const literal = utilityDeclarations[utilityIndex][layerIndex];
+      let declarations = literal;
+      if (declarationCounts.get(literal) > 1) {
+        if (!sharedDeclarations.has(literal)) {
+          sharedDeclarations.set(literal, `_declarations${sharedDeclarations.size}`);
+        }
+        declarations = sharedDeclarations.get(literal);
+      }
+      return `RaftLayer(${str(layer.target)}, [${layer.atoms.map(str).join(', ')}], ${specInt(layer.spec)}, ${declarations})`;
     });
     return `  RaftUtility(${str(u.name)}, ${u.order}, RaftUtilityStatus.${STATUS[u.status]}, [${layers.join(', ')}]),`;
   });
@@ -151,6 +168,8 @@ const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
     '',
     'const RaftRecipeEngine raftRecipeEngine = RaftRecipeEngine(raftRecipeUtilities, raftRecipeRegistered);',
     '',
+    ...[...sharedDeclarations].map(([literal, name]) => `const ${name} = <RaftDecl>${literal};`),
+    '',
     ...poolDecls,
     '',
   ].join('\n');
@@ -160,6 +179,89 @@ const specInt = (s) => s[0] * 1000000 + s[1] * 1000 + s[2];
 // ------------------------------------------------------------- recipes
 const isTheme = (a) => a.key === 'theme' && a.values.join(',') === 'brutal,elegant' && !a.allowsUnset;
 const isBool = (a) => a.values.length === 2 && a.values.includes('true') && a.values.includes('false');
+
+// A list that extends another class list can reference its exact prefix.
+// Keep short lists inline so naming the prefix does not add much boilerplate.
+function classListDeclarations(lists) {
+  const byValue = new Map(lists.map((list, index) => [list.join(','), index]));
+  const prefixes = new Map();
+  for (const [index, list] of lists.entries()) {
+    for (let end = list.length - 1; end >= 8; end--) {
+      const prefixIndex = byValue.get(list.slice(0, end).join(','));
+      if (prefixIndex !== undefined) {
+        prefixes.set(index, prefixIndex);
+        break;
+      }
+    }
+  }
+  const shared = new Set(prefixes.values());
+  const literal = (index, list) => {
+    const prefixIndex = prefixes.get(index);
+    if (prefixIndex === undefined) return `[${list.join(', ')}]`;
+    const remainder = list.slice(lists[prefixIndex].length);
+    return `[..._classList${prefixIndex}, ${remainder.join(', ')}]`;
+  };
+  return [
+    '  static const List<List<int>> _lists = [',
+    ...lists.map((list, index) => `    ${shared.has(index) ? `_classList${index}` : literal(index, list)},`),
+    '  ];',
+    ...[...shared].map((index) => `  static const List<int> _classList${index} = ${literal(index, lists[index])};`),
+  ];
+}
+
+// Equal contiguous subtrees of the mixed-radix table share an immutable
+// block. Dart expands these const spreads at compile time.
+function combinationDeclarations(combinations, axes) {
+  const counts = axes
+    .map((axis) => axis.values.length + Number(axis.allowsUnset))
+    .filter((count) => count !== 1);
+  const sizes = [1];
+  for (const count of counts.toReversed()) sizes.unshift(count * sizes[0]);
+  if (sizes[0] !== combinations.length) throw new Error('Invalid recipe combination count');
+  const blocks = new Map();
+  function build(start, depth) {
+    const size = sizes[depth];
+    if (size === 1) return `[${combinations[start].join(', ')}],`;
+    const key = JSON.stringify(combinations.slice(start, start + size));
+    const existing = blocks.get(key);
+    if (existing) {
+      existing.references++;
+      return existing;
+    }
+    const childSize = sizes[depth + 1];
+    const children = [];
+    for (let i = 0; i < size; i += childSize) children.push(build(start + i, depth + 1));
+    const block = {children, references: 1, name: null};
+    blocks.set(key, block);
+    return block;
+  }
+  const definitions = [];
+  function render(block) {
+    if (typeof block === 'string') return [block];
+    if (block.name) return [`...${block.name},`];
+    const lines = block.children.flatMap(render);
+    if (block.references === 1) return lines;
+    block.name = `_combinationBlock${definitions.length}`;
+    definitions.push([`  static const List<List<int>> ${block.name} = [`, ...lines, '  ];']);
+    return [`...${block.name},`];
+  }
+  const rows = render(build(0, 0));
+  const blockDeclarations = definitions.flatMap((definition) => ['', ...definition]);
+  const originalRows = [];
+  for (let start = 0; start < combinations.length; start += 16) {
+    const group = combinations.slice(start, start + 16);
+    originalRows.push(`    ${group.map((row) => `[${row.join(', ')}]`).join(', ')},`);
+  }
+  const contentLength = (lines) => lines.reduce((length, line) => length + line.length + 1, 0);
+  const reuseBlocks = contentLength(rows) + contentLength(blockDeclarations) < contentLength(originalRows);
+  return [
+    '  static const List<List<int>> _combos = [',
+    ...(reuseBlocks ? rows : originalRows),
+    '  ];',
+    ...(reuseBlocks ? blockDeclarations : []),
+  ];
+}
+
 const barrel = [];
 const registry = [];
 for (const r of model.recipes) {
@@ -265,14 +367,10 @@ for (const r of model.recipes) {
     }),
   );
   L.push('  /// Distinct class lists (indices into [raftRecipeUtilities]).');
-  L.push('  static const List<List<int>> _lists = [');
-  for (const l of lists) L.push(`    [${l.join(', ')}],`);
-  L.push('  ];');
+  L.push(...classListDeclarations(lists));
   L.push('');
   L.push('  /// Per combination (mixed radix over [axes]): class list per slot.');
-  L.push('  static const List<List<int>> _combos = [');
-  for (let i = 0; i < combos.length; i += 16) L.push(`    ${combos.slice(i, i + 16).map((c) => `[${c.join(', ')}]`).join(', ')},`);
-  L.push('  ];');
+  L.push(...combinationDeclarations(combos, r.axes));
   L.push('}');
   L.push('');
   write(join(outDir, file), L.join('\n'));

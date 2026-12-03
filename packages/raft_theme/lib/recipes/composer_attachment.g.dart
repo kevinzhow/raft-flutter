@@ -191,7 +191,7 @@ abstract final class RaftComposerAttachmentRecipe {
     [1425, 1433, 1491, 1764, 1763, 1739, 1791, 1754, 2430, 2341, 1740, 1755],
     [2484, 2775, 2163],
     [1425, 1431, 1491, 2466, 12, 2341],
-    [691, 2692, 2789, 186, 2572, 2511, 2547, 457],
+    _classList3,
     [1629, 2484, 498],
     [
       2484,
@@ -285,8 +285,18 @@ abstract final class RaftComposerAttachmentRecipe {
       606,
       472,
     ],
-    [691, 2692, 2789, 186, 2572, 2511, 2547, 457, 1929],
-    [691, 2692, 2789, 186, 2572, 2511, 2547, 457, 2489],
+    [..._classList3, 1929],
+    [..._classList3, 2489],
+  ];
+  static const List<int> _classList3 = [
+    691,
+    2692,
+    2789,
+    186,
+    2572,
+    2511,
+    2547,
+    457,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -127,7 +127,7 @@ abstract final class RaftWebMemberPickerRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 2163, 1429, 2302, 2512, 940, 954, 912],
+    _classList0,
     [983, 2453, 2431, 2324, 1481, 2638, 1474, 2650],
     [
       983,
@@ -153,8 +153,18 @@ abstract final class RaftWebMemberPickerRecipe {
     [1425, 2163, 1897, 1490],
     [2145, 2163, 2311, 1947],
     [1514, 1520, 1501, 1510],
-    [1425, 2163, 1429, 2302, 2512, 940, 954, 912, 2145, 1426],
+    [..._classList0, 2145, 1426],
     [2145, 2163, 2311, 1426],
+  ];
+  static const List<int> _classList0 = [
+    1425,
+    2163,
+    1429,
+    2302,
+    2512,
+    940,
+    954,
+    912,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
