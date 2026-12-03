@@ -199,6 +199,52 @@ void main() {
     },
   );
 
+  for (final translated in [true, false]) {
+    testWidgets(
+      translated
+          ? 'a late translation replaces the timeout for the same request'
+          : 'a late pending response keeps the translation timeout visible',
+      (t) async {
+        final (w, a) = (await t.runAsync(_fixture))!;
+        addTearDown(w.dispose);
+        final reply = Completer<void>();
+        a.routes[_batch] = (options) async {
+          await reply.future;
+          if (translated) return _translated(options);
+          return {
+            'results': [
+              {'messageId': 'm1', 'status': 'pending', 'targetLanguage': 'en'},
+            ],
+          };
+        };
+        _ingest(w, [('m1', 'bob', 'Bonjour')]);
+        final unavailable = find.text('Translation unavailable');
+
+        try {
+          await t.pumpWidget(_host(w));
+          await _settle(t);
+          expect(_placeholder('m1'), findsOneWidget);
+          expect(_batches(a), hasLength(1));
+
+          await t.pump(MessageTranslationStore.pendingTimeout);
+          await t.pump();
+          expect(find.text('Bonjour'), findsOneWidget);
+          expect(unavailable, findsOneWidget);
+
+          reply.complete();
+          await _settle(t);
+          expect(find.text(translated ? 'EN m1' : 'Bonjour'), findsOneWidget);
+          expect(unavailable, translated ? findsNothing : findsOneWidget);
+          expect(_placeholder('m1'), findsNothing);
+          expect(_batches(a), hasLength(1));
+        } finally {
+          if (!reply.isCompleted) reply.complete();
+          await t.pumpWidget(const SizedBox());
+        }
+      },
+    );
+  }
+
   testWidgets('cache hit on revisit: first frame is translated, no request', (
     t,
   ) async {

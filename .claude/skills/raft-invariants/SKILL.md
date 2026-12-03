@@ -30,14 +30,11 @@ Run from the repository root:
 
 ```bash
 python3 .claude/skills/raft-invariants/scripts/check_sync_models.py && \
-TZ=UTC tool/flutter test \
-  packages/raft_sync/test/sync_invariants_pbt_test.dart \
-  packages/raft_client/test/client_invariants_pbt_test.dart \
-  packages/raft_client/test/client_remaining_counterexamples_test.dart \
-  packages/raft_theme/test/theme_p8_p10_invariants_pbt_test.dart \
-  packages/raft_ui/test/ui_p6_p9_invariants_pbt_test.dart \
-  apps/raft_flutter/test/data_and_nav_invariants_pbt_test.dart \
-  apps/raft_flutter/test/remaining_counterexamples_test.dart
+(cd packages/raft_sync && TZ=UTC ../../tool/flutter test test/sync_invariants_pbt_test.dart) && \
+(cd packages/raft_client && TZ=UTC ../../tool/flutter test test/client_invariants_pbt_test.dart test/client_remaining_counterexamples_test.dart) && \
+(cd packages/raft_theme && TZ=UTC ../../tool/flutter test test/theme_p8_p10_invariants_pbt_test.dart) && \
+(cd packages/raft_ui && TZ=UTC ../../tool/flutter test test/ui_p6_p9_invariants_pbt_test.dart) && \
+(cd apps/raft_flutter && TZ=UTC ../../tool/flutter test test/data_and_nav_invariants_pbt_test.dart test/remaining_counterexamples_test.dart)
 ```
 
 To verify the model checker itself can still catch regressions (mutation self-test):

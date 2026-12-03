@@ -67,7 +67,7 @@ class MessageTranslationEntry {
   final String? reason, translatedContent, sourceLanguage, targetLanguage;
   final String? originalContent;
 
-  /// The request whose 30 s timeout fails this entry while still pending.
+  /// The request that still owns the entry, including after a UI timeout.
   final int? pendingBatch;
   final bool? showOriginal;
 
@@ -100,6 +100,7 @@ class MessageTranslationEntry {
     reason: 'provider_timeout',
     targetLanguage: targetLanguage,
     originalContent: originalContent,
+    pendingBatch: pendingBatch,
     showOriginal: showOriginal,
   );
 }
@@ -823,6 +824,10 @@ class MessageTranslationStore extends ChangeNotifier {
         final previous = _entries[id];
         if (previous?.pendingBatch != serial) continue;
         final entry = _entry(result, original[id], previous?.showOriginal);
+        if (entry.status == MessageTranslationStatus.pending &&
+            previous?.status == MessageTranslationStatus.failed) {
+          continue;
+        }
         _entries[id] = entry.status == MessageTranslationStatus.pending
             ? MessageTranslationEntry(
                 messageId: id,
