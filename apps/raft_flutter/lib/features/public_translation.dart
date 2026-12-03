@@ -4,16 +4,15 @@
 // requests go to `POST /public/servers/:slug/message-translations:batch`, and
 // a signed-out visitor keeps the preferences in the browser
 // (`raft:public-translation-preferences:v1`) instead of the account.
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/message_translation_store.dart';
 import '../data/workspace_cache.dart';
+import 'message_translation_status.dart';
 
 /// Web `PUBLIC_TRANSLATION_PREFERENCES_KEY`.
 const publicTranslationPreferencesKey =
@@ -127,44 +126,9 @@ Widget? publicTranslationStatus(
   MessageTranslationStore store,
   RaftMessage message,
   MessageTranslationPresentation translation,
-) {
-  final entry = translation.entry;
-  if (entry == null || !entry.indicated) return null;
-  final RaftMessageTranslationStatus status;
-  if (entry.hasContent) {
-    final original = translation.showingOriginal;
-    status = RaftMessageTranslationStatus(
-      tone: RaftMessageTranslationTone.normal,
-      actionLabel: raftText(
-        context,
-        original ? 'Show Translation' : 'Show Original',
-      ),
-      tooltip: raftText(
-        context,
-        original
-            ? 'Original shown. Show translation'
-            : 'Translated. Show original',
-      ),
-      onAction: () => store.setShowOriginal(message.id, !original),
-    );
-  } else if (entry.status == MessageTranslationStatus.pending) {
-    status = RaftMessageTranslationStatus(
-      tone: RaftMessageTranslationTone.pending,
-      message: raftText(context, 'Translating…'),
-      tooltip: raftText(context, 'Translating'),
-    );
-  } else {
-    final unavailable = raftText(context, 'Translation unavailable');
-    status = RaftMessageTranslationStatus(
-      tone: RaftMessageTranslationTone.failed,
-      message: unavailable,
-      actionLabel: raftText(context, 'Retry'),
-      tooltip: unavailable,
-      onAction: () => unawaited(store.translate(message)),
-    );
-  }
-  return KeyedSubtree(
-    key: ValueKey('message-translation-indicator-${message.id}'),
-    child: status,
-  );
-}
+) => buildMessageTranslationStatus(
+  context,
+  message,
+  translation,
+  store: () => store,
+);

@@ -10633,12 +10633,6 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.translationStatus": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
-      },
       "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.withQuotedPreview": {
         "role": "unresolved",
         "familyRefs": [],
@@ -13098,6 +13092,12 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "apps/raft_flutter/lib/features/message_translation_status.dart#function:buildMessageTranslationStatus": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "message presentation",
+        "reason": "Composes the shared translation indicator with the store chosen by the chat or public message surface."
       },
       "apps/raft_flutter/lib/features/mobile_components_previews.dart#function:sourceMobileNavigationCompactPreview": {
         "role": "unresolved",

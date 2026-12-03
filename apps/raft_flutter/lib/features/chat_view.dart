@@ -45,6 +45,7 @@ import 'attachment_view.dart';
 import 'media_items.dart';
 import 'attachment_shape.dart';
 import 'message_presentation.dart';
+import 'message_translation_status.dart';
 import 'chat_navigation.dart';
 import 'message_saved_action.dart';
 import 'message_hover_toolbar.dart';
@@ -2475,53 +2476,6 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   /// Web `formatShortDateTime` in the account's zone and hour cycle.
   String Function(DateTime) quotedTimestamp() => timeFormatter.shortDateTime;
 
-  /// Web MessageItem `TranslationIndicator`.
-  Widget? translationStatus(
-    RaftMessage m,
-    MessageTranslationPresentation translation,
-  ) {
-    final entry = translation.entry;
-    if (entry == null || !entry.indicated) return null;
-    final RaftMessageTranslationStatus status;
-    if (entry.hasContent) {
-      final original = translation.showingOriginal;
-      status = RaftMessageTranslationStatus(
-        tone: RaftMessageTranslationTone.normal,
-        actionLabel: raftText(
-          context,
-          original ? 'Show Translation' : 'Show Original',
-        ),
-        tooltip: raftText(
-          context,
-          original
-              ? 'Original shown. Show translation'
-              : 'Translated. Show original',
-        ),
-        onAction: () =>
-            w.services.translations.setShowOriginal(m.id, !original),
-      );
-    } else if (entry.status == MessageTranslationStatus.pending) {
-      status = RaftMessageTranslationStatus(
-        tone: RaftMessageTranslationTone.pending,
-        message: raftText(context, 'Translating…'),
-        tooltip: raftText(context, 'Translating'),
-      );
-    } else {
-      final unavailable = raftText(context, 'Translation unavailable');
-      status = RaftMessageTranslationStatus(
-        tone: RaftMessageTranslationTone.failed,
-        message: unavailable,
-        actionLabel: raftText(context, 'Retry'),
-        tooltip: unavailable,
-        onAction: () => unawaited(w.services.translations.translate(m)),
-      );
-    }
-    return KeyedSubtree(
-      key: ValueKey('message-translation-indicator-${m.id}'),
-      child: status,
-    );
-  }
-
   List<RaftMessageSemanticsAction> translationSemanticsActions(RaftMessage m) {
     final translation = w.services.translations.present(m);
     final entry = translation.entry;
@@ -2599,7 +2553,12 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       content: translation.translatedContent ?? m.content,
       body: translatedBody(m, translation, fontSize),
       bodyFontSize: fontSize,
-      translation: translationStatus(m, translation),
+      translation: buildMessageTranslationStatus(
+        context,
+        m,
+        translation,
+        store: () => w.services.translations,
+      ),
       modelLabel: currentAgentModel(m),
       subtitle: senderSubtitle(m),
       delegatedLabel: delegatedByLabel(context, m, continuation: continuation),
