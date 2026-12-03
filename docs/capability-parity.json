@@ -520,7 +520,7 @@
    "status": "covered",
    "webEntry": "packages/web/src/store/translationStore.ts | MessageItem translation indicator (Show original / Show translation / Retry) and context menu 'Translate' (manual mode); auto mode batches visible rows",
    "gate": "server translation enabled + user translation mode auto/manual + target language",
-   "flutterEntry": "message_translation_store.dart batch; chat_view.dart translation indicator and menu 'Translate'",
+   "flutterEntry": "message_translation_store.dart batch, message_translation_status.dart indicator, message_context_menu_sections.dart Translate menu",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/message_translation_store.dart",
@@ -795,7 +795,7 @@
    "status": "covered",
    "webEntry": "Settings > Language & Region translation rows (packages/web/src/features/settings/language-region/LanguageRegionSection.tsx, settings.language.translation*; target 'Same as display language'), packages/web/src/store/translationStore.ts (followDisplayLanguage), MessageItem translate toggles",
    "gate": "",
-   "flutterEntry": "raft_ui settings_language.dart ('Translation mode'), features/translation_language_options.dart, data/message_translation_store.dart (followDisplayLanguage), chat_view.dart 'Translate' / 'Show original' / 'Show translation'",
+   "flutterEntry": "raft_ui settings_language.dart, translation_language_options.dart, message_translation_store.dart followDisplayLanguage, and message_translation_status.dart per-message toggle",
    "flutterRefs": [
     {
      "file": "packages/raft_ui/lib/src/settings_language.dart",
@@ -806,8 +806,8 @@
      "needle": "static void followDisplayLanguage"
     },
     {
-     "file": "apps/raft_flutter/lib/features/chat_view.dart",
-     "needle": "Show original"
+     "file": "apps/raft_flutter/lib/features/message_translation_status.dart",
+     "needle": "Show Original"
     }
    ],
    "justification": "",
@@ -2091,14 +2091,14 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/message/MessageItem.tsx | MessageItem TranslationIndicator + MessageItemTranslationOriginal",
    "gate": "translation enabled for the viewer",
-   "flutterEntry": "chat_view.dart translation action rows ('Show translation' / 'Show original' / 'Retry') and bilingual body",
+   "flutterEntry": "message_translation_status.dart for Show Translation, Show Original and Retry, chat_view.dart for the bilingual body",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/chat_view.dart",
+     "file": "apps/raft_flutter/lib/features/message_translation_status.dart",
      "needle": "'Show Translation'"
     },
     {
-     "file": "apps/raft_flutter/lib/features/chat_view.dart",
+     "file": "apps/raft_flutter/lib/features/message_translation_status.dart",
      "needle": "'Translation unavailable'"
     }
    ],
