@@ -167,6 +167,17 @@ final class RaftQuoteDraft {
     );
   }
 
+  /// Open an empty reply field between two adjacent quotes.
+  RaftQuoteDraft insertReplyBetweenQuotes(int partIndex) {
+    if (parts[partIndex] is! RaftQuoteReference ||
+        parts[partIndex + 1] is! RaftQuoteReference) {
+      throw ArgumentError.value(partIndex, 'partIndex', 'Must separate quotes');
+    }
+    return RaftQuoteDraft._(
+      parts.toList()..insert(partIndex + 1, const RaftQuoteText('')),
+    );
+  }
+
   /// Remove a quote and join neighboring text parts. The caret returns to
   /// their seam or another surviving text part.
   ({RaftQuoteDraft draft, int partIndex, int offset}) removeQuote(

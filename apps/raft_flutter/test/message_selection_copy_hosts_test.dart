@@ -232,16 +232,47 @@ void main() {
 
     await quoteAt('Middle', firstId, 'First');
     await quoteAt('Tail', secondId, 'Second');
-    final draft = c.w.drafts['c1'];
-    await _end(t);
-    // Let the binding tear down the host before checking the captured draft.
-    addTearDown(
-      () => expect(
-        draft,
+    const expected =
         'Intro\n\n> First excerpt\n> msg=1234abcd\n\n'
-        'Middle\n\n> Second excerpt\n> msg=8765dcba\n\nTail',
-      ),
+        'Middle\n\n> Second excerpt\n> msg=8765dcba\n\nTail';
+    expect(c.w.drafts['c1'], expected);
+
+    Finder chip(String excerpt) => find.descendant(
+      of: find.byType(RaftComposer),
+      matching: find.text(excerpt),
     );
+    c.api.routes['GET /messages/channel/c2'] = (_) => {
+      'messages': [],
+      'hasMore': false,
+    };
+    await t.runAsync(() => c.w.selectChannel(c.w.channels[1]));
+    await flush(t);
+    await t.pumpAndSettle();
+    expect(chip('First excerpt'), findsNothing);
+    await t.runAsync(() => c.w.selectChannel(c.w.channels[0]));
+    await flush(t);
+    await t.pumpAndSettle();
+    expect(chip('First excerpt'), findsOneWidget);
+    expect(chip('Second excerpt'), findsOneWidget);
+    expect(
+      t.widgetList<EditableText>(_composer(view)).map((w) => w.controller.text),
+      ['Intro', 'Middle', 'Tail'],
+    );
+
+    final sent = <String>[];
+    c.api.routes['POST /v2/messages'] = (request) {
+      final content = (request.data as Map)['content'] as String;
+      sent.add(content);
+      return {'message': msg('posted', 'c1', 3, content)};
+    };
+    final submit = find.byKey(const Key('composer-submit'));
+    expect(submit.hitTestable(), findsOneWidget);
+    await t.tap(submit);
+    await flush(t);
+    await t.pumpAndSettle();
+    expect(sent, [expected]);
+    expect(chip('First excerpt'), findsNothing);
+    await _end(t);
   }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 
   for (final (host, thread) in [
