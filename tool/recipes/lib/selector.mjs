@@ -5,6 +5,7 @@
 //   'hover' 'active' 'focus-visible' 'disabled' ...      pseudo-classes on the element
 //   'aria-disabled=true' 'data-loading=true' 'data-open'  attribute selectors on the element
 //   'dark'                                                raft-ui `dark` custom variant
+//   'dir(rtl)'                                            inherited right-to-left direction
 //   'not:disabled'                                        negated atom
 //   'is(a,button)'                                        element-type alternatives (raft-ui `[a,button]:` variant);
 //                                                         inert in Flutter, like the bare type atoms 'a' / 'button'

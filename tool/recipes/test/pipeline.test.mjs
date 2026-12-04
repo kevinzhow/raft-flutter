@@ -65,7 +65,7 @@ test('every class is resolved, descendant, a marker, or explicitly unresolved', 
 test('condition atoms follow the documented grammar', () => {
   // Complex DOM predicates remain explicit state flags; family adapters must
   // supply them from their actual ancestry. Never discard the predicate.
-  const re = /^(not:)?([a-z-]+(\*|\^|\$|~|\|)?=[^ ]+|[a-z-]+|(width|height|container-width)(>=|<=|<|>)[\d.]+|(?:is|nth-child)\(.+\)|\(.+\)|has:.+|(group|peer)(\/[\w-]+)?:.+|ancestor:.+|in:.+|container:[\w-]+ \(width (?:>=|<) [\d.]+(?:rem|px)\))$/;
+  const re = /^(not:)?([a-z-]+(\*|\^|\$|~|\|)?=[^ ]+|[a-z-]+|(width|height|container-width)(>=|<=|<|>)[\d.]+|dir\((ltr|rtl)\)|(?:is|nth-child)\(.+\)|\(.+\)|has:.+|(group|peer)(\/[\w-]+)?:.+|ancestor:.+|in:.+|container:[\w-]+ \(width (?:>=|<) [\d.]+(?:rem|px)\))$/;
   const bad = new Set();
   for (const u of model.utilities) for (const l of u.layers) for (const a of l.atoms) if (!re.test(a)) bad.add(a);
   assert.deepEqual([...bad], []);
@@ -79,6 +79,25 @@ test('responsive typography keeps coarse and narrow devices at the base scale', 
     });
     assert.equal(style.get('self').get('font-size').v, expected, `${width} fine=${fine}`);
   }
+});
+
+test('horizontal overflow mask follows logical start and end', () => {
+  const index = model.utilities.findIndex(u => u.name === 'mask-fade-x');
+  const mask = (overflow, rtl) => {
+    const flags = new Set(['data-overflow=' + overflow, ...(rtl ? ['dir(rtl)'] : [])]);
+    return cascade(model.utilities, [index], {flags}, {
+      registered: new Map(Object.entries(model.registered)),
+      isToken: (name) => name === '--fade-edge',
+    }).get('self').get('mask-image');
+  };
+  for (const [overflow, rtl, expected] of [
+    ['start', false, 'right'], ['end', false, 'left'],
+    ['start', true, 'left'], ['end', true, 'right'],
+  ]) {
+    assert.equal(mask(overflow, rtl).args[0].items[1].v, expected);
+  }
+  assert.deepEqual(mask('both', true), mask('both', false));
+  assert.equal(mask('none', true), undefined);
 });
 
 test('MemberChoiceList retains its always-search scroller and fill branch', () => {

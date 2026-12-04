@@ -249,7 +249,8 @@ final class RaftUtility {
 /// [flags] are condition atoms; the common ones are constants on this class.
 /// Attribute atoms follow `name=value` (`data-loading=true`) or `name`
 /// (`data-open`); group/peer atoms are `group/<name>:<atom>`; `:has()` atoms
-/// are `has:<relative selector>`. Media queries match against
+/// are `has:<relative selector>`. Supply `dir(rtl)` when the slot inherits
+/// right-to-left direction. Media queries match against
 /// [viewportWidth] / [viewportHeight] / [containerWidth] (logical px); when
 /// those are null, width/height-conditioned rules do not apply.
 class RaftRecipeStates {
