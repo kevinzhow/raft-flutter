@@ -9,7 +9,7 @@ class ChannelConversionStrip extends StatefulWidget {
   const ChannelConversionStrip({
     super.key,
     required this.job,
-    required this.admissionPending,
+    required this.status,
     required this.connectionWarning,
     required this.busy,
     this.error,
@@ -19,7 +19,8 @@ class ChannelConversionStrip extends StatefulWidget {
   });
 
   final Map<String, dynamic> job;
-  final bool admissionPending, connectionWarning, busy;
+  final String status;
+  final bool connectionWarning, busy;
   final String? error;
   final VoidCallback? onCheckStatus, onRetry, onCancel;
 
@@ -49,13 +50,11 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
 
   @override
   Widget build(BuildContext context) {
-    final failed = widget.job['status'] == 'failed';
+    final failed = widget.status == 'failed';
     final error = _displayError(context);
     final title = raftText(context, 'Connecting with people outside…');
     final phase = conversionPhase(widget.job['phase'] as String? ?? '');
-    final percent = widget.admissionPending && widget.job.isEmpty
-        ? 0
-        : phase.percent;
+    final percent = widget.status == 'pending' ? 0 : phase.percent;
     final tokens = RaftTokens.of(context);
     final calloutScale = tokens.typeSlot('callout');
     final callout = tokens.scale(calloutScale);
@@ -80,13 +79,18 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
           ),
         if (failed || (error != null && error.isNotEmpty))
           _notice(
-            failed
+            failed && widget.job.isNotEmpty
                 ? raftFormat(
                     context,
                     "Couldn't finish connecting outside. {error}",
                     {'error': error ?? ''},
                   ).trimRight()
-                : error!,
+                : error != null && error.isNotEmpty
+                ? error
+                : raftText(
+                    context,
+                    'Failed to convert channel to joint channel',
+                  ),
             [
               if (widget.onCancel != null)
                 _button(context, 'Cancel connecting', widget.onCancel),
@@ -94,7 +98,7 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
                 _button(context, 'Retry', widget.onRetry),
             ],
           ),
-        if (!failed)
+        if (widget.status == 'pending' || widget.status == 'running')
           RaftPopoverAnchor(
             controller: menu,
             anchorKey: anchor,

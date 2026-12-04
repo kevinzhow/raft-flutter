@@ -459,17 +459,25 @@ class _ConversionSectionState
       return const SizedBox.shrink();
     }
 
+    // Keep the last receipt for observation, but hide an obsolete failure
+    // while the outcome is unknown. Known running progress can stay visible.
+    var status = snapshot.status;
+    if (!uncertain && awaiting) status = 'pending';
+    if (uncertain && status != 'running') status = 'idle';
+    final showsJob = status == 'running' || status == 'failed';
     return ChannelConversionStrip(
-      admissionPending: awaiting && !uncertain,
-      job: awaiting && !uncertain ? const {} : snapshot.job,
+      status: status,
+      job: showsJob ? snapshot.job : const {},
       connectionWarning: uncertain,
       busy: busy,
       error: uncertain ? null : error ?? (failure is String ? failure : null),
       onCheckStatus: uncertain ? guard(reload) : null,
-      onRetry: !awaiting && snapshot.job['status'] == 'failed'
+      onRetry: status == 'failed' && snapshot.job['status'] == 'failed'
           ? guard(() => command('retry'))
           : null,
-      onCancel: !awaiting && snapshot.canCancel ? confirmCancel : null,
+      onCancel: showsJob && !awaiting && snapshot.canCancel
+          ? confirmCancel
+          : null,
     );
   }
 

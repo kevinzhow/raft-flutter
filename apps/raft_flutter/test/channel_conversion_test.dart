@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/features/channel_conversion_section.dart';
 import 'package:raft_flutter/features/conversation_panel.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture, host;
 
@@ -271,6 +272,106 @@ void main() {
         'commandId',
       ]);
       expect(find.text('Convert to joint channel'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  for (final retry in [true, false]) {
+    final action = retry ? 'retry' : 'refresh';
+    testWidgets('failed job shows one recovery warning after a $action 500', (
+      t,
+    ) async {
+      final (w, a) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      final failed = channel(
+        job: {...job('failed'), 'error': 'Original verification failed.'},
+      );
+      w.channel = RaftChannel(failed);
+      w.channels = [w.channel!];
+      const channelRead = 'GET /channels/c1';
+      const jobRead = 'GET /channels/conversion-jobs/j1';
+      const retryWrite = 'POST /channels/conversion-jobs/j1/retry';
+      a.routes[channelRead] = (_) => failed;
+      a.routes[jobRead] = (_) => failed;
+      a.routes[retryWrite] = (_) => {'error': 'Temporary server error'};
+
+      await t.pumpWidget(host(ConversationPanel(controller: w)));
+      await flush(t);
+      final priorFailure = find.textContaining('Original verification failed.');
+      final warning = find.textContaining(
+        'Conversion status could not be confirmed.',
+      );
+      final progress = find.text('Connecting with people outside…');
+      final check = find.text('View latest status');
+      expect(priorFailure, findsOneWidget);
+      expect(warning, findsNothing);
+
+      if (retry) {
+        a.statuses[retryWrite] = 500;
+        await t.tap(find.text('Retry'));
+      } else {
+        a.statuses[channelRead] = 500;
+        w.emit(const RaftEvent('channel:updated', {'channelId': 'c1'}));
+      }
+      await flush(t);
+      expect(warning, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ChannelConversionSection),
+          matching: find.byType(RaftPanelNotice),
+        ),
+        findsOneWidget,
+      );
+      expect(priorFailure, findsNothing);
+      expect(progress, findsNothing);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Cancel connecting'), findsNothing);
+
+      final running = channel(job: job('running'));
+      a.statuses.remove(channelRead);
+      a.routes[channelRead] = (_) => running;
+      a.routes[jobRead] = (_) => running;
+      await t.tap(check);
+      await flush(t);
+      expect(warning, findsNothing);
+      expect(priorFailure, findsNothing);
+      expect(progress, findsOneWidget);
+      expect(
+        a.calls.where((c) => c.path.endsWith('/retry')),
+        hasLength(retry ? 1 : 0),
+      );
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+  testWidgets(
+    'failed admission without a job shows an error without progress',
+    (t) async {
+      final (w, a) = (await t.runAsync(fixture))!;
+      addTearDown(w.dispose);
+      final failed = channel(
+        command: {
+          'id': 'start-1',
+          'kind': 'start',
+          'status': 'failed',
+          'error': 'Could not reserve the source channel.',
+        },
+      );
+      w.channel = RaftChannel(failed);
+      w.channels = [w.channel!];
+      a.routes['GET /channels/c1'] = (_) => failed;
+
+      await t.pumpWidget(host(ConversationPanel(controller: w)));
+      await flush(t);
+      expect(
+        find.text('Could not reserve the source channel.'),
+        findsOneWidget,
+      );
+      expect(find.text('Connecting with people outside…'), findsNothing);
+      expect(find.text('View'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+      expect(
+        a.calls.where((c) => c.path.contains('/conversion-jobs/')),
+        isEmpty,
+      );
       await t.pumpWidget(const SizedBox());
     },
   );

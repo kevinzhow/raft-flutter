@@ -22,7 +22,7 @@ class _ConversionPreviewState extends State<_ConversionPreview> {
       if (status == 'running' || status == 'failed')
         ChannelConversionStrip(
           job: {'status': status, 'phase': 'online_move'},
-          admissionPending: false,
+          status: status,
           connectionWarning: false,
           busy: false,
           error: status == 'failed' ? 'Verification failed.' : null,
