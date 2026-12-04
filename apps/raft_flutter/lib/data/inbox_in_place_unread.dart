@@ -201,6 +201,13 @@ class InboxInPlaceUnread {
     _highWater.clear();
   }
 
+  bool holdsFrontier(Map row, DateTime now) {
+    final local = _highWater[activityScopeId(row)];
+    return local != null &&
+        !now.isAfter(local.until) &&
+        canonicalUint64(row['latestActivitySeq']) == local.seq;
+  }
+
   /// Patches [message]'s row of [rows] in place (Web `receiveChannelMessage` /
   /// `receiveThreadReply`). Null when no loaded row is touched. The caller
   /// patches every list it shows, then calls [noteApplied] once.

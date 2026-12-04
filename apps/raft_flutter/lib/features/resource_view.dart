@@ -1081,8 +1081,14 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   }
 
   void sharedInboxChanged() {
-    // A read of this page in flight is at least as new as the store's.
+    // Keep the page's active request and its current filter together.
     if (!mounted || activeLoad != null) return;
+    final retryView = activityFacets.omissionView;
+    activityFacets.omissionView = null;
+    if (retryView != null && retryView == listView) {
+      unawaited(reconcile());
+      return;
+    }
     final seed = sharedInboxSeed();
     if (seed != null) {
       unawaited(load(keep: true, quietErrors: true, seed: seed));
@@ -1243,6 +1249,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     dragFeedbackRevision.value++;
     rows = [];
     rowsView = null;
+    activityFacets.omissionView = null;
     viewWindows.clear();
     trailingReconcile = false;
     activityLocalFrontiers.clear();
@@ -2404,8 +2411,37 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         final fetched = (list as List)
             .map((e) => Map<String, dynamic>.from(e))
             .toList();
-        var accepted = fetched;
         final activityWindow = widget.section == 'activity';
+        if (activityWindow &&
+            seed == null &&
+            keep &&
+            !append &&
+            view == rowsView &&
+            globalInbox &&
+            (filter == 'all' || filter == 'unread') &&
+            advanced.direction == 'desc' &&
+            advanced.channelId == null &&
+            query.text.trim().isEmpty &&
+            value is Map &&
+            sharedInbox?.shouldHoldOmittedLiveRows(
+                  served: normalizeTaskConversationRows(fetched),
+                  shown: rows,
+                  hasMore: value['hasMore'] == true,
+                  patchedHere: (row) {
+                    final frontier = activityLocalFrontiers[rowKey(row)];
+                    return frontier != null &&
+                        frontier == activityFrontier(row);
+                  },
+                  unread: filter == 'unread',
+                ) ==
+                true) {
+          // The current page is still the accepted page. Its pagination and
+          // totals stay together until the store's convergence reads settle.
+          activityFacets.omissionView = view;
+          return;
+        }
+        if (activityWindow) activityFacets.omissionView = null;
+        var accepted = fetched;
         var unreadDelta = 0;
         if (activityWindow) {
           final known = applyKnownReads(

@@ -27,6 +27,9 @@ class ActivityPageState {
   final reload = ActivityScopeReload();
   final toAnswer = ActivityToAnswerState();
 
+  /// Reconcile this mounted filter when the shared inbox next converges.
+  String? omissionView;
+
   /// 503 `rw_unconfigured`: Activity is unavailable, not failed.
   bool unavailable = false;
 

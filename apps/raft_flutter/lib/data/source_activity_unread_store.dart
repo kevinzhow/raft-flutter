@@ -333,6 +333,23 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         payload['serverId'] != workspace.client.serverId) {
       return;
     }
+    if (changesAuthority(event.name) && _convergence.hasPending) {
+      final id = payload is Map ? payload['channelId'] ?? payload['id'] : null;
+      final affected = <String?>{
+        for (final row in _rows)
+          if (rowChannelIds(row).contains(id)) activityScopeId(row),
+        if (_window?['items'] case final List items)
+          for (final row in items.whereType<Map>())
+            if (rowChannelIds(row).contains(id)) activityScopeId(row),
+      };
+      _convergence.forgetWhere(
+        (scope) =>
+            id is! String ||
+            id.isEmpty ||
+            scope == id ||
+            affected.contains(scope),
+      );
+    }
     _handleEvent(event);
     if (!_disposed && _pageEvent(event)) _pageEvents.add(event);
   }
@@ -746,6 +763,77 @@ class SourceActivityUnreadStore extends ChangeNotifier {
     return from != null && from.isFinite && seq != null && seq < from;
   }
 
+  /// A covered page that omits an already shown live row can still predate
+  /// its socket event. Keep the accepted page boundary during convergence.
+  /// Any other missing row leaves the response authoritative.
+  bool shouldHoldOmittedLiveRows({
+    required List<Map<String, dynamic>> served,
+    required Iterable<Map<String, dynamic>> shown,
+    required bool hasMore,
+    required bool Function(Map<String, dynamic>) patchedHere,
+    bool unread = false,
+  }) {
+    if (!hasAcceptedWindow ||
+        !_convergence.hasPending ||
+        !raftCanReadAdmittedConversation(workspace.server?.string('role'))) {
+      return false;
+    }
+    final servedKeys = served.map(activityItemKey).toSet();
+    final boundary = hasMore && served.isNotEmpty
+        ? _rowTime(served.last)
+        : null;
+    if (hasMore && boundary == null) return false;
+    final waiting = {
+      for (final want in _convergence.pending) want.channelId: want.seq,
+    };
+    var omitted = false;
+    for (final row in shown) {
+      if (servedKeys.contains(activityItemKey(row))) continue;
+      final scope = activityScopeId(row);
+      final seq = waiting[scope];
+      final time = _rowTime(row);
+      if (seq == null ||
+          seq != activityFrontier(row) ||
+          boundary != null && (time == null || time.isBefore(boundary)) ||
+          !patchedHere(row) ||
+          !_canHoldOmitted(row, unread: unread)) {
+        return false;
+      }
+      omitted = true;
+    }
+    return omitted;
+  }
+
+  static DateTime? _rowTime(Map row) {
+    final timestamp = row['lastActivityAt'] ?? row['lastMessageAt'];
+    return timestamp is String ? DateTime.tryParse(timestamp) : null;
+  }
+
+  bool _canHoldOmitted(Map<String, dynamic> row, {required bool unread}) {
+    final thread = row['kind'] == 'thread';
+    if (thread && row['isFollowing'] != true) return false;
+    final id = thread ? row['parentChannelId'] : activityScopeId(row);
+    if (id is! String || id.isEmpty) return false;
+    final channel = [
+      ...workspace.channels,
+      ...workspace.dms,
+    ].where((channel) => channel.id == id).firstOrNull;
+    if (channel == null) {
+      // The inbox can mount before the channel directory. Only an explicitly
+      // public row already admitted by this inbox can fill that gap.
+      final type = row[thread ? 'parentChannelType' : 'channelType'];
+      if (type != 'channel') return false;
+    } else if (!channel.joined ||
+        channel.archived ||
+        channel.json['deletedAt'] != null ||
+        channel.flag('activityMuted')) {
+      return false;
+    }
+    final capabilities = channel?.json['channelCapabilities'];
+    return !(capabilities is Map && capabilities['viewChannel'] == false) &&
+        (!unread || _count(_projectWindowRow(row)['unreadCount']) > 0);
+  }
+
   /// Accept the actual Activity DTO, including its server-wide total when the
   /// page is filtered. This also supersedes an older background count response.
   void acceptWindow(
@@ -769,9 +857,22 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         .map(Map<String, dynamic>.from)
         .map(normalizeTaskConversationRow)
         .toList();
+    final shown = _window?['items'];
+    final now = clock();
+    if (firstPage &&
+        shown is List &&
+        shouldHoldOmittedLiveRows(
+          served: served,
+          shown: shown.whereType<Map<String, dynamic>>(),
+          hasMore: window['hasMore'] == true,
+          patchedHere: (row) => _inPlace.holdsFrontier(row, now),
+        )) {
+      _convergence.observe(served);
+      return;
+    }
     // A served row still behind a row patched in place keeps its unread.
     _inPlace.counted.noteServed(served, reset: firstPage);
-    final kept = _inPlace.keepAhead(served, _rows, now: clock());
+    final kept = _inPlace.keepAhead(served, _rows, now: now);
     final rows = kept.rows;
     final supplied = window['totalUnreadCount'];
     final served0 = supplied == null

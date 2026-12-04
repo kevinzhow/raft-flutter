@@ -163,16 +163,28 @@ class InboxConvergence {
         if (want.satisfiedBy(rows)) want,
     ];
     for (final want in done) {
-      _wants.remove(want.channelId);
-      _failures.remove(want.channelId);
-      for (final timer in want.timers) {
-        timer.cancel();
-      }
-      for (final (completer, timer)
-          in _waiters.remove(want) ?? const <(Completer<bool>, Timer)>[]) {
-        timer.cancel();
-        if (!completer.isCompleted) completer.complete(true);
-      }
+      _finish(want, reached: true);
+    }
+  }
+
+  /// A channel authority change invalidates the corresponding pending facts.
+  void forgetWhere(bool Function(String channelId) matches) {
+    for (final want
+        in _wants.values.where((want) => matches(want.channelId)).toList()) {
+      _finish(want, reached: false);
+    }
+  }
+
+  void _finish(InboxWant want, {required bool reached}) {
+    _wants.remove(want.channelId);
+    _failures.remove(want.channelId);
+    for (final timer in want.timers) {
+      timer.cancel();
+    }
+    for (final (completer, timer)
+        in _waiters.remove(want) ?? const <(Completer<bool>, Timer)>[]) {
+      timer.cancel();
+      if (!completer.isCompleted) completer.complete(reached);
     }
   }
 
