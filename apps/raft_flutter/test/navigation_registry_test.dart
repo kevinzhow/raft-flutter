@@ -12,7 +12,6 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/data/workspace_navigation.dart';
 import 'package:raft_flutter/features/create_agent_dialog.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
 import 'package:raft_flutter/features/desktop_navigation_policy.dart';
 import 'package:raft_flutter/features/fleet_views.dart';
 import 'package:raft_flutter/features/managed_agent_launcher.dart';
@@ -647,7 +646,7 @@ void main() {
     /// item is an in-place action: it must not change the location.
     Finder? opens(String label) => switch (label) {
       'Create Channel' => find.byType(CreateChannelDialog),
-      'Create joint channel' => find.byType(CreateJointChannelDialog),
+      'Create external channel' => find.byType(CreateChannelDialog),
       'New Section…' ||
       'Edit section' => find.byKey(const ValueKey('sidebar-section-dialog')),
       'Archive' ||
@@ -704,9 +703,14 @@ void main() {
       expect(find.byType(CreateChannelDialog), findsOneWidget);
       expect(w.location.uri, before);
       await dismiss(tester);
-      await tester.tap(find.bySemanticsLabel('Create joint channel'));
+      await tester.tap(find.bySemanticsLabel('Create external channel'));
       await tester.pumpAndSettle();
-      expect(find.byType(CreateJointChannelDialog), findsOneWidget);
+      expect(
+        tester
+            .widget<CreateChannelDialog>(find.byType(CreateChannelDialog))
+            .prefilledVisibility,
+        'external',
+      );
       expect(w.location.uri, before);
       expect(w.location.settingsPath, isEmpty);
     });
@@ -720,7 +724,7 @@ void main() {
       await walkMenu(tester, () async {
         await tester.longPressAt(tester.getCenter(header('joint')));
         await tester.pumpAndSettle();
-      }, expectLabels: {'Create joint channel', 'New Section…'});
+      }, expectLabels: {'Create external channel', 'New Section…'});
       await walkMenu(tester, () async {
         await tester.longPressAt(tester.getCenter(header('dms')));
         await tester.pumpAndSettle();
@@ -731,7 +735,7 @@ void main() {
     // a fresh page: the menu opens Web's dialogs in place.
     for (final label in const [
       'Create Channel',
-      'Create joint channel',
+      'Create external channel',
       'New Section…',
     ]) {
       testWidgets('sidebar surface menu: $label', (tester) async {

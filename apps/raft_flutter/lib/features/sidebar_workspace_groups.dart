@@ -23,7 +23,6 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
     },
     createChannel: createChannel,
     createJointChannel: createJointChannel,
-    sidebarExternalEnabled: sidebarExternalEnabled,
     sidebarCanCreateJoint: sidebarCanCreateJoint,
     sidebarCreateJointLabel: sidebarCreateJointLabel,
   );
@@ -53,29 +52,16 @@ extension _SidebarWorkspaceGroups on _WorkspaceViewState {
   bool get sidebarCanCreateExternal =>
       const {'owner', 'admin'}.contains(w.server?.string('role'));
 
-  bool get sidebarCanCreateJoint => sidebarExternalEnabled
-      ? sidebarCanCreateExternal
-      : w.can('federateChannels');
+  bool get sidebarCanCreateJoint => sidebarCanCreateExternal;
 
-  String get sidebarCreateJointLabel => sidebarExternalEnabled
-      ? 'Create external channel'
-      : 'Create joint channel';
+  String get sidebarCreateJointLabel => 'Create external channel';
 
-  Future<void> createJointChannel() {
-    if (sidebarExternalEnabled) {
-      return CreateChannelDialog.show(
-        context,
-        controller: w,
-        prefilledVisibility: 'external',
-        onCreated: chooseChannel,
-      );
-    }
-    return CreateJointChannelDialog.show(
-      context,
-      controller: w,
-      onCreated: chooseChannel,
-    );
-  }
+  Future<void> createJointChannel() => CreateChannelDialog.show(
+    context,
+    controller: w,
+    prefilledVisibility: 'external',
+    onCreated: chooseChannel,
+  );
 
   List<Widget> conversationSlivers() => [
     for (final group in sidebarGroups)

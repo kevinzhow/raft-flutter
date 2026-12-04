@@ -31,7 +31,6 @@ class WorkspaceSidebarMenus {
     required this.closeConversation,
     required this.createChannel,
     required this.createJointChannel,
-    required this.sidebarExternalEnabled,
     required this.sidebarCanCreateJoint,
     required this.sidebarCreateJointLabel,
   });
@@ -45,7 +44,7 @@ class WorkspaceSidebarMenus {
   final ValueChanged<String?> setMenuOpenRow;
   final VoidCallback closeConversation;
   final Future<void> Function() createChannel, createJointChannel;
-  final bool sidebarExternalEnabled, sidebarCanCreateJoint;
+  final bool sidebarCanCreateJoint;
   final String sidebarCreateJointLabel;
 
   bool get mounted => context.mounted;
@@ -878,7 +877,7 @@ class WorkspaceSidebarMenus {
         if (canCreateJoint) ...[
           _item(
             sidebarCreateJointLabel,
-            sidebarExternalEnabled ? RaftGlyph.globe : RaftGlyph.gitBranch,
+            RaftGlyph.globe,
             close,
             createJointChannel,
           ),
@@ -980,7 +979,7 @@ class WorkspaceSidebarMenus {
       if (sidebarCanCreateJoint)
         _item(
           sidebarCreateJointLabel,
-          sidebarExternalEnabled ? RaftGlyph.globe : RaftGlyph.gitBranch,
+          RaftGlyph.globe,
           close,
           createJointChannel,
         ),
