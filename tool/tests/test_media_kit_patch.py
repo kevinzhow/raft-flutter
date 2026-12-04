@@ -64,3 +64,15 @@ class MediaKitPatchTests(unittest.TestCase):
         self.assertFalse(needs(self.root, standalone, ['pub', 'get']))
         self.assertFalse(needs(self.root, member, ['--version', '--machine']))
         self.assertFalse(needs(self.root, member, ['clean']))
+
+    def test_workspace_can_be_reached_through_a_directory_alias(self):
+        member = self.root / 'app'
+        member.mkdir()
+        (member / 'pubspec.yaml').write_text('resolution: workspace\n', encoding='utf-8')
+        alias = self.root.parent / (self.root.name + '-alias')
+        try:
+            alias.symlink_to(self.root, target_is_directory=True)
+        except OSError as error:
+            self.skipTest(f'Cannot create a directory alias: {error}')
+        self.addCleanup(alias.unlink)
+        self.assertTrue(media_kit_patch.needs_media_kit(self.root.resolve(), alias / 'app', ['pub', 'get']))

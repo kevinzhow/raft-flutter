@@ -21,7 +21,11 @@ WORKSPACE_COMMANDS = {'analyze', 'assemble', 'build', 'drive', 'install', 'pub',
 
 def needs_media_kit(root, cwd, args):
     command = next((arg for arg in args if not arg.startswith('-')), None)
-    if command not in WORKSPACE_COMMANDS or '--help' in args or not cwd.is_relative_to(root):
+    if command not in WORKSPACE_COMMANDS or '--help' in args:
+        return False
+    # Windows checkouts may be reached through a short junction path.
+    cwd = cwd.resolve()
+    if not cwd.is_relative_to(root):
         return False
     # The lint tool and bindings generator have independent lockfiles.
     for directory in (cwd, *cwd.parents):
