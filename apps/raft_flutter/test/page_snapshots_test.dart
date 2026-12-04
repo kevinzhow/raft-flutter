@@ -524,7 +524,6 @@ void main() {
       a.routes['POST /feature-flags/evaluate'] = (_) => {
         'evaluations': [
           {'key': 'server_guest_v0', 'enabled': true},
-          {'key': channelConversionFlag, 'enabled': true},
         ],
       };
     }

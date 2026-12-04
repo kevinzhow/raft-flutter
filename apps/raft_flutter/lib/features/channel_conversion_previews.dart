@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:raft_ui/previews.dart';
 import 'package:raft_ui/raft_ui.dart';
 
-import 'channel_conversion_progress.dart';
+import 'channel_conversion_strip.dart';
 
-@RaftPreviews('Channel conversion', size: Size(420, 440))
+@RaftPreviews('Channel conversion', size: Size(760, 440))
 @RaftPreviews('Channel conversion phone', size: Size(320, 600))
 Widget channelConversionPreview() => const _ConversionPreview();
 
@@ -17,46 +17,30 @@ class _ConversionPreview extends StatefulWidget {
 class _ConversionPreviewState extends State<_ConversionPreview> {
   String status = 'running';
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: RaftPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            raftText(context, 'Joint channel conversion'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          ChannelConversionProgress(
-            status: status,
-            phase: status == 'done' ? 'done' : 'prepare',
-            error: status == 'failed'
-                ? 'Verification needs attention. Retry or cancel eligible work.'
-                : null,
-          ),
-          RaftToggleGroup<String>(
-            value: {status},
-            onChanged: (next) {
-              if (next.isNotEmpty) setState(() => status = next.first);
-            },
-            items: [
-              for (final choice in ['running', 'failed', 'done', 'canceled'])
-                RaftToggleGroupItem(value: choice, label: choice),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (status == 'failed')
-            RaftButton.text(
-              onPressed: () => setState(() => status = 'running'),
-              child: Text(raftText(context, 'Retry Conversion')),
-            ),
-          if (status == 'running' || status == 'failed')
-            RaftButton.text(
-              onPressed: () => setState(() => status = 'canceled'),
-              child: Text(raftText(context, 'Cancel Conversion')),
-            ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      if (status == 'running' || status == 'failed')
+        ChannelConversionStrip(
+          job: {'status': status, 'phase': 'online_move'},
+          admissionPending: false,
+          connectionWarning: false,
+          busy: false,
+          error: status == 'failed' ? 'Verification failed.' : null,
+          onRetry: status == 'failed'
+              ? () => setState(() => status = 'running')
+              : null,
+          onCancel: () => setState(() => status = 'canceled'),
+        ),
+      RaftToggleGroup<String>(
+        value: {status},
+        onChanged: (next) {
+          if (next.isNotEmpty) setState(() => status = next.first);
+        },
+        items: [
+          for (final choice in ['running', 'failed', 'done', 'canceled'])
+            RaftToggleGroupItem(value: choice, label: choice),
         ],
       ),
-    ),
+    ],
   );
 }

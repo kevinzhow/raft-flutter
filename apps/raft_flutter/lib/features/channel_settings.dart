@@ -194,7 +194,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     _draftDescription = description.text;
     name.addListener(draftChanged);
     description.addListener(draftChanged);
-    flagsKnown = cachedServerFlag(w, channelConversionFlag) != null;
+    flagsKnown = cachedServerFlag(w, SlackChannelPairing.flag) != null;
     load();
     loadFlags();
     ChannelRosterInvalidations.of(w.client).addListener(rosterInvalidated);
@@ -587,8 +587,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   );
   bool visitorShown = false;
 
-  /// The Slack and joint-conversion flags in one evaluation, remembered for
-  /// this server identity so later visits render their sections at once.
+  /// The Slack flag is remembered for this server identity for later visits.
   Future<void> loadFlags() async {
     final serverId = w.server?.id, identity = pageIdentity(w);
     if (serverId == null) return;
@@ -597,7 +596,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         'POST',
         '/feature-flags/evaluate',
         data: featureFlagEvaluateBody(
-          keys: [channelConversionFlag, SlackChannelPairing.flag],
+          keys: [SlackChannelPairing.flag],
           serverId: serverId,
         ),
       );
@@ -606,21 +605,14 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           (result['evaluations'] as List? ?? []).whereType<Map>().any(
             (f) => f['key'] == key && f['enabled'] == true,
           );
-      rememberServerFlag(
-        w,
-        channelConversionFlag,
-        enabled(channelConversionFlag),
-        identity,
-      );
+      final slackEnabled = enabled(SlackChannelPairing.flag);
+      rememberServerFlag(w, SlackChannelPairing.flag, slackEnabled, identity);
       if (mounted && identity == pageIdentity(w)) {
         setState(() {
           flagsKnown = true;
         });
         unawaited(
-          slack.load(
-            canManage: canEditChannel,
-            flagEnabled: enabled(SlackChannelPairing.flag),
-          ),
+          slack.load(canManage: canEditChannel, flagEnabled: slackEnabled),
         );
       }
     } catch (_) {
@@ -866,6 +858,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
               key: ValueKey('conversion-${w.server?.id}-${c.id}'),
               controller: w,
               channelId: c.id,
+              uploadsOnly: true,
             )
           : null,
       nameController: info && !widget.page ? name : null,
@@ -1968,6 +1961,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                         key: ValueKey('conversion-${w.server?.id}-${c.id}'),
                         controller: w,
                         channelId: c.id,
+                        uploadsOnly: true,
                       ),
                     if (!widget.details && showManage && info)
                       const RaftOverflowGroupHeading(

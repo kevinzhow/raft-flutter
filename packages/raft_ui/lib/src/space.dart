@@ -5,7 +5,8 @@
 /// not on it. A value Web really uses off the grid (`gap-[5px]`, `mt-px`,
 /// `py-[1.5px]`) stays only with a `// ds-allow: Web <file> <class>` comment.
 abstract final class RaftSpace {
-  static const double half = 2, x1 = 4, x1_5 = 6, x2 = 8, x3 = 12, x4 = 16;
+  static const double half = 2, x1 = 4, x1_5 = 6, x2 = 8, x2_5 = 10;
+  static const double x3 = 12, x4 = 16;
   static const double x5 = 20, x6 = 24;
 
   /// A 1px `border` (Tailwind `border`). Flutter draws a `DecoratedBox` border
