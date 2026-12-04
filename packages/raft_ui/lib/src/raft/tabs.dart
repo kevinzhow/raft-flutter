@@ -17,6 +17,7 @@ import '../text_scaling.dart' show RaftScaled;
 import '../theme.dart';
 import '../tokens/tokens.dart';
 import 'css_box.dart';
+import 'fit_toolbar.dart' show RaftHorizontalScrollFade;
 import 'ui_tokens.dart';
 
 /// `variant` of `TabsList`: [standard] is the CSS `default` (sticker), [underline] the bare text row.
@@ -280,15 +281,18 @@ class _RaftTabsListState<T> extends State<RaftTabsList<T>> {
       canRequestFocus: false,
       onKeyEvent: navigation,
       child: ClipRect(
-        child: SingleChildScrollView(
-          controller: widget.scrollController,
-          scrollDirection: Axis.horizontal,
-          primary: false,
-          child: Semantics(
-            role: SemanticsRole.tabBar,
-            label: widget.label,
-            explicitChildNodes: true,
-            child: row,
+        child: RaftHorizontalScrollFade(
+          extent: tokens.size('css.fade-edge', fallback: RaftLight.fadeEdge),
+          child: SingleChildScrollView(
+            controller: widget.scrollController,
+            scrollDirection: Axis.horizontal,
+            primary: false,
+            child: Semantics(
+              role: SemanticsRole.tabBar,
+              label: widget.label,
+              explicitChildNodes: true,
+              child: row,
+            ),
           ),
         ),
       ),

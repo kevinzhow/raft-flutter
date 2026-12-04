@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -35,6 +37,71 @@ BoxDecoration _decoration(WidgetTester tester, String key) {
 }
 
 void main() {
+  testWidgets('overflow fades the logical edge in both text directions', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+
+    Future<(int, int)> edgeAlpha() async {
+      final mask = tester.widget<ShaderMask>(find.byType(ShaderMask));
+      const bounds = Rect.fromLTWH(0, 0, 100, 1);
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder)
+          .drawRect(bounds, Paint()..shader = mask.shaderCallback(bounds));
+      final picture = recorder.endRecording();
+      try {
+        return (await tester.runAsync(() async {
+          final image = await picture.toImage(100, 1);
+          try {
+            final rgba = (await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            ))!;
+            return (rgba.getUint8(3), rgba.getUint8(399));
+          } finally {
+            image.dispose();
+          }
+        }))!;
+      } finally {
+        picture.dispose();
+      }
+    }
+
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        _app(
+          false,
+          Directionality(
+            key: ValueKey(direction),
+            textDirection: direction,
+            child: SizedBox(
+              width: 100,
+              child: RaftTabsList<String>(
+                tabs: _items,
+                value: 'a',
+                onChanged: null,
+                scrollController: controller,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.position.maxScrollExtent, greaterThan(0));
+      final rtl = direction == TextDirection.rtl;
+      final (startLeft, startRight) = await edgeAlpha();
+      expect(rtl ? startLeft : startRight, lessThan(16));
+      expect(rtl ? startRight : startLeft, 255);
+
+      controller.jumpTo(controller.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      final (endLeft, endRight) = await edgeAlpha();
+      expect(rtl ? endRight : endLeft, lessThan(16));
+      expect(rtl ? endLeft : endRight, 255);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   for (final dark in raftThemeMatrix([false, true])) {
     final mode = dark ? 'dark' : 'light';
     final ui = RaftUiColors.of(dark);
