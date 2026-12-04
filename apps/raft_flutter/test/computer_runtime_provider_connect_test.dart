@@ -388,6 +388,45 @@ void main() {
     expect(find.text('Close'), findsWidgets);
   });
 
+  testWidgets('Qwen connect displays the server refusal sentence', (t) async {
+    const sentence =
+        'Only the person who attached this Computer, or an owner or admin, can connect its runtimes to a provider';
+    api.answers['/qwen/connect-provider'] = (_) =>
+        throw RaftApiException.response(
+          sentence,
+          status: 403,
+          body: {
+            'error': sentence,
+            'code': 'forbidden',
+            'errorCode': 'forbidden',
+          },
+        );
+    await open(t);
+    await pick(t, 'alpha');
+    await typeKey(t, 'runtime-provider-api-key', 'fixture-key');
+    await t.tap(find.byKey(const ValueKey('runtime-provider-connect')));
+    await settle(t, 8);
+    final shownRefusals = find.text(sentence).evaluate().length;
+    final showedSuccess = find
+        .byKey(const ValueKey('runtime-provider-done'))
+        .evaluate()
+        .isNotEmpty;
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(t, 6);
+    final dismissed = find
+        .text('Connect Qwen Code to a provider')
+        .evaluate()
+        .isEmpty;
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump();
+    expect(api.posts, [
+      '/servers/s/machines/c/runtime-auth/qwen/connect-provider',
+    ]);
+    expect(shownRefusals, 1, reason: sentence);
+    expect(showedSuccess, isFalse);
+    expect(dismissed, isTrue);
+  });
+
   testWidgets('no providers: it says so', (t) async {
     api.answers['GET /qwen/providers'] = (_) => {
       'kind': 'listed',
