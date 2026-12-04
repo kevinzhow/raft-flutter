@@ -4,6 +4,5 @@ const Map<String, String> zhCatalogPasswordDisconnectPreview = {
   "This will disconnect:": "这会断开：",
   "{server} · {agents, plural, =0 {No agents on it} one {# agent stops} other {# agents stop}}":
       "{server} · {agents, plural, =0 {上面没有 Agent} other {# 个 Agent 会停止运行}}",
-  "To reconnect a Computer, run raft-computer setup --machine on it and approve the sign-in with an owner or admin account: its page under Computers shows the exact command, and its agents come back with it.":
-      "之后要重新接入计算机，在那台机器上运行 raft-computer setup --machine，并用所有者或管理员的账户批准登录：「计算机」里它的页面会给出完整命令，上面的 Agent 会一起恢复。",
+  "To reconnect a Computer, run raft-computer setup --machine on it and approve the sign-in with an owner or admin account: its page under Computers shows the exact command, and its agents come back with it.": "之后要重新接入计算机，在那台机器上运行 raft-computer setup --machine，并用所有者或管理员的账户批准登录：「计算机」里它的页面会给出完整命令，上面的 Agent 会一起恢复。",
 };
