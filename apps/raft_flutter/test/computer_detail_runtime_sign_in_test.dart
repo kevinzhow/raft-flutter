@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,10 +14,18 @@ import 'support/runtime_auth_fixture.dart';
 class _Workspace extends FixtureWorkspace {
   _Workspace(super.client);
   Map<String, dynamic> view = authView();
+  Future<List<Map<String, dynamic>>> Function(Map<String, dynamic>?)?
+  readWorkspaces;
 
   @override
-  Future<dynamic> query(String path, {Map<String, dynamic>? query}) async =>
-      path.endsWith('/runtime-auth') ? view : super.query(path, query: query);
+  Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
+    if (path.endsWith('/runtime-auth')) return view;
+    final read = readWorkspaces;
+    if (path == '/servers/s/machines/c/workspaces' && read != null) {
+      return read(query);
+    }
+    return super.query(path, query: query);
+  }
 }
 
 Map<String, dynamic> machine({bool attached = true}) => {
@@ -36,9 +46,12 @@ void main() {
     WidgetTester t, {
     bool attached = true,
     bool canAct = true,
+    Future<List<Map<String, dynamic>>> Function(Map<String, dynamic>?)?
+    readWorkspaces,
   }) async {
     final client = FixtureClient();
     w = _Workspace(client)
+      ..readWorkspaces = readWorkspaces
       ..view = authView(
         canAct: canAct,
         supported: ['claude', 'codex', 'pi'],
@@ -110,5 +123,45 @@ void main() {
   testWidgets('usage runtimes still open theirs', (t) async {
     await mount(t);
     expect(chip('claude'), findsOneWidget);
+  });
+
+  testWidgets('workspace Rescan bypasses the Computer cache', (t) async {
+    final queries = <Map<String, dynamic>?>[];
+    final fresh = Completer<List<Map<String, dynamic>>>();
+    List<Map<String, dynamic>> rows(String name) => [
+      {'directoryName': name, 'agentName': name, 'status': 'active'},
+    ];
+    await mount(
+      t,
+      readWorkspaces: (query) async {
+        queries.add(query);
+        return query?['refresh'] == '1' ? fresh.future : rows('Cached Agent');
+      },
+    );
+    final scan = find.byKey(const ValueKey('computer-workspaces-scan'));
+    await t.ensureVisible(scan);
+    expect(queries, isEmpty);
+    await t.tap(scan);
+    await settle(t);
+    expect(queries, [null]);
+    expect(find.text('Cached Agent'), findsOneWidget);
+
+    await t.tap(scan);
+    await t.pump();
+    final waitedForRefresh = t.widget<RaftButton>(scan).onPressed == null;
+    final keptCachedRow = find.text('Cached Agent').evaluate().isNotEmpty;
+    fresh.complete(rows('Fresh Agent'));
+    await settle(t);
+    final showFresh = find.text('Fresh Agent').evaluate().isNotEmpty;
+    final showCached = find.text('Cached Agent').evaluate().isNotEmpty;
+
+    expect(queries, [
+      null,
+      {'refresh': '1'},
+    ]);
+    expect(waitedForRefresh, isTrue);
+    expect(keptCachedRow, isTrue);
+    expect(showFresh, isTrue);
+    expect(showCached, isFalse);
   });
 }
