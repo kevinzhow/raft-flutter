@@ -18,6 +18,10 @@ void main() {
       'filter': 'all',
       'scope': 'saved',
     });
+    expect(ActivityFilterChoice.tasks.query, {
+      'filter': 'all',
+      'scope': 'tasks',
+    });
     expect(ActivityFilterChoice.artifacts.query, {
       'filter': 'all',
       'scope': 'artifacts',
@@ -32,6 +36,7 @@ void main() {
     expect(ActivityFilterChoice.values.where((c) => c.isScope), [
       ActivityFilterChoice.pinned,
       ActivityFilterChoice.saved,
+      ActivityFilterChoice.tasks,
       ActivityFilterChoice.artifacts,
     ]);
   });
@@ -116,6 +121,7 @@ void main() {
     () {
       expect(ActivityFilterChoice.pinned.emptyTitle, 'No pinned conversations');
       expect(ActivityFilterChoice.saved.emptyTitle, 'No saved threads');
+      expect(ActivityFilterChoice.tasks.emptyTitle, 'No tasks here');
       expect(ActivityFilterChoice.artifacts.emptyTitle, 'No Artifacts here');
       expect(ActivityFilterChoice.mentions.emptyTitle, 'No mentions');
       expect(ActivityFilterChoice.unread.emptyTitle, 'No unread conversations');

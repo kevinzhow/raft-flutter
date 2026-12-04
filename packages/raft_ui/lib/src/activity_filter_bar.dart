@@ -24,6 +24,7 @@ enum RaftActivityFilterChoice {
   mentions(RaftGlyph.atSign),
   pinned(RaftGlyph.pin),
   saved(RaftGlyph.bookmark),
+  tasks(RaftGlyph.listTodo),
   artifacts(RaftGlyph.artifact);
 
   const RaftActivityFilterChoice(this.glyph);
@@ -156,7 +157,8 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
                         controller: _menu,
                         entries: [
                           for (final c in RaftActivityFilterChoice.values) ...[
-                            if (c == RaftActivityFilterChoice.pinned)
+                            if (c == RaftActivityFilterChoice.pinned ||
+                                c == RaftActivityFilterChoice.tasks)
                               const RaftMenuEntry.separator(),
                             RaftMenuEntry(
                               label: labels.choices[c] ?? c.name,

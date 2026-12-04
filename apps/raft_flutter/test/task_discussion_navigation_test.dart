@@ -300,7 +300,7 @@ void main() {
       expect(ordinaryRow, findsNothing);
       expect(_text('1 in progress · 0 unread'), findsOneWidget);
       expect(markAll, findsNothing);
-      expect(_in(taskRow, _text('Task row preview')), findsOneWidget);
+      expect(_in(taskRow, _text(v2Task['title'] as String)), findsOneWidget);
 
       await _tap(t, f, taskRow);
       expect(
