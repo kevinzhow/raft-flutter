@@ -23,7 +23,7 @@ void main() {
 
   for (final external in [true, false]) {
     testWidgets(
-      'a joint-channel CTA uses the resolved External flag $external',
+      'a joint-channel CTA opens External with legacy flag $external',
       (tester) async {
         final (fixture, externalLinks) = await cta.mount(
           tester,
@@ -48,8 +48,8 @@ void main() {
         final legacyCount = legacy.evaluate().length;
         await tester.pumpWidget(const SizedBox.shrink());
         expect(externalLinks, isEmpty);
-        expect(externalPrefill, external ? ['external'] : isEmpty);
-        expect(legacyCount, external ? 0 : 1);
+        expect(externalPrefill, ['external']);
+        expect(legacyCount, 0);
       },
     );
   }
@@ -73,13 +73,6 @@ void main() {
         await fixture.mount(tester, 'light', 1280, uri: incoming);
         expect(fixture.router(tester).currentConfiguration, route);
         expect(find.byType(CreateJointChannelDialog), findsNothing);
-        expect(find.byType(CreateChannelDialog), findsNothing);
-        flag.complete({
-          'evaluations': [
-            {'key': 'external_channels_v1', 'enabled': true},
-          ],
-        });
-        await fixture.flush(tester);
         final opened = find.byType(CreateChannelDialog);
         if (role == 'owner') {
           expect(

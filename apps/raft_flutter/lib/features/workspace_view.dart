@@ -74,7 +74,6 @@ import 'channel_settings.dart';
 import 'channel_details_host.dart';
 import 'channel_members.dart';
 import 'create_channel_dialog.dart';
-import 'create_joint_channel_dialog.dart' show CreateJointChannelDialog;
 import 'workspace_settings.dart';
 import 'mobile_resource_direct.dart';
 import 'mobile_settings_owner.dart';

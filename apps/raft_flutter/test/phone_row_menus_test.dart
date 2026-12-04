@@ -7,7 +7,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/data/user_error.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
-import 'package:raft_flutter/features/create_joint_channel_dialog.dart';
+import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -169,15 +169,18 @@ void main() {
 
   double top(WidgetTester tester, Finder f) => tester.getTopLeft(f).dy;
 
-  testWidgets('Joint channels + opens Create Joint Channel in place, not a '
+  testWidgets('Joint channels + opens External creation in place, not a '
       'settings page', (tester) async {
     await setup(tester);
     api.routes['GET /agents'] = (_) => {'agents': []};
     api.routes['GET /servers/s1/members'] = (_) => {'members': []};
     expect(w.can('federateChannels'), isTrue);
-    await tester.tap(find.bySemanticsLabel('Create joint channel'));
+    await tester.tap(find.bySemanticsLabel('Create external channel'));
     await tester.pumpAndSettle();
-    expect(find.byType(CreateJointChannelDialog), findsOneWidget);
+    final form = tester.widget<CreateChannelDialog>(
+      find.byType(CreateChannelDialog),
+    );
+    expect(form.prefilledVisibility, 'external');
     expect(w.section, 'home');
     expect(w.location.settingsPath, isEmpty);
   });
