@@ -171,6 +171,7 @@ Future<Ctx> mount(
   WidgetTester t,
   TapHost host, {
   TransitionBuilder? builder,
+  List<Map<String, dynamic>>? channelSeed,
 }) async {
   t.view.physicalSize = Size(host.width, host.width < 768 ? 844 : 900);
   t.view.devicePixelRatio = 1;
@@ -187,6 +188,14 @@ Future<Ctx> mount(
   ];
   w.channel = w.channels.first;
   channelRoutes(api);
+  final mountedChannelMessages = channelSeed ?? channelMessages;
+  if (channelSeed != null) {
+    api.routes['GET /announcements/active'] = (_) => {'announcements': []};
+    api.routes['GET /messages/channel/c1'] = (_) => {
+      ...channelPage,
+      'messages': channelSeed,
+    };
+  }
   api.routes['GET /channels/inbox'] = (_) => {
     'items': [
       if (host.surface == TapSurface.activityThread)
@@ -216,11 +225,11 @@ Future<Ctx> mount(
   if (section == 'chat') {
     // The chat route shows the accepted window of the open channel.
     w.messageDomain.ledger.ingest(
-      channelMessages,
+      mountedChannelMessages,
       expectedGeneration: w.messageDomain.ledger.generation,
     );
     w.messageDomain.visibleIds['c1'] = {
-      for (final m in channelMessages) m['id'] as String,
+      for (final m in mountedChannelMessages) m['id'] as String,
     };
     w.messageDomain.threadSummaries = Map<String, dynamic>.from(
       channelPage['threadSummariesByParentMessageId'] as Map,
