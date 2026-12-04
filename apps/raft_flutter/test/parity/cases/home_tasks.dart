@@ -742,9 +742,11 @@ final ParityCase _createChannel = ParityCase(
   notes:
       'Product CreateChannelDialog opened through the adaptive form route with the React prefill props '
       '(name, description, public, agent-cindy + visual-human-designer).',
-  build: (_) => const Scaffold(
-    key: ValueKey('create-channel-case-host'),
-    backgroundColor: Colors.white,
+  build: (_) => Builder(
+    builder: (context) => Scaffold(
+      key: const ValueKey('create-channel-case-host'),
+      backgroundColor: RaftTokens.of(context).ui.layerCanvas,
+    ),
   ),
   interact: (tester, ctx) async {
     final base = parityWorkspace(ctx);
