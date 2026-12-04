@@ -25,6 +25,9 @@ class ActivityPageState {
   /// Pinned / Saved reload triggers.
   final reload = ActivityScopeReload();
 
+  /// Reconcile this mounted filter when the shared inbox next converges.
+  String? omissionView;
+
   /// 503 `rw_unconfigured`: Activity is unavailable, not failed.
   bool unavailable = false;
 
