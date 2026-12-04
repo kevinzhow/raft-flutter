@@ -40,9 +40,25 @@ Map<String, dynamic> inPlaceUnreadOf(Map row) => {
 
 // The followed-thread unread rule: these system lines never count.
 const _uncountedThreadSystemSubtypes = {
+  'agent.server_role_hint',
   'channel.self_unfollow_thread',
   'task.deleted_summary',
 };
+
+/// Web 1.45 keeps a quiet line out of a person's Activity position unless
+/// they sent it or it mentions them. The conversation still keeps the line.
+bool quietLineLeavesActivityRow(Map message, String? viewer) {
+  if (message['quietForPeople'] != true || viewer == null) return false;
+  if (message['senderType'] == 'user' && message['senderId'] == viewer) {
+    return false;
+  }
+  final mentions = message['mentions'];
+  return mentions is! List ||
+      !mentions.any(
+        (entry) =>
+            entry is Map && entry['type'] == 'user' && entry['id'] == viewer,
+      );
+}
 
 /// Does a system message count on a thread row? As the server counts it: yes,
 /// unless the person caused it or it is one of the uncounted subtypes; never on
@@ -65,7 +81,7 @@ bool threadSystemMessageCounts(Map row, Map message, String? viewer) {
 /// `liveUnreadFields`). An unfollowed thread row counts nothing, and a thread
 /// row or reply without a seq is left to the re-read.
 Map<String, dynamic> liveUnreadFields(Map row, Map message, LiveUnread? live) {
-  if (live == null || !live.counts) return const {};
+  if (live == null || (!live.counts && !live.mention)) return const {};
   if (row['kind'] == 'thread' &&
       (row['isFollowing'] == false ||
           row['latestActivitySeq'] == null ||
@@ -73,6 +89,8 @@ Map<String, dynamic> liveUnreadFields(Map row, Map message, LiveUnread? live) {
     return const {};
   }
   final counts =
+      live.counts &&
+      message['quietForPeople'] != true &&
       !(row['kind'] == 'thread' &&
           message['messageType'] == 'system' &&
           !threadSystemMessageCounts(row, message, live.viewer));
@@ -176,7 +194,7 @@ class InboxInPlaceUnread {
   static const hold = Duration(seconds: 90);
 
   final counted = InboxCountedIds();
-  final _highWater = <String, ({BigInt seq, DateTime until, bool counts})>{};
+  final _highWater = <String, ({BigInt seq, DateTime until, bool hasUnread})>{};
 
   void reset() {
     counted.reset();
@@ -194,6 +212,7 @@ class InboxInPlaceUnread {
     BigInt? readSeq,
     bool newestFirst = true,
   }) {
+    if (quietLineLeavesActivityRow(message, live.viewer)) return null;
     final scope = message['channelId'], id = message['id'];
     final incoming = canonicalWireSeq(message['seq']);
     if (scope is! String || id is! String || incoming == null) return null;
@@ -215,10 +234,12 @@ class InboxInPlaceUnread {
       if (late == null) return null;
       final next = {...row, ...late};
       final local = _highWater[scope];
-      if (local != null &&
-          local.seq == current &&
-          _count(next['unreadCount']) > _count(row['unreadCount'])) {
-        _highWater[scope] = (seq: local.seq, until: local.until, counts: true);
+      if (local != null && local.seq == current) {
+        _highWater[scope] = (
+          seq: local.seq,
+          until: local.until,
+          hasUnread: true,
+        );
       }
       return (
         rows: [...rows]..[at] = next,
@@ -227,11 +248,12 @@ class InboxInPlaceUnread {
     }
     final advanced = advanceActivityRow(row, message);
     if (advanced == null) return null;
-    final next = {...advanced, ...liveUnreadFields(row, message, live)};
+    final unread = liveUnreadFields(row, message, live);
+    final next = {...advanced, ...unread};
     _highWater[scope] = (
       seq: incoming,
       until: now.add(hold),
-      counts: live.counts || _highWater[scope]?.counts == true,
+      hasUnread: unread.isNotEmpty || _highWater[scope]?.hasUnread == true,
     );
     final moved = newestFirst
         ? [next, ...rows.take(at), ...rows.skip(at + 1)]
@@ -283,13 +305,12 @@ class InboxInPlaceUnread {
             _highWater.remove(scope);
             return row;
           }
-          // The row as the live message left it (preview, seq, order), over
-          // the served frontier; the unread is the local one only if the
-          // message counted.
+          // The row as the live message left it, over the served frontier
+          // and with any locally updated unread fields.
           final next = {
             ...here,
             if (row.containsKey('readState')) 'readState': row['readState'],
-            if (!local.counts) ...inPlaceUnreadOf(row),
+            if (!local.hasUnread) ...inPlaceUnreadOf(row),
           };
           delta += _count(next['unreadCount']) - _count(row['unreadCount']);
           kept.add(next);

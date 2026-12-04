@@ -87,6 +87,7 @@ class ActivityRowWindow extends IndexedActivityRows {
     required bool newestFirst,
     LiveUnread? live,
   }) {
+    if (quietLineLeavesActivityRow(message, live?.viewer)) return null;
     final channel = message['channelId'];
     if (channel is! String || message['id'] is! String) return null;
     for (final rank in _get(_lookup, 'scope:$channel') ?? const <int>[]) {
