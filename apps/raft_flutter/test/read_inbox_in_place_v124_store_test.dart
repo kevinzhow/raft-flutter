@@ -288,7 +288,6 @@ void main() {
     testWidgets('quiet system messages leave Activity where it was unless '
         'they mention the reader', (tester) async {
       final f = await _started(tester);
-      addTearDown(f.store.dispose);
       Map<String, dynamic> notice(int seq, {bool mention = false}) => {
         ..._message(seq, channel: 'c2'),
         'senderType': 'agent',
@@ -300,16 +299,27 @@ void main() {
             {'type': 'user', 'id': 'alice'},
           ],
       };
-      f.client.ingress.add(RaftEvent('message:new', notice(7)));
-      expect(f.store.acceptedRows.first['channelId'], 'c1');
-      expect(_shown(f, 'c2')['latestActivitySeq'], '3');
-      expect(f.store.totalUnreadCount, 2);
+      try {
+        f.client.ingress.add(RaftEvent('message:new', notice(7)));
+        expect(f.store.acceptedRows.first['channelId'], 'c1');
+        expect(_shown(f, 'c2')['latestActivitySeq'], '3');
+        expect(f.store.totalUnreadCount, 2);
 
-      f.client.ingress.add(RaftEvent('message:new', notice(8, mention: true)));
-      expect(f.store.acceptedRows.first['channelId'], 'c2');
-      expect(_shown(f, 'c2')['latestActivitySeq'], '8');
-      expect(_shown(f, 'c2')['hasMention'], isTrue);
-      expect(f.store.totalUnreadCount, 2);
+        f.client.ingress.add(
+          RaftEvent('message:new', notice(8, mention: true)),
+        );
+        expect(f.store.acceptedRows.first['channelId'], 'c2');
+        expect(_shown(f, 'c2')['latestActivitySeq'], '8');
+        expect(_shown(f, 'c2')['hasMention'], isTrue);
+        expect(f.store.totalUnreadCount, 2);
+
+        await _elapse(tester, const Duration(milliseconds: 750));
+        expect(_inbox(f.api).length, greaterThan(1));
+        expect(_shown(f, 'c2')['hasMention'], isTrue);
+        expect(f.store.totalUnreadCount, 2);
+      } finally {
+        f.store.dispose();
+      }
     });
 
     testWidgets('[BP-READ-043] a window still behind the patched row keeps '
