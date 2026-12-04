@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'recipe_surface.dart';
 import 'recipes/panel_notice.g.dart';
 import 'recipes/recipe_runtime.dart' show RaftRecipeStates;
+import 'space.dart';
 import 'theme.dart';
 import 'viewport_breakpoints.dart';
 
@@ -30,6 +31,7 @@ class RaftPanelNotice extends StatelessWidget {
     this.status = RaftPanelNoticeRecipeStatus.warning,
     this.leading,
     this.actions = const [],
+    this.stackActions = false,
   });
 
   final RaftPanelNoticeRecipeStatus status;
@@ -38,6 +40,9 @@ class RaftPanelNotice extends StatelessWidget {
   /// Builds the message in [style], the text style of the strip's content.
   final Widget Function(BuildContext context, TextStyle style) content;
   final List<Widget> actions;
+
+  /// Keep long action labels reachable in a narrow panel.
+  final bool stackActions;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +63,7 @@ class RaftPanelNotice extends StatelessWidget {
     final lineHeight = MediaQuery.textScalerOf(context)
         .scale((style.fontSize ?? 14) * (style.height ?? 20 / 14));
     final gap = recipe.root.columnGap ?? 10;
+    final actionGap = recipe.actions.columnGap ?? RaftSpace.x3;
     return Semantics(
       liveRegion: true,
       container: true,
@@ -65,31 +71,51 @@ class RaftPanelNotice extends StatelessWidget {
         style: recipe.root,
         tokens: tokens,
         width: double.infinity,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (leading != null) ...[leading!, SizedBox(width: gap)],
-            Expanded(child: content(context, style)),
-            if (actions.isNotEmpty) ...[
-              SizedBox(width: gap),
-              // `margin-block: -6px`: the actions are centred on the first
-              // line and overflow it, so a 32px button adds no height.
-              SizedBox(
-                height: lineHeight,
-                child: OverflowBox(
-                  fit: OverflowBoxFit.deferToChild,
-                  minHeight: 0,
-                  maxHeight: double.infinity,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: recipe.actions.columnGap ?? 12,
+        child: stackActions && actions.isNotEmpty
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: gap,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (leading != null) ...[leading!, SizedBox(width: gap)],
+                      Expanded(child: content(context, style)),
+                    ],
+                  ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: actionGap,
+                    runSpacing: gap,
                     children: actions,
                   ),
-                ),
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (leading != null) ...[leading!, SizedBox(width: gap)],
+                  Expanded(child: content(context, style)),
+                  if (actions.isNotEmpty) ...[
+                    SizedBox(width: gap),
+                    // `margin-block: -6px`: the actions are centred on the first
+                    // line and overflow it, so a 32px button adds no height.
+                    SizedBox(
+                      height: lineHeight,
+                      child: OverflowBox(
+                        fit: OverflowBoxFit.deferToChild,
+                        minHeight: 0,
+                        maxHeight: double.infinity,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: actionGap,
+                          children: actions,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ],
-        ),
       ),
     );
   }

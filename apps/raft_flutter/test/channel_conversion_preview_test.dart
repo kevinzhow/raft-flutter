@@ -23,7 +23,12 @@ void main() {
           );
           await t.tap(find.text('failed'));
           await t.pump();
-          expect(find.text('Conversion needs attention'), findsOneWidget);
+          expect(
+            find.text(
+              "Couldn't finish connecting outside. Verification failed.",
+            ),
+            findsOneWidget,
+          );
           expect(
             t
                 .widgetList<Semantics>(find.byType(Semantics))
@@ -34,7 +39,7 @@ void main() {
               .widget<FocusableActionDetector>(
                 find
                     .descendant(
-                      of: find.widgetWithText(RaftButton, 'Retry Conversion'),
+                      of: find.widgetWithText(RaftButton, 'Retry'),
                       matching: find.byType(FocusableActionDetector),
                     )
                     .first,
@@ -44,12 +49,14 @@ void main() {
           await t.pump();
           await t.sendKeyEvent(LogicalKeyboardKey.enter);
           await t.pump();
-          expect(find.text('Preparing conversion'), findsOneWidget);
+          expect(find.text('45%'), findsOneWidget);
+          await t.tap(find.text('View'));
+          await t.pump();
           t
               .widget<FocusableActionDetector>(
                 find
                     .descendant(
-                      of: find.widgetWithText(RaftButton, 'Cancel Conversion'),
+                      of: find.widgetWithText(RaftButton, 'Cancel connecting'),
                       matching: find.byType(FocusableActionDetector),
                     )
                     .first,
@@ -59,7 +66,7 @@ void main() {
           await t.pump();
           await t.sendKeyEvent(LogicalKeyboardKey.enter);
           await t.pump();
-          expect(find.text('Conversion canceled'), findsOneWidget);
+          expect(find.text('Connecting with people outside…'), findsNothing);
           expect(t.takeException(), isNull);
           await t.pumpWidget(const SizedBox());
         }

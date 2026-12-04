@@ -61,6 +61,7 @@ class _Client extends RaftClient {
 
 class _Workspace extends WorkspaceController {
   _Workspace(super.client);
+  void emit(RaftEvent event) => (client as _Client).emit(event);
   String? selected;
   int refreshes = 0;
   @override

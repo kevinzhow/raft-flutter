@@ -7,6 +7,7 @@ import '../data/workspace_controller.dart';
 import '../data/raft_navigation_history.dart';
 import 'channel_files_media.dart';
 import 'channel_announcement_host.dart';
+import 'channel_conversion_section.dart';
 import 'channel_side_area.dart' show insideChannelSideArea;
 import 'channel_side_cards.dart' show ChannelSideCards;
 import 'channel_side_flags.dart';
@@ -222,6 +223,19 @@ class _ConversationPanelState extends State<ConversationPanel> {
                     // presentation; hiding it with Offstage forced relayout.
                     child: Column(
                       children: [
+                        if (!widget.hideHeader &&
+                            channel != null &&
+                            const {
+                              'channel',
+                              'private',
+                              'joint',
+                            }.contains(channel.type) &&
+                            channel.loungeAgentId == null)
+                          ChannelConversionSection(
+                            key: ValueKey('conversion-status-${channel.id}'),
+                            controller: w,
+                            channelId: channel.id,
+                          ),
                         if (!widget.hideHeader && channel != null)
                           ChannelAnnouncementHost(
                             controller: w,

@@ -96,6 +96,11 @@ abstract final class RaftMetrics {
   static const double panelHeader = 56, compactPanelHeader = 48;
   static const double composerGap = 8, composerInputMax = 128;
   static const double attachmentWidth = 176, attachmentHeight = 80;
+
+  /// Web ChannelConversionStrip's height, progress track and steps panel.
+  static const double conversationStatusHeight = 40;
+  static const double conversationStatusProgressWidth = 80;
+  static const double conversationStatusPopoverWidth = 300;
 }
 
 /// Product layout recipe, not per-page coordinate overrides.

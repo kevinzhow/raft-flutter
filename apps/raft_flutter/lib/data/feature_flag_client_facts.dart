@@ -72,8 +72,7 @@ Map<String, Object?> featureFlagEvaluateBody({
 /// and `packages/web/src/store/serverFeatureFlags.ts` at v1.24.0-source.1;
 /// the two server-only keys from `packages/server/src/services`.
 abstract final class RaftFeatureFlags {
-  /// featureFlags.ts:23. External channels; also the gate a channel
-  /// conversion under way follows (see `channelConversionFlag`).
+  /// Legacy gate still read by the external invitation and connection flows.
   static const externalChannels = 'external_channels_v1';
 
   /// featureFlags.ts:50.

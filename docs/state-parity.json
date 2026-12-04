@@ -860,6 +860,28 @@
       "flutterEntry": "apps/raft_flutter/lib/features/chat_view.dart",
       "states": [
         {
+          "state": "partial",
+          "variant": "external channel conversion in progress",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": ["components.channel.conversion-strip.running"],
+          "status": "gap",
+          "justification": "The mounted conversation renders progress and View. The official case has a Web capture and still needs a paired Flutter capture.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
+          "state": "error",
+          "variant": "external channel conversion failed or status unavailable",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": ["components.channel.conversion-strip.failed"],
+          "status": "gap",
+          "justification": "The conversation offers Retry, Cancel when eligible, or a status reread. A paired failure capture is pending.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
           "state": "loading",
           "variant": "Loading...",
           "web": "yes",
@@ -1591,12 +1613,12 @@
         },
         {
           "state": "error",
-          "variant": "conversion / joint invite errors",
+          "variant": "joint invite errors",
           "web": "yes",
           "flutter": "missing",
           "parityCase": [],
           "status": "gap",
-          "justification": "Web channel-conversion and joint-channel flows show retry / cancel-unavailable / resend-invite errors (channel.edit.retryingConversion, cancelConversionUnavailable, failedResendInvite, connectedMetaUnavailable) with no Flutter strings and no cases.",
+          "justification": "The joint-channel settings flow still lacks paired resend-invite and connected-metadata error cases. Conversion status is tracked on the conversation.",
           "size": "M",
           "gapKind": "case-missing"
         },
@@ -10153,17 +10175,46 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
-      "apps/raft_flutter/lib/features/channel_conversion_progress.dart#class:ChannelConversionProgress": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:ChannelConversionStrip": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button", "popover", "progress", "spinner"],
+        "owner": "channel conversation",
+        "reason": "The conversation conversion status composes shared controls in the order defined by ChannelConversionStrip.tsx."
       },
-      "apps/raft_flutter/lib/features/channel_conversion_progress.dart#method:ChannelConversionProgress.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:_ChannelConversionStripState": {
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button", "popover", "progress", "spinner"],
+        "owner": "channel conversation"
+      },
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:ChannelConversionStrip.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["popover"],
+        "owner": "channel conversation"
+      },
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "popover", "progress", "spinner"],
+        "owner": "channel conversation"
+      },
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._notice": {
+        "role": "entry_composition",
+        "familyRefs": ["banner"],
+        "owner": "channel conversation"
+      },
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._button": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "channel conversation"
+      },
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._step": {
+        "role": "entry_composition",
+        "familyRefs": ["spinner"],
+        "owner": "channel conversation"
+      },
+      "apps/raft_flutter/lib/features/channel_conversion_section.dart#method:_ConversionSectionState.confirmCancel": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_section.dart#class:ChannelConversionSection": {
         "role": "unresolved",
