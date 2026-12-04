@@ -8,6 +8,7 @@ final _quoteReferenceLine = RegExp(
 );
 final _blockquote = RegExp(r'^\s{0,3}> ?(.*)$');
 final _openingFence = RegExp(r'^\s{0,3}(`{3,}|~{3,})');
+final _closingFence = RegExp(r'^\s{0,3}(`{3,}|~{3,})\s*$');
 final _lineBreak = RegExp(r'\r?\n');
 final _surroundingBlankLines = RegExp(r'^\n+|\n+$');
 
@@ -21,7 +22,7 @@ String inlineQuoteFallbackMarkdown(String content) {
   final parts = <String>[];
   final prose = <String>[];
   final quote = <({String raw, String inner})>[];
-  RegExp? closingFence;
+  String? openFence;
   var foundQuote = false;
 
   void flushProse() {
@@ -58,9 +59,14 @@ String inlineQuoteFallbackMarkdown(String content) {
   }
 
   for (final line in content.split(_lineBreak)) {
-    if (closingFence != null) {
+    if (openFence != null) {
       prose.add(line);
-      if (closingFence.hasMatch(line)) closingFence = null;
+      final marker = _closingFence.firstMatch(line)?.group(1);
+      if (marker != null &&
+          marker[0] == openFence[0] &&
+          marker.length >= openFence.length) {
+        openFence = null;
+      }
       continue;
     }
     final quoted = _blockquote.firstMatch(line);
@@ -72,11 +78,8 @@ String inlineQuoteFallbackMarkdown(String content) {
     final fence = _openingFence.firstMatch(line);
     if (fence != null) {
       final marker = fence.group(1)!;
-      final character = marker[0];
-      if (character == '~' || !line.substring(fence.end).contains('`')) {
-        closingFence = RegExp(
-          r'^\s{0,3}' + '$character{${marker.length},}' + r'\s*$',
-        );
+      if (marker[0] == '~' || !line.substring(fence.end).contains('`')) {
+        openFence = marker;
       }
     }
     prose.add(line);
