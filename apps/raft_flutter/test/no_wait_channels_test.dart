@@ -7,6 +7,7 @@ import 'package:raft_flutter/features/channel_members.dart';
 import 'package:raft_flutter/features/channel_settings.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
+import 'package:raft_ui/raft_ui.dart';
 
 import 'message_presentation_test.dart' show MessageAdapter;
 import 'support/close_support.dart';
@@ -104,9 +105,7 @@ void main() {
     expect(find.text('Dana'), findsWidgets);
   });
 
-  testWidgets('create channel: the member picker is filled at first frame', (
-    t,
-  ) async {
+  testWidgets('create channel: Next opens the cached member picker', (t) async {
     await prepare(t, const Size(1280, 800));
     await expectOpensWithoutNetwork(
       t,
@@ -115,8 +114,19 @@ void main() {
       open: (context) => CreateChannelDialog.show(context, controller: _w),
       surface: find.byType(CreateChannelDialog),
     );
-    expect(find.text('Cindy'), findsWidgets);
-    expect(find.text('Dana'), findsWidgets);
+    _api.hangAll = true;
+    try {
+      await t.enterText(
+        find.byKey(const ValueKey('create-channel-name')),
+        'test-room',
+      );
+      await t.tap(find.widgetWithText(RaftButton, 'Next'));
+      await frames(t, 6);
+      expect(find.text('Cindy'), findsWidgets);
+      expect(find.text('Dana'), findsWidgets);
+    } finally {
+      _api.hangAll = false;
+    }
   });
 
   testWidgets('channel settings drawer -> members page opens without waiting', (

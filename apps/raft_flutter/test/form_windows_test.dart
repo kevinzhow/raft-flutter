@@ -295,7 +295,7 @@ void registerFormWindowTests(TestPart part) {
   final sheet = find.byType(BottomSheet);
   final dialog = find.byType(RaftDialogFrame);
   const headerCommitLabels = {
-    'create channel': 'Create',
+    'create channel': 'Next',
     'create joint channel': 'Create',
     'invite human': 'Invite',
     'report issue': 'Report',

@@ -32773,6 +32773,18 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "packages/raft_ui/lib/src/presentation.dart#class:_ContentSheetDrag": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "The content-sized form sheet delegates drag dismissal to its owning route."
+      },
+      "packages/raft_ui/lib/src/presentation.dart#class:_ContentSheetDragState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "The content-sized form sheet owns the drag offset and return animation."
+      },
       "packages/raft_ui/lib/src/presentation.dart#class:_DetentSheet": {
         "role": "unresolved",
         "familyRefs": [],
@@ -32838,6 +32850,18 @@
         "familyRefs": [],
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      },
+      "packages/raft_ui/lib/src/presentation.dart#method:_ContentSheetDrag.createState": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "The content-sized form sheet creates its gesture and animation state."
+      },
+      "packages/raft_ui/lib/src/presentation.dart#method:_ContentSheetDragState.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "design-system alignment",
+        "reason": "The drag offset wraps the shared sheet frame. The presentation remains owned by the shared form route."
       },
       "packages/raft_ui/lib/src/presentation.dart#method:_DetentSheet.createState": {
         "role": "unresolved",
