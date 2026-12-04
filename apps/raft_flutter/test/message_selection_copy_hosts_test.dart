@@ -263,6 +263,7 @@ void main() {
     c.api.routes['POST /v2/messages'] = (request) {
       final content = (request.data as Map)['content'] as String;
       sent.add(content);
+      if (sent.length == 1) return (503, {'error': 'Fixture unavailable'});
       return {'message': msg('posted', 'c1', 3, content)};
     };
     final submit = find.byKey(const Key('composer-submit'));
@@ -271,7 +272,68 @@ void main() {
     await flush(t);
     await t.pumpAndSettle();
     expect(sent, [expected]);
+    expect(c.w.drafts['c1'], expected, reason: 'Reject restores one draft');
+    expect(chip('First excerpt'), findsOneWidget);
+    expect(chip('Second excerpt'), findsOneWidget);
+    await t.tap(submit);
+    await flush(t);
+    await t.pumpAndSettle();
+    expect(sent, [expected, expected]);
     expect(chip('First excerpt'), findsNothing);
+    await _end(t);
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+
+  testWidgets('Whole-message actions quote and open a reply between chips', (
+    t,
+  ) async {
+    const firstId = '1234abcd-0000-4000-8000-000000000001';
+    const secondId = '8765dcba-0000-4000-8000-000000000002';
+    final c = await mount(
+      t,
+      _host('chat-1280'),
+      channelSeed: [
+        msg(firstId, 'c1', 1, 'First excerpt'),
+        msg(secondId, 'c1', 2, 'Second excerpt'),
+      ],
+    );
+    await t.tapAt(
+      t.getCenter(find.text('First excerpt')),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryMouseButton,
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('message-menu-quote')));
+    await t.pumpAndSettle();
+
+    final mouse = await _mouse(t);
+    await mouse.moveTo(t.getCenter(c.row(secondId)));
+    await t.pump(const Duration(milliseconds: 200));
+    final toolbarQuote = find.byKey(const Key('message-quote-$secondId'));
+    expect(toolbarQuote.hitTestable(), findsOneWidget);
+    await _click(t, mouse, toolbarQuote);
+
+    const stacked =
+        '> First excerpt\n> msg=1234abcd\n\n'
+        '> Second excerpt\n> msg=8765dcba';
+    expect(c.w.drafts['c1'], stacked);
+    final submit = find.byKey(const Key('composer-submit'));
+    expect(t.widget<RaftComposerAction>(submit).onPressed, isNull);
+    await t.tap(find.byTooltip('Insert reply below'));
+    await t.pump();
+    final view = find.byWidgetPredicate((w) => w is RaftChatView && !w.thread);
+    final reply = _composer(view).first;
+    expect(t.widget<EditableText>(reply).focusNode.hasFocus, isTrue);
+    await t.enterText(reply, 'Between');
+    await t.pump();
+    expect(
+      c.w.drafts['c1'],
+      '> First excerpt\n> msg=1234abcd\n\nBetween\n\n'
+      '> Second excerpt\n> msg=8765dcba',
+    );
+    expect(t.widget<RaftComposerAction>(submit).onPressed, isNotNull);
+    await t.tap(find.byTooltip('Remove quote').last);
+    await t.pump();
+    expect(c.w.drafts['c1'], '> First excerpt\n> msg=1234abcd\n\nBetween');
     await _end(t);
   }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
 

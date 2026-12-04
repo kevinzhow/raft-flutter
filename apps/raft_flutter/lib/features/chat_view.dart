@@ -95,6 +95,7 @@ import 'message_task_projection.dart';
 import 'saved_sidebar_entry.dart';
 import 'attachment_comment_ref.dart';
 import 'composer_slot.dart';
+import 'composer_quote_source.dart';
 import 'workspace_offline_notice.dart';
 import 'dm_read_status.dart';
 import 'icu_message.dart';
@@ -2517,21 +2518,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   bool get usesStructuredQuotes =>
-      !widget.thread &&
-      w.channel?.joined == true &&
-      !const {'dm', 'thread', 'task'}.contains(w.channel?.type);
+      supportsQuoteAuthoring(w, thread: widget.thread);
 
   bool canQuoteMessage(RaftMessage message) =>
-      usesStructuredQuotes &&
-      presentationActive &&
-      !w.client.restoredOffline &&
-      raftQuoteShortId(message.id) != null &&
-      message.channelId == w.channel?.id &&
-      !message.retracted &&
-      !WorkspaceMessages.isPendingSend(message) &&
-      message.string('messageType') != 'system' &&
-      message.json['actionMetadata'] == null &&
-      message.content.trim().isNotEmpty;
+      usesStructuredQuotes && presentationActive && canQuoteSource(w, message);
 
   ValueChanged<String> quoteSelectedText(RaftMessage message) {
     final authority = workspaceAuthority(w);
@@ -2556,14 +2546,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
   }
 
   ({String author, Widget avatar})? quoteSender(String messageId) {
-    final shortId = raftQuoteShortId(messageId);
-    if (shortId == null) return null;
-    final found = rows
-        .where((message) => raftQuoteShortId(message.id) == shortId)
-        .take(2)
-        .toList();
-    if (found.length != 1) return null;
-    final message = found.single;
+    final message = findQuoteSource(rows, messageId);
+    if (message == null) return null;
     return (
       author: messageSenderName(context, message),
       avatar: senderAvatar(message),
