@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/quote_content.dart';
 
 import 'composer_message_request.dart';
 import 'workspace_uploads.dart';
@@ -194,7 +195,7 @@ class WorkspaceSends {
       } finally {
         if (identical(_queued[scope], reservation)) _queued.remove(scope);
         if (!ready && sessionCurrent()) {
-          drafts[scope] = _mergeFailed(text, drafts[scope] ?? '');
+          drafts[scope] = raftMergeFailedQuoteDraft(text, drafts[scope] ?? '');
           unawaited(persistDraft(scope));
           _publish(scope);
         }
@@ -212,13 +213,19 @@ class WorkspaceSends {
     final ids = List<String>.unmodifiable(
       selectedIds ?? files.map((f) => f.id!),
     );
-    final body = text.trim().isEmpty && ids.isNotEmpty
-        ? attachmentsOnlyBody(ids.length)
-        : text;
+    final quoteDraft = RaftQuoteDraft.parse(text);
+    final quoteOnly = quoteDraft.quoteCount > 0 && !quoteDraft.hasReplyText;
+    if (quoteOnly && ids.isEmpty) return false;
+    var body = text;
+    if (ids.isNotEmpty && (quoteOnly || text.trim().isEmpty)) {
+      final fallback = attachmentsOnlyBody(ids.length);
+      body = quoteOnly ? '$text\n\n$fallback' : fallback;
+    }
+    final sentMentions = quoteOnly ? const <Map<String, dynamic>>[] : mentions;
     final fingerprint = jsonEncode([
       text,
       ids,
-      if (mentions.isNotEmpty) mentions,
+      if (sentMentions.isNotEmpty) sentMentions,
       if (asTask) true,
     ]);
     final retained = attempts[scope];
@@ -251,7 +258,7 @@ class WorkspaceSends {
         'messageType': 'chat',
         'content': body,
         'optimisticDisplaySeq': '$displaySeq',
-        if (mentions.isNotEmpty) 'mentions': mentions,
+        if (sentMentions.isNotEmpty) 'mentions': sentMentions,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         if (selectedFiles.isNotEmpty)
           'attachments': [
@@ -304,7 +311,7 @@ class WorkspaceSends {
       settle();
       if (!sessionCurrent()) return false;
       final currentText = drafts[scope] ?? '';
-      drafts[scope] = _mergeFailed(text, currentText);
+      drafts[scope] = raftMergeFailedQuoteDraft(text, currentText);
       if (selectedFiles.isNotEmpty) {
         uploads.byScope[scope] = [...selectedFiles, ...?uploads.byScope[scope]];
       }
@@ -331,7 +338,7 @@ class WorkspaceSends {
         id,
         body,
         attachments: ids,
-        mentions: mentions.isEmpty ? null : mentions,
+        mentions: sentMentions.isEmpty ? null : sentMentions,
         randomId: attempt.randomId,
         asTask: asTask,
       );
@@ -367,10 +374,4 @@ class WorkspaceSends {
     clear();
     _observers.clear();
   }
-}
-
-String _mergeFailed(String failed, String current) {
-  if (current.isEmpty) return failed;
-  if (failed.isEmpty) return current;
-  return '$failed${failed.endsWith('\n') || current.startsWith('\n') ? '' : '\n'}$current';
 }
