@@ -139,12 +139,26 @@ String conversionCommandIdentity() {
 bool channelConversionBlocksSending(Map<String, dynamic> channel) {
   try {
     final state = ChannelConversionSnapshot.from(channel);
-    if (state.status == 'pending') return true;
     final job = state.job;
-    if (job['status'] == 'failed' &&
-        _map(job['progress'])['rollbackState'] == 'restored')
-      return false;
-    return {'pending', 'running', 'failed'}.contains(job['status']);
+    final jobStatus = job['status'];
+    final active =
+        const {'pending', 'running', 'failed'}.contains(jobStatus) &&
+        !(jobStatus == 'failed' &&
+            _map(job['progress'])['rollbackState'] == 'restored');
+    final blocksSending = job['blocksSending'];
+    if (state.status != 'pending') {
+      return blocksSending is bool ? blocksSending : active;
+    }
+
+    // Retrying or canceling the current non-blocking job preserves writes.
+    // A start or a retry of a compensated failure still needs admission.
+    final command = state.command;
+    final jobId = command['jobId'];
+    final sameJob = jobId == null || jobId == '' || jobId == job['id'];
+    return !(active &&
+        blocksSending == false &&
+        sameJob &&
+        const {'retry', 'cancel'}.contains(command['kind']));
   } on FormatException {
     return true;
   }

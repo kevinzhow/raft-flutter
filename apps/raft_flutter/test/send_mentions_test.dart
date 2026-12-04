@@ -135,6 +135,93 @@ void main() {
     },
   );
   test(
+    'conversion projection controls whether a send reaches transport',
+    () async {
+      final t = _Transport()..fail = false;
+      final w = await _fixture(t);
+      addTearDown(w.dispose);
+      final channel = w.channel!.json;
+      const online = {
+        'id': 'job',
+        'status': 'running',
+        'phase': 'online_move',
+        'blocksSending': false,
+      };
+      const restored = {
+        'id': 'job',
+        'status': 'failed',
+        'phase': 'prepare',
+        'progress': {'rollbackState': 'restored'},
+      };
+      Map<String, Object?> pending(
+        String kind,
+        String jobId, {
+        Map<String, Object?> job = online,
+      }) => {
+        'conversionState': {
+          'status': 'pending',
+          'command': {
+            'id': 'command',
+            'kind': kind,
+            'status': 'pending',
+            'jobId': jobId,
+          },
+          'job': job,
+        },
+      };
+
+      for (final (label, conversion, allowed) in [
+        (
+          'online move',
+          {
+            'conversionState': {
+              'status': 'running',
+              'command': null,
+              'job': online,
+            },
+          },
+          true,
+        ),
+        ('matching cancel', pending('cancel', 'job'), true),
+        (
+          'matching retry after online switch',
+          pending(
+            'retry',
+            'job',
+            job: {...online, 'status': 'failed', 'phase': 'residual_cleanup'},
+          ),
+          true,
+        ),
+        ('cancel for another job', pending('cancel', 'other-job'), false),
+        ('pending start', pending('start', 'job'), false),
+        (
+          'retry after a compensated failure',
+          pending('retry', 'job', job: {...restored, 'blocksSending': false}),
+          false,
+        ),
+        (
+          'explicit fence on failed online move',
+          {
+            'conversionJob': {
+              ...online,
+              'status': 'failed',
+              'blocksSending': true,
+            },
+          },
+          false,
+        ),
+        ('legacy restored failure', {'conversionJob': restored}, true),
+      ]) {
+        w.channel = RaftChannel({...channel, ...conversion});
+        final before = t.writes.length;
+        expect(await w.send(label), allowed, reason: label);
+        expect(w.conversationPaused, !allowed, reason: label);
+        expect(t.writes.length - before, allowed ? 1 : 0, reason: label);
+        if (allowed) expect(t.writes.last['content'], label);
+      }
+    },
+  );
+  test(
     'conversion arriving during history refresh cancels a pending send',
     () async {
       final t = _Transport()..pagePending = Completer<void>();
