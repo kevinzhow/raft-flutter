@@ -55,6 +55,45 @@ final class FixtureAPI {
     do { try await run(); fatalError("Expected \(expected)") }
     catch { require(error as? ShareComposeFailure == expected, "Wrong failure: \(error)") }
   }
+
+  static func checkConversionFence(_ client: ShareComposeClient, _ api: FixtureAPI,
+                                   _ destination: ShareDestination) async throws {
+    let channel = api.channel
+    defer { api.channel = channel }
+    let online: [String: Any] = ["id": "job", "status": "running", "phase": "online_move", "blocksSending": false]
+    let cleanup: [String: Any] = ["id": "job", "status": "failed", "phase": "residual_cleanup", "blocksSending": false]
+    let restored: [String: Any] = ["id": "job", "status": "failed", "phase": "prepare", "progress": ["rollbackState": "restored"]]
+    func pending(_ kind: String, _ jobId: String, _ job: [String: Any]) -> [String: Any] {
+      ["conversionState": ["status": "pending", "job": job,
+        "command": ["id": "receipt", "status": "pending", "kind": kind, "jobId": jobId]]]
+    }
+    let cases: [(String, [String: Any], Bool)] = [
+      ("online move", ["conversionState": ["status": "running", "job": online]], true),
+      ("matching cancel", pending("cancel", "job", online), true),
+      ("matching cleanup retry", pending("retry", "job", cleanup), true),
+      ("mismatched cancel", pending("cancel", "another", online), false),
+      ("start", pending("start", "job", online), false),
+      ("compensated retry", pending("retry", "job", restored.merging(["blocksSending": false]) { _, new in new }), false),
+      ("explicit fence", ["conversionJob": online.merging(["blocksSending": true]) { _, new in new }], false),
+      ("numeric flag", ["conversionJob": online.merging(["blocksSending": 0]) { _, new in new }], false),
+      ("legacy restored failure", ["conversionJob": restored], true),
+    ]
+    for (name, conversion, writable) in cases {
+      api.channel = channel.merging(conversion) { _, new in new }
+      let destinations = try await client.channels(server: destination.serverId)
+      require(destinations.contains(destination) == writable, "\(name): share destination visibility")
+      let before = api.posts.count
+      if writable {
+        try await client.send(to: destination, text: name, files: [])
+        require(api.posts.count == before + 1 && api.posts.last?["content"] as? String == name,
+                "\(name): sends to the selected conversation")
+      } else {
+        await rejects(.unavailable) { try await client.send(to: destination, text: name, files: []) }
+        require(api.posts.count == before, "\(name): blocks before posting")
+      }
+    }
+  }
+
   static func main() async throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("raft-share-compose-fixture-" + UUID().uuidString)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -97,6 +136,8 @@ final class FixtureAPI {
     api.channel["conversionState"] = NSNull()
     require(ShareComposeClient.eligible(api.channel), "null conversion state means no fence")
     require(!ShareComposeClient.eligible(["type": "dm", "conversionState": ["status": "unknown"]]), "malformed conversion fenced")
+    api.channel["conversionState"] = nil
+    try await checkConversionFence(client, api, destination)
     await rejects(.invalidContent) { try await client.send(to: destination, text: "  ", files: []) }
     await rejects(.invalidContent) { try await client.send(to: destination, text: String(repeating: "x", count: 65537), files: []) }
     let writer = try ShareInboxWriter(root: root.appendingPathComponent("inbox"))
