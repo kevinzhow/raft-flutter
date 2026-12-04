@@ -979,10 +979,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
             RaftButtonRecipeVariant.outline,
             stopAgents,
           ),
-        if (!all &&
-            !archived &&
-            cap('deleteChannels') &&
-            !jointHostExternal(w, c))
+        if (!all && !archived && cap('deleteChannels') && !jointHostExternal(c))
           // A joint channel cannot be deleted (the server answers 400): the
           // action is Disconnect (Web `showCompletedJointSettings`).
           if (joint)
@@ -1046,8 +1043,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
   /// Mirrors `isDirty`: the host drawer guards every dismissal while true.
   bool get dirty =>
       ((!widget.details || metadataEditing) && nameDescDirty) ||
-      (!widget.details && slack.dirty) ||
-      jointDraft;
+      (!widget.details && slack.dirty);
 
   bool metadataEditing = false;
   ArchivedChannelNameCollision? renameCollision;
@@ -1138,11 +1134,6 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       ),
     ],
   );
-
-  /// An invitation typed into the joint section and not sent (Web
-  /// `hasInviteDraft`): it blocks Save and close, whose save cannot send it.
-  bool jointDraft = false;
-  final jointKey = GlobalKey<ChannelJointSectionState>();
 
   void resetDraft() {
     name.text = _metadataBase.name;
@@ -1280,28 +1271,23 @@ class _ChannelSettingsState extends State<ChannelSettings> {
         builder: (dialogContext, setDialog) => PopScope(
           canPop: !busy,
           child: RaftUnsavedChangesPrompt(
-            message: jointDraft
-                ? 'A Joint invitation has not been sent. Keep editing to send it, or discard all unsaved changes before closing.'
-                : 'The channel name or description has unsaved edits. Save them before closing?',
+            message: 'The channel name or description has unsaved edits. Save them before closing?',
             busy: busy,
             onKeepEditing: () => Navigator.of(dialogContext).pop(),
             onDiscard: () {
               Navigator.of(dialogContext).pop();
-              jointKey.currentState?.discardDraft();
               resetDraft();
               transition();
             },
-            onSaveAndClose: jointDraft
-                ? null
-                : () async {
-                    setDialog(() => busy = true);
-                    final saved = await saveChanges();
-                    if (!dialogContext.mounted) return;
-                    setDialog(() => busy = false);
-                    if (!saved) return;
-                    Navigator.of(dialogContext).pop();
-                    transition();
-                  },
+            onSaveAndClose: () async {
+              setDialog(() => busy = true);
+              final saved = await saveChanges();
+              if (!dialogContext.mounted) return;
+              setDialog(() => busy = false);
+              if (!saved) return;
+              Navigator.of(dialogContext).pop();
+              transition();
+            },
           ),
         ),
       ),
@@ -1924,7 +1910,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
           warning: true,
           onPressed: stopAgents,
         ),
-      if (deleteRow && !jointHostExternal(w, c))
+      if (deleteRow && !jointHostExternal(c))
         RaftOverflowAction(
           id: 'channel-settings-delete-action',
           label: joint ? 'Disconnect channel' : 'Delete channel',
@@ -1942,6 +1928,12 @@ class _ChannelSettingsState extends State<ChannelSettings> {
     final info = canEdit && !dm;
 
     final channelRows = [if (guestSection) visitorVisibleRow(c)];
+    final otherServers = privateChannelConnectRow(
+      context,
+      w,
+      c,
+      disabled: saving,
+    );
     final showSlack = canEdit && !archived && (c.type == 'channel' || private);
     final preferenceGroup = widget.details
         ? raftDetailsSettingsGroup(
@@ -1969,15 +1961,8 @@ class _ChannelSettingsState extends State<ChannelSettings> {
               ? const RaftOverflowLoading()
               : RaftOverflowPanelBody(
                   children: [
-                    if (c.type == 'joint' || c.type == 'private')
-                      ChannelJointSection(
-                        key: jointKey,
-                        controller: w,
-                        channelId: c.id,
-                        onDraftChanged: (draft) {
-                          if (mounted) setState(() => jointDraft = draft);
-                        },
-                      ),
+                    if (c.type == 'joint')
+                      ChannelJointSection(controller: w, channelId: c.id),
                     if (info)
                       ChannelConversionSection(
                         key: ValueKey('conversion-${w.server?.id}-${c.id}'),
@@ -2020,6 +2005,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                     if (widget.details &&
                         (showVisibility ||
                             channelRows.isNotEmpty ||
+                            otherServers != null ||
                             showSlack && slack.available))
                       raftDetailsSettingsGroup(
                         context,
@@ -2039,6 +2025,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                               pairing: slack,
                               enabled: !saving,
                             ),
+                          ?otherServers,
                         ],
                         key: const Key('channel-settings-manage-group'),
                       )
@@ -2050,6 +2037,7 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                         busy: busy || guestBusy,
                         family: t.bodyFont,
                       ),
+                    if (!widget.details) ?otherServers,
                     preferenceGroup,
                     if (actions.isNotEmpty)
                       RaftOverflowActions(

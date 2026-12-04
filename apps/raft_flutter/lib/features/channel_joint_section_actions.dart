@@ -9,13 +9,10 @@ import '../data/workspace_controller.dart';
 import '../platform/web_billing.dart' show openWebBilling;
 import 'external_invite_channel_members.dart';
 import 'external_invite_page_frame.dart';
-import 'management_support.dart';
 import 'workspace_web_billing.dart';
 
-bool jointHostExternal(WorkspaceController workspace, RaftChannel channel) =>
-    channel.type == 'joint' &&
-    channel.string('jointRole') == 'host' &&
-    cachedServerFlag(workspace, 'external_channels_v1') == true;
+bool jointHostExternal(RaftChannel channel) =>
+    channel.type == 'joint' && channel.string('jointRole') == 'host';
 
 Future<bool?> confirmJointServerDisconnect(
   BuildContext context,
@@ -72,7 +69,14 @@ Future<bool?> confirmJointServerDisconnect(
 typedef JointConnectRow = ({RaftRecord server, bool connected, bool eligible});
 
 List<JointConnectRow> jointConnectRows(WorkspaceController w, RaftChannel c) {
-  if (c.archived || !c.flag('joined') || c.name == 'all') return const [];
+  final currentServer = w.server?.id;
+  if (currentServer == null || c.archived || !c.joined) return const [];
+  final channelServer = c.string('serverId');
+  if (c.type == 'private' &&
+      (c.name == 'all' ||
+          channelServer.isNotEmpty && channelServer != currentServer)) {
+    return const [];
+  }
   final rows = externalRows(c.json['jointServers']);
   if (c.type != 'private' &&
       (c.type != 'joint' || !rows.any((row) => row['status'] == 'active'))) {
@@ -80,11 +84,12 @@ List<JointConnectRow> jointConnectRows(WorkspaceController w, RaftChannel c) {
   }
   final host =
       rows.where((row) => row['role'] == 'host').firstOrNull?['serverId'] ??
-      w.server?.id;
-  final connected = rows
-      .where((row) => row['status'] == 'active')
-      .map((row) => row['serverId'])
-      .toSet();
+      currentServer;
+  final connected = {
+    for (final row in rows)
+      if (row['status'] == 'active') row['serverId'],
+    if (c.type == 'private') currentServer,
+  };
   final result = <JointConnectRow>[
     for (final server in w.servers)
       if (server.id != host &&

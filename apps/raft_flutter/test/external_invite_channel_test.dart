@@ -8,7 +8,7 @@ import 'support/joint_channel_fixture.dart' show fixture, host;
 
 void main() {
   testWidgets(
-    'member page previews addresses before sending an external invite',
+    'member page previews and sends an external invite without a rollout flag',
     (tester) async {
       final (workspace, api) = (await tester.runAsync(fixture))!;
       addTearDown(workspace.dispose);
@@ -27,11 +27,6 @@ void main() {
         'role': 'owner',
         'plan': 'free',
       });
-      api.routes['POST /feature-flags/evaluate'] = (_) => {
-        'evaluations': [
-          {'key': 'external_channels_v1', 'enabled': true},
-        ],
-      };
       api.routes['GET /channels/c1/members'] = (_) => {
         'humans': [],
         'agents': [],
@@ -105,13 +100,11 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  for (final (enabled, legacy) in [
-    (false, false),
-    (true, false),
-    (true, true),
-  ]) {
+  for (final legacy in [false, true]) {
     testWidgets(
-      'host disconnect with flag $enabled and legacy peer row $legacy',
+      legacy
+          ? 'legacy peer rows cannot be disconnected'
+          : 'known active peer can be disconnected without a rollout flag',
       (tester) async {
         final (workspace, api) = (await tester.runAsync(fixture))!;
         addTearDown(workspace.dispose);
@@ -145,11 +138,6 @@ void main() {
             ],
         });
         workspace.channels = [channel];
-        api.routes['POST /feature-flags/evaluate'] = (_) => {
-          'evaluations': [
-            {'key': 'external_channels_v1', 'enabled': enabled},
-          ],
-        };
         api.routes['POST /channels/c1/joint-servers/s2/disconnect'] = (_) => {
           'ok': true,
         };
@@ -161,7 +149,7 @@ void main() {
         final disconnect = find.byKey(
           ValueKey(legacy ? 'joint-disconnect-beta' : 'joint-disconnect-s2'),
         );
-        if (enabled && !legacy) {
+        if (!legacy) {
           expect(disconnect, findsOneWidget);
           await tester.tap(disconnect);
           await tester.pumpAndSettle();
