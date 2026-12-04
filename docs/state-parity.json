@@ -10208,28 +10208,22 @@
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
       "apps/raft_flutter/lib/features/channel_joint_section.dart#class:ChannelJointSection": {
-        "role": "unresolved",
+        "role": "entry_composition",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
+        "owner": "WP-EXT",
+        "reason": "Adapts active and pending peer records to the Channel Settings connected-servers section."
       },
-      "apps/raft_flutter/lib/features/channel_joint_section.dart#class:ChannelJointSectionState": {
-        "role": "unresolved",
+      "apps/raft_flutter/lib/features/channel_joint_section.dart#method:ChannelJointSection.build": {
+        "role": "entry_composition",
         "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "owner": "WP-EXT",
+        "reason": "Mounts connected-server rows and their approved disconnect and member-connect controls."
       },
-      "apps/raft_flutter/lib/features/channel_joint_section.dart#method:ChannelJointSection.createState": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
-      },
-      "apps/raft_flutter/lib/features/channel_joint_section.dart#method:ChannelJointSectionState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+      "apps/raft_flutter/lib/features/channel_joint_section.dart#function:privateChannelConnectRow": {
+        "role": "entry_composition",
+        "familyRefs": ["button", "list_row"],
+        "owner": "WP-EXT",
+        "reason": "Composes the private Channel Settings row from the shared button and list-row controls."
       },
       "apps/raft_flutter/lib/features/channel_members.dart#class:ChannelMembers": {
         "role": "unresolved",

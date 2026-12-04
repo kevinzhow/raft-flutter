@@ -81,21 +81,15 @@ class ChannelExternalInvites extends ChangeNotifier {
 
   /// The page identity and manage right the state below belongs to.
   (String, bool)? _scope;
-  (bool, bool, String?)? _shown;
+  String? _shownServerName;
   int _epoch = 0, _readVersion = 0;
-  bool _disposed = false, _enabled = false, _failed = false;
+  bool _disposed = false, _failed = false;
   bool _atLimit = false, _opening = false;
   List<ExternalJson> _invites = const [];
   final _busy = <String>{};
 
   bool get _manageable => _scope?.$2 ?? false;
 
-  /// Web `externalInviteAccess`: may send invites (the footer button, Resend).
-  bool get _canInvite => _manageable && _enabled;
-
-  /// Web `useExternalInviteManagement`: sees the Invited group.
-  bool get _canManage =>
-      _manageable && (_enabled || _channel.hasExternalRelation == true);
   bool get _shouldCheckLimit =>
       _workspace.server?.string('plan') == 'free' &&
       !externalSlotHeldBy(_channel, _workspace.server?.id);
@@ -110,22 +104,20 @@ class ChannelExternalInvites extends ChangeNotifier {
     final restart = scope != _scope;
     if (restart) {
       _scope = scope;
-      final epoch = ++_epoch;
-      _enabled =
-          cachedServerFlag(_workspace, RaftFeatureFlags.externalChannels) ??
-          false;
+      _epoch++;
       _invites = externalRows(
         readPageSnapshot(_workspace, _snapshot)?['invites'],
       );
       _failed = _atLimit = _opening = false;
       _busy.clear();
-      if (scope.$2) unawaited(_start(epoch));
+      if (scope.$2) {
+        unawaited(_load());
+        if (_shouldCheckLimit) unawaited(_readLimit());
+      }
     }
-    final shown = (_canInvite, _canManage, _workspace.server?.name);
-    if (restart || shown != _shown) {
-      final managed = _shown?.$2 ?? false;
-      _shown = shown;
-      if (!restart && !managed && _canManage) unawaited(_load());
+    final serverName = _workspace.server?.name;
+    if (restart || _shownServerName != serverName) {
+      _shownServerName = serverName;
       _changed();
     }
   }
@@ -134,22 +126,16 @@ class ChannelExternalInvites extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  Future<void> _start(int epoch) async {
-    final enabled = await readExternalChannelFlag(_workspace);
-    if (!_live(epoch)) return;
-    _enabled = enabled;
-    _shown = (_canInvite, _canManage, _workspace.server?.name);
-    _changed();
-    if (_canManage) unawaited(_load());
-    if (_canInvite && _shouldCheckLimit) unawaited(_readLimit());
-  }
-
   Future<bool> _readLimit() async {
+    final epoch = _epoch;
+    var reached = false;
     try {
-      return _atLimit = await _api.atFreeLimit();
+      reached = await _api.atFreeLimit();
     } on RaftApiException {
-      return _atLimit = false;
+      // A final send still honors the server's limit.
     }
+    if (!_live(epoch)) return false;
+    return _atLimit = reached;
   }
 
   Future<void> _load() async {
@@ -172,7 +158,7 @@ class ChannelExternalInvites extends ChangeNotifier {
   }
 
   Future<void> _open(BuildContext context) async {
-    if (_opening) return;
+    if (!_manageable || _opening) return;
     final epoch = _epoch;
     _opening = true;
     _changed();
@@ -240,9 +226,10 @@ class ChannelExternalInvites extends ChangeNotifier {
     required bool withdraw,
   }) async {
     final id = externalString(row['id']), email = externalString(row['email']);
-    if (_busy.contains(id)) return;
+    if (!_manageable || _busy.contains(id)) return;
     final epoch = _epoch;
     Future<void> run() async {
+      if (!_live(epoch) || _busy.contains(id)) return;
       _busy.add(id);
       _changed();
       try {
@@ -302,18 +289,18 @@ class ChannelExternalInvites extends ChangeNotifier {
 
   /// The Invited group's rows (Web ExternalInviteRow).
   List<RaftMemberRowData> rows(BuildContext context) => [
-    if (_canManage)
+    if (_manageable)
       for (final row in _invites) _row(context, row),
   ];
 
   /// The "Couldn't load the invites." banner's Retry, while none are known.
   VoidCallback? get retry =>
-      _canManage && _failed && _invites.isEmpty ? _load : null;
+      _manageable && _failed && _invites.isEmpty ? _load : null;
 
   /// "Invite people outside {server}" under Add member.
   ({String server, VoidCallback? onPressed})? inviteOutside(
     BuildContext context,
-  ) => _canInvite
+  ) => _manageable
       ? (
           server: _workspace.server?.name ?? '',
           onPressed: _opening ? null : () => unawaited(_open(context)),
@@ -348,7 +335,7 @@ class ChannelExternalInvites extends ChangeNotifier {
       actions: [
         // A resend replaces a plain pending invite; one connecting a server or
         // waiting for an approver belongs to that flow.
-        if (_canInvite && !connecting && !awaiting)
+        if (_manageable && !connecting && !awaiting)
           RaftMemberRowAction(
             glyph: RaftGlyph.mail,
             tooltip: raftText(context, 'Resend invite'),
