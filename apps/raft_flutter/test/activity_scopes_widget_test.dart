@@ -39,7 +39,7 @@ void main() {
   late ActivityClient client;
   late ScopeWorkspace w;
 
-  Future<dynamic> mount(WidgetTester t) async {
+  Future<dynamic> mount(WidgetTester t, {bool mobileRoot = false}) async {
     await t.pumpWidget(
       MaterialApp(
         theme: raftTheme(),
@@ -47,6 +47,7 @@ void main() {
           body: ResourceView(
             controller: w,
             section: 'activity',
+            mobileRoot: mobileRoot,
             onMessage: (_, _) async {},
           ),
         ),
@@ -113,6 +114,46 @@ void main() {
     expect(find.text('No Artifacts here'), findsOneWidget);
     expect(find.text('No conversations'), findsNothing);
   });
+
+  for (final (size, platform, top, bottom) in const [
+    (Size(960, 760), TargetPlatform.linux, 4.0, 0.0),
+    (Size(390, 844), TargetPlatform.android, 0.0, 24.0),
+  ]) {
+    testWidgets('Tasks empty centers inside the Activity scroll insets $size', (
+      t,
+    ) async {
+      t.view
+        ..devicePixelRatio = 1
+        ..physicalSize = size
+        ..viewPadding = FakeViewPadding(bottom: bottom)
+        ..padding = FakeViewPadding(bottom: bottom);
+      addTearDown(t.view.reset);
+      await mount(t, mobileRoot: platform == TargetPlatform.android);
+      await t.tap(find.byKey(const ValueKey('inbox-filter-button')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Tasks').hitTestable());
+      await t.pumpAndSettle();
+      expect(w.inboxQueries.last['scope'], 'tasks');
+      expect(find.text('No tasks here'), findsOneWidget);
+
+      final empty = find.byType(RaftProductEmptyState);
+      final scroll = find.ancestor(
+        of: empty,
+        matching: find.byType(SingleChildScrollView),
+      );
+      final viewport = t.getRect(scroll);
+      expect(
+        t.getRect(empty).center.dy,
+        closeTo(viewport.center.dy + (top - 16 - bottom) / 2, .01),
+      );
+      final icon = find.descendant(
+        of: find.byKey(const ValueKey('empty-state-icon')),
+        matching: find.byType(RaftIcon),
+      );
+      expect(t.widget<RaftIcon>(icon).glyph, RaftGlyph.message);
+      expect(t.widget<RaftIcon>(icon).size, 36);
+    }, variant: TargetPlatformVariant({platform}));
+  }
 
   testWidgets('no rows and a failed load show the banner, Retry resolves it', (
     t,
