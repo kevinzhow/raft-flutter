@@ -181,9 +181,11 @@ class RaftSheetScope extends InheritedWidget {
     super.key,
     required this.scrollController,
     this.pointerDrag,
+    this.fitToContent = false,
     required super.child,
   });
   final ScrollController? scrollController;
+  final bool fitToContent;
 
   /// Moves the sheet for a drag on the handle or the header, which the scroll
   /// view cannot be trusted with: it ignores a mouse on desktop, and turns a
@@ -197,7 +199,8 @@ class RaftSheetScope extends InheritedWidget {
   @override
   bool updateShouldNotify(RaftSheetScope oldWidget) =>
       scrollController != oldWidget.scrollController ||
-      pointerDrag != oldWidget.pointerDrag;
+      pointerDrag != oldWidget.pointerDrag ||
+      fitToContent != oldWidget.fitToContent;
 }
 
 /// A drag on the handle or the header, in logical pixels down the screen.
@@ -381,13 +384,15 @@ class RaftSheet extends StatelessWidget {
         ],
       );
     }
-    final controller = RaftSheetScope.maybeOf(context)?.scrollController;
+    final scope = RaftSheetScope.maybeOf(context);
+    final fitToContent = scope?.fitToContent ?? false;
     final t = RaftTokens.of(context);
     final headFill = headerColor ?? t.canvas;
     final headerSlot = header == null
         ? null
         : SizedBox(height: headerExtent, child: header);
     return Column(
+      mainAxisSize: fitToContent ? MainAxisSize.min : MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Keep the dialog's actions in the box layout. Revealing a focused
@@ -409,11 +414,14 @@ class RaftSheet extends StatelessWidget {
             ),
           ),
         ?notice,
-        Expanded(
+        Flexible(
+          fit: fitToContent ? FlexFit.loose : FlexFit.tight,
           child: Padding(
             padding: insetBodyViewport ? padding : EdgeInsets.zero,
             child: CustomScrollView(
-              controller: controller,
+              controller: scope?.scrollController,
+              primary: fitToContent ? false : null,
+              shrinkWrap: fitToContent,
               slivers: [
                 if (showHandle)
                   SliverPersistentHeader(

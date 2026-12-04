@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
+import 'package:raft_ui/raft_ui.dart' show RaftSheetPanel;
 
 import 'mounted_message_navigation_test.dart' show mountPage, pageFixture;
 
@@ -53,7 +54,8 @@ void main() {
         final header = tester.getRect(head);
         expect(header.left, 0);
         expect(header.right, 390);
-        expect(header.top, closeTo(84.4, 1));
+        // The pinned Web 1.45 sheet uses 370 of the 844 logical px.
+        expect(header.top, closeTo(474, 2));
         expect(header.height, 56);
         expect(tester.getCenter(close).dx, lessThan(tester.getCenter(next).dx));
         expect(find.text('Cancel'), findsNothing);
@@ -69,15 +71,36 @@ void main() {
         expect(find.byType(CreateChannelDialog), findsNothing);
 
         await openSheet();
+        await tester.fling(
+          head,
+          const Offset(0, 320),
+          1800,
+          deviceKind: pointer,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(CreateChannelDialog), findsNothing);
+
+        await openSheet();
         final name = _key('create-channel-name');
         await tester.enterText(name, 'Invalid name');
-        tester.view.viewInsets = const FakeViewPadding(bottom: 420);
+        tester.view.viewInsets = const FakeViewPadding(bottom: 550);
         await tester.pumpAndSettle();
         final initial = tester.getRect(head);
+        final panel = tester.getRect(find.byType(RaftSheetPanel));
+        expect(panel.top, 0);
+        expect(panel.bottom, 294);
         final formScroll = find.descendant(
           of: find.byType(CreateChannelDialog),
           matching: find.byType(CustomScrollView),
         );
+        final position = tester
+            .state<ScrollableState>(
+              find
+                  .descendant(of: formScroll, matching: find.byType(Scrollable))
+                  .first,
+            )
+            .position;
+        final beforeScroll = position.pixels;
         if (pointer == PointerDeviceKind.touch) {
           await tester.drag(formScroll, const Offset(0, -200));
         } else {
@@ -89,6 +112,7 @@ void main() {
           );
         }
         await tester.pumpAndSettle();
+        expect(position.pixels, greaterThan(beforeScroll));
         expect(tester.getRect(head), initial);
         expect(next.hitTestable(), findsOneWidget);
         await tester.tap(next, kind: pointer);
@@ -167,11 +191,18 @@ void main() {
         final initialHeader = tester.getRect(head);
         await tester.enterText(name, 'review-notes');
         await tester.enterText(description, 'Keep these details');
+        await tester.fling(head, const Offset(0, 320), 1800);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Keep Editing').hitTestable());
+        await tester.pumpAndSettle();
+        expect(tester.getRect(head), initialHeader);
         expect(action('Next'), findsOneWidget);
         await tester.tap(action('Next'));
         await tester.pumpAndSettle();
         expect(find.text('Add people to #review-notes'), findsOneWidget);
-        expect(tester.getRect(head), initialHeader);
+        final membersHeader = tester.getRect(head);
+        expect(membersHeader.top, isNot(initialHeader.top));
+        expect(membersHeader.height, initialHeader.height);
         expect(writes, isEmpty);
 
         final back = find.descendant(of: form, matching: find.text('Back'));
@@ -181,8 +212,18 @@ void main() {
         expect(find.text('Add people to #review-notes'), findsNothing);
         expect(find.text('review-notes'), findsOneWidget);
         expect(find.text('Keep these details'), findsOneWidget);
+        expect(tester.getRect(head), initialHeader);
         expect(writes, isEmpty);
         expect(workspace.location.uri, home);
+
+        tester.view.physicalSize = const Size(920, 844);
+        await tester.pumpAndSettle();
+        expect(head, findsNothing);
+        expect(find.text('review-notes'), findsOneWidget);
+        expect(find.text('Keep these details'), findsOneWidget);
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(head), initialHeader);
         await tester.tap(action('Next'));
         await tester.pumpAndSettle();
         expect(action('Create'), findsOneWidget);
