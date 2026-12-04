@@ -229,7 +229,11 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
         children: [
           Text(
             raftText(context, 'This will disconnect:'),
-            style: style.copyWith(fontWeight: FontWeight.w600),
+            style: style.copyWith(
+              fontWeight: raftFontWeight(
+                RaftScale.fontWeight['semibold']!.toDouble(),
+              ),
+            ),
           ),
           RaftListRowGroup(
             children: [
