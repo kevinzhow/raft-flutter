@@ -17197,7 +17197,11 @@ const _v142 = CssVar('--tw-leading', CssNum(16, 'px'));
 const _v143 = CssVar('--control-icon-size', null, 'controlIconSize');
 const _v144 = CssKeyword('non-scaling-stroke');
 const _v145 = CssVar('--badge-ring-light');
-const _v146 = CssVar('--control-height-small', null, 'controlHeightSmall');
+const _v146 = CssVar(
+  '--control-height-small',
+  CssNum(32, 'px'),
+  'controlHeightSmall',
+);
 const _v147 = CssVar('--cell-inset-x');
 const _v148 = CssVar('--scrollbar-size', CssNum(0, 'px'));
 const _v149 = CssOp('-', _v147, _v148);

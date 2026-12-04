@@ -65,7 +65,7 @@ const webTheme = !process.argv.includes('--raft-ui-only');
 const compiler = await createCompiler(sourceRoot, { webTheme });
 const sortedClasses = [...allClasses].sort();
 const css = compiler.build(sortedClasses);
-const { utilities: twUtilities, themeVars, conditionalThemeVars, registered: registeredRaw } = splitOutput(css, allClasses);
+const { utilities: twUtilities, themeVars, rootVars, conditionalThemeVars, registered: registeredRaw } = splitOutput(css, allClasses);
 
 // Foundation tokens: every custom property declared by foundation.css, plus
 // the font-family tokens of fonts.css (--heading-font, --sans-font, --mono-font).
@@ -81,6 +81,12 @@ const isToken = (name) => foundation.has(name);
 // Theme variables (Tailwind @theme, emitted in @layer theme) are compile-time
 // constants; foundation tokens stay symbolic.
 const themeParsed = new Map();
+// Button md used a literal height before raft-ui 0.107. Preserve its base
+// geometry when a recipe caller has no theme resolver. Responsive values are
+// still folded by the conditional theme contexts below.
+const smallControlHeight = '--control-height-small';
+const smallControlDefault = rootVars.has(smallControlHeight)
+  ? parseValue(rootVars.get(smallControlHeight)) : null;
 const themeCtx = {
   lookupVar: (name) => {
     if (isToken(name) || !themeVars.has(name)) return undefined;
@@ -88,6 +94,7 @@ const themeCtx = {
     return themeParsed.get(name);
   },
   isToken,
+  tokenFallback: (name) => name === smallControlHeight ? smallControlDefault : null,
   partial: true,
 };
 // A colour-scheme context (`dark`) redeclares foundation tokens with their dark values. Those tokens stay symbolic:

@@ -462,6 +462,7 @@ function serializeMath(e) {
 // ctx: {
 //   lookupVar(name) -> AST | undefined   (values set on the element / theme)
 //   isToken(name) -> bool                (foundation tokens stay symbolic)
+//   tokenFallback(name) -> AST | null     (optional source default for a symbolic token)
 //   registered: Map(name -> initial AST | null)  (@property registrations)
 //   partial: bool                        (true: leave unknown vars symbolic)
 // }
@@ -526,7 +527,9 @@ function evalVar(node, ctx, depth) {
   const set = ctx.lookupVar?.(node.name);
   if (set !== undefined) return evaluate(set, ctx, depth + 1);
   const fb = node.fb ? evaluate(node.fb, ctx, depth + 1) : null;
-  if (ctx.isToken?.(node.name)) return { t: 'var', name: node.name, token: camel(node.name), fb };
+  if (ctx.isToken?.(node.name)) {
+    return { t: 'var', name: node.name, token: camel(node.name), fb: fb ?? ctx.tokenFallback?.(node.name) ?? null };
+  }
   if (ctx.partial) return { t: 'var', name: node.name, fb, ...(node.token ? { token: node.token } : {}) };
   if (ctx.registered?.has(node.name)) {
     const init = ctx.registered.get(node.name);

@@ -34,6 +34,28 @@ void main() {
       expect(button().height, 32);
     });
 
+    test('md height respects source density and the active base token', () {
+      const tokens = RaftModeValues(geometry: {'css.control-height-small': 37});
+      for (final (width, flags, sourceHeight, themeHeight) in [
+        (767.0, {'pointer-fine'}, 32.0, 37.0),
+        (768.0, {'pointer-coarse'}, 32.0, 37.0),
+        (768.0, {'pointer-fine'}, 34.0, 34.0),
+      ]) {
+        final states = RaftRecipeStates(flags, width);
+        expect(
+          RaftButtonRecipe.resolve(states: states).root.height,
+          sourceHeight,
+        );
+        expect(
+          RaftButtonRecipe.resolve(
+            states: states,
+            tokens: RaftThemeRecipeTokens(tokens),
+          ).root.height,
+          themeHeight,
+        );
+      }
+    });
+
     test(
       'primary is a sticker: attention fill inside a sticker-ink border',
       () {

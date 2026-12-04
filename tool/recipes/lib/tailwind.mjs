@@ -52,12 +52,13 @@ function themeRoot(simple) {
 }
 
 // Returns {css, utilities: Map(candidate -> {order, selfSelector, layers}),
-//          themeVars: Map(name -> value), registered: Map(name -> initial|null),
+//          themeVars and rootVars: Map(name -> value), registered: Map(name -> initial|null),
 //          keyframes: Map(name -> css)}
 export function splitOutput(css, candidates = null) {
   const root = postcss.parse(css);
   const utilities = new Map();
   const themeVars = new Map();
+  const rootVars = new Map();
   const registered = new Map();
   const keyframes = new Map();
   const conditionalThemeVars = new Map();
@@ -92,7 +93,12 @@ export function splitOutput(css, candidates = null) {
     for (const [compound] of roots) {
       const atoms = [...media];
       for (const s of compound.simples) if (s.kind === 'class' && s.name === 'dark') atoms.push('dark');
-      if (!atoms.length) continue;
+      if (!atoms.length) {
+        if (compound.simples.every(themeRoot)) {
+          for (const d of decls) rootVars.set(d.prop, d.value);
+        }
+        continue;
+      }
       const supported = compound.simples.every(s =>
         themeRoot(s) ||
         s.kind === 'class' && s.name === 'dark' ||
@@ -166,7 +172,7 @@ export function splitOutput(css, candidates = null) {
     context.vars = new Map([...inherited, ...context.vars]);
   }
   contexts.sort((a, b) => a.atoms.length - b.atoms.length);
-  return { css, utilities, themeVars, conditionalThemeVars: contexts, registered, keyframes };
+  return { css, utilities, themeVars, rootVars, conditionalThemeVars: contexts, registered, keyframes };
 }
 
 function walkRule(node, selectors, atoms, selfSelector, out) {
