@@ -8,9 +8,9 @@ const {createCompiler, splitOutput} = await import(pathToFileURL(`${base}/tailwi
 const {analyzeSelector} = await import(pathToFileURL(`${base}/selector.mjs`));
 const source = process.env.RAFT_UI_SOURCE;
 
-test('published modular stable and WIP entry points retain all 155 recipes', () => {
+test('published modular stable and WIP entry points retain all 156 recipes', () => {
   const bundle = loadBundle(source);
-  assert.equal((bundle.code.match(/\btv\$1\(/g) ?? []).length, 155);
+  assert.equal((bundle.code.match(/\btv\$1\(/g) ?? []).length, 156);
   assert.ok(bundle.files.some(f => f.includes('choice-list.recipe.mjs')));
   assert.ok(bundle.files.some(f => f.includes('button.mjs')));
 });

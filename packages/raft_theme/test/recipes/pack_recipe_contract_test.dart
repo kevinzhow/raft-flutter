@@ -58,7 +58,7 @@ void main() {
   test(
     'each generated slot retains source identity independently of raft_ui',
     () {
-      // Published raft-ui recipes (155 at 0.102.11) plus named Web product
+      // Published raft-ui recipes (156 at 0.107.0) plus named Web product
       // compositions.
       // Product additions do not change the published-package coverage.
       const products = {
@@ -73,7 +73,7 @@ void main() {
         'webXlsxTabsLayout',
       };
       expect(raftRecipes.keys.toSet().intersection(products), products);
-      expect(raftRecipes.keys.toSet().difference(products), hasLength(155));
+      expect(raftRecipes.keys.toSet().difference(products), hasLength(156));
       for (final recipe in raftRecipes.entries) {
         final slots = recipe.value(const {});
         expect(slots, isNotEmpty, reason: recipe.key);

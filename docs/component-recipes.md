@@ -255,7 +255,7 @@ Dart: `RaftButtonRecipe` · source: `dist/components/button/button.mjs` (index.m
 |---|---|---|---|
 | root | self | display | inline-flex |
 | root | self | position | relative |
-| root | self | height | token(controlHeightSmall) |
+| root | self | height | token(controlHeightSmall, 32) |
 | root | self | padding | top:0 right:12 bottom:0 left:12 |
 | root | self | gap | 8 |
 | root | self | font-family | token(sansFont, system-ui, sans-serif) |
@@ -331,9 +331,9 @@ Dart: `RaftButtonRecipe` · source: `dist/components/button/button.mjs` (index.m
 | variant=on-frame | root | height: token(frameItemHeight); padding: top:0 right:10 bottom:0 left:10; font-size: 15; line-height: 20; color: token(foregroundOnFrame); background-color: tr… |
 | size=lg | root | height: token(controlHeight); padding: top:0 right:16 bottom:0 left:16; font-size: 15; line-height: 20; border-radius: token(controlRadius); [has:data-icon=inl… |
 | size=xl | root | height: token(controlHeightCta); padding: top:0 right:20 bottom:0 left:20; font-size: 16; line-height: 24; [has:data-icon=inline-end] (none); [has:data-icon=in… |
-| size=icon-xs | root | padding: 0; gap: —; font-size: —; line-height: —; width: token(controlHeightSmall); [has:data-icon=inline-end] (none); [has:data-icon=inline-start] (none); [po… |
+| size=icon-xs | root | padding: 0; gap: —; font-size: —; line-height: —; width: token(controlHeightSmall, 32); [has:data-icon=inline-end] (none); [has:data-icon=inline-start] (none);… |
 | size=icon-sm | root | height: token(rowActionSize); padding: 0; gap: —; font-size: —; line-height: —; border-radius: 6; width: token(rowActionSize); [has:data-icon=inline-end] (none… |
-| size=icon-md | root | padding: 0; gap: —; font-size: —; line-height: —; width: token(controlHeightSmall); [has:data-icon=inline-end] (none); [has:data-icon=inline-start] (none); [po… |
+| size=icon-md | root | padding: 0; gap: —; font-size: —; line-height: —; width: token(controlHeightSmall, 32); [has:data-icon=inline-end] (none); [has:data-icon=inline-start] (none);… |
 | size=icon-lg | root | height: token(controlHeight); padding: 0; gap: —; font-size: —; line-height: —; border-radius: token(controlRadius); width: token(controlHeight); [has:data-ico… |
 
 ## dialogSheet
@@ -4042,7 +4042,7 @@ Dart: `RaftInputGroupRecipe` · source: `dist/components/input-group/input-group
 
 | variant | slot | value |
 |---|---|---|
-| size=md | root | height: token(controlHeightSmall); border-radius: 8; overflow-x: visible; overflow-y: visible; [pointer-fine+width>=768] height: 34; :is(& > *)[data-slot="inpu… |
+| size=md | root | height: token(controlHeightSmall, 32); border-radius: 8; overflow-x: visible; overflow-y: visible; [pointer-fine+width>=768] height: 34; :is(& > *)[data-slot="… |
 | align=inline-end | addon | padding: right:12 left:8; order: 9999; & ~ [data-slot=input-group-control] padding: —; & > [data-slot=button]:first-child margin: —; & > [data-slot=button]:las… |
 | align=inline-end | text | padding: right:12 left:2; order: 9999; & ~ [data-slot=input-group-control] padding: — |
 | variant=container | addon | padding: right:12 left:12; background-color: token(fillMuted); border-width: right:1; border-style: right:solid; border-color: token(lineHairline); align-self:… |
@@ -4062,7 +4062,7 @@ Dart: `RaftComboboxRecipe` · source: `dist/components/combobox/combobox.mjs` (i
 | slot | target | property | value |
 |---|---|---|---|
 | trigger | self | display | inline-flex |
-| trigger | self | height | token(controlHeightSmall) |
+| trigger | self | height | token(controlHeightSmall, 32) |
 | trigger | self | padding | right:10 left:10 |
 | trigger | self | gap | 6 |
 | trigger | self | font-size | 13 |
@@ -4372,7 +4372,7 @@ Dart: `RaftPickerTriggerButtonRecipe` · source: `dist/components/picker-trigger
 |---|---|---|---|
 | base | self | display | inline-flex |
 | base | self | position | relative |
-| base | self | height | token(controlHeightSmall) |
+| base | self | height | token(controlHeightSmall, 32) |
 | base | self | padding | top:0 right:10 bottom:0 left:10 |
 | base | self | gap | 6 |
 | base | self | font-family | token(sansFont, system-ui, sans-serif) |
@@ -5063,14 +5063,14 @@ Dart: `RaftSegmentedControlRecipe` · source: `dist/components/segmented-control
 | variant | slot | value |
 |---|---|---|
 | variant=on-frame | root | background-color: token(fillFrameMedium); :is(& *)[data-slot="segmented-control-item"] color: token(foregroundOnFrameMuted); :is(& *)[data-slot="segmented-cont… |
-| iconsOnlyBelow=xs | root | :is(& *)[data-slot="segmented-control-item"] [container-width<320] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data… |
-| iconsOnlyBelow=sm | root | :is(& *)[data-slot="segmented-control-item"] [container-width<384] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data… |
-| iconsOnlyBelow=md | root | :is(& *)[data-slot="segmented-control-item"] [container-width<448] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data… |
-| iconsOnlyBelow=lg | root | :is(& *)[data-slot="segmented-control-item"] [container-width<512] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data… |
-| iconsOnlyBelow=xl | root | :is(& *)[data-slot="segmented-control-item"] [container-width<576] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data… |
-| iconsOnlyBelow=2xl | root | :is(& *)[data-slot="segmented-control-item"] [container-width<672] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data… |
-| inFitToolbar=true | root | flex-shrink: 0; :is(& *)[data-slot="segmented-control-item"] [data-fit-label] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :i… |
-| iconsOnlyMeasured=true | root | :is(& *)[data-slot="segmented-control-item"] [data-icons-only] position: relative, width: token(controlHeightSmall), padding: right:0 left:0; :is(& *)[data-slo… |
+| iconsOnlyBelow=xs | root | :is(& *)[data-slot="segmented-control-item"] [container-width<320] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[… |
+| iconsOnlyBelow=sm | root | :is(& *)[data-slot="segmented-control-item"] [container-width<384] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[… |
+| iconsOnlyBelow=md | root | :is(& *)[data-slot="segmented-control-item"] [container-width<448] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[… |
+| iconsOnlyBelow=lg | root | :is(& *)[data-slot="segmented-control-item"] [container-width<512] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[… |
+| iconsOnlyBelow=xl | root | :is(& *)[data-slot="segmented-control-item"] [container-width<576] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[… |
+| iconsOnlyBelow=2xl | root | :is(& *)[data-slot="segmented-control-item"] [container-width<672] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[… |
+| inFitToolbar=true | root | flex-shrink: 0; :is(& *)[data-slot="segmented-control-item"] [data-fit-label] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0… |
+| iconsOnlyMeasured=true | root | :is(& *)[data-slot="segmented-control-item"] [data-icons-only] position: relative, width: token(controlHeightSmall, 32), padding: right:0 left:0; :is(& *)[data… |
 
 ## toggleGroup
 
@@ -5091,7 +5091,7 @@ Dart: `RaftToggleGroupRecipe` · source: `dist/components/toggle-group/toggle-gr
 | root | self | **data-orientation=horizontal** | flex-direction: row; flex-wrap: wrap |
 | root | self | **data-orientation=vertical** | align-items: stretch; flex-direction: column |
 | item | self | display | inline-flex |
-| item | self | height | token(controlHeightSmall) |
+| item | self | height | token(controlHeightSmall, 32) |
 | item | self | min-width | 0 |
 | item | self | padding | right:12 left:12 |
 | item | self | gap | 6 |
@@ -9299,7 +9299,7 @@ Dart: `RaftTabsRecipe` · source: `dist/components/tabs/tabs.mjs` (index.mjs:208
 | background | self | display | none |
 | tab | self | display | flex |
 | tab | self | position | relative |
-| tab | self | height | token(controlHeightSmall) |
+| tab | self | height | token(controlHeightSmall, 32) |
 | tab | self | padding | right:12 left:12 |
 | tab | self | gap | 6 |
 | tab | self | font-family | token(sansFont, system-ui, sans-serif) |
@@ -9733,7 +9733,7 @@ Dart: `RaftTaskBoardColumnRecipe` · source: `dist/components/task-board/task-bo
 | root | & .r-code-copy | **hover** | opacity: 0.55 |
 | trigger | self | display | flex |
 | trigger | self | width | 100% |
-| trigger | self | min-height | token(controlHeightSmall) |
+| trigger | self | min-height | token(controlHeightSmall, 32) |
 | trigger | self | gap | 8 |
 | trigger | self | font-family | token(sansFont, system-ui, sans-serif) |
 | trigger | self | font-size | 13 |
@@ -10043,7 +10043,7 @@ Dart: `RaftTaskListSectionRecipe` · source: `dist/components/task-list/task-lis
 | root | :where(& > * + *) | margin | top:8 |
 | trigger | self | display | flex |
 | trigger | self | width | 100% |
-| trigger | self | min-height | token(controlHeightSmall) |
+| trigger | self | min-height | token(controlHeightSmall, 32) |
 | trigger | self | gap | 8 |
 | trigger | self | font-family | token(sansFont, system-ui, sans-serif) |
 | trigger | self | font-size | 13 |
@@ -10173,7 +10173,7 @@ Dart: `RaftTasksPanelRecipe` · source: `dist/components/tasks/tasks-panel.recip
 | toolbarView | self | align-items | center |
 | toolbarView | self | justify-self | flex-end |
 | toolbarLabel | self | display | inline-flex |
-| toolbarLabel | self | height | token(controlHeightSmall) |
+| toolbarLabel | self | height | token(controlHeightSmall, 32) |
 | toolbarLabel | self | padding | right:10 left:10 |
 | toolbarLabel | self | gap | 6 |
 | toolbarLabel | self | font-family | token(sansFont, system-ui, sans-serif) |
@@ -11243,7 +11243,7 @@ Dart: `RaftAppLinkCardRecipe` · source: `dist/components/app-link-card/app-link
 | placeholderLine | self | height | 1lh |
 | placeholderLine | self | align-items | center |
 | placeholderButton | self | width | 112 |
-| placeholderButton | self | height | token(controlHeightSmall) |
+| placeholderButton | self | height | token(controlHeightSmall, 32) |
 | placeholderButton | self | border-radius | 8 |
 | placeholderButton | self | **pointer-fine+width>=768** | height: 34 |
 
@@ -12052,7 +12052,7 @@ Dart: `RaftFilterChipRecipe` · source: `dist/components/filter-chip/filter-chip
 | slot | target | property | value |
 |---|---|---|---|
 | root | self | display | inline-flex |
-| root | self | height | token(controlHeightSmall) |
+| root | self | height | token(controlHeightSmall, 32) |
 | root | self | min-width | 0 |
 | root | self | padding | right:4 left:10 |
 | root | self | gap | 6 |

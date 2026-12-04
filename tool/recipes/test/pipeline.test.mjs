@@ -98,15 +98,17 @@ test('Button spot values from the published raft-ui package', () => {
   const combo = (props) => r.combos.find((c) => Object.entries(props).every(([k, v]) => c.props[k] === v));
   const self = (props) => model.resolved[combo(props).slots.root].self;
   const md = self({ variant: 'default', size: 'md' });
-  assert.equal(md.base.height, 32);
+  const smallControlBase = {token: 'controlHeightSmall', fallback: 32};
+  assert.deepEqual(md.base.height, smallControlBase);
+  assert.equal(md.states['pointer-fine+width>=768'].height, 34);
   assert.deepEqual(md.base.padding, { top: 0, right: 12, bottom: 0, left: 12 });
   assert.equal(md.base['font-size'], 13);
   assert.equal(md.base['font-weight'], 700);
   assert.equal(md.base['border-width'], 1.5);
   assert.equal(md.base['border-radius'], 8);
   assert.deepEqual(md.base['background-color'], { token: 'layerCard' });
-  // xs, sm and md share one geometry in 0.7.0; lg is the only taller button.
-  for (const size of ['xs', 'sm']) assert.deepEqual(self({ variant: 'default', size }).base.height, 32);
+  // The source sizes xs, sm and md share the small control height.
+  for (const size of ['xs', 'sm']) assert.deepEqual(self({ variant: 'default', size }).base.height, smallControlBase);
   const lg = self({ variant: 'default', size: 'lg' });
   assert.deepEqual(lg.base.height, {token: 'controlHeight'});
   assert.equal(lg.base['font-size'], 15);
