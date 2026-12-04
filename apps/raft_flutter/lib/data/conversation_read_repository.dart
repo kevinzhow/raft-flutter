@@ -568,6 +568,7 @@ class ConversationReadRepository {
       if (client.serverId != serverId || client.user?.id != principal) return;
       final counts = value is Map ? value['channels'] ?? value : {};
       if (counts is Map) {
+        final ledger = _readState();
         final revoked = _revokedChannels();
         final next = <String, int>{};
         final nextMentions = <String>{};
@@ -581,8 +582,7 @@ class ConversationReadRepository {
           }
           if (entry is! Map) continue;
           final frontier = entry['readState'];
-          marks.acceptFrontier(id, frontier);
-          final outcome = _readState().consumeSnapshot(
+          final outcome = ledger.consumeSnapshot(
             frontier,
             serverId: serverId,
             principalId: principal,
@@ -592,7 +592,14 @@ class ConversationReadRepository {
             // cannot erase a newer positive HTTP/socket acknowledgement.
             authoritativeAbsence: false,
           );
-          final state = _readState().state(serverId, principal, id);
+          final state = ledger.state(serverId, principal, id);
+          // An absent summary has no version of its own. It can clear a mark
+          // only if the accepted read state did not advance during the request.
+          final supersededAbsence =
+              frontier is Map &&
+              frontier['kind'] == 'absent' &&
+              (state?['generation'] as int? ?? 0) > requestGeneration;
+          if (!supersededAbsence) marks.acceptFrontier(id, frontier);
           final latest = frontier is Map && frontier['latestActivity'] is Map
               ? canonicalUint64(frontier['latestActivity']['seq'])
               : null;
