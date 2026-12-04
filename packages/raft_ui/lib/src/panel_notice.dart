@@ -52,6 +52,7 @@ class RaftPanelNotice extends StatelessWidget {
       status: status,
       states: RaftRecipeStates({
         if (t.dark) RaftRecipeStates.dark,
+        if (t.desktop) 'pointer-fine',
       }, raftBreakpointWidth(context)),
       tokens: tokens,
     );

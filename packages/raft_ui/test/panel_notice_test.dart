@@ -35,6 +35,23 @@ BoxDecoration decorationOf(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('wide pointer uses the desktop notice line height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        raftTheme(dark: false),
+        RaftInteractionScope(
+          interaction: RaftInteraction.pointerMode,
+          child: notice(),
+        ),
+      ),
+    );
+    final text = tester.widget<Text>(find.text('Agent will not start'));
+    expect(text.style!.height! * text.style!.fontSize!, closeTo(22, 0.001));
+    expect(tester.getSize(find.byType(RaftPanelNotice)).height, 43);
+  });
+
   for (final dark in raftThemeMatrix([false, true])) {
     testWidgets(
       'Raft look: status tint, seam below, 10 x 20 padding (dark=$dark)',
