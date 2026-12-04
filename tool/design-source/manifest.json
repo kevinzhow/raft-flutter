@@ -95,6 +95,34 @@
     "raft-ui-0.102.11/token-names.mjs": {
       "origin": "raft-ui@0.102.11:codemods/token-names.mjs",
       "sha256": "586ae9f8d60bd987d263d33f2a3093e58196fb8428f10d57bdd5dec2c0b2dbd5"
+    },
+    "raft-ui-0.107.0/tokens.json": {
+      "origin": "raft-ui@0.107.0:dist/tokens.json",
+      "sha256": "0869c353d3c88954fc7ec408db99e861af73d5ec91e7f901b53f7483d9ef8dd0"
+    },
+    "raft-ui-0.107.0/styles.css": {
+      "origin": "raft-ui@0.107.0:dist/styles.css",
+      "sha256": "59697ef21d90c816659d87b0ac76a6687902fd603679a5d66deec9c2be490bc3"
+    },
+    "raft-ui-0.107.0/foundation.css": {
+      "origin": "raft-ui@0.107.0:dist/foundation.css",
+      "sha256": "83ce264d4797946fc5776ba915facfc9c3a8a50852d33eab4dfb750f568b328e"
+    },
+    "raft-ui-0.107.0/LICENSE": {
+      "origin": "raft-ui@0.107.0:LICENSE",
+      "sha256": "a1d02f0b3564fef2e7cbe7494377350e531429ef50f787bd824342402916e0e3"
+    },
+    "raft-ui-0.107.0/themes.css": {
+      "origin": "raft-ui@0.107.0:dist/themes.css",
+      "sha256": "d676bb4b3ad783cfbe81a1428939d76783f2bee1b9ed1ec5d3913e661b65093d"
+    },
+    "raft-ui-0.107.0/fonts.css": {
+      "origin": "raft-ui@0.107.0:dist/fonts.css",
+      "sha256": "9dad5c00acd351c91f46f106e450d65101e756f90538e4597bf79c3ea70a9133"
+    },
+    "raft-ui-0.107.0/token-names.mjs": {
+      "origin": "raft-ui@0.107.0:codemods/token-names.mjs",
+      "sha256": "586ae9f8d60bd987d263d33f2a3093e58196fb8428f10d57bdd5dec2c0b2dbd5"
     }
   }
 }

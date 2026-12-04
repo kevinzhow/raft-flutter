@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webMenuAction`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftWebMenuActionRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `webMenuAction` (`Web src/components/ui/MenuItem.tsx sha256:5145ea935211fc2387b15fa861a24a976707ca016f6c440561c9eace935e4f59`, index.mjs:1).
+/// raft-ui recipe `webMenuAction` (`Web src/components/ui/MenuItem.tsx sha256:7aba281f05e38de1ef6a2c885e625f8d242b2aeb5459af12c251e909d9062875`, index.mjs:1).
 ///
 /// Used by: MenuItem.
 ///
@@ -55,31 +55,30 @@ abstract final class RaftWebMenuActionRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1425,
-      2160,
-      2775,
-      1897,
-      1492,
-      2511,
-      2453,
-      2481,
-      2663,
-      610,
-      614,
-      1481,
-      2637,
-      1478,
-      2648,
-      2297,
-      2725,
-      1407,
-      1406,
-      344,
-      319,
-      320,
-      1377,
-      1387,
-      1367,
+      1442,
+      2185,
+      2797,
+      1926,
+      1509,
+      2538,
+      2478,
+      2508,
+      2694,
+      616,
+      620,
+      1498,
+      2669,
+      1495,
+      2679,
+      2322,
+      1423,
+      1422,
+      349,
+      324,
+      325,
+      1393,
+      1403,
+      1383,
     ],
   ];
 

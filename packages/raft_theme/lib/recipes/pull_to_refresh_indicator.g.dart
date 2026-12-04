@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `pullToRefreshIndicator`.
 // ignore_for_file: type=lint
 
@@ -47,7 +47,7 @@ class RaftPullToRefreshIndicatorRecipeStyle {
   };
 }
 
-/// raft-ui recipe `pullToRefreshIndicator` (`dist/components/pull-to-refresh/pull-to-refresh-indicator.mjs`, index.mjs:30024).
+/// raft-ui recipe `pullToRefreshIndicator` (`dist/components/pull-to-refresh/pull-to-refresh-indicator.mjs`, index.mjs:30783).
 ///
 /// Used by: PullToRefreshIndicator.
 ///
@@ -98,46 +98,46 @@ abstract final class RaftPullToRefreshIndicatorRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1425,
-      2775,
-      2549,
-      1902,
-      2653,
-      2484,
-      1897,
-      2302,
-      2718,
-      1395,
-      1401,
-      2185,
-      1133,
+      1442,
+      2797,
+      2579,
+      1931,
+      2684,
+      2511,
+      1926,
+      2327,
+      2741,
+      1410,
+      1417,
+      2211,
+      1145,
     ],
-    [1425, 1897, 1902, 2588],
-    [2726, 1395, 1401, 2185, 1842, 1841, 1840],
-    [2589],
-    [1425, 2775, 2549, 1902, 2653, 2595, 2690, 2798, 1673, 2303],
+    [1442, 1926, 1931, 2620],
+    [2749, 1410, 1417, 2211, 1870, 1869, 1868],
+    [2622],
+    [1442, 2797, 2579, 1931, 2684, 2628, 2722, 2820, 1696, 2328],
     [
-      1425,
-      1897,
-      1902,
-      691,
-      1890,
-      2690,
-      2202,
-      2559,
-      2516,
-      916,
-      2546,
-      2730,
+      1442,
+      1926,
+      1931,
+      697,
+      1919,
       2722,
-      1395,
-      1401,
-      2185,
-      1133,
-      1132,
-      1026,
-      1024,
-      1025,
+      2228,
+      2590,
+      2543,
+      927,
+      2576,
+      2753,
+      2746,
+      1410,
+      1417,
+      2211,
+      1145,
+      1144,
+      1038,
+      1036,
+      1037,
     ],
   ];
 

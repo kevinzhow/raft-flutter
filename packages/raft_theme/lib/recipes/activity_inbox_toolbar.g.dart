@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `activityInboxToolbar`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftActivityInboxToolbarRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'controls': controls};
 }
 
-/// raft-ui recipe `activityInboxToolbar` (`dist/components/activity-inbox/activity-inbox-toolbar.recipe.mjs`, index.mjs:24714).
+/// raft-ui recipe `activityInboxToolbar` (`dist/components/activity-inbox/activity-inbox-toolbar.recipe.mjs`, index.mjs:25483).
 ///
 /// Used by: ActivityInboxControls.
 ///
@@ -54,7 +54,7 @@ abstract final class RaftActivityInboxToolbarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 2549, 1431, 1897, 1491, 911, 2444, 2470, 2121],
+    [1442, 2579, 1448, 1926, 1508, 922, 2469, 2507, 2140],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `taskListSection`.
 // ignore_for_file: type=lint
 
@@ -61,7 +61,7 @@ class RaftTaskListSectionRecipeStyle {
   };
 }
 
-/// raft-ui recipe `taskListSection` (`dist/components/task-list/task-list-section.recipe.mjs`, index.mjs:22212).
+/// raft-ui recipe `taskListSection` (`dist/components/task-list/task-list-section.recipe.mjs`, index.mjs:22982).
 ///
 /// Used by: TaskSection, TaskSectionBadge, TaskSectionChevron, TaskSectionCount, TaskSectionEmpty, TaskSectionHeading, TaskSectionItems, TaskSectionPanel, TaskSectionTrigger.
 ///
@@ -118,33 +118,32 @@ abstract final class RaftTaskListSectionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2593],
+    [2626],
     [
-      1529,
-      1425,
-      2775,
-      2700,
-      1897,
-      2663,
-      2297,
-      1376,
-      2154,
-      2094,
-      1906,
+      1547,
+      1442,
+      2797,
+      2732,
+      1926,
+      2694,
+      2322,
+      1392,
+      2180,
+      1935,
+      1508,
+      2540,
+      1498,
+      2678,
       1491,
-      2513,
+      2681,
       1481,
-      2647,
-      1474,
-      2650,
-      1464,
     ],
-    [1425, 2163, 1897, 1491],
-    [1879, 1897, 1491, 2310, 1481, 2647, 1474, 2650, 344],
-    [1479, 2666, 1480, 2650],
-    [1879, 2549, 180, 1897, 2728, 473, 1600, 2185, 174, 2650, 1619],
-    [1222],
-    [2454, 1425, 2149, 1897, 1902, 2470, 2512, 940, 946, 955, 2640, 2647, 2650],
+    [1442, 2188, 1926, 1508],
+    [1908, 1926, 1508, 2335, 1498, 2678, 1491, 2681, 349],
+    [1496, 2697, 1497, 2681],
+    [1908, 2579, 187, 1926, 2751, 476, 1620, 2211, 181, 2681, 1640],
+    [1236],
+    [2479, 1442, 2170, 1926, 1931, 2495, 2539, 951, 957, 966, 2672, 2678, 2681],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

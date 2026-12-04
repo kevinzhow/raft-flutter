@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `copyableCode`.
 // ignore_for_file: type=lint
 
@@ -52,7 +52,7 @@ class RaftCopyableCodeRecipeStyle {
   };
 }
 
-/// raft-ui recipe `copyableCode` (`dist/components/copyable-code/copyable-code.mjs`, index.mjs:4641).
+/// raft-ui recipe `copyableCode` (`dist/components/copyable-code/copyable-code.mjs`, index.mjs:4835).
 ///
 /// Used by: CopyableCode, CopyableCodeAction, CopyableCodeRoot.
 ///
@@ -104,13 +104,13 @@ abstract final class RaftCopyableCodeRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1630, 1425, 2775, 2163, 1897, 1491],
-    [..._classPrefix0, 2476],
-    [938, 2775, 2163, 2020, 977],
-    [2549, 9, 8, 392],
+    [1651, 1442, 2797, 2188, 1926, 1508],
+    [..._classPrefix0, 2501],
+    [949, 2797, 2188, 2046, 988],
+    [2579],
     [
-      2484,
-      1880,
+      2511,
+      1909,
       13,
       17,
       16,
@@ -118,37 +118,37 @@ abstract final class RaftCopyableCodeRecipe {
       14,
       15,
       21,
-      2180,
-      1130,
-      1129,
-      1131,
-      1128,
-      1127,
-      1126,
-      1121,
-      1120,
-      1125,
-      1124,
-      1123,
-      1122,
-      2567,
+      2206,
+      1142,
+      1141,
+      1143,
+      1140,
+      1139,
+      1138,
+      1133,
+      1132,
+      1137,
+      1136,
+      1135,
+      1134,
+      2598,
       18,
       19,
     ],
-    [..._classPrefix0, 2146, 2477],
+    [..._classPrefix0, 2167, 2502],
   ];
   static const List<int> _classPrefix0 = [
-    2163,
-    1426,
-    1479,
-    2513,
-    940,
-    954,
-    913,
-    2665,
-    2648,
-    2454,
-    1916,
+    2188,
+    1443,
+    1496,
+    2540,
+    951,
+    965,
+    924,
+    2696,
+    2679,
+    2479,
+    1942,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

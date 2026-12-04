@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Barrel and registry.
 // ignore_for_file: type=lint
 
@@ -15,6 +15,7 @@ import 'panel_toggle_action.g.dart';
 import 'dialog.g.dart';
 import 'dialog_surface.g.dart';
 import 'dialog_nav.g.dart';
+import 'panel.g.dart';
 import 'panel_header.g.dart';
 import 'drawer_motion.g.dart';
 import 'drawer.g.dart';
@@ -32,7 +33,6 @@ import 'sidebar_recipe.g.dart';
 import 'sidebar_item_recipe.g.dart';
 import 'sidebar_section_recipe.g.dart';
 import 'sidebar_menu_recipe.g.dart';
-import 'panel.g.dart';
 import 'conversation_panel.g.dart';
 import 'conversation_panel_empty_state.g.dart';
 import 'kbd.g.dart';
@@ -99,8 +99,8 @@ import 'composer.g.dart';
 import 'composer_attachment.g.dart';
 import 'composer_drop_overlay.g.dart';
 import 'composer_root.g.dart';
-import 'files.g.dart';
 import 'composer_suggestion_list.g.dart';
+import 'files.g.dart';
 import 'composer_toolbar_label.g.dart';
 import 'drag.g.dart';
 import 'skeleton.g.dart';
@@ -159,6 +159,7 @@ import 'save_status.g.dart';
 import 'task_completion_control.g.dart';
 import 'kbd_button.g.dart';
 import 'web_top_bar.g.dart';
+import 'page_loading_line.g.dart';
 import 'web_selection_panel.g.dart';
 import 'web_selection_row.g.dart';
 import 'web_menu_action.g.dart';
@@ -181,6 +182,7 @@ export 'panel_toggle_action.g.dart';
 export 'dialog.g.dart';
 export 'dialog_surface.g.dart';
 export 'dialog_nav.g.dart';
+export 'panel.g.dart';
 export 'panel_header.g.dart';
 export 'drawer_motion.g.dart';
 export 'drawer.g.dart';
@@ -198,7 +200,6 @@ export 'sidebar_recipe.g.dart';
 export 'sidebar_item_recipe.g.dart';
 export 'sidebar_section_recipe.g.dart';
 export 'sidebar_menu_recipe.g.dart';
-export 'panel.g.dart';
 export 'conversation_panel.g.dart';
 export 'conversation_panel_empty_state.g.dart';
 export 'kbd.g.dart';
@@ -265,8 +266,8 @@ export 'composer.g.dart';
 export 'composer_attachment.g.dart';
 export 'composer_drop_overlay.g.dart';
 export 'composer_root.g.dart';
-export 'files.g.dart';
 export 'composer_suggestion_list.g.dart';
+export 'files.g.dart';
 export 'composer_toolbar_label.g.dart';
 export 'drag.g.dart';
 export 'skeleton.g.dart';
@@ -325,6 +326,7 @@ export 'save_status.g.dart';
 export 'task_completion_control.g.dart';
 export 'kbd_button.g.dart';
 export 'web_top_bar.g.dart';
+export 'page_loading_line.g.dart';
 export 'web_selection_panel.g.dart';
 export 'web_selection_row.g.dart';
 export 'web_menu_action.g.dart';
@@ -354,6 +356,7 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'dialog': RaftDialogRecipe.resolveProps,
   'dialogSurface': RaftDialogSurfaceRecipe.resolveProps,
   'dialogNav': RaftDialogNavRecipe.resolveProps,
+  'panel': RaftPanelRecipe.resolveProps,
   'panelHeader': RaftPanelHeaderRecipe.resolveProps,
   'drawerMotion': RaftDrawerMotionRecipe.resolveProps,
   'drawer': RaftDrawerRecipe.resolveProps,
@@ -371,7 +374,6 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'sidebarItemRecipe': RaftSidebarItemRecipe.resolveProps,
   'sidebarSectionRecipe': RaftSidebarSectionRecipe.resolveProps,
   'sidebarMenuRecipe': RaftSidebarMenuRecipe.resolveProps,
-  'panel': RaftPanelRecipe.resolveProps,
   'conversationPanel': RaftConversationPanelRecipe.resolveProps,
   'conversationPanelEmptyState':
       RaftConversationPanelEmptyStateRecipe.resolveProps,
@@ -441,8 +443,8 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'composerAttachment': RaftComposerAttachmentRecipe.resolveProps,
   'composerDropOverlay': RaftComposerDropOverlayRecipe.resolveProps,
   'composerRoot': RaftComposerRootRecipe.resolveProps,
-  'files': RaftFilesRecipe.resolveProps,
   'composerSuggestionList': RaftComposerSuggestionListRecipe.resolveProps,
+  'files': RaftFilesRecipe.resolveProps,
   'composerToolbarLabel': RaftComposerToolbarLabelRecipe.resolveProps,
   'drag': RaftDragRecipe.resolveProps,
   'skeleton': RaftSkeletonRecipe.resolveProps,
@@ -501,6 +503,7 @@ const Map<String, RaftRecipeResolver> raftRecipes = {
   'taskCompletionControl': RaftTaskCompletionControlRecipe.resolveProps,
   'kbdButton': RaftKbdButtonRecipe.resolveProps,
   'webTopBar': RaftWebTopBarRecipe.resolveProps,
+  'pageLoadingLine': RaftPageLoadingLineRecipe.resolveProps,
   'webSelectionPanel': RaftWebSelectionPanelRecipe.resolveProps,
   'webSelectionRow': RaftWebSelectionRowRecipe.resolveProps,
   'webMenuAction': RaftWebMenuActionRecipe.resolveProps,

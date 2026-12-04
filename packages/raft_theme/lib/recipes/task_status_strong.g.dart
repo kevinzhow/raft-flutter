@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `taskStatusStrong`.
 // ignore_for_file: type=lint
 
@@ -32,7 +32,7 @@ class RaftTaskStatusStrongRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `taskStatusStrong` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:21678).
+/// raft-ui recipe `taskStatusStrong` (`dist/components/tasks/task-status.recipe.mjs`, index.mjs:22448).
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -76,12 +76,12 @@ abstract final class RaftTaskStatusStrongRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [],
-    [2648],
     [2679],
-    [2677],
-    [2678],
-    [2676],
-    [2675],
+    [2710],
+    [2708],
+    [2709],
+    [2707],
+    [2706],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

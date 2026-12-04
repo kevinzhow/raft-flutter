@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `field`.
 // ignore_for_file: type=lint
 
@@ -52,7 +52,7 @@ class RaftFieldRecipeStyle {
   };
 }
 
-/// raft-ui recipe `field` (`dist/components/field/field.mjs`, index.mjs:8290).
+/// raft-ui recipe `field` (`dist/components/field/field.mjs`, index.mjs:9073).
 ///
 /// Used by: Field, FieldDescription, FieldError, FieldItem, FieldLabel.
 ///
@@ -104,23 +104,23 @@ abstract final class RaftFieldRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1633, 1425, 1429, 1490],
-    [..._classPrefix0, 2638],
-    [938, 2783, 1586, 1481, 2653, 2638, 1482],
-    [2783, 1586, 2638, 2650],
-    [2783, 1586, 2638, 1482, 2644],
-    [..._classPrefix0, 2647],
-    [938, 2783, 1586, 1481, 2653, 2647, 1482],
+    [1654, 1442, 1446, 1507],
+    [..._classPrefix0, 2670],
+    [949, 2805, 1605, 1498, 2684, 2670, 1499],
+    [2805, 1605, 2670, 2681],
+    [2805, 1605, 2670, 1499, 2675],
+    [..._classPrefix0, 2678],
+    [949, 2805, 1605, 1498, 2684, 2678, 1499],
   ];
   static const List<int> _classPrefix0 = [
-    1634,
-    1425,
-    1899,
-    1491,
-    147,
+    1655,
+    1442,
+    1928,
+    1508,
+    153,
     94,
-    118,
-    133,
+    121,
+    136,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

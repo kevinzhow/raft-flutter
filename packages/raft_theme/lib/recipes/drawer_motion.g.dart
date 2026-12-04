@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `drawerMotion`.
 // ignore_for_file: type=lint
 
@@ -60,7 +60,7 @@ class RaftDrawerMotionRecipeStyle {
   };
 }
 
-/// raft-ui recipe `drawerMotion` (`dist/components/drawer/drawer.recipe.mjs`, index.mjs:2996).
+/// raft-ui recipe `drawerMotion` (`dist/components/drawer/drawer.recipe.mjs`, index.mjs:3169).
 ///
 /// Used by: DrawerActions, DrawerBody, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerOverlay, DrawerTitle.
 ///
@@ -120,70 +120,70 @@ abstract final class RaftDrawerMotionRecipe {
   static const List<List<int>> _lists = [
     _classPrefix0,
     _classPrefix1,
-    [2726, 1390, 1401, 2185, 1595, 1596],
-    [2726, 1390, 2185, 1595, 1596],
-    [..._classPrefix0, 518],
-    [..._classPrefix1, 526, 533],
-    [..._classPrefix1, 527, 534],
+    [2749, 1405, 1417, 2211, 1615, 1616],
+    [2749, 1405, 2211, 1615, 1616],
+    [..._classPrefix0, 521],
+    [..._classPrefix1, 529, 536],
+    [..._classPrefix1, 530, 537],
     _classPrefix2,
-    [..._classPrefix2, 526, 533],
-    [..._classPrefix2, 527, 534],
+    [..._classPrefix2, 529, 536],
+    [..._classPrefix2, 530, 537],
     _classPrefix3,
-    [..._classPrefix3, 526, 533],
-    [..._classPrefix3, 527, 534],
+    [..._classPrefix3, 529, 536],
+    [..._classPrefix3, 530, 537],
     _classPrefix4,
-    [..._classPrefix4, 526, 533],
-    [..._classPrefix4, 527, 534],
+    [..._classPrefix4, 529, 536],
+    [..._classPrefix4, 530, 537],
     _classPrefix5,
-    [..._classPrefix5, 526, 533],
-    [..._classPrefix5, 527, 534],
+    [..._classPrefix5, 529, 536],
+    [..._classPrefix5, 530, 537],
   ];
   static const List<int> _classPrefix0 = [
-    2283,
-    2726,
-    1391,
-    1401,
-    1349,
-    1224,
-    1223,
-    1218,
-    2185,
+    2308,
+    2749,
+    1406,
+    1417,
+    1365,
+    1238,
+    1237,
+    1232,
+    2211,
   ];
   static const List<int> _classPrefix1 = [
-    508,
     511,
-    503,
-    520,
-    528,
-    521,
-    519,
-    522,
+    514,
+    506,
     523,
-    525,
+    531,
     524,
-    2288,
-    2705,
-    2279,
-    939,
-    2720,
-    1393,
-    1398,
-    2782,
-    1220,
-    1351,
-    1349,
-    1347,
-    1226,
-    1223,
-    1213,
-    1356,
-    1287,
-    2185,
+    522,
+    525,
+    526,
+    528,
+    527,
+    2313,
+    2737,
+    2304,
+    950,
+    2743,
+    1408,
+    1413,
+    2804,
+    1234,
+    1367,
+    1365,
+    1363,
+    1240,
+    1237,
+    1227,
+    1372,
+    1302,
+    2211,
   ];
-  static const List<int> _classPrefix2 = [..._classPrefix1, 515, 531, 538];
-  static const List<int> _classPrefix3 = [..._classPrefix1, 514, 532, 537];
-  static const List<int> _classPrefix4 = [..._classPrefix1, 512, 530, 535];
-  static const List<int> _classPrefix5 = [..._classPrefix1, 513, 529, 536];
+  static const List<int> _classPrefix2 = [..._classPrefix1, 518, 534, 541];
+  static const List<int> _classPrefix3 = [..._classPrefix1, 517, 535, 540];
+  static const List<int> _classPrefix4 = [..._classPrefix1, 515, 533, 538];
+  static const List<int> _classPrefix5 = [..._classPrefix1, 516, 532, 539];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageMultiSelect`.
 // ignore_for_file: type=lint
 
@@ -23,7 +23,7 @@ class RaftMessageMultiSelectRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root, 'checkbox': checkbox};
 }
 
-/// raft-ui recipe `messageMultiSelect` (`dist/components/message-item/message-multi-select.recipe.mjs`, index.mjs:13517).
+/// raft-ui recipe `messageMultiSelect` (`dist/components/message-item/message-multi-select.recipe.mjs`, index.mjs:14316).
 ///
 /// Used by: MessageMultiSelect, MessageMultiSelectCheckbox.
 ///
@@ -60,8 +60,8 @@ abstract final class RaftMessageMultiSelectRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 2145, 2163, 1426, 1429],
-    [2539, 1189, 1270, 1823, 1824, 2193, 2521],
+    [1442, 2166, 2188, 1443, 1446],
+    [2569, 1203, 1285, 1847, 1848, 2219, 2548],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

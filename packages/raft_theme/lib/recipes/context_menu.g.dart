@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `contextMenu`.
 // ignore_for_file: type=lint
 
@@ -18,6 +18,8 @@ class RaftContextMenuRecipeStyle {
     required this.submenuTrigger,
     required this.itemLabel,
     required this.footer,
+    required this.pinnedFooter,
+    required this.pinnedFooterSeparator,
     required this.label,
     required this.shortcut,
     required this.separator,
@@ -48,6 +50,12 @@ class RaftContextMenuRecipeStyle {
   /// Slot `footer`.
   final RaftSlotStyle footer;
 
+  /// Slot `pinnedFooter`.
+  final RaftSlotStyle pinnedFooter;
+
+  /// Slot `pinnedFooterSeparator`.
+  final RaftSlotStyle pinnedFooterSeparator;
+
   /// Slot `label`.
   final RaftSlotStyle label;
 
@@ -69,6 +77,8 @@ class RaftContextMenuRecipeStyle {
     'submenuTrigger': submenuTrigger,
     'itemLabel': itemLabel,
     'footer': footer,
+    'pinnedFooter': pinnedFooter,
+    'pinnedFooterSeparator': pinnedFooterSeparator,
     'label': label,
     'shortcut': shortcut,
     'separator': separator,
@@ -76,9 +86,9 @@ class RaftContextMenuRecipeStyle {
   };
 }
 
-/// raft-ui recipe `contextMenu` (`dist/components/context-menu/context-menu.mjs`, index.mjs:6154).
+/// raft-ui recipe `contextMenu` (`dist/components/context-menu/context-menu.mjs`, index.mjs:6482).
 ///
-/// Used by: ContextMenuCheckboxItem, ContextMenuContent, ContextMenuFooter, ContextMenuItem, ContextMenuItemLabel, ContextMenuLabel, ContextMenuPopup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuSubmenuTrigger, ContextMenuTrigger.
+/// Used by: ContextMenuCheckboxItem, ContextMenuContent, ContextMenuFooter, ContextMenuItem, ContextMenuItemLabel, ContextMenuLabel, ContextMenuPinnedFooter, ContextMenuPopup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuShortcut, ContextMenuSubmenuTrigger, ContextMenuTrigger.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -93,6 +103,8 @@ abstract final class RaftContextMenuRecipe {
     'submenuTrigger',
     'itemLabel',
     'footer',
+    'pinnedFooter',
+    'pinnedFooterSeparator',
     'label',
     'shortcut',
     'separator',
@@ -123,10 +135,12 @@ abstract final class RaftContextMenuRecipe {
       submenuTrigger: s[5],
       itemLabel: s[6],
       footer: s[7],
-      label: s[8],
-      shortcut: s[9],
-      separator: s[10],
-      indicator: s[11],
+      pinnedFooter: s[8],
+      pinnedFooterSeparator: s[9],
+      label: s[10],
+      shortcut: s[11],
+      separator: s[12],
+      indicator: s[13],
     );
   }
 
@@ -139,57 +153,59 @@ abstract final class RaftContextMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2533],
-    [1895, 2796, 2297],
+    [2563],
+    [1924, 2818, 2322],
     [
-      1425,
-      1429,
-      1943,
-      2302,
-      2297,
-      2172,
-      1487,
-      2512,
-      916,
-      2311,
-      2648,
-      2546,
-      2495,
-      2499,
+      1442,
+      1446,
+      1966,
+      2016,
+      2327,
+      2322,
+      2197,
+      1504,
+      2539,
+      927,
+      2336,
+      2679,
+      2576,
+      2522,
+      2526,
     ],
-    [..._classPrefix0, 1184, 1209, 1211, 468, 470, 323, 356, 1201],
-    [..._classPrefix0, 1299, 1209, 1211, 468, 470, 323, 356, 1201],
-    [2163, 1426, 2731, 2663],
-    [2454, 2468, 2687, 2653, 2606],
-    [2453, 2431, 2324, 1481, 2638, 1474, 2650],
-    [2179, 1702, 2163, 2518, 934, 2310, 2547, 1884, 1479, 2666, 1480, 2650],
-    [170, 2204, 1709, 941, 919],
-    [2395, 2179, 1425, 2549, 1897, 1902, 2567, 2648, 474],
+    [..._classPrefix0, 1198, 1223, 1225, 471, 473, 328, 361, 1215],
+    [..._classPrefix0, 1315, 1223, 1225, 471, 473, 328, 361, 1215],
+    [2188, 1443, 2754, 2694],
+    [2479, 2493, 2718, 2684, 2639],
+    [1442, 2579, 1446, 2475, 2350],
+    [2215],
+    [2478, 2456, 2350, 1498, 2670, 1491, 2681],
+    [2205, 1724, 2188, 2545, 945, 2335, 2577, 1913, 1496, 2697, 1497, 2681],
+    [176, 2230, 1732, 952, 930],
+    [2418, 2205, 1442, 2579, 1926, 1931, 2598, 2679, 477],
   ];
   static const List<int> _classPrefix0 = [
-    1425,
-    2775,
-    993,
-    2533,
-    1897,
-    2663,
-    2297,
-    2725,
-    2160,
-    1492,
-    2511,
-    2453,
-    2481,
-    1481,
-    2637,
-    1478,
-    2648,
-    1815,
-    1261,
+    1442,
+    2797,
+    1004,
+    2563,
+    1926,
+    2694,
+    2322,
+    2185,
+    1509,
+    2538,
+    2478,
+    2508,
+    1498,
+    2669,
+    1495,
+    2679,
+    1839,
+    1276,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10],
+    [0, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   ];
 }

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `textareaGroup`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftTextareaGroupRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `textareaGroup` (`dist/components/textarea/textarea.mjs`, index.mjs:11615).
+/// raft-ui recipe `textareaGroup` (`dist/components/textarea/textarea.mjs`, index.mjs:12403).
 ///
 /// Used by: TextareaGroup.
 ///
@@ -54,7 +54,7 @@ abstract final class RaftTextareaGroupRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2775, 1425, 1429, 1898, 1490],
+    [2797, 1442, 1446, 1927, 1507],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

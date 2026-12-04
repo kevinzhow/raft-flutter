@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webSelectionRow`.
 // ignore_for_file: type=lint
 
@@ -94,29 +94,29 @@ abstract final class RaftWebSelectionRowRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [..._classPrefix0, 996, 2649],
-    [1425, 2569, 2549, 1897, 1902],
-    [2779, 2653],
-    [2549, 2648, 2575],
-    [2731],
-    [..._classPrefix1, 1474],
-    [..._classPrefix1, 1478],
+    [..._classPrefix0, 1007, 2680],
+    [1442, 2600, 2579, 1926, 1931],
+    [2801, 2684],
+    [2579, 2679, 2606],
+    [2754],
+    [..._classPrefix1, 1491],
+    [..._classPrefix1, 1495],
   ];
   static const List<int> _classPrefix0 = [
-    1425,
-    1665,
-    2775,
-    1897,
-    1901,
-    1491,
-    2302,
-    2511,
-    2453,
-    2663,
-    2637,
-    2297,
+    1442,
+    1688,
+    2797,
+    1926,
+    1930,
+    1508,
+    2327,
+    2538,
+    2478,
+    2694,
+    2669,
+    2322,
   ];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 2648, 1815, 1440];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 2679, 1839, 1457];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

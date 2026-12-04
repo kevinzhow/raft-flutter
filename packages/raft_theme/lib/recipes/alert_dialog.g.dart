@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `alertDialog`.
 // ignore_for_file: type=lint
 
@@ -51,7 +51,7 @@ class RaftAlertDialogRecipeStyle {
   };
 }
 
-/// raft-ui recipe `alertDialog` (`dist/components/alert-dialog/alert-dialog.mjs`, index.mjs:888).
+/// raft-ui recipe `alertDialog` (`dist/components/alert-dialog/alert-dialog.mjs`, index.mjs:977).
 ///
 /// Used by: AlertDialogBody, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogOverlay, AlertDialogTitle.
 ///
@@ -107,46 +107,45 @@ abstract final class RaftAlertDialogRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1424, 1881, 2791, 909],
+    [1441, 1910, 2813, 920],
     [
-      1424,
-      2692,
-      1930,
-      2791,
-      1514,
-      2767,
-      183,
-      2297,
-      1994,
-      2301,
-      2514,
-      916,
-      2648,
-      2546,
-      2495,
-      2499,
+      1441,
+      2724,
+      1953,
+      2813,
+      1532,
+      2788,
+      190,
+      2322,
+      2018,
+      2326,
+      2541,
+      927,
+      2679,
+      2576,
+      2522,
+      2526,
     ],
-    [1514, 1522, 1897, 2163, 1491, 2446, 2427, 260, 262],
-    [2163, 2446, 2430, 2321, 1418, 1481, 2672, 2653],
+    [1532, 1540, 1926, 2188, 1508, 2471, 2452, 268, 270],
+    [2188, 2471, 2455, 2347, 1435, 1498, 2704, 2679],
     [
-      1425,
-      2163,
-      1897,
-      1903,
-      1342,
-      1344,
-      1340,
-      1341,
-      2234,
-      1491,
-      2446,
-      2321,
-      1418,
-      630,
+      1442,
+      2188,
+      1926,
+      1932,
+      1358,
+      1360,
+      1356,
+      1357,
+      1508,
+      2471,
+      2347,
+      1435,
+      636,
     ],
-    [1939, 2163, 2648, 1481, 2659, 1474],
-    [1939, 1481, 2672, 2653],
-    [1424, 1881, 2791, 910],
+    [1962, 2188, 2679, 1498, 2690, 1491],
+    [1962, 1498, 2704, 2684],
+    [1441, 1910, 2813, 921],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

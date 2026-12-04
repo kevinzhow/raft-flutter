@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `descriptionList`.
 // ignore_for_file: type=lint
 
@@ -48,7 +48,7 @@ class RaftDescriptionListRecipeStyle {
   };
 }
 
-/// raft-ui recipe `descriptionList` (`dist/components/description-list/description-list.mjs`, index.mjs:11779).
+/// raft-ui recipe `descriptionList` (`dist/components/description-list/description-list.mjs`, index.mjs:12567).
 ///
 /// Used by: DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm.
 ///
@@ -98,51 +98,51 @@ abstract final class RaftDescriptionListRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1939],
-    [247],
-    [1425, 1897, 90, 2026, 1490, 1481, 2647, 1478, 2650],
-    [1939, 1425, 2153, 2163, 1433, 1897, 1490, 1481, 2637, 2648],
+    [1962],
+    [254],
+    [1442, 1926, 90, 2052, 1507, 1498, 2678, 1495, 2681],
+    [1962, 1442, 2174, 2188, 1450, 1926, 1507, 1498, 2669, 2679],
     [
-      1939,
-      2775,
-      1514,
-      1896,
-      374,
-      375,
-      373,
+      1962,
+      2797,
+      1532,
+      1925,
+      379,
+      380,
+      378,
       96,
-      278,
-      277,
-      279,
-      281,
-      275,
-      276,
-      1523,
-      1507,
-      1510,
-      274,
+      286,
+      285,
+      287,
+      289,
+      283,
+      284,
+      1541,
+      1525,
+      1528,
+      282,
     ],
     [
-      1939,
-      1425,
-      1433,
-      1896,
-      1508,
-      1512,
+      1962,
+      1442,
+      1450,
+      1925,
+      1526,
+      1530,
       97,
       101,
       99,
       98,
       100,
+      283,
       275,
-      267,
+      288,
+      278,
+      279,
+      277,
+      276,
       280,
-      270,
-      271,
-      269,
-      268,
-      272,
-      273,
+      281,
     ],
   ];
 

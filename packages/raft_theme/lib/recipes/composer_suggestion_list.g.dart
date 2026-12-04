@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `composerSuggestionList`.
 // ignore_for_file: type=lint
 
@@ -95,7 +95,7 @@ class RaftComposerSuggestionListRecipeStyle {
   };
 }
 
-/// raft-ui recipe `composerSuggestionList` (`dist/components/composer/composer-suggestion-list.mjs`, index.mjs:17506).
+/// raft-ui recipe `composerSuggestionList` (`dist/components/composer/composer-suggestion-list.mjs`, index.mjs:18198).
 ///
 /// Used by: ComposerSuggestionAside, ComposerSuggestionContent, ComposerSuggestionGroup, ComposerSuggestionGroupLabel, ComposerSuggestionIcon, ComposerSuggestionList, ComposerSuggestionMeta, ComposerSuggestionOption, ComposerSuggestionTitle.
 ///
@@ -172,42 +172,42 @@ abstract final class RaftComposerSuggestionListRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1895, 2796, 2735, 2297, 1171, 1170],
-    [2297],
-    [2775, 1953, 2305, 2512, 2311, 916, 2648, 2495, 2499, 2546],
-    [1425, 1429, 170, 2191, 961, 954, 2450, 2429],
-    [2466, 2453, 2431, 2324, 1481, 2638, 1474, 2650],
+    [1924, 2818, 2758, 2322, 1183, 1182],
+    [2322],
+    [2797, 1977, 2330, 2539, 2336, 927, 2679, 2522, 2526, 2576],
+    [1442, 1446, 176, 2217, 972, 965, 2475, 2454],
+    [2491, 2478, 2456, 2350, 1498, 2670, 1491, 2681],
     [
-      1425,
-      2775,
-      1897,
-      2663,
-      2160,
-      997,
-      1492,
-      2511,
-      2453,
-      2465,
-      1481,
-      2637,
-      1478,
-      2648,
-      1815,
-      1030,
-      1010,
-      1014,
-      1011,
+      1442,
+      2797,
+      1926,
+      2694,
+      2185,
+      1008,
+      1509,
+      2538,
+      2478,
+      2490,
+      1498,
+      2669,
+      1495,
+      2679,
+      1839,
+      1042,
+      1022,
+      1026,
+      1023,
     ],
-    [1425, 2163, 1426, 1897, 1490, 2663],
-    [2549],
-    [2163, 2731],
-    [2179, 1425, 2006, 2163, 2549, 1897, 1903],
-    [2638, 2650, 2163, 1426, 805, 2731],
-    [2163, 2731, 1479, 2666, 2650],
-    [2549, 1425, 2577, 1897, 1902, 2521, 896, 2653, 482],
-    [2549, 164, 2565, 2650],
-    [2549, 1425, 2566, 1897, 1902, 473, 2650],
-    [1425, 1429],
+    [1442, 2188, 1443, 1926, 1507, 2694],
+    [2579],
+    [2188, 2754],
+    [2205, 1442, 2030, 2188, 2579, 1926, 1932],
+    [2670, 2681, 2188, 1443, 816, 2754],
+    [2188, 2754, 1496, 2697, 2681],
+    [2579, 1442, 2608, 1926, 1931, 2548, 907, 2684, 485],
+    [2579, 170, 2596, 2681],
+    [2579, 1442, 2597, 1926, 1931, 476, 2681],
+    [1442, 1446],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

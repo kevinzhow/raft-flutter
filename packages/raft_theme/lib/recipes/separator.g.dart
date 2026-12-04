@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `separator`.
 // ignore_for_file: type=lint
 
@@ -47,7 +47,7 @@ class RaftSeparatorRecipeStyle {
   };
 }
 
-/// raft-ui recipe `separator` (`dist/components/separator/separator.mjs`, index.mjs:20601).
+/// raft-ui recipe `separator` (`dist/components/separator/separator.mjs`, index.mjs:21340).
 ///
 /// Used by: Separator.
 ///
@@ -97,12 +97,12 @@ abstract final class RaftSeparatorRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2549, 919],
-    [1514, 1521, 1897, 1493, 2470],
-    [2775, 2549, 1709, 919],
-    [2163, 1481, 2647, 1482, 2650],
-    [2549, 919, 1709, 2775],
-    [2549, 919, 2777, 2540],
+    [2579, 930],
+    [1532, 1539, 1926, 1510, 2495],
+    [2797, 2579, 1732, 930],
+    [2188, 1498, 2678, 1499, 2681],
+    [2579, 930, 1732, 2797],
+    [2579, 930, 2799, 2570],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `input`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftInputRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `input` (`dist/components/input/input.recipe.mjs`, index.mjs:8260).
+/// raft-ui recipe `input` (`dist/components/input/input.recipe.mjs`, index.mjs:9043).
 ///
 /// Used by: Input.
 ///
@@ -83,31 +83,31 @@ abstract final class RaftInputRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1703,
-      2775,
-      2454,
-      2463,
-      1477,
-      2646,
-      1476,
-      2297,
-      2504,
-      942,
+      1725,
+      2797,
+      2479,
+      2488,
+      1494,
+      2677,
+      1493,
+      2322,
+      2531,
       953,
-      912,
-      2648,
-      2360,
-      2547,
-      2727,
-      1397,
-      1400,
-      1464,
-      1276,
-      1377,
-      1374,
-      1371,
+      964,
+      923,
+      2679,
+      2385,
+      2577,
+      2750,
+      1411,
+      1416,
+      1481,
+      1291,
+      1393,
+      1390,
       1387,
-      1383,
+      1403,
+      1399,
     ],
   ];
 

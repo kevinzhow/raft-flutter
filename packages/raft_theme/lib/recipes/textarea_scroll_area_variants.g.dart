@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `textareaScrollAreaVariants`.
 // ignore_for_file: type=lint
 
@@ -26,7 +26,7 @@ class RaftTextareaScrollAreaRecipeStyle {
   };
 }
 
-/// raft-ui recipe `textareaScrollAreaVariants` (`dist/components/textarea/textarea.mjs`, index.mjs:11597).
+/// raft-ui recipe `textareaScrollAreaVariants` (`dist/components/textarea/textarea.mjs`, index.mjs:12385).
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -62,43 +62,43 @@ abstract final class RaftTextareaScrollAreaRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      2775,
-      2155,
-      1527,
-      2504,
-      942,
+      2797,
+      2176,
+      1545,
+      2531,
       953,
-      912,
-      2547,
-      2727,
-      1397,
-      1400,
-      1807,
-      1794,
-      1804,
-      1803,
+      964,
+      923,
+      2577,
+      2750,
+      1411,
+      1416,
+      1831,
+      1818,
+      1828,
+      1827,
     ],
     [
-      938,
-      2775,
-      1955,
-      2349,
-      2401,
-      2528,
-      1477,
-      2646,
-      1476,
-      2297,
-      2469,
-      2509,
-      941,
-      934,
-      2648,
-      2360,
-      1377,
-      1385,
-      1387,
-      1383,
+      949,
+      2797,
+      1979,
+      2374,
+      2426,
+      2555,
+      1494,
+      2677,
+      1493,
+      2322,
+      2494,
+      2536,
+      952,
+      945,
+      2679,
+      2385,
+      1393,
+      1401,
+      1403,
+      1399,
     ],
   ];
 

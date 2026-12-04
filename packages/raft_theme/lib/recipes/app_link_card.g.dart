@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `appLinkCard`.
 // ignore_for_file: type=lint
 
@@ -36,7 +36,7 @@ class RaftAppLinkCardRecipeStyle {
   };
 }
 
-/// raft-ui recipe `appLinkCard` (`dist/components/app-link-card/app-link-card.mjs`, index.mjs:27216).
+/// raft-ui recipe `appLinkCard` (`dist/components/app-link-card/app-link-card.mjs`, index.mjs:27973).
 ///
 /// Used by: AppLinkCard, AppLinkCardBadge, AppLinkCardPlaceholder.
 ///
@@ -83,10 +83,10 @@ abstract final class RaftAppLinkCardRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 1429, 2205, 1417, 1909],
-    [2250, 2253, 2251, 496, 1000, 2252],
-    [1425, 1708, 1897],
-    [1690, 2084, 2750, 2513],
+    [1442, 1446, 2231, 1434, 1939],
+    [2275, 2278, 2276, 499, 1011, 2277],
+    [1442, 1731, 1926],
+    [1728, 2773, 2540],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

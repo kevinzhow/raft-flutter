@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-tokens`.
-// Source: raft-ui-0.102.11/tokens.json, raft-ui-0.102.11/styles.css (@botiverse/raft-ui 0.102.11, MIT)
+// Source: raft-ui-0.107.0/tokens.json, raft-ui-0.107.0/styles.css (@botiverse/raft-ui 0.107.0, MIT)
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 
@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'shadows.g.dart';
 
-/// Every raft-ui 0.102.11 token resolved for the light mode (`tokens.json`).
+/// Every raft-ui 0.107.0 token resolved for the light mode (`tokens.json`).
 ///
 /// Names are the official token names in lowerCamel (`--layer-canvas` ->
 /// [layerCanvas]), not the 0.5.52 names; see [RaftDeprecatedTokenNames]. Opaque colours
@@ -406,10 +406,10 @@ abstract final class RaftLight {
   static const Color warningForeground = Color(0xff141111);
   /// `--warning-strong`: `{palette.orange.800}`
   static const Color warningStrong = Color(0xff5b310f);
-  /// `--warning-muted`: `{palette.orange.200}`
-  static const Color warningMuted = Color(0xfffbd1c0);
-  /// `--warning-soft`: `oklch(0.9413 0.0275 40.2)`
-  static const Color warningSoft = Color(0xfffde6de);
+  /// `--warning-muted`: `oklch(0.892 0.085 72)` — The warning's strong wash. Amber in light mode (hue 72), not the orange of the solid: a light orange wash at this lightness reads pink and was hard to tell from danger-muted (hue 23) side by side; 49 degrees apart it isn't.
+  static const Color warningMuted = Color(0xffffd39d);
+  /// `--warning-soft`: `oklch(0.94 0.045 72)` — The warning's soft wash, under warning banners and notices. Amber in light mode (hue 72), 52 degrees from danger-soft (hue 20), so a warning and a danger surface side by side differ in hue and not only in icon; dark mode keeps the orange at 18%, which already reads amber on the dark canvas.
+  static const Color warningSoft = Color(0xffffe7cb);
   /// `--warning-graphic`: `oklch(0.64 0.16 50)` — A failure or warning drawn as a graphic in data visualisation: the fill or stroke of a chart mark, such as a failed route in a migration chart. The warning orange, deep enough in light mode and bright in dark mode to stand at least 3:1 against the canvas, sidebar, card and popover (WCAG 1.4.11). Never text: warning text takes warning-strong.
   static const Color warningGraphic = Color(0xffd66919);
   /// `--warning-hover`: `color-mix(in srgb, var(--warning) 90%, var(--sticker-ink))`
@@ -522,6 +522,8 @@ abstract final class RaftLight {
   static const double cardTitleLineHeight = 24.0;
   /// `--control-height`: `44px`
   static const double controlHeight = 44.0;
+  /// `--control-height-small`: `32px`
+  static const double controlHeightSmall = 32.0;
   /// `--control-height-cta`: `52px`
   static const double controlHeightCta = 52.0;
   /// `--control-icon-size`: `22px`
@@ -546,6 +548,10 @@ abstract final class RaftLight {
   static const double barButtonSize = 44.0;
   /// `--bar-button-radius`: `10px`
   static const double barButtonRadius = 10.0;
+  /// `--bar-icon-size`: `var(--control-icon-size)`
+  static const double barIconSize = 22.0;
+  /// `--row-action-size`: `28px`
+  static const double rowActionSize = 28.0;
   /// `--frame-item-height`: `36px`
   static const double frameItemHeight = 36.0;
   /// `--switch-width`: `50px`
@@ -556,8 +562,22 @@ abstract final class RaftLight {
   static const double rowHeight = 38.0;
   /// `--option-height`: `2.25rem`
   static const double optionHeight = 36.0;
+  /// `--popup-list-min-height`: `calc(5 * var(--option-height) + 0.5rem)`
+  static const double popupListMinHeight = 188.0;
   /// `--settings-row-inset`: `calc(2 * var(--control-air))`
   static const double settingsRowInset = 12.0;
+  /// `--list-row-min-height`: `56px`
+  static const double listRowMinHeight = 56.0;
+  /// `--list-row-inset`: `8px`
+  static const double listRowInset = 8.0;
+  /// `--list-toolbar-air`: `8px`
+  static const double listToolbarAir = 8.0;
+  /// `--list-toolbar-height`: `calc(var(--control-height-small) + 2 * var(--list-toolbar-air) + 1px)`
+  static const double listToolbarHeight = 49.0;
+  /// `--avatar-column-size`: `35px`
+  static const double avatarColumnSize = 35.0;
+  /// `--avatar-column-gap`: `12px`
+  static const double avatarColumnGap = 12.0;
   /// `--section-gap`: `32px`
   static const double sectionGap = 32.0;
   /// `--page-top`: `var(--page-inset)`
@@ -572,6 +592,10 @@ abstract final class RaftLight {
   static const double railWidthShort = 49.0;
   /// `--rail-item-short`: `36px`
   static const double railItemShort = 36.0;
+  /// `--mobile-nav-height`: `52px`
+  static const double mobileNavHeight = 52.0;
+  /// `--mobile-nav-inset-bottom-min`: `8px`
+  static const double mobileNavInsetBottomMin = 8.0;
   /// `--timeline-gap-message`: `16px`
   static const double timelineGapMessage = 16.0;
   /// `--timeline-gap-section`: `24px`
@@ -852,6 +876,7 @@ abstract final class RaftLight {
     'card-title-font-size': cardTitleFontSize,
     'card-title-line-height': cardTitleLineHeight,
     'control-height': controlHeight,
+    'control-height-small': controlHeightSmall,
     'control-height-cta': controlHeightCta,
     'control-icon-size': controlIconSize,
     'control-hit-inset': controlHitInset,
@@ -864,12 +889,21 @@ abstract final class RaftLight {
     'header-height-short': headerHeightShort,
     'bar-button-size': barButtonSize,
     'bar-button-radius': barButtonRadius,
+    'bar-icon-size': barIconSize,
+    'row-action-size': rowActionSize,
     'frame-item-height': frameItemHeight,
     'switch-width': switchWidth,
     'switch-height': switchHeight,
     'row-height': rowHeight,
     'option-height': optionHeight,
+    'popup-list-min-height': popupListMinHeight,
     'settings-row-inset': settingsRowInset,
+    'list-row-min-height': listRowMinHeight,
+    'list-row-inset': listRowInset,
+    'list-toolbar-air': listToolbarAir,
+    'list-toolbar-height': listToolbarHeight,
+    'avatar-column-size': avatarColumnSize,
+    'avatar-column-gap': avatarColumnGap,
     'section-gap': sectionGap,
     'page-top': pageTop,
     'page-inset': pageInset,
@@ -877,6 +911,8 @@ abstract final class RaftLight {
     'rail-item': railItem,
     'rail-width-short': railWidthShort,
     'rail-item-short': railItemShort,
+    'mobile-nav-height': mobileNavHeight,
+    'mobile-nav-inset-bottom-min': mobileNavInsetBottomMin,
     'timeline-gap-message': timelineGapMessage,
     'timeline-gap-section': timelineGapSection,
     'timeline-row-inset': timelineRowInset,
@@ -886,7 +922,7 @@ abstract final class RaftLight {
   };
 }
 
-/// Every raft-ui 0.102.11 token resolved for the dark mode (`tokens.json`).
+/// Every raft-ui 0.107.0 token resolved for the dark mode (`tokens.json`).
 ///
 /// Names are the official token names in lowerCamel (`--layer-canvas` ->
 /// [layerCanvas]), not the 0.5.52 names; see [RaftDeprecatedTokenNames]. Opaque colours
@@ -1284,9 +1320,9 @@ abstract final class RaftDark {
   static const Color warningForeground = Color(0xff141111);
   /// `--warning-strong`: `oklch(0.82 0.12 55)`
   static const Color warningStrong = Color(0xffffaf76);
-  /// `--warning-muted`: `oklch(0.55 0.13 50 / 0.28)`
+  /// `--warning-muted`: `oklch(0.55 0.13 50 / 0.28)` — The warning's strong wash. Amber in light mode (hue 72), not the orange of the solid: a light orange wash at this lightness reads pink and was hard to tell from danger-muted (hue 23) side by side; 49 degrees apart it isn't.
   static const Color warningMuted = Color.fromRGBO(172, 87, 29, 0.28);
-  /// `--warning-soft`: `oklch(0.5204 0.1197 50.16 / 0.18)`
+  /// `--warning-soft`: `oklch(0.5204 0.1197 50.16 / 0.18)` — The warning's soft wash, under warning banners and notices. Amber in light mode (hue 72), 52 degrees from danger-soft (hue 20), so a warning and a danger surface side by side differ in hue and not only in icon; dark mode keeps the orange at 18%, which already reads amber on the dark canvas.
   static const Color warningSoft = Color.fromRGBO(158, 81, 30, 0.18);
   /// `--warning-graphic`: `oklch(0.77 0.135 50)` — A failure or warning drawn as a graphic in data visualisation: the fill or stroke of a chart mark, such as a failed route in a migration chart. The warning orange, deep enough in light mode and bright in dark mode to stand at least 3:1 against the canvas, sidebar, card and popover (WCAG 1.4.11). Never text: warning text takes warning-strong.
   static const Color warningGraphic = Color(0xfff89961);
@@ -1400,6 +1436,8 @@ abstract final class RaftDark {
   static const double cardTitleLineHeight = 24.0;
   /// `--control-height`: `44px`
   static const double controlHeight = 44.0;
+  /// `--control-height-small`: `32px`
+  static const double controlHeightSmall = 32.0;
   /// `--control-height-cta`: `52px`
   static const double controlHeightCta = 52.0;
   /// `--control-icon-size`: `22px`
@@ -1424,6 +1462,10 @@ abstract final class RaftDark {
   static const double barButtonSize = 44.0;
   /// `--bar-button-radius`: `10px`
   static const double barButtonRadius = 10.0;
+  /// `--bar-icon-size`: `var(--control-icon-size)`
+  static const double barIconSize = 22.0;
+  /// `--row-action-size`: `28px`
+  static const double rowActionSize = 28.0;
   /// `--frame-item-height`: `36px`
   static const double frameItemHeight = 36.0;
   /// `--switch-width`: `50px`
@@ -1434,8 +1476,22 @@ abstract final class RaftDark {
   static const double rowHeight = 38.0;
   /// `--option-height`: `2.25rem`
   static const double optionHeight = 36.0;
+  /// `--popup-list-min-height`: `calc(5 * var(--option-height) + 0.5rem)`
+  static const double popupListMinHeight = 188.0;
   /// `--settings-row-inset`: `calc(2 * var(--control-air))`
   static const double settingsRowInset = 12.0;
+  /// `--list-row-min-height`: `56px`
+  static const double listRowMinHeight = 56.0;
+  /// `--list-row-inset`: `8px`
+  static const double listRowInset = 8.0;
+  /// `--list-toolbar-air`: `8px`
+  static const double listToolbarAir = 8.0;
+  /// `--list-toolbar-height`: `calc(var(--control-height-small) + 2 * var(--list-toolbar-air) + 1px)`
+  static const double listToolbarHeight = 49.0;
+  /// `--avatar-column-size`: `35px`
+  static const double avatarColumnSize = 35.0;
+  /// `--avatar-column-gap`: `12px`
+  static const double avatarColumnGap = 12.0;
   /// `--section-gap`: `32px`
   static const double sectionGap = 32.0;
   /// `--page-top`: `var(--page-inset)`
@@ -1450,6 +1506,10 @@ abstract final class RaftDark {
   static const double railWidthShort = 49.0;
   /// `--rail-item-short`: `36px`
   static const double railItemShort = 36.0;
+  /// `--mobile-nav-height`: `52px`
+  static const double mobileNavHeight = 52.0;
+  /// `--mobile-nav-inset-bottom-min`: `8px`
+  static const double mobileNavInsetBottomMin = 8.0;
   /// `--timeline-gap-message`: `16px`
   static const double timelineGapMessage = 16.0;
   /// `--timeline-gap-section`: `24px`
@@ -1730,6 +1790,7 @@ abstract final class RaftDark {
     'card-title-font-size': cardTitleFontSize,
     'card-title-line-height': cardTitleLineHeight,
     'control-height': controlHeight,
+    'control-height-small': controlHeightSmall,
     'control-height-cta': controlHeightCta,
     'control-icon-size': controlIconSize,
     'control-hit-inset': controlHitInset,
@@ -1742,12 +1803,21 @@ abstract final class RaftDark {
     'header-height-short': headerHeightShort,
     'bar-button-size': barButtonSize,
     'bar-button-radius': barButtonRadius,
+    'bar-icon-size': barIconSize,
+    'row-action-size': rowActionSize,
     'frame-item-height': frameItemHeight,
     'switch-width': switchWidth,
     'switch-height': switchHeight,
     'row-height': rowHeight,
     'option-height': optionHeight,
+    'popup-list-min-height': popupListMinHeight,
     'settings-row-inset': settingsRowInset,
+    'list-row-min-height': listRowMinHeight,
+    'list-row-inset': listRowInset,
+    'list-toolbar-air': listToolbarAir,
+    'list-toolbar-height': listToolbarHeight,
+    'avatar-column-size': avatarColumnSize,
+    'avatar-column-gap': avatarColumnGap,
     'section-gap': sectionGap,
     'page-top': pageTop,
     'page-inset': pageInset,
@@ -1755,6 +1825,8 @@ abstract final class RaftDark {
     'rail-item': railItem,
     'rail-width-short': railWidthShort,
     'rail-item-short': railItemShort,
+    'mobile-nav-height': mobileNavHeight,
+    'mobile-nav-inset-bottom-min': mobileNavInsetBottomMin,
     'timeline-gap-message': timelineGapMessage,
     'timeline-gap-section': timelineGapSection,
     'timeline-row-inset': timelineRowInset,
@@ -1788,6 +1860,7 @@ abstract final class RaftDesktopMetrics {
   static const double cardTitleFontSize = 14.0;
   static const double cardTitleLineHeight = 22.0;
   static const double controlHeight = 34.0;
+  static const double controlHeightSmall = 34.0;
   static const double controlHeightCta = 40.0;
   static const double controlIconSize = 18.0;
   static const double controlHitInset = 5.0;
@@ -1800,12 +1873,21 @@ abstract final class RaftDesktopMetrics {
   static const double headerHeightShort = 40.0;
   static const double barButtonSize = 28.0;
   static const double barButtonRadius = 6.0;
+  static const double barIconSize = 18.0;
+  static const double rowActionSize = 28.0;
   static const double frameItemHeight = 34.0;
   static const double switchWidth = 38.0;
   static const double switchHeight = 22.0;
   static const double rowHeight = 34.0;
   static const double optionHeight = 34.0;
+  static const double popupListMinHeight = 178.0;
   static const double settingsRowInset = 12.0;
+  static const double listRowMinHeight = 56.0;
+  static const double listRowInset = 8.0;
+  static const double listToolbarAir = 8.0;
+  static const double listToolbarHeight = 44.0;
+  static const double avatarColumnSize = 35.0;
+  static const double avatarColumnGap = 12.0;
   static const double sectionGap = 24.0;
   static const double pageTop = 12.0;
   static const double pageInset = 16.0;
@@ -1813,6 +1895,8 @@ abstract final class RaftDesktopMetrics {
   static const double railItem = 36.0;
   static const double railWidthShort = 49.0;
   static const double railItemShort = 36.0;
+  static const double mobileNavHeight = 52.0;
+  static const double mobileNavInsetBottomMin = 8.0;
   static const double timelineGapMessage = 16.0;
   static const double timelineGapSection = 24.0;
   static const double timelineRowInset = 4.0;
@@ -1825,6 +1909,7 @@ abstract final class RaftDesktopMetrics {
     'card-title-font-size': cardTitleFontSize,
     'card-title-line-height': cardTitleLineHeight,
     'control-height': controlHeight,
+    'control-height-small': controlHeightSmall,
     'control-height-cta': controlHeightCta,
     'control-icon-size': controlIconSize,
     'control-hit-inset': controlHitInset,
@@ -1837,12 +1922,21 @@ abstract final class RaftDesktopMetrics {
     'header-height-short': headerHeightShort,
     'bar-button-size': barButtonSize,
     'bar-button-radius': barButtonRadius,
+    'bar-icon-size': barIconSize,
+    'row-action-size': rowActionSize,
     'frame-item-height': frameItemHeight,
     'switch-width': switchWidth,
     'switch-height': switchHeight,
     'row-height': rowHeight,
     'option-height': optionHeight,
+    'popup-list-min-height': popupListMinHeight,
     'settings-row-inset': settingsRowInset,
+    'list-row-min-height': listRowMinHeight,
+    'list-row-inset': listRowInset,
+    'list-toolbar-air': listToolbarAir,
+    'list-toolbar-height': listToolbarHeight,
+    'avatar-column-size': avatarColumnSize,
+    'avatar-column-gap': avatarColumnGap,
     'section-gap': sectionGap,
     'page-top': pageTop,
     'page-inset': pageInset,
@@ -1850,6 +1944,8 @@ abstract final class RaftDesktopMetrics {
     'rail-item': railItem,
     'rail-width-short': railWidthShort,
     'rail-item-short': railItemShort,
+    'mobile-nav-height': mobileNavHeight,
+    'mobile-nav-inset-bottom-min': mobileNavInsetBottomMin,
     'timeline-gap-message': timelineGapMessage,
     'timeline-gap-section': timelineGapSection,
     'timeline-row-inset': timelineRowInset,

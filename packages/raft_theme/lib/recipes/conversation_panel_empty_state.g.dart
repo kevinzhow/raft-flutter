@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `conversationPanelEmptyState`.
 // ignore_for_file: type=lint
 
@@ -31,7 +31,7 @@ class RaftConversationPanelEmptyStateRecipeStyle {
   };
 }
 
-/// raft-ui recipe `conversationPanelEmptyState` (`dist/components/conversation-panel/conversation-panel-empty-state.mjs`, index.mjs:5838).
+/// raft-ui recipe `conversationPanelEmptyState` (`dist/components/conversation-panel/conversation-panel-empty-state.mjs`, index.mjs:6014).
 ///
 /// Used by: ConversationPanelEmptyState, ConversationPanelEmptyStateBrand, ConversationPanelEmptyStateBrandMark.
 ///
@@ -73,26 +73,26 @@ abstract final class RaftConversationPanelEmptyStateRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1425,
-      1707,
-      2145,
-      2163,
-      1426,
-      1429,
-      1897,
-      1902,
-      2640,
+      1442,
+      1730,
+      2166,
+      2188,
+      1443,
+      1446,
+      1926,
+      1931,
+      2672,
+      1508,
+      2471,
+      2499,
+      1498,
+      2690,
       1491,
-      2446,
-      2474,
-      1481,
-      2659,
-      1474,
-      2211,
-      2653,
+      2237,
+      2684,
     ],
-    [2549, 2028, 1879, 2518, 2310, 2650],
-    [2484, 1425, 1897, 1902, 341, 361, 2573, 2303, 2518, 350, 353],
+    [2579, 2054, 1908, 2545, 2335, 2681],
+    [2511, 1442, 1926, 1931, 346, 366, 2604, 2328, 2545, 356, 358],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

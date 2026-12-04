@@ -84,9 +84,23 @@ export function extractWeb124Compositions(web, ts) {
   const action = read('src/components/ui/MenuItem.tsx');
   const actionClass = one(nodes(action.ast, n => ts.isVariableDeclaration(n) && n.name.getText() === 'MENU_ITEM_CLASS'), 'MENU_ITEM_CLASS');
   const help = read('src/components/layout/HelpMenu.tsx');
-  const helpSurface = one(elements(fn(help, 'HelpMenu'), 'PopoverContent'), 'help surface');
-  const helpDivs = elements(helpSurface, 'div');
-  if (helpDivs.length !== 2) throw Error('HelpMenu header/list structure changed');
+  const helpMenu = fn(help, 'HelpMenu');
+  const helpSurface = one([
+    ...elements(helpMenu, 'PopoverContent'),
+    ...elements(helpMenu, 'DropdownMenuContent'),
+  ], 'help surface');
+  let helpSlots;
+  if (opening(helpSurface).tagName.getText() === 'DropdownMenuContent') {
+    const label = one(elements(helpSurface, 'DropdownMenuLabel'), 'help dropdown label');
+    helpSlots = {
+      root: [recipeSlot('dropdownMenu', 'content'), cls(helpSurface)],
+      header: [recipeSlot('dropdownMenu', 'label'), cls(label)],
+    };
+  } else {
+    const helpDivs = elements(helpSurface, 'div');
+    if (helpDivs.length !== 2) throw Error('HelpMenu header/list structure changed');
+    helpSlots = {root: cls(helpSurface), header: cls(helpDivs[0])};
+  }
   const sort = read('src/components/layout/SidebarSortMenu.tsx');
   const sortSelection = one(elements(sort.ast, 'SelectionPopover'), 'sort selection');
 
@@ -158,7 +172,7 @@ export function extractWeb124Compositions(web, ts) {
   }}));
   return [selectionRecipe, selectionRow,
     metadata('webMenuAction', [action], ['MenuItem'], {root: value(actionClass.initializer)}),
-    metadata('webHelpMenu', [help], ['HelpMenu'], {root: cls(helpSurface), header: cls(helpDivs[0])}),
+    metadata('webHelpMenu', [help], ['HelpMenu'], helpSlots),
     metadata('webSidebarSortMenu', [selection, sort], ['SidebarSortMenu'], {root: [recipeSlot('webSelectionPanel', 'root'), cls(sortSelection)]}),
     dialogRecipe,
     memberRecipe];
