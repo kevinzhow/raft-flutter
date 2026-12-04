@@ -39,6 +39,9 @@ class FlutterLauncherTests(unittest.TestCase):
             'android_app': SimpleNamespace(SafetyError=RuntimeError, flutter_guard=Mock()),
             'parity_case_map': SimpleNamespace(write=Mock()),
             'gen_l10n_index': SimpleNamespace(write=Mock()),
+            'media_kit_patch': SimpleNamespace(
+                needs_media_kit=Mock(return_value=True), prepare=Mock(),
+            ),
             'html_webview.linux_pointer': SimpleNamespace(ensure_workspace=Mock()),
         }
         probe = probe or subprocess.CompletedProcess([], 0, json.dumps({'frameworkVersion': VERSION}))
@@ -87,6 +90,8 @@ class FlutterLauncherTests(unittest.TestCase):
         self.assertEqual(environment['PATH'], f'existing-path{os.pathsep}{mingit}')
         self.assertEqual(environment['RAFT_LAUNCH_TEST'], 'preserved')
         self.assertEqual(result.parent_root, 'stale-sdk')
+        result.modules['media_kit_patch'].prepare.assert_called_once_with(
+            ROOT, offline=False, env=environment)
 
     @unittest.skipUnless(os.name == 'nt', 'Uses Windows command-line parsing')
     def test_dart_vm_flags_keep_windows_quoting_and_precede_snapshot(self):
@@ -116,6 +121,7 @@ class FlutterLauncherTests(unittest.TestCase):
         self.assertEqual(result.code, 17)
         result.child.assert_not_called()
         result.execute.assert_not_called()
+        result.modules['media_kit_patch'].prepare.assert_not_called()
 
     def test_wrong_sdk_version_never_runs_the_requested_command(self):
         result = self.invoke(['test'], probe=subprocess.CompletedProcess(
