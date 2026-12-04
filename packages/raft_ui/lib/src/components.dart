@@ -3639,41 +3639,42 @@ class _RaftComposerState extends State<RaftComposer> {
                                     // Default Web viewport: 128px. Above 1x,
                                     // leave room for six complete scaled lines
                                     // plus the editor's unscaled inset.
-                                    maxHeight:
-                                        RaftScaled.extent(
-                                          context,
-                                          // Keep complete editable lines at large
-                                          // accessibility sizes. The default Web
-                                          // viewport remains capped at 128px.
-                                          RaftScaled.grows(context)
-                                              ? (6 *
-                                                        (recipe
-                                                                .editorText
-                                                                .fontSize ??
-                                                            14) *
-                                                        (recipe
-                                                                .editorText
-                                                                .height ??
-                                                            1))
-                                                    .clamp(
-                                                      recipe.editorMaximum,
-                                                      double.infinity,
-                                                    )
-                                                    .toDouble()
-                                              : recipe.editorMaximum,
-                                          fontSize:
-                                              recipe.editorText.fontSize ?? 14,
-                                        ) +
-                                        (RaftScaled.grows(context)
-                                            ? recipe.editorInset.vertical
-                                            : 0),
+                                    maxHeight: quoteDraft != null
+                                        ? quoteEditorMaximum(context, recipe)
+                                        : RaftScaled.extent(
+                                                context,
+                                                // Keep complete editable lines at large
+                                                // accessibility sizes. The default Web
+                                                // viewport remains capped at 128px.
+                                                RaftScaled.grows(context)
+                                                    ? (6 *
+                                                              (recipe
+                                                                      .editorText
+                                                                      .fontSize ??
+                                                                  14) *
+                                                              (recipe
+                                                                      .editorText
+                                                                      .height ??
+                                                                  1))
+                                                          .clamp(
+                                                            recipe
+                                                                .editorMaximum,
+                                                            double.infinity,
+                                                          )
+                                                          .toDouble()
+                                                    : recipe.editorMaximum,
+                                                fontSize:
+                                                    recipe
+                                                        .editorText
+                                                        .fontSize ??
+                                                    14,
+                                              ) +
+                                              (RaftScaled.grows(context)
+                                                  ? recipe.editorInset.vertical
+                                                  : 0),
                                   ),
                                   child: RaftComposerExpandable(
-                                    text: quoteDraft == null
-                                        ? draftText
-                                        : inlineQuoteFallbackMarkdown(
-                                            draftText,
-                                          ),
+                                    text: controller.text,
                                     recipe: recipe,
                                     editorInset: recipe.editorInsetFor(
                                       firstActionOffset,

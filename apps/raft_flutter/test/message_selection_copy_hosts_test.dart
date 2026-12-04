@@ -296,11 +296,13 @@ void main() {
         msg(secondId, 'c1', 2, 'Second excerpt'),
       ],
     );
-    await t.tapAt(
+    final secondary = await t.startGesture(
       t.getCenter(find.text('First excerpt')),
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );
+    await secondary.up();
+    await secondary.removePointer();
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('message-menu-quote')));
     await t.pumpAndSettle();

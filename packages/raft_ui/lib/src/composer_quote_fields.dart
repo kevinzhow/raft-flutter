@@ -192,6 +192,19 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     );
   }
 
+  double quoteEditorMaximum(BuildContext context, RaftComposerRecipe recipe) {
+    // Web ComposerQuoteBlocks caps its scroll area at 34% of the phone
+    // viewport and 38% at the desktop breakpoint.
+    final viewport =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    final desktop =
+        MediaQuery.sizeOf(context).width >= RaftLayoutMetrics.desktopBreakpoint;
+    return (viewport * (desktop ? .38 : .34))
+        .clamp(recipe.editorMinimum, double.infinity)
+        .toDouble();
+  }
+
   Widget buildQuoteFields(
     BuildContext context,
     RaftComposerRecipe recipe, {
