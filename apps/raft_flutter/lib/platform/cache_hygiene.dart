@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:raft_client/raft_client.dart';
 
 import '../data/attachment_disk_cache.dart';
+import '../data/device_preferences.dart';
 import 'artifact_web_data.dart';
 import 'cache_staging.dart';
 import 'session_store.dart';
@@ -57,12 +58,27 @@ Future<int> removeOrphanVideoAccounts(
   return keep == null ? 0 : VideoCache.removeOrphanAccounts(keep);
 }
 
-/// Everything cached on this device for one account, attachments and videos,
+/// The remembered navigation and cached media on this device for one account,
 /// and what the in-app artifact browser kept (its cookies and storage are
 /// device-wide, so the next person never inherits them): sign-out, a session
 /// the server ended, an account switch. Never throws; a
 /// layer that cannot be emptied now is emptied by the next start-up pass.
 Future<void> purgeAccountCaches(String origin, String principal) async {
+  try {
+    final prefs = await DevicePreferences.load();
+    if (prefs != null) {
+      final scope = '${Uri.encodeComponent(origin)}.$principal.';
+      await Future.wait([
+        for (final key in prefs.getKeys())
+          if (key.startsWith('raft.place.v1.$scope') ||
+              key.startsWith('raft.rail-memory.v1.$scope') ||
+              key.startsWith('raft.server-surface.$scope'))
+            prefs.remove(key),
+      ]);
+    }
+  } on Object {
+    // Preference storage cannot prevent sign-out.
+  }
   try {
     await AttachmentDiskCache.purgeInstalledAccount(origin, principal);
   } on Object {
