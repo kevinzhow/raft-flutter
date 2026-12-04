@@ -2704,25 +2704,29 @@
    "kind": "endpoint",
    "id": "POST /channels",
    "area": "channels",
-   "capability": "Create a channel (name, description, public/private, initial members) or a joint channel with server invites",
+   "capability": "Create a public or private channel with initial members. The External flow creates a private channel, then sends invitations or connects owned servers.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | Sidebar 'Channels' section '+' / section context menu 'Create Channel' / empty-sidebar menu | CreateChannelDialog fields: Name, Description (optional), Visibility Public/Private, Members (agents/humans search), archived-name collision banner with 'Unarchive' / 'Change name', plan-limit banner, optional Slack channel field (ChannelSlackBridgeField) | 'Create Joint Channel' variant",
-   "gate": "createChannels capability (channels); federateChannels (joint)",
-   "flutterEntry": "create_channel_dialog.dart (Name, Description, Visibility, Members, archived collision, Slack channel) opened from sidebar '+' / section menu / surface menu | create_joint_channel_dialog.dart (invites, same-admin direct connection)",
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/CreateChannelDialog.tsx | packages/server/src/routes/channels.ts POST /channels and joint_creation_retired",
+   "gate": "createPublicChannels or createPrivateChannels for the chosen visibility. External also requires owner/admin.",
+   "flutterEntry": "create_channel_dialog.dart handles channel details, member selection, archived-name recovery and Slack. Opening with External uses the private create request before invitations or server connections.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
      "needle": "archived_name_collision"
     },
     {
-     "file": "apps/raft_flutter/lib/features/workspace_view_sidebar_menus.dart",
-     "needle": "'Create Channel'"
+     "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
+     "needle": "Future<void> _submitExternal"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/create_channel_dialog.dart",
+     "needle": "RaftFeatureFlags.externalChannels"
     }
    ],
-   "justification": "The plan-limit banner is intentionally absent (docs/code note: maxChannels is -1 on every plan).",
-   "impact": "",
-   "size": ""
+   "justification": "The generic Flutter dialog still uses the cached External rollout flag unless opened with External preselected. Web offers External based on role, private-create permission and slot availability.",
+   "impact": "An eligible admin opening the generic Create Channel dialog may have to use the sidebar External entry to reach the same flow.",
+   "size": "S"
   },
   {
    "kind": "endpoint",
@@ -3279,12 +3283,12 @@
    "kind": "ui",
    "id": "ui:channels.sidebar-section-menu",
    "area": "channels",
-   "capability": "Section header context menu: Create Channel / Create Joint Channel (on those sections), Sort (Manual/Recent/A-Z), Display (Show joined channels only, Hide empty sections), Rename section / change icon, New section, Delete section",
+   "capability": "Section header context menu with Create Channel or Create external channel on the corresponding section. Includes sorting, display and section management.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx",
-   "gate": "Create Channel: createChannels; Create Joint: federateChannels",
-   "flutterEntry": "workspace_view_sidebar_menus.dart openSectionMenu",
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/sidebar/menus/SidebarSectionContextMenu.tsx | useSidebarCreateActions.ts",
+   "gate": "Channels creation permission for Create Channel. External requires current server owner/admin.",
+   "flutterEntry": "workspace_view_sidebar_menus.dart openSectionMenu routes External to the unified dialog.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/workspace_view_sidebar_menus.dart",
@@ -3297,22 +3301,26 @@
     {
      "file": "apps/raft_flutter/lib/features/workspace_view_sidebar_menus.dart",
      "needle": "'Hide Empty Sections'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart",
+     "needle": "prefilledVisibility: 'external'"
     }
    ],
-   "justification": "",
-   "impact": "",
-   "size": ""
+   "justification": "On a Free server with its External slot used, Web opens the upgrade dialog directly. Flutter opens Create Channel with External preselected and shows the limit inside that dialog.",
+   "impact": "Admins at the Free plan limit see a different entry and upgrade sequence.",
+   "size": "S"
   },
   {
    "kind": "ui",
    "id": "ui:channels.sidebar-section-plus-buttons",
    "area": "channels",
-   "capability": "'+' buttons in the Channels and Joint channels section headers (Create Channel / Create Joint Channel)",
+   "capability": "Plus buttons in the Channels and External section headers open the unified Create Channel dialog with the corresponding starting visibility.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/features/sidebar/sections/SidebarChatSections.tsx renderSectionAddButton",
-   "gate": "createChannels / federateChannels",
-   "flutterEntry": "workspace_view.dart sidebarGroupActions (Create channel / Create joint channel)",
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/sidebar/sections/SidebarChatSections.tsx renderSectionAddButton | useSidebarCreateActions.ts",
+   "gate": "Channels creation permission for Create Channel. External requires current server owner/admin.",
+   "flutterEntry": "workspace_view.dart sidebarGroupActions uses sidebar_workspace_groups.dart to open External.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart",
@@ -3321,11 +3329,15 @@
     {
      "file": "apps/raft_flutter/lib/features/workspace_view.dart",
      "needle": "tr('Create Channel')"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart",
+     "needle": "prefilledVisibility: 'external'"
     }
    ],
-   "justification": "",
-   "impact": "",
-   "size": ""
+   "justification": "On a Free server with its External slot used, Web opens the upgrade dialog directly. Flutter opens Create Channel with External preselected and shows the limit inside that dialog.",
+   "impact": "Admins at the Free plan limit see a different entry and upgrade sequence.",
+   "size": "S"
   },
   {
    "kind": "ui",
@@ -3355,21 +3367,25 @@
    "kind": "ui",
    "id": "ui:channels.sidebar-surface-menu",
    "area": "channels",
-   "capability": "Right-click the empty sidebar area: Create Channel, Create Joint Channel, New section",
+   "capability": "The empty sidebar context menu offers Create Channel, Create external channel and New Section.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx",
-   "gate": "Create Channel: manage server capability; Joint: federateChannels",
-   "flutterEntry": "workspace_view_sidebar_menus.dart openSurfaceMenu",
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/sidebar/menus/SidebarSurfaceContextMenu.tsx | useSidebarMenuActions.ts",
+   "gate": "Manage-server permission for Create Channel. External requires current server owner/admin.",
+   "flutterEntry": "workspace_view_sidebar_menus.dart openSurfaceMenu routes External to the unified dialog.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/workspace_view_sidebar_menus.dart",
      "needle": "Future<void> openSurfaceMenu"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/sidebar_workspace_groups.dart",
+     "needle": "prefilledVisibility: 'external'"
     }
    ],
-   "justification": "",
-   "impact": "",
-   "size": ""
+   "justification": "On a Free server with its External slot used, Web opens the upgrade dialog directly. Flutter opens Create Channel with External preselected and shows the limit inside that dialog.",
+   "impact": "Admins at the Free plan limit see a different entry and upgrade sequence.",
+   "size": "S"
   },
   {
    "kind": "endpoint",
@@ -15416,12 +15432,12 @@
    "kind": "endpoint",
    "id": "POST /channels/:id/disconnect",
    "area": "joint-channels",
-   "capability": "Disconnect this server from a joint channel",
+   "capability": "Disconnect this participant server from an External channel.",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | Joint channel settings drawer > actions > 'Disconnect channel' (Unplug icon) > confirm 'Disconnect' (EditChannelDialog handleDisconnectJointChannel)",
-   "gate": "deleteChannels capability; completed joint channel; not archived",
-   "flutterEntry": "channel_settings.dart disconnectFromPanel: settings drawer > 'Disconnect Channel' (unplug glyph) > 'Disconnect Joint Channel' confirm",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/channel/EditChannelDialog.tsx handleDisconnectJointChannel and hostCannotDisconnect | packages/server/src/routes/channels.ts POST /:id/disconnect",
+   "gate": "deleteChannels on the active participant copy. Host uses Archive.",
+   "flutterEntry": "channel_settings.dart disconnectFromPanel confirms, refreshes channels, closes the settings surface and selects the fallback channel.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/channel_settings.dart",
@@ -15432,7 +15448,7 @@
      "needle": "Disconnect external channel?"
     }
    ],
-   "justification": "Same gate as Web (deleteChannels, not archived); the drawer closes and the fallback channel opens.",
+   "justification": "The External host has no self-disconnect action. Removing another server uses POST /channels/:id/joint-servers/:id/disconnect.",
    "impact": "",
    "size": ""
   },
@@ -15440,19 +15456,14 @@
    "kind": "endpoint",
    "id": "POST /channels/:id/joint-invite/resend",
    "area": "joint-channels",
-   "capability": "Resend pending joint-channel invitations issued by this server",
+   "capability": "Former resend for a pending invitation sent to another server.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | Joint channel settings drawer > 'Connected servers' > 'Resend invite' button (shown when this server has pending invites; button turns 'Sent')",
-   "gate": "federateChannels capability; not archived; this server issued a pending invite",
-   "flutterEntry": "channel_joint_section.dart: settings drawer > Connected servers > 'Resend Invite' (shown while this server has invitations out)",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/channel_joint_section.dart",
-     "needle": "/channels/${c.id}/joint-invite/resend"
-    }
-   ],
-   "justification": "Button label turns to 'Invite resent' for 1.5 s like Web; a failure shows the server's text under the button.",
+   "status": "na",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/server/src/routes/channels.ts POST /:id/joint-invite/resend returns 404 joint_server_invite_retired",
+   "gate": "Retired before channel lookup.",
+   "flutterEntry": "The former Connected servers form and resend action have been removed.",
+   "flutterRefs": [],
+   "justification": "The former invitation endpoints are retired. Pending email invitations use the External email resend endpoint and owned servers use the supported connect flows.",
    "impact": "",
    "size": ""
   },
@@ -15460,23 +15471,14 @@
    "kind": "endpoint",
    "id": "POST /channels/:id/joint-invites",
    "area": "joint-channels",
-   "capability": "Invite another server (slug + people) into an existing joint channel",
+   "capability": "Former invitation to another server by slug and people, including same-admin confirmation.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/store/channelStore.ts | Joint channel settings drawer > 'Invite server' form: Server slug, People to invite (names/@handles/emails), 'Send invitation' (max servers cap, free-plan limit errors)",
-   "gate": "federateChannels capability; not archived",
-   "flutterEntry": "channel_joint_section.dart: settings drawer > 'Channel connection invitation' form (server slug + invited people), including the RFC 075 same-admin confirmation and 'Connected {server} directly.'",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/channel_joint_section.dart",
-     "needle": "/channels/${c.id}/joint-invites"
-    },
-    {
-     "file": "apps/raft_flutter/lib/features/channel_joint_section.dart",
-     "needle": "'sameAdmin': true"
-    }
-   ],
-   "justification": "Server errors land on the slug or people field by the same message patterns as Web; the 30-server cap replaces the form with its explanation; an unsent draft blocks closing the drawer.",
+   "status": "na",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/server/src/routes/channels.ts POST /:id/joint-invites returns 404 joint_server_invite_retired",
+   "gate": "Retired before channel lookup.",
+   "flutterEntry": "The former Connected servers form and resend action have been removed.",
+   "flutterRefs": [],
+   "justification": "The former invitation endpoints are retired. Pending email invitations use the External email resend endpoint and owned servers use the supported connect flows.",
    "impact": "",
    "size": ""
   },
@@ -15534,10 +15536,10 @@
    "area": "joint-channels",
    "capability": "Accept a joint-channel invitation sent to this server",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/App.tsx server-route effect accepts ?jointInvite=<id>; packages/web/src/components/layout/useSystemNotifications.tsx also accepts from the notification bell. Success opens the channel; failure shows a toast",
-   "gate": "server enforces federateChannels/owner-admin; no client role gate",
-   "flutterEntry": "system_notification_center.dart: bell > 'Invitation to join #channel' > Accept (acceptJointInvite), then the new channel opens",
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/boot/useServerResolverEffects.ts handles ?jointInvite=<id> | packages/web/src/components/layout/useSystemNotifications.tsx handles bell acceptance",
+   "gate": "The server enforces eligibility for the recipient server. The accept path uses an existing incoming invitation.",
+   "flutterEntry": "system_notification_center.dart acceptJointInvite accepts the pending invitation from the bell and opens the new channel.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/system_notification_center.dart",
@@ -15548,31 +15550,22 @@
      "needle": "joint-invite:"
     }
    ],
-   "justification": "Web also accepts from the invite email link (?jointInvite=<id>). The app has no https link route (see ui:global-ui.routes-external-https-links), so the email link opens the Web and the notification is the in-app path. The dead 'Joint channels' page is removed.",
-   "impact": "",
-   "size": ""
+   "justification": "The bell path is available in Flutter. The email URL with ?jointInvite=<id> accepts in Web and has no native accept handler.",
+   "impact": "A recipient opening a legacy invitation email completes acceptance in Web or accepts from the Flutter bell.",
+   "size": "S"
   },
   {
    "kind": "ui",
    "id": "ui:joint-channels.create-joint-dialog",
    "area": "joint-channels",
-   "capability": "Create joint channel dialog: Name, Description, current-server members, repeated 'Invite servers' cards (server slug + people), add/remove invite, free-plan allowance warning, View Billing, archived-name collision",
+   "capability": "Former standalone Joint Channel form for inviting other servers by slug and people.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/components/channel/CreateJointChannelDialog.tsx",
-   "gate": "federateChannels; max 30 servers / 2 free",
-   "flutterEntry": "create_joint_channel_dialog.dart over raft_ui joint_channel_dialog_view.dart",
-   "flutterRefs": [
-    {
-     "file": "apps/raft_flutter/lib/features/create_joint_channel_dialog.dart",
-     "needle": "'jointInvites': invites"
-    },
-    {
-     "file": "packages/raft_ui/lib/src/joint_channel_dialog_view.dart",
-     "needle": "Invite servers"
-    }
-   ],
-   "justification": "",
+   "status": "na",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/JointChannelLinkIntent.tsx and CreateChannelDialog.tsx | packages/server/src/routes/channels.ts joint_creation_retired",
+   "gate": "Legacy joint creation is retired.",
+   "flutterEntry": "Sidebar and compatibility links open Create Channel with External preselected.",
+   "flutterRefs": [],
+   "justification": "The former standalone form has no user-facing entry in the candidate. The current External flow creates a private channel and then sends email invites or connects owned servers.",
    "impact": "",
    "size": ""
   },
@@ -15580,12 +15573,12 @@
    "kind": "ui",
    "id": "ui:joint-channels.settings-connected-servers",
    "area": "joint-channels",
-   "capability": "Joint channel settings 'Connected servers' list (name, slug, 'this server', plan Free/Paid, Active/Pending) with the rule tooltip",
+   "capability": "Connected servers displays the Host, current server, and pending rows with the rule tooltip. It offers member connect and host disconnect where eligible.",
    "background": false,
-   "status": "covered",
-   "webEntry": "packages/web/src/features/channel/EditChannelDialog.tsx joint section (channel.jointServers / jointPendingInvites)",
-   "gate": "joint channel settings",
-   "flutterEntry": "channel_joint_section.dart + raft_ui RaftChannelJointSectionView in the settings drawer",
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/channel/EditChannelDialog.tsx Connected servers | packages/web/src/components/channel/ConnectedServersMenu.tsx",
+   "gate": "Completed External channel. Actions also require their channel and server permissions.",
+   "flutterEntry": "channel_joint_section.dart builds RaftChannelJointSectionView and mounts the Connect your servers menu and host disconnect action.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/channel_joint_section.dart",
@@ -15594,9 +15587,205 @@
     {
      "file": "packages/raft_ui/lib/src/channel_joint_section_view.dart",
      "needle": "channel-settings-joint-servers-rule"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_joint_section.dart",
+     "needle": "headerAction: canConnect"
     }
    ],
-   "justification": "Name, slug, 'This server', plan Free/Paid and active/pending badges, the rule tooltip, and the legacy single-peer fallback.",
+   "justification": "The view renders the Host, this-server marker and pending badge. The Web Connected by you annotation is absent.",
+   "impact": "Members can see and manage eligible connections but cannot tell at a glance which were created by them.",
+   "size": "S"
+  },
+  {
+   "kind": "ui",
+   "id": "ui:joint-channels.legacy-create-link",
+   "area": "joint-channels",
+   "capability": "Consume the old create-joint-channel link intent and open Create Channel with External preselected.",
+   "background": false,
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/JointChannelLinkIntent.tsx and externalInvites.ts",
+   "gate": "Web requires a current server and owner/admin access.",
+   "flutterEntry": "app_root.dart consumes the dialog parameter when restoring the workspace. joint_channel_link_intent.dart routes the intent to the unified dialog.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/app_root.dart",
+     "needle": "withoutJointChannelLinkIntent(location)"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/joint_channel_link_intent.dart",
+     "needle": "prefilledVisibility: 'external'"
+    }
+   ],
+   "justification": "Flutter additionally gates the link on federateChannels. Web uses owner/admin without that projected capability check.",
+   "impact": "An otherwise eligible owner/admin without a projected federateChannels capability cannot launch via the old link in Flutter.",
+   "size": "S"
+  },
+  {
+   "kind": "endpoint",
+   "id": "GET /channels/external-connect-servers",
+   "area": "joint-channels",
+   "capability": "List the other servers an owner/admin may connect from the External invite flow.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/externalInvites.ts useOwnConnectableServers | packages/server/src/routes/channels.ts GET /external-connect-servers",
+   "gate": "Current server owner/admin. The server filters other eligible owned or administered servers.",
+   "flutterEntry": "external_invite_channel_dialog.dart loads choices for the External invite flow.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "'/channels/external-connect-servers'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart",
+     "needle": "_api.ownServers()"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /channels/:id/external-connect-servers",
+   "area": "joint-channels",
+   "capability": "Connect owned or administered servers directly, with per-server results and an optional public-to-private change.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/externalInvites.ts connectOwnServers | packages/server/src/routes/channels.ts POST /:id/external-connect-servers",
+   "gate": "Eligible channel and server owner/admin permissions. Public channels require the private change.",
+   "flutterEntry": "external_invite_channel_dialog.dart submits selected servers after confirmation and passes makePrivate for a public channel.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "${_channel(id)}/external-connect-servers"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/external_invite_channel_dialog.dart",
+     "needle": "_api.connectOwn("
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "GET /channels/:id/connect-my-servers",
+   "area": "joint-channels",
+   "capability": "Read the destination server limits when a member opens Connect your servers.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/memberConnect.ts useMemberConnectLimits | packages/server/src/routes/channels.ts GET /:id/connect-my-servers",
+   "gate": "Viewer is a member of the private or completed External channel. Individual server eligibility is checked by the server.",
+   "flutterEntry": "channel_joint_section_actions.dart reads limits, marks unavailable destinations and falls back to the submit authority on older servers.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "${_channel(id)}/connect-my-servers"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_joint_section_actions.dart",
+     "needle": "_api.memberServers(widget.channel.id)"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /channels/:id/connect-my-servers",
+   "area": "joint-channels",
+   "capability": "Connect a server the channel member owns or administers from the private or External channel settings.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/ConnectYourServersDialog.tsx and memberConnect.ts | packages/server/src/routes/channels.ts POST /:id/connect-my-servers",
+   "gate": "Channel membership and owner/admin of each destination server. The server checks availability and limits.",
+   "flutterEntry": "channel_joint_section_actions.dart submits eligible choices, refreshes after success and reports per-server refusals.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "${_channel(id)}/connect-my-servers"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_joint_section_actions.dart",
+     "needle": "_api.connectMemberServers("
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /channels/:id/joint-servers/:id/disconnect",
+   "area": "joint-channels",
+   "capability": "Remove an active participant server from an External channel as its host.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/channel/EditChannelDialog.tsx canDisconnectJointServers | packages/web/src/components/channel/JointServerDisconnectAction.tsx | packages/server/src/routes/channels.ts POST /:id/joint-servers/:serverId/disconnect",
+   "gate": "Completed host channel with its own federateChannels capability. The target is an active other server.",
+   "flutterEntry": "channel_joint_section.dart gates the row action. channel_joint_section_actions.dart confirms and refreshes the channel after success.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "joint-servers/${Uri.encodeComponent(serverId)}/disconnect"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/channel_joint_section_actions.dart",
+     "needle": "confirmJointServerDisconnect("
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "GET /channels/:id/external-invites",
+   "area": "joint-channels",
+   "capability": "List current External email invitations on the channel's member surface.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/externalInvites.ts loadChannelExternalInvites | packages/server/src/routes/channels.ts GET /:id/external-invites",
+   "gate": "Eligible host channel and owner/admin access.",
+   "flutterEntry": "external_invite_channel_members.dart loads and displays current invitations.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "Future<ExternalJson> channelInvites"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/external_invite_channel_members.dart",
+     "needle": "_api.channelInvites(_initial.id)"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /channels/:id/external-invites/:id/resend",
+   "area": "joint-channels",
+   "capability": "Resend an eligible pending External email invitation.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/ExternalInviteRows.tsx and externalInvites.ts | packages/server/src/routes/channels.ts POST /:id/external-invites/:inviteId/resend",
+   "gate": "Eligible host owner/admin. The row is a plain pending invitation, outside a server connection or approval in progress.",
+   "flutterEntry": "external_invite_channel_members.dart offers Resend invite on eligible rows, sends the request and updates the invite list.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/external_invite_api.dart",
+     "needle": "external-invites/${Uri.encodeComponent(inviteId)}/resend"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/external_invite_channel_members.dart",
+     "needle": "if (_manageable && !connecting && !awaiting)"
+    }
+   ],
+   "justification": "",
    "impact": "",
    "size": ""
   },
@@ -16242,19 +16431,23 @@
    "kind": "ui",
    "id": "ui:announcements.cta",
    "area": "global-ui",
-   "capability": "Announcement call to action: dismisses, then opens an internal path / query (?dialog=create-joint-channel) in the app or an https URL in the browser",
+   "capability": "An announcement CTA dismisses the announcement and opens the destination. The legacy create-joint-channel CTA opens Create Channel with External preselected.",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/components/AnnouncementModal.tsx | AnnouncementModal activate()",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/AnnouncementModalContent.tsx | packages/web/src/components/channel/JointChannelLinkIntent.tsx",
    "gate": "announcement has a cta",
    "flutterEntry": "announcement_cta.dart openAnnouncementInternalLink",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/announcement_cta.dart",
-     "needle": "create-joint-channel"
+     "needle": "isJointChannelLinkIntent"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/joint_channel_link_intent.dart",
+     "needle": "prefilledVisibility: 'external'"
     }
    ],
-   "justification": "An internal path of a Web route the app does not host (another server, /servers) opens in the browser on the Web origin.",
+   "justification": "Paths the app does not host open in the browser. The legacy CTA uses the app link gate recorded in ui:joint-channels.legacy-create-link.",
    "impact": "",
    "size": ""
   },
@@ -17998,16 +18191,20 @@
    "kind": "endpoint",
    "id": "GET /channels/joint-invites",
    "area": "channels",
-   "capability": "List pending joint-channel invitations for the server (owner/admin; Web polls it and offers Accept in notifications)",
+   "capability": "Read the server's pending incoming invitations for acceptance from the notification bell.",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/components/layout/usePendingJointInvites.ts: initial read, joint-invites:changed, reconnect, focus and 60 s fallback",
-   "gate": "none",
-   "flutterEntry": "system_notification_store.dart refreshJointInvites: owners and admins only, every 60 s while the app is in the foreground and on resume; entries come first in the bell",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/layout/usePendingJointInvites.ts | packages/server/src/routes/channels.ts GET /joint-invites",
+   "gate": "Current server owner/admin for pending invitations.",
+   "flutterEntry": "system_notification_store.dart refreshJointInvites reads pending invitations on entry, live list changes, on resume and on the foreground poll.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/system_notification_store.dart",
      "needle": "'/channels/joint-invites'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/system_notification_center.dart",
+     "needle": "ListChangedEvent.jointInvites"
     }
    ],
    "justification": "A failed read keeps the last list; a reply for another server is dropped.",
