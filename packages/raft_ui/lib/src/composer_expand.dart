@@ -337,6 +337,7 @@ class RaftComposerExpandedView extends StatefulWidget {
     required this.onCollapse,
     this.attachments,
     this.previewBuilder,
+    this.previewText,
   });
   final RaftSurfaceForm form;
   final String title;
@@ -352,6 +353,7 @@ class RaftComposerExpandedView extends StatefulWidget {
 
   /// Renders the Markdown as it will be sent; defaults to [RaftMessageBody].
   final Widget Function(BuildContext context, String content)? previewBuilder;
+  final String? previewText;
 
   static const dialogMaxWidth = 1040.0, dialogMaxHeight = 760.0;
 
@@ -379,7 +381,7 @@ class _RaftComposerExpandedViewState extends State<RaftComposerExpandedView> {
     final recipe = RaftComposerRecipe(t, desktop: !phone, bottomSafeInset: 0);
     const pad = RaftComposerExpandedLayout.pad;
     const gap = RaftComposerExpandedLayout.gap;
-    final text = widget.controller.text.trim();
+    final text = (widget.previewText ?? widget.controller.text).trim();
 
     final editor = Padding(
       padding: const EdgeInsets.fromLTRB(pad, gap, pad, gap),

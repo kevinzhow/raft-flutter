@@ -10,6 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart' as chat;
 import 'package:flutter_chat_ui/flutter_chat_ui.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/quote_content.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'mobile_route_gate.dart';
@@ -1562,6 +1563,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       summary: summary,
       active: presentationActive,
     );
+    final quote = quoteSelectedText(message);
     String? result;
     void pick(BuildContext menuContext, String value) {
       result = value;
@@ -1588,6 +1590,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         select: !guest,
         thread: !hideThreadActions,
         saved: saved,
+        quote: canQuoteMessage(message),
         follow: canFollow && hasThreadConversation ? followed : null,
         targets: targets,
       ),
@@ -1595,6 +1598,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (mounted) setRowState(() => menuMessageId = null);
     final choice = result;
     if (!mounted || authority != workspaceAuthority(w) || choice == null) {
+      return;
+    }
+    if (choice == 'quote') {
+      quote(raftWholeMessageQuoteExcerpt(message.content).excerpt);
       return;
     }
     await runMessageContextMenuChoice(
@@ -1609,7 +1616,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       onReact: (emoji) => react(message, emoji),
       onSave: () => saveMessage(message),
       time: () => timeFormatter.messageTime(message.createdAt),
-      quote: composerHandle.quoteSelection,
+      quote: quote,
     );
   }
 
@@ -2505,6 +2512,60 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     ];
   }
 
+  bool get usesStructuredQuotes =>
+      !widget.thread &&
+      w.channel?.joined == true &&
+      !const {'dm', 'thread', 'task'}.contains(w.channel?.type);
+
+  bool canQuoteMessage(RaftMessage message) =>
+      usesStructuredQuotes &&
+      presentationActive &&
+      !w.client.restoredOffline &&
+      raftQuoteShortId(message.id) != null &&
+      message.channelId == w.channel?.id &&
+      !message.retracted &&
+      !WorkspaceMessages.isPendingSend(message) &&
+      message.string('messageType') != 'system' &&
+      message.json['actionMetadata'] == null &&
+      message.content.trim().isNotEmpty;
+
+  ValueChanged<String> quoteSelectedText(RaftMessage message) {
+    final authority = workspaceAuthority(w);
+    final revision = bindingRevision;
+    final channelId = w.channel?.id;
+    return (selected) {
+      if (!mounted ||
+          !presentationActive ||
+          authority != workspaceAuthority(w) ||
+          revision != bindingRevision ||
+          channelId != w.channel?.id) {
+        return;
+      }
+      if (!usesStructuredQuotes || raftQuoteShortId(message.id) == null) {
+        composerHandle.quoteSelection(selected);
+        return;
+      }
+      if (canQuoteMessage(message)) {
+        composerHandle.quoteMessage(RaftQuoteReference(message.id, selected));
+      }
+    };
+  }
+
+  ({String author, Widget avatar})? quoteSender(String messageId) {
+    final shortId = raftQuoteShortId(messageId);
+    if (shortId == null) return null;
+    final found = rows
+        .where((message) => raftQuoteShortId(message.id) == shortId)
+        .take(2)
+        .toList();
+    if (found.length != 1) return null;
+    final message = found.single;
+    return (
+      author: messageSenderName(context, message),
+      avatar: senderAvatar(message),
+    );
+  }
+
   Widget messageTile(
     RaftMessage m, {
     bool parent = false,
@@ -2539,6 +2600,7 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       w,
       scope,
     );
+    final body = translatedBody(m, translation, fontSize);
     return RaftMessageTile(
       key: ValueKey('message-$key'),
       rowContext: widget.thread
@@ -2554,7 +2616,12 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       content: inlineQuoteFallbackMarkdown(
         translation.translatedContent ?? m.content,
       ),
-      body: translatedBody(m, translation, fontSize),
+      body: usesStructuredQuotes
+          ? RaftSelectionShortcutScope(
+              onQuote: quoteSelectedText(m),
+              child: body,
+            )
+          : body,
       bodyFontSize: fontSize,
       translation: buildMessageTranslationStatus(
         context,
@@ -3408,6 +3475,8 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
                     w.client.user != null &&
                     w.can('viewChannel', resource: w.channel),
                 handle: composerHandle,
+                structuredQuotes: usesStructuredQuotes,
+                quoteSender: usesStructuredQuotes ? quoteSender : null,
                 initialDraft: w.drafts[w.draftScope(thread: thread)] ?? '',
                 draftRevision: w.draftRevision(thread: thread),
                 onDraftChanged: (text) {
