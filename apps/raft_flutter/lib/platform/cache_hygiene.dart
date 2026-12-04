@@ -10,6 +10,8 @@ import 'cache_staging.dart';
 import 'session_store.dart';
 import 'video_cache.dart';
 
+final _trailingSlash = RegExp(r'/$');
+
 /// The (origin, user) of every saved session, or null when the list cannot be
 /// trusted: [savedSessions] threw, or a session does not say which user it
 /// belongs to (so its folder cannot be named). An incomplete list must never
@@ -29,7 +31,7 @@ Future<List<(String, String)>?> _keptAccounts(
     if (principal is! String || principal.isEmpty) return null;
     // The client strips a trailing slash from its origin before it reads or
     // writes a session and before it names a cache folder.
-    keep.add((key.replaceFirst(RegExp(r'/$'), ''), principal));
+    keep.add((key.replaceFirst(_trailingSlash, ''), principal));
   }
   return keep;
 }
@@ -67,7 +69,7 @@ Future<void> purgeAccountCaches(String origin, String principal) async {
   try {
     final prefs = await DevicePreferences.load();
     if (prefs != null) {
-      final canonical = origin.replaceFirst(RegExp(r'/$'), '');
+      final canonical = origin.replaceFirst(_trailingSlash, '');
       final scope = '${Uri.encodeComponent(canonical)}.$principal.';
       // Root navigation also used the address as entered, before RaftClient
       // removed its trailing slash.
