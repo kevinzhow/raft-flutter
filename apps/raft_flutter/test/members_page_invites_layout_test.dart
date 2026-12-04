@@ -28,6 +28,7 @@ Future<dynamic> _mount(
   WidgetTester t, {
   bool invitesFail = false,
   bool flag = true,
+  String role = 'owner',
   Size size = _size,
   double scale = 1,
   List<Map<String, dynamic>>? invites,
@@ -43,7 +44,7 @@ Future<dynamic> _mount(
     'id': 's1',
     'name': 'Alpha',
     'slug': 'alpha',
-    'role': 'owner',
+    'role': role,
     'plan': 'pro',
   });
   api.routes['POST /feature-flags/evaluate'] = (_) => {
@@ -245,26 +246,37 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  // Web useExternalInviteManagement: with the flag off, the Invited group
-  // appears once the channel gains an external relation, and its invites
-  // load then.
-  testWidgets('a channel that gains an external relation loads its invites', (
+  testWidgets('external invites follow the current server role after rollout', (
     t,
   ) async {
-    final api = await _mount(t, flag: false);
-    bool read() => (api.calls as List).any(
-      (c) => c.method == 'GET' && c.path == '/channels/c1/external-invites',
-    );
-    expect(read(), isFalse);
-    expect(find.text('Invited'), findsNothing);
+    final api = await _mount(t, flag: false, role: 'member');
+    int reads() => (api.calls as List)
+        .where(
+          (c) => c.method == 'GET' && c.path == '/channels/c1/external-invites',
+        )
+        .length;
+    final memberReads = reads();
+    final memberSawInvites = find.text('Invited').evaluate().isNotEmpty;
 
-    _workspace.channels = [
-      RaftChannel({..._channel.json, 'hasExternalRelation': true}),
-    ];
+    // Web 1.45 useExternalInviteManagement admits host owners and admins
+    // before the channel has an external relation. The retired flag has no
+    // effect on access.
+    _workspace.server = RaftRecord({
+      ..._workspace.server!.json,
+      'role': 'admin',
+    });
     _workspace.notifyListeners();
     await t.pumpAndSettle();
-    expect(read(), isTrue);
-    expect(find.text('guest@example.invalid'), findsOneWidget);
+    final adminReads = reads();
+    final adminSawInvite = find
+        .text('guest@example.invalid')
+        .evaluate()
+        .isNotEmpty;
     await t.pumpWidget(const SizedBox());
+
+    expect(memberReads, 0);
+    expect(memberSawInvites, isFalse);
+    expect(adminReads, 1);
+    expect(adminSawInvite, isTrue);
   });
 }
