@@ -474,7 +474,7 @@ class ConversationReadRepository {
     final cursor = id is! String || serverId == null || me == null
         ? null
         : _readState().state(serverId, me, id);
-    final counts =
+    final attended =
         me != null &&
         id is String &&
         !(message['senderType'] == 'user' && message['senderId'] == me) &&
@@ -486,8 +486,8 @@ class ConversationReadRepository {
             cursor != null &&
             BigInt.from(cursor['maxReadSeq']) >= seq);
     return LiveUnread(
-      counts: counts,
-      mention: counts && _mentionsMember(Map<String, dynamic>.from(message)),
+      counts: attended && message['countsUnread'] != false,
+      mention: attended && _mentionsMember(Map<String, dynamic>.from(message)),
       viewer: me,
     );
   }

@@ -404,8 +404,10 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   /// Remember what the window read after this event has to contain.
   void _expect(String name, Object? payload) {
     if (payload is! Map) return;
+    final viewer = workspace.client.user?.id;
     switch (name) {
       case 'message:new':
+        if (quietLineLeavesActivityRow(payload, viewer)) return;
         final channel = payload['channelId'], id = payload['id'];
         if (channel is String && channel.isNotEmpty) {
           _convergence.expect(
@@ -418,6 +420,7 @@ class SourceActivityUnreadStore extends ChangeNotifier {
         final thread = payload['threadChannelId'],
             reply = payload['latestReply'];
         if (thread is String && thread.isNotEmpty && reply is Map) {
+          if (quietLineLeavesActivityRow(reply, viewer)) return;
           final id = reply['id'];
           _convergence.expect(
             thread,
