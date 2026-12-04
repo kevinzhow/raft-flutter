@@ -1298,7 +1298,6 @@ class _MemberPageRowState extends State<_MemberPageRow> {
       ],
       t.recipeStates(
         hovered: hovered,
-        responsive: true,
         pointerCoarse: touch,
         extra: [if (!touch) 'pointer-fine'],
       ),

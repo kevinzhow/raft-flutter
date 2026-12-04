@@ -69322,10 +69322,10 @@
         "owner": "WP-CHAN",
         "reason": "Roster rows, shared ChoiceList and staged member feedback. Bound visual coverage for this recipe state is pending."
       },
-      "packages/raft_ui/lib/src/channel_members_view.dart#method:_MemberPageRowState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:responsive": {
+      "packages/raft_ui/lib/src/channel_members_view.dart#method:_MemberPageRowState.build|state:pointer-fine": {
         "applicability": "unknown",
         "owner": "WP-CHAN",
-        "reason": "Roster rows, shared ChoiceList and staged member feedback. Bound visual coverage for this recipe state is pending."
+        "reason": "The member row applies the Web ListRow fine-pointer inset only when the roster has pointer input. Paired visual coverage is pending."
       },
       "packages/raft_ui/lib/src/create_channel_view.dart#method:_MemberPickerContentState.build|state:argument:packages/raft_ui/lib/src/recipe_surface.dart#method:RaftRecipeBinding.recipeStates:pointerCoarse": {
         "applicability": "unknown",
