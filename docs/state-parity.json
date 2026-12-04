@@ -1890,6 +1890,17 @@
           "gapKind": "case-missing"
         },
         {
+          "state": "empty",
+          "variant": "Tasks scope",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "justification": "Web v1.45 and Flutter show the Tasks-specific title and helper text. The paired Activity fixtures do not select the Tasks scope and render an empty response.",
+          "size": "S",
+          "gapKind": "case-missing"
+        },
+        {
           "state": "partial",
           "variant": "next page loading",
           "web": "yes",
