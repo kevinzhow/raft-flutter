@@ -410,7 +410,7 @@ void main() {
       t,
     ) async {
       await open(t, (_) => CreateChannelDialog(controller: ws));
-      await t.tap(find.text('Create Channel').last);
+      await t.tap(find.text('Next'));
       await t.pump();
       expect(find.text('Channel name is required'), findsOneWidget);
       await t.enterText(find.byType(TextField).first, 'launch');

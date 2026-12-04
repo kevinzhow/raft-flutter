@@ -112,6 +112,10 @@ void main() {
             '@guest',
           );
         }
+        if (!joint) {
+          await tester.tap(find.text('Next'));
+          await tester.pumpAndSettle();
+        }
         final submit = joint
             ? find.byKey(const ValueKey('joint-create-submit'))
             : find.text('Create Channel').last;

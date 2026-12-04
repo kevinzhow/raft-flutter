@@ -43,7 +43,11 @@ void main() {
       t.view.physicalSize = const Size(1280, 1400);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      await t.pumpWidget(host(CreateChannelDialog(controller: w)));
+      await t.pumpWidget(
+        host(CreateChannelDialog(controller: w, prefilledName: 'releases')),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Next'));
       await t.pumpAndSettle();
       final picker = find.byType(RaftMemberPickerContent);
       final input = find.descendant(
@@ -80,7 +84,11 @@ void main() {
       t.view.physicalSize = const Size(1280, 1400);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
-      await t.pumpWidget(host(CreateChannelDialog(controller: w)));
+      await t.pumpWidget(
+        host(CreateChannelDialog(controller: w, prefilledName: 'releases')),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Next'));
       await t.pumpAndSettle();
       expect(find.text('App · Deploy'), findsOneWidget);
       expect(find.text('Release helper'), findsOneWidget);

@@ -615,6 +615,8 @@ void main() {
         await t.tap(find.text('#launch').last);
         await t.pumpAndSettle();
         bridge.preflightPasses = false;
+        await t.tap(find.widgetWithText(RaftButton, 'Next'));
+        await t.pumpAndSettle();
         await t.tap(find.widgetWithText(RaftButton, 'Create Channel'));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
         expect(creates, 1);

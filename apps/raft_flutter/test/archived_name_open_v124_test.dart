@@ -92,6 +92,8 @@ void main() {
 
       await open();
       await t.enterText(find.byType(TextField).first, 'held');
+      await t.tap(find.text('Next'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Create Channel').last);
       await t.pumpAndSettle();
       expect(
