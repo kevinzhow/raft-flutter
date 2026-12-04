@@ -1188,6 +1188,7 @@ class _MemberPageRowState extends State<_MemberPageRow> {
     final r = widget.row;
     final wide =
         MediaQuery.sizeOf(context).width >= RaftLayoutMetrics.desktopBreakpoint;
+    final touch = RaftInteraction.of(context).touch;
     final tag = r.roleLabel == null
         ? null
         : RaftBadge(
@@ -1240,9 +1241,7 @@ class _MemberPageRowState extends State<_MemberPageRow> {
     Widget? trailing;
     // Hover swaps the role tag for the actions: a pointer affordance. A finger
     // has no hover, so touch keeps both in view at any width.
-    if (wide &&
-        !RaftInteraction.of(context).touch &&
-        (tag != null || actions != null)) {
+    if (wide && !touch && (tag != null || actions != null)) {
       trailing = Stack(
         alignment: Alignment.centerRight,
         children: [
@@ -1286,15 +1285,22 @@ class _MemberPageRowState extends State<_MemberPageRow> {
         'items-center',
         'gap-3',
         'px-4',
-        short ? 'min-h-0' : 'min-h-16',
-        short ? 'py-1.5' : 'py-2.5',
-        if (!short && wide) 'pointer-coarse:min-h-14',
+        if (short) ...[
+          'min-h-0',
+          'py-1.5',
+        ] else ...[
+          'min-h-list-row',
+          'py-list-row-inset',
+          'pointer-fine:min-h-16',
+          'pointer-fine:py-3',
+        ],
         'hover:bg-fill-subtle',
       ],
       t.recipeStates(
         hovered: hovered,
         responsive: true,
-        pointerCoarse: RaftInteraction.of(context).touch,
+        pointerCoarse: touch,
+        extra: [if (!touch) 'pointer-fine'],
       ),
       t.recipeTokens,
     );
