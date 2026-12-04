@@ -3,11 +3,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/data/device_preferences.dart';
 import 'package:raft_flutter/features/artifacts/artifact_viewer_page.dart';
 import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/task_surface.dart';
 import 'package:raft_flutter/platform/desktop_title_bar.dart';
 
+import 'activity_object_row_test.dart' show objectRow;
+import 'activity_open_clears_new_test.dart' show activityRow;
 import 'app_global_server_selector_test.dart' show RootFixture;
 import 'message_context_transition_test.dart' show row;
 import 'support/artifact_fake_client.dart'
@@ -242,6 +245,86 @@ void main() {
       final _ = DesktopTitleBarController.platform.state;
     } finally {
       debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('Activity Tasks opens the scoped task and clears back to All', (
+    t,
+  ) async {
+    const preference = 'raft.activity.filter.a';
+    const targetKey = ValueKey('activity-thread-$_discussion');
+    final f = _fixture();
+    final activity = f.overrides['GET /channels/inbox']!;
+    final queries = <Map<String, dynamic>>[];
+    f.overrides['GET /channels/inbox'] = (request) async {
+      final query = request.queryParameters;
+      queries.add(Map<String, dynamic>.of(query));
+      final tasks = query['scope'] == 'tasks';
+      final base = Map<String, dynamic>.from(await activity(request) as Map);
+      return {
+        ...base,
+        if (!tasks) ...{
+          'items': [
+            ...base['items'] as List,
+            {...activityRow('channel', unread: 0), 'channelId': 'ca'},
+            objectRow(unread: 1),
+          ],
+          'totalCount': 2,
+        },
+        'objectCount': tasks ? 0 : 1,
+        'objectUnreadCount': 1,
+      };
+    };
+    final taskRow = find.byKey(targetKey);
+    final ordinaryRow = find.byKey(const ValueKey('activity-channel-ca'));
+    final chip = find.byKey(const ValueKey('inbox-filter-chip'));
+    final markAll = find.byKey(const ValueKey('inbox-mark-all-read'));
+    try {
+      await f.mount(t, 'light', 1440, uri: Uri.parse('/s/alpha/activity'));
+      expect(ordinaryRow, findsOneWidget);
+      expect(markAll, findsOneWidget);
+
+      await _tap(t, f, find.byKey(const ValueKey('inbox-filter-button')));
+      await _tap(t, f, _text('Tasks'));
+      expect(queries.where((query) => query['scope'] == 'tasks'), [
+        {
+          'filter': 'all',
+          'scope': 'tasks',
+          'sort': 'desc',
+          'limit': 50,
+          'offset': 0,
+        },
+      ]);
+      expect(DevicePreferences.current?.getString(preference), 'tasks');
+      expect(_in(chip, _text('Tasks')), findsOneWidget);
+      expect(ordinaryRow, findsNothing);
+      expect(_text('1 in progress · 0 unread'), findsOneWidget);
+      expect(markAll, findsNothing);
+      expect(_in(taskRow, _text('Task row preview')), findsOneWidget);
+
+      await _tap(t, f, taskRow);
+      expect(
+        _in(_timeline, _text('Bob task discussion reply')),
+        findsOneWidget,
+      );
+      await _tap(t, f, find.byKey(const ValueKey('task-modal-close')));
+      expect(_task, findsNothing);
+      expect(_in(chip, _text('Tasks')), findsOneWidget);
+
+      final beforeClear = queries.length;
+      await _tap(t, f, find.byKey(const ValueKey('inbox-filter-clear')));
+      expect(chip, findsNothing);
+      expect(ordinaryRow, findsOneWidget);
+      expect(markAll, findsOneWidget);
+      expect(DevicePreferences.current?.getString(preference), isNull);
+      expect(
+        queries.skip(beforeClear),
+        contains(
+          allOf(containsPair('filter', 'all'), isNot(contains('scope'))),
+        ),
+      );
+    } finally {
+      await f.close(t);
     }
   });
 
