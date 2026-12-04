@@ -29,7 +29,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
       !sending &&
       !widget.submitBusy &&
       !composing &&
-      (controller.text.trim().isNotEmpty || widget.hasAttachments);
+      (hasReplyText || widget.hasAttachments);
 
   void openExpanded() {
     // An IME composition lives in the inline field's input connection; moving
@@ -59,7 +59,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
       ),
     );
     expandedRoute = route;
-    controller.styled = true;
+    styleEditor(true);
     // Until the route is gone the inline field is a static stand-in, so
     // exactly one EditableText is attached to the draft.
     expansion = route.completed.whenComplete(_expandedClosed);
@@ -84,6 +84,9 @@ extension _RaftComposerExpansion on _RaftComposerState {
         form: form,
         title: widget.hint,
         controller: controller,
+        previewText: quoteDraft == null
+            ? null
+            : inlineQuoteFallbackMarkdown(draftText),
         onCollapse: closeExpanded,
         attachments: widget.attachments,
         previewBuilder: widget.previewBuilder,
@@ -146,7 +149,7 @@ extension _RaftComposerExpansion on _RaftComposerState {
     // The expanded field is gone: a composition it held has no input
     // connection any more, and a stale range would block Send and Expand.
     if (composing) controller.clearComposing();
-    controller.styled = false;
+    styleEditor(false);
     updateSuggestionPortal();
     rebuild();
     // The inline field is back on the next frame; focus it then.

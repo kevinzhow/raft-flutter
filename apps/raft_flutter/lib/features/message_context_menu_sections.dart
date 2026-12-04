@@ -35,6 +35,7 @@ RaftMessageContextMenu messageContextMenu(
   required bool select,
   required bool thread,
   required bool saved,
+  required bool quote,
   required bool? follow,
   required MessageMenuTargets targets,
 }) {
@@ -96,6 +97,8 @@ RaftMessageContextMenu messageContextMenu(
       ],
       [
         item('copy-link', 'Copy link', raftMessageMenuIcon(RaftGlyph.link)),
+        if (quote && !offline)
+          item('quote', 'Quote', raftMessageMenuIcon(RaftGlyph.textQuote)),
         item(
           'copy-markdown',
           'Copy Markdown',

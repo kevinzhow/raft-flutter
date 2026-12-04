@@ -15,6 +15,7 @@ import 'composer_composing_text.dart';
 import 'composer_action_row.dart';
 import 'composer_mention_undo.dart';
 import 'composer_paste.dart';
+import 'composer_quote_chip.dart';
 import 'composer_editing.dart';
 import 'composer_expand.dart';
 import 'presentation.dart';
@@ -59,6 +60,8 @@ import 'toast.dart' show RaftToastController;
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
+import '../quote_content.dart';
+
 import 'theme.dart';
 import 'recipes/badge.g.dart';
 import 'recipes/composer_suggestion_list.g.dart';
@@ -79,6 +82,7 @@ import 'text_scaling.dart' show RaftScaled;
 import 'sized_image.dart';
 
 part 'composer_expansion_state.dart';
+part 'composer_quote_fields.dart';
 
 /// Surface styles of [RaftPanel].
 enum RaftPanelStyle {
@@ -2272,6 +2276,7 @@ class RaftComposerHandle {
   Object? _owner;
   bool Function(RaftComposerSuggestion)? _insert;
   bool Function(String)? _quote;
+  bool Function(RaftQuoteReference)? _quoteMessage;
   bool insertMention(RaftComposerSuggestion suggestion) =>
       suggestion.isMention && (_insert?.call(suggestion) ?? false);
 
@@ -2279,6 +2284,10 @@ class RaftComposerHandle {
   /// to the draft and focuses the composer. False when there is no composer
   /// that takes it.
   bool appendQuote(String quote) => _quote?.call(quote) ?? false;
+
+  /// Inserts a reference to a message in the current composer scope.
+  bool quoteMessage(RaftQuoteReference quote) =>
+      _quoteMessage?.call(quote) ?? false;
 
   /// Quotes selected message text (Web `emitSelectedTextQuote`).
   void quoteSelection(String selected) {
@@ -2291,10 +2300,12 @@ class RaftComposerHandle {
     Object owner,
     bool Function(RaftComposerSuggestion) insert,
     bool Function(String) quote,
+    bool Function(RaftQuoteReference) quoteMessage,
   ) {
     _owner = owner;
     _insert = insert;
     _quote = quote;
+    _quoteMessage = quoteMessage;
   }
 
   void _release(Object owner) {
@@ -2302,6 +2313,7 @@ class RaftComposerHandle {
     _owner = null;
     _insert = null;
     _quote = null;
+    _quoteMessage = null;
   }
 }
 
@@ -2338,6 +2350,8 @@ class RaftComposer extends StatefulWidget {
     this.onForceTaskSendWithMentions,
     this.onSuggestionsRequested,
     this.handle,
+    this.structuredQuotes = false,
+    this.quoteSender,
     this.onPasteAttachments,
     this.pasteAttachmentsAvailable,
     this.onContentInserted,
@@ -2356,6 +2370,11 @@ class RaftComposer extends StatefulWidget {
   onForceTaskSendWithMentions;
   final ValueChanged<String>? onSuggestionsRequested;
   final RaftComposerHandle? handle;
+  final bool structuredQuotes;
+
+  /// Sender details from the host's current conversation, when available.
+  final ({String author, Widget avatar})? Function(String messageId)?
+  quoteSender;
   final Future<bool> Function(String) onSend;
   final VoidCallback? onAttach, onImagePick;
   final Widget? taskAction, accessoryRow, suggestionOverlay;
@@ -2437,15 +2456,28 @@ class RaftComposer extends StatefulWidget {
 }
 
 class _RaftComposerState extends State<RaftComposer> {
-  late final RaftMarkdownEditingController controller;
+  late final RaftMarkdownEditingController plainController;
+  final plainFocus = FocusNode();
+  final plainExpandedFocus = FocusNode();
+  final plainUndoHistory = UndoHistoryController();
   final focusVisibility = RaftFocusVisible.shared;
-  final focus = FocusNode();
+  final quoteFields = <int, _RaftComposerQuoteField>{};
+  RaftQuoteDraft? quoteDraft;
+  int activeQuoteIndex = 0;
+
+  _RaftComposerQuoteField? get activeQuoteField =>
+      quoteFields[activeQuoteIndex];
+  RaftMarkdownEditingController get controller =>
+      activeQuoteField?.controller ?? plainController;
+  FocusNode get focus => activeQuoteField?.focus ?? plainFocus;
+  FocusNode get expandedFocus =>
+      activeQuoteField?.expandedFocus ?? plainExpandedFocus;
+  UndoHistoryController get undoHistory =>
+      activeQuoteField?.undo ?? plainUndoHistory;
 
   // The expanded editor (see composer_expansion_state.dart): its own focus
   // node over the same controller, one shared undo history, and a suggestion
   // popup anchored to its own field.
-  final expandedFocus = FocusNode();
-  final undoHistory = UndoHistoryController();
   final expandedLink = LayerLink();
   final expandedPortal = OverlayPortalController();
   final expandedChanges = ValueNotifier<int>(0);
@@ -2577,11 +2609,11 @@ class _RaftComposerState extends State<RaftComposer> {
       // Persist the projected external draft while leaving native composition
       // untouched, so navigation cannot lose a deferred caption/recovery.
       widget.onDraftChanged?.call(
-        deferredDraft?.resolve(controller.text) ?? controller.text,
+        deferredDraft?.resolve(draftText) ?? draftText,
       );
     }
     queueDeferredDraftFlush();
-    final appears = raftStructuredMentionMatcher(controller.text);
+    final appears = raftStructuredMentionMatcher(replyText);
     mentions.removeWhere((name, _) => !appears(name));
     final next = composing || dismissedValue == controller.text
         ? null
@@ -2606,29 +2638,31 @@ class _RaftComposerState extends State<RaftComposer> {
       deferredFlushQueued = false;
       if (!mounted || composing || deferredDraft == null) return;
       commitDeferredDraft();
-      widget.onDraftChanged?.call(controller.text);
+      widget.onDraftChanged?.call(draftText);
     });
   }
 
   void commitDeferredDraft() {
     final pending = deferredDraft;
     if (pending == null || composing) return;
-    final next = pending.resolveValue(controller.value);
     deferredDraft = null;
+    final projected = pending.resolve(draftText);
+    if (applyStructuredDraft(projected)) return;
     restoringDraft = true;
-    controller.value = next;
+    controller.value = pending.resolveValue(controller.value);
     restoringDraft = false;
   }
 
   void applyProgrammaticDraft(String text, {bool preferPrepend = false}) {
-    final next = raftProgrammaticEditingText(text), value = controller.value;
-    if (next == value.text) {
+    final next = raftProgrammaticEditingText(text);
+    final current = draftText;
+    if (next == current) {
       deferredDraft = null;
       return;
     }
     if (composing) {
       final previous = deferredDraft;
-      final projected = previous?.resolve(value.text) ?? value.text;
+      final projected = previous?.resolve(current) ?? current;
       if (next == projected) return;
       deferredDraft = RaftDeferredComposerDraft(
         projected,
@@ -2636,14 +2670,15 @@ class _RaftComposerState extends State<RaftComposer> {
         following: previous,
         preferPrepend: preferPrepend,
       );
-      widget.onDraftChanged?.call(deferredDraft!.resolve(value.text));
+      widget.onDraftChanged?.call(deferredDraft!.resolve(current));
       return;
     }
     deferredDraft = null;
+    if (applyStructuredDraft(next)) return;
     restoringDraft = true;
     controller.value = TextEditingValue(
       text: next,
-      selection: raftProgrammaticSelection(value, next),
+      selection: raftProgrammaticSelection(controller.value, next),
     );
     restoringDraft = false;
   }
@@ -2878,11 +2913,12 @@ class _RaftComposerState extends State<RaftComposer> {
     super.initState();
     focusVisibility.addRingListener(focusRingChanged);
     widget.suggestionsChanged?.addListener(refreshSuggestions);
-    controller = RaftMarkdownEditingController(
+    plainController = RaftMarkdownEditingController(
       text: raftProgrammaticEditingText(widget.initialDraft),
     );
-    controller.addListener(changed);
-    widget.handle?._bind(this, insertSender, insertQuote);
+    if (widget.structuredQuotes) applyStructuredDraft(widget.initialDraft);
+    plainController.addListener(changed);
+    widget.handle?._bind(this, insertSender, insertQuote, insertMessageQuote);
     RaftTextInputRefresh.retain();
     updateSuggestionPortal(defer: true);
     toastHost = RaftToastHost.maybeOf(context)
@@ -2899,7 +2935,7 @@ class _RaftComposerState extends State<RaftComposer> {
     queueInitialFocus();
     if (oldWidget.handle != widget.handle) {
       oldWidget.handle?._release(this);
-      widget.handle?._bind(this, insertSender, insertQuote);
+      widget.handle?._bind(this, insertSender, insertQuote, insertMessageQuote);
     }
     updateSuggestionPortal(defer: true);
     if (!widget.enabled && expanded) closeExpanded();
@@ -2907,10 +2943,8 @@ class _RaftComposerState extends State<RaftComposer> {
       syncDraft(() => applyProgrammaticDraft(widget.initialDraft));
     } else if (oldWidget.initialDraft != widget.initialDraft) {
       syncDraft(() {
-        if (controller.text.isEmpty && !activeFocus.hasFocus && !sending) {
-          restoringDraft = true;
-          controller.text = raftProgrammaticEditingText(widget.initialDraft);
-          restoringDraft = false;
+        if (draftText.isEmpty && !activeFocus.hasFocus && !sending) {
+          applyProgrammaticDraft(widget.initialDraft);
         }
       });
     }
@@ -2959,14 +2993,14 @@ class _RaftComposerState extends State<RaftComposer> {
     if (!composing && deferredDraft != null) {
       commitDeferredDraft();
     }
-    final draft = controller.text;
+    final draft = draftText;
     final text = draft.trim();
     if (!presentationActive ||
         sending ||
         widget.submitBusy ||
         composing ||
         !widget.enabled ||
-        (text.isEmpty && !widget.hasAttachments)) {
+        (!hasReplyText && !widget.hasAttachments)) {
       return;
     }
     if (!widget.canSend) {
@@ -2977,7 +3011,7 @@ class _RaftComposerState extends State<RaftComposer> {
     setState(() => sending = true);
     updateSuggestionPortal();
     try {
-      final appears = raftStructuredMentionMatcher(text);
+      final appears = raftStructuredMentionMatcher(replyText);
       final selected = mentions.values
           .where((m) => appears(m['name'] as String))
           .map((m) => Map<String, dynamic>.from(m))
@@ -2989,9 +3023,9 @@ class _RaftComposerState extends State<RaftComposer> {
           ? await widget.onSend(text)
           : await submit(text, selected);
       if (succeeded && mounted) closeExpanded();
-      if (succeeded && mounted && controller.text == draft) {
+      if (succeeded && mounted && draftText == draft) {
         mentions.clear();
-        controller.clear();
+        clearDraft();
         // Programmatic clearing does not invoke TextField.onChanged. Release
         // the old draft's insertion handle so its overlay cannot cover the
         // toolbar while the empty editor stays focused for the next draft.
@@ -3007,7 +3041,7 @@ class _RaftComposerState extends State<RaftComposer> {
 
   Future<void> handOff(String draft, String text, bool forceTask) async {
     final submitted = Map.of(mentions);
-    final appears = raftStructuredMentionMatcher(text);
+    final appears = raftStructuredMentionMatcher(replyText);
     final selected = submitted.values
         .where((m) => appears(m['name'] as String))
         .map((m) => Map<String, dynamic>.from(m))
@@ -3016,7 +3050,7 @@ class _RaftComposerState extends State<RaftComposer> {
         ? widget.onForceTaskSendWithMentions ?? widget.onSendWithMentions
         : widget.onSendWithMentions;
     mentions.clear();
-    controller.clear();
+    clearDraft();
     closeExpanded();
     // Release the sent draft's insertion handle (see [send]).
     hideEditorToolbar();
@@ -3025,23 +3059,17 @@ class _RaftComposerState extends State<RaftComposer> {
         : await submit(text, selected);
     if (succeeded || !mounted) return;
     // Web `mergeFailedSendIntoDraft`.
-    final current = controller.text;
-    final restored = current.isEmpty
-        ? draft
-        : draft.isEmpty
-        ? current
-        : '$draft${draft.endsWith('\n') || current.startsWith('\n') ? '' : '\n'}$current';
+    final current = draftText;
+    final restored = raftMergeFailedQuoteDraft(draft, current);
     for (final entry in submitted.entries) {
       mentions.putIfAbsent(entry.key, () => entry.value);
     }
     if (composing || deferredDraft != null) {
       final projected = deferredDraft?.resolve(current) ?? current;
-      final recovery = projected.isEmpty
-          ? draft
-          : '$draft${draft.endsWith('\n') || projected.startsWith('\n') ? '' : '\n'}$projected';
+      final recovery = raftMergeFailedQuoteDraft(draft, projected);
       applyProgrammaticDraft(recovery, preferPrepend: true);
       queueDeferredDraftFlush();
-    } else {
+    } else if (!applyStructuredDraft(restored)) {
       controller.value = TextEditingValue(
         text: raftProgrammaticEditingText(restored),
         selection: TextSelection.collapsed(offset: restored.length),
@@ -3057,10 +3085,13 @@ class _RaftComposerState extends State<RaftComposer> {
     widget.handle?._release(this);
     RaftTextInputRefresh.release();
     closeExpandedAfterDispose();
-    controller.dispose();
-    focus.dispose();
-    expandedFocus.dispose();
-    undoHistory.dispose();
+    for (final field in quoteFields.values) {
+      field.dispose();
+    }
+    plainController.dispose();
+    plainFocus.dispose();
+    plainExpandedFocus.dispose();
+    plainUndoHistory.dispose();
     expandedChanges.dispose();
     suggestionScroll.dispose();
     super.dispose();
@@ -3352,7 +3383,34 @@ class _RaftComposerState extends State<RaftComposer> {
     // While the expanded editor is open it is the only EditableText on the
     // draft: the inline composer shows its text, not a second live field.
     if (!expanded && this.expanded) return inlineStandIn(recipe);
-    final fieldFocus = expanded ? expandedFocus : focus;
+    if (quoteDraft != null) {
+      return buildQuoteFields(context, recipe, expanded: expanded);
+    }
+    return buildTextEditorField(
+      context,
+      recipe,
+      fieldController: controller,
+      fieldFocus: expanded ? expandedFocus : focus,
+      fieldUndo: undoHistory,
+      autofocus: expanded,
+      expanded: expanded,
+      fillsHeight: expanded,
+      hint: widget.hint,
+    );
+  }
+
+  Widget buildTextEditorField(
+    BuildContext context,
+    RaftComposerRecipe recipe, {
+    required RaftMarkdownEditingController fieldController,
+    required FocusNode fieldFocus,
+    required UndoHistoryController fieldUndo,
+    required bool autofocus,
+    required bool expanded,
+    required bool fillsHeight,
+    String? hint,
+    Key? key,
+  }) {
     final field = Focus(
       onKeyEvent: composerKey,
       child: Shortcuts(
@@ -3416,35 +3474,36 @@ class _RaftComposerState extends State<RaftComposer> {
             style: recipe.editorText,
             textScaler: MediaQuery.textScalerOf(context),
             child: RaftComposerComposingText(
-              controller: controller,
+              controller: fieldController,
               focusNode: fieldFocus,
               color: recipe.editorText.color!,
               enabled: widget.enabled,
               child: TextField(
+                key: key,
                 autofillHints: null,
-                autofocus: expanded,
-                controller: controller,
+                autofocus: autofocus,
+                controller: fieldController,
                 focusNode: fieldFocus,
                 onChanged: (_) {
                   // A typed collapsed caret replaces the
                   // previous insertion handle. Merely
                   // fading it leaves its overlay hit box
                   // above the Source composer toolbar.
-                  if (controller.selection.isCollapsed) {
+                  if (fieldController.selection.isCollapsed) {
                     fieldFocus.context
                         ?.findAncestorStateOfType<EditableTextState>()
                         ?.hideToolbar();
                   }
                 },
                 enabled: widget.enabled,
-                undoController: undoHistory,
-                expands: expanded,
+                undoController: fieldUndo,
+                expands: fillsHeight,
                 textAlignVertical: expanded ? TextAlignVertical.top : null,
-                minLines: expanded ? null : 1,
-                maxLines: expanded ? null : 6,
+                minLines: fillsHeight ? null : 1,
+                maxLines: fillsHeight ? null : 6,
                 style: recipe.editorText,
                 decoration: InputDecoration(
-                  hintText: widget.hint,
+                  hintText: hint,
                   hintStyle: recipe.placeholder,
                   filled: false,
                   isDense: true,
@@ -3608,7 +3667,11 @@ class _RaftComposerState extends State<RaftComposer> {
                                             : 0),
                                   ),
                                   child: RaftComposerExpandable(
-                                    text: controller.text,
+                                    text: quoteDraft == null
+                                        ? draftText
+                                        : inlineQuoteFallbackMarkdown(
+                                            draftText,
+                                          ),
                                     recipe: recipe,
                                     editorInset: recipe.editorInsetFor(
                                       firstActionOffset,
@@ -3633,8 +3696,7 @@ class _RaftComposerState extends State<RaftComposer> {
                                   hint: raftComposerSendKeyHint(
                                     context,
                                     hasDraft:
-                                        controller.text.trim().isNotEmpty ||
-                                        widget.hasAttachments,
+                                        hasReplyText || widget.hasAttachments,
                                   ),
                                   submitTooltip: widget.submitTooltip,
                                   spinner: widget.submitSpinner,
