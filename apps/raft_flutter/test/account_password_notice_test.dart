@@ -141,6 +141,7 @@ void main() {
     expect(transport.previews, isEmpty);
 
     await toggle(t);
+    expect(transport.previews, hasLength(1));
     final request = transport.previews.single;
     expect(request.uri.path, '/api/me/sessions/disconnect-preview');
     expect(request.uri.queryParameters, {'action': 'password_change'});
