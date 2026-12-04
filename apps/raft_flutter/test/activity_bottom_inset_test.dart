@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/data/device_preferences.dart';
+import 'package:raft_flutter/features/activity_list_view.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -85,11 +87,29 @@ void main() {
             expect(raftBottomInset(t.element(list)), remainingInset);
             expect(viewport.left, greaterThanOrEqualTo(left));
 
+            Future<void> scrollToEnd() async {
+              await t.drag(list, const Offset(0, -6000));
+              await t.pumpAndSettle();
+              final position = t
+                  .widget<ActivityListView>(list)
+                  .controller!
+                  .position;
+              // The lazy list may discover a longer extent after the drag
+              // stops at its estimate. Reach the laid-out end before measuring.
+              if (position.extentAfter > 0) {
+                await t.drag(
+                  list,
+                  Offset(0, -position.extentAfter - 2 * kTouchSlop),
+                );
+                await t.pumpAndSettle();
+              }
+              expect(position.extentAfter, 0);
+            }
+
             // Hold the appended page so the actual footer remains available to
             // inspect and tap even when near-end loading starts automatically.
             w.hold = nextPage;
-            await t.drag(list, const Offset(0, -6000));
-            await t.pumpAndSettle();
+            await scrollToEnd();
             final footer = find.widgetWithText(RaftButton, 'Load more');
             expect(footer, findsOneWidget);
             final button = t.getRect(footer);
@@ -116,8 +136,7 @@ void main() {
             expect(find.text('Load more'), findsNothing);
             final dynamic state = t.state(find.byType(ResourceView));
             expect(state.rows, hasLength(60));
-            await t.drag(list, const Offset(0, -6000));
-            await t.pumpAndSettle();
+            await scrollToEnd();
             final lastRow = find.widgetWithText(RaftInboxItem, 'Channel 59');
             expect(lastRow.hitTestable(), findsOneWidget);
             expect(
