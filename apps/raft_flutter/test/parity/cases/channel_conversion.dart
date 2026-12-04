@@ -21,9 +21,17 @@ final Map<String, ParityCase> channelConversionCases = {
         builder: (context) => Localizations.override(
           context: context,
           locale: state == 'long-name-zh' ? const Locale('zh', 'CN') : null,
-          child: Material(
-            type: MaterialType.transparency,
-            child: _conversionFrame(ctx, state),
+          child: RaftInteractionScope(
+            interaction: switch (state) {
+              'phone' ||
+              'phone-360' ||
+              'long-name-zh' => RaftInteraction.touchMode,
+              _ => RaftInteraction.pointerMode,
+            },
+            child: Material(
+              type: MaterialType.transparency,
+              child: _conversionFrame(ctx, state),
+            ),
           ),
         ),
       ),
