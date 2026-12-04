@@ -283,6 +283,49 @@ void main() {
       },
     );
   }
+  testWidgets('received quote blocks render in order without wire refs', (
+    tester,
+  ) async {
+    final (w, api) = (await tester.runAsync(() => fixture('owner')))!;
+    addTearDown(w.dispose);
+    const firstRef = 'msg=1234abcd';
+    const secondRef = 'msg=8765dcba-0000-0000-0000-000000000000';
+    const wire =
+        'Before\n\n> First excerpt\n> $firstRef\n\n'
+        'Between\n\n> Second excerpt\n> $secondRef\n\n'
+        'After\n\n```text\n> Code example\n> msg=deadbeef\n```\n\n'
+        '> A normal quote\n> msg=not-a-ref';
+    api.routes['GET /messages/channel/c1'] = (_) => {
+      'messages': [
+        {'id': 'quoted-reply', 'channelId': 'c1', 'content': wire},
+      ],
+    };
+    final page = (await tester.runAsync(() => w.client.messagePage('c1')))!;
+    final message = RaftMessage(
+      Map<String, dynamic>.from((page['messages'] as List).single as Map),
+    );
+    await tester.pumpWidget(
+      host(
+        MessagePresentation(
+          controller: w,
+          message: message,
+          onExternalLink: (_) {},
+        ),
+      ),
+    );
+    await tester.pump();
+    final body = tester.widget<RaftMessageBody>(find.byType(RaftMessageBody));
+    expect(
+      body.content,
+      wire.replaceAll('\n> $firstRef', '').replaceAll('\n> $secondRef', ''),
+    );
+    expect(find.textContaining(firstRef, findRichText: true), findsNothing);
+    expect(find.textContaining(secondRef, findRichText: true), findsNothing);
+    expect(find.textContaining('First excerpt', findRichText: true), findsOne);
+    expect(find.textContaining('Second excerpt', findRichText: true), findsOne);
+    expect(message.content, wire);
+  });
+
   testWidgets(
     'inline action submits exact state/version and shows canonical server result',
     (tester) async {

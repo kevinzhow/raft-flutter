@@ -45,6 +45,7 @@ import 'attachment_view.dart';
 import 'media_items.dart';
 import 'attachment_shape.dart';
 import 'message_presentation.dart';
+import 'inline_quote_fallback.dart';
 import 'message_translation_status.dart';
 import 'chat_navigation.dart';
 import 'message_saved_action.dart';
@@ -2550,7 +2551,9 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       avatar: senderAvatar(m),
       selectionLeading: selectionLeading,
       checked: selectionLeading?.value == true,
-      content: translation.translatedContent ?? m.content,
+      content: inlineQuoteFallbackMarkdown(
+        translation.translatedContent ?? m.content,
+      ),
       body: translatedBody(m, translation, fontSize),
       bodyFontSize: fontSize,
       translation: buildMessageTranslationStatus(

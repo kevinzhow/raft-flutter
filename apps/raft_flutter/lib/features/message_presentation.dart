@@ -20,6 +20,7 @@ import '../data/workspace_controller.dart';
 import '../platform/attachment_files.dart';
 import '../platform/raft_deployment_links.dart';
 import 'foreign_permalink.dart';
+import 'inline_quote_fallback.dart';
 import 'chat_navigation.dart';
 import 'message_action_card.dart';
 import 'attachment_view.dart';
@@ -173,7 +174,7 @@ class _ReferenceInputs {
 /// Resolves message references only in the current authority. Structured
 /// mention IDs survive renamed handles; unknown references preserve raw text.
 class MessagePresentation extends StatelessWidget {
-  const MessagePresentation({
+  MessagePresentation({
     super.key,
     required this.controller,
     required this.message,
@@ -184,13 +185,13 @@ class MessagePresentation extends StatelessWidget {
     this.exportAttachmentBuilder,
     this.taskByNumber,
     this.knownTaskNumber,
-    this.content,
+    String? content,
     this.foregroundColor,
     this.searchHighlight,
     this.unavailablePermalink,
     this.onOpenTask,
     this.navigation,
-  });
+  }) : text = inlineQuoteFallbackMarkdown(content ?? message.content);
 
   /// Web `onOpenTaskRef`: an in-body `#N` / `task #N` reference opens the task
   /// slot (the same surface as the footer task chip). A host with no task slot
@@ -206,11 +207,10 @@ class MessagePresentation extends StatelessWidget {
   /// the active match's text.
   final String? searchHighlight;
 
-  /// Markdown shown instead of the message's own content (a translation, or
-  /// the bilingual view's original under it).
-  final String? content;
   final Color? foregroundColor;
-  String get text => content ?? message.content;
+
+  /// Markdown supplied to the message body and its reference preparation.
+  final String text;
 
   /// Loaded task for an in-body `#N` reference (Web `taskByNumber`); null
   /// when unknown.
