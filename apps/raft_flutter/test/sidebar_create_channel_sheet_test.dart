@@ -9,7 +9,7 @@ Finder _key(String value) => find.byKey(ValueKey(value));
 
 void main() {
   for (final platform in [TargetPlatform.android, TargetPlatform.linux]) {
-    testWidgets('Home opens a pinned Create action on narrow $platform', (
+    testWidgets('Home opens a pinned Next action on narrow $platform', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -45,20 +45,17 @@ void main() {
           of: head,
           matching: find.bySemanticsLabel('Close'),
         );
-        final create = find.descendant(of: head, matching: find.text('Create'));
+        final next = find.descendant(of: head, matching: find.text('Next'));
         expect(head, findsOneWidget);
         expect(close.hitTestable(), findsOneWidget);
-        expect(create.hitTestable(), findsOneWidget);
+        expect(next.hitTestable(), findsOneWidget);
         expect(find.bySemanticsLabel('Create channel'), findsWidgets);
         final header = tester.getRect(head);
         expect(header.left, 0);
         expect(header.right, 390);
         expect(header.top, closeTo(84.4, 1));
         expect(header.height, 56);
-        expect(
-          tester.getCenter(close).dx,
-          lessThan(tester.getCenter(create).dx),
-        );
+        expect(tester.getCenter(close).dx, lessThan(tester.getCenter(next).dx));
         expect(find.text('Cancel'), findsNothing);
         await tester.tap(close, kind: pointer);
         await tester.pumpAndSettle();
@@ -93,8 +90,8 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(tester.getRect(head), initial);
-        expect(create.hitTestable(), findsOneWidget);
-        await tester.tap(create, kind: pointer);
+        expect(next.hitTestable(), findsOneWidget);
+        await tester.tap(next, kind: pointer);
         await tester.pumpAndSettle();
         final validation = find.text(
           'Start with a letter, then letters, numbers, - or _',
@@ -110,12 +107,16 @@ void main() {
         await tester.enterText(name, 'review-notes');
         await tester.pump();
         expect(validation, findsNothing);
-        expect(create.hitTestable(), findsOneWidget);
-        await tester.tap(create, kind: pointer);
+        expect(next.hitTestable(), findsOneWidget);
+        await tester.tap(next, kind: pointer);
         await tester.pumpAndSettle();
         final requests = api.calls.where(
           (call) => call.method == 'POST' && call.path == '/channels',
         );
+        expect(requests, isEmpty);
+        final create = find.descendant(of: head, matching: find.text('Create'));
+        await tester.tap(create.hitTestable(), kind: pointer);
+        await tester.pumpAndSettle();
         expect(requests.single.data, containsPair('name', 'review-notes'));
         expect(find.byType(CreateChannelDialog), findsNothing);
         expect(tester.takeException(), isNull);
@@ -136,12 +137,6 @@ void main() {
           ..mobileNavigation = true
           ..channel = null
           ..section = 'home';
-        api.routes['POST /feature-flags/evaluate'] = (request) => {
-          'evaluations': [
-            for (final key in request.data['keys'] as List)
-              {'key': key, 'enabled': key == 'external_channels_v1'},
-          ],
-        };
         api.routes['GET /channels/external-availability'] = (_) => {
           'freeLimitReached': false,
         };

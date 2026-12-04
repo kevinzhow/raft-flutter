@@ -7,7 +7,6 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/cause_notice.dart';
 import '../data/external_invite_api.dart';
-import '../data/feature_flag_client_facts.dart' show RaftFeatureFlags;
 import '../data/user_error.dart';
 
 import '../data/workspace_controller.dart';
@@ -17,8 +16,7 @@ import '../data/workspace_entity_directory.dart';
 import 'channel_form_fields.dart';
 import 'external_invite_channel_dialog.dart' show showNewExternalChannelInvites;
 import 'external_invite_channel_members.dart' show showExternalChannelLimit;
-import 'management_support.dart'
-    show cachedServerFlag, managementMap, pageIdentity;
+import 'management_support.dart' show managementMap, pageIdentity;
 
 typedef ArchivedChannelNameCollision = ({
   String id,
@@ -117,6 +115,62 @@ Widget? channelCandidateAppBadge(
 /// Candidate rows from agent and member rows (the `/agents` and
 /// `/servers/:id/members` payloads, or the workspace directory's copy of
 /// them): agents that are not deleted, and server members other than the
+/// Web `chosenVisibility` (CreateChannelDialog.tsx:199-202): a visibility this
+/// person may not create — a prefill, or the default Public — falls back to
+/// the other one. With neither capability the choice is left alone and the
+/// server says no, rather than the dialog guessing.
+String channelCreateVisibility(
+  String requested, {
+  required bool canPublic,
+  required bool canPrivate,
+}) => switch (requested) {
+  'public' when !canPublic && canPrivate => 'private',
+  'private' when !canPrivate && canPublic => 'public',
+  _ => requested,
+};
+
+/// Web `isAddableToNewChannel` (utils/channelLocalMembership.ts:42-44): who
+/// may be offered as a first member of a channel being created. A new channel
+/// is never a guest's bound channel, so v1.33's createChannel refuses any
+/// guest among its first members (403 `guest_other_channel`, server
+/// channelService.ts:493-496) and the create pickers leave guests out.
+///
+/// Adding someone to a channel that already exists is a different rule
+/// ([channelMemberAddable]), so this one is applied by the create surfaces,
+/// not by the shared candidate projection.
+List<ChannelMemberCandidate> channelCreateCandidates(
+  List<ChannelMemberCandidate> candidates,
+  Iterable<Map<String, dynamic>> members,
+) {
+  final guests = {
+    for (final m in members)
+      if (m['role'] == 'guest') '${m['userId'] ?? m['id']}',
+  };
+  return [
+    for (final c in candidates)
+      if (c.kind != 'human' || !guests.contains(c.id)) c,
+  ];
+}
+
+/// Web `chosenHumanIds` (CreateChannelDialog.tsx:247-256): the people a create
+/// takes are only the picked ids that resolve to a loaded member the picker
+/// offers. A prefilled guest, or an id outside a partly loaded directory, is
+/// not sent, so no chip-less pick can make every submit fail. The pick itself
+/// is kept, so an id is taken up once its member loads.
+List<String> channelCreateHumanIds(
+  Set<String> picked,
+  List<ChannelMemberCandidate> offered,
+) {
+  final ids = {
+    for (final c in offered)
+      if (c.kind == 'human') c.id,
+  };
+  return [
+    for (final id in picked)
+      if (ids.contains(id)) id,
+  ];
+}
+
 /// signed-in user.
 List<ChannelMemberCandidate> channelMemberCandidatesFrom(
   Iterable<Map<String, dynamic>> agents,
@@ -300,17 +354,39 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
   final _problem = GlobalKey();
   late String visibility = widget.prefilledVisibility;
   late final authority = pageIdentity(w);
-  late final twoStep =
-      cachedServerFlag(w, RaftFeatureFlags.externalChannels) == true ||
-      widget.prefilledVisibility == 'external';
+
+  /// Web `canCreatePublic` / `canCreatePrivate` (CreateChannelDialog.tsx:172).
+  bool get canCreatePublic => w.can('createPublicChannels');
+  bool get canCreatePrivate => w.can('createPrivateChannels');
+
+  /// Web `externalAvailable`: External creates a private channel, so it needs
+  /// the private capability too (CreateChannelDialog.tsx:175).
   bool get externalAvailable =>
-      twoStep && const {'owner', 'admin'}.contains(w.server?.string('role'));
+      w.server != null &&
+      const {'owner', 'admin'}.contains(w.server?.string('role')) &&
+      canCreatePrivate;
+
+  /// What a submit actually asks for.
+  String get chosenVisibility => channelCreateVisibility(
+    visibility == 'external' && (!externalAvailable || externalAtLimit == null)
+        ? 'private'
+        : visibility,
+    canPublic: canCreatePublic,
+    canPrivate: canCreatePrivate,
+  );
+
+  /// The people this create takes.
+  List<String> get chosenHumanIds =>
+      channelCreateHumanIds(humanIds, candidates);
   bool? externalAtLimit;
   bool people = false;
   late final Set<String> agentIds = {...widget.prefilledAgentIds};
   late final Set<String> humanIds = {...widget.prefilledHumanIds};
   late final ChannelCandidateFeed _feed = ChannelCandidateFeed(w);
-  List<ChannelMemberCandidate> get candidates => _feed.value;
+  List<ChannelMemberCandidate> get candidates => channelCreateCandidates(
+    _feed.value,
+    w.services.entityDirectory.rows(WorkspaceEntityKind.members),
+  );
   bool submitting = false, unarchiving = false;
 
   /// Pair the new channel with a Slack channel (Web
@@ -343,7 +419,13 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
     _feed.addListener(() {
       if (mounted) setState(() {});
     });
-    unawaited(slack.load(canManage: w.can('createChannels')));
+    unawaited(
+      slack.load(
+        canManage: chosenVisibility == 'public'
+            ? canCreatePublic
+            : canCreatePrivate,
+      ),
+    );
     if (externalAvailable) unawaited(_readExternalAvailability());
   }
 
@@ -354,16 +436,10 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       if (mounted && pageIdentity(w) == scope) {
         setState(() => externalAtLimit = atLimit);
       }
-    } on RaftApiException catch (failure) {
+    } on RaftApiException {
       if (mounted && pageIdentity(w) == scope) {
-        setState(() {
-          if (visibility == 'external') visibility = 'private';
-          error = userErrorText(
-            failure,
-            fallback: 'Failed to check external channel availability',
-            where: 'create channel',
-          );
-        });
+        // The server rechecks the limit when creating or inviting.
+        setState(() => externalAtLimit = false);
       }
     }
   }
@@ -447,15 +523,16 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       });
       return;
     }
-    if (twoStep && !people) {
-      if (visibility == 'external' && externalAtLimit != false) return;
+    if (!people) {
+      final external = chosenVisibility == 'external';
+      if (external && externalAtLimit != false) return;
       setState(() {
         error = null;
         nameInvalid.clear();
         archivedCollision = null;
-        people = visibility != 'external';
+        people = !external;
       });
-      if (visibility == 'external') await _submitExternal(trimmed);
+      if (external) await _submitExternal(trimmed);
       return;
     }
     setState(() {
@@ -476,10 +553,10 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
                   'name': trimmed,
                   if (description.text.trim().isNotEmpty)
                     'description': description.text.trim(),
-                  'visibility': visibility,
+                  'visibility': chosenVisibility,
                   'type': 'channel',
                   'agentIds': [...agentIds],
-                  'userIds': [...humanIds],
+                  'userIds': chosenHumanIds,
                 },
               ) as Map,
             ),
@@ -553,7 +630,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
         () async {
           if (pageIdentity(w) != authority ||
               !const {'owner', 'admin'}.contains(w.server?.string('role')) ||
-              !w.can('createChannels')) {
+              !canCreatePrivate) {
             throw const RaftUserError(
               'Server access changed. Reopen this form.',
             );
@@ -568,7 +645,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
               'visibility': 'private',
               'type': 'channel',
               'agentIds': [...agentIds],
-              'userIds': [...humanIds],
+              'userIds': chosenHumanIds,
             },
           );
           final channel = RaftChannel(managementMap(result));
@@ -663,12 +740,14 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       name: name,
       description: description,
       search: search,
-      visibility: visibility,
+      visibility: chosenVisibility,
+      publicAvailable: canCreatePublic,
+      privateAvailable: canCreatePrivate,
       externalAvailable: externalAvailable,
-      twoStep: twoStep,
+      twoStep: true,
       people: people,
       externalReady: externalAtLimit != null,
-      canContinue: visibility != 'external' || externalAtLimit == false,
+      canContinue: chosenVisibility != 'external' || externalAtLimit == false,
       onBack: createdForBridge == null
           ? () => setState(() {
               people = false;
@@ -713,7 +792,7 @@ class _CreateChannelDialogState extends State<CreateChannelDialog> {
       slackField: slack.available
           ? SlackChannelPairingField(
               pairing: slack,
-              privacy: visibility,
+              privacy: chosenVisibility,
               enabled: !submitting && createdForBridge == null,
               compact: true,
             )

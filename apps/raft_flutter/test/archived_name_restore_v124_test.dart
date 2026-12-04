@@ -57,6 +57,8 @@ void main() {
       );
       await t.tap(find.text('Open'));
       await t.pumpAndSettle();
+      await t.tap(find.text('Next'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Create Channel').last);
       await t.pumpAndSettle();
       await t.tap(find.text('Unarchive'));

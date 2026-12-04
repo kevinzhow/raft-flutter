@@ -64,6 +64,8 @@ class RaftCreateChannelDialogView extends StatelessWidget {
     this.notice,
     this.slackField,
     this.submitting = false,
+    this.publicAvailable = true,
+    this.privateAvailable = true,
     this.externalAvailable = false,
     this.externalReady = true,
     this.canContinue = true,
@@ -76,6 +78,11 @@ class RaftCreateChannelDialogView extends StatelessWidget {
   });
   final TextEditingController name, description, search;
   final String visibility;
+
+  /// Each visibility is offered only to whoever may create it
+  /// (`createPublicChannels` / `createPrivateChannels`); External creates a
+  /// private channel, so it needs the private one.
+  final bool publicAvailable, privateAvailable;
   final bool externalAvailable, externalReady, canContinue, twoStep, people;
   final VoidCallback? onBack;
   final String? visibilityHint;
@@ -172,16 +179,18 @@ class RaftCreateChannelDialogView extends StatelessWidget {
                     label: raftText(context, 'Channel visibility'),
                     value: visibility,
                     items: [
-                      const RaftSegmentedOption(
-                        value: 'public',
-                        glyph: RaftGlyph.hash,
-                        label: 'Public',
-                      ),
-                      const RaftSegmentedOption(
-                        value: 'private',
-                        glyph: RaftGlyph.lock,
-                        label: 'Private',
-                      ),
+                      if (publicAvailable)
+                        const RaftSegmentedOption(
+                          value: 'public',
+                          glyph: RaftGlyph.hash,
+                          label: 'Public',
+                        ),
+                      if (privateAvailable)
+                        const RaftSegmentedOption(
+                          value: 'private',
+                          glyph: RaftGlyph.lock,
+                          label: 'Private',
+                        ),
                       if (externalAvailable)
                         RaftSegmentedOption(
                           value: 'external',

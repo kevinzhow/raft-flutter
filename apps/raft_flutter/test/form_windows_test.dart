@@ -116,7 +116,6 @@ final _forms = <_Form>[
   ),
   _Form(
     'create channel',
-    tall: true,
     open: (t, context, w, _) =>
         CreateChannelDialog.show(context, controller: w),
     routes: (api) =>
@@ -388,6 +387,12 @@ void registerFormWindowTests(TestPart part) {
               await t.enterText(entry.key(), entry.value);
             }
             await t.pump();
+            if (form.id == 'create channel') {
+              final next = find.widgetWithText(RaftButton, 'Next');
+              await t.ensureVisible(next);
+              await t.tap(next);
+              await frames(t, 30);
+            }
             final submit = find.descendant(
               of: _window(),
               matching: form.submit!(),
