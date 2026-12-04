@@ -14,15 +14,15 @@ import 'support/runtime_auth_fixture.dart';
 class _Workspace extends FixtureWorkspace {
   _Workspace(super.client);
   Map<String, dynamic> view = authView();
-  Future<List<Map<String, dynamic>>> Function(Map<String, dynamic>?)?
+  Future<List<Map<String, dynamic>>> Function(String, Map<String, dynamic>?)?
   readWorkspaces;
 
   @override
   Future<dynamic> query(String path, {Map<String, dynamic>? query}) async {
     if (path.endsWith('/runtime-auth')) return view;
     final read = readWorkspaces;
-    if (path == '/servers/s/machines/c/workspaces' && read != null) {
-      return read(query);
+    if (path.endsWith('/workspaces') && read != null) {
+      return read(path, query);
     }
     return super.query(path, query: query);
   }
@@ -46,7 +46,8 @@ void main() {
     WidgetTester t, {
     bool attached = true,
     bool canAct = true,
-    Future<List<Map<String, dynamic>>> Function(Map<String, dynamic>?)?
+    ValueNotifier<String>? computerId,
+    Future<List<Map<String, dynamic>>> Function(String, Map<String, dynamic>?)?
     readWorkspaces,
   }) async {
     final client = FixtureClient();
@@ -69,14 +70,23 @@ void main() {
     t.view.physicalSize = const Size(900, 1800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
+    Widget panel(String id) => ComputerDetailPanel(
+      controller: w,
+      machine: {
+        ...machine(attached: attached),
+        'id': id,
+      },
+    );
     await t.pumpWidget(
       MaterialApp(
         theme: raftTheme().copyWith(platform: TargetPlatform.linux),
         home: Scaffold(
-          body: ComputerDetailPanel(
-            controller: w,
-            machine: machine(attached: attached),
-          ),
+          body: computerId == null
+              ? panel('c')
+              : ValueListenableBuilder<String>(
+                  valueListenable: computerId,
+                  builder: (_, id, _) => panel(id),
+                ),
         ),
       ),
     );
@@ -133,7 +143,7 @@ void main() {
     ];
     await mount(
       t,
-      readWorkspaces: (query) async {
+      readWorkspaces: (_, query) async {
         queries.add(query);
         return query?['refresh'] == '1' ? fresh.future : rows('Cached Agent');
       },
@@ -163,5 +173,57 @@ void main() {
     expect(keptCachedRow, isTrue);
     expect(showFresh, isTrue);
     expect(showCached, isFalse);
+  });
+  testWidgets('switching Computers retires the previous workspace scan', (
+    t,
+  ) async {
+    final computerId = ValueNotifier('c');
+    addTearDown(computerId.dispose);
+    final previous = Completer<List<Map<String, dynamic>>>();
+    final current = Completer<List<Map<String, dynamic>>>();
+    final calls = <String>[];
+    List<Map<String, dynamic>> rows(String name) => [
+      {'directoryName': name, 'agentName': name, 'status': 'active'},
+    ];
+    await mount(
+      t,
+      computerId: computerId,
+      readWorkspaces: (path, _) async {
+        calls.add(path);
+        if (path.contains('/machines/other/')) return current.future;
+        return calls.length == 1 ? rows('Original Computer') : previous.future;
+      },
+    );
+    final scan = find.byKey(const ValueKey('computer-workspaces-scan'));
+    await t.ensureVisible(scan);
+    await t.tap(scan);
+    await settle(t);
+    expect(find.text('Original Computer'), findsOneWidget);
+
+    await t.tap(scan);
+    await t.pump();
+    expect(t.widget<RaftButton>(scan).onPressed, isNull);
+
+    computerId.value = 'other';
+    await settle(t);
+    expect(find.text('Original Computer'), findsNothing);
+    expect(t.widget<RaftButton>(scan).onPressed, isNotNull);
+    await t.tap(scan);
+    await t.pump();
+
+    previous.complete(rows('Late Original Computer'));
+    await settle(t);
+    expect(find.text('Late Original Computer'), findsNothing);
+    expect(t.widget<RaftButton>(scan).onPressed, isNull);
+
+    current.complete(rows('Other Computer'));
+    await settle(t);
+    expect(find.text('Other Computer'), findsOneWidget);
+    expect(t.widget<RaftButton>(scan).onPressed, isNotNull);
+    expect(calls, [
+      '/servers/s/machines/c/workspaces',
+      '/servers/s/machines/c/workspaces',
+      '/servers/s/machines/other/workspaces',
+    ]);
   });
 }
