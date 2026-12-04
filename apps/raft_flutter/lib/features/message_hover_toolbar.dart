@@ -3,19 +3,28 @@ import 'package:raft_ui/raft_ui.dart';
 
 import '../data/reaction_favorite.dart';
 
-/// Web 1.24 MessageHoverToolbar's buttons, in order: the order follows the
-/// message menu (reaction row, Reply in Thread, Forward, Save), and More opens
+/// Web MessageHoverToolbar's buttons, in order: the order follows the
+/// message menu (reaction, thread, quote, forward, save), and More opens
 /// that menu.
-enum MessageHoverToolbarAction { reaction, thread, forward, bookmark, more }
+enum MessageHoverToolbarAction {
+  reaction,
+  thread,
+  quote,
+  forward,
+  bookmark,
+  more,
+}
 
 List<MessageHoverToolbarAction> messageHoverToolbarActions({
   required bool showThread,
   required bool canReact,
+  bool canQuote = false,
   required bool canForward,
   required bool canMore,
 }) => [
   if (canReact) MessageHoverToolbarAction.reaction,
   if (showThread) MessageHoverToolbarAction.thread,
+  if (canQuote) MessageHoverToolbarAction.quote,
   if (canForward) MessageHoverToolbarAction.forward,
   MessageHoverToolbarAction.bookmark,
   if (canMore) MessageHoverToolbarAction.more,
@@ -48,6 +57,7 @@ class MessageHoverToolbar extends StatefulWidget {
     this.onThread,
     this.onReact,
     this.onReactionPicker,
+    this.onQuote,
     this.onForward,
     this.onSave,
     this.onMore,
@@ -60,7 +70,7 @@ class MessageHoverToolbar extends StatefulWidget {
 
   /// Whether the person already reacted with [emoji] on this message.
   final bool Function(String emoji) reacted;
-  final VoidCallback? onThread, onForward, onSave;
+  final VoidCallback? onThread, onQuote, onForward, onSave;
 
   /// Toggles that emoji on the message (a click, Enter or Space).
   final ValueChanged<String>? onReact;
@@ -82,6 +92,7 @@ class _MessageHoverToolbarState extends State<MessageHoverToolbar> {
     final actions = messageHoverToolbarActions(
       showThread: widget.onThread != null,
       canReact: widget.onReact != null,
+      canQuote: widget.onQuote != null,
       canForward: widget.onForward != null,
       canMore: widget.onMore != null,
     );
@@ -127,6 +138,12 @@ class _MessageHoverToolbarState extends State<MessageHoverToolbar> {
               label: raftText(context, 'Reply in thread'),
               icon: const RaftMessageThreadGlyph(),
               onPressed: widget.onThread,
+            ),
+            MessageHoverToolbarAction.quote => RaftMessageToolbarAction(
+              key: ValueKey('message-quote-$id'),
+              label: raftText(context, 'Quote'),
+              icon: const RaftIcon(RaftGlyph.textQuote, size: 16),
+              onPressed: widget.onQuote,
             ),
             MessageHoverToolbarAction.forward => RaftMessageToolbarAction(
               key: ValueKey('message-forward-$id'),

@@ -96,9 +96,9 @@ RaftMessageContextMenu messageContextMenu(
                 ),
       ],
       [
-        item('copy-link', 'Copy link', raftMessageMenuIcon(RaftGlyph.link)),
         if (quote && !offline)
           item('quote', 'Quote', raftMessageMenuIcon(RaftGlyph.textQuote)),
+        item('copy-link', 'Copy link', raftMessageMenuIcon(RaftGlyph.link)),
         item(
           'copy-markdown',
           'Copy Markdown',

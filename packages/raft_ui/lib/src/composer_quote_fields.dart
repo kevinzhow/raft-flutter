@@ -182,11 +182,14 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     }
   }
 
-  void focusBelowQuote(int index) {
-    final next = quoteFields[index + 1];
-    if (next == null || composing) return;
-    next.controller.selection = const TextSelection.collapsed(offset: 0);
-    (expanded ? next.expandedFocus : next.focus).requestFocus();
+  void insertReplyBetweenQuotes(int index) {
+    if (!widget.enabled || composing) return;
+    installQuoteDraft(
+      editableQuoteDraft.insertReplyBetweenQuotes(index),
+      index: index + 1,
+      caret: 0,
+      restoreFocus: true,
+    );
   }
 
   Widget buildQuoteFields(
@@ -206,16 +209,14 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
                 alignment: AlignmentDirectional.centerStart,
                 child: _quoteChip(part, index),
               )
-            else
+            else if (quoteFields[index] case final field?)
               buildTextEditorField(
                 context,
                 recipe,
-                fieldController: quoteFields[index]!.controller,
-                fieldFocus: expanded
-                    ? quoteFields[index]!.expandedFocus
-                    : quoteFields[index]!.focus,
-                fieldUndo: quoteFields[index]!.undo,
-                key: ObjectKey(quoteFields[index]),
+                fieldController: field.controller,
+                fieldFocus: expanded ? field.expandedFocus : field.focus,
+                fieldUndo: field.undo,
+                key: ObjectKey(field),
                 autofocus: expanded && index == activeQuoteIndex,
                 expanded: expanded,
                 fillsHeight: false,
@@ -233,8 +234,8 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
       author: sender?.author,
       avatar: sender?.avatar,
       onRemove: () => removeMessageQuote(index),
-      onFocusBelow: quoteFields.containsKey(index + 1)
-          ? () => focusBelowQuote(index)
+      onFocusBelow: quoteDraft!.parts[index + 1] is RaftQuoteReference
+          ? () => insertReplyBetweenQuotes(index)
           : null,
     );
   }

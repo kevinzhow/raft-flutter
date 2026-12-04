@@ -46,7 +46,6 @@ import 'attachment_view.dart';
 import 'media_items.dart';
 import 'attachment_shape.dart';
 import 'message_presentation.dart';
-import 'inline_quote_fallback.dart';
 import 'message_translation_status.dart';
 import 'chat_navigation.dart';
 import 'message_saved_action.dart';
@@ -2087,6 +2086,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         onReact: canReact ? (emoji) => react(message, emoji) : null,
         onReactionPicker: canReact
             ? (anchor) => openReactionPicker(message, anchor)
+            : null,
+        onQuote: canQuoteMessage(message)
+            ? () => quoteSelectedText(message)(
+                raftWholeMessageQuoteExcerpt(message.content).excerpt,
+              )
             : null,
         onForward:
             presentationActive &&
