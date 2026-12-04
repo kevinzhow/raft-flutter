@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 struct ShareDestination: Equatable {
@@ -152,9 +153,24 @@ final class ShareComposeClient: NSObject, URLSessionTaskDelegate {
     guard status == expected, ["idle", "pending", "running", "failed", "done", "canceled"].contains(status),
       !(status == "pending" && command.isEmpty),
       !(["running", "done", "canceled"].contains(status) && job.isEmpty) else { return true }
-    if status == "pending" { return true }
-    if jobStatus == "failed", (job["progress"] as? [String: Any])?["rollbackState"] as? String == "restored" { return false }
-    return ["pending", "running", "failed"].contains(jobStatus ?? "")
+    let restored = jobStatus == "failed" && (job["progress"] as? [String: Any])?["rollbackState"] as? String == "restored"
+    let active = ["pending", "running", "failed"].contains(jobStatus ?? "") && !restored
+    // Foundation can cast JSON numbers 0 and 1 to Bool. Only JSON booleans
+    // carry the server's fence decision.
+    let blocksSending = (job["blocksSending"] as? NSNumber).flatMap {
+      CFGetTypeID($0) == CFBooleanGetTypeID() ? $0.boolValue : nil
+    }
+    guard status == "pending" else { return blocksSending ?? active }
+    guard active, blocksSending == false,
+          ["retry", "cancel"].contains(command["kind"] as? String ?? "") else { return true }
+    switch command["jobId"] {
+    case nil, is NSNull:
+      return false
+    case let jobId as String:
+      return !jobId.isEmpty && jobId != job["id"] as? String
+    default:
+      return true
+    }
   }
   private func eligible(_ row: [String: Any]) -> Bool { Self.eligible(row) }
 
