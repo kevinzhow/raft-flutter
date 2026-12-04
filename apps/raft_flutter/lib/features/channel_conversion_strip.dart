@@ -138,7 +138,7 @@ class _ChannelConversionStripState extends State<ChannelConversionStrip> {
                 ),
               ),
             ),
-            child: DecoratedBox(
+            child: Container(
               key: anchor,
               decoration: BoxDecoration(
                 color: tokens.ui.layerCanvas,
