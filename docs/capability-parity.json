@@ -15406,7 +15406,7 @@
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "/channels/conversion-jobs/${snapshot.job['id']}"
+     "needle": "/channels/conversion-jobs/$observedJob"
     }
    ],
    "justification": "",
@@ -15499,7 +15499,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "Cancel Conversion"
+     "needle": "confirmCancel"
     }
    ],
    "justification": "",
@@ -15523,7 +15523,7 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/channel_conversion_section.dart",
-     "needle": "Retry Conversion"
+     "needle": "command('retry')"
     }
    ],
    "justification": "",

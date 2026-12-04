@@ -10177,13 +10177,13 @@
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:ChannelConversionStrip": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button", "popover", "progress", "spinner"],
+        "familyRefs": ["banner", "button", "popover", "spinner"],
         "owner": "channel conversation",
         "reason": "The conversation conversion status composes shared controls in the order defined by ChannelConversionStrip.tsx."
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:_ChannelConversionStripState": {
         "role": "entry_composition",
-        "familyRefs": ["banner", "button", "popover", "progress", "spinner"],
+        "familyRefs": ["banner", "button", "popover", "spinner"],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:ChannelConversionStrip.createState": {
@@ -10193,7 +10193,7 @@
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.build": {
         "role": "entry_composition",
-        "familyRefs": ["button", "popover", "progress", "spinner"],
+        "familyRefs": ["button", "popover", "spinner"],
         "owner": "channel conversation"
       },
       "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._notice": {
