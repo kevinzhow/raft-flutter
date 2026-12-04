@@ -5,9 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 import 'package:raft_ui/test_themes.dart';
 
-// raft-ui 0.95.3 InboxItem (compact, the only density Web v1.24 mounts):
-// Web measures a 379x60 row with padding 8/16, a 36x36 leading tile, a cell
-// fill inset 8 and the focus on the open trigger.
+// Web v1.45 InboxItem. The raft-ui 0.107 compact recipe uses
+// size-avatar-column for its leading tile, 35px in foundation.css.
 typedef _Env = ({
   String name,
   Size size,
@@ -120,7 +119,7 @@ void main() {
     final desktop = !touch && wide;
     final colors = e.dark ? RaftDark.fillCellHover : RaftLight.fillCellHover;
 
-    testWidgets('${_label(e)}: row geometry, 36 leading, fill inset 8', (
+    testWidgets('${_label(e)}: row geometry, 35 leading, fill inset 8', (
       tester,
     ) async {
       await _pump(tester, e, SizedBox(width: 379, child: _item()));
@@ -128,7 +127,7 @@ void main() {
       final leading = tester.getRect(
         find.byKey(const ValueKey('inbox-item-leading')),
       );
-      expect(leading.size, const Size(36, 36));
+      expect(leading.size, const Size(35, 35));
       final padX = desktop ? 16.0 : 20.0;
       expect(leading.left - row.left, padX);
       final fill = tester.getRect(_fill);
@@ -139,7 +138,8 @@ void main() {
       if (e.scale == 1) {
         if (desktop) expect(row.height, 60);
         if (touch) expect(row.height, greaterThanOrEqualTo(56));
-        if (!desktop && !touch) expect(row.height, 64);
+        // The 0.107 row inset is 8px even in a narrow fine-pointer window.
+        if (!desktop && !touch) expect(row.height, 56);
       } else {
         expect(row.height, greaterThan(60));
       }
