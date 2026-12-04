@@ -113,6 +113,60 @@ TextStyle _styleOf(WidgetTester tester, String text) =>
         .merge(tester.widget<Text>(find.text(text)).style);
 
 void main() {
+  testWidgets('a contextual row wraps and stays tappable after fading', (
+    tester,
+  ) async {
+    late StateSetter updateRow;
+    var ended = false;
+    var opens = 0;
+    const body = 'The request includes a second visible line of details.';
+    await _pump(
+      tester,
+      _envs.first,
+      SizedBox(
+        width: 240,
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            updateRow = setState;
+            return RaftInboxItem(
+              key: const ValueKey('item'),
+              semanticLabel: 'Release notes, Direct message, $body',
+              title: const Text('Release notes'),
+              contextLine: const Text('Direct message'),
+              leading: const Icon(Icons.inbox, size: 18),
+              body: const Text(body),
+              ended: ended,
+              onOpen: () => opens++,
+            );
+          },
+        ),
+      ),
+    );
+    final caption = tester.getRect(find.text('Direct message'));
+    final title = tester.getRect(find.text('Release notes'));
+    final leading = tester.getRect(
+      find.byKey(const ValueKey('inbox-item-leading')),
+    );
+    final wrapped = find.text(body);
+    expect(caption.bottom, lessThan(title.top));
+    expect(leading.top, closeTo(caption.top, 1));
+    expect(tester.getSize(wrapped).height, greaterThan(30));
+    final row = tester.getRect(find.byKey(const ValueKey('item')));
+    expect(row.right - tester.getRect(wrapped).right, 32);
+
+    updateRow(() => ended = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(
+      tester.getRect(find.byKey(const ValueKey('item'))).height,
+      row.height,
+    );
+    expect(_opacityOf(tester, wrapped), .55);
+    expect(wrapped.hitTestable(), findsOneWidget);
+    await tester.tap(wrapped);
+    expect(opens, 1);
+  });
+
   for (final e in _envs) {
     final touch = e.platform == TargetPlatform.android;
     final wide = e.size.width >= 768;

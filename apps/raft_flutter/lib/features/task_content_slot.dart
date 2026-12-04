@@ -409,13 +409,16 @@ RaftNavigationKind taskSlotNavigationKind(RaftLocation previous) =>
 
 /// Web openTaskConversationRow (an Activity task row: served `kind: task`)
 /// and a Search task hit (`channelType: task`): the task opens in the list's
-/// detail slot, on a phone its page over the list. False for any other row.
+/// detail slot, on a phone its page over the list. A source-message opener
+/// can supply [canonicalParentRoute] to put the task over its conversation.
+/// False for any other row.
 bool openTaskFromList(
   WorkspaceController w,
   Map<String, dynamic> row, {
   required bool wide,
   String? focusedMessageId,
   String? conversationId,
+  RaftRoute? canonicalParentRoute,
 }) {
   final taskId = row['taskId'], channelId = row['parentChannelId'];
   final task =
@@ -423,8 +426,17 @@ bool openTaskFromList(
       row['conversationKind'] == 'task' ||
       row['channelType'] == 'task';
   if (!task || taskId is! String || channelId is! String) return false;
+  if (canonicalParentRoute != null && (channelId.isEmpty || taskId.isEmpty)) {
+    return false;
+  }
   final at = w.location;
-  final base = wide && taskSlotRoutes.contains(at.route)
+  final base = canonicalParentRoute != null
+      ? RaftLocation.at(
+          serverSlug: at.serverSlug,
+          route: canonicalParentRoute,
+          entityId: channelId,
+        )
+      : wide && taskSlotRoutes.contains(at.route)
       ? taskSlotLocation(at, {'id': taskId})
       : at.withQuery({
           'thread': null,
@@ -440,7 +452,9 @@ bool openTaskFromList(
       focusedMessageId: focusedMessageId,
       conversationId: conversationId,
     ),
-    kind: taskSlotNavigationKind(at),
+    kind: canonicalParentRoute != null
+        ? RaftNavigationKind.push
+        : taskSlotNavigationKind(at),
   );
   w.notifyListeners();
   return true;

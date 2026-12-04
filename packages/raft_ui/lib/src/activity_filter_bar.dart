@@ -13,6 +13,7 @@ import 'recipe_surface.dart';
 import 'recipes/button_variants.g.dart';
 import 'recipes/filter_chip.g.dart';
 import 'recipes/recipe_runtime.dart';
+import 'space.dart';
 import 'theme.dart';
 import 'tokens/tokens.dart' show RaftDesktopMetrics;
 import 'tooltip.dart' show RaftTooltip;
@@ -22,6 +23,7 @@ enum RaftActivityFilterChoice {
   all(RaftGlyph.inbox),
   unread(RaftGlyph.messageSquareDot),
   mentions(RaftGlyph.atSign),
+  toAnswer(RaftGlyph.messageCircleQuestionMark),
   pinned(RaftGlyph.pin),
   saved(RaftGlyph.bookmark),
   tasks(RaftGlyph.listTodo),
@@ -62,6 +64,7 @@ class RaftActivityFilterBar extends StatefulWidget {
     required this.choice,
     required this.onChoice,
     required this.labels,
+    this.toAnswerCount,
     this.showMarkAllRead = false,
     this.onMarkAllRead,
   });
@@ -69,6 +72,9 @@ class RaftActivityFilterBar extends StatefulWidget {
   final RaftActivityFilterChoice choice;
   final ValueChanged<RaftActivityFilterChoice> onChoice;
   final RaftActivityFilterLabels labels;
+
+  /// Null hides the feature. Zero offers it without a numeric indicator.
+  final int? toAnswerCount;
 
   /// Web `showMarkAllRead`: only while something is unread.
   final bool showMarkAllRead;
@@ -117,6 +123,7 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
     final t = RaftTokens.of(context);
     final labels = widget.labels;
     final choice = widget.choice;
+    final toAnswerCount = widget.toAnswerCount ?? 0;
     final minHeight = t.desktop
         ? RaftDesktopMetrics.headerHeight
         : RaftActivityFilterBar.compactHeight;
@@ -156,19 +163,26 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
                         kind: RaftMenuKind.dropdownMenu,
                         controller: _menu,
                         entries: [
-                          for (final c in RaftActivityFilterChoice.values) ...[
-                            if (c == RaftActivityFilterChoice.pinned ||
-                                c == RaftActivityFilterChoice.tasks)
-                              const RaftMenuEntry.separator(),
-                            RaftMenuEntry(
-                              label: labels.choices[c] ?? c.name,
-                              glyph: c.glyph,
-                              checked: c == choice,
-                              onPressed: () {
-                                if (c != choice) widget.onChoice(c);
-                              },
-                            ),
-                          ],
+                          for (final c in RaftActivityFilterChoice.values)
+                            if (c != RaftActivityFilterChoice.toAnswer ||
+                                widget.toAnswerCount != null) ...[
+                              if (c == RaftActivityFilterChoice.pinned ||
+                                  c == RaftActivityFilterChoice.tasks)
+                                const RaftMenuEntry.separator(),
+                              RaftMenuEntry(
+                                label: labels.choices[c] ?? c.name,
+                                glyph: c.glyph,
+                                trailing:
+                                    c == RaftActivityFilterChoice.toAnswer &&
+                                        toAnswerCount > 0
+                                    ? Text('$toAnswerCount')
+                                    : null,
+                                checked: c == choice,
+                                onPressed: () {
+                                  if (c != choice) widget.onChoice(c);
+                                },
+                              ),
+                            ],
                         ],
                         triggerBuilder: (context, focusNode, onPressed) {
                           _filterButton = focusNode;
@@ -203,6 +217,9 @@ class _RaftActivityFilterBarState extends State<RaftActivityFilterBar> {
                             key: const ValueKey('inbox-filter-chip'),
                             glyph: choice.glyph,
                             label: labels.choices[choice] ?? choice.name,
+                            count: choice == RaftActivityFilterChoice.toAnswer
+                                ? toAnswerCount
+                                : 0,
                             clearLabel: labels.clear,
                             onClear: _clear,
                           ),
@@ -234,9 +251,11 @@ class _FilterChip extends StatelessWidget {
     required this.label,
     required this.clearLabel,
     required this.onClear,
+    this.count = 0,
   });
   final RaftGlyph glyph;
   final String label, clearLabel;
+  final int count;
   final VoidCallback onClear;
 
   @override
@@ -257,18 +276,33 @@ class _FilterChip extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final ink = DefaultTextStyle.of(context).style.color;
+          final labelText = Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            softWrap: false,
+          );
           return Row(
             mainAxisSize: MainAxisSize.min,
             spacing: style.root.columnGap ?? 6,
             children: [
               RaftIcon(glyph, size: iconSize, color: ink),
               Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: false,
-                ),
+                child: count > 0
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        spacing: RaftSpace.x1,
+                        children: [
+                          Flexible(child: labelText),
+                          Text(
+                            '$count',
+                            style: TextStyle(fontFamily: t.monoFont),
+                          ),
+                        ],
+                      )
+                    : labelText,
               ),
               RaftInteractive(
                 key: const ValueKey('inbox-filter-clear'),

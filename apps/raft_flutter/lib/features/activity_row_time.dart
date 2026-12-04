@@ -223,25 +223,27 @@ SourceTimeFormatter activityRowFormatter(
 String? _text(Object? value) => value is String ? value : null;
 
 /// Builds a row's time and keeps it live: rebuilds [builder] only when the
-/// shared clock's tick changes what [at] says.
+/// shared clock's tick changes what [at] or [additionalTimeKey] says.
 class ActivityRowTimeBuilder extends StatefulWidget {
   const ActivityRowTimeBuilder({
     super.key,
     required this.at,
     required this.user,
     required this.builder,
+    this.additionalTimeKey,
   });
 
   final Object? at;
   final Map<String, dynamic>? user;
   final Widget Function(BuildContext context, RowTime? time) builder;
+  final Object? Function(DateTime now)? additionalTimeKey;
 
   @override
   State<ActivityRowTimeBuilder> createState() => _ActivityRowTimeBuilderState();
 }
 
 class _ActivityRowTimeBuilderState extends State<ActivityRowTimeBuilder> {
-  String _key = '';
+  (String, Object?)? _key;
   SourceTimeFormatter? _formatter;
 
   @override
@@ -259,15 +261,20 @@ class _ActivityRowTimeBuilderState extends State<ActivityRowTimeBuilder> {
   void _tick() {
     final formatter = _formatter;
     if (!mounted || formatter == null) return;
-    final key = rowTimeKey(widget.at, sourceTimeNow(), formatter);
+    final key = _timeKey(sourceTimeNow(), formatter);
     if (key != _key) setState(() {});
   }
+
+  (String, Object?) _timeKey(DateTime now, SourceTimeFormatter formatter) => (
+    rowTimeKey(widget.at, now, formatter),
+    widget.additionalTimeKey?.call(now),
+  );
 
   @override
   Widget build(BuildContext context) {
     final formatter = _formatter = activityRowFormatter(context, widget.user);
     final now = sourceTimeNow();
-    _key = rowTimeKey(widget.at, now, formatter);
+    _key = _timeKey(now, formatter);
     return widget.builder(
       context,
       formatRowTime(

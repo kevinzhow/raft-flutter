@@ -5,9 +5,8 @@
 // separate stops that fade in on hover or focus (always shown on touch).
 //
 // Reads the generated `inbox_item` / `inbox_item_skeleton` recipes. Left out
-// on purpose (nothing Flutter mounts needs them): the selection checkbox
-// slot, the `context`/`message` slots, the trailing
-// unread pixel (hidden in compact) and the roomy density.
+// on purpose: the selection checkbox and message slots and the trailing
+// unread pixel. Activity rows use the compact recipe by default.
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
@@ -23,9 +22,13 @@ import '../recipe_surface.dart';
 import '../recipes/inbox_item_skeleton.g.dart';
 import '../recipes/recipe_runtime.dart';
 import '../design_primitives.dart';
+import '../space.dart';
 import '../text_scaling.dart';
 import '../theme.dart';
 import 'button_color_transition.dart';
+
+// Web ToAnswerList: opacity-55 transition-opacity duration-700.
+const _endedFadeDuration = Duration(milliseconds: 700);
 
 raft.RaftInboxItemRecipeStyle _resolve(
   BuildContext context, {
@@ -33,10 +36,11 @@ raft.RaftInboxItemRecipeStyle _resolve(
   bool pressed = false,
   bool selected = false,
   bool popupOpen = false,
+  bool expandedContent = false,
 }) {
   final t = RaftTokens.of(context);
   return raft.RaftInboxItemRecipe.resolve(
-    density: raft.RaftInboxItemRecipeDensity.compact,
+    density: expandedContent ? null : raft.RaftInboxItemRecipeDensity.compact,
     reveal: raft.RaftInboxItemRecipeReveal.hover,
     states: t.recipeStates(
       hovered: hovered,
@@ -72,6 +76,7 @@ class RaftInboxItem extends StatefulWidget {
     this.timestamp,
     this.body,
     this.subtitle,
+    this.contextLine,
     this.metadata,
     this.marks = const [],
     this.actions = const [],
@@ -84,6 +89,7 @@ class RaftInboxItem extends StatefulWidget {
     this.timestampAtRest = false,
     this.timestampTrailing = false,
     this.timestampTooltip,
+    this.ended,
     this.located = false,
     this.onLongPress,
     this.onSecondaryTap,
@@ -96,7 +102,15 @@ class RaftInboxItem extends StatefulWidget {
 
   /// The recipe's caption below the heading, separate from the activity body.
   final Widget? subtitle;
+
+  /// A conversation caption above the heading. Selects the standard InboxItem
+  /// arrangement with leading art at the top and room for a two-line body.
+  final Widget? contextLine;
   final List<Widget> marks, actions;
+
+  /// To Answer's outcome treatment. Null leaves the row without an opacity
+  /// transition; false keeps it at full opacity until its outcome arrives.
+  final bool? ended;
 
   /// Web `data-active`: the row open in the detail pane.
   final bool selected;
@@ -236,7 +250,12 @@ class _RaftInboxItemState extends State<RaftInboxItem>
     final t = RaftTokens.of(context);
     final tokens = t.recipeTokens;
     final touch = RaftInteraction.of(context).touch;
-    final base = _resolve(context, selected: widget.selected);
+    final expandedContent = widget.contextLine != null;
+    final base = _resolve(
+      context,
+      selected: widget.selected,
+      expandedContent: expandedContent,
+    );
     final hasLine = widget.body != null || widget.marks.isNotEmpty;
     final hasActions = widget.actions.isNotEmpty;
     final revealed =
@@ -251,6 +270,7 @@ class _RaftInboxItemState extends State<RaftInboxItem>
     final showTime =
         widget.timestamp != null &&
         (widget.timestampAtRest ||
+            (expandedContent && touch) ||
             (!touch && (_hovered || (_focusWithin && keyboard))));
     // `--inbox-item-actions-room`: 40 with a mouse while revealed, 44 on touch.
     final room = !hasLine || !hasActions
@@ -272,6 +292,7 @@ class _RaftInboxItemState extends State<RaftInboxItem>
         pressed: state.pressed && _enabled && !widget.selected,
         selected: widget.selected,
         popupOpen: widget.popupOpen && _enabled && !widget.selected,
+        expandedContent: expandedContent,
       );
       final titleStyle = style.itemTitle
           .text(tokens, base: DefaultTextStyle.of(context).style)
@@ -302,6 +323,35 @@ class _RaftInboxItemState extends State<RaftInboxItem>
           : null;
       final headingHeight = style.itemTitle.lineHeightPx ?? 22;
       final lineHeight = style.itemLine.height ?? 22;
+      final columnGap = style.item.columnGap ?? 12;
+      // The standard Web grid retains the gap before its empty trailing column.
+      final emptyTrailingGap =
+          expandedContent && (!widget.timestampTrailing || timestamp == null)
+          ? columnGap
+          : 0.0;
+      Widget bodyLine(Widget child) {
+        if (!expandedContent) {
+          return RaftScaled.lineBox(context, height: lineHeight, child: child);
+        }
+        return Padding(
+          padding: style.itemBody.margin,
+          // The Web outcome's inline-flex check extends the body line box below
+          // the icon and label. A minimum allows wrapped or larger text to grow.
+          child: widget.ended == true
+              ? ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: lineHeight + RaftSpace.half,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    heightFactor: 1,
+                    child: child,
+                  ),
+                )
+              : child,
+        );
+      }
+
       final cell = style.item.before!;
       final inset = cell.length('left') ?? 8;
       final insetEnd = cell.length('right') ?? 8;
@@ -378,8 +428,10 @@ class _RaftInboxItemState extends State<RaftInboxItem>
             Padding(
               padding: padding,
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: style.item.columnGap ?? 12,
+                crossAxisAlignment: expandedContent
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                spacing: columnGap,
                 children: [
                   if (widget.leading != null)
                     _Leading(
@@ -390,11 +442,22 @@ class _RaftInboxItemState extends State<RaftInboxItem>
                     ),
                   Expanded(
                     child: Padding(
-                      padding: EdgeInsetsDirectional.only(end: room),
+                      padding: EdgeInsetsDirectional.only(
+                        end: room + emptyTrailingGap,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (widget.contextLine case final caption?)
+                            Padding(
+                              padding: style.itemContext.margin,
+                              child: RaftRecipeBox(
+                                style: style.itemContext,
+                                tokens: tokens,
+                                child: caption,
+                              ),
+                            ),
                           RaftScaled.lineBox(
                             context,
                             height: headingHeight,
@@ -424,17 +487,15 @@ class _RaftInboxItemState extends State<RaftInboxItem>
                               ),
                             ),
                           if (hasLine)
-                            RaftScaled.lineBox(
-                              context,
-                              height: lineHeight,
-                              child: Row(
+                            bodyLine(
+                              Row(
                                 spacing: style.itemLine.columnGap ?? 8,
                                 children: [
                                   Expanded(
                                     child: DefaultTextStyle(
                                       style: bodyStyle,
-                                      maxLines: 1,
-                                      softWrap: false,
+                                      maxLines: expandedContent ? 2 : 1,
+                                      softWrap: expandedContent,
                                       overflow: TextOverflow.ellipsis,
                                       child: widget.body ?? const SizedBox(),
                                     ),
@@ -524,7 +585,7 @@ class _RaftInboxItemState extends State<RaftInboxItem>
         child: trigger,
       ),
     );
-    return LayoutBuilder(
+    final row = LayoutBuilder(
       builder: (context, constraints) => _InboxRowWidth(
         width: constraints.maxWidth,
         child: Focus(
@@ -569,6 +630,16 @@ class _RaftInboxItemState extends State<RaftInboxItem>
           ),
         ),
       ),
+    );
+    final ended = widget.ended;
+    if (ended == null) return row;
+    return AnimatedOpacity(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : _endedFadeDuration,
+      curve: Curves.fastOutSlowIn,
+      opacity: ended ? .55 : 1,
+      child: row,
     );
   }
 }
