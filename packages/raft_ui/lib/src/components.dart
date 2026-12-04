@@ -3069,7 +3069,9 @@ class _RaftComposerState extends State<RaftComposer> {
       final recovery = raftMergeFailedQuoteDraft(draft, projected);
       applyProgrammaticDraft(recovery, preferPrepend: true);
       queueDeferredDraftFlush();
-    } else if (!applyStructuredDraft(restored)) {
+    } else if (applyStructuredDraft(restored)) {
+      changed();
+    } else {
       controller.value = TextEditingValue(
         text: raftProgrammaticEditingText(restored),
         selection: TextSelection.collapsed(offset: restored.length),

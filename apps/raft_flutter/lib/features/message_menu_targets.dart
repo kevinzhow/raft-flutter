@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_ui/quote_content.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
@@ -98,7 +99,7 @@ class MessageMenuTargets {
         context,
         senderName: messageSenderName(context, message),
         time: time(),
-        markdown: message.content,
+        markdown: inlineQuoteFallbackMarkdown(message.content),
         onQuote: quote,
       ),
       _ => null,
