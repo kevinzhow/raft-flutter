@@ -832,10 +832,8 @@
         "RaftAttachmentLightbox"
       ],
       "note": "Canonical v1.24 media lightbox backed by generated RaftLightboxRecipe (package:raft_theme/recipes/lightbox.g.dart).",
-      "deprecated": {
-      },
-      "deprecatedHints": {
-      },
+      "deprecated": {},
+      "deprecatedHints": {},
       "canonicalBindings": {
         "RaftAttachmentLightbox": {
           "declarationId": "packages/raft_ui/lib/src/attachment_lightbox.dart#class:RaftAttachmentLightbox",
@@ -1075,6 +1073,10 @@
       "reason": "Canonical family/API ownership is unresolved; do not invent another component implementation.",
       "generatedFile": "packages/raft_theme/lib/recipes/tooltip.g.dart",
       "axes": {
+        "longPress": [
+          "true",
+          "false"
+        ],
         "hasLeadingIcon": [
           "true",
           "false"
@@ -1924,8 +1926,7 @@
           "default",
           "primary",
           "information",
-          "muted",
-          "placeholder",
+          "note",
           "accent",
           "success",
           "warning",
@@ -1951,12 +1952,12 @@
           "default",
           "primary",
           "information",
-          "muted",
-          "placeholder",
+          "note",
           "accent",
           "success",
           "warning",
-          "danger"
+          "danger",
+          "muted"
         ]
       }
     },
@@ -1976,12 +1977,12 @@
           "default",
           "primary",
           "information",
-          "muted",
-          "placeholder",
+          "note",
           "accent",
           "success",
           "warning",
-          "danger"
+          "danger",
+          "muted"
         ]
       }
     },
@@ -2973,6 +2974,14 @@
       "owner": "WP-DS5 text/content/scrolling",
       "reason": "Published raft-ui0.95.3 source recipe; downstream canonical API and visual acceptance remain pending. This registration is source ownership only.",
       "generatedFile": "packages/raft_theme/lib/recipes/save_status.g.dart",
+      "axes": {}
+    },
+    "pageLoadingLine": {
+      "family": null,
+      "decision": "unresolved",
+      "owner": "design-system alignment",
+      "reason": "Published raft-ui 0.107.0 loading-line recipe. The Flutter page-loading surface still needs a mounted mapping and visual acceptance.",
+      "generatedFile": "packages/raft_theme/lib/recipes/page_loading_line.g.dart",
       "axes": {}
     },
     "taskCompletionControl": {

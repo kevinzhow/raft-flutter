@@ -210,8 +210,8 @@ class LegacyReadbackOracle(unittest.TestCase):
                 self.assertEqual(r['readbackDelta'], 0)
 
 
-class RaftUi095Tokens(unittest.TestCase):
-    """tokens.json of @botiverse/raft-ui 0.95.3 -> raft_tokens.g.dart (RaftLight / RaftDark)."""
+class PublishedRaftUiTokens(unittest.TestCase):
+    """Published tokens.json -> raft_tokens.g.dart (RaftLight / RaftDark)."""
 
     @classmethod
     def setUpClass(cls):
@@ -226,11 +226,11 @@ class RaftUi095Tokens(unittest.TestCase):
                    'dark': {**root, **blocks['.dark'], **blocks[':where(:root), .light, .dark']}}
 
     def test_token_counts(self):
-        # Published 0.95.3 adds sizing/motion tokens and has removed the aliases.
+        # Published 0.107.0 adds component sizing tokens.
         self.assertEqual(len(self.m.names('color')), 238)
         self.assertTrue({'you', 'selected', 'selection', 'read-mark'} <= self.m.tokens.keys())
         self.assertEqual(self.m.names('shadow'), ['elevation-float', 'elevation-sticker', 'focus-ring'])
-        self.assertEqual(len(self.m.names('dimension')), 36)
+        self.assertEqual(len(self.m.names('dimension')), 48)
         self.assertEqual(len(self.m.names('fontWeight')), 2)
         self.assertEqual(self.m.names('number'), ['opacity-dimmed'])
         self.assertEqual(self.m.names('duration'), ['motion-drag-settle-duration'])

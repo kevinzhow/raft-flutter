@@ -39,8 +39,8 @@ class GenGlyphs(unittest.TestCase):
         self.assertEqual(frozen['octagonAlert'], 'octagon-alert@1.59.0')
         for group in ('web', 'raftUi'):
             self.assertEqual({self.doc['icons'][key]['version'] for key in self.doc['resolved'][group].values()}, {gen.WEB_LUCIDE})
-        self.assertEqual(self.doc['sources']['ricons']['version'], '0.1.1')
-        self.assertEqual(len(self.doc['resolved']['ricons']), 19)
+        self.assertEqual(self.doc['sources']['ricons']['version'], gen.RICONS_VERSION)
+        self.assertEqual(len(self.doc['resolved']['ricons']), 17)
 
     def test_provenance(self):
         icons = self.doc['icons']
