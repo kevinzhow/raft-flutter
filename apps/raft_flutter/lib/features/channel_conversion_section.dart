@@ -455,8 +455,9 @@ class _ConversionSectionState
     final awaiting = pending != null || snapshot.status == 'pending';
     final failed = snapshot.status == 'failed';
     final failure = snapshot.job['error'] ?? snapshot.command['error'];
-    if (!awaiting && !snapshot.active && !failed)
+    if (!awaiting && !snapshot.active && !failed) {
       return const SizedBox.shrink();
+    }
 
     return ChannelConversionStrip(
       admissionPending: awaiting && !uncertain,
