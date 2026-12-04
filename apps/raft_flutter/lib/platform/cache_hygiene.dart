@@ -67,12 +67,17 @@ Future<void> purgeAccountCaches(String origin, String principal) async {
   try {
     final prefs = await DevicePreferences.load();
     if (prefs != null) {
-      final scope = '${Uri.encodeComponent(origin)}.$principal.';
+      final canonical = origin.replaceFirst(RegExp(r'/$'), '');
+      final scope = '${Uri.encodeComponent(canonical)}.$principal.';
+      // Root navigation also used the address as entered, before RaftClient
+      // removed its trailing slash.
+      final legacyScope = '${Uri.encodeComponent('$canonical/')}.$principal.';
       await Future.wait([
         for (final key in prefs.getKeys())
           if (key.startsWith('raft.place.v1.$scope') ||
               key.startsWith('raft.rail-memory.v1.$scope') ||
-              key.startsWith('raft.server-surface.$scope'))
+              key.startsWith('raft.server-surface.$scope') ||
+              key.startsWith('raft.server-surface.$legacyScope'))
             prefs.remove(key),
       ]);
     }
