@@ -5,6 +5,7 @@ import 'activity_counts_line.dart';
 import 'activity_scope_reload.dart';
 import 'activity_shown_rows.dart';
 import 'activity_swipe_actions.dart';
+import 'activity_to_answer_state.dart';
 import 'activity_undo.dart';
 
 /// What one mounted Activity list keeps beside its rows. Held outside the
@@ -24,6 +25,7 @@ class ActivityPageState {
 
   /// Pinned / Saved reload triggers.
   final reload = ActivityScopeReload();
+  final toAnswer = ActivityToAnswerState();
 
   /// 503 `rw_unconfigured`: Activity is unavailable, not failed.
   bool unavailable = false;

@@ -23,6 +23,7 @@ import '../data/task_conversation_row.dart';
 import '../data/activity_filter_choice.dart';
 import '../data/activity_object_rows.dart';
 import '../data/activity_unread_snapshot.dart';
+import '../data/raft_location.dart';
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import '../data/workspace_services.dart';
@@ -54,6 +55,7 @@ import 'activity_load_failed.dart';
 import 'activity_mark_all_read.dart';
 import 'activity_retap.dart';
 import 'activity_page_state.dart';
+import 'activity_to_answer_list.dart';
 import 'activity_unread_scope.dart';
 import 'activity_list_view.dart';
 import 'activity_swipe_actions.dart';
@@ -90,6 +92,7 @@ import 'task_assignment_dialog.dart';
 import 'sender_avatar_projection.dart';
 import 'message_reference_directory.dart';
 import 'private_route_guard.dart';
+import 'public_avatar_url.dart';
 import 'quick_switcher.dart' show QuickSwitcherFailure, classifySearchFailure;
 import 'resource_search.dart';
 import 'resource_list_updates.dart';
@@ -1339,6 +1342,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       unawaited(load(keep: true, quietErrors: rows.isNotEmpty));
     }
     if (acceptedAuthority == authority) {
+      bindActivityAnswers();
       patchKnownActivityReads();
       if (projectionChanged && !atSearchHome) {
         unawaited(load(keep: true, quietErrors: rowsView != null));
@@ -1354,6 +1358,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     acceptedAuthority = authority;
     acceptedIdentity = identity;
     acceptedAccess = access;
+    bindActivityAnswers();
     requestGeneration++;
     refreshTimer?.cancel();
     closeDialogs();
@@ -1388,10 +1393,9 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       clearRows();
       resetAdvanced();
       query.clear();
-      filter = widget.section == 'activity'
-          ? ActivityFilterPreference.read(w.server?.id).name
-          : 'all';
+      filter = 'all';
       if (widget.section == 'activity') {
+        restoreActivityFilter();
         activityFacets.counts.reset();
         activityScrolls[filter] ??= listScroll!;
       }
@@ -1515,6 +1519,17 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final inbox = activityPage ? _services.activityUnreadIfBound : null;
     events = (inbox?.pageEvents ?? client.events).listen((event) {
       if (!mounted || !identical(client, w.client)) return;
+      if (activityPage &&
+          (event.name == 'to-answer:changed' || event.name == 'rooms:joined')) {
+        final owner = w, scope = authority;
+        activityFacets.toAnswer.receiveEvent(
+          event,
+          owner,
+          () => identical(w, owner) && accepts(scope),
+          activityUndoChanged,
+        );
+        return;
+      }
       if (SourceActivityUnreadStore.changesAuthority(event.name)) {
         final payload = event.payload;
         final id = payload is Map
@@ -1959,7 +1974,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     if (widget.section == 'activity') {
       // Web restores the server's last Filter choice (sync, so the first
       // frame is the final one) and starts the visit and the re-tap.
-      filter = ActivityFilterPreference.read(w.server?.id).name;
+      restoreActivityFilter();
+      bindActivityAnswers();
       activityFacets.leaveVisit = ActivityUnreadScope.of(w).visit.enter();
       activityFacets.unregisterRetap = ActivityRetap.of(w)
           .register(activityRetapHost());
@@ -2081,6 +2097,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   void dispose() {
     activityFacets.leaveVisit?.call();
     activityFacets.unregisterRetap?.call();
+    activityFacets.toAnswer.dispose();
     disposeActivityUndo();
     sectionActivity?.removeListener(sectionActivityChanged);
     events?.cancel();
@@ -2740,7 +2757,8 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         // Search shows its failure as a card inside the results instead.
         if (error != null &&
             !(widget.section == 'search' && searchFailureKind != null) &&
-            !(widget.section == 'activity' && rows.isEmpty) &&
+            !(activityPage &&
+                (rows.isEmpty || activityFacets.toAnswer.showing)) &&
             !(errorWhileLoading && rows.isEmpty && widget.section == 'saved'))
           Padding(
             padding: const EdgeInsets.all(RaftSpace.x4),
@@ -2781,6 +2799,25 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   Widget resourceResultsPager(BuildContext context) {
     final scope = authority, view = filter;
+    if (activityPage && activityFacets.toAnswer.showing) {
+      final answers = activityFacets.toAnswer;
+      return ActivityToAnswerList(
+        state: answers,
+        user: w.client.user?.json,
+        surface: resourceSurface,
+        onRetry: () => unawaited(
+          answers.load(w, () => accepts(scope), activityUndoChanged),
+        ),
+        onOpen: (row) => unawaited(openActivityAnswer(row, scope)),
+        agentAvatarUrl: (id) {
+          final avatar = w.services.entityDirectory.agent(id)?['avatarUrl'];
+          if (avatar is! String) return null;
+          return avatar.startsWith('pixel:')
+              ? avatar
+              : raftPublicAvatarUrl(w.client.origin, avatar);
+        },
+      );
+    }
     // Inside each pager page: a wrapper outside PageView would receive the
     // horizontal pager's notifications instead of this vertical list's.
     final results = RaftPullToRefresh(
@@ -3629,22 +3666,133 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   /// shows the choice's last accepted window at once and revalidates it.
   void chooseActivityFilter(ActivityFilterChoice next) {
     final scope = authority;
-    if (!accepts(scope) || filter == next.name) return;
+    final answers = activityFacets.toAnswer;
+    final toAnswer = next == ActivityFilterChoice.toAnswer;
+    final inbox = next.inboxChoice;
+    if (!accepts(scope) || (toAnswer && !answers.enabled)) return;
+    if (filter == inbox.name && answers.chosen == toAnswer) return;
     ActivityFilterPreference.write(w.server?.id, next);
     ActivityRetap.of(w).dropAnchor();
+    if (filter == inbox.name) {
+      setState(() {
+        answers.choose(toAnswer);
+        clearActivityGesture();
+      });
+      return;
+    }
     stashViewWindow();
     activityScrollOffsets[filter] = listOffset;
     clearActivityGesture();
     setState(() {
-      filter = next.name;
+      answers.choose(toAnswer);
+      filter = inbox.name;
       rows = [];
       rowsView = null;
       hasMore = false;
-      listOffset = activityScrollOffsets[next.name] ?? 0;
-      listScroll = activityScrolls.putIfAbsent(next.name, newActivityScroll);
-      if (!next.isScope) activeActivityFilter = next.name;
+      listOffset = activityScrollOffsets[inbox.name] ?? 0;
+      listScroll = activityScrolls.putIfAbsent(inbox.name, newActivityScroll);
+      if (!inbox.isScope) activeActivityFilter = inbox.name;
     });
     load();
+  }
+
+  void restoreActivityFilter() {
+    final choice = ActivityFilterPreference.read(w.server?.id);
+    activityFacets.toAnswer.choose(choice == ActivityFilterChoice.toAnswer);
+    filter = choice.inboxChoice.name;
+  }
+
+  void bindActivityAnswers() {
+    if (!activityPage) return;
+    final owner = w, scope = authority;
+    activityFacets.toAnswer.bind(
+      owner,
+      scope,
+      () => accepts(scope) && identical(w, owner),
+      activityUndoChanged,
+    );
+  }
+
+  Future<void> openActivityAnswer(
+    Map<String, dynamic> row,
+    String scope,
+  ) async {
+    final owner = w;
+    final revision = owner.navigationRevision;
+    final answers = activityFacets.toAnswer;
+    final ticket = answers.select();
+    bool current() =>
+        identical(w, owner) &&
+        accepts(scope) &&
+        owner.navigationRevision == revision &&
+        answers.acceptsSelection(ticket, row);
+    if (!current()) return;
+    final conversation = row['conversation'] as Map;
+    final channel = conversation['id'] as String;
+    final message = row['messageId'] as String;
+    final type = conversation['type'];
+    final parent = conversation['parent'];
+    // To Answer opens a source message in its parent route on the first tap.
+    final openCanonical = widget.onActivityCanonical ?? widget.onActivityItem;
+    if (type == 'thread' &&
+        parent is Map &&
+        parent['id'] is String &&
+        conversation['parentMessageId'] is String &&
+        openCanonical != null) {
+      await openCanonical({
+        'kind': 'thread',
+        'threadChannelId': channel,
+        'parentChannelId': parent['id'],
+        'parentChannelType': parent['type'],
+        'parentMessageId': conversation['parentMessageId'],
+        'latestActivityMessageId': message,
+      });
+      return;
+    }
+    if (type != 'thread' && type != 'task' && openCanonical != null) {
+      await openCanonical({
+        'kind': type == 'dm' ? 'dm' : 'channel',
+        'channelId': channel,
+        'lastMessageId': message,
+      });
+      return;
+    }
+    if (type == 'task') {
+      try {
+        final identity = await RaftClient.runFresh(
+          () => owner.client.get('/channels/${Uri.encodeComponent(channel)}'),
+        );
+        if (!current()) return;
+        if (identity case {
+          'type': 'task',
+          'parentChannelId': final String id,
+        }) {
+          final parentType = parent is Map && parent['id'] == id
+              ? parent['type']
+              : [
+                  ...owner.dms,
+                  ...owner.channels,
+                ].where((entry) => entry.id == id).firstOrNull?.type;
+          if (openTaskFromList(
+            owner,
+            Map<String, dynamic>.from(identity)
+              ..['channelType'] = identity['type'],
+            wide: wide,
+            focusedMessageId: message,
+            conversationId: parentType == 'joint' ? null : channel,
+            canonicalParentRoute: parentType == 'dm'
+                ? RaftRoute.dm
+                : RaftRoute.channel,
+          )) {
+            await owner.resolveConversationChannel(id);
+            return;
+          }
+        }
+      } catch (_) {
+        if (!current()) return;
+      }
+    }
+    await widget.onMessage(channel, message);
   }
 
   /// Web `isPhoneTabRoot`: the filter bar is the scroller's first child.
@@ -3652,19 +3800,24 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
 
   /// The list (not its loading, failed or empty state) is what the body shows.
   bool get activityShowsList =>
+      !activityFacets.toAnswer.showing &&
       !(loading && visibleRows.isEmpty) &&
       !activityLoadFailed &&
       (visibleRows.isNotEmpty || hasMore);
 
-  Widget activityToolbar(String scope) => activityFilterBar(
-    context,
-    choice: activityChoice,
-    onChoice: (next) {
-      if (accepts(scope)) chooseActivityFilter(next);
-    },
-    showMarkAllRead: activityShowsMarkAllRead,
-    onMarkAllRead: () => unawaited(markAllRead(scope)),
-  );
+  Widget activityToolbar(String scope) {
+    final answers = activityFacets.toAnswer;
+    return activityFilterBar(
+      context,
+      choice: answers.showing ? ActivityFilterChoice.toAnswer : activityChoice,
+      onChoice: (next) {
+        if (accepts(scope)) chooseActivityFilter(next);
+      },
+      showMarkAllRead: !answers.showing && activityShowsMarkAllRead,
+      onMarkAllRead: () => unawaited(markAllRead(scope)),
+      toAnswerCount: answers.enabled ? answers.count : null,
+    );
+  }
 
   /// Web `useSettledValue` of the counts line: the numbers change only when
   /// the page of the shown filter has settled.
@@ -3704,12 +3857,18 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     final mobile =
         MediaQuery.sizeOf(context).width < RaftLayoutMetrics.desktopBreakpoint;
     final count = totalCount ?? rows.length;
-    if (widget.section == 'activity') settleActivityCounts();
+    if (activityPage) settleActivityCounts();
+    final answers = activityPage ? activityFacets.toAnswer : null;
+    final activitySubtitle = !activityPage
+        ? ''
+        : answers!.showing
+        ? activityToAnswerSubtitle(context, answers.count)
+        : activityCountsString(context, activityFacets.counts);
     if (widget.mobileRoot && mobile && widget.section == 'activity') {
       return activityRootHeader(
         w,
-        activityCountsString(context, activityFacets.counts),
-        loadFailed: activityLoadFailed,
+        activitySubtitle,
+        loadFailed: !answers!.showing && activityLoadFailed,
       );
     }
     final header = RaftPageHeader(
@@ -3729,7 +3888,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
         'saved' when savedFirstLoad => '\u00a0',
         'saved' =>
           '$count ${raftText(context, count == 1 ? 'saved item' : 'saved items')}',
-        'activity' => activityCountsString(context, activityFacets.counts),
+        'activity' => activitySubtitle,
         _ => null,
       },
       height: raftPageHeaderHeight(context),

@@ -19,13 +19,13 @@ const _listPadding = EdgeInsets.only(
 );
 
 /// `InboxItemListGroup` margin between two days.
-const double _groupGap = 6;
+const double _groupGap = RaftSpace.x1_5;
 
 /// `first:mt-0`: the first day has no margin above it.
 const double _firstGroupGap = 0;
 
 /// `gap-0.5` between the rows of a day.
-const double _rowGap = 2;
+const double _rowGap = RaftSpace.half;
 
 typedef ActivityRowBuilder = Widget Function(
   BuildContext context,
@@ -93,6 +93,7 @@ class ActivityListView extends StatelessWidget {
     this.physics,
     this.tail,
     this.lead,
+    this.dayGroupSpacing = 0,
   });
 
   final ScrollController? controller;
@@ -105,6 +106,9 @@ class ActivityListView extends StatelessWidget {
   final Color surface;
   final Widget? phoneBar, tail, lead;
   final ScrollPhysics? physics;
+
+  /// The outer list's gap between day groups, in addition to their margin.
+  final double dayGroupSpacing;
 
   /// Rows built beyond the viewport, so Up/Down can move to the next row.
   static const double cacheExtent = 600;
@@ -120,7 +124,7 @@ class ActivityListView extends StatelessWidget {
     ];
     for (final (g, group) in groups.indexed) {
       final first = start;
-      final gapBefore = g == 0 ? _firstGroupGap : _groupGap;
+      final gapBefore = g == 0 ? _firstGroupGap : _groupGap + dayGroupSpacing;
       start += group.rows.length;
       slivers.add(
         SliverPadding(

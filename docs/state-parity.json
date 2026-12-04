@@ -50354,6 +50354,24 @@
         "owner": "design-system alignment",
         "reason": "No semantic entry/delegation or applicability conclusion follows from the lexical census."
       },
+      "apps/raft_flutter/lib/features/activity_to_answer_list.dart#class:ActivityToAnswerList": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Owns the Activity filter list entry and delegates loading, retry, empty and populated states to shared widget components."
+      },
+      "apps/raft_flutter/lib/features/activity_to_answer_list.dart#method:ActivityToAnswerList.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Uses Activity loading, failure and day-grouped list components with the shared product empty state."
+      },
+      "apps/raft_flutter/lib/features/activity_to_answer_list.dart#method:ActivityToAnswerList._answerRow": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Activity and Saved",
+        "reason": "Composes the shared inbox row, avatar, badges and timestamp. Visual comparison is pending."
+      },
       "apps/raft_flutter/lib/features/activity_load_failed.dart#class:ActivityLoadFailed": {
         "role": "unresolved",
         "familyRefs": [],
@@ -56178,6 +56196,12 @@
         "familyRefs": [],
         "owner": "Inbox item",
         "reason": "Composes the main content slots of the mounted Inbox item."
+      },
+      "packages/raft_ui/lib/src/raft/inbox_item.dart#local-function:CLASS:_RaftInboxItemState/METHOD:build/FUNCTION:content/FUNCTION:bodyLine": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "Inbox item",
+        "reason": "Applies the Inbox item recipe's body spacing for contextual rows and preserves the line box for compact rows."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_comment_composer.dart#method:_ArtifactCommentComposerState.didUpdateWidget": {
         "role": "entry_composition",

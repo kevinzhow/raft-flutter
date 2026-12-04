@@ -11,6 +11,7 @@ enum ActivityFilterChoice {
   all,
   unread,
   mentions,
+  toAnswer,
   pinned,
   saved,
   artifacts;
@@ -30,6 +31,8 @@ enum ActivityFilterChoice {
   }
 
   bool get isScope => scope != null;
+
+  ActivityFilterChoice get inboxChoice => this == toAnswer ? all : this;
 
   /// The `scope` query value, or null for the read filters.
   String? get scope => switch (this) {
@@ -54,7 +57,7 @@ enum ActivityFilterChoice {
     artifacts => 'No Artifacts here',
     mentions => 'No mentions',
     unread => 'No unread conversations',
-    all => 'No conversations',
+    all || toAnswer => 'No conversations',
   };
 
   String get emptyDescription => switch (this) {

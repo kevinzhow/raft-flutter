@@ -175,7 +175,12 @@ class SourceActivityUnreadStore extends ChangeNotifier {
   bool _pageEvent(RaftEvent event) =>
       reconcilesPage(event, workspace.client.serverId) ||
       changesAuthority(event.name) ||
-      const {'task:updated', 'task:created'}.contains(event.name);
+      const {
+        'task:updated',
+        'task:created',
+        'to-answer:changed',
+        'rooms:joined',
+      }.contains(event.name);
 
   static bool changesAuthority(String name) => const {
     'channel:removed',

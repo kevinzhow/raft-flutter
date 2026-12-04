@@ -17,6 +17,7 @@ const _labels = RaftActivityFilterLabels(
     RaftActivityFilterChoice.all: 'All',
     RaftActivityFilterChoice.unread: 'Unread',
     RaftActivityFilterChoice.mentions: 'Mentions',
+    RaftActivityFilterChoice.toAnswer: 'To answer',
     RaftActivityFilterChoice.pinned: 'Pinned',
     RaftActivityFilterChoice.saved: 'Saved',
     RaftActivityFilterChoice.artifacts: 'Artifacts',
@@ -39,12 +40,14 @@ class _Host extends StatefulWidget {
     this.onRead,
     this.width,
     this.choices,
+    this.toAnswerCount,
   });
   final RaftActivityFilterChoice initial;
   final bool unread;
   final VoidCallback? onRead;
   final double? width;
   final List<RaftActivityFilterChoice>? choices;
+  final int? toAnswerCount;
   @override
   State<_Host> createState() => _HostState();
 }
@@ -61,6 +64,7 @@ class _HostState extends State<_Host> {
         setState(() => choice = c);
       },
       labels: _labels,
+      toAnswerCount: widget.toAnswerCount,
       showMarkAllRead: widget.unread,
       onMarkAllRead: widget.onRead,
     ),
@@ -101,6 +105,40 @@ Finder get _clear => find.byKey(const ValueKey('inbox-filter-clear'));
 Finder get _mark => find.byKey(const ValueKey('inbox-mark-all-read'));
 
 void main() {
+  testWidgets('To answer groups the label with its mono count', (tester) async {
+    await _pump(
+      tester,
+      _envs[1],
+      const _Host(
+        initial: RaftActivityFilterChoice.toAnswer,
+        toAnswerCount: 4,
+        unread: false,
+      ),
+    );
+    Finder withinChip(Finder child) =>
+        find.descendant(of: _chip, matching: child);
+    final label = withinChip(find.text('To answer'));
+    final count = withinChip(find.text('4'));
+    expect(tester.getRect(count).left - tester.getRect(label).right, 4);
+    expect(
+      tester.widget<Text>(count).style?.fontFamily,
+      RaftTokens.of(tester.element(count)).monoFont,
+    );
+    expect(
+      withinChip(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is RaftIcon &&
+              widget.glyph == RaftGlyph.messageCircleQuestionMark,
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(_clear);
+    await tester.pumpAndSettle();
+    expect(_chip, findsNothing);
+  });
+
   for (final env in _envs) {
     final (name, size, platform, height) = env;
     final touch = platform == TargetPlatform.android;
@@ -131,9 +169,12 @@ void main() {
         await _pump(tester, env, _Host(choices: chosen));
         await tester.tap(_filter);
         await tester.pumpAndSettle();
-        for (final c in RaftActivityFilterChoice.values) {
-          expect(find.text(_labels.choices[c]!), findsWidgets);
+        for (final entry in _labels.choices.entries) {
+          if (entry.key != RaftActivityFilterChoice.toAnswer) {
+            expect(find.text(entry.value), findsWidgets);
+          }
         }
+        expect(find.text('To answer'), findsNothing);
         final all = tester.getSemantics(find.text('All').last);
         expect(all.getSemanticsData().flagsCollection.isChecked, isNotNull);
         expect(

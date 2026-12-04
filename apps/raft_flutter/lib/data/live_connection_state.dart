@@ -23,7 +23,12 @@ class LiveConnectionState {
   late final StreamSubscription<RaftEvent> _events;
   WorkspaceEntityScope? _acceptedScope;
   DateTime? _heartbeat, _inbound, _statusRead;
+  int? _joinedRoomsGeneration;
+  RaftEvent? _roomRejoin;
   bool _closed = false;
+
+  /// True for the room acknowledgement after this server's first join.
+  bool isRoomRejoin(RaftEvent event) => identical(_roomRejoin, event);
 
   bool _current() {
     if (_closed || disposed()) return false;
@@ -41,6 +46,11 @@ class LiveConnectionState {
     _inbound = at;
     if (event.name == 'connected') _heartbeat = _statusRead = at;
     if (event.name == 'heartbeat') _heartbeat = at;
+    if (event.name == 'rooms:joined') {
+      final generation = client.generation;
+      _roomRejoin = _joinedRoomsGeneration == generation ? event : null;
+      _joinedRoomsGeneration = generation;
+    }
   }
 
   /// The visible platform host calls this every ten seconds. A connection

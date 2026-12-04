@@ -7,12 +7,12 @@ Pixel parity, field parity (`docs/field-parity.md`) and the page inventory (`doc
 
 ## Summary
 
-Total capabilities: 883 (427 endpoint/network keys, 456 client-side).
+Total capabilities: 884 (428 endpoint/network keys, 456 client-side).
 
 | Status | Count |
 | --- | ---: |
 | ✅ covered | 710 |
-| ⚠️ partial | 33 |
+| ⚠️ partial | 34 |
 | ❌ missing | 1 |
 | ➖ na | 139 |
 
@@ -30,7 +30,7 @@ Total capabilities: 883 (427 endpoint/network keys, 456 client-side).
 | Tasks | 42 | 0 | 0 | 5 |
 | Files and attachments | 25 | 3 | 0 | 2 |
 | Search | 19 | 0 | 0 | 2 |
-| Notifications | 30 | 4 | 0 | 9 |
+| Notifications | 30 | 5 | 0 | 9 |
 | Account and profile | 55 | 0 | 0 | 14 |
 | Onboarding and auth | 37 | 1 | 0 | 22 |
 | Joint channels | 14 | 2 | 0 | 4 |
@@ -695,6 +695,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 
 | | Capability | Id | Web entry | Flutter entry | Notes |
 | --- | --- | --- | --- | --- | --- |
+| ⚠️ | Show action cards waiting for the current user in Activity's To answer filter (Web 1.45) | `GET /actions/to-answer` | packages/web/src/features/thread/useToAnswerFilter.ts \| ToAnswerList.tsx \| packages/web/src/store/toAnswerStore.ts[gate: to_answer_list enabled for the server, authenticated verified server member, server checks each card's view and answer access] | ActivityToAnswerState fetches a scoped list on mount, ActivityToAnswerList shows the count, waiting cards and recovery, ResourceView opens the carrier in its channel or parent conversation | Impact: Full paired visual, remaining locale, and device acceptance is pending. Flutter covers Activity mount, retry, carrier navigation, scoped socket refresh and reconnect catch-up after rooms are joined. Requests show deadline notes, and agent requester artwork uses the active server directory. Ended and expired cards stop counting immediately and fade while showing their outcome for two seconds. Size M |
 | ✅ | Read this user's per-channel Activity mute state (drives the header muted badge and the settings switch) (bg) | `GET /channels/:id/notification-settings` | packages/web/src/features/channel/ChatPanel.tsx \| ChatPanel effect on channel open (background hydrate; badge 'Activity muted' in header and Mute switch in settings drawer)[gate: joined channel/private/joint] | channel_settings.dart loads it when the settings sheet opens; row/header mute state comes from the channel list activityMuted flag; channel_repository.dart applies accepted channel notification preference state |  |
 | ➖ | Activity sync-core shadow repair drain (difference) (bg) | `GET /channels/activity/difference` | packages/shared/src/continuations/runtime.ts fetchDifference: same shadow consumer, gated off by default |  | N/A: Same as /channels/activity/snapshot: gate-off internal sync-core shadow, no user capability. |
 | ➖ | Activity sync-core shadow bootstrap (snapshot) (bg) | `GET /channels/activity/snapshot` | packages/shared/src/continuations/runtime.ts observeActivityBootstrap: shadow consumer, build-time gate VITE_ACTIVITY_SYNC_CORE_MODE defaults to off; never serves a window |  | N/A: Internal migration/diagnostic shadow of a new Activity sync core, off unless the web build sets VITE_ACTIVITY_SYNC_CORE_MODE=shadow\|on. No user-visible capability; Flutter keeps its own accepted-window store (source_activity_unread_store.dart). |

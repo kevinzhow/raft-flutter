@@ -13,8 +13,10 @@ Widget activityFilterBar(
   required ValueChanged<ActivityFilterChoice> onChoice,
   required bool showMarkAllRead,
   required VoidCallback onMarkAllRead,
+  int? toAnswerCount,
 }) => RaftActivityFilterBar(
   choice: RaftActivityFilterChoice.values.byName(choice.name),
+  toAnswerCount: toAnswerCount,
   onChoice: (next) => onChoice(ActivityFilterChoice.parse(next.name)),
   showMarkAllRead: showMarkAllRead,
   onMarkAllRead: onMarkAllRead,
@@ -28,6 +30,7 @@ Widget activityFilterBar(
       RaftActivityFilterChoice.all: raftText(context, 'All'),
       RaftActivityFilterChoice.unread: raftText(context, 'Unread'),
       RaftActivityFilterChoice.mentions: raftText(context, 'Mentions'),
+      RaftActivityFilterChoice.toAnswer: raftText(context, 'To answer'),
       RaftActivityFilterChoice.pinned: raftText(context, 'Pinned'),
       RaftActivityFilterChoice.saved: raftTextKeyed(
         context,

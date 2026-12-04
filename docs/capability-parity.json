@@ -12544,6 +12544,30 @@
   },
   {
    "kind": "endpoint",
+   "id": "GET /actions/to-answer",
+   "area": "notifications",
+   "capability": "Show action cards waiting for the current user in Activity's To answer filter (Web 1.45)",
+   "background": false,
+   "status": "partial",
+   "webEntry": "packages/web/src/features/thread/useToAnswerFilter.ts | ToAnswerList.tsx | packages/web/src/store/toAnswerStore.ts",
+   "gate": "to_answer_list enabled for the server, authenticated verified server member, server checks each card's view and answer access",
+   "flutterEntry": "ActivityToAnswerState fetches a scoped list on mount, ActivityToAnswerList shows the count, waiting cards and recovery, ResourceView opens the carrier in its channel or parent conversation",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/activity_to_answer_state.dart",
+     "needle": "'/actions/to-answer'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/resource_view.dart",
+     "needle": "openActivityAnswer"
+    }
+   ],
+   "justification": "Flutter covers Activity mount, retry, carrier navigation, scoped socket refresh and reconnect catch-up after rooms are joined. Requests show deadline notes, and agent requester artwork uses the active server directory. Ended and expired cards stop counting immediately and fade while showing their outcome for two seconds.",
+   "impact": "Full paired visual, remaining locale, and device acceptance is pending.",
+   "size": "M"
+  },
+  {
+   "kind": "endpoint",
    "id": "GET /channels/inbox/done",
    "area": "notifications",
    "capability": "Activity 'Done' view: list conversations marked done",

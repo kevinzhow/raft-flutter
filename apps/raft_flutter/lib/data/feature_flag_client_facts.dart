@@ -72,6 +72,9 @@ Map<String, Object?> featureFlagEvaluateBody({
 /// and `packages/web/src/store/serverFeatureFlags.ts` at v1.24.0-source.1;
 /// the two server-only keys from `packages/server/src/services`.
 abstract final class RaftFeatureFlags {
+  /// Web v1.45 featureFlags.ts:646. Activity cards waiting on the caller.
+  static const toAnswerList = 'to_answer_list';
+
   /// featureFlags.ts:23. External channels; also the gate a channel
   /// conversion under way follows (see `channelConversionFlag`).
   static const externalChannels = 'external_channels_v1';
