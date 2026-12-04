@@ -21,6 +21,7 @@ import '../data/user_error.dart';
 import 'chinese_community.dart';
 import 'community_join.dart' show communityServerSlug, joinCommunity;
 import 'custom_protocol_link.dart';
+import 'inline_quote_fallback.dart';
 import 'management_support.dart';
 import 'public_attachments.dart';
 import 'public_avatar_url.dart';
@@ -857,6 +858,9 @@ class _PublicServerViewState extends State<PublicServerView> {
     final translation =
         store?.present(row) ?? MessageTranslationPresentation.none;
     if (store != null && translation.needsRequest) store.want(row);
+    final content = inlineQuoteFallbackMarkdown(
+      translation.translatedContent ?? m.content,
+    );
     Widget text(String content) => RaftMessageBody(
       mountedMessage: true,
       messagePipeline: true,
@@ -872,7 +876,7 @@ class _PublicServerViewState extends State<PublicServerView> {
       author: m.author,
       avatar: avatar(m),
       subtitle: m.description,
-      content: translation.translatedContent ?? m.content,
+      content: content,
       translation: store == null
           ? null
           : publicTranslationStatus(context, store, row, translation),
@@ -881,18 +885,18 @@ class _PublicServerViewState extends State<PublicServerView> {
               key: ValueKey('message-translation-placeholder-${m.id}'),
             )
           : !translation.bilingual
-          ? text(translation.translatedContent ?? m.content)
+          ? text(content)
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                text(translation.translatedContent!),
+                text(content),
                 RaftMessageTranslationOriginal(
                   key: ValueKey(
                     'message-translation-bilingual-original-${m.id}',
                   ),
                   label: tr('Original'),
-                  child: text(m.content),
+                  child: text(inlineQuoteFallbackMarkdown(m.content)),
                 ),
               ],
             ),
