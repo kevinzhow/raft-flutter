@@ -492,13 +492,19 @@ class RaftListRowBottom extends StatelessWidget {
 
 /// `ListRowTitle`: 16/24 semibold on one line (bold on an unread row).
 class RaftListRowTitle extends StatelessWidget {
-  const RaftListRowTitle(this.text, {super.key, this.cssLineBox = false});
+  const RaftListRowTitle(
+    this.text, {
+    super.key,
+    this.cssLineBox = false,
+    this.localize = true,
+  });
   final String text;
   final bool cssLineBox;
+  final bool localize;
 
   @override
   Widget build(BuildContext context) {
-    final title = raftText(context, text);
+    final title = localize ? raftText(context, text) : text;
     final style = _partText(context, _part(context, (recipe) => recipe.title));
     if (cssLineBox) {
       return RaftCssText(
@@ -522,8 +528,9 @@ class RaftListRowTitle extends StatelessWidget {
 /// `ListRowSubtitle`: data about the row's subject under the title (an agent's
 /// description, a role, a byline): footnote 400 in the row ink, one line.
 class RaftListRowSubtitle extends StatelessWidget {
-  const RaftListRowSubtitle(this.text, {super.key});
+  const RaftListRowSubtitle(this.text, {super.key, this.localize = true});
   final String text;
+  final bool localize;
 
   @override
   Widget build(BuildContext context) {
@@ -532,7 +539,7 @@ class RaftListRowSubtitle extends StatelessWidget {
       _part(context, (recipe) => recipe.subtitle),
     );
     return Text(
-      raftText(context, text),
+      localize ? raftText(context, text) : text,
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,

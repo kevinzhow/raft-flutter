@@ -13861,15 +13861,39 @@
    "size": ""
   },
   {
+   "kind": "endpoint",
+   "id": "GET /me/sessions/disconnect-preview",
+   "area": "account-profile",
+   "capability": "Preview disconnect effects for a signed-in password change (action=password_change).",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | AccountSection.tsx and packages/web/src/components/auth/disconnectPreviewApi.ts | packages/server/src/routes/mySessions.ts",
+   "gate": "Signed-in account with a configured password and an open form.",
+   "flutterEntry": "account_password_editor.dart refreshes the account-only reader on open and after a successful change, then shows named Computers, servers and Agent counts.",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/password_disconnect_preview.dart",
+     "needle": "'/me/sessions/disconnect-preview'"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/account_password_editor.dart",
+     "needle": "readPasswordDisconnectPreview(client)"
+    }
+   ],
+   "justification": "This entry covers password_change. The server also supports lost-device actions.",
+   "impact": "",
+   "size": ""
+  },
+  {
    "kind": "ui",
    "id": "ui:account.change-password",
    "area": "account-profile",
-   "capability": "Change password (current, new, confirm) when a password is configured",
+   "capability": "Change a configured password and preview which Computers the change disconnects.",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/features/settings/account/AccountSection.tsx | Settings > Account > 'Change password' toggle + form",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/settings/account/AccountSection.tsx",
    "gate": "password configured; otherwise 'Set password by email'",
-   "flutterEntry": "account_password_editor.dart (account-change-password / account-password-submit)",
+   "flutterEntry": "account_password_editor.dart owns the password form and displays the own-account disconnect preview.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/account_password_editor.dart",
@@ -13880,7 +13904,7 @@
      "needle": "account-change-password"
     }
    ],
-   "justification": "",
+   "justification": "Pending and failed reads keep the general warning. An empty success shows only the sign-out notice.",
    "impact": "",
    "size": ""
   },
