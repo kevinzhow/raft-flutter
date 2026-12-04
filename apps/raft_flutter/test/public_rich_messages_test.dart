@@ -150,6 +150,32 @@ Future<void> _pumpAttachments(
 }
 
 void main() {
+  testWidgets('public messages show the quote excerpt without its reference', (
+    t,
+  ) async {
+    const quoted = '> Public excerpt\n> msg=1234abcd\n\nA public reply';
+    final client = await _mount(t, [_message('quote', quoted)]);
+    final row = find.byKey(const ValueKey('public-message-quote'));
+    final content = t.widget<RaftMessageTile>(row).content;
+    final fetched = client.calls.contains('GET $_base/channels/c1/messages');
+    bool visible(String text) =>
+        find.textContaining(text, findRichText: true).evaluate().isNotEmpty;
+    final excerptVisible = visible('Public excerpt');
+    final replyVisible = visible('A public reply');
+    final wireVisible = visible('msg=1234abcd');
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+    await client.dispose();
+
+    addTearDown(() {
+      expect(fetched, isTrue);
+      expect(excerptVisible, isTrue);
+      expect(replyVisible, isTrue);
+      expect(wireVisible, isFalse, reason: 'the wire reference is visible');
+      expect(content, '> Public excerpt\n\nA public reply');
+    });
+  });
+
   group('what a file card opens (Web readOnlyPreviewKind)', () {
     PublicPreviewKind? kind(String name, String mime, {int size = 100}) =>
         publicPreviewKind(_file(name, mime, size: size));
