@@ -9,6 +9,7 @@ import 'package:raft_flutter/data/workspace_controller.dart';
 
 class _Transport implements HttpClientAdapter {
   final writes = <Map<String, dynamic>>[];
+  final firstWrite = Completer<void>();
   Completer<void>? pending;
   bool fail = true;
   Map<String, dynamic> receipt = const {};
@@ -34,6 +35,7 @@ class _Transport implements HttpClientAdapter {
       body = {'messages': [], 'threadSummariesByParentMessageId': {}};
     } else if (o.path == '/v2/messages') {
       writes.add(Map<String, dynamic>.from(jsonDecode(jsonEncode(o.data))));
+      if (writes.length == 1) firstWrite.complete();
       if (pending != null) await pending!.future;
       status = fail ? 503 : 200;
       body = fail
@@ -78,7 +80,98 @@ Future<WorkspaceController> _fixture(_Transport transport) async {
   return w;
 }
 
+const _firstQuote = '> First excerpt\n> msg=1234abcd';
+const _secondQuote = '> Second excerpt\n> msg=8765dcba';
+const _quotedSendMentions = [
+  {'type': 'user', 'id': 'human', 'name': 'shared'},
+];
+
 void main() {
+  test('structured quote alone keeps the draft and posts nothing', () async {
+    final t = _Transport()..fail = false;
+    final w = await _fixture(t);
+    addTearDown(w.dispose);
+
+    w.saveDraft(_firstQuote);
+    final sent = await w.send(_firstQuote);
+    expect(t.writes, isEmpty);
+    expect(sent, isFalse);
+    expect(w.drafts['c1'], _firstQuote);
+
+    const ordinary = '> A handwritten blockquote';
+    expect(await w.send(ordinary), isTrue);
+    expect(t.writes.single['content'], ordinary);
+  });
+
+  test('structured quotes keep their boundary on a rejected attachment send and retry', () async {
+    final allowReceipt = Completer<void>();
+    final t = _Transport()..pending = allowReceipt;
+    final w = await _fixture(t);
+    addTearDown(w.dispose);
+    const attachments = ['att-1', 'att-2'];
+    String fallback(int count) => '[$count 个附件]';
+
+    final sending = w.send(
+      _firstQuote,
+      attachments: attachments,
+      mentions: _quotedSendMentions,
+      attachmentsOnlyBody: fallback,
+    );
+    try {
+      await Future.any([t.firstWrite.future, sending])
+          .timeout(const Duration(seconds: 5));
+      w.saveDraft(_secondQuote);
+    } finally {
+      allowReceipt.complete();
+    }
+    expect(await sending, isFalse);
+    const merged = '$_firstQuote\n\n$_secondQuote';
+    expect(
+      (t.writes.single['content'], w.drafts['c1']),
+      ('$_firstQuote\n\n[2 个附件]', merged),
+    );
+    expect(t.writes.single['attachmentIds'], attachments);
+    expect(t.writes.single, isNot(contains('mentions')));
+
+    t.fail = false;
+    expect(
+      await w.send(
+        merged,
+        attachments: attachments,
+        attachmentsOnlyBody: fallback,
+      ),
+      isTrue,
+    );
+    expect(t.writes, hasLength(2));
+    expect(t.writes.last['content'], '$merged\n\n[2 个附件]');
+    expect(t.writes.last['attachmentIds'], attachments);
+    expect(t.writes.last['randomId'], isNot(t.writes.first['randomId']));
+  });
+
+  test(
+    'structured quotes with a reply preserve the existing send fields',
+    () async {
+      final t = _Transport()..fail = false;
+      final w = await _fixture(t);
+      addTearDown(w.dispose);
+      const body = '$_firstQuote\n\n@shared Follow-up';
+      expect(
+        await w.send(
+          body,
+          mentions: _quotedSendMentions,
+          asTask: true,
+          randomId: 'quote-with-reply',
+        ),
+        isTrue,
+      );
+      expect(t.writes.single, containsPair('content', body));
+      expect(t.writes.single, containsPair('mentions', _quotedSendMentions));
+      expect(t.writes.single, containsPair('asTask', true));
+      expect(t.writes.single, containsPair('randomId', 'quote-with-reply'));
+      expect(t.writes.single, isNot(contains('quotes')));
+    },
+  );
+
   test('send receipt warnings are kept per scope until dismissed', () async {
     final t = _Transport()
       ..fail = false
