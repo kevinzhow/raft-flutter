@@ -13,6 +13,8 @@ tool/flutter pub get --enforce-lockfile        # repository root; Dart pub works
 (cd apps/raft_flutter/tool/bindings_generator && ../../../../tool/flutter pub get --enforce-lockfile)
 ```
 
+The first command also prepares the pinned, patched `media_kit` in this checkout’s ignored `.dart_tool/` directory. Run it before opening the project in an IDE and again after `flutter clean` or an update that changes the root lockfile. The first preparation downloads the verified archive from pub.dev. After that, `--offline` can reuse the prepared copy.
+
 The second command is a separate package that whole-project analysis needs; it needs no NDK (regenerating bindings does, see [Android Performance Hint](android-performance-hint.md)). `tool/check-project` runs it for you.
 
 ## Run the app

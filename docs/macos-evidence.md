@@ -4,14 +4,13 @@
 
 ## 本机构建和打开
 
-Flutter SDK 和依赖由 FVM 管理，项目 `.fvmrc` 固定 3.47.6，`.fvm/flutter_sdk` 指向 FVM 缓存，不修改系统默认 SDK。需要完整 Xcode 与 CocoaPods。在仓库根目录执行：
+FVM 按仓库的 `.fvmrc` 安装 Flutter，`tool/flutter` 使用该 SDK 并准备项目的本地依赖。需要完整 Xcode 与 CocoaPods。在仓库根目录执行：
 
 ```sh
 fvm install
-fvm use 3.47.6
+tool/flutter pub get --enforce-lockfile
 cd apps/raft_flutter
-fvm flutter pub get
-fvm flutter build macos --release
+../../tool/flutter build macos --release --no-pub
 open -g build/macos/Build/Products/Release/Raft.app
 ```
 

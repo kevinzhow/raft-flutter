@@ -8,6 +8,12 @@ that closure into its bundle. Build with the distribution's `libmpv-dev` and
 `libwebkit2gtk-4.1-dev` development packages on Ubuntu, or the corresponding
 Fedora `mpv-devel` and `webkit2gtk4.1-devel` packages.
 
+Raft applies a [local patch](../tool/reference-patches/media_kit.patch) to the
+pinned media_kit package before dependency resolution. It skips the native
+player’s startup subscription to `audio-device-list`. With libmpv 0.41.0 and
+PipeWire 1.6.2, the subscription could block player initialization when the
+session had no PipeWire socket. Device selection and playback still use libmpv.
+
 The Linux HTML viewer uses system WebKitGTK API 4.1: GTK3 and libsoup3. GTK, GLib,
 GIO, Pango, GdkPixbuf, GStreamer, TLS modules, WebKit child processes and libmpv
 must belong to the same installed distribution stack. There is no WPE source

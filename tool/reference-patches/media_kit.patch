@@ -1,0 +1,22 @@
+--- a/lib/src/player/native/player/real.dart
++++ b/lib/src/player/native/player/real.dart
+@@ -2469,7 +2469,7 @@
+         'audio-params': generated.mpv_format.MPV_FORMAT_NODE,
+         'audio-bitrate': generated.mpv_format.MPV_FORMAT_DOUBLE,
+         'audio-device': generated.mpv_format.MPV_FORMAT_NODE,
+-        'audio-device-list': generated.mpv_format.MPV_FORMAT_NODE,
++        // Skip device enumeration here: libmpv can hang when PipeWire has no socket.
+         'video-params': generated.mpv_format.MPV_FORMAT_NODE,
+         'track-list': generated.mpv_format.MPV_FORMAT_NODE,
+         'eof-reached': generated.mpv_format.MPV_FORMAT_FLAG,
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -29,7 +29,7 @@
+   - cross-platform
+ 
+ environment:
+-  sdk: ">=3.1.0 <4.0.0"
++  sdk: ^3.13.5
+ 
+ dependencies:
+   collection: ^1.17.0

@@ -1,2 +1,5 @@
 # Preserve verbatim upstream font license copies.
 docs/licenses/*.txt whitespace=-blank-at-eol,-blank-at-eof
+
+# Apply the upstream patch with the same line endings on every host.
+/tool/reference-patches/media_kit.patch text eol=lf whitespace=-blank-at-eol

@@ -8,6 +8,7 @@ import sys
 
 from android_app import SafetyError, flutter_guard
 import gen_l10n_index
+import media_kit_patch
 import parity_case_map
 from flutter_launcher import sdk_probe_report, windows_sdk_command
 
@@ -46,7 +47,13 @@ except (ValueError, KeyError, TypeError):
     sys.exit('Cannot verify the selected Flutter SDK.')
 if actual != version:
     sys.exit(f'This repository requires Flutter {version}; selected SDK is {actual}.')
-if os.name == 'nt':
-    command, environment = windows_sdk_command(executable, sys.argv[1:], os.environ)
+windows = os.name == 'nt'
+command, environment = windows_sdk_command(executable, sys.argv[1:], os.environ) if windows else (None, os.environ)
+if media_kit_patch.needs_media_kit(root, Path.cwd(), sys.argv[1:]):
+    try:
+        media_kit_patch.prepare(root, offline='--offline' in sys.argv, env=environment)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(f'Cannot prepare patched media_kit: {error}')
+if windows:
     sys.exit(subprocess.call(command, env=environment))
 os.execv(str(executable), [str(executable), *sys.argv[1:]])

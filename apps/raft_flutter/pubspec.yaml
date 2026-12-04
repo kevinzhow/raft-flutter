@@ -60,8 +60,7 @@ dependencies:
   timezone: ^0.11.1
   unorm_dart: 0.3.2
   html: ^0.15.6
-  media_kit:
-    path: ../../packages/media_kit
+  media_kit: 1.2.6
   media_kit_video: ^2.0.1
   # Linux loads distro libmpv and its codecs; its thin package never bundles
   # a private GTK/GLib/media stack alongside system WebKitGTK. Windows retains

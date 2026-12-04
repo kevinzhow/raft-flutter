@@ -8,6 +8,8 @@ The dependency versions are fixed in `pubspec.lock`. Flutter includes package li
 
 TeX formulas in Markdown (`$…$`, `$$…$$`) render with flutter_math_fork 0.7.4 (Apache-2.0, copyright simpleclub GmbH and the flutter_math authors), a Dart port of KaTeX; it bundles the KaTeX fonts (MIT, copyright 2018 Khan Academy; license in the package's `lib/katex_fonts/LICENSE`). It does not bundle the KaTeX JavaScript runtime. The CJK character table in `packages/raft_ui/lib/src/markdown_cjk_ranges.dart` is generated (`tool/gen-cjk-ranges.mjs`) from get-east-asian-width 1.6.0 (MIT, copyright Sindre Sorhus) with the rule of micromark-extension-cjk-friendly-util 3.0.1 (MIT, copyright Tatsunori Uchino).
 
+Desktop playback uses [media_kit 1.2.6](https://pub.dev/packages/media_kit/versions/1.2.6) (MIT). The build verifies the published archive and applies Raft’s startup patch. The archive’s original license is included through Flutter’s package notices.
+
 The Windows host uses the system's Windows.UI.Notifications Toast API. It does not bundle Microsoft.WindowsAppSDK or require Windows App Runtime.
 
 Exact icon geometry from the pinned Web dependency lucide-react 1.55.0 (also imported by raft-ui 0.5.52) carries its ISC and Feather MIT notices in `docs/licenses/lucide-1.55.0-ISC.txt` and `packages/raft_ui/LICENSE-LUCIDE`.
