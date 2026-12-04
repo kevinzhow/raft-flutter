@@ -6,13 +6,14 @@ import 'device_preferences.dart';
 const activityPageSize = 50;
 
 /// Web `ActivityFilterChoice`: what Activity's Filter menu offers. Pinned,
-/// Saved and Artifacts are scopes over All, not read filters.
+/// Saved, Tasks and Artifacts are scopes over All.
 enum ActivityFilterChoice {
   all,
   unread,
   mentions,
   pinned,
   saved,
+  tasks,
   artifacts;
 
   /// Unknown, retired (`done`, `dms`, `unfollowed`) or absent values are All.
@@ -33,7 +34,7 @@ enum ActivityFilterChoice {
 
   /// The `scope` query value, or null for the read filters.
   String? get scope => switch (this) {
-    pinned || saved || artifacts => name,
+    pinned || saved || tasks || artifacts => name,
     _ => null,
   };
 
@@ -51,6 +52,7 @@ enum ActivityFilterChoice {
   String get emptyTitle => switch (this) {
     pinned => 'No pinned conversations',
     saved => 'No saved threads',
+    tasks => 'No tasks here',
     artifacts => 'No Artifacts here',
     mentions => 'No mentions',
     unread => 'No unread conversations',
@@ -60,6 +62,7 @@ enum ActivityFilterChoice {
   String get emptyDescription => switch (this) {
     pinned => 'Channels and DMs you pin in the sidebar show up here, with their threads.',
     saved => 'Save a message and its thread shows up here.',
+    tasks => "When a task is assigned to you or you follow it, it shows up here when there's something new.",
     artifacts => 'Comment on an Artifact or follow it, and its new comments and versions show up here.',
     mentions => 'Channels, DMs, and threads where someone @mentions you will appear here.',
     _ => 'Channels, DMs, and followed threads stay here until they are done.',

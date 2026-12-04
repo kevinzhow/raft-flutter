@@ -19,6 +19,7 @@ const _labels = RaftActivityFilterLabels(
     RaftActivityFilterChoice.mentions: 'Mentions',
     RaftActivityFilterChoice.pinned: 'Pinned',
     RaftActivityFilterChoice.saved: 'Saved',
+    RaftActivityFilterChoice.tasks: 'Tasks',
     RaftActivityFilterChoice.artifacts: 'Artifacts',
   },
 );

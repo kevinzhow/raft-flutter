@@ -30,9 +30,10 @@ class ActivityCountsLine {
     required int totalUnread,
     required String filter,
     required int activeUnreadHint,
+    String? scope,
   }) {
     final active = totalCount + objects.objectCount;
-    final unread = totalUnread + objects.unreadForFilter(filter);
+    final unread = totalUnread + objects.unreadForFilter(filter, scope: scope);
     if (!_started) {
       _started = true;
       _active = active;

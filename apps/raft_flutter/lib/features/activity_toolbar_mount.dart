@@ -34,6 +34,7 @@ Widget activityFilterBar(
         'Saved',
         'thread.filter.saved',
       ),
+      RaftActivityFilterChoice.tasks: raftText(context, 'Tasks'),
       RaftActivityFilterChoice.artifacts: raftText(context, 'Artifacts'),
     },
   ),

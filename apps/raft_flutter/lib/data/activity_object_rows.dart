@@ -63,13 +63,16 @@ class ActivityObjectCounts {
     );
   }
 
-  /// Web `objectUnreadCountForFilter`: Mentions counts the mentioning rows,
-  /// Unread+Mentions the listed ones, every other filter all unread rows.
-  int unreadForFilter(String filter) => switch (filter) {
-    'mentions' => objectMentionUnreadCount,
-    'unread_mentions' => objectCount,
-    _ => objectUnreadCount,
-  };
+  /// Web `objectUnreadCountForFilter` excludes global object unread counts
+  /// from named conversation scopes.
+  int unreadForFilter(String filter, {String? scope}) {
+    if (scope != null && scope != 'artifacts') return 0;
+    return switch (filter) {
+      'mentions' => objectMentionUnreadCount,
+      'unread_mentions' => objectCount,
+      _ => objectUnreadCount,
+    };
+  }
 
   @override
   bool operator ==(Object other) =>

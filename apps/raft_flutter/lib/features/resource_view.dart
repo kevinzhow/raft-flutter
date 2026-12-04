@@ -3677,6 +3677,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
     objects: activityFacets.objects,
     totalUnread: totalUnreadCount ?? 0,
     filter: activityChoice.readFilter,
+    scope: activityChoice.scope,
     activeUnreadHint: totalUnreadCount ?? 0,
   );
 
@@ -3685,7 +3686,10 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
       (activityFacets.counts.known
           ? activityFacets.counts.unread
           : (totalUnreadCount ?? 0) +
-                activityFacets.objects.objectUnreadCount) >
+                activityFacets.objects.unreadForFilter(
+                  'all',
+                  scope: activityChoice.scope,
+                )) >
       0;
 
   /// Mark all read: after every queued Mark as Read / Unread write settled.
