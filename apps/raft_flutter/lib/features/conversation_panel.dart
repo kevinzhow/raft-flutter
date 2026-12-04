@@ -7,6 +7,7 @@ import '../data/workspace_controller.dart';
 import '../data/raft_navigation_history.dart';
 import 'channel_files_media.dart';
 import 'channel_announcement_host.dart';
+import 'channel_conversion_host.dart';
 import 'channel_side_area.dart' show insideChannelSideArea;
 import 'channel_side_cards.dart' show ChannelSideCards;
 import 'channel_side_flags.dart';
@@ -222,6 +223,16 @@ class _ConversationPanelState extends State<ConversationPanel> {
                     // presentation; hiding it with Offstage forced relayout.
                     child: Column(
                       children: [
+                        // A conversion to an external channel under way, before
+                        // the announcement, which stays next to the messages
+                        // (Web ChatPanel.tsx:1978-1990).
+                        if (!widget.hideHeader &&
+                            channel != null &&
+                            ChannelConversionHost.hosts(channel))
+                          ChannelConversionHost(
+                            controller: w,
+                            channel: channel,
+                          ),
                         if (!widget.hideHeader && channel != null)
                           ChannelAnnouncementHost(
                             controller: w,

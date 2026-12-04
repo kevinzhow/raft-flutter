@@ -11,7 +11,7 @@ import '../data/resource_snapshot_cache.dart' show stableValue;
 import '../data/user_error.dart';
 import '../data/workspace_controller.dart';
 import 'channel_announcement_settings.dart';
-import 'channel_conversion_section.dart';
+import 'channel_conversion_uploads_section.dart';
 import 'channel_details_slack.dart';
 import 'channel_form_fields.dart';
 import 'channel_joint_section.dart';
@@ -860,12 +860,17 @@ class _ChannelSettingsState extends State<ChannelSettings> {
       loading: !flagsKnown,
       busy: busy,
       error: shownError.isEmpty ? null : shownError,
-      // ChannelConversionSection hides itself unless conversion applies.
-      lead: info
-          ? ChannelConversionSection(
-              key: ValueKey('conversion-${w.server?.id}-${c.id}'),
+      // The conversion's own progress is the strip above the timeline now
+      // (Web v1.33 ChatPanel.tsx:1981); only its unfinished uploads stay in
+      // the settings, and the section hides itself when there are none.
+      // Web mounts it at the very top of the panel, outside every other gate
+      // (EditChannelDialog.tsx:1169): an upload under way comes first.
+      lead: !dm
+          ? ChannelConversionUploadsSection(
+              key: ValueKey('conversion-uploads-${w.server?.id}-${c.id}'),
               controller: w,
               channelId: c.id,
+              onOpenChannel: widget.onClose,
             )
           : null,
       nameController: info && !widget.page ? name : null,
@@ -1978,11 +1983,14 @@ class _ChannelSettingsState extends State<ChannelSettings> {
                           if (mounted) setState(() => jointDraft = draft);
                         },
                       ),
-                    if (info)
-                      ChannelConversionSection(
-                        key: ValueKey('conversion-${w.server?.id}-${c.id}'),
+                    if (!dm)
+                      ChannelConversionUploadsSection(
+                        key: ValueKey(
+                          'conversion-uploads-${w.server?.id}-${c.id}',
+                        ),
                         controller: w,
                         channelId: c.id,
+                        onOpenChannel: widget.onClose,
                       ),
                     if (!widget.details && showManage && info)
                       const RaftOverflowGroupHeading(

@@ -48,6 +48,15 @@ bool isLocalChannelMember(Map<String, dynamic> member, RaftChannel channel) {
       memberServer == channelServer;
 }
 
+/// Web `isAddableToChannel` (utils/channelLocalMembership.ts:28-34): who may
+/// be added to a channel that already exists. Anyone but a guest, and a guest
+/// only for the one channel they are bound to, which is never a joint one.
+bool channelMemberAddable(Map<String, dynamic> member, RaftChannel channel) {
+  if (member['role'] != 'guest') return true;
+  final bound = member['guestChannel'];
+  return channel.type != 'joint' && bound is Map && bound['id'] == channel.id;
+}
+
 /// Web `useChannelMembers` + `useAgentDisplayState`: the roster snapshot with
 /// the canonical directory row (live activity, `lastSeenAt`) laid over it,
 /// resolved by [resolveAgentAmbientDisplay]. Without a live activity a
@@ -291,8 +300,18 @@ class _ChannelMembersState extends State<ChannelMembers> {
   late ChannelExternalInvites _invites;
   List<ChannelMemberCandidate> get candidates => [
     for (final c in _feed.value)
-      if (!_inChannel.contains('${c.kind}:${c.id}')) c,
+      if (!_inChannel.contains('${c.kind}:${c.id}') &&
+          (c.kind != 'human' || _addable.contains(c.id)))
+        c,
   ];
+
+  /// The people this channel may still take, by Web's guest rule.
+  Set<String> get _addable => {
+    for (final m in w.services.entityDirectory.rows(
+      WorkspaceEntityKind.members,
+    ))
+      if (channelMemberAddable(m, channel)) '${m['userId'] ?? m['id']}',
+  };
 
   /// Agent rows (presence, profile seed) from the workspace directory.
   Map<String, Map<String, dynamic>> get agentRows => {

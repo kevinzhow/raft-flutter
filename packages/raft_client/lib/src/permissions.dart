@@ -2,6 +2,12 @@ import 'models.dart';
 
 /// Raft shared serverPermissions.ts at the pinned reference revision.
 const raftServerCapabilities = <String>{
+  // v1.33 split the one create capability in two
+  // (shared/src/serverPermissions.ts:178-205). `createChannels` stays as the
+  // retired union of them, which is what the wire still carries for a reader
+  // of the old key.
+  'createPublicChannels',
+  'createPrivateChannels',
   'createChannels',
   'editChannelMetadata',
   'archiveChannels',
@@ -46,6 +52,8 @@ const raftServerCapabilities = <String>{
 };
 const _memberCapabilities = <String>{
   'viewServerProfile',
+  'createPublicChannels',
+  'createPrivateChannels',
   'createChannels',
   'joinPublicChannels',
   'addChannelMembers',

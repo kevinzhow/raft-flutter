@@ -183,6 +183,10 @@ same way (including "inert").
 
 | Container | Element | Flutter | Web | Status |
 |---|---|---|---|---|
+| Chat main (conversion strip, above the timeline) | View | The five steps in a popover anchored to the strip, 300px, end-aligned; Escape, an outside press and system back close it and focus returns to View | `Popover` `side="bottom" align="end"` (ChannelConversionStrip.tsx:153) | OK (`close_channel_conversion_test`) |
+| Chat main (conversion strip) | Cancel connecting (popover and failure notice) | Asks first (`RaftConfirmDialog`, warning confirm, focus starts on Keep connecting), then `POST /channels/conversion-jobs/:id/cancel`; the strip goes and a toast says the channel was restored | `ConfirmDialog` `confirmVariant="warning" initialFocus="cancel"` (ChannelConversionStrip.tsx:195) | OK (`channel_conversion_strip_test`, `channel_conversion_test`) |
+| Chat main (conversion strip) | Retry (failure notice) | `POST /channels/conversion-jobs/:id/retry` at once, no confirmation; the button shows "Retrying conversion…" while it runs | `onClick={retry}` with `loading` (ChannelConversionStrip.tsx:114) | OK (`channel_conversion_test`) |
+| Chat main (conversion strip) | View latest status (unconfirmed notice) | Reads the job again now; the notice stays until a read settles it | `checkStatus` (ChannelConversionStrip.tsx:95) | OK (`channel_conversion_strip_test`) |
 | Chat main (desktop, phone) | Inline thread card, replies badge | Thread panel (column 4 / folded overlay / phone page) | `closeProfile`, `openThread` | OK (matrix) |
 | Chat main | Hover toolbar: reply, react, save | Thread panel, picker, save request (pointer only; hidden on touch) | same | OK (matrix, `chat_message_affordances_test`) |
 | Chat main | Avatar, `@mention` | Profile panel; the hover card heading is wired to `openProfile(agent, activity)` | `openProfile` | OK (matrix) |

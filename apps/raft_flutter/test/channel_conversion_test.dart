@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
-import 'package:raft_flutter/features/channel_conversion_section.dart';
+import 'package:raft_flutter/features/channel_conversion_host.dart';
 
 import 'support/joint_channel_fixture.dart' show fixture, host;
 
@@ -24,6 +24,10 @@ Map<String, dynamic> job(String status, {bool canCancel = true}) => {
   'status': status,
   'phase': status == 'done' ? 'done' : 'prepare',
   'canCancel': canCancel,
+  // A failed job always carries the worker's own words (server
+  // channelConversionService.ts:1541), and the notice that offers Retry is
+  // that message: Web draws nothing at all for a failure with no message.
+  if (status == 'failed') 'error': 'Verifying history needs attention.',
 };
 Future<void> flush(WidgetTester t) async {
   for (var i = 0; i < 10; i++) {
@@ -31,10 +35,17 @@ Future<void> flush(WidgetTester t) async {
   }
 }
 
-Future<void> confirm(WidgetTester t, String label) async {
-  await t.tap(find.text(label).last);
+/// The strip above the timeline for channel `c1`.
+Widget strip(dynamic w) =>
+    host(ChannelConversionHost(controller: w, channel: RaftChannel(channel())));
+
+/// Cancel connecting: the popover's action, then its confirmation.
+Future<void> cancelConnecting(WidgetTester t) async {
+  await t.tap(find.byKey(const ValueKey('channel-conversion-strip-view')));
   await flush(t);
-  await t.tap(find.text(label).last);
+  await t.tap(find.text('Cancel connecting'));
+  await flush(t);
+  await t.tap(find.byKey(const ValueKey('channel-conversion-cancel-confirm')));
   await flush(t);
 }
 
@@ -120,7 +131,7 @@ void main() {
     );
   });
   testWidgets(
-    'external channels off or unknown never reads a job or renders the section',
+    'external channels off or unknown never reads a job or shows the strip',
     (t) async {
       final (w, a) = (await t.runAsync(fixture))!;
       addTearDown(w.dispose);
@@ -130,11 +141,9 @@ void main() {
           {'key': channelConversionFlag, 'enabled': false},
         ],
       };
-      await t.pumpWidget(
-        host(ChannelConversionSection(controller: w, channelId: 'c1')),
-      );
+      await t.pumpWidget(strip(w));
       await flush(t);
-      expect(find.text('Convert to joint channel'), findsNothing);
+      expect(find.text('Connecting with people outside…'), findsNothing);
       expect(
         a.calls.where(
           (c) => c.method == 'GET' && c.path.startsWith('/channels'),
@@ -143,35 +152,33 @@ void main() {
       );
     },
   );
-  // Web 1.24: converting to a joint channel is retired on every server
-  // (EditChannelDialog.tsx:184-188; the server answers 404
-  // joint_conversion_retired), and the section only follows a conversion
-  // under way where external_channels_v1 is on (channels.ts:867-876).
+  // Converting to a joint channel is retired on every server: the server
+  // answers 404 joint_conversion_retired (v1.33 routes/channels.ts:4360), and
+  // the strip only follows a conversion under way where external_channels_v1
+  // is on (ChannelConversionStrip.tsx:51).
+  testWidgets('an idle channel shows no strip with external channels on', (
+    t,
+  ) async {
+    final (w, a) = (await t.runAsync(fixture))!;
+    addTearDown(w.dispose);
+    w.channels = [RaftChannel(channel())];
+    a.routes['POST /feature-flags/evaluate'] = (o) => {
+      'evaluations': [
+        for (final key in (o.data as Map)['keys'] as List)
+          {'key': key, 'enabled': true},
+      ],
+    };
+    a.routes['GET /channels/c1'] = (_) => channel();
+    await t.pumpWidget(strip(w));
+    await flush(t);
+    expect(channelConversionFlag, 'external_channels_v1');
+    expect(find.text('Connecting with people outside…'), findsNothing);
+    expect(find.text('View'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
   testWidgets(
-    'an idle channel gets no convert offer with external channels on',
-    (t) async {
-      final (w, a) = (await t.runAsync(fixture))!;
-      addTearDown(w.dispose);
-      w.channels = [RaftChannel(channel())];
-      a.routes['POST /feature-flags/evaluate'] = (o) => {
-        'evaluations': [
-          for (final key in (o.data as Map)['keys'] as List)
-            {'key': key, 'enabled': true},
-        ],
-      };
-      a.routes['GET /channels/c1'] = (_) => channel();
-      await t.pumpWidget(
-        host(ChannelConversionSection(controller: w, channelId: 'c1')),
-      );
-      await flush(t);
-      expect(channelConversionFlag, 'external_channels_v1');
-      expect(find.text('Convert to joint channel'), findsNothing);
-      expect(find.text('Chat with members from other servers'), findsNothing);
-      await t.pumpWidget(const SizedBox());
-    },
-  );
-  testWidgets(
-    'failed conversion receipt can retry despite an early joint projection; cutover cannot cancel',
+    'a failed receipt retries at once despite an early joint projection; '
+    'cutover cannot cancel',
     (t) async {
       final (w, a) = (await t.runAsync(fixture))!;
       addTearDown(w.dispose);
@@ -183,9 +190,6 @@ void main() {
       };
       a.routes['GET /channels/c1'] = (_) =>
           channel(type: 'joint', job: job('failed', canCancel: false));
-      a.routes['GET /attachments/upload-sessions/c1/active'] = (_) => {
-        'uploads': [],
-      };
       a.routes['POST /channels/conversion-jobs/j1/retry'] = (_) => {
         'conversionJob': job('running', canCancel: false),
       };
@@ -196,67 +200,68 @@ void main() {
         ),
         'conversionJob': job('running', canCancel: false),
       };
-      await t.pumpWidget(
-        host(ChannelConversionSection(controller: w, channelId: 'c1')),
-      );
+      await t.pumpWidget(strip(w));
       await flush(t);
-      expect(find.text('Cancel Conversion'), findsNothing);
-      await confirm(t, 'Retry Conversion');
+      expect(find.text('Cancel connecting'), findsNothing);
+      // v1.33 Retry is immediate: Web's PanelNotice button calls retry with no
+      // confirmation (ChannelConversionStrip.tsx:114-127).
+      await t.tap(find.byKey(const ValueKey('channel-conversion-retry')));
+      await flush(t);
       expect(a.calls.singleWhere((c) => c.path.endsWith('/retry')).data.keys, [
         'commandId',
       ]);
-      expect(find.text('Convert to joint channel'), findsNothing);
+      expect(find.text('Connecting with people outside…'), findsOne);
       await t.pumpWidget(const SizedBox());
     },
   );
-  testWidgets(
-    'cancel acknowledgement cannot be overwritten by an older running poll',
-    (t) async {
-      final (w, a) = (await t.runAsync(fixture))!;
-      addTearDown(w.dispose);
-      w.channels = [RaftChannel(channel())];
-      a.routes['POST /feature-flags/evaluate'] = (_) => {
-        'evaluations': [
-          {'key': channelConversionFlag, 'enabled': true},
-        ],
-      };
-      a.routes['GET /channels/c1'] = (_) => channel(job: job('running'));
-      a.routes['GET /attachments/upload-sessions/c1/active'] = (_) => {
-        'uploads': [],
-      };
-      final oldPoll = Completer<dynamic>();
-      a.routes['GET /channels/conversion-jobs/j1'] = (_) => oldPoll.future;
-      await t.pumpWidget(
-        host(ChannelConversionSection(controller: w, channelId: 'c1')),
-      );
-      await flush(t);
-      await t.pump(const Duration(seconds: 1));
-      await flush(t);
-      expect(
-        a.calls.where((c) => c.path == '/channels/conversion-jobs/j1'),
-        isNotEmpty,
-      );
-      final canceled = {
-        'channel': channel(job: job('canceled')),
-        'conversionJob': job('canceled'),
-      };
-      a.routes['POST /channels/conversion-jobs/j1/cancel'] = (_) => canceled;
-      a.routes['GET /channels/conversion-jobs/j1'] = (_) => canceled;
-      await confirm(t, 'Cancel Conversion');
-      expect(a.calls.singleWhere((c) => c.path.endsWith('/cancel')).data.keys, [
-        'commandId',
-      ]);
-      // Canceled is no longer under way: the section goes (Web 1.24
-      // EditChannelDialog.tsx:220, 401), and the older poll cannot bring the
-      // running job back.
-      expect(find.text('Cancel Conversion'), findsNothing);
-      oldPoll.complete({
-        'channel': channel(job: job('running')),
-        'conversionJob': job('running'),
-      });
-      await flush(t);
-      expect(find.text('Cancel Conversion'), findsNothing);
-      await t.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('cancel acknowledgement cannot be overwritten by an older poll', (
+    t,
+  ) async {
+    final (w, a) = (await t.runAsync(fixture))!;
+    addTearDown(w.dispose);
+    w.channels = [RaftChannel(channel())];
+    a.routes['POST /feature-flags/evaluate'] = (_) => {
+      'evaluations': [
+        {'key': channelConversionFlag, 'enabled': true},
+      ],
+    };
+    a.routes['GET /channels/c1'] = (_) => channel(job: job('running'));
+    final oldPoll = Completer<dynamic>();
+    a.routes['GET /channels/conversion-jobs/j1'] = (_) => oldPoll.future;
+    await t.pumpWidget(strip(w));
+    await flush(t);
+    // The running job's fallback read is Web's own 10s cadence, not a second.
+    await t.pump(const Duration(seconds: 1));
+    await flush(t);
+    expect(
+      a.calls.where((c) => c.path == '/channels/conversion-jobs/j1'),
+      isEmpty,
+    );
+    await t.pump(conversionPollInterval);
+    await flush(t);
+    expect(
+      a.calls.where((c) => c.path == '/channels/conversion-jobs/j1'),
+      isNotEmpty,
+    );
+    final canceled = {
+      'channel': channel(job: job('canceled')),
+      'conversionJob': job('canceled'),
+    };
+    a.routes['POST /channels/conversion-jobs/j1/cancel'] = (_) => canceled;
+    a.routes['GET /channels/conversion-jobs/j1'] = (_) => canceled;
+    await cancelConnecting(t);
+    expect(a.calls.singleWhere((c) => c.path.endsWith('/cancel')).data.keys, [
+      'commandId',
+    ]);
+    // Canceled is no longer under way: the strip goes, and the older poll
+    // cannot bring the running job back.
+    expect(find.text('Connecting with people outside…'), findsNothing);
+    oldPoll.complete({
+      'channel': channel(job: job('running')),
+      'conversionJob': job('running'),
+    });
+    await flush(t);
+    expect(find.text('Connecting with people outside…'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
 }

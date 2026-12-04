@@ -1365,6 +1365,14 @@ class _DashedEdgePainter extends CustomPainter {
 
 /// The channel settings unsaved-changes modal. The Raft look follows Web's
 /// DialogSurface and wrapping action row; older looks retain their renderer.
+/// Closing the channel details with an unsaved draft asks first.
+///
+/// With a Save to offer it is a choice, titled "Unsaved changes" with "Discard
+/// changes". With nothing savable — an invitation draft must be sent from its
+/// own form — it is a question instead, "Discard changes?" with "Discard" (DS
+/// Writing, Actions and their dialogs). v1.33 also gave it a close ×, which
+/// keeps editing, like Escape and a press outside; all three are gated while
+/// a save is in flight.
 class RaftUnsavedChangesPrompt extends StatelessWidget {
   const RaftUnsavedChangesPrompt({
     super.key,
@@ -1381,6 +1389,9 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
   final VoidCallback? onSaveAndClose;
   final bool busy;
 
+  /// Whether this draft can be saved from here at all.
+  bool get canSave => onSaveAndClose != null;
+
   @override
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
@@ -1390,7 +1401,10 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
         scopesRoute: true,
         namesRoute: true,
         explicitChildNodes: true,
-        label: raftText(context, 'Unsaved changes'),
+        label: raftText(
+          context,
+          canSave ? 'Unsaved changes' : 'Discard changes?',
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
           child: RaftDialogSurface(
@@ -1401,12 +1415,31 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      raftText(context, 'Unsaved changes'),
-                      style: t.scale(t.typeSlot('headline')),
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            raftText(
+                              context,
+                              canSave ? 'Unsaved changes' : 'Discard changes?',
+                            ),
+                            style: t.scale(t.typeSlot('headline')),
+                          ),
+                        ),
+                      ),
+                      RaftButton(
+                        key: const ValueKey('channel-overflow-unsaved-close'),
+                        glyph: RaftGlyph.x,
+                        semanticLabel: raftText(context, 'Close dialog'),
+                        tooltip: raftText(context, 'Close dialog'),
+                        uiVariant: RaftButtonVariant.ghost,
+                        uiSize: RaftButtonSize.iconSm,
+                        onPressed: busy ? null : onKeepEditing,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: RaftSpace.x1_5),
                   Text(
@@ -1431,7 +1464,11 @@ class RaftUnsavedChangesPrompt extends StatelessWidget {
                       ),
                       RaftSettingsRecipeButton(
                         key: const ValueKey('channel-overflow-unsaved-discard'),
-                        label: 'Discard changes',
+                        // `Discard` is 放弃 here and 丢弃 where an agent
+                        // profile drops its edits, so the key says which.
+                        label: canSave
+                            ? raftText(context, 'Discard changes')
+                            : raftTextZh(context, 'Discard', '放弃'),
                         variant: RaftButtonRecipeVariant.warning,
                         size: RaftButtonRecipeSize.lg,
                         onPressed: busy ? null : onDiscard,

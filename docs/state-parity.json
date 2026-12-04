@@ -773,6 +773,55 @@
       ]
     },
     {
+     "id": "channel.conversion-strip",
+     "title": "Channel conversion strip (connecting with people outside)",
+     "webEntry": "packages/web/src/components/channel/ChannelConversionStrip.tsx",
+     "flutterEntry": "apps/raft_flutter/lib/features/channel_conversion_strip.dart",
+     "states": [
+      {
+       "state": "loading",
+       "variant": "running, the five steps and the percentage",
+       "web": "yes",
+       "flutter": "yes",
+       "parityCase": [
+        "components.channel.conversion-strip.running",
+        "components.channel.conversion-strip.running.dark",
+        "components.channel.conversion-strip.complete"
+       ],
+       "status": "covered",
+       "justification": "A conversion under way is the strip's only resting state; the bar gives way under a 560px conversation (components.channel.conversion-strip.phone, .phone-360)."
+      },
+      {
+       "state": "error",
+       "variant": "failed, with Retry and Cancel connecting",
+       "web": "yes",
+       "flutter": "yes",
+       "parityCase": [
+        "components.channel.conversion-strip.failed"
+       ],
+       "status": "covered",
+       "justification": "The failure replaces the strip with a PanelNotice carrying the worker's own words, or the counted 'uploads still going' sentence."
+      },
+      {
+       "state": "partial",
+       "variant": "the status could not be confirmed (reconnecting, then outcome unknown)",
+       "web": "yes",
+       "flutter": "yes",
+       "parityCase": [],
+       "status": "intentional",
+       "justification": "Web registers no case for the unconfirmed notice. Covered by channel_conversion_strip_test.dart ('a conversion whose status cannot be read pauses the steps', 'a warning that has lasted says the outcome is unknown') and modelled in TLA+ (NoStaleFailureWhileUnconfirmed)."
+      },
+      {
+       "state": "empty",
+       "web": "no",
+       "flutter": "missing",
+       "parityCase": [],
+       "status": "na",
+       "justification": "Done takes the strip away by itself; there is nothing to show when no conversion is under way."
+      }
+     ]
+    },
+    {
       "id": "shell.announcements",
       "title": "Announcement modal",
       "webEntry": "packages/web/src/components/../components/AnnouncementModal.tsx",
@@ -5843,6 +5892,32 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "packages/raft_ui/lib/src/panel_notice.dart#class:_PanelNoticeActions": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "PanelNoticeActions' own `margin-block: -6px`: one action overhangs the line and adds no height, and actions that wrap take a line of their own. Part of the panel_notice recipe, not a family of its own."},
+      "packages/raft_ui/lib/src/panel_notice.dart#class:_RenderPanelNoticeActions": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "PanelNoticeActions' own `margin-block: -6px`: one action overhangs the line and adds no height, and actions that wrap take a line of their own. Part of the panel_notice recipe, not a family of its own."},
+      "apps/raft_flutter/lib/features/channel_conversion_host.dart#class:ChannelConversionHost": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "Follows a channel being connected with people outside and drives the strip above the timeline (Web useChannelConversionController.ts at v1.33.1-source.1). It paints nothing of its own; the strip does."},
+      "apps/raft_flutter/lib/features/channel_conversion_host.dart#class:_ChannelConversionHostState": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "Follows a channel being connected with people outside and drives the strip above the timeline (Web useChannelConversionController.ts at v1.33.1-source.1). It paints nothing of its own; the strip does."},
+      "apps/raft_flutter/lib/features/channel_conversion_host.dart#method:ChannelConversionHost.createState": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "Follows a channel being connected with people outside and drives the strip above the timeline (Web useChannelConversionController.ts at v1.33.1-source.1). It paints nothing of its own; the strip does."},
+      "apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.build": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "Follows a channel being connected with people outside and drives the strip above the timeline (Web useChannelConversionController.ts at v1.33.1-source.1). It paints nothing of its own; the strip does."},
+      "apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command": {"role": "entry_composition", "familyRefs": ["dialog", "button"], "owner": "W33-CONV", "reason": "Follows a channel being connected with people outside and drives the strip above the timeline (Web useChannelConversionController.ts at v1.33.1-source.1). It paints nothing of its own; the strip does."},
+      "apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.manager": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "Follows a channel being connected with people outside and drives the strip above the timeline (Web useChannelConversionController.ts at v1.33.1-source.1). It paints nothing of its own; the strip does."},
+      "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart#class:ChannelConversionUploadsSection": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The unfinished attachment uploads of a channel being connected with people outside, in the channel settings (Web JointAttachmentUploadSection.tsx at v1.33.1-source.1). Family placement under list_row is pending."},
+      "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart#class:_ChannelConversionUploadsSectionState": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The unfinished attachment uploads of a channel being connected with people outside, in the channel settings (Web JointAttachmentUploadSection.tsx at v1.33.1-source.1). Family placement under list_row is pending."},
+      "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart#method:ChannelConversionUploadsSection.createState": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The unfinished attachment uploads of a channel being connected with people outside, in the channel settings (Web JointAttachmentUploadSection.tsx at v1.33.1-source.1). Family placement under list_row is pending."},
+      "apps/raft_flutter/lib/features/channel_conversion_uploads_section.dart#method:_ChannelConversionUploadsSectionState.build": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The unfinished attachment uploads of a channel being connected with people outside, in the channel settings (Web JointAttachmentUploadSection.tsx at v1.33.1-source.1). Family placement under list_row is pending."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:ChannelConversionStrip": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:_ChannelConversionStripState": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#class:_ConversionSteps": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:ChannelConversionStrip.createState": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._connectionWarning": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._failure": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState._strip": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.build": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel": {"role": "entry_composition", "familyRefs": ["dialog", "button"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ConversionSteps._step": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ConversionSteps.build": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "The conversion strip above the timeline and its steps popover (Web ChannelConversionStrip.tsx at v1.33.1-source.1). Exact family placement is pending; the strip is compared by the official components.channel.conversion-strip.* cases."},
+      "packages/raft_ui/lib/src/popover_panel.dart#class:RaftPopoverPanel": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "RaftPopoverPanel fills a popover surface from the popover recipe slots (raft-ui PopoverBody / PopoverTitle / PopoverDescription / PopoverActions). Family placement under popover is pending review."},
+      "packages/raft_ui/lib/src/popover_panel.dart#local-function:CLASS:RaftPopoverPanel/METHOD:build/FUNCTION:resolve": {"role": "unresolved", "familyRefs": [], "owner": "W33-CONV", "reason": "RaftPopoverPanel fills a popover surface from the popover recipe slots (raft-ui PopoverBody / PopoverTitle / PopoverDescription / PopoverActions). Family placement under popover is pending review."},
+      "packages/raft_ui/lib/src/popover_panel.dart#method:RaftPopoverPanel.build": {"role": "entry_composition", "familyRefs": ["banner", "button", "popover", "spinner"], "owner": "W33-CONV", "reason": "RaftPopoverPanel fills a popover surface from the popover recipe slots (raft-ui PopoverBody / PopoverTitle / PopoverDescription / PopoverActions). Family placement under popover is pending review."},
       "apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -59682,6 +59757,8 @@
       }
     },
     "entries": {
+      "surface:apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command": {"owner": "W33-CONV", "kind": "surface", "declarationRefs": ["apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command"], "mountStatus": "source_reviewed", "reason": "Retry and Cancel connecting send their command and show what it answered (Web useChannelConversionController.ts handleRetry / handleCancel)."},
+      "surface:apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel": {"owner": "W33-CONV", "kind": "surface", "declarationRefs": ["apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel"], "mountStatus": "source_reviewed", "lifecycleScreenId": "channel.conversion-strip", "reason": "Cancel connecting asks before it cancels (Web ChannelConversionStrip.tsx ConfirmDialog)."},
       "surface:apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run": {
         "owner": "WP-GAPS-1",
         "kind": "surface_factory",
@@ -63993,6 +64070,8 @@
       }
     },
     "requirements": {
+      "surface:apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command:applicability": {"entryId": "surface:apps/raft_flutter/lib/features/channel_conversion_host.dart#method:_ChannelConversionHostState.command", "applicability": "unknown", "owner": "W33-CONV", "reason": "The source entry is registered. Bound visual state and input coverage are pending."},
+      "surface:apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel:applicability": {"entryId": "surface:apps/raft_flutter/lib/features/channel_conversion_strip.dart#method:_ChannelConversionStripState.confirmCancel", "applicability": "unknown", "owner": "W33-CONV", "reason": "The source entry is registered. Bound visual state and input coverage are pending."},
       "surface:apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run:applicability": {
         "entryId": "surface:apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run",
         "applicability": "required",

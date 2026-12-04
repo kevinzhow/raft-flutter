@@ -162,7 +162,8 @@ void main() {
       ),
       isSemantics(
         role: SemanticsRole.dialog,
-        label: 'Unsaved changes',
+        // Nothing to save here, so v1.33 names it the question it is.
+        label: 'Discard changes?',
         scopesRoute: true,
         namesRoute: true,
       ),

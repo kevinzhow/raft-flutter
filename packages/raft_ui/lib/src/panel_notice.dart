@@ -1,4 +1,12 @@
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart'
+    show
+        BoxConstraints,
+        BoxHitTestEntry,
+        BoxHitTestResult,
+        BoxParentData,
+        RenderShiftedBox;
 import 'package:flutter/widgets.dart';
 
 import 'recipe_surface.dart';
@@ -65,32 +73,128 @@ class RaftPanelNotice extends StatelessWidget {
         style: recipe.root,
         tokens: tokens,
         width: double.infinity,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (leading != null) ...[leading!, SizedBox(width: gap)],
-            Expanded(child: content(context, style)),
-            if (actions.isNotEmpty) ...[
-              SizedBox(width: gap),
-              // `margin-block: -6px`: the actions are centred on the first
-              // line and overflow it, so a 32px button adds no height.
-              SizedBox(
-                height: lineHeight,
-                child: OverflowBox(
-                  fit: OverflowBoxFit.deferToChild,
-                  minHeight: 0,
-                  maxHeight: double.infinity,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (leading != null) ...[leading!, SizedBox(width: gap)],
+              Expanded(child: content(context, style)),
+              if (actions.isNotEmpty) ...[
+                SizedBox(width: gap),
+                // `margin-block: -6px`: the actions are centred on the first
+                // line and overflow it, so one 32px button adds no height.
+                // Two that cannot fit beside the message take a second line of
+                // their own instead, and then the strip does grow: the message
+                // keeps [_minContentExtent] either way, so nothing is cut off
+                // at a phone's width.
+                _PanelNoticeActions(
+                  lineHeight: lineHeight,
+                  maxWidth: math.max(
+                    0,
+                    constraints.maxWidth - gap - _minContentExtent,
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: recipe.actions.columnGap ?? 12,
+                    runSpacing: recipe.actions.rowGap ?? 8,
                     children: actions,
                   ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// How much of the line the message keeps before the actions start wrapping:
+/// roughly two short words, so the actions never squeeze it out of view.
+const _minContentExtent = 96.0;
+
+/// `margin-block: -6px` on `PanelNoticeActions`, as CSS means it: the actions
+/// overhang the line by [_overhang] at the top and the bottom, so one 32px
+/// button on a 20px line adds no height, and actions that wrap to a second run
+/// do make the strip taller rather than painting over the text under it.
+const _overhang = 6.0;
+
+class _PanelNoticeActions extends SingleChildRenderObjectWidget {
+  const _PanelNoticeActions({
+    required this.lineHeight,
+    required this.maxWidth,
+    required Widget super.child,
+  });
+
+  final double lineHeight, maxWidth;
+
+  @override
+  _RenderPanelNoticeActions createRenderObject(BuildContext context) =>
+      _RenderPanelNoticeActions(lineHeight: lineHeight, maxWidth: maxWidth);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderPanelNoticeActions renderObject,
+  ) {
+    renderObject
+      ..lineHeight = lineHeight
+      ..maxWidth = maxWidth;
+  }
+}
+
+class _RenderPanelNoticeActions extends RenderShiftedBox {
+  _RenderPanelNoticeActions({
+    required double lineHeight,
+    required double maxWidth,
+  }) : _lineHeight = lineHeight,
+       _maxWidth = maxWidth,
+       super(null);
+
+  double _lineHeight, _maxWidth;
+
+  double get lineHeight => _lineHeight;
+  set lineHeight(double value) {
+    if (value == _lineHeight) return;
+    _lineHeight = value;
+    markNeedsLayout();
+  }
+
+  double get maxWidth => _maxWidth;
+  set maxWidth(double value) {
+    if (value == _maxWidth) return;
+    _maxWidth = value;
+    markNeedsLayout();
+  }
+
+  /// The actions overhang the reported box by [_overhang] at the top and the
+  /// bottom, so a press on the painted button must land even though it is
+  /// outside this box. Without this, the top and bottom six pixels of every
+  /// action look pressable and are not.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!hitTestChildren(result, position: position)) return false;
+    result.add(BoxHitTestEntry(this, position));
+    return true;
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.constrain(Size(0, _lineHeight));
+      return;
+    }
+    child.layout(
+      BoxConstraints(maxWidth: math.max(0, _maxWidth)),
+      parentUsesSize: true,
+    );
+    final height = math.max(_lineHeight, child.size.height - _overhang * 2);
+    size = constraints.constrain(Size(child.size.width, height));
+    (child.parentData! as BoxParentData).offset = Offset(
+      0,
+      (size.height - child.size.height) / 2,
     );
   }
 }
