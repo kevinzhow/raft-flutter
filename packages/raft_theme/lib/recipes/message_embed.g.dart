@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageEmbed`.
 // ignore_for_file: type=lint
 
@@ -47,7 +47,7 @@ class RaftMessageEmbedRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageEmbed` (`dist/components/message-embed/message-embed.recipe.mjs`, index.mjs:7721).
+/// raft-ui recipe `messageEmbed` (`dist/components/message-embed/message-embed.recipe.mjs`, index.mjs:8485).
 ///
 /// Used by: AppLinkCard, AppLinkCardPlaceholder, MessageEmbed, MessageEmbedContent, MessageEmbedFooter, MessageEmbedHeader, MessageReplies.
 ///
@@ -93,30 +93,30 @@ abstract final class RaftMessageEmbedRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [2163, 2454, 2468],
-    [2163],
-    [..._classPrefix1, 2008, 1981],
-    [..._classPrefix1, 2011],
+    [2188, 2479, 2493],
+    [2188],
+    [..._classPrefix1, 2032, 2005],
+    [..._classPrefix1, 2035],
   ];
   static const List<int> _classPrefix0 = [
-    1529,
-    938,
-    2163,
-    2663,
-    2512,
-    940,
-    954,
-    912,
-    2297,
-    1464,
-    1037,
-    1035,
-    2217,
-    2216,
-    2219,
-    2218,
+    1547,
+    949,
+    2188,
+    2694,
+    2539,
+    951,
+    965,
+    923,
+    2322,
+    1481,
+    1049,
+    1047,
+    2243,
+    2242,
+    2245,
+    2244,
   ];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 2775];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 2797];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [

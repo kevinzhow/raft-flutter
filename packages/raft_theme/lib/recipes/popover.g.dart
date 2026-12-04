@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `popover`.
 // ignore_for_file: type=lint
 
@@ -25,6 +25,7 @@ class RaftPopoverRecipeStyle {
     required this.positioner,
     required this.content,
     required this.header,
+    required this.bodyScroll,
     required this.body,
     required this.actions,
     required this.separator,
@@ -47,6 +48,9 @@ class RaftPopoverRecipeStyle {
 
   /// Slot `header`.
   final RaftSlotStyle header;
+
+  /// Slot `bodyScroll`.
+  final RaftSlotStyle bodyScroll;
 
   /// Slot `body`.
   final RaftSlotStyle body;
@@ -80,6 +84,7 @@ class RaftPopoverRecipeStyle {
     'positioner': positioner,
     'content': content,
     'header': header,
+    'bodyScroll': bodyScroll,
     'body': body,
     'actions': actions,
     'separator': separator,
@@ -92,7 +97,7 @@ class RaftPopoverRecipeStyle {
   };
 }
 
-/// raft-ui recipe `popover` (`dist/components/popover/popover.mjs`, index.mjs:7777).
+/// raft-ui recipe `popover` (`dist/components/popover/popover.mjs`, index.mjs:8541).
 ///
 /// Used by: CoachMarkContent, MobileNavServerPopoverContent, PopoverActions, PopoverArrow, PopoverBackdrop, PopoverBody, PopoverClose, PopoverContent, PopoverDescription, PopoverHeader, PopoverPopup, PopoverSeparator, PopoverTitle, PopoverTrigger, PopoverViewport.
 ///
@@ -105,6 +110,7 @@ abstract final class RaftPopoverRecipe {
     'positioner',
     'content',
     'header',
+    'bodyScroll',
     'body',
     'actions',
     'separator',
@@ -139,15 +145,16 @@ abstract final class RaftPopoverRecipe {
       positioner: s[1],
       content: s[2],
       header: s[3],
-      body: s[4],
-      actions: s[5],
-      separator: s[6],
-      title: s[7],
-      description: s[8],
-      close: s[9],
-      arrow: s[10],
-      backdrop: s[11],
-      viewport: s[12],
+      bodyScroll: s[4],
+      body: s[5],
+      actions: s[6],
+      separator: s[7],
+      title: s[8],
+      description: s[9],
+      close: s[10],
+      arrow: s[11],
+      backdrop: s[12],
+      viewport: s[13],
     );
   }
 
@@ -160,85 +167,88 @@ abstract final class RaftPopoverRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2533],
-    [1895, 2796, 2297, 1170, 1171],
+    [2563],
+    [1924, 2818, 2322, 1182, 1183],
     _classPrefix0,
-    [1425, 1897, 1901, 2454, 2147, 1491, 2466, 2405, 2351],
-    [1425, 2163, 1429, 1490, 2456, 2434, 2326, 1910],
-    [1425, 1433, 1897, 1903, 1491, 2456, 2326, 1910],
-    [961, 954],
-    [1939, 1481, 2659, 1474, 2648],
-    [1939, 1481, 2647, 2653],
+    [1442, 2579, 1926, 1930, 2479, 2168, 1508, 2491, 2430, 2376],
+    [2166],
+    [1442, 2188, 1446, 1507, 2481, 2459, 2352, 608],
+    [1442, 2579, 1450, 1926, 1932, 1508, 2481, 2352, 1940],
+    [2579, 972, 965],
+    [1962, 1498, 2690, 1491, 2679],
+    [1962, 1498, 2678, 2684],
     [
-      1879,
-      1897,
-      1902,
-      2297,
-      2725,
-      1690,
-      2173,
-      2511,
-      2451,
+      1908,
+      1926,
+      1931,
+      2322,
+      1713,
+      2198,
+      2538,
+      2476,
+      1498,
+      2678,
+      1491,
+      2679,
+      1841,
+      702,
       1481,
-      2647,
-      1474,
-      2648,
-      1817,
-      697,
-      1464,
-      475,
+      478,
     ],
     [
-      2563,
-      2501,
-      955,
-      916,
-      1077,
-      1079,
-      1078,
+      2594,
+      2528,
+      966,
+      927,
+      1089,
+      1091,
+      1090,
+      1124,
+      1126,
+      1125,
       1112,
+      1115,
       1114,
-      1113,
-      1100,
-      1103,
-      1102,
+      1118,
+      1119,
+      1120,
+      1104,
       1106,
+      1105,
       1107,
       1108,
-      1092,
+      1109,
       1094,
-      1093,
       1095,
       1096,
       1097,
-      1082,
-      1083,
-      1084,
-      1085,
-      1087,
-      1086,
+      1099,
+      1098,
     ],
-    [1424, 1881, 934],
-    [938],
-    [..._classPrefix0, 2766, 1992],
+    [1441, 1910, 945],
+    [949],
+    [..._classPrefix0, 2787, 2016],
   ];
   static const List<int> _classPrefix0 = [
-    1943,
-    2175,
-    2302,
-    2297,
-    2512,
-    916,
-    2648,
-    2546,
-    2495,
-    2499,
+    1442,
+    1966,
+    2201,
+    1446,
+    2327,
+    1814,
+    2322,
+    2539,
+    927,
+    2679,
+    2576,
+    2522,
+    2526,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    [0, 1, 13, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
+    [0, 1, 14, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
   ];
 }

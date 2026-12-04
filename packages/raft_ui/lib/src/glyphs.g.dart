@@ -1,7 +1,7 @@
 // GENERATED — do not edit. Regenerate with `tool/gen-glyphs`.
-// Geometry: lucide-react 1.72.0 (Web product imports) and 1.72.0 (raft-ui 0.102.11 imports), ISC;
+// Geometry: lucide-react 1.72.0 (Web product imports) and 1.72.0 (raft-ui 0.107.0 imports), ISC;
 // see packages/raft_ui/LICENSE-LUCIDE. Vendored source: tool/design-source/lucide/glyphs.json
-// (raft-source da842d0911a58cd58ab7653d394b6f3fc12f6488).
+// (raft-source 8a89bcc6d014470aabf413f457b42b8e77909458).
 // dart format off
 // ignore_for_file: constant_identifier_names, lines_longer_than_80_chars
 part of 'icons.dart';
@@ -13,9 +13,9 @@ enum RaftGlyph {
   /// lucide `activity` 1.72.0.
   /// Web: components/agent/AgentActivityLog.tsx:18 (+4 more).
   activity(_activityV1_72_0, 'activity', '1.72.0'),
-  /// lucide `ricons-add-comment` 0.1.1.
-  /// Web: apps/artifacts/ArtifactSelectionComposer.tsx:14 (+2 more).
-  addComment(_riconsAddCommentV0_1_1, 'ricons-add-comment', '0.1.1'),
+  /// lucide `ricons-add-comment` 0.2.0.
+  /// Web: apps/artifacts/ArtifactSelectionComposer.tsx:16 (+2 more).
+  addComment(_riconsAddCommentV0_2_0, 'ricons-add-comment', '0.2.0'),
   /// lucide `alarm-clock` 1.72.0.
   /// Web: components/agent/AgentRemindersSection.tsx:2 (+1 more).
   alarmClock(_alarmClockV1_72_0, 'alarm-clock', '1.72.0'),
@@ -23,11 +23,11 @@ enum RaftGlyph {
   /// Legacy Flutter name; no Web import uses it.
   alertCircle(_circleAlertV1_55_0, 'circle-alert', '1.55.0'),
   /// lucide `triangle-exclamation-point` 1.72.0.
-  /// Web: components/agent/AgentActivityOverview.tsx:5 (+12 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:276 (+1 more).
+  /// Web: components/agent/AgentActivityOverview.tsx:5 (+13 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/notification-center/notification-center.mjs:278 (+1 more).
   alertTriangle(_triangleExclamationPointV1_72_0, 'triangle-exclamation-point', '1.72.0'),
   /// lucide `app-window` 1.72.0.
-  /// Web: apps/artifacts/ArtifactHomeMenu.tsx:4 (+11 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+7 more).
   appWindow(_appWindowV1_72_0, 'app-window', '1.72.0'),
   /// lucide `archive` 1.72.0.
   /// Web: components/agentArchive/AgentArchiveDialog.tsx:3 (+7 more).
@@ -36,11 +36,11 @@ enum RaftGlyph {
   /// Web: components/settings/UnarchiveChannelButton.tsx:3 (+1 more).
   archiveRestore(_archiveArrowUpV1_72_0, 'archive-arrow-up', '1.72.0'),
   /// lucide `arrow-big-up` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   arrowBigUp(_arrowBigUpV1_72_0, 'arrow-big-up', '1.72.0'),
   /// lucide `arrow-down` 1.72.0.
-  /// Web: components/agent/AgentActivityLog.tsx:18 (+4 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6 (+1 more).
+  /// Web: components/agent/AgentActivityLog.tsx:18 (+6 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6 (+1 more).
   arrowDown(_arrowDownV1_72_0, 'arrow-down', '1.72.0'),
   /// lucide `arrow-down-right` 1.72.0.
   /// Web: features/agent/AgentUsageParts.tsx:18 (+1 more).
@@ -55,15 +55,15 @@ enum RaftGlyph {
   /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
   arrowDownWideNarrow(_arrowDownWideNarrowV1_72_0, 'arrow-down-wide-narrow', '1.72.0'),
   /// lucide `arrow-left` 1.72.0.
-  /// Web: apps/artifacts/ArtifactLinkLoading.tsx:4 (+31 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/dialog/dialog.mjs:260 (+1 more).
+  /// Web: apps/artifacts/ArtifactLinkLoading.tsx:4 (+33 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/dialog/dialog.mjs:261 (+1 more).
   arrowLeft(_arrowLeftV1_72_0, 'arrow-left', '1.72.0'),
   /// lucide `arrow-left-right` 1.72.0.
   /// Web: components/message/chatMentionGroups.tsx:2 (+3 more).
   arrowLeftRight(_arrowLeftRightV1_72_0, 'arrow-left-right', '1.72.0'),
   /// lucide `arrow-right` 1.72.0.
   /// Web: components/agentMigration/log/MigrationLogPage.tsx:5 (+9 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   arrowRight(_arrowRightV1_72_0, 'arrow-right', '1.72.0'),
   /// lucide `arrow-right-from-line` 1.72.0.
   /// Web: components/agentMigration/log/MigrationLogPage.tsx:5.
@@ -75,24 +75,24 @@ enum RaftGlyph {
   /// Web: components/agentMigration/log/MigrationLogPage.tsx:5 (+1 more).
   arrowRightToLine(_arrowRightToLineV1_72_0, 'arrow-right-to-line', '1.72.0'),
   /// lucide `arrow-up` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentBox.tsx:5 (+3 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6 (+1 more).
+  /// Web: apps/artifacts/ArtifactCommentBox.tsx:5 (+5 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6 (+1 more).
   arrowUp(_arrowUpV1_72_0, 'arrow-up', '1.72.0'),
   /// lucide `arrow-up-down` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   arrowUpDown(_arrowUpDownV1_55_0, 'arrow-up-down', '1.55.0'),
   /// lucide `arrow-up-right` 1.72.0.
-  /// Web: apps/artifacts/ArtifactFrame.tsx:4 (+13 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/text-link/text-link.mjs:80.
+  /// Web: apps/artifacts/ArtifactFrameConfirm.tsx:3 (+14 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/text-link/text-link.mjs:80.
   arrowUpRight(_arrowUpRightV1_72_0, 'arrow-up-right', '1.72.0'),
   /// lucide `arrow-up-to-line` 1.72.0.
   /// Web: components/agentContextView/AgentContextViewToolbar.tsx:4.
   arrowUpToLine(_arrowUpToLineV1_72_0, 'arrow-up-to-line', '1.72.0'),
-  /// lucide `ricons-artifact` 0.1.1.
+  /// lucide `ricons-artifact` 0.2.0.
   /// Web: apps/artifacts/ArtifactAttachment.tsx:16 (+8 more).
-  artifact(_riconsArtifactV0_1_1, 'ricons-artifact', '0.1.1'),
+  artifact(_riconsArtifactV0_2_0, 'ricons-artifact', '0.2.0'),
   /// lucide `at-sign` 1.72.0.
-  /// Web: components/layout/AgentLoungeRow.tsx:3 (+5 more).
+  /// Web: apps/artifacts/ArtifactCommentBox.tsx:5 (+8 more).
   atSign(_atSignV1_72_0, 'at-sign', '1.72.0'),
   /// lucide `badge-info` 1.72.0.
   /// Web: components/settings/settingsNavigation.ts:2 (+2 more).
@@ -105,13 +105,13 @@ enum RaftGlyph {
   barChart3(_chartColumnV1_72_0, 'chart-column', '1.72.0'),
   /// lucide `bell` 1.72.0.
   /// Web: components/layout/NotificationTrigger.tsx:3 (+8 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:121.
+  /// raft-ui: raft-ui@0.107.0/dist/components/notification-center/notification-center.mjs:123.
   bell(_bellV1_72_0, 'bell', '1.72.0'),
   /// lucide `bell-dot` 1.72.0.
   /// Web: components/settings/settingsNavigation.ts:14 (+1 more).
   bellDot(_bellDotV1_72_0, 'bell-dot', '1.72.0'),
   /// lucide `bell-minus` 1.72.0.
-  /// Web: components/notifications/NotificationLevelMenu.tsx:12.
+  /// Web: components/notifications/notificationLevelModel.tsx:8.
   bellMinus(_bellMinusV1_72_0, 'bell-minus', '1.72.0'),
   /// lucide `bell-off` 1.72.0.
   /// Web: components/thread/InboxContextMenu.tsx:3 (+5 more).
@@ -120,10 +120,10 @@ enum RaftGlyph {
   /// Web: components/message/PendingMentionActionStripRow.tsx:1 (+1 more).
   bellRing(_bellRingV1_72_0, 'bell-ring', '1.72.0'),
   /// lucide `blocks` 1.72.0.
-  /// Web: components/apps/AppsListParts.tsx:2 (+4 more).
+  /// Web: components/apps/AppsListParts.tsx:2 (+5 more).
   blocks(_blocksV1_72_0, 'blocks', '1.72.0'),
   /// lucide `letter-b` 1.72.0.
-  /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
+  /// Web: features/composer/ComposerFormatBar.tsx:4.
   bold(_letterBV1_72_0, 'letter-b', '1.72.0'),
   /// lucide `bookmark` 1.72.0.
   /// Web: components/layout/LeftRail.tsx:7 (+6 more).
@@ -135,17 +135,20 @@ enum RaftGlyph {
   /// Web: components/message/MessageHoverToolbar.tsx:6 (+2 more).
   bookmarkMinus(_bookmarkMinusV1_72_0, 'bookmark-minus', '1.72.0'),
   /// lucide `book-open-text` 1.72.0.
-  /// Web: components/layout/HelpMenu.tsx:4 (+2 more).
+  /// Web: components/layout/HelpMenu.tsx:5 (+2 more).
   bookOpenText(_bookOpenTextV1_72_0, 'book-open-text', '1.72.0'),
   /// lucide `bot` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+15 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+19 more).
   bot(_botV1_72_0, 'bot', '1.72.0'),
   /// lucide `braces` 1.72.0.
   /// Web: components/agentContextView/AgentContextViewPanel.tsx:4.
   braces(_bracesV1_72_0, 'braces', '1.72.0'),
   /// lucide `bug` 1.72.0.
-  /// Web: features/agent/AgentActionRows.tsx:4 (+1 more).
+  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:5 (+2 more).
   bug(_bugV1_72_0, 'bug', '1.72.0'),
+  /// lucide `building` 1.72.0.
+  /// Web: components/auth/SsoSignInEntry.tsx:3.
+  building(_buildingV1_72_0, 'building', '1.72.0'),
   /// lucide `building-complex` 1.72.0.
   /// Web: components/settings/notifications/ServersCard.tsx:14 (+5 more).
   building2(_buildingComplexV1_72_0, 'building-complex', '1.72.0'),
@@ -159,19 +162,19 @@ enum RaftGlyph {
   /// Web: components/agentMigration/log/MigrationLogFilters.tsx:6 (+1 more).
   calendarRange(_calendarRangeV1_72_0, 'calendar-range', '1.72.0'),
   /// lucide `camera` 1.72.0.
-  /// Web: features/webPreview/BrowserPermissionPrompt.tsx:3 (+1 more).
+  /// Web: features/webPreview/BrowserPermissionPrompt.tsx:3 (+2 more).
   camera(_cameraV1_72_0, 'camera', '1.72.0'),
   /// lucide `chart-column` 1.72.0.
-  /// Web: features/agent/AgentUsageSections.tsx:6 (+2 more).
+  /// Web: features/agent/AgentUsageSections.tsx:7 (+2 more).
   chartColumn(_chartColumnV1_72_0, 'chart-column', '1.72.0'),
   /// lucide `chart-pie` 1.72.0.
   /// Web: components/agentMigration/log/MigrationLogPage.tsx:5.
   chartPie(_chartPieV1_72_0, 'chart-pie', '1.72.0'),
-  /// lucide `ricons-chat` 0.1.1.
-  chat(_riconsChatV0_1_1, 'ricons-chat', '0.1.1'),
+  /// lucide `ricons-chat` 0.2.0.
+  chat(_riconsChatV0_2_0, 'ricons-chat', '0.2.0'),
   /// lucide `check` 1.72.0.
   /// Web: apps/artifacts/ArtifactSettledParts.tsx:2 (+52 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/checkbox/checkbox-indicator.mjs:2 (+5 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/checkbox/checkbox-indicator.mjs:2 (+5 more).
   check(_checkV1_72_0, 'check', '1.72.0'),
   /// lucide `check-check` 1.72.0.
   /// Web: components/message/MessageReadStatusLine.tsx:3 (+1 more).
@@ -181,29 +184,29 @@ enum RaftGlyph {
   checkCircle(_circleCheckBigV1_55_0, 'circle-check-big', '1.55.0'),
   /// lucide `circle-check` 1.72.0.
   /// Web: components/layout/NotificationCenter.tsx:2 (+1 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/notification-center/notification-center.mjs:279.
+  /// raft-ui: raft-ui@0.107.0/dist/components/notification-center/notification-center.mjs:281.
   checkCircle2(_circleCheckV1_72_0, 'circle-check', '1.72.0'),
   /// lucide `square-check-big` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   checkSquare(_squareCheckBigV1_55_0, 'square-check-big', '1.55.0'),
   /// lucide `chevron-down` 1.72.0.
-  /// Web: apps/artifacts/ArtifactBacklinks.tsx:4 (+39 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/button/button-split.mjs:122 (+11 more).
+  /// Web: apps/artifacts/ArtifactBacklinks.tsx:4 (+42 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/button/button-split.mjs:122 (+11 more).
   chevronDown(_chevronDownV1_72_0, 'chevron-down', '1.72.0'),
   /// lucide `chevron-left` 1.72.0.
   /// Web: components/ImageLightbox.tsx:5 (+1 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/composer/composer-attachments-scroll-area.mjs:55.
+  /// raft-ui: raft-ui@0.107.0/dist/components/composer/composer-attachments-scroll-area.mjs:55.
   chevronLeft(_chevronLeftV1_72_0, 'chevron-left', '1.72.0'),
   /// lucide `chevron-right` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentsPanel.tsx:4 (+35 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/composer/composer-attachments-scroll-area.mjs:76 (+4 more).
+  /// Web: apps/artifacts/ArtifactCommentsPanel.tsx:4 (+36 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/composer/composer-attachments-scroll-area.mjs:76 (+4 more).
   chevronRight(_chevronRightV1_72_0, 'chevron-right', '1.72.0'),
   /// lucide `chevrons-up-down` 1.72.0.
-  /// Legacy Flutter name; no Web import uses it.
+  /// Web: features/channel/AgentConversationMenu.tsx:3.
   chevronsUpDown(_chevronsUpDownV1_72_0, 'chevrons-up-down', '1.72.0'),
   /// lucide `chevron-up` 1.72.0.
   /// Web: apps/artifacts/ArtifactBacklinks.tsx:4 (+8 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   chevronUp(_chevronUpV1_72_0, 'chevron-up', '1.72.0'),
   /// lucide `circle` 1.72.0.
   /// Web: components/channel/ChannelConversionStrip.tsx:4.
@@ -215,9 +218,12 @@ enum RaftGlyph {
   /// Web: apps/artifacts/ArtifactVersionHistory.tsx:4 (+3 more).
   circleArrowUp(_circleArrowUpV1_72_0, 'circle-arrow-up', '1.72.0'),
   /// lucide `circle-check` 1.72.0.
-  /// Web: apps/artifacts/ArtifactHomeMenu.tsx:4 (+17 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/toast/toast.mjs:9.
+  /// Web: apps/artifacts/ArtifactDashboardToolbar.tsx:4 (+18 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/toast/toast.mjs:9.
   circleCheck(_circleCheckV1_72_0, 'circle-check', '1.72.0'),
+  /// lucide `circle-check-big` 1.72.0.
+  /// Web: features/thread/ToAnswerList.tsx:4.
+  circleCheckBig(_circleCheckBigV1_72_0, 'circle-check-big', '1.72.0'),
   /// lucide `circle-dashed` 1.72.0.
   /// Web: apps/artifacts/ArtifactSettledParts.tsx:2.
   circleDashed(_circleDashedV1_72_0, 'circle-dashed', '1.72.0'),
@@ -225,7 +231,7 @@ enum RaftGlyph {
   /// Web: components/task/tasksPage/TasksPageToolbar.tsx:4 (+2 more).
   circleDot(_circleDotV1_72_0, 'circle-dot', '1.72.0'),
   /// lucide `circle-question-mark` 1.72.0.
-  /// Web: components/actions/ActionCard.tsx:10 (+4 more).
+  /// Web: components/actions/ActionCard.tsx:10 (+5 more).
   circleHelp(_circleQuestionMarkV1_72_0, 'circle-question-mark', '1.72.0'),
   /// lucide `circle-slash` 1.72.0.
   /// Web: components/agentContextView/AgentContextViewPanel.tsx:4.
@@ -243,7 +249,7 @@ enum RaftGlyph {
   /// Legacy Flutter name; no Web import uses it.
   clipboardCheck(_clipboardCheckV1_55_0, 'clipboard-check', '1.55.0'),
   /// lucide `clock` 1.72.0.
-  /// Web: apps/artifacts/ArtifactFrame.tsx:4 (+7 more).
+  /// Web: apps/artifacts/ArtifactFrameState.tsx:4 (+7 more).
   clock(_clockV1_72_0, 'clock', '1.72.0'),
   /// lucide `clock-3` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
@@ -252,7 +258,7 @@ enum RaftGlyph {
   /// Web: components/agent/HostedRuntimeStatus.tsx:5 (+1 more).
   cloud(_cloudV1_72_0, 'cloud', '1.72.0'),
   /// lucide `code` 1.72.0.
-  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:5 (+1 more).
+  /// Web: apps/artifacts/ArtifactShareMenu.tsx:4 (+2 more).
   code(_codeV1_72_0, 'code', '1.72.0'),
   /// lucide `code-xml` 1.72.0.
   /// Web: components/mermaid/MermaidToolbar.tsx:3.
@@ -264,20 +270,23 @@ enum RaftGlyph {
   /// Legacy Flutter name; no Web import uses it.
   columns2(_columns2V1_72_0, 'columns-2', '1.72.0'),
   /// lucide `columns-3` 1.72.0.
-  /// Web: components/task/TasksPanel.tsx:40 (+1 more).
+  /// Web: components/task/TasksPanel.tsx:41 (+1 more).
   columns3(_columns3V1_72_0, 'columns-3', '1.72.0'),
   /// lucide `command` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   command(_commandV1_72_0, 'command', '1.72.0'),
-  /// lucide `ricons-comment` 0.1.1.
-  /// Web: apps/artifacts/ArtifactCommentItem.tsx:7 (+12 more).
-  comment(_riconsCommentV0_1_1, 'ricons-comment', '0.1.1'),
+  /// lucide `ricons-comment` 0.2.0.
+  /// Web: apps/artifacts/ArtifactCardBadges.tsx:6 (+12 more).
+  comment(_riconsCommentV0_2_0, 'ricons-comment', '0.2.0'),
+  /// lucide `compass` 1.72.0.
+  /// Web: features/webPreview/BrowserTabStrip.tsx:4.
+  compass(_compassV1_72_0, 'compass', '1.72.0'),
   /// lucide `cookie` 1.72.0.
   /// Web: pages/PublicServerPage.tsx:2.
   cookie(_cookieV1_72_0, 'cookie', '1.72.0'),
   /// lucide `copy` 1.72.0.
-  /// Web: components/FileViewerShell.tsx:21 (+21 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/copyable-code/copyable-code.mjs:139.
+  /// Web: apps/artifacts/PublicArtifactAiActions.tsx:3 (+24 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/copyable-code/copyable-code.mjs:135.
   copy(_copyV1_72_0, 'copy', '1.72.0'),
   /// lucide `copy-plus` 1.72.0.
   /// Web: features/webPreview/BrowserTabStrip.tsx:4.
@@ -286,35 +295,38 @@ enum RaftGlyph {
   /// Web: features/webPreview/BrowserTabStrip.tsx:4.
   copyX(_copyXV1_72_0, 'copy-x', '1.72.0'),
   /// lucide `corner-down-left` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   cornerDownLeft(_cornerDownLeftV1_72_0, 'corner-down-left', '1.72.0'),
   /// lucide `cpu` 1.72.0.
   /// Web: features/computer/ComputersRackToolbar.tsx:4.
   cpu(_cpuV1_72_0, 'cpu', '1.72.0'),
   /// lucide `credit-card` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+4 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+4 more).
   creditCard(_creditCardV1_72_0, 'credit-card', '1.72.0'),
   /// lucide `crown` 1.72.0.
   /// Web: features/settings/account/SoleOwnerTransferRow.tsx:20.
   crown(_crownV1_72_0, 'crown', '1.72.0'),
   /// lucide `delete` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   delete(_deleteV1_72_0, 'delete', '1.72.0'),
   /// lucide `dices` 1.72.0.
   /// Web: features/agent/CreateAgentDialog.tsx:6.
   dices(_dicesV1_72_0, 'dices', '1.72.0'),
-  /// lucide `ricons-direct-message` 0.1.1.
-  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:11 (+8 more).
-  directMessage(_riconsDirectMessageV0_1_1, 'ricons-direct-message', '0.1.1'),
+  /// lucide `ricons-direct-message` 0.2.0.
+  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:11 (+10 more).
+  directMessage(_riconsDirectMessageV0_2_0, 'ricons-direct-message', '0.2.0'),
+  /// lucide `door-open` 1.72.0.
+  /// Web: features/channel/EditChannelDialog.tsx:20 (+3 more).
+  doorOpen(_doorOpenV1_72_0, 'door-open', '1.72.0'),
   /// lucide `download` 1.72.0.
-  /// Web: apps/artifacts/ArtifactAttachment.tsx:6 (+18 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/text-link/text-link.mjs:102.
+  /// Web: apps/artifacts/ArtifactAttachment.tsx:6 (+19 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/text-link/text-link.mjs:102.
   download(_downloadV1_72_0, 'download', '1.72.0'),
   /// lucide `ellipsis` 1.72.0.
-  /// Web: components/channel/PinnedArtifactRow.tsx:4 (+3 more).
+  /// Web: components/channel/PinnedArtifactRow.tsx:4 (+5 more).
   ellipsis(_ellipsisV1_72_0, 'ellipsis', '1.72.0'),
   /// lucide `ellipsis-vertical` 1.72.0.
-  /// Web: apps/artifacts/ArtifactAttachment.tsx:6 (+22 more).
+  /// Web: apps/artifacts/ArtifactAttachment.tsx:6 (+25 more).
   ellipsisVertical(_ellipsisVerticalV1_72_0, 'ellipsis-vertical', '1.72.0'),
   /// lucide `external-link` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
@@ -323,11 +335,11 @@ enum RaftGlyph {
   /// Web: components/agent/AgentWorkspace.tsx:14 (+4 more).
   eye(_eyeV1_72_0, 'eye', '1.72.0'),
   /// lucide `eye-off` 1.72.0.
-  /// Web: components/agent/AgentWorkspace.tsx:15 (+1 more).
+  /// Web: components/agent/AgentWorkspace.tsx:15.
   eyeOff(_eyeOffV1_72_0, 'eye-off', '1.72.0'),
-  /// lucide `ricons-feedback` 0.1.1.
-  /// Web: components/layout/HelpMenu.tsx:6 (+4 more).
-  feedback(_riconsFeedbackV0_1_1, 'ricons-feedback', '0.1.1'),
+  /// lucide `ricons-feedback` 0.2.0.
+  /// Web: components/layout/HelpMenu.tsx:14 (+4 more).
+  feedback(_riconsFeedbackV0_2_0, 'ricons-feedback', '0.2.0'),
   /// lucide `file` 1.72.0.
   /// Web: components/agent/AgentWorkspace.tsx:9 (+1 more).
   file(_fileV1_72_0, 'file', '1.72.0'),
@@ -353,11 +365,11 @@ enum RaftGlyph {
   /// Web: components/agent/AgentWorkspace.tsx:10.
   fileSymlink(_fileSymlinkV1_72_0, 'file-symlink', '1.72.0'),
   /// lucide `file-text` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCardParts.tsx:3 (+13 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/composer/composer-drop-overlay.mjs:42.
+  /// Web: apps/artifacts/ArtifactCardParts.tsx:3 (+14 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/composer/composer-drop-overlay.mjs:42.
   fileText(_fileTextV1_72_0, 'file-text', '1.72.0'),
   /// lucide `file-up` 1.72.0.
-  /// Web: components/channel/ActiveUploadRow.tsx:2.
+  /// Web: apps/artifacts/ArtifactShareMenu.tsx:4 (+1 more).
   fileUp(_fileUpV1_72_0, 'file-up', '1.72.0'),
   /// lucide `file-play` 1.72.0.
   /// Web: apps/artifacts/ArtifactCardParts.tsx:3.
@@ -366,7 +378,7 @@ enum RaftGlyph {
   /// Web: apps/artifacts/ArtifactContent.tsx:3 (+6 more).
   fileX(_fileXV1_72_0, 'file-x', '1.72.0'),
   /// lucide `flag` 1.72.0.
-  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:9.
+  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:9 (+1 more).
   flag(_flagV1_72_0, 'flag', '1.72.0'),
   /// lucide `flask-conical` 1.72.0.
   /// Web: components/agent/AgentActivityOverview.tsx:5 (+3 more).
@@ -378,28 +390,31 @@ enum RaftGlyph {
   /// Web: apps/artifacts/ArtifactFilesPanel.tsx:4 (+1 more).
   folderDown(_folderDownV1_72_0, 'folder-down', '1.72.0'),
   /// lucide `folder-input` 1.72.0.
-  /// Web: components/channel/ChannelSectionSelect.tsx:3 (+2 more).
+  /// Web: components/channel/ChannelSectionSelect.tsx:3 (+3 more).
   folderInput(_folderInputV1_72_0, 'folder-input', '1.72.0'),
   /// lucide `folder-open` 1.72.0.
   /// Web: components/agent/AgentSkills.tsx:3 (+5 more).
   folderOpen(_folderOpenV1_72_0, 'folder-open', '1.72.0'),
   /// lucide `folder-plus` 1.72.0.
-  /// Web: components/channel/ChannelSectionSelect.tsx:3 (+3 more).
+  /// Web: components/channel/ChannelSectionSelect.tsx:3 (+4 more).
   folderPlus(_folderPlusV1_72_0, 'folder-plus', '1.72.0'),
-  /// lucide `ricons-follow-artifact` 0.1.1.
-  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:32.
-  followArtifact(_riconsFollowArtifactV0_1_1, 'ricons-follow-artifact', '0.1.1'),
-  /// lucide `ricons-follow-thread` 0.1.1.
-  /// Web: components/message/MessageItem.tsx:86 (+3 more).
-  followThread(_riconsFollowThreadV0_1_1, 'ricons-follow-thread', '0.1.1'),
+  /// lucide `ricons-follow-artifact` 0.2.0.
+  /// Web: apps/artifacts/ArtifactHomeMenu.tsx:12 (+1 more).
+  followArtifact(_riconsFollowArtifactV0_2_0, 'ricons-follow-artifact', '0.2.0'),
+  /// lucide `ricons-follow-thread` 0.2.0.
+  /// Web: components/message/MessageItem.tsx:95 (+3 more).
+  followThread(_riconsFollowThreadV0_2_0, 'ricons-follow-thread', '0.2.0'),
   /// lucide `forward` 1.72.0.
-  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:11 (+2 more).
+  /// Web: apps/artifacts/ArtifactShareMenu.tsx:4 (+2 more).
   forward(_forwardV1_72_0, 'forward', '1.72.0'),
   /// lucide `git-branch` 1.72.0.
-  /// Web: components/channel/CreateJointChannelDialog.tsx:3 (+3 more).
+  /// Web: apps/artifacts/artifactShareHost.ts:3 (+1 more).
   gitBranch(_gitBranchV1_72_0, 'git-branch', '1.72.0'),
+  /// lucide `git-fork` 1.72.0.
+  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:11.
+  gitFork(_gitForkV1_72_0, 'git-fork', '1.72.0'),
   /// lucide `globe` 1.72.0.
-  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+15 more).
+  /// Web: apps/artifacts/ArtifactCardBadges.tsx:4 (+15 more).
   globe(_globeV1_72_0, 'globe', '1.72.0'),
   /// lucide `earth` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
@@ -411,7 +426,7 @@ enum RaftGlyph {
   /// Web: components/layout/useSystemNotifications.tsx:4.
   hardDrive(_hardDriveV1_72_0, 'hard-drive', '1.72.0'),
   /// lucide `hash` 1.72.0.
-  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+14 more).
+  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+15 more).
   hash(_hashV1_72_0, 'hash', '1.72.0'),
   /// lucide `letter-h` 1.72.0.
   /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
@@ -423,14 +438,14 @@ enum RaftGlyph {
   /// Web: apps/artifacts/ArtifactVersionHistory.tsx:4 (+4 more).
   history(_rotateCcwClockV1_72_0, 'rotate-ccw-clock', '1.72.0'),
   /// lucide `house` 1.72.0.
-  /// Web: components/layout/MainLayout.tsx:122 (+1 more).
+  /// Web: components/layout/MainLayout.tsx:129 (+1 more).
   home(_houseV1_72_0, 'house', '1.72.0'),
   /// lucide `house` 1.72.0.
   /// Web: apps/artifacts/ArtifactFilesPanel.tsx:4.
   house(_houseV1_72_0, 'house', '1.72.0'),
   /// lucide `image` 1.72.0.
   /// Web: apps/artifacts/ArtifactCardExcerpt.tsx:4 (+6 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/composer/composer-drop-overlay.mjs:50.
+  /// raft-ui: raft-ui@0.107.0/dist/components/composer/composer-drop-overlay.mjs:50.
   image(_imageV1_72_0, 'image', '1.72.0'),
   /// lucide `image-off` 1.72.0.
   /// Web: apps/artifacts/ArtifactCommentGallery.tsx:3 (+4 more).
@@ -442,31 +457,31 @@ enum RaftGlyph {
   /// Web: apps/artifacts/ArtifactDashboardToolbar.tsx:4 (+3 more).
   inbox(_inboxV1_72_0, 'inbox', '1.72.0'),
   /// lucide `info` 1.72.0.
-  /// Web: assistant/AssistantPaused.tsx:14 (+15 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/message-action-card/message-action-card.mjs:280 (+2 more).
+  /// Web: assistant/AssistantPaused.tsx:14 (+18 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/message-action-card/message-action-card.mjs:281 (+2 more).
   info(_infoV1_72_0, 'info', '1.72.0'),
   /// lucide `italic` 1.72.0.
-  /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
+  /// Web: features/composer/ComposerFormatBar.tsx:4.
   italic(_italicV1_72_0, 'italic', '1.72.0'),
-  /// lucide `ricons-join-channel` 0.1.1.
+  /// lucide `ricons-join-channel` 0.2.0.
   /// Web: components/message/ForwardComposerWarnings.tsx:4 (+2 more).
-  joinChannel(_riconsJoinChannelV0_1_1, 'ricons-join-channel', '0.1.1'),
-  /// lucide `ricons-join-joint-channel` 0.1.1.
+  joinChannel(_riconsJoinChannelV0_2_0, 'ricons-join-channel', '0.2.0'),
+  /// lucide `ricons-join-joint-channel` 0.2.0.
   /// Web: components/layout/useSystemNotifications.tsx:5.
-  joinJointChannel(_riconsJoinJointChannelV0_1_1, 'ricons-join-joint-channel', '0.1.1'),
-  /// lucide `ricons-join-private-channel` 0.1.1.
-  joinPrivateChannel(_riconsJoinPrivateChannelV0_1_1, 'ricons-join-private-channel', '0.1.1'),
+  joinJointChannel(_riconsJoinJointChannelV0_2_0, 'ricons-join-joint-channel', '0.2.0'),
+  /// lucide `ricons-join-private-channel` 0.2.0.
+  joinPrivateChannel(_riconsJoinPrivateChannelV0_2_0, 'ricons-join-private-channel', '0.2.0'),
   /// lucide `keyboard` 1.72.0.
-  /// Web: components/layout/HelpMenu.tsx:4 (+2 more).
+  /// Web: components/layout/HelpMenu.tsx:5 (+2 more).
   keyboard(_keyboardV1_72_0, 'keyboard', '1.72.0'),
   /// lucide `key-round` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+8 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+13 more).
   keyRound(_keyRoundV1_72_0, 'key-round', '1.72.0'),
   /// lucide `languages` 1.72.0.
-  /// Web: components/message/MessageItem.tsx:16 (+5 more).
+  /// Web: components/message/MessageItem.tsx:22 (+5 more).
   languages(_languagesV1_72_0, 'languages', '1.72.0'),
   /// lucide `laptop` 1.72.0.
-  /// Web: components/deeplinks/DesktopAppLinkBanner.tsx:3 (+3 more).
+  /// Web: components/deeplinks/DesktopAppLinkBannerGate.tsx:3 (+4 more).
   laptop(_laptopV1_72_0, 'laptop', '1.72.0'),
   /// lucide `layout-grid` 1.72.0.
   /// Web: apps/artifacts/ArtifactDashboardToolbar.tsx:4 (+1 more).
@@ -474,65 +489,56 @@ enum RaftGlyph {
   /// lucide `layout-list` 1.72.0.
   /// Web: components/apps/AppsToolbar.tsx:3 (+3 more).
   layoutList(_layoutListV1_72_0, 'layout-list', '1.72.0'),
-  /// lucide `ricons-leave-channel` 0.1.1.
-  /// Web: components/channel/channelKindIcon.tsx:1.
-  leaveChannel(_riconsLeaveChannelV0_1_1, 'ricons-leave-channel', '0.1.1'),
-  /// lucide `ricons-leave-joint-channel` 0.1.1.
-  /// Web: components/channel/channelKindIcon.tsx:1.
-  leaveJointChannel(_riconsLeaveJointChannelV0_1_1, 'ricons-leave-joint-channel', '0.1.1'),
-  /// lucide `ricons-leave-private-channel` 0.1.1.
-  /// Web: components/channel/channelKindIcon.tsx:1.
-  leavePrivateChannel(_riconsLeavePrivateChannelV0_1_1, 'ricons-leave-private-channel', '0.1.1'),
   /// lucide `lightbulb` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+1 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+1 more).
   lightbulb(_lightbulbV1_72_0, 'lightbulb', '1.72.0'),
   /// lucide `link` 1.72.0.
-  /// Web: apps/artifacts/ArtifactHomeMenu.tsx:4 (+16 more).
+  /// Web: apps/artifacts/ArtifactHomeMenu.tsx:4 (+20 more).
   link(_linkV1_72_0, 'link', '1.72.0'),
   /// lucide `link-2` 1.72.0.
-  /// Web: apps/artifacts/ArtifactBacklinks.tsx:4.
+  /// Web: apps/artifacts/ArtifactBacklinks.tsx:4 (+1 more).
   link2(_link2V1_72_0, 'link-2', '1.72.0'),
   /// lucide `link-2-off` 1.72.0.
   /// Web: pages/AccountDeletionCancelLinkPage.tsx:14.
   link2Off(_link2OffV1_72_0, 'link-2-off', '1.72.0'),
   /// lucide `list` 1.72.0.
-  /// Web: apps/artifacts/ArtifactDashboardToolbar.tsx:4 (+2 more).
+  /// Web: apps/artifacts/ArtifactDashboardToolbar.tsx:4 (+3 more).
   list(_listV1_72_0, 'list', '1.72.0'),
   /// lucide `list-checks` 1.72.0.
-  /// Web: components/machine/RuntimeUsageSurface.tsx:8 (+1 more).
+  /// Web: components/machine/RuntimeUsageSurface.tsx:8 (+3 more).
   listChecks(_listChecksV1_72_0, 'list-checks', '1.72.0'),
   /// lucide `list-filter` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentsReviewParts.tsx:3 (+2 more).
+  /// Web: apps/artifacts/ArtifactCommentsReviewParts.tsx:3 (+3 more).
   listFilter(_listFilterV1_72_0, 'list-filter', '1.72.0'),
   /// lucide `list-ordered` 1.72.0.
-  /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
+  /// Web: features/composer/ComposerFormatBar.tsx:4.
   listOrdered(_listOrderedV1_72_0, 'list-ordered', '1.72.0'),
   /// lucide `list-todo` 1.72.0.
-  /// Web: components/agentContextView/AgentContextViewRaftNotice.tsx:4 (+15 more).
+  /// Web: components/agentContextView/AgentContextViewRaftNotice.tsx:4 (+16 more).
   listTodo(_listTodoV1_72_0, 'list-todo', '1.72.0'),
   /// lucide `loader-circle` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:370.
+  /// raft-ui: raft-ui@0.107.0/dist/components/combobox-select/combobox-select.mjs:371.
   loaderCircle(_loaderCircleV1_72_0, 'loader-circle', '1.72.0'),
   /// lucide `locate-fixed` 1.72.0.
   /// Web: components/agentContextView/AgentContextViewToolStep.tsx:4 (+1 more).
   locateFixed(_locateFixedV1_72_0, 'locate-fixed', '1.72.0'),
   /// lucide `lock` 1.72.0.
-  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+6 more).
+  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+11 more).
   lock(_lockV1_72_0, 'lock', '1.72.0'),
   /// lucide `lock-keyhole` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   lockKeyhole(_lockKeyholeV1_55_0, 'lock-keyhole', '1.55.0'),
   /// lucide `log-in` 1.72.0.
-  /// Web: apps/artifacts/ArtifactFrame.tsx:4 (+10 more).
+  /// Web: apps/artifacts/ArtifactFrameState.tsx:4 (+12 more).
   logIn(_logInV1_72_0, 'log-in', '1.72.0'),
   /// lucide `log-out` 1.72.0.
   /// Web: components/auth/EmailVerificationPage.tsx:6 (+2 more).
   logOut(_logOutV1_72_0, 'log-out', '1.72.0'),
   /// lucide `mail` 1.72.0.
-  /// Web: components/channel/ExternalInviteRows.tsx:2 (+4 more).
+  /// Web: components/channel/ExternalInviteRows.tsx:2 (+3 more).
   mail(_mailV1_72_0, 'mail', '1.72.0'),
   /// lucide `map-pin` 1.72.0.
-  /// Web: components/message/AttachmentCommentsPanel.tsx:3 (+5 more).
+  /// Web: components/message/AttachmentCommentsPanel.tsx:3 (+4 more).
   mapPin(_mapPinV1_72_0, 'map-pin', '1.72.0'),
   /// lucide `map-pin-off` 1.72.0.
   /// Web: apps/artifacts/ArtifactCommentBubble.tsx:3 (+2 more).
@@ -541,7 +547,7 @@ enum RaftGlyph {
   /// Legacy Flutter name; no Web import uses it.
   maximize(_maximizeV1_72_0, 'maximize', '1.72.0'),
   /// lucide `maximize-2` 1.72.0.
-  /// Web: apps/artifacts/ArtifactViewer.tsx:4 (+5 more).
+  /// Web: apps/artifacts/ArtifactViewer.tsx:4 (+6 more).
   maximize2(_maximize2V1_72_0, 'maximize-2', '1.72.0'),
   /// lucide `megaphone` 1.72.0.
   /// Web: components/channel/ChannelAnnouncementStrip.tsx:4.
@@ -549,9 +555,9 @@ enum RaftGlyph {
   /// lucide `menu` 1.72.0.
   /// Legacy Flutter name; no Web import uses it.
   menu(_menuV1_72_0, 'menu', '1.72.0'),
-  /// lucide `ricons-message` 0.1.1.
+  /// lucide `ricons-message` 0.2.0.
   /// Web: apps/artifacts/ArtifactOriginLink.tsx:4 (+16 more).
-  message(_riconsMessageV0_1_1, 'ricons-message', '0.1.1'),
+  message(_riconsMessageV0_2_0, 'ricons-message', '0.2.0'),
   /// lucide `message-circle` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   messageCircle(_messageCircleV1_55_0, 'message-circle', '1.55.0'),
@@ -561,60 +567,63 @@ enum RaftGlyph {
   /// lucide `message-circle-plus` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   messageCirclePlus(_messageCirclePlusV1_55_0, 'message-circle-plus', '1.55.0'),
+  /// lucide `message-circle-question-mark` 1.72.0.
+  /// Web: features/thread/ToAnswerList.tsx:4 (+1 more).
+  messageCircleQuestionMark(_messageCircleQuestionMarkV1_72_0, 'message-circle-question-mark', '1.72.0'),
   /// lucide `message-square` 1.72.0.
-  /// Web: @botiverse/hands-feedback-react@0.5.6/src/components.tsx:24.
+  /// Web: @botiverse/hands-feedback-react@0.6.0/src/components.tsx:24.
   messageSquare(_messageSquareV1_72_0, 'message-square', '1.72.0'),
   /// lucide `message-square-check` 1.72.0.
-  /// Web: components/layout/SidebarReadToggleMenuItem.tsx:3 (+2 more).
+  /// Web: components/layout/SidebarReadToggleMenuItem.tsx:4 (+3 more).
   messageSquareCheck(_messageSquareCheckV1_72_0, 'message-square-check', '1.72.0'),
   /// lucide `message-square-dashed` 1.72.0.
   /// Web: components/agent/AgentActivityOverview.tsx:5.
   messageSquareDashed(_messageSquareDashedV1_72_0, 'message-square-dashed', '1.72.0'),
   /// lucide `message-square-dot` 1.72.0.
-  /// Web: components/layout/SidebarReadToggleMenuItem.tsx:3 (+5 more).
+  /// Web: components/layout/SidebarReadToggleMenuItem.tsx:4 (+5 more).
   messageSquareDot(_messageSquareDotV1_72_0, 'message-square-dot', '1.72.0'),
   /// lucide `message-square-more` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   messageSquareMore(_messageSquareMoreV1_55_0, 'message-square-more', '1.55.0'),
   /// lucide `message-square-plus` 1.72.0.
-  /// Web: @botiverse/hands-feedback-react@0.5.6/src/components.tsx:25.
+  /// Web: features/composer/ComposerQuoteBlocks.tsx:3 (+1 more).
   messageSquarePlus(_messageSquarePlusV1_72_0, 'message-square-plus', '1.72.0'),
   /// lucide `message-square-text` 1.72.0.
   /// Web: raftbench/EvidenceChip.tsx:4.
   messageSquareText(_messageSquareTextV1_72_0, 'message-square-text', '1.72.0'),
   /// lucide `mic` 1.72.0.
-  /// Web: features/agent/AgentVoiceCallPanel.tsx:11 (+2 more).
+  /// Web: apps/artifacts/ArtifactPhoneTalkMic.tsx:2 (+5 more).
   mic(_micV1_72_0, 'mic', '1.72.0'),
   /// lucide `mic-off` 1.72.0.
-  /// Web: features/agent/AgentVoiceCallPanel.tsx:11 (+1 more).
+  /// Web: features/agent/AgentVoiceCallPanel.tsx:12 (+1 more).
   micOff(_micOffV1_72_0, 'mic-off', '1.72.0'),
   /// lucide `minimize` 1.72.0.
   /// Legacy Flutter name; no Web import uses it.
   minimize(_minimizeV1_72_0, 'minimize', '1.72.0'),
   /// lucide `minimize-2` 1.72.0.
-  /// Web: apps/artifacts/ArtifactViewer.tsx:4 (+3 more).
+  /// Web: apps/artifacts/ArtifactViewer.tsx:4 (+4 more).
   minimize2(_minimize2V1_72_0, 'minimize-2', '1.72.0'),
   /// lucide `minus` 1.72.0.
-  /// Web: components/billing/AddSeatsDialog.tsx:4 (+3 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/checkbox/checkbox-indicator.mjs:2.
+  /// Web: components/billing/AddSeatsDialog.tsx:4 (+4 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/checkbox/checkbox-indicator.mjs:2.
   minus(_minusV1_72_0, 'minus', '1.72.0'),
   /// lucide `monitor` 1.72.0.
-  /// Web: apps/artifacts/artifactHostMenu.tsx:3 (+19 more).
+  /// Web: apps/artifacts/artifactHostMenu.tsx:2 (+19 more).
   monitor(_monitorV1_72_0, 'monitor', '1.72.0'),
   /// lucide `monitor-off` 1.72.0.
   /// Web: components/agentContextView/AgentContextViewPanel.tsx:4.
   monitorOff(_monitorOffV1_72_0, 'monitor-off', '1.72.0'),
   /// lucide `monitor-smartphone` 1.72.0.
-  /// Web: apps/artifacts/ArtifactReviewParts.tsx:7 (+2 more).
+  /// Web: features/settings/account/SignedInDevicesSection.tsx:2.
   monitorSmartphone(_monitorSmartphoneV1_72_0, 'monitor-smartphone', '1.72.0'),
   /// lucide `monitor-x` 1.72.0.
-  /// Web: components/layout/MainLayout.tsx:122 (+1 more).
+  /// Web: components/layout/MainLayout.tsx:129 (+1 more).
   monitorX(_monitorXV1_72_0, 'monitor-x', '1.72.0'),
   /// lucide `moon` 1.72.0.
   /// Web: components/notifications/PausedNotificationsIndicator.tsx:7 (+1 more).
   moon(_moonV1_72_0, 'moon', '1.72.0'),
   /// lucide `ellipsis` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/fit-toolbar/fit-toolbar.mjs:543 (+1 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/fit-toolbar/fit-toolbar.mjs:543 (+1 more).
   moreHorizontal(_ellipsisV1_72_0, 'ellipsis', '1.72.0'),
   /// lucide `move-left` 1.72.0.
   /// Web: components/task/columnMoves.ts:2.
@@ -623,7 +632,7 @@ enum RaftGlyph {
   /// Web: components/task/columnMoves.ts:2 (+1 more).
   moveRight(_moveRightV1_72_0, 'move-right', '1.72.0'),
   /// lucide `eighth-notes` 1.72.0.
-  /// Web: components/message/MessageItem.tsx:16 (+1 more).
+  /// Web: components/message/MessageItem.tsx:22 (+1 more).
   music(_eighthNotesV1_72_0, 'eighth-notes', '1.72.0'),
   /// lucide `network` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
@@ -631,11 +640,14 @@ enum RaftGlyph {
   /// lucide `octagon-exclamation-point` 1.72.0.
   /// Web: components/task/TaskDeleteConfirmDialog.tsx:3 (+2 more).
   octagonAlert(_octagonExclamationPointV1_72_0, 'octagon-exclamation-point', '1.72.0'),
+  /// lucide `ricons-open-in-new-window` 0.2.0.
+  /// Web: apps/artifacts/ArtifactCardBadges.tsx:6 (+6 more).
+  openInNewWindow(_riconsOpenInNewWindowV0_2_0, 'ricons-open-in-new-window', '0.2.0'),
   /// lucide `option` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/kbd/kbd-shortcut.mjs:6.
+  /// raft-ui: raft-ui@0.107.0/dist/components/kbd/kbd-shortcut.mjs:6.
   option(_optionV1_72_0, 'option', '1.72.0'),
   /// lucide `package` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+1 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+1 more).
   package(_packageV1_72_0, 'package', '1.72.0'),
   /// lucide `palette` 1.72.0.
   /// Web: components/settings/ServerThemeSection.tsx:1 (+2 more).
@@ -649,17 +661,17 @@ enum RaftGlyph {
   /// lucide `panel-right` 1.72.0.
   /// Web: components/message/MessageCardBody.tsx:3.
   panelRight(_panelRightV1_72_0, 'panel-right', '1.72.0'),
-  /// lucide `panel-right-close` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentsPanel.tsx:4.
-  panelRightClose(_panelRightCloseV1_72_0, 'panel-right-close', '1.72.0'),
   /// lucide `panel-right-open` 1.72.0.
   /// Web: apps/artifacts/ArtifactHomeMenu.tsx:4.
   panelRightOpen(_panelRightOpenV1_72_0, 'panel-right-open', '1.72.0'),
   /// lucide `panels-top-left` 1.72.0.
-  /// Web: apps/artifacts/ArtifactViewer.tsx:4.
+  /// Web: apps/artifacts/ArtifactViewer.tsx:4 (+2 more).
   panelsTopLeft(_panelsTopLeftV1_72_0, 'panels-top-left', '1.72.0'),
+  /// lucide `panel-top` 1.72.0.
+  /// Web: components/layout/RailMore.tsx:4 (+1 more).
+  panelTop(_panelTopV1_72_0, 'panel-top', '1.72.0'),
   /// lucide `paperclip` 1.72.0.
-  /// Web: apps/artifacts/ArtifactRecentTitle.tsx:4 (+9 more).
+  /// Web: apps/artifacts/ArtifactRecentTitle.tsx:4 (+8 more).
   paperclip(_paperclipV1_72_0, 'paperclip', '1.72.0'),
   /// lucide `pause` 1.72.0.
   /// Web: components/agent/AgentProfileOverflowMenu.tsx:1 (+1 more).
@@ -674,36 +686,42 @@ enum RaftGlyph {
   /// Web: components/agent/AgentProfileOverflowMenu.tsx:1 (+1 more).
   phone(_phoneV1_72_0, 'phone', '1.72.0'),
   /// lucide `phone-off` 1.72.0.
-  /// Web: features/agent/AgentVoiceCallPanel.tsx:11.
+  /// Web: features/agent/AgentVoiceCallPanel.tsx:12.
   phoneOff(_phoneOffV1_72_0, 'phone-off', '1.72.0'),
+  /// lucide `picture-in-picture-2` 1.72.0.
+  /// Web: apps/artifacts/artifactHostMenu.tsx:2.
+  pictureInPicture2(_pictureInPicture2V1_72_0, 'picture-in-picture-2', '1.72.0'),
   /// lucide `pin` 1.72.0.
-  /// Web: components/channel/ChannelAnnouncementField.tsx:4 (+5 more).
+  /// Web: components/channel/ChannelAnnouncementField.tsx:4 (+6 more).
   pin(_pinV1_72_0, 'pin', '1.72.0'),
   /// lucide `pin-off` 1.72.0.
-  /// Web: components/channel/ChannelPinMenuItem.tsx:1 (+3 more).
+  /// Web: components/channel/ChannelPinMenuItem.tsx:1 (+4 more).
   pinOff(_pinOffV1_72_0, 'pin-off', '1.72.0'),
   /// lucide `play` 1.72.0.
   /// Web: components/agent/AgentProfileOverflowMenu.tsx:1 (+4 more).
   play(_playV1_72_0, 'play', '1.72.0'),
   /// lucide `plug` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+7 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+8 more).
   plug(_plugV1_72_0, 'plug', '1.72.0'),
   /// lucide `plus` 1.72.0.
-  /// Web: components/billing/AddSeatsDialog.tsx:4 (+37 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/combobox-select/combobox-select.mjs:40 (+2 more).
+  /// Web: components/billing/AddSeatsDialog.tsx:4 (+40 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/combobox-select/combobox-select.mjs:41 (+2 more).
   plus(_plusV1_72_0, 'plus', '1.72.0'),
   /// lucide `power` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   power(_powerV1_55_0, 'power', '1.55.0'),
+  /// lucide `quote` 1.72.0.
+  /// Web: features/composer/ComposerFormatBar.tsx:4.
+  quote(_quoteV1_72_0, 'quote', '1.72.0'),
   /// lucide `redo-2` 1.72.0.
   /// Web: apps/artifacts/ArtifactReviewParts.tsx:7.
   redo2(_redo2V1_72_0, 'redo-2', '1.72.0'),
   /// lucide `refresh-cw` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentGallery.tsx:3 (+31 more).
+  /// Web: apps/artifacts/ArtifactCommentGallery.tsx:3 (+29 more).
   refreshCw(_refreshCwV1_72_0, 'refresh-cw', '1.72.0'),
-  /// lucide `ricons-reopen-task` 0.1.1.
+  /// lucide `ricons-reopen-task` 0.2.0.
   /// Web: apps/artifacts/ArtifactThreadResolution.tsx:4 (+1 more).
-  reopenTask(_riconsReopenTaskV0_1_1, 'ricons-reopen-task', '0.1.1'),
+  reopenTask(_riconsReopenTaskV0_2_0, 'ricons-reopen-task', '0.2.0'),
   /// lucide `repeat` 1.72.0.
   /// Web: components/agent/AgentRemindersSection.tsx:2 (+1 more).
   repeat(_repeatV1_72_0, 'repeat', '1.72.0'),
@@ -711,14 +729,14 @@ enum RaftGlyph {
   /// Web: components/channel/PinnedArtifactRow.tsx:4.
   replace(_replaceV1_72_0, 'replace', '1.72.0'),
   /// lucide `reply` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentThreadCard.tsx:6.
+  /// Legacy Flutter name; no Web import uses it.
   reply(_replyV1_72_0, 'reply', '1.72.0'),
   /// lucide `rotate-ccw` 1.72.0.
   /// Web: components/agent/AgentProfileOverflowMenu.tsx:1 (+6 more).
   rotateCcw(_rotateCcwV1_72_0, 'rotate-ccw', '1.72.0'),
-  /// lucide `rotate-cw` 1.55.0.
-  /// Legacy Flutter name; no Web import uses it.
-  rotateCw(_rotateCwV1_55_0, 'rotate-cw', '1.55.0'),
+  /// lucide `rotate-cw` 1.72.0.
+  /// Web: components/layout/RailAppPlace.tsx:4.
+  rotateCw(_rotateCwV1_72_0, 'rotate-cw', '1.72.0'),
   /// lucide `rows-3` 1.72.0.
   /// Web: features/computer/ComputersRackToolbar.tsx:4 (+1 more).
   rows3(_rows3V1_72_0, 'rows-3', '1.72.0'),
@@ -733,7 +751,7 @@ enum RaftGlyph {
   scrollText(_scrollTextV1_72_0, 'scroll-text', '1.72.0'),
   /// lucide `search` 1.72.0.
   /// Web: apps/artifacts/ArtifactCommentSearchField.tsx:4 (+27 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/choice-list/choice-list.mjs:254 (+1 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/choice-list/choice-list.mjs:257 (+1 more).
   search(_searchV1_72_0, 'search', '1.72.0'),
   /// lucide `search-x` 1.72.0.
   /// Web: components/agentContextView/AgentContextViewPanel.tsx:4 (+5 more).
@@ -742,13 +760,13 @@ enum RaftGlyph {
   /// Web: assistant/DelegatedReceiptCard.tsx:3 (+4 more).
   send(_sendV1_72_0, 'send', '1.72.0'),
   /// lucide `server` 1.72.0.
-  /// Web: components/externalInvite/InviteWaysIn.tsx:2 (+2 more).
+  /// Web: components/externalInvite/InviteWaysIn.tsx:2 (+3 more).
   server(_serverV1_72_0, 'server', '1.72.0'),
   /// lucide `server-off` 1.72.0.
-  /// Web: App.tsx:98.
+  /// Web: App.tsx:105.
   serverOff(_serverOffV1_72_0, 'server-off', '1.72.0'),
   /// lucide `settings` 1.72.0.
-  /// Web: App.tsx:98 (+7 more).
+  /// Web: App.tsx:105 (+8 more).
   settings(_settingsV1_72_0, 'settings', '1.72.0'),
   /// lucide `settings-2` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
@@ -757,7 +775,7 @@ enum RaftGlyph {
   /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
   shapes(_shapesV1_72_0, 'shapes', '1.72.0'),
   /// lucide `share` 1.72.0.
-  /// Web: apps/artifacts/ArtifactShareFileItem.tsx:3.
+  /// Web: apps/artifacts/ArtifactShareMenu.tsx:4 (+1 more).
   share(_shareV1_72_0, 'share', '1.72.0'),
   /// lucide `share-2` 1.72.0.
   /// Web: components/message/SelectShareLightbox.tsx:5.
@@ -769,19 +787,19 @@ enum RaftGlyph {
   /// Web: components/settings/settingsNavigation.ts:10 (+3 more).
   shield(_shieldV1_72_0, 'shield', '1.72.0'),
   /// lucide `shield-exclamation-point` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+3 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+3 more).
   shieldAlert(_shieldExclamationPointV1_72_0, 'shield-exclamation-point', '1.72.0'),
   /// lucide `shield-check` 1.72.0.
-  /// Web: components/settings/TwoStepVerificationSection.tsx:53 (+1 more).
+  /// Web: components/settings/TwoStepVerificationSection.tsx:54 (+1 more).
   shieldCheck(_shieldCheckV1_72_0, 'shield-check', '1.72.0'),
   /// lucide `shield-off` 1.72.0.
-  /// Web: apps/artifacts/ArtifactFrame.tsx:4.
+  /// Web: apps/artifacts/ArtifactFrameState.tsx:4.
   shieldOff(_shieldOffV1_72_0, 'shield-off', '1.72.0'),
   /// lucide `shuffle` 1.72.0.
   /// Web: components/member/HumanAvatarBuilderDialog.tsx:4.
   shuffle(_shuffleV1_72_0, 'shuffle', '1.72.0'),
   /// lucide `sliders-horizontal` 1.72.0.
-  /// Web: features/channel/EditChannelDialog.tsx:19 (+1 more).
+  /// Web: features/channel/EditChannelDialog.tsx:20 (+1 more).
   slidersHorizontal(_slidersHorizontalV1_72_0, 'sliders-horizontal', '1.72.0'),
   /// lucide `smartphone` 1.72.0.
   /// Web: assistant/WeChatConnectedNotice.tsx:3 (+8 more).
@@ -792,6 +810,9 @@ enum RaftGlyph {
   /// lucide `face-slightly-smiling-plus` 1.72.0.
   /// Web: components/layout/SidebarSectionEmojiPicker.tsx:6 (+1 more).
   smilePlus(_faceSlightlySmilingPlusV1_72_0, 'face-slightly-smiling-plus', '1.72.0'),
+  /// lucide `sofa` 1.72.0.
+  /// Web: components/agent/agentLounge.ts:13.
+  sofa(_sofaV1_72_0, 'sofa', '1.72.0'),
   /// lucide `sparkles` 1.72.0.
   /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
   sparkles(_sparklesV1_72_0, 'sparkles', '1.72.0'),
@@ -804,12 +825,18 @@ enum RaftGlyph {
   /// lucide `square-check-big` 1.72.0.
   /// Web: apps/artifacts/ArtifactThreadResolution.tsx:2 (+1 more).
   squareCheckBig(_squareCheckBigV1_72_0, 'square-check-big', '1.72.0'),
+  /// lucide `square-code` 1.72.0.
+  /// Web: features/composer/ComposerFormatBar.tsx:4.
+  squareCode(_squareCodeV1_72_0, 'square-code', '1.72.0'),
   /// lucide `square-dashed-mouse-pointer` 1.72.0.
   /// Web: apps/artifacts/ArtifactReviewParts.tsx:7 (+1 more).
   squareDashedMousePointer(_squareDashedMousePointerV1_72_0, 'square-dashed-mouse-pointer', '1.72.0'),
   /// lucide `square-dashed-text` 1.72.0.
-  /// Web: components/message/MessageItem.tsx:16.
+  /// Web: components/message/MessageItem.tsx:22.
   squareDashedText(_squareDashedTextV1_72_0, 'square-dashed-text', '1.72.0'),
+  /// lucide `square-mouse-pointer` 1.72.0.
+  /// Web: features/apps/connected-apps/ConnectedAppCardButtonsSection.tsx:20.
+  squareMousePointer(_squareMousePointerV1_72_0, 'square-mouse-pointer', '1.72.0'),
   /// lucide `square-split-horizontal` 1.72.0.
   /// Legacy Flutter name; no Web import uses it.
   squareSplitHorizontal(_squareSplitHorizontalV1_72_0, 'square-split-horizontal', '1.72.0'),
@@ -817,13 +844,13 @@ enum RaftGlyph {
   /// Web: components/agentContextView/AgentContextViewToolStep.tsx:4 (+2 more).
   squareTerminal(_squareTerminalV1_72_0, 'square-terminal', '1.72.0'),
   /// lucide `star` 1.72.0.
-  /// Web: components/settings/mcpApps/McpConnectionRow.tsx:3 (+1 more).
+  /// Web: components/settings/mcpApps/McpAccountRow.tsx:20 (+2 more).
   star(_starV1_72_0, 'star', '1.72.0'),
-  /// lucide `store` 1.72.0.
-  /// Web: components/apps/AppsToolbar.tsx:3.
-  store(_storeV1_72_0, 'store', '1.72.0'),
+  /// lucide `star-off` 1.72.0.
+  /// Web: components/settings/mcpApps/McpAccountRow.tsx:20.
+  starOff(_starOffV1_72_0, 'star-off', '1.72.0'),
   /// lucide `strikethrough` 1.72.0.
-  /// Flutter-only glyph (message composer Markdown toolbar); no Web import uses it.
+  /// Web: features/composer/ComposerFormatBar.tsx:4.
   strikethrough(_strikethroughV1_72_0, 'strikethrough', '1.72.0'),
   /// lucide `sun` 1.72.0.
   /// Legacy Flutter name; no Web import uses it.
@@ -846,12 +873,21 @@ enum RaftGlyph {
   /// lucide `terminal` 1.72.0.
   /// Web: components/machine/ComputerCommandGuide.tsx:3 (+5 more).
   terminal(_terminalV1_72_0, 'terminal', '1.72.0'),
+  /// lucide `text-align-start` 1.72.0.
+  /// Web: components/task/TaskModalHead.tsx:4.
+  textAlignStart(_textAlignStartV1_72_0, 'text-align-start', '1.72.0'),
   /// lucide `text-quote` 1.72.0.
   /// Web: components/message/MessageHoverToolbar.tsx:6 (+3 more).
   textQuote(_textQuoteV1_72_0, 'text-quote', '1.72.0'),
-  /// lucide `ricons-thread` 0.1.1.
-  /// Web: assistant/AssistantContextChip.tsx:17 (+16 more).
-  thread(_riconsThreadV0_1_1, 'ricons-thread', '0.1.1'),
+  /// lucide `ricons-thread` 0.2.0.
+  /// Web: apps/artifacts/ArtifactBacklinksList.tsx:6 (+19 more).
+  thread(_riconsThreadV0_2_0, 'ricons-thread', '0.2.0'),
+  /// lucide `thumbs-down` 1.72.0.
+  /// Web: features/agent/AgentVoiceCallPanel.tsx:12.
+  thumbsDown(_thumbsDownV1_72_0, 'thumbs-down', '1.72.0'),
+  /// lucide `thumbs-up` 1.72.0.
+  /// Web: features/agent/AgentVoiceCallPanel.tsx:12.
+  thumbsUp(_thumbsUpV1_72_0, 'thumbs-up', '1.72.0'),
   /// lucide `ticket` 1.72.0.
   /// Web: components/auth/SecondFactorCodeEntry.tsx:15 (+2 more).
   ticket(_ticketV1_72_0, 'ticket', '1.72.0'),
@@ -859,11 +895,11 @@ enum RaftGlyph {
   /// Web: components/machine/RuntimeUsageSurface.tsx:8.
   timerReset(_timerResetV1_72_0, 'timer-reset', '1.72.0'),
   /// lucide `trash` 1.72.0.
-  /// Web: apps/artifacts/ArtifactCommentItem.tsx:5 (+27 more).
+  /// Web: apps/artifacts/ArtifactCommentItem.tsx:5 (+28 more).
   trash2(_trashV1_72_0, 'trash', '1.72.0'),
   /// lucide `triangle-exclamation-point` 1.72.0.
-  /// Web: apps/artifacts/ArtifactAttachment.tsx:6 (+38 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/toast/toast.mjs:9.
+  /// Web: apps/artifacts/ArtifactAttachment.tsx:6 (+41 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/toast/toast.mjs:9.
   triangleAlert(_triangleExclamationPointV1_72_0, 'triangle-exclamation-point', '1.72.0'),
   /// lucide `type` 1.72.0.
   /// Web: components/settings/settingsNavigation.ts:11 (+3 more).
@@ -871,45 +907,45 @@ enum RaftGlyph {
   /// lucide `undo-2` 1.72.0.
   /// Web: apps/artifacts/ArtifactHomeMenu.tsx:4 (+5 more).
   undo2(_undo2V1_72_0, 'undo-2', '1.72.0'),
-  /// lucide `ricons-unfollow-artifact` 0.1.1.
-  /// Web: apps/artifacts/ArtifactViewerMenu.tsx:32.
-  unfollowArtifact(_riconsUnfollowArtifactV0_1_1, 'ricons-unfollow-artifact', '0.1.1', smallNodes: _riconsUnfollowArtifactV0_1_1Small),
-  /// lucide `ricons-unfollow-thread` 0.1.1.
-  /// Web: components/message/MessageItem.tsx:86 (+3 more).
-  unfollowThread(_riconsUnfollowThreadV0_1_1, 'ricons-unfollow-thread', '0.1.1'),
+  /// lucide `ricons-unfollow-artifact` 0.2.0.
+  /// Web: apps/artifacts/ArtifactHomeMenu.tsx:12 (+1 more).
+  unfollowArtifact(_riconsUnfollowArtifactV0_2_0, 'ricons-unfollow-artifact', '0.2.0', smallNodes: _riconsUnfollowArtifactV0_2_0Small),
+  /// lucide `ricons-unfollow-thread` 0.2.0.
+  /// Web: components/message/MessageItem.tsx:95 (+3 more).
+  unfollowThread(_riconsUnfollowThreadV0_2_0, 'ricons-unfollow-thread', '0.2.0'),
   /// lucide `unlink` 1.72.0.
   /// Web: features/settings/account/AccountDeletionChecklist.tsx:32.
   unlink(_unlinkV1_72_0, 'unlink', '1.72.0'),
   /// lucide `unplug` 1.72.0.
-  /// Web: components/agent/AgentConnections.tsx:3 (+4 more).
+  /// Web: components/agent/AgentConnections.tsx:3 (+6 more).
   unplug(_unplugV1_72_0, 'unplug', '1.72.0'),
   /// lucide `upload` 1.72.0.
   /// Web: components/agent/AgentProfileEditDialog.tsx:3 (+4 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/composer/composer-drop-overlay.mjs:46.
+  /// raft-ui: raft-ui@0.107.0/dist/components/composer/composer-drop-overlay.mjs:46.
   upload(_uploadV1_72_0, 'upload', '1.72.0'),
   /// lucide `user` 1.72.0.
   /// Web: assistant/DelegatedReceiptCard.tsx:3 (+13 more).
   user(_userV1_72_0, 'user', '1.72.0'),
   /// lucide `circle-user-round` 1.72.0.
-  /// Web: components/task/TasksPanel.tsx:40 (+2 more).
+  /// Web: components/task/TasksPanel.tsx:41 (+2 more).
   userCircle2(_circleUserRoundV1_72_0, 'circle-user-round', '1.72.0'),
   /// lucide `user-minus` 1.72.0.
   /// Web: components/agentMigration/log/MigrationLogPage.tsx:5 (+1 more).
   userMinus(_userMinusV1_72_0, 'user-minus', '1.72.0'),
   /// lucide `user-plus` 1.72.0.
-  /// Web: components/actions/ActionCardSpecCard.tsx:32 (+13 more).
+  /// Web: components/actions/ActionCardSpecCard.tsx:34 (+13 more).
   userPlus(_userPlusV1_72_0, 'user-plus', '1.72.0'),
   /// lucide `user-round` 1.72.0.
-  /// Web: apps/artifacts/ArtifactAuthorFilter.tsx:3 (+4 more).
+  /// Web: apps/artifacts/ArtifactAuthorFilter.tsx:3 (+6 more).
   userRound(_userRoundV1_72_0, 'user-round', '1.72.0'),
   /// lucide `users` 1.72.0.
-  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+7 more).
+  /// Web: apps/artifacts/ArtifactConversationFilter.tsx:3 (+8 more).
   users(_usersV1_72_0, 'users', '1.72.0'),
   /// lucide `users-round` 1.72.0.
-  /// Web: components/layout/HelpMenu.tsx:4.
+  /// Web: components/layout/HelpMenu.tsx:5.
   usersRound(_usersRoundV1_72_0, 'users-round', '1.72.0'),
   /// lucide `user-x` 1.72.0.
-  /// Web: components/layout/MainLayout.tsx:122 (+2 more).
+  /// Web: components/layout/MainLayout.tsx:129 (+2 more).
   userX(_userXV1_72_0, 'user-x', '1.72.0'),
   /// lucide `video` 1.72.0.
   /// Web: components/message/ChannelFilesPanelFileRow.tsx:1.
@@ -918,10 +954,10 @@ enum RaftGlyph {
   /// Web: features/webPreview/BrowserSiteSettings.tsx:3.
   videoOff(_videoOffV1_72_0, 'video-off', '1.72.0'),
   /// lucide `volume-2` 1.72.0.
-  /// Web: components/message/MessageItem.tsx:16 (+3 more).
+  /// Web: components/message/MessageItem.tsx:22 (+3 more).
   volume2(_volume2V1_72_0, 'volume-2', '1.72.0'),
   /// lucide `volume-off` 1.72.0.
-  /// Web: features/agent/AgentVoiceCallPanel.tsx:11.
+  /// Web: features/agent/AgentVoiceCallPanel.tsx:12.
   volumeOff(_volumeOffV1_72_0, 'volume-off', '1.72.0'),
   /// lucide `volume-x` 1.72.0.
   /// Web: features/sidebar/rows/SidebarBrowserInUseMark.tsx:4 (+1 more).
@@ -936,17 +972,17 @@ enum RaftGlyph {
   /// Web: apps/artifacts/ArtifactCardExcerpt.tsx:4.
   workflow(_workflowV1_72_0, 'workflow', '1.72.0'),
   /// lucide `wrench` 1.72.0.
-  /// Web: components/agentContextView/AgentContextViewToolStep.tsx:4 (+1 more).
+  /// Web: components/agentContextView/AgentContextViewToolStep.tsx:4 (+2 more).
   wrench(_wrenchV1_72_0, 'wrench', '1.72.0'),
   /// lucide `x` 1.72.0.
-  /// Web: App.tsx:98 (+83 more).
-  /// raft-ui: raft-ui@0.102.11/dist/components/alert-dialog/alert-dialog.mjs:77 (+12 more).
+  /// Web: App.tsx:105 (+93 more).
+  /// raft-ui: raft-ui@0.107.0/dist/components/alert-dialog/alert-dialog.mjs:78 (+12 more).
   x(_xV1_72_0, 'x', '1.72.0'),
   /// lucide `circle-x` 1.55.0.
   /// Legacy Flutter name; no Web import uses it.
   xCircle(_circleXV1_55_0, 'circle-x', '1.55.0'),
   /// lucide `zap` 1.72.0.
-  /// raft-ui: raft-ui@0.102.11/dist/components/message-action-card/message-action-card.mjs:56.
+  /// raft-ui: raft-ui@0.107.0/dist/components/message-action-card/message-action-card.mjs:57.
   zap(_zapV1_72_0, 'zap', '1.72.0'),
   /// lucide `zoom-in` 1.72.0.
   /// Web: components/mermaid/MermaidToolbar.tsx:8.
@@ -1203,6 +1239,20 @@ const _buildingComplexV1_72_0 = <_LucideNode>[
   _LucideNode.path('M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2'),
   _LucideNode.path('M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16'),
 ];
+// building.js lucide-react 1.72.0 sha256 3866010fa640fad6
+const _buildingV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M12 10h.01'),
+  _LucideNode.path('M12 14h.01'),
+  _LucideNode.path('M12 6h.01'),
+  _LucideNode.path('M16 10h.01'),
+  _LucideNode.path('M16 14h.01'),
+  _LucideNode.path('M16 6h.01'),
+  _LucideNode.path('M8 10h.01'),
+  _LucideNode.path('M8 14h.01'),
+  _LucideNode.path('M8 6h.01'),
+  _LucideNode.path('M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3'),
+  _LucideNode(_LucideKind.rect, [4.0, 2.0, 16.0, 20.0, 2.0, 2.0]),
+];
 // calendar-check.js lucide-react 1.72.0 sha256 2f6e1245a38431d6
 const _calendarCheckV1_72_0 = <_LucideNode>[
   _LucideNode.path('M8 2v3'),
@@ -1290,6 +1340,11 @@ const _circleArrowUpV1_72_0 = <_LucideNode>[
 ];
 // circle-check-big.js lucide-react 1.55.0 sha256 ca64503bfd6db789
 const _circleCheckBigV1_55_0 = <_LucideNode>[
+  _LucideNode.path('M21.801 10A10 10 0 1 1 17 3.335'),
+  _LucideNode.path('m9 11 3 3L22 4'),
+];
+// circle-check-big.js lucide-react 1.72.0 sha256 753ab025a321b29b
+const _circleCheckBigV1_72_0 = <_LucideNode>[
   _LucideNode.path('M21.801 10A10 10 0 1 1 17 3.335'),
   _LucideNode.path('m9 11 3 3L22 4'),
 ];
@@ -1397,6 +1452,11 @@ const _columns3V1_72_0 = <_LucideNode>[
 const _commandV1_72_0 = <_LucideNode>[
   _LucideNode.path('M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3'),
 ];
+// compass.js lucide-react 1.72.0 sha256 11d6fa9dfb011bc2
+const _compassV1_72_0 = <_LucideNode>[
+  _LucideNode(_LucideKind.circle, [12.0, 12.0, 10.0]),
+  _LucideNode.path('m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z'),
+];
 // cookie.js lucide-react 1.72.0 sha256 3c905abebcb710c7
 const _cookieV1_72_0 = <_LucideNode>[
   _LucideNode.path('M11 17h.01'),
@@ -1475,6 +1535,14 @@ const _dicesV1_72_0 = <_LucideNode>[
   _LucideNode.path('M10 14h.01'),
   _LucideNode.path('M15 6h.01'),
   _LucideNode.path('M18 9h.01'),
+];
+// door-open.js lucide-react 1.72.0 sha256 bc6e6a6a423059c0
+const _doorOpenV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M10 21H2'),
+  _LucideNode.path('M10 3H7a2 2 0 00-2 2v16'),
+  _LucideNode.path('M14 12h.01'),
+  _LucideNode.path('M19 21V5a2 2 0 00-1.675-1.974l-6.163-1.013A1 1 0 0010 3v18a1 1 0 001.124.992z'),
+  _LucideNode.path('M22 21h-3'),
 ];
 // download.js lucide-react 1.72.0 sha256 bc93c1f9153f94d2
 const _downloadV1_72_0 = <_LucideNode>[
@@ -1669,6 +1737,14 @@ const _gitBranchV1_72_0 = <_LucideNode>[
   _LucideNode.path('M15 6a9 9 0 0 0-9 9V3'),
   _LucideNode(_LucideKind.circle, [18.0, 6.0, 3.0]),
   _LucideNode(_LucideKind.circle, [6.0, 18.0, 3.0]),
+];
+// git-fork.js lucide-react 1.72.0 sha256 c1af8e43979cd164
+const _gitForkV1_72_0 = <_LucideNode>[
+  _LucideNode(_LucideKind.circle, [12.0, 18.0, 3.0]),
+  _LucideNode(_LucideKind.circle, [6.0, 6.0, 3.0]),
+  _LucideNode(_LucideKind.circle, [18.0, 6.0, 3.0]),
+  _LucideNode.path('M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9'),
+  _LucideNode.path('M12 12v3'),
 ];
 // globe.js lucide-react 1.72.0 sha256 d383f1b6ddf9b47c
 const _globeV1_72_0 = <_LucideNode>[
@@ -1957,6 +2033,12 @@ const _messageCirclePlusV1_55_0 = <_LucideNode>[
   _LucideNode.path('M8 12h8'),
   _LucideNode.path('M12 8v8'),
 ];
+// message-circle-question-mark.js lucide-react 1.72.0 sha256 4b6eb58785be51a9
+const _messageCircleQuestionMarkV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719'),
+  _LucideNode.path('M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5'),
+  _LucideNode.path('M12 17h.01'),
+];
 // message-circle.js lucide-react 1.55.0 sha256 54b59c0df0ec933a
 const _messageCircleV1_55_0 = <_LucideNode>[
   _LucideNode.path('M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719'),
@@ -2130,12 +2212,6 @@ const _panelLeftOpenV1_72_0 = <_LucideNode>[
   _LucideNode.path('M9 3v18'),
   _LucideNode.path('m14 9 3 3-3 3'),
 ];
-// panel-right-close.js lucide-react 1.72.0 sha256 64f85296ca1300f7
-const _panelRightCloseV1_72_0 = <_LucideNode>[
-  _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
-  _LucideNode.path('M15 3v18'),
-  _LucideNode.path('m8 9 3 3-3 3'),
-];
 // panel-right-open.js lucide-react 1.72.0 sha256 cea2ec80f3944861
 const _panelRightOpenV1_72_0 = <_LucideNode>[
   _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
@@ -2146,6 +2222,11 @@ const _panelRightOpenV1_72_0 = <_LucideNode>[
 const _panelRightV1_72_0 = <_LucideNode>[
   _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
   _LucideNode.path('M15 3v18'),
+];
+// panel-top.js lucide-react 1.72.0 sha256 d0a8fc07ac90785c
+const _panelTopV1_72_0 = <_LucideNode>[
+  _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
+  _LucideNode.path('M3 9h18'),
 ];
 // panels-top-left.js lucide-react 1.72.0 sha256 a95373fc3dd17541
 const _panelsTopLeftV1_72_0 = <_LucideNode>[
@@ -2184,6 +2265,11 @@ const _phoneOffV1_72_0 = <_LucideNode>[
 const _phoneV1_72_0 = <_LucideNode>[
   _LucideNode.path('M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384'),
 ];
+// picture-in-picture-2.js lucide-react 1.72.0 sha256 7666f971e5c85b1f
+const _pictureInPicture2V1_72_0 = <_LucideNode>[
+  _LucideNode.path('M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4'),
+  _LucideNode(_LucideKind.rect, [12.0, 13.0, 10.0, 7.0, 2.0, 2.0]),
+];
 // pin-off.js lucide-react 1.72.0 sha256 8d1235eb36d64740
 const _pinOffV1_72_0 = <_LucideNode>[
   _LucideNode.path('M12 17v5'),
@@ -2216,6 +2302,11 @@ const _plusV1_72_0 = <_LucideNode>[
 const _powerV1_55_0 = <_LucideNode>[
   _LucideNode.path('M12 2v10'),
   _LucideNode.path('M18.4 6.6a9 9 0 1 1-12.77.04'),
+];
+// quote.js lucide-react 1.72.0 sha256 ba154e02e5b6c4fd
+const _quoteV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'),
+  _LucideNode.path('M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'),
 ];
 // redo-2.js lucide-react 1.72.0 sha256 ce187bbfdfc1940f
 const _redo2V1_72_0 = <_LucideNode>[
@@ -2251,45 +2342,45 @@ const _replyV1_72_0 = <_LucideNode>[
   _LucideNode.path('M20 18v-2a4 4 0 0 0-4-4H4'),
   _LucideNode.path('m9 17-5-5 5-5'),
 ];
-// ricons-add-comment.js lucide-react 0.1.1 sha256 d673aa9ad9113b40
-const _riconsAddCommentV0_1_1 = <_LucideNode>[
+// ricons-add-comment.js lucide-react 0.2.0 sha256 d673aa9ad9113b40
+const _riconsAddCommentV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 21.667 13.55 V 5.667 A 2.667 2.667 0 0 0 19 3 H 5 a 2.667 2.667 0 0 0 -2.667 2.667 V 15 A 2.667 2.667 0 0 0 5 17.667 h 2.667 v 4 l 5 -4'),
   _LucideNode.path('M 8.5 13 a 2 2 0 0 0 2 -2 V 7 h -2'),
   _LucideNode.path('M 13.5 13 a 2 2 0 0 0 2 -2 V 7 h -2'),
   _LucideNode.path('M 19 16 v 6'),
   _LucideNode.path('M 16 19 h 6'),
 ];
-// ricons-artifact.js lucide-react 0.1.1 sha256 15727c22b557c299
-const _riconsArtifactV0_1_1 = <_LucideNode>[
+// ricons-artifact.js lucide-react 0.2.0 sha256 15727c22b557c299
+const _riconsArtifactV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 5 22 a 2 2 0 0 1 -2 -2 V 4 a 2 2 0 0 1 2 -2 h 10 a 2.4 2.4 0 0 1 1.704 0.706 l 3.588 3.588 A 2.4 2.4 0 0 1 21 8 v 12 a 2 2 0 0 1 -2 2 z'),
   _LucideNode.path('M 15 2 v 5 a 1 1 0 0 0 1 1 h 5'),
   _LucideNode.path('M 10 12.5 8 15 l 2 2.5'),
   _LucideNode.path('m 14 12.5 2 2.5 -2 2.5'),
 ];
-// ricons-chat.js lucide-react 0.1.1 sha256 d4b2b54ff22f3b7b
-const _riconsChatV0_1_1 = <_LucideNode>[
+// ricons-chat.js lucide-react 0.2.0 sha256 d4b2b54ff22f3b7b
+const _riconsChatV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 19 3 H 5 C 3.53333333333 3 2.33333333333 4.2 2.33333333333 5.66666666667 V 15 C 2.33333333333 16.4666666667 3.53333333333 17.6666666667 5 17.6666666667 H 7.66666666667 V 21.6666666667 L 12.6666666667 17.6666666667 H 19 C 20.4666666667 17.6666666667 21.6666666667 16.4666666667 21.6666666667 15 V 5.66666666667 C 21.6666666667 4.2 20.4666666667 3 19 3 Z'),
 ];
-// ricons-comment.js lucide-react 0.1.1 sha256 568f2f1f715991fd
-const _riconsCommentV0_1_1 = <_LucideNode>[
+// ricons-comment.js lucide-react 0.2.0 sha256 568f2f1f715991fd
+const _riconsCommentV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 19 3 H 5 C 3.53333333333 3 2.33333333333 4.2 2.33333333333 5.66666666667 V 15 C 2.33333333333 16.4666666667 3.53333333333 17.6666666667 5 17.6666666667 H 7.66666666667 V 21.6666666667 L 12.6666666667 17.6666666667 H 19 C 20.4666666667 17.6666666667 21.6666666667 16.4666666667 21.6666666667 15 V 5.66666666667 C 21.6666666667 4.2 20.4666666667 3 19 3 Z'),
   _LucideNode.path('M 8.5 13 a 2 2 0 0 0 2 -2 V 7 h -2'),
   _LucideNode.path('M 13.5 13 a 2 2 0 0 0 2 -2 V 7 h -2'),
 ];
-// ricons-direct-message.js lucide-react 0.1.1 sha256 6fc745f1eb18a530
-const _riconsDirectMessageV0_1_1 = <_LucideNode>[
+// ricons-direct-message.js lucide-react 0.2.0 sha256 6fc745f1eb18a530
+const _riconsDirectMessageV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 21.6666666667 6.66666666667 V 5.66666666667 C 21.6666666667 4.2 20.4666666667 3 19 3 H 5 C 3.53333333333 3 2.33333333333 4.2 2.33333333333 5.66666666667 V 15 C 2.33333333333 16.4666666667 3.53333333333 17.6666666667 5 17.6666666667 H 7.66666666667 V 21.6666666667 L 10 19.8'),
   _LucideNode(_LucideKind.circle, [19.0, 10.6666666667, 2.33333333333]),
   _LucideNode.path('M 14.6666666667 21.6666666667 C 15.0666666667 18.2 16.6666666667 16 19 16 S 22.9333333333 18.2 23.3333333333 21.6666666667'),
 ];
-// ricons-feedback.js lucide-react 0.1.1 sha256 0e48750302a0ba90
-const _riconsFeedbackV0_1_1 = <_LucideNode>[
+// ricons-feedback.js lucide-react 0.2.0 sha256 0e48750302a0ba90
+const _riconsFeedbackV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 19 3 H 5 C 3.53333333333 3 2.33333333333 4.2 2.33333333333 5.66666666667 V 15 C 2.33333333333 16.4666666667 3.53333333333 17.6666666667 5 17.6666666667 H 7.66666666667 V 21.6666666667 L 12.6666666667 17.6666666667 H 19 C 20.4666666667 17.6666666667 21.6666666667 16.4666666667 21.6666666667 15 V 5.66666666667 C 21.6666666667 4.2 20.4666666667 3 19 3 Z'),
   _LucideNode.path('M 12 6.33333333333 v 4'),
   _LucideNode.path('M 12 14 h 0.0133333333333'),
 ];
-// ricons-follow-artifact.js lucide-react 0.1.1 sha256 7b94facfd8d63676
-const _riconsFollowArtifactV0_1_1 = <_LucideNode>[
+// ricons-follow-artifact.js lucide-react 0.2.0 sha256 7b94facfd8d63676
+const _riconsFollowArtifactV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 21 12.5 V 8 a 2.4 2.4 0 0 0 -0.706 -1.704 l -3.588 -3.588 A 2.4 2.4 0 0 0 15 2 H 5 a 2 2 0 0 0 -2 2 v 16 a 2 2 0 0 0 2 2 h 9'),
   _LucideNode.path('M 15 2 v 5 a 1 1 0 0 0 1 1 h 5'),
   _LucideNode.path('M 10 11 8 13.5 l 2 2.5'),
@@ -2297,15 +2388,15 @@ const _riconsFollowArtifactV0_1_1 = <_LucideNode>[
   _LucideNode.path('M 19 16 v 6'),
   _LucideNode.path('M 16 19 h 6'),
 ];
-// ricons-follow-thread.js lucide-react 0.1.1 sha256 6a6af5541b922dd2
-const _riconsFollowThreadV0_1_1 = <_LucideNode>[
+// ricons-follow-thread.js lucide-react 0.2.0 sha256 6a6af5541b922dd2
+const _riconsFollowThreadV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 4.667 15.333 2.333 17.667 V 5.667 A 2.667 2.667 0 0 1 5 3 h 10'),
   _LucideNode.path('M 11 6.667 h 8.333 A 2.667 2.667 0 0 1 22 9.333 v 6.334 a 2.667 2.667 0 0 1 -2.667 2.666 h -2 v 3.334 L 13 18.333 h -2 a 2.667 2.667 0 0 1 -2.667 -2.666 V 9.333 A 2.667 2.667 0 0 1 11 6.667 Z'),
   _LucideNode.path('M 15.167 10 v 5'),
   _LucideNode.path('M 12.667 12.5 h 5'),
 ];
-// ricons-join-channel.js lucide-react 0.1.1 sha256 5c2871e7290a43ef
-const _riconsJoinChannelV0_1_1 = <_LucideNode>[
+// ricons-join-channel.js lucide-react 0.2.0 sha256 5c2871e7290a43ef
+const _riconsJoinChannelV0_2_0 = <_LucideNode>[
   _LucideNode(_LucideKind.line, [4.0, 9.0, 20.0, 9.0]),
   _LucideNode(_LucideKind.line, [4.0, 15.0, 15.5, 15.0]),
   _LucideNode(_LucideKind.line, [10.0, 3.0, 8.0, 21.0]),
@@ -2313,75 +2404,62 @@ const _riconsJoinChannelV0_1_1 = <_LucideNode>[
   _LucideNode.path('M 19 16 v 6'),
   _LucideNode.path('M 16 19 h 6'),
 ];
-// ricons-join-joint-channel.js lucide-react 0.1.1 sha256 91c595b73f663172
-const _riconsJoinJointChannelV0_1_1 = <_LucideNode>[
+// ricons-join-joint-channel.js lucide-react 0.2.0 sha256 91c595b73f663172
+const _riconsJoinJointChannelV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 15 6 a 9 9 0 0 0 -9 9 V 3'),
   _LucideNode(_LucideKind.circle, [18.0, 6.0, 3.0]),
   _LucideNode(_LucideKind.circle, [6.0, 18.0, 3.0]),
   _LucideNode.path('M 19 16 v 6'),
   _LucideNode.path('M 16 19 h 6'),
 ];
-// ricons-join-private-channel.js lucide-react 0.1.1 sha256 5f5dfc0e06bfb11b
-const _riconsJoinPrivateChannelV0_1_1 = <_LucideNode>[
+// ricons-join-private-channel.js lucide-react 0.2.0 sha256 5f5dfc0e06bfb11b
+const _riconsJoinPrivateChannelV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 21 13 a 2 2 0 0 0 -2 -2 H 5 a 2 2 0 0 0 -2 2 v 7 a 2 2 0 0 0 2 2 h 9'),
   _LucideNode.path('M 7 11 V 7 a 5 5 0 0 1 10 0 v 4'),
   _LucideNode.path('M 19 16 v 6'),
   _LucideNode.path('M 16 19 h 6'),
 ];
-// ricons-leave-channel.js lucide-react 0.1.1 sha256 2853bf3889821d21
-const _riconsLeaveChannelV0_1_1 = <_LucideNode>[
-  _LucideNode(_LucideKind.line, [4.0, 9.0, 20.0, 9.0]),
-  _LucideNode(_LucideKind.line, [4.0, 15.0, 15.5, 15.0]),
-  _LucideNode(_LucideKind.line, [10.0, 3.0, 8.0, 21.0]),
-  _LucideNode(_LucideKind.line, [16.0, 3.0, 14.5, 16.5]),
-  _LucideNode.path('M 16 19 h 6'),
-];
-// ricons-leave-joint-channel.js lucide-react 0.1.1 sha256 1a018665bfd2e067
-const _riconsLeaveJointChannelV0_1_1 = <_LucideNode>[
-  _LucideNode.path('M 15 6 a 9 9 0 0 0 -9 9 V 3'),
-  _LucideNode(_LucideKind.circle, [18.0, 6.0, 3.0]),
-  _LucideNode(_LucideKind.circle, [6.0, 18.0, 3.0]),
-  _LucideNode.path('M 16 19 h 6'),
-];
-// ricons-leave-private-channel.js lucide-react 0.1.1 sha256 09eff7645e2277e7
-const _riconsLeavePrivateChannelV0_1_1 = <_LucideNode>[
-  _LucideNode.path('M 21 13 a 2 2 0 0 0 -2 -2 H 5 a 2 2 0 0 0 -2 2 v 7 a 2 2 0 0 0 2 2 h 9'),
-  _LucideNode.path('M 7 11 V 7 a 5 5 0 0 1 10 0 v 4'),
-  _LucideNode.path('M 16 19 h 6'),
-];
-// ricons-message.js lucide-react 0.1.1 sha256 d4b2b54ff22f3b7b
-const _riconsMessageV0_1_1 = <_LucideNode>[
+// ricons-message.js lucide-react 0.2.0 sha256 d4b2b54ff22f3b7b
+const _riconsMessageV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 19 3 H 5 C 3.53333333333 3 2.33333333333 4.2 2.33333333333 5.66666666667 V 15 C 2.33333333333 16.4666666667 3.53333333333 17.6666666667 5 17.6666666667 H 7.66666666667 V 21.6666666667 L 12.6666666667 17.6666666667 H 19 C 20.4666666667 17.6666666667 21.6666666667 16.4666666667 21.6666666667 15 V 5.66666666667 C 21.6666666667 4.2 20.4666666667 3 19 3 Z'),
 ];
-// ricons-reopen-task.js lucide-react 0.1.1 sha256 9f6215884d1078ba
-const _riconsReopenTaskV0_1_1 = <_LucideNode>[
+// ricons-open-in-new-window.js lucide-react 0.2.0 sha256 2b0b1795ff42a35f
+const _riconsOpenInNewWindowV0_2_0 = <_LucideNode>[
+  _LucideNode.path('M 8 6 V 4 a 2 2 0 0 1 2 -2 h 10 a 2 2 0 0 1 2 2 v 10 a 2 2 0 0 1 -2 2'),
+  _LucideNode.path('M 8 6 h 14'),
+  _LucideNode(_LucideKind.rect, [2.0, 10.0, 14.0, 12.0, 2.0, 2.0]),
+  _LucideNode.path('m 6 19 5.5 -5.5'),
+  _LucideNode.path('M 8 13.5 h 3.5 V 17'),
+];
+// ricons-reopen-task.js lucide-react 0.2.0 sha256 9f6215884d1078ba
+const _riconsReopenTaskV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 20 13 v 5 a 2 2 0 0 1 -2 2 H 6 a 2 2 0 0 1 -2 -2 V 7 a 2 2 0 0 1 2 -2 h 2'),
   _LucideNode.path('M 20 9 V 7 a 2 2 0 0 0 -2 -2 h -6'),
   _LucideNode.path('m 15 2 -3 3 3 3'),
   _LucideNode.path('m 9 12.5 2 2 4 -4'),
 ];
-// ricons-thread.js lucide-react 0.1.1 sha256 43c36231249a79d5
-const _riconsThreadV0_1_1 = <_LucideNode>[
+// ricons-thread.js lucide-react 0.2.0 sha256 43c36231249a79d5
+const _riconsThreadV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 4.66666666667 15.3333333333 L 2.33333333333 17.6666666667 V 5.66666666667 A 2.66666666667 2.66666666667 0 0 1 5 3 H 15'),
   _LucideNode.path('M 11 6.66666666667 H 19.3333333333 C 20.8 6.66666666667 22 7.86666666667 22 9.33333333333 V 15.6666666667 C 22 17.1333333333 20.8 18.3333333333 19.3333333333 18.3333333333 H 17.3333333333 V 21.6666666667 L 13 18.3333333333 H 11 C 9.53333333333 18.3333333333 8.33333333333 17.1333333333 8.33333333333 15.6666666667 V 9.33333333333 C 8.33333333333 7.86666666667 9.53333333333 6.66666666667 11 6.66666666667 Z'),
 ];
-// ricons-unfollow-artifact.js lucide-react 0.1.1 sha256 5f91a6bce177ff9c
-const _riconsUnfollowArtifactV0_1_1 = <_LucideNode>[
+// ricons-unfollow-artifact.js lucide-react 0.2.0 sha256 5f91a6bce177ff9c
+const _riconsUnfollowArtifactV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 21 12.5 V 8 a 2.4 2.4 0 0 0 -0.706 -1.704 l -3.588 -3.588 A 2.4 2.4 0 0 0 15 2 H 5 a 2 2 0 0 0 -2 2 v 16 a 2 2 0 0 0 2 2 h 9'),
   _LucideNode.path('M 15 2 v 5 a 1 1 0 0 0 1 1 h 5'),
   _LucideNode.path('M 10 11 8 13.5 l 2 2.5'),
   _LucideNode.path('m 14 11 2 2.5 -2 2.5'),
   _LucideNode.path('M 16 19 h 6'),
 ];
-const _riconsUnfollowArtifactV0_1_1Small = <_LucideNode>[
+const _riconsUnfollowArtifactV0_2_0Small = <_LucideNode>[
   _LucideNode.path('M 21 12.5 V 8 a 2.4 2.4 0 0 0 -0.706 -1.704 l -3.588 -3.588 A 2.4 2.4 0 0 0 15 2 H 5 a 2 2 0 0 0 -2 2 v 16 a 2 2 0 0 0 2 2 h 9'),
   _LucideNode.path('M 15 2 v 5 a 1 1 0 0 0 1 1 h 5'),
   _LucideNode.path('M 10 11 8 13.5 l 2 2.5'),
   _LucideNode.path('m 14 11 2 2.5 -2 2.5'),
   _LucideNode(_LucideKind.path, [], d: 'M 17.5 19.5 h 4', strokeWidth: 3.0),
 ];
-// ricons-unfollow-thread.js lucide-react 0.1.1 sha256 40e4934ee55a8cbe
-const _riconsUnfollowThreadV0_1_1 = <_LucideNode>[
+// ricons-unfollow-thread.js lucide-react 0.2.0 sha256 40e4934ee55a8cbe
+const _riconsUnfollowThreadV0_2_0 = <_LucideNode>[
   _LucideNode.path('M 4.667 15.333 2.333 17.667 V 5.667 A 2.667 2.667 0 0 1 5 3 h 10'),
   _LucideNode.path('M 11 6.667 h 8.333 A 2.667 2.667 0 0 1 22 9.333 v 6.334 a 2.667 2.667 0 0 1 -2.667 2.666 h -2 v 3.334 L 13 18.333 h -2 a 2.667 2.667 0 0 1 -2.667 -2.666 V 9.333 A 2.667 2.667 0 0 1 11 6.667 Z'),
   _LucideNode.path('M 12.667 12.5 h 5'),
@@ -2397,8 +2475,8 @@ const _rotateCcwV1_72_0 = <_LucideNode>[
   _LucideNode.path('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'),
   _LucideNode.path('M3 3v5h5'),
 ];
-// rotate-cw.js lucide-react 1.55.0 sha256 222f189535c916d4
-const _rotateCwV1_55_0 = <_LucideNode>[
+// rotate-cw.js lucide-react 1.72.0 sha256 680c40018408863a
+const _rotateCwV1_72_0 = <_LucideNode>[
   _LucideNode.path('M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'),
   _LucideNode.path('M21 3v5h-5'),
 ];
@@ -2553,6 +2631,14 @@ const _smartphoneV1_72_0 = <_LucideNode>[
   _LucideNode(_LucideKind.rect, [5.0, 2.0, 14.0, 20.0, 2.0, 2.0]),
   _LucideNode.path('M12 18h.01'),
 ];
+// sofa.js lucide-react 1.72.0 sha256 d10fd6f4c05cd4b3
+const _sofaV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3'),
+  _LucideNode.path('M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z'),
+  _LucideNode.path('M4 18v2'),
+  _LucideNode.path('M20 18v2'),
+  _LucideNode.path('M12 4v9'),
+];
 // sparkles.js lucide-react 1.72.0 sha256 47d234f1e1babf90
 const _sparklesV1_72_0 = <_LucideNode>[
   _LucideNode.path('M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z'),
@@ -2574,6 +2660,12 @@ const _squareCheckBigV1_72_0 = <_LucideNode>[
 const _squareCheckV1_72_0 = <_LucideNode>[
   _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
   _LucideNode.path('m16 9-5.5 5.5L8 12'),
+];
+// square-code.js lucide-react 1.72.0 sha256 c72173bd7f35a9a0
+const _squareCodeV1_72_0 = <_LucideNode>[
+  _LucideNode.path('m10 9-3 3 3 3'),
+  _LucideNode.path('m14 15 3-3-3-3'),
+  _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
 ];
 // square-dashed-mouse-pointer.js lucide-react 1.72.0 sha256 20780f95a0bbfa9a
 const _squareDashedMousePointerV1_72_0 = <_LucideNode>[
@@ -2606,6 +2698,11 @@ const _squareDashedTextV1_72_0 = <_LucideNode>[
   _LucideNode.path('M9 21h1'),
   _LucideNode.path('M9 3h1'),
 ];
+// square-mouse-pointer.js lucide-react 1.72.0 sha256 2a1a639bd399085a
+const _squareMousePointerV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z'),
+  _LucideNode.path('M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6'),
+];
 // square-split-horizontal.js lucide-react 1.72.0 sha256 3e36fd2f2b700cd9
 const _squareSplitHorizontalV1_72_0 = <_LucideNode>[
   _LucideNode.path('M12 2v20'),
@@ -2622,15 +2719,15 @@ const _squareTerminalV1_72_0 = <_LucideNode>[
 const _squareV1_72_0 = <_LucideNode>[
   _LucideNode(_LucideKind.rect, [3.0, 3.0, 18.0, 18.0, 2.0, 2.0]),
 ];
+// star-off.js lucide-react 1.72.0 sha256 8852d4c34a88c811
+const _starOffV1_72_0 = <_LucideNode>[
+  _LucideNode.path('m10.344 4.688 1.181-2.393a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.237 3.152'),
+  _LucideNode.path('m17.945 17.945.43 2.505a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a8 8 0 0 0 .4-.099'),
+  _LucideNode.path('m2 2 20 20'),
+];
 // star.js lucide-react 1.72.0 sha256 2bb48cdefedfe386
 const _starV1_72_0 = <_LucideNode>[
   _LucideNode.path('M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'),
-];
-// store.js lucide-react 1.72.0 sha256 079632b40e22f61a
-const _storeV1_72_0 = <_LucideNode>[
-  _LucideNode.path('M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5'),
-  _LucideNode.path('M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244'),
-  _LucideNode.path('M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05'),
 ];
 // strikethrough.js lucide-react 1.72.0 sha256 cd0ff198d83dd330
 const _strikethroughV1_72_0 = <_LucideNode>[
@@ -2688,12 +2785,28 @@ const _terminalV1_72_0 = <_LucideNode>[
   _LucideNode.path('M12 19h8'),
   _LucideNode.path('m4 17 6-6-6-6'),
 ];
+// text-align-start.js lucide-react 1.72.0 sha256 33db769a4e918176
+const _textAlignStartV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M21 5H3'),
+  _LucideNode.path('M15 12H3'),
+  _LucideNode.path('M17 19H3'),
+];
 // text-quote.js lucide-react 1.72.0 sha256 2fced8e0aff9e585
 const _textQuoteV1_72_0 = <_LucideNode>[
   _LucideNode.path('M17 5H3'),
   _LucideNode.path('M21 12H8'),
   _LucideNode.path('M21 19H8'),
   _LucideNode.path('M3 12v7'),
+];
+// thumbs-down.js lucide-react 1.72.0 sha256 9b7d0005a9d13b2a
+const _thumbsDownV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z'),
+  _LucideNode.path('M17 14V2'),
+];
+// thumbs-up.js lucide-react 1.72.0 sha256 50e9bdb335b3ca9f
+const _thumbsUpV1_72_0 = <_LucideNode>[
+  _LucideNode.path('M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'),
+  _LucideNode.path('M7 10v12'),
 ];
 // ticket.js lucide-react 1.72.0 sha256 9f0bfecaf3666933
 const _ticketV1_72_0 = <_LucideNode>[

@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `dialogSheet`.
 // ignore_for_file: type=lint
 
@@ -18,6 +18,7 @@ class RaftDialogSheetRecipeStyle {
     required this.body,
     required this.barBody,
     required this.bodyEnd,
+    required this.bodyEndLink,
   });
 
   /// Slot `content`.
@@ -44,6 +45,9 @@ class RaftDialogSheetRecipeStyle {
   /// Slot `bodyEnd`.
   final RaftSlotStyle bodyEnd;
 
+  /// Slot `bodyEndLink`.
+  final RaftSlotStyle bodyEndLink;
+
   Map<String, RaftSlotStyle> get slots => {
     'content': content,
     'overlay': overlay,
@@ -53,12 +57,13 @@ class RaftDialogSheetRecipeStyle {
     'body': body,
     'barBody': barBody,
     'bodyEnd': bodyEnd,
+    'bodyEndLink': bodyEndLink,
   };
 }
 
-/// raft-ui recipe `dialogSheet` (`dist/components/dialog/dialog-sheet-context.mjs`, index.mjs:862).
+/// raft-ui recipe `dialogSheet` (`dist/components/dialog/dialog-sheet-context.mjs`, index.mjs:949).
 ///
-/// Used by: DialogBody, DialogHeader, DialogSheetContent, DialogTitle.
+/// Used by: DialogBody, DialogFooter, DialogHeader, DialogSheetContent, DialogTitle.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -73,6 +78,7 @@ abstract final class RaftDialogSheetRecipe {
     'body',
     'barBody',
     'bodyEnd',
+    'bodyEndLink',
   ];
   static const List<RaftRecipeAxis> axes = [];
 
@@ -99,6 +105,7 @@ abstract final class RaftDialogSheetRecipe {
       body: s[5],
       barBody: s[6],
       bodyEnd: s[7],
+      bodyEndLink: s[8],
     );
   }
 
@@ -112,39 +119,40 @@ abstract final class RaftDialogSheetRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1424,
-      1890,
-      2699,
-      966,
-      1928,
-      1697,
-      1956,
-      2775,
-      2023,
-      2729,
-      2518,
-      2522,
-      2417,
-      2359,
-      2728,
-      1393,
-      1401,
-      1219,
-      1354,
-      1228,
-      2185,
+      1441,
+      1919,
+      2731,
+      977,
+      1951,
+      2797,
+      2049,
+      2752,
+      1683,
+      1975,
+      2545,
+      2549,
+      2442,
+      2384,
+      2745,
+      1412,
+      1417,
+      1233,
+      1370,
+      1242,
+      2211,
     ],
-    [2726, 1393, 1401, 1219, 1349, 1223, 2185],
-    [1425, 1664, 2549, 1897, 1491, 2456, 2428, 943, 955],
-    [2163, 1426, 2731],
-    [1425, 2549, 1897, 1402],
-    [2145, 991, 2456, 2434, 1422, 2337],
-    [938, 2306],
-    [2195, 1402, 2670, 1481, 2647, 2653, 137],
+    [2749, 1408, 1417, 1233, 1365, 1237, 2211],
+    [1442, 1686, 2579, 1926, 1508, 2481, 2453, 954, 966],
+    [2188, 1443, 2754],
+    [1442, 2579, 1926, 1418],
+    [2166, 1002, 2481, 2459, 1439, 2363],
+    [949, 2331],
+    [2221, 1418, 2702, 1498, 2678, 2684],
+    [2797],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 7],
+    [0, 1, 2, 3, 4, 5, 6, 7, 8],
   ];
 }

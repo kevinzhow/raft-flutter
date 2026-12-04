@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `codeBlock`.
 // ignore_for_file: type=lint
 
@@ -51,7 +51,7 @@ class RaftCodeBlockRecipeStyle {
   };
 }
 
-/// raft-ui recipe `codeBlock` (`dist/components/code-block/code-block.recipe.mjs`, index.mjs:12165).
+/// raft-ui recipe `codeBlock` (`dist/components/code-block/code-block.recipe.mjs`, index.mjs:12956).
 ///
 /// Used by: CodeBlock, CodeBlockAction, CodeBlockActions, CodeBlockBody, CodeBlockHeader, CodeBlockTitle.
 ///
@@ -104,48 +104,47 @@ abstract final class RaftCodeBlockRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1628, 2484, 2205, 2163, 504, 2301, 2448, 2322, 2512, 940, 954, 913, 2648],
-    [1425, 1660, 1897, 1491, 943, 954, 2416, 2349, 1479, 2666, 2650],
-    [2163, 1426, 2731, 1479, 2666],
-    [2179, 1425, 1897, 1489, 631, 635, 636, 632, 634, 633],
-    [2395, 691, 2797, 2557, 1141, 1140, 1138, 1139, 1808],
+    [1649, 2511, 2231, 2188, 507, 2326, 2473, 2348, 2539, 951, 965, 924, 2679],
+    [1442, 1681, 1926, 1508, 954, 965, 2441, 2374, 1496, 2697, 2681],
+    [2188, 1443, 2754, 1496, 2697],
+    [2205, 1442, 1926, 1506, 637, 641, 642, 638, 640, 639],
+    [2418, 697, 2819, 2588, 1153, 1152, 1150, 1151, 1832],
     [
-      2484,
-      1514,
-      2163,
-      1520,
-      1899,
+      2511,
+      1532,
+      2188,
+      1538,
+      1928,
       77,
-      2315,
-      1479,
-      436,
-      435,
-      432,
-      433,
-      2454,
-      2468,
-      2665,
-      2648,
+      2340,
+      1496,
+      438,
       437,
-      999,
+      434,
+      435,
+      2479,
+      2493,
+      2696,
+      2679,
+      439,
+      1010,
     ],
     [
-      1879,
-      2549,
-      1897,
-      1902,
-      2716,
-      1457,
-      2572,
-      2511,
-      2128,
-      2123,
-      2648,
-      1817,
-      697,
-      1460,
-      1464,
-      457,
+      1908,
+      2579,
+      1926,
+      1931,
+      1474,
+      2603,
+      2538,
+      2147,
+      2142,
+      2679,
+      1841,
+      702,
+      1477,
+      1481,
+      460,
     ],
   ];
 

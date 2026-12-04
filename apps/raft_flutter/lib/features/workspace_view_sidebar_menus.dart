@@ -731,11 +731,7 @@ class WorkspaceSidebarMenus {
         if (canLeave)
           _item(
             'Leave channel',
-            switch (c.type) {
-              'private' => RaftGlyph.leavePrivateChannel,
-              'joint' => RaftGlyph.leaveJointChannel,
-              _ => RaftGlyph.leaveChannel,
-            },
+            RaftGlyph.doorOpen,
             close,
             () => _confirmLeave(c),
             key: 'sidebar-menu-leave',

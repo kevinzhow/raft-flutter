@@ -134,8 +134,20 @@ function evaluate(node, ctx, path) {
       return out;
     }
     case 'ObjectExpression': {
-      const out = {};
+      let out = {};
       for (const p of node.properties) {
+        if (p.type === 'SpreadElement') {
+          const unresolved = ctx.nonLiteral.length;
+          const value = evaluate(p.argument, ctx, path);
+          if (ctx.nonLiteral.length !== unresolved) continue;
+          if (value && Object.getPrototypeOf(value) === Object.prototype &&
+              !Object.hasOwn(value, '$recipe') && !Object.hasOwn(value, '$recipeSlot')) {
+            out = {...out, ...value};
+          } else {
+            ctx.nonLiteral.push({ path, source: src(p) });
+          }
+          continue;
+        }
         if (p.type !== 'Property' || p.computed) {
           ctx.nonLiteral.push({ path, source: src(p) });
           continue;
@@ -334,7 +346,7 @@ const webCss = process.env.RAFT_WEB_CSS;
 let productRecipeCount = 0;
 if (webCss) {
   const web = dirname(dirname(resolve(webCss)));
-  const usesProductCompositions = ['0.95.3', '0.102.11'].includes(pkg.version);
+  const usesProductCompositions = ['0.95.3', '0.102.11', '0.107.0'].includes(pkg.version);
   if (usesProductCompositions) {
     const products = extractWeb124Compositions(web, ts);
     recipes.push(...products);

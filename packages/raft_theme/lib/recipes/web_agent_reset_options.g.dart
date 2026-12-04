@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webAgentResetOptions`.
 // ignore_for_file: type=lint
 
@@ -97,12 +97,12 @@ abstract final class RaftWebAgentResetOptionsRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1487],
-    [1425, 2147, 1899, 1493, 2470],
-    [2549],
-    [1425, 2163, 1429, 1488],
-    [2672, 1482, 2648],
-    [2647, 1480, 2653],
+    [1504],
+    [1442, 2168, 1928, 1510, 2495],
+    [2579],
+    [1442, 2188, 1446, 1505],
+    [2704, 1499, 2679],
+    [2678, 1497, 2684],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

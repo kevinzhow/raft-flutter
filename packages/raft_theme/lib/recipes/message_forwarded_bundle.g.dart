@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageForwardedBundle`.
 // ignore_for_file: type=lint
 
@@ -61,7 +61,7 @@ class RaftMessageForwardedBundleRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageForwardedBundle` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:14959).
+/// raft-ui recipe `messageForwardedBundle` (`dist/components/message-forwarded-bundle/message-forwarded-bundle.recipe.mjs`, index.mjs:15756).
 ///
 /// Used by: MessageForwardedBundle, MessageForwardedBundleFooterAction, MessageForwardedBundleHeader, MessageForwardedBundleHeaderContent, MessageForwardedBundleHeaderCount, MessageForwardedBundleHeaderLabel, MessageForwardedBundleItems, MessageForwardedBundleSource, MessageForwardedBundleSourceLabel.
 ///
@@ -127,34 +127,34 @@ abstract final class RaftMessageForwardedBundleRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2191],
-    [1425, 1433, 1897, 1901, 1491],
-    [1425, 2163, 1897, 1491],
-    [1879, 2549, 1897, 1489, 2647, 1474, 2653, 473],
-    [2549, 1479, 2666, 2650],
+    [2217],
+    [1442, 1450, 1926, 1930, 1508],
+    [1442, 2188, 1926, 1508],
+    [1908, 2579, 1926, 1506, 2678, 1491, 2684, 476],
+    [2579, 1496, 2697, 2681],
     [
-      2163,
-      2731,
-      1879,
-      1897,
-      1489,
-      2507,
-      2638,
-      1482,
-      2650,
-      1362,
-      2734,
-      1830,
-      1832,
-      2297,
-      1464,
-      473,
+      2188,
+      2754,
+      1908,
+      1926,
+      1506,
+      2534,
+      2670,
+      1499,
+      2681,
+      1378,
+      2757,
+      1854,
+      1856,
+      2322,
+      1481,
+      476,
     ],
-    [2163, 2731, 1879, 1897, 1489, 2638, 2650, 473],
-    [2484],
-    [1879, 1897, 1489, 2507, 2647, 1482, 2648, 1362, 2734, 1832, 2297, 1464],
-    [2484, 1945, 2301, 1941, 1357],
-    [2191, 2775, 2023],
+    [2188, 2754, 1908, 1926, 1506, 2670, 2681, 476],
+    [2511],
+    [1908, 1926, 1506, 2534, 2678, 1499, 2679, 1378, 2757, 1856, 2322, 1481],
+    [2511, 1968, 2326, 1964, 1373],
+    [2217, 2797, 2049],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

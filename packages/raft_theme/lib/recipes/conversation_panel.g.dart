@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `conversationPanel`.
 // ignore_for_file: type=lint
 
@@ -36,7 +36,7 @@ class RaftConversationPanelRecipeStyle {
   };
 }
 
-/// raft-ui recipe `conversationPanel` (`dist/components/conversation-panel/conversation-panel.recipe.mjs`, index.mjs:5766).
+/// raft-ui recipe `conversationPanel` (`dist/components/conversation-panel/conversation-panel.recipe.mjs`, index.mjs:5933).
 ///
 /// Used by: ConversationPanelContent, ConversationPanelFooter, ConversationPanelRoot, ConversationPanelTabs, ProfilePanelBody.
 ///
@@ -78,10 +78,10 @@ abstract final class RaftConversationPanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 1707, 2145, 2163, 1426, 1429, 911, 1481, 2648],
-    [1425, 2145, 2163, 1426, 1429, 911],
-    [2549, 943, 955, 911, 136, 135, 1968, 2051, 134, 2050],
-    [2428, 911],
+    [1442, 1730, 2166, 2188, 1443, 1446, 922, 1498, 2679, 1861, 1858],
+    [1442, 2166, 2188, 1443, 1446, 922],
+    [2579, 954, 966, 922, 138, 139, 141, 140, 1992, 2077, 137, 2076],
+    [2453, 922, 1861, 1858],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

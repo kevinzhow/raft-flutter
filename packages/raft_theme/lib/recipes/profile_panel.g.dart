@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `profilePanel`.
 // ignore_for_file: type=lint
 
@@ -36,7 +36,7 @@ class RaftProfilePanelRecipeStyle {
   };
 }
 
-/// raft-ui recipe `profilePanel` (`dist/components/profile-panel/profile-panel.recipe.mjs`, index.mjs:21115).
+/// raft-ui recipe `profilePanel` (`dist/components/profile-panel/profile-panel.recipe.mjs`, index.mjs:21854).
 ///
 /// Used by: ProfilePanel, ProfilePanelHeader, ProfilePanelHeaderContent, ProfilePanelSection.
 ///
@@ -83,10 +83,10 @@ abstract final class RaftProfilePanelRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 1707, 2145, 2163, 1426, 1429, 564, 2484, 911, 1481, 2648],
+    [1442, 1730, 2166, 2188, 1443, 1446, 569, 2511, 922, 1498, 2679],
     [],
-    [1900, 1487],
-    [954, 2446, 2472],
+    [1929, 1504],
+    [965, 2471, 2497],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

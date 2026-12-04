@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `previewCard`.
 // ignore_for_file: type=lint
 
@@ -28,6 +28,7 @@ class RaftPreviewCardRecipeStyle {
     required this.separator,
     required this.title,
     required this.description,
+    required this.bodyScroll,
     required this.arrow,
   });
 
@@ -52,6 +53,9 @@ class RaftPreviewCardRecipeStyle {
   /// Slot `description`.
   final RaftSlotStyle description;
 
+  /// Slot `bodyScroll`.
+  final RaftSlotStyle bodyScroll;
+
   /// Slot `arrow`.
   final RaftSlotStyle arrow;
 
@@ -63,13 +67,14 @@ class RaftPreviewCardRecipeStyle {
     'separator': separator,
     'title': title,
     'description': description,
+    'bodyScroll': bodyScroll,
     'arrow': arrow,
   };
 }
 
-/// raft-ui recipe `previewCard` (`dist/components/preview-card/preview-card.mjs`, index.mjs:7991).
+/// raft-ui recipe `previewCard` (`dist/components/preview-card/preview-card.mjs`, index.mjs:8767).
 ///
-/// Used by: PreviewCardArrow, PreviewCardContent, PreviewCardDescription, PreviewCardHeader, PreviewCardPopup, PreviewCardSeparator, PreviewCardTitle, PreviewCardTrigger.
+/// Used by: PreviewCardArrow, PreviewCardBody, PreviewCardContent, PreviewCardHeader, PreviewCardPopup, PreviewCardSeparator, PreviewCardSubtitle, PreviewCardTitle, PreviewCardTrigger.
 ///
 /// Class lists are the exact tailwind-variants + tailwind-merge output for
 /// every variant combination; [resolve] applies the CSS cascade for [states].
@@ -83,6 +88,7 @@ abstract final class RaftPreviewCardRecipe {
     'separator',
     'title',
     'description',
+    'bodyScroll',
     'arrow',
   ];
   static const List<RaftRecipeAxis> axes = [
@@ -112,7 +118,8 @@ abstract final class RaftPreviewCardRecipe {
       separator: s[4],
       title: s[5],
       description: s[6],
-      arrow: s[7],
+      bodyScroll: s[7],
+      arrow: s[8],
     );
   }
 
@@ -126,74 +133,77 @@ abstract final class RaftPreviewCardRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [],
-    [1895, 2796, 2297, 1170, 1171],
-    [..._classPrefix0, 2763],
-    [1425, 1899, 1493, 2456, 2434, 2326, 1910],
-    [961, 954],
-    [1939, 2731, 1481, 2659, 1474, 2648],
-    [1939, 2731, 2456, 2470, 1910, 1481, 2637, 2653],
+    [1924, 2818, 2322, 1182, 1183],
+    [..._classPrefix0, 2785],
+    [1442, 2579, 1928, 1510, 2481, 2459, 2352, 1940],
+    [2579, 972, 965],
+    [1962, 2754, 1498, 2690, 1491, 2679],
+    [1962, 2579, 2754, 2481, 2495, 1940, 1498, 2669, 2684],
+    [2166],
     [
-      2563,
-      2501,
-      955,
-      916,
-      1077,
-      1079,
-      1078,
+      2594,
+      2528,
+      966,
+      927,
+      1089,
+      1091,
+      1090,
+      1124,
+      1126,
+      1125,
       1112,
+      1115,
       1114,
-      1113,
-      1100,
-      1103,
-      1102,
+      1118,
+      1119,
+      1120,
+      1104,
       1106,
+      1105,
       1107,
       1108,
-      1092,
+      1109,
       1094,
-      1093,
       1095,
       1096,
       1097,
-      1082,
-      1083,
-      1084,
-      1085,
-      1087,
-      1086,
+      1099,
+      1098,
     ],
-    [..._classPrefix0, 2766, 1992],
+    [..._classPrefix0, 2787, 2016],
   ];
   static const List<int> _classPrefix0 = [
-    1943,
-    2175,
-    2302,
-    2297,
-    2289,
-    2707,
-    2279,
-    2781,
-    2719,
-    1394,
-    1399,
-    1350,
-    1349,
-    1225,
-    1223,
-    1218,
-    1272,
-    2185,
-    2512,
-    916,
-    2648,
-    2546,
-    2495,
-    2499,
+    1442,
+    1966,
+    2201,
+    1446,
+    2327,
+    2322,
+    2314,
+    2739,
+    2304,
+    2803,
+    2742,
+    1409,
+    1414,
+    1366,
+    1365,
+    1239,
+    1237,
+    1232,
+    1287,
+    2211,
+    2539,
+    927,
+    2679,
+    2576,
+    2522,
+    2526,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const List<List<int>> _combos = [
-    [0, 1, 2, 3, 4, 5, 6, 7],
-    [0, 1, 8, 3, 4, 5, 6, 7],
+    [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    [0, 1, 9, 3, 4, 5, 6, 7, 8],
   ];
 }

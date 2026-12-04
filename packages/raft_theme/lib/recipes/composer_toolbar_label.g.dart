@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `composerToolbarLabel`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftComposerToolbarLabelRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `composerToolbarLabel` (`dist/components/composer/composer-toolbar-label.mjs`, index.mjs:17710).
+/// raft-ui recipe `composerToolbarLabel` (`dist/components/composer/composer-toolbar-label.mjs`, index.mjs:18511).
 ///
 /// Used by: ComposerToolbarLabel.
 ///
@@ -55,19 +55,19 @@ abstract final class RaftComposerToolbarLabelRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      1879,
-      997,
-      2533,
-      1897,
-      2154,
-      2092,
-      1491,
-      1481,
-      2637,
-      1482,
-      2648,
-      1792,
-      1793,
+      1908,
+      1008,
+      2563,
+      1926,
+      2175,
+      2115,
+      1508,
+      1498,
+      2669,
+      1499,
+      2679,
+      1816,
+      1817,
     ],
   ];
 

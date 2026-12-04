@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `dialogSurface`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftDialogSurfaceRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `dialogSurface` (`dist/components/dialog/dialog.mjs`, index.mjs:2759).
+/// raft-ui recipe `dialogSurface` (`dist/components/dialog/dialog.mjs`, index.mjs:2860).
 ///
 /// Used by: DialogSurface.
 ///
@@ -54,7 +54,7 @@ abstract final class RaftDialogSurfaceRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 2163, 1429, 2297, 2301, 2514, 916, 2648, 2546, 2495, 2499],
+    [1442, 2188, 1446, 2322, 2326, 2541, 927, 2679, 2576, 2522, 2526],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

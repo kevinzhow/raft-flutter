@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webMemberPicker`.
 // ignore_for_file: type=lint
 
@@ -56,7 +56,7 @@ class RaftWebMemberPickerRecipeStyle {
   };
 }
 
-/// raft-ui recipe `webMemberPicker` (`Web src/components/channel/MemberChoiceList.tsx sha256:448a0c9562300397725e5f96956e7fd8f667f6516a88e8720cf25bc87889f539`, index.mjs:1).
+/// raft-ui recipe `webMemberPicker` (`Web src/components/channel/MemberChoiceList.tsx sha256:5634b162f13022036856a584eb8ca41f375f650ac998d071a4ee0699842f69fe`, index.mjs:1).
 ///
 /// Used by: MemberChoiceList.
 ///
@@ -115,43 +115,43 @@ abstract final class RaftWebMemberPickerRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [983, 2453, 2431, 2324, 1481, 2638, 1474, 2650],
+    [994, 2478, 2456, 2350, 1498, 2670, 1491, 2681],
     [
-      983,
-      1425,
-      2163,
-      1899,
-      1492,
-      2511,
-      2453,
-      2160,
-      2481,
-      2384,
-      2392,
-      2663,
-      1481,
-      2672,
-      2232,
-      2230,
-      1205,
+      994,
+      1442,
+      2188,
+      1928,
+      1509,
+      2538,
+      2478,
+      2185,
+      2508,
+      2409,
+      2415,
+      2694,
+      1498,
+      2704,
+      2258,
+      2256,
+      1219,
     ],
-    [1482, 2648, 1852, 2163, 2731],
-    [2453, 2468, 1481, 2637, 2650],
-    [1425, 2163, 1897, 1490],
-    [2145, 2163, 2311, 1947],
-    [1514, 1520, 1501, 1510],
-    [..._classPrefix0, 2145, 1426],
-    [2145, 2163, 2311, 1426],
+    [1499, 2679, 1881, 2188, 2754],
+    [2478, 2493, 1498, 2669, 2681],
+    [1442, 2188, 1926, 1507],
+    [2166, 2188, 2336, 1970],
+    [1532, 1538, 1519, 1528],
+    [..._classPrefix0, 2166, 1443],
+    [2166, 2188, 2336, 1443],
   ];
   static const List<int> _classPrefix0 = [
-    1425,
-    2163,
-    1429,
-    2302,
-    2512,
-    940,
-    954,
-    912,
+    1442,
+    2188,
+    1446,
+    2327,
+    2539,
+    951,
+    965,
+    923,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

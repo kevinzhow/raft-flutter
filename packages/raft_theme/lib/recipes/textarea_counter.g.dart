@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `textareaCounter`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftTextareaCounterRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'root': root};
 }
 
-/// raft-ui recipe `textareaCounter` (`dist/components/textarea/textarea.mjs`, index.mjs:11616).
+/// raft-ui recipe `textareaCounter` (`dist/components/textarea/textarea.mjs`, index.mjs:12404).
 ///
 /// Used by: TextareaCounter.
 ///
@@ -57,8 +57,8 @@ abstract final class RaftTextareaCounterRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1479, 2606, 2666, 1540, 1593, 1474, 2644],
-    [1479, 2606, 2666, 2650, 1540, 1593],
+    [1496, 2639, 2697, 1559, 1613, 1491, 2675],
+    [1496, 2639, 2697, 2681, 1559, 1613],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

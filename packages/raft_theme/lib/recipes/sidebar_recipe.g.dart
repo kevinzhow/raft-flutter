@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `sidebarRecipe`.
 // ignore_for_file: type=lint
 
@@ -66,7 +66,7 @@ class RaftSidebarRecipeStyle {
   };
 }
 
-/// raft-ui recipe `sidebarRecipe` (`dist/components/sidebar/sidebar.recipe.mjs`, index.mjs:4882).
+/// raft-ui recipe `sidebarRecipe` (`dist/components/sidebar/sidebar.recipe.mjs`, index.mjs:5072).
 ///
 /// Used by: SidebarBody, SidebarContent, SidebarGroupLabel, SidebarHeader, SidebarHeaderTitle, SidebarRoot.
 ///
@@ -125,32 +125,32 @@ abstract final class RaftSidebarRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2484, 1425, 2588, 2145, 2533, 1429, 505, 2059, 917, 2648, 1971, 955, 2037],
+    [2511, 1442, 2620, 2166, 2563, 1446, 508, 2085, 928, 2679, 1995, 966, 2063],
     [
-      1425,
-      1897,
-      1668,
-      2549,
-      1491,
-      943,
-      955,
-      2444,
-      917,
-      2648,
-      1972,
-      1989,
-      260,
-      262,
-      609,
+      1442,
+      1926,
+      1691,
+      2579,
+      1508,
+      954,
+      966,
+      2469,
+      928,
+      2679,
+      1996,
+      2013,
+      268,
+      270,
+      615,
     ],
-    [2395, 691, 1890, 2690, 2787, 1808],
-    [691, 1890, 2690],
-    [2731, 1474, 1481, 2659, 2648, 1989],
-    [2457, 2434, 2322, 2114, 2112, 1481, 2647, 1474, 2211, 2704, 2650],
-    [2484, 1425, 2145, 1426, 2302, 917, 1971],
-    [2484, 1425, 2145, 2163, 1426],
-    [2588, 2145, 1426, 2305, 2306],
-    [2159, 2163, 2775, 2431, 2320],
+    [2418, 697, 1919, 2722, 2809, 1832],
+    [697, 1919, 2722],
+    [2754, 1491, 1498, 2690, 2679, 2013],
+    [2482, 2459, 2348, 2136, 2134, 1498, 2678, 1491, 2237, 2736, 2681],
+    [2511, 1442, 2166, 1443, 2327, 928, 1995],
+    [2511, 1442, 2166, 2188, 1443],
+    [2620, 2166, 1443, 2330, 2331],
+    [2182, 2188, 2797, 2456, 2346],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

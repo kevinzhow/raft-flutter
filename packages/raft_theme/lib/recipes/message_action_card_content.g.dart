@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageActionCardContent`.
 // ignore_for_file: type=lint
 
@@ -111,7 +111,7 @@ class RaftMessageActionCardContentRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageActionCardContent` (`dist/components/message-action-card/message-action-card-content.recipe.mjs`, index.mjs:14316).
+/// raft-ui recipe `messageActionCardContent` (`dist/components/message-action-card/message-action-card-content.recipe.mjs`, index.mjs:15113).
 ///
 /// Used by: MessageActionCardActions, MessageActionCardActionsNote, MessageActionCardCompletion, MessageActionCardContent, MessageActionCardHint, MessageActionCardHintLabel, MessageActionCardNotice, MessageActionCardProperties, MessageActionCardProperty, MessageActionCardPropertyLabel, MessageActionCardPropertyValue, MessageActionCardScope, MessageActionCardScopeDescription, MessageActionCardScopeList, MessageActionCardScopeListLabel, MessageActionCardScopeListViewport, MessageActionCardScopeName.
 ///
@@ -188,39 +188,39 @@ abstract final class RaftMessageActionCardContentRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 1429, 1491, 2428],
-    [1661, 2302, 2718, 1391, 1400, 2185, 1348, 1221],
-    [1939, 1514, 1343, 1523, 1896, 1507, 1510],
-    [992],
-    [1997, 2163, 2784, 2647, 1478, 2650, 651],
-    [1939, 2163, 2784, 2154, 2466, 2637, 2648, 652, 653],
-    [2189, 2592],
-    [1948],
-    [2592, 2404],
-    [2647, 1478, 2650],
-    [2163, 940, 2312, 2513, 954, 912, 2453, 2468],
-    [977, 1479, 2666, 1480, 2648],
-    [2190, 2647, 2667, 2653],
-    [952, 955, 2348, 2647, 2653, 647],
+    [1442, 1446, 1508, 2453],
+    [1682, 2327, 2741, 1406, 1416, 2211, 1364, 1235],
+    [1962, 1532, 1359, 1541, 1925, 1525, 1528],
+    [1003],
+    [2021, 2188, 2806, 2678, 1495, 2681, 657],
+    [1962, 2188, 2806, 2175, 2491, 2669, 2679, 658, 659],
+    [2215, 2625],
+    [1971],
+    [2625, 2429],
+    [2678, 1495, 2681],
+    [2188, 951, 2337, 2540, 965, 923, 2478, 2493],
+    [988, 1496, 2697, 1497, 2679],
+    [2216, 2678, 2698, 2684],
+    [963, 966, 2373, 2678, 2684, 653],
     [
-      1425,
-      1899,
-      1491,
-      347,
-      344,
-      2026,
-      2513,
-      896,
-      2453,
-      2468,
-      2647,
-      2653,
-      337,
-      356,
+      1442,
+      1928,
+      1508,
+      353,
+      349,
+      2052,
+      2540,
+      907,
+      2478,
+      2493,
+      2678,
+      2684,
+      342,
+      361,
     ],
-    [1879, 1897, 1490, 2647, 2653, 348, 344, 354],
-    [2191],
-    [2163, 806, 2647, 2653],
+    [1908, 1926, 1507, 2678, 2684, 354, 349, 359],
+    [2217],
+    [2188, 817, 2678, 2684],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

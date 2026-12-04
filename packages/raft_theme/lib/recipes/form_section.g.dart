@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `formSection`.
 // ignore_for_file: type=lint
 
@@ -41,7 +41,7 @@ class RaftFormSectionRecipeStyle {
   };
 }
 
-/// raft-ui recipe `formSection` (`dist/components/form-section/form-section.mjs`, index.mjs:3654).
+/// raft-ui recipe `formSection` (`dist/components/form-section/form-section.mjs`, index.mjs:3827).
 ///
 /// Used by: FormSection.
 ///
@@ -90,11 +90,11 @@ abstract final class RaftFormSectionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1425, 1429, 1485, 2480, 1419, 642, 641],
-    [1425, 2163, 1429, 1488],
-    [1425, 2163, 1897, 1491],
-    [1939, 2163, 1426, 1481, 2647, 1474, 2653],
-    [1939, 1481, 2647, 2650],
+    [1442, 1446, 1502, 2505, 1436, 648, 647],
+    [1442, 2188, 1446, 1505],
+    [1442, 2188, 1926, 1508],
+    [1962, 2188, 1443, 1498, 2678, 1491, 2684],
+    [1962, 1498, 2678, 2681],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

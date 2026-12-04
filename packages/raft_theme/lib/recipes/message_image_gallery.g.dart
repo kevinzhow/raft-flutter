@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageImageGallery`.
 // ignore_for_file: type=lint
 
@@ -75,7 +75,7 @@ class RaftMessageImageGalleryRecipeStyle {
   };
 }
 
-/// raft-ui recipe `messageImageGallery` (`dist/components/message-attachment/message-image-gallery.recipe.mjs`, index.mjs:14802).
+/// raft-ui recipe `messageImageGallery` (`dist/components/message-attachment/message-image-gallery.recipe.mjs`, index.mjs:15599).
 ///
 /// Used by: MessageImageGallery, MessageImageGalleryAction, MessageImageGalleryItem, MessageImageGalleryMedia, MessageImageGalleryOverlay, MessageImageGalleryPreview, MessageImageGalleryRow.
 ///
@@ -141,75 +141,75 @@ abstract final class RaftMessageImageGalleryRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [191, 2775, 2018, 2591],
-    [1514, 1489],
+    [198, 2797, 2044, 2624],
+    [1532, 1506],
     _classPrefix0,
-    [938, 2588],
-    [691, 1881, 1425, 1897, 1902, 918],
-    [691, 1881, 2725, 1396, 1819, 2297, 1446, 1447],
+    [949, 2620],
+    [697, 1910, 1442, 1926, 1931, 929],
+    [697, 1910, 1843, 2322, 1463, 1464],
     [
-      691,
-      2797,
-      1808,
-      1897,
-      1902,
-      1472,
-      1612,
-      2493,
-      974,
-      2572,
-      2511,
-      942,
-      956,
-      912,
-      2648,
-      1826,
-      699,
-      2297,
-      1464,
-      474,
+      697,
+      2819,
+      1832,
+      1926,
+      1931,
+      1489,
+      1633,
+      2520,
+      985,
+      2603,
+      2538,
+      953,
+      967,
+      923,
+      2679,
+      1850,
+      704,
+      2322,
+      1481,
+      477,
     ],
-    [..._classPrefix0, 426],
-    [..._classPrefix0, 425, 423],
+    [..._classPrefix0, 428],
+    [..._classPrefix0, 427, 425],
     _classPrefix1,
-    [..._classPrefix1, 426],
-    [..._classPrefix1, 425, 423],
+    [..._classPrefix1, 428],
+    [..._classPrefix1, 427, 425],
     _classPrefix2,
-    [..._classPrefix2, 426],
-    [..._classPrefix2, 425, 423],
+    [..._classPrefix2, 428],
+    [..._classPrefix2, 427, 425],
     _classPrefix3,
-    [..._classPrefix3, 426],
-    [..._classPrefix3, 425, 423],
-    [1514, 1489, 1515],
-    [1514, 1489, 1516],
-    [1514, 1489, 1517],
+    [..._classPrefix3, 428],
+    [..._classPrefix3, 427, 425],
+    [1532, 1506, 1533],
+    [1532, 1506, 1534],
+    [1532, 1506, 1535],
   ];
   static const List<int> _classPrefix0 = [
-    1637,
-    2484,
-    2302,
-    2663,
-    940,
-    954,
-    896,
-    1878,
-    2774,
-    2003,
-    1905,
-    2512,
+    1658,
+    2511,
+    2327,
+    2694,
+    951,
+    965,
+    907,
+    1907,
+    2796,
+    2027,
+    1934,
+    2539,
   ];
-  static const List<int> _classPrefix1 = [..._classPrefix0, 424, 428];
+  static const List<int> _classPrefix1 = [..._classPrefix0, 426, 430];
   static const List<int> _classPrefix2 = [
-    1637,
-    2484,
-    2302,
-    2663,
-    2513,
-    940,
-    954,
-    896,
+    1658,
+    2511,
+    2327,
+    2694,
+    2540,
+    951,
+    965,
+    907,
   ];
-  static const List<int> _classPrefix3 = [..._classPrefix2, 424, 428];
+  static const List<int> _classPrefix3 = [..._classPrefix2, 426, 430];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
   static const _combos = RaftRecipeCombinationTable(72, [

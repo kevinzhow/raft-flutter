@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `buttonSplitMenu`.
 // ignore_for_file: type=lint
 
@@ -41,7 +41,7 @@ class RaftButtonSplitMenuRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `buttonSplitMenu` (`dist/components/button/button-split.mjs`, index.mjs:9933).
+/// raft-ui recipe `buttonSplitMenu` (`dist/components/button/button-split.mjs`, index.mjs:10721).
 ///
 /// Used by: ButtonSplitMenu.
 ///
@@ -88,10 +88,10 @@ abstract final class RaftButtonSplitMenuRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [2163, 2519, 2448, 2494, 1467, 737, 1305, 2757, 709],
-    [2163, 2519, 2448, 2494, 1467, 737, 1305, 2760, 2132, 708, 2069],
-    [2163, 2519, 2448, 2494, 1467, 737, 1304, 2757, 709],
-    [2163, 2519, 2448, 2494, 1467, 737, 1304, 2760, 2132, 708, 2069],
+    [2188, 2546, 2473, 2521, 1484, 744, 1321, 2780, 715],
+    [2188, 2546, 2473, 2521, 1484, 744, 1321, 2782, 2151, 714, 2092],
+    [2188, 2546, 2473, 2521, 1484, 744, 1320, 2780, 715],
+    [2188, 2546, 2473, 2521, 1484, 744, 1320, 2782, 2151, 714, 2092],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

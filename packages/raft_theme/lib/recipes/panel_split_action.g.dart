@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `panelSplitAction`.
 // ignore_for_file: type=lint
 
@@ -17,7 +17,7 @@ class RaftPanelSplitActionRecipeStyle {
   Map<String, RaftSlotStyle> get slots => {'base': base};
 }
 
-/// raft-ui recipe `panelSplitAction` (`dist/components/panel/panel-split-action.recipe.mjs`, index.mjs:27677).
+/// raft-ui recipe `panelSplitAction` (`dist/components/panel/panel-split-action.recipe.mjs`, index.mjs:28434).
 ///
 /// Used by: PanelSplitAction.
 ///
@@ -54,7 +54,7 @@ abstract final class RaftPanelSplitActionRecipe {
 
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
-    [1651, 2484, 1879, 2549, 1897, 2513, 2395, 1715],
+    [1672, 2511, 1908, 2579, 1926, 2540, 2418, 1738],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

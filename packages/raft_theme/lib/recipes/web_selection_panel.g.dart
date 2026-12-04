@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `webSelectionPanel`.
 // ignore_for_file: type=lint
 
@@ -140,31 +140,32 @@ abstract final class RaftWebSelectionPanelRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     _classPrefix0,
-    [1425, 2549, 1897, 1901, 1491, 2456, 2432, 2324],
-    [1946, 2145],
-    [2311],
-    [2453, 2468, 2637, 2650],
-    [2638, 1474, 2650],
-    [2507, 1362, 2734, 2239, 2297, 1464, 1377, 1387, 1478, 2653, 1830, 2638],
-    [1425, 1676, 2084, 2549, 1897, 1491, 943, 954, 2454, 2650, 1907],
-    [1707, 2163, 1426, 934, 2637, 2648, 2297, 2360],
-    [2549, 2575],
-    [..._classPrefix0, 2735],
+    [1442, 2579, 1926, 1930, 1508, 2481, 2457, 2350],
+    [1969, 2166],
+    [2336],
+    [2478, 2493, 2669, 2681],
+    [2670, 1491, 2681],
+    [2534, 1378, 2757, 2264, 2322, 1481, 1393, 1403, 1495, 2684, 1854, 2670],
+    [1442, 1699, 2107, 2579, 1926, 1508, 954, 965, 2479, 2681, 1936],
+    [1730, 2188, 1443, 945, 2669, 2679, 2322, 2385],
+    [2579, 2606],
+    [..._classPrefix0, 2758],
   ];
   static const List<int> _classPrefix0 = [
-    1943,
-    2175,
-    2302,
-    2297,
-    2512,
-    916,
-    2648,
-    2546,
-    2495,
-    2499,
-    1425,
-    1992,
-    1429,
+    1966,
+    2201,
+    2327,
+    1814,
+    2322,
+    2539,
+    927,
+    2679,
+    2576,
+    2522,
+    2526,
+    1442,
+    2016,
+    1446,
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.

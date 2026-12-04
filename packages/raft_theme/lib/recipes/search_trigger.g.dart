@@ -1,5 +1,5 @@
 // GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.102.11 dist/index.mjs (sha256 d8d30993aab6ac72),
+// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
 // tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `searchTrigger`.
 // ignore_for_file: type=lint
 
@@ -31,7 +31,7 @@ class RaftSearchTriggerRecipeStyle {
   };
 }
 
-/// raft-ui recipe `searchTrigger` (`dist/components/search/search-trigger.mjs`, index.mjs:25715).
+/// raft-ui recipe `searchTrigger` (`dist/components/search/search-trigger.mjs`, index.mjs:26481).
 ///
 /// Used by: SearchTrigger, SearchTriggerLabel, SearchTriggerShortcut.
 ///
@@ -73,47 +73,45 @@ abstract final class RaftSearchTriggerRecipe {
   /// Distinct class lists (indices into [raftRecipeUtilities]).
   static const List<List<int>> _lists = [
     [
-      2484,
-      1879,
-      1663,
-      2770,
-      2020,
-      2163,
-      2549,
-      1897,
-      1491,
-      2454,
-      2513,
-      942,
+      2511,
+      1908,
+      1685,
+      2791,
+      2046,
+      2188,
+      2579,
+      1926,
+      1508,
+      2479,
+      2540,
       953,
-      912,
-      2663,
+      964,
+      923,
+      2694,
+      1498,
+      2667,
+      1497,
+      2681,
+      2563,
+      2322,
+      704,
       1481,
-      2635,
-      1480,
-      2650,
-      2533,
-      2297,
-      2725,
-      1389,
-      699,
-      1464,
-      1377,
-      1374,
-      1371,
-      1372,
+      1393,
+      1390,
       1387,
-      777,
-      775,
-      772,
-      773,
-      784,
-      468,
-      470,
-      325,
+      1388,
+      1403,
+      782,
+      781,
+      779,
+      780,
+      795,
+      471,
+      473,
+      330,
     ],
-    [2163, 1426, 2731],
-    [2179, 2549],
+    [2188, 1443, 2754],
+    [2205, 2579],
   ];
 
   /// Per combination (mixed radix over [axes]): class list per slot.
