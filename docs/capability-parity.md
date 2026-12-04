@@ -11,8 +11,8 @@ Total capabilities: 883 (427 endpoint/network keys, 456 client-side).
 
 | Status | Count |
 | --- | ---: |
-| ✅ covered | 709 |
-| ⚠️ partial | 34 |
+| ✅ covered | 710 |
+| ⚠️ partial | 33 |
 | ❌ missing | 1 |
 | ➖ na | 139 |
 
@@ -33,7 +33,7 @@ Total capabilities: 883 (427 endpoint/network keys, 456 client-side).
 | Notifications | 30 | 4 | 0 | 9 |
 | Account and profile | 55 | 0 | 0 | 14 |
 | Onboarding and auth | 37 | 1 | 0 | 22 |
-| Joint channels | 13 | 3 | 0 | 4 |
+| Joint channels | 14 | 2 | 0 | 4 |
 | Public and guest | 19 | 1 | 0 | 4 |
 | Global UI and cross-cutting | 47 | 4 | 0 | 33 |
 
@@ -899,7 +899,7 @@ Legend: ✅ covered (endpoint called and a reachable entry point with equivalent
 | ✅ | Retry a failed channel conversion | `POST /channels/conversion-jobs/:id/retry` | packages/web/src/store/channelStore.ts \| JointConversionSection 'Retry conversion' button when status=failed[gate: external_channels_v1 and a failed conversion job] | channel_conversion_section.dart 'Retry conversion' action |  |
 | ⚠️ | Accept a joint-channel invitation sent to this server | `POST /channels/joint-invites/:id/accept` | Web 1.45.0 (8a89bcc6) \| packages/web/src/boot/useServerResolverEffects.ts handles ?jointInvite=<id> \| packages/web/src/components/layout/useSystemNotifications.tsx handles bell acceptance[gate: The server enforces eligibility for the recipient server. The accept path uses an existing incoming invitation.] | system_notification_center.dart acceptJointInvite accepts the pending invitation from the bell and opens the new channel. | Impact: A recipient opening a legacy invitation email completes acceptance in Web or accepts from the Flutter bell. The bell path is available in Flutter. The email URL with ?jointInvite=<id> accepts in Web and has no native accept handler. Size S |
 | ➖ | Former standalone Joint Channel form for inviting other servers by slug and people. | `ui:joint-channels.create-joint-dialog` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/JointChannelLinkIntent.tsx and CreateChannelDialog.tsx \| packages/server/src/routes/channels.ts joint_creation_retired[gate: Legacy joint creation is retired.] | Sidebar and compatibility links open Create Channel with External preselected. | N/A: The former standalone form has no user-facing entry in the candidate. The current External flow creates a private channel and then sends email invites or connects owned servers. |
-| ⚠️ | Consume the old create-joint-channel link intent and open Create Channel with External preselected. | `ui:joint-channels.legacy-create-link` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/JointChannelLinkIntent.tsx and externalInvites.ts[gate: Web requires a current server and owner/admin access.] | app_root.dart consumes the dialog parameter when restoring the workspace. joint_channel_link_intent.dart routes the intent to the unified dialog. | Impact: An otherwise eligible owner/admin without a projected federateChannels capability cannot launch via the old link in Flutter. Flutter additionally gates the link on federateChannels. Web uses owner/admin without that projected capability check. Size S |
+| ✅ | Consume the old create-joint-channel link intent and open Create Channel with External preselected. | `ui:joint-channels.legacy-create-link` | Web 1.45.0 (8a89bcc6) \| packages/web/src/components/channel/JointChannelLinkIntent.tsx and externalInvites.ts[gate: Web requires a current server and owner/admin access.] | app_root.dart consumes the dialog parameter when restoring the workspace. joint_channel_link_intent.dart routes the intent to the unified dialog. | Flutter checks the current server's federateChannels capability without a channel resource. Its role rules grant this to owners and admins, matching the Web link gate. |
 | ⚠️ | Connected servers displays the Host, current server, and pending rows with the rule tooltip. It offers member connect and host disconnect where eligible. | `ui:joint-channels.settings-connected-servers` | Web 1.45.0 (8a89bcc6) \| packages/web/src/features/channel/EditChannelDialog.tsx Connected servers \| packages/web/src/components/channel/ConnectedServersMenu.tsx[gate: Completed External channel. Actions also require their channel and server permissions.] | channel_joint_section.dart builds RaftChannelJointSectionView and mounts the Connect your servers menu and host disconnect action. | Impact: Members can see and manage eligible connections but cannot tell at a glance which were created by them. The view renders the Host, this-server marker and pending badge. The Web Connected by you annotation is absent. Size S |
 | ✅ | In-progress joint conversion status, retry/cancel, and active attachment uploads | `ui:joint-channels.settings-conversion` | packages/web/src/components/channel/JointConversionSection.tsx + packages/web/src/components/channel/JointAttachmentUploadSection.tsx in the settings drawer[gate: external_channels_v1 + federateChannels; only existing jobs] | channel_conversion_section.dart ChannelConversionSection (Cancel upload per active upload) |  |
 
