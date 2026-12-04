@@ -702,8 +702,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
         setState(
           () => operation = (
             done: true,
-            error:
-                'Restart timed out. Check that the Computer is online and retry.',
+            error: 'Restart timed out. Check that the Computer is online and retry.',
           ),
         );
         operationTimer = Timer(const Duration(seconds: 3), () {
@@ -907,8 +906,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                         child: RaftBanner(
                           key: const ValueKey('computer-disk-low-banner'),
                           title: diskTitle,
-                          description:
-                              'Agents on this computer may fail to save work or start. Raft removes its own old migration data automatically; if space stays low, free up space on this computer.',
+                          description: 'Agents on this computer may fail to save work or start. Raft removes its own old migration data automatically; if space stays low, free up space on this computer.',
                           size: RaftBannerRecipeSize.sm,
                           titleGap: 4,
                         ),
@@ -1980,9 +1978,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                         _smallButton(
                           'Restart / reset',
                           key: const ValueKey('computer-bulk-restart-reset'),
-                          tooltip: online
-                              ? 'Restart or reset selected agents'
-                              : 'Computer must be online to restart or reset agents',
+                          tooltip: online ? 'Restart or reset selected agents' : 'Computer must be online to restart or reset agents',
                           glyph: RaftGlyph.rotateCcw,
                           onPressed: bulkAction == null && online
                               ? showResetOptions
@@ -1992,8 +1988,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                           _smallButton(
                             'Change Model',
                             key: const ValueKey('computer-bulk-change-model'),
-                            tooltip:
-                                'Change runtime and model for the selected agents',
+                            tooltip: 'Change runtime and model for the selected agents',
                             glyph: RaftGlyph.arrowLeftRight,
                             onPressed: bulkAction != null || changingModel
                                 ? null
@@ -2252,8 +2247,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                     'Restart',
                     key: const ValueKey('computer-restart'),
                     glyph: RaftGlyph.rotateCcw,
-                    tooltip:
-                        "Use this to restart when the Computer isn't responding.",
+                    tooltip: "Use this to restart when the Computer isn't responding.",
                     onPressed: restart,
                   ),
                 if (kind == RaftComputerServiceKind.upToDate && webUpgradeOn)
@@ -2799,8 +2793,7 @@ class _BulkResetDialogState extends State<_BulkResetDialog> {
                   const SizedBox(height: 12),
                   const RaftBanner(
                     size: RaftBannerRecipeSize.sm,
-                    description:
-                        'Full reset permanently deletes workspace files including MEMORY.md and notes/. This cannot be undone.',
+                    description: 'Full reset permanently deletes workspace files including MEMORY.md and notes/. This cannot be undone.',
                   ),
                 ],
                 const SizedBox(height: 20),
