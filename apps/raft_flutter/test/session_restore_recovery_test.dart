@@ -63,6 +63,59 @@ void main() {
     );
   }
 
+  testWidgets('a startup 403 explains the refusal and waits for Try again', (
+    t,
+  ) async {
+    const reason =
+        'Your organization requires you to sign in with its single sign-on.';
+    final f = RootFixture();
+    f.adapter.statuses['GET /auth/me'] = 403;
+    f.overrides['GET /auth/me'] = (_) =>
+        f.adapter.statuses['GET /auth/me'] == 403
+        ? {
+            'code': 'SSO_REQUIRED',
+            'error': reason,
+            'signInUrl':
+                'https://fixture.invalid/api/auth/sso/servers/00000000-0000-4000-8000-000000000000/start',
+          }
+        : {
+            'id': 'alice',
+            'name': 'alice',
+            'email': 'alice@example.invalid',
+            'emailVerified': true,
+          };
+    List<String> authRequests() => [
+      for (final call in f.adapter.calls)
+        if (call.path.startsWith('/auth/')) call.path,
+    ];
+
+    await f.mount(t, 'light', 390);
+    try {
+      expect(_recovery, findsOneWidget);
+      expect(find.byType(AuthView), findsNothing);
+      expect(find.text(reason), findsOneWidget);
+      expect((await f.sessions.read(_origin))?.refreshToken, 'fixture-only');
+
+      // Neither the first backoff nor foregrounding should retry a refusal.
+      await t.pump(const Duration(seconds: 7));
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await f.flush(t);
+      expect(authRequests(), ['/auth/me']);
+      expect(find.text(reason), findsOneWidget);
+
+      f.adapter.statuses.remove('GET /auth/me');
+      await t.tap(find.byKey(const Key('session-recovery-retry')));
+      await f.flush(t);
+      expect(find.byType(GlobalServerSelector), findsOneWidget);
+      expect(find.text(reason), findsNothing);
+      expect(authRequests(), ['/auth/me', '/auth/me']);
+      expect((await f.sessions.read(_origin))?.refreshToken, 'fixture-only');
+    } finally {
+      await f.close(t);
+    }
+  });
+
   testWidgets(
     'a definitive rejection (/auth/me 401 then refresh 401) shows the login form with the reason and clears credentials',
     (t) async {
