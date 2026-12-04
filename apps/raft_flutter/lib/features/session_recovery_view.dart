@@ -8,8 +8,8 @@ import '../platform/system_bars.dart';
 
 /// Shown at startup when stored credentials exist but the session could not be
 /// confirmed (secure storage unavailable, server unreachable, an unexpected
-/// reply). The credentials stay on the device and the app keeps retrying; the
-/// login form is only offered as an explicit choice, never as the fallback.
+/// reply). The credentials stay on the device. An explained server refusal
+/// waits for a manual retry. The login form is offered as an explicit choice.
 class SessionRecoveryView extends StatelessWidget {
   const SessionRecoveryView({
     super.key,
@@ -55,7 +55,7 @@ class SessionRecoveryView extends StatelessWidget {
       child: RaftAuthResultPage(
         key: const Key('session-recovery'),
         title: tr(headline),
-        description: tr(explanation),
+        description: failure.refusalReason ?? tr(explanation),
         gapBeforeButton: 4,
         buttonKey: const Key('session-recovery-retry'),
         buttonLabel: tr(network ? 'Allow local network access' : 'Try again'),

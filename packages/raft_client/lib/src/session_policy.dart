@@ -1,3 +1,4 @@
+import 'account_deletion.dart' show accountDeletionPendingCode;
 import 'client.dart' show RaftApiException;
 
 /// What a failed credential check means for the stored session.
@@ -8,7 +9,7 @@ enum SessionVerdict {
 
   /// Anything else: network failure, timeout, 5xx, 429, a proxy's 4xx, an
   /// unexpected body, a 403. The session and its stored credentials stay;
-  /// the caller shows a non-destructive error and retries with backoff.
+  /// the caller can show a non-destructive recovery state.
   keepSession,
 }
 
@@ -42,11 +43,9 @@ enum SessionEndReason {
 /// The server (packages/server routes/auth.ts) answers an invalid, expired,
 /// revoked or reused refresh token with `401 {"error":"Invalid or expired
 /// refresh token"}` and a revoked or retired account's access token with
-/// `401 {"error":"Invalid or expired token","code":"auth_required"}`. It never
-/// answers 403 on these routes; a 403 here comes from a proxy, WAF or captive
-/// portal and says nothing about the credentials. A 401 without the server's
-/// JSON error body (an HTML page, an empty body) is likewise not the server
-/// speaking.
+/// `401 {"error":"Invalid or expired token","code":"auth_required"}`. A real
+/// server refusal such as SSO_REQUIRED can answer 403 while the credentials
+/// still exist. An HTML or empty response cannot confirm rejection either.
 SessionVerdict credentialVerdict(Object error) {
   if (error is RaftApiException && error.status == 401 && error.structured) {
     return SessionVerdict.endSession;
@@ -79,6 +78,21 @@ class SessionRestoreException implements Exception {
   final SessionRestoreFailureKind kind;
   final int? status;
   final Object? cause;
+
+  /// The reason a structured 403 gave at startup. Account deletion has its
+  /// own recovery view. Web `store/restoreRefusal.ts` uses the same rule.
+  String? get refusalReason {
+    final error = cause;
+    if (error is! RaftApiException ||
+        error.status != 403 ||
+        !error.structured ||
+        error.code == accountDeletionPendingCode) {
+      return null;
+    }
+    final reason = error.message.trim();
+    return reason.isEmpty ? null : reason;
+  }
+
   @override
   String toString() => switch (kind) {
     SessionRestoreFailureKind.storage =>
