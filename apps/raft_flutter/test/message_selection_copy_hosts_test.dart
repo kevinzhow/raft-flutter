@@ -13,7 +13,7 @@ import 'package:raft_ui/raft_ui.dart';
 
 import 'task_surface_test.dart' show flush;
 import 'tap_target_matrix_test.dart'
-    show Ctx, channelMessages, mount, threadReplies;
+    show Ctx, channelMessages, mount, msg, threadReplies;
 
 const _rich = '''
 - **9 语种长短音频 + 生产参数全绿**：
@@ -121,9 +121,15 @@ Future<TestGesture> _mouse(WidgetTester t) async {
 
 /// Drags inside a nested list item, over its inline code spans, and leaves
 /// the mouse where it let go.
-Future<void> _select(WidgetTester t, TestGesture mouse, Finder scope) async {
-  final from = _rectOf(t, scope, '长音频').centerLeft + const Offset(1, 0),
-      to = _rectOf(t, scope, '34.94%').centerRight;
+Future<void> _select(
+  WidgetTester t,
+  TestGesture mouse,
+  Finder scope, {
+  String first = '长音频',
+  String last = '34.94%',
+}) async {
+  final from = _rectOf(t, scope, first).centerLeft + const Offset(1, 0),
+      to = _rectOf(t, scope, last).centerRight;
   await mouse.moveTo(from);
   await t.pump(const Duration(milliseconds: 200));
   await mouse.down(from);
@@ -183,6 +189,61 @@ Future<Ctx> _mountRich(WidgetTester t, String host, {required bool thread}) {
 }
 
 void main() {
+  testWidgets('desktop Quote inserts two selections at their separate carets', (
+    t,
+  ) async {
+    const firstId = '1234abcd-0000-4000-8000-000000000001';
+    const secondId = '8765dcba-0000-4000-8000-000000000002';
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final c = await mount(
+      t,
+      _host('chat-1280'),
+      channelSeed: [
+        msg(firstId, 'c1', 1, 'First excerpt'),
+        msg(secondId, 'c1', 2, 'Second excerpt'),
+      ],
+    );
+    final view = find.byWidgetPredicate((w) => w is RaftChatView && !w.thread);
+    final mouse = await _mouse(t);
+    await t.enterText(_composer(view), 'Intro Middle Tail');
+    await t.pump();
+
+    Future<void> quoteAt(String caret, String id, String first) async {
+      final field = find.descendant(
+        of: _composer(view),
+        matching: find.byWidgetPredicate(
+          (w) => w is EditableText && w.controller.text.contains(caret),
+        ),
+        matchRoot: true,
+      );
+      await t.showKeyboard(field);
+      final value = t.widget<EditableText>(field).controller.value;
+      t.testTextInput.updateEditingValue(
+        value.copyWith(
+          selection: TextSelection.collapsed(offset: value.text.indexOf(caret)),
+        ),
+      );
+      await t.pump();
+      await _select(t, mouse, c.row(id), first: first, last: 'excerpt');
+      final quote = find.byKey(const Key('selection-shortcut-quote'));
+      expect(quote.hitTestable(), findsOneWidget);
+      await _click(t, mouse, quote);
+    }
+
+    await quoteAt('Middle', firstId, 'First');
+    await quoteAt('Tail', secondId, 'Second');
+    final draft = c.w.drafts['c1'];
+    await _end(t);
+    // Let the binding tear down the host before checking the captured draft.
+    addTearDown(
+      () => expect(
+        draft,
+        'Intro\n\n> First excerpt\n> msg=1234abcd\n\n'
+        'Middle\n\n> Second excerpt\n> msg=8765dcba\n\nTail',
+      ),
+    );
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+
   for (final (host, thread) in [
     ('chat-thread-1280', true),
     ('chat-1280', false),
