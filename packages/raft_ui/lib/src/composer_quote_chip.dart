@@ -1,0 +1,201 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'agent_profile.dart' show RaftAvatarSlotContext;
+import 'design_primitives.dart' show RaftLayoutMetrics, RaftMetrics;
+import 'icons.dart';
+import 'interaction.dart';
+import 'localization.dart';
+import 'panel_layout.dart' show RaftCssText;
+import 'raft/button.dart';
+import 'raft/ui_tokens.dart';
+import 'space.dart';
+import 'tap_slop.dart';
+import 'theme.dart';
+import 'token_geometry.dart';
+import 'tokens/tokens.dart' show RaftRadius, RaftTypeScale;
+import 'viewport_breakpoints.dart';
+
+/// An inline authoring quote. The caller owns the quote and text-field state.
+class RaftComposerQuoteChip extends StatelessWidget {
+  const RaftComposerQuoteChip({
+    super.key,
+    required this.excerpt,
+    this.author,
+    this.avatar,
+    required this.onRemove,
+    this.onFocusBelow,
+  });
+
+  final String excerpt;
+  final String? author;
+  final Widget? avatar;
+  final VoidCallback onRemove;
+  final VoidCallback? onFocusBelow;
+
+  // Web 1.45 quoteChipModel.ts, QuoteChipContent and ComposerQuoteBlocks.
+  static const _desktopWidth = 360.0;
+  static const _authorWidth = 144.0;
+  static const _desktopHeight = 26.0;
+  static const _compactHeight = 30.0;
+  static const _desktopAction = 22.0;
+  static const _touchActionHeight = 44.0;
+  static final _spaces = RegExp(r'\s+');
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final touch = RaftInteraction.of(context).touch;
+    final desktop =
+        !touch &&
+        raftBreakpointWidth(context) >= RaftLayoutMetrics.desktopBreakpoint;
+    final actionSize = desktop ? _desktopAction : RaftMetrics.buttonSm;
+    final title = author?.trim() ?? '';
+    final summary = excerpt.replaceAll(_spaces, ' ').trim();
+    final text = summary.isEmpty
+        ? raftText(context, 'Quoted message')
+        : summary;
+    final label = title.isEmpty
+        ? text
+        : raftFormat(context, 'Quote from {author}: {excerpt}', {
+            'author': title,
+            'excerpt': text.characters.take(120).toString(),
+          });
+    final style = t.scale(RaftTypeScale.footnote, color: t.ui.foregroundMuted);
+    final authorStyle = style.copyWith(
+      fontWeight: raftFontWeight(RaftTypeScale.label.fontWeight!.toDouble()),
+    );
+    final avatarSize = RaftAvatarSlotContext.previewMini.size;
+
+    Widget action(RaftGlyph glyph, String source, VoidCallback onPressed) {
+      final button = RaftButton(
+        glyph: glyph,
+        glyphSize: desktop ? RaftMetrics.iconSm : RaftMetrics.iconMd,
+        uiVariant: RaftButtonVariant.ghost,
+        uiSize: desktop ? RaftButtonSize.iconXs : RaftButtonSize.iconSm,
+        physicalHeight: actionSize,
+        visualWidth: actionSize,
+        padding: EdgeInsets.zero,
+        foreground: t.ui.foregroundHint,
+        focusOnPointer: false,
+        focusRing: true,
+        expandTouchTarget: false,
+        tooltip: raftText(context, source),
+        onPressed: onPressed,
+      );
+      return touch
+          ? RaftTapSlopAnchor(
+              minSize: Size(actionSize, _touchActionHeight),
+              includePointerRelease: true,
+              child: button,
+            )
+          : button;
+    }
+
+    return TextFieldTapRegion(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = math.min(
+            constraints.maxWidth,
+            desktop ? _desktopWidth : MediaQuery.sizeOf(context).width,
+          );
+          final controlsWidth = actionSize * (onFocusBelow == null ? 1 : 2);
+          final inlineSpace = 3 * RaftSpace.x1_5 + RaftSpace.half;
+          final avatarWidth = avatar == null
+              ? 0.0
+              : avatarSize + RaftSpace.x1_5;
+          final authorWidth = math.min(
+            _authorWidth,
+            math.max(
+              0.0,
+              (maxWidth - controlsWidth - inlineSpace - avatarWidth) / 2,
+            ),
+          );
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              label: label,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: maxWidth,
+                  minHeight: desktop ? _desktopHeight : _compactHeight,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.ui.fillMuted,
+                    borderRadius: t.corner(
+                      'radius.chip',
+                      fallback: RaftRadius.chip,
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: RaftSpace.x1_5,
+                      end: RaftSpace.half,
+                    ),
+                    child: Row(
+                      mainAxisSize: desktop
+                          ? MainAxisSize.min
+                          : MainAxisSize.max,
+                      children: [
+                        if (avatar case final leading?) ...[
+                          ExcludeSemantics(
+                            child: SizedBox.square(
+                              dimension: avatarSize,
+                              child: leading,
+                            ),
+                          ),
+                          const SizedBox(width: RaftSpace.x1_5),
+                        ],
+                        if (title.isNotEmpty) ...[
+                          ExcludeSemantics(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: authorWidth,
+                              ),
+                              child: RaftCssText(
+                                title,
+                                style: authorStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: RaftSpace.x1_5),
+                        ],
+                        Flexible(
+                          fit: desktop ? FlexFit.loose : FlexFit.tight,
+                          child: ExcludeSemantics(
+                            child: RaftCssText(
+                              text,
+                              style: style,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: RaftSpace.x1_5),
+                        if (onFocusBelow case final insert?)
+                          action(
+                            RaftGlyph.messageSquarePlus,
+                            'Insert reply below',
+                            insert,
+                          ),
+                        action(RaftGlyph.x, 'Remove quote', onRemove),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
