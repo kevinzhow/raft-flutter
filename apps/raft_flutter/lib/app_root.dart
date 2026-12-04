@@ -175,8 +175,7 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
   DesktopWindows? get desktopWindows => widget.services.desktopWindows;
 
   /// Set when stored credentials may exist but the session could not be
-  /// confirmed. The app shows a recovery state (never the login form) and
-  /// retries; [signInInstead] is the user's explicit choice to give up.
+  /// confirmed. Choosing [signInInstead] opens the form with credentials saved.
   SessionRestoreException? restoreFailure;
   bool restoreRetrying = false, signInInstead = false;
   Timer? restoreRetry;
@@ -744,8 +743,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
     }
   }
 
-  /// Credentials may exist but the session is unconfirmed: keep them, show the
-  /// recovery state, retry with backoff and on resume.
+  /// Keep the stored credentials and show recovery. Transient failures retry
+  /// with backoff and on resume. An explained refusal waits for the user.
   void enterRestoreRecovery(SessionRestoreException failure) {
     final failed = client;
     client = null;
@@ -764,15 +763,14 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
         restoreBackoff[restoreAttempt.clamp(0, restoreBackoff.length - 1)];
     restoreAttempt++;
     restoreRetry?.cancel();
-    restoreRetry = Timer(delay, retryRestore);
+    restoreRetry = failure.refusalReason == null
+        ? Timer(delay, retryRestore)
+        : null;
     setState(() {});
-    finishStartup();
   }
 
   void retryRestore() {
     if (!mounted || restoreFailure == null || restoreRetrying) return;
-    restoreRetry?.cancel();
-    restoreRetry = null;
     setState(() {
       restoreRetrying = true;
       signInInstead = false;
@@ -2115,9 +2113,8 @@ class _RaftAppState extends State<RaftApp> with WidgetsBindingObserver {
       state == AppLifecycleState.resumed && workspaceShown,
     );
     if (state == AppLifecycleState.resumed) {
-      // A session the server could not confirm is asked again at once; the
-      // network is often back exactly when the app returns to the foreground.
-      if (restoreFailure != null) retryRestore();
+      // A transient outage may clear when the app returns to the foreground.
+      if (restoreFailure?.refusalReason == null) retryRestore();
       final held = client;
       if (held != null && (held.sessionDegraded || held.restoredOffline)) {
         unawaited(held.retrySession());

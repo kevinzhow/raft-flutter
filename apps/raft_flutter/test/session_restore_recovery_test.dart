@@ -75,8 +75,7 @@ void main() {
         ? {
             'code': 'SSO_REQUIRED',
             'error': reason,
-            'signInUrl':
-                'https://fixture.invalid/api/auth/sso/servers/00000000-0000-4000-8000-000000000000/start',
+            'signInUrl': 'https://fixture.invalid/api/auth/sso/servers/00000000-0000-4000-8000-000000000000/start',
           }
         : {
             'id': 'alice',
