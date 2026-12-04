@@ -268,6 +268,7 @@ class RaftComputerDetailActions {
     required this.restart,
     required this.deleteComputer,
     required this.bulk,
+    this.refreshWorkspaces,
     this.upgrade,
     this.openAgent,
     this.createAgent,
@@ -299,6 +300,9 @@ class RaftComputerDetailActions {
   final Future<void> Function(String name) rename;
   final Future<void> Function(String? description) describe;
   final Future<List<RaftComputerWorkspace>> Function() scanWorkspaces;
+
+  /// User-requested reload after the initial scan.
+  final Future<List<RaftComputerWorkspace>> Function()? refreshWorkspaces;
   final Future<void> Function(String directoryName) deleteWorkspace;
 
   /// Throws [RaftComputerActionError] with the copy to show.
@@ -642,9 +646,12 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   }
 
   Future<void> scan() async {
+    final actions = widget.actions;
+    final read =
+        (scanned ? actions.refreshWorkspaces : null) ?? actions.scanWorkspaces;
     setState(() => scanning = true);
     try {
-      final found = await widget.actions.scanWorkspaces();
+      final found = await read();
       if (!mounted) return;
       setState(() {
         workspaces = found;

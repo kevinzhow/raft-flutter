@@ -888,8 +888,11 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
     await _refreshComputers();
   }
 
-  Future<List<RaftComputerWorkspace>> _scan() async {
-    final r = await w.query('/servers/$serverId/machines/$id/workspaces');
+  Future<List<RaftComputerWorkspace>> _scan({bool refresh = false}) async {
+    final r = await w.query(
+      '/servers/$serverId/machines/$id/workspaces',
+      query: refresh ? {'refresh': '1'} : null,
+    );
     return [
       if (r is List)
         for (final e in r.whereType<Map>())
@@ -1048,6 +1051,7 @@ class _ComputerDetailPanelState extends State<ComputerDetailPanel>
       rename: (name) => _patch({'name': name}),
       describe: (description) => _patch({'description': description}),
       scanWorkspaces: _scan,
+      refreshWorkspaces: () => _scan(refresh: true),
       deleteWorkspace: (dir) => w.command(
         'DELETE',
         '/servers/$serverId/machines/$id/workspaces/$dir',
