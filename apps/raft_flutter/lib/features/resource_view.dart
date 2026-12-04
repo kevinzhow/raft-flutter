@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -2869,6 +2870,12 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
   Widget resourceResultsBody(BuildContext context) {
     final scope = authority;
     final searchHomeNow = atSearchHome;
+    final activityEmptyPadding = widget.section == 'activity'
+        ? activityScrollPadding(
+            context,
+            EdgeInsets.only(top: activityPhoneBar ? 0 : RaftSpace.x1),
+          )
+        : null;
     // Search keeps its summary, entity matches and a messages skeleton while
     // the first read is in flight (Source `showInitialSkeleton`).
     final searching =
@@ -2941,8 +2948,15 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
               physics: mobileActivityRefresh
                   ? const AlwaysScrollableScrollPhysics()
                   : null,
+              padding: activityEmptyPadding,
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                constraints: BoxConstraints(
+                  minHeight: math.max(
+                    0.0,
+                    constraints.maxHeight -
+                        (activityEmptyPadding?.vertical ?? 0),
+                  ),
+                ),
                 child: widget.section == 'saved' && historyHiddenCount > 0
                     ? savedBanner()
                     : widget.section == 'activity' || widget.section == 'saved'
@@ -2964,7 +2978,7 @@ class _ResourceViewState extends State<ResourceView> with ResourcePageRetap {
                         icon: (context, size, color) => RaftIcon(
                           widget.section == 'saved'
                               ? RaftGlyph.bookmark
-                              : RaftGlyph.messageSquareText,
+                              : RaftGlyph.message,
                           size: size,
                           color: color,
                         ),

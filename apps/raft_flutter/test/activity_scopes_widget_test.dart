@@ -129,29 +129,34 @@ void main() {
         ..padding = FakeViewPadding(bottom: bottom);
       addTearDown(t.view.reset);
       await mount(t, mobileRoot: platform == TargetPlatform.android);
-      await t.tap(find.byKey(const ValueKey('inbox-filter-button')));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Tasks').hitTestable());
-      await t.pumpAndSettle();
-      expect(w.inboxQueries.last['scope'], 'tasks');
-      expect(find.text('No tasks here'), findsOneWidget);
+      try {
+        await t.tap(find.byKey(const ValueKey('inbox-filter-button')));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Tasks').hitTestable());
+        await t.pumpAndSettle();
+        expect(w.inboxQueries.last['scope'], 'tasks');
+        expect(find.text('No tasks here'), findsOneWidget);
 
-      final empty = find.byType(RaftProductEmptyState);
-      final scroll = find.ancestor(
-        of: empty,
-        matching: find.byType(SingleChildScrollView),
-      );
-      final viewport = t.getRect(scroll);
-      expect(
-        t.getRect(empty).center.dy,
-        closeTo(viewport.center.dy + (top - 16 - bottom) / 2, .01),
-      );
-      final icon = find.descendant(
-        of: find.byKey(const ValueKey('empty-state-icon')),
-        matching: find.byType(RaftIcon),
-      );
-      expect(t.widget<RaftIcon>(icon).glyph, RaftGlyph.message);
-      expect(t.widget<RaftIcon>(icon).size, 36);
+        final empty = find.byType(RaftProductEmptyState);
+        final scroll = find.ancestor(
+          of: empty,
+          matching: find.byType(SingleChildScrollView),
+        );
+        final viewport = t.getRect(scroll);
+        expect(
+          t.getRect(empty).center.dy,
+          closeTo(viewport.center.dy + (top - 16 - bottom) / 2, .01),
+        );
+        final icon = find.descendant(
+          of: find.byKey(const ValueKey('empty-state-icon')),
+          matching: find.byType(RaftIcon),
+        );
+        expect(t.widget<RaftIcon>(icon).glyph, RaftGlyph.message);
+        expect(t.widget<RaftIcon>(icon).size, 36);
+      } finally {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpAndSettle();
+      }
     }, variant: TargetPlatformVariant({platform}));
   }
 

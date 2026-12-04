@@ -15,8 +15,14 @@ const double _listBottomInset = 4;
 const double _scrollAreaBottomInset = 16;
 const _listPadding = EdgeInsets.only(
   top: _listTopInset,
-  bottom: _listBottomInset + _scrollAreaBottomInset,
+  bottom: _listBottomInset,
 );
+
+EdgeInsets activityScrollPadding(BuildContext context, EdgeInsets content) =>
+    raftScrollPadding(
+      context,
+      content.copyWith(bottom: content.bottom + _scrollAreaBottomInset),
+    );
 
 /// `InboxItemListGroup` margin between two days.
 const double _groupGap = 6;
@@ -65,7 +71,7 @@ class _ActivityInboxLoadingListState extends State<ActivityInboxLoadingList> {
   Widget build(BuildContext context) => !_visible
       ? const SizedBox.expand()
       : ListView(
-          padding: raftScrollPadding(context, _listPadding),
+          padding: activityScrollPadding(context, _listPadding),
           children: [
             RaftInboxItemListGroup.loading(
               children: [
@@ -111,7 +117,7 @@ class ActivityListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = raftScrollPadding(context, _listPadding);
+    final padding = activityScrollPadding(context, _listPadding);
     var start = 0;
     final slivers = <Widget>[
       ?(phoneBar == null ? null : PinnedHeaderSliver(child: phoneBar)),
