@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/mark_unread_outcome.dart';
-import 'package:raft_flutter/features/marked_unread_sync.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/marked_unread_sync.dart';
+import 'package:raft_flutter/features/sidebar_thread_unread.dart';
 
 /// Web v1.24 marked-unread (store/markedUnreadStore.ts, readStateSync.ts):
 /// Mark as Unread with nothing countable marks the conversation with no
@@ -23,6 +24,7 @@ class _Client extends RaftClient {
   final readBodies = <dynamic>[];
   final pendingReads = <Completer<dynamic>>[];
   bool holdReads = false, failReads = false;
+  Future<Map<String, dynamic>> Function()? holdUnreadSnapshot;
   dynamic unreadSnapshot = {
     'channels': {'c': 3},
   };
@@ -71,7 +73,9 @@ class _Client extends RaftClient {
   @override
   Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
     calls.add('GET:$path');
-    if (path == '/channels/unread') return unreadSnapshot;
+    if (path == '/channels/unread') {
+      return holdUnreadSnapshot?.call() ?? unreadSnapshot;
+    }
     if (path.endsWith('/sidebar-order')) {
       return {'pinned': [], 'customSections': [], 'sectionPlacements': []};
     }
@@ -231,6 +235,44 @@ void main() {
     };
     await w.refreshUnread();
     expect(w.conversationReads.marks.contains('c'), isFalse);
+  });
+
+  test('a late absent summary preserves a newer socket unread dot', () async {
+    final c = _Client();
+    final w = await _open(c);
+    final channel = w.channels.single;
+    bool marked() => SidebarRowReads.of(w, channel).marked;
+    expect(marked(), isFalse);
+
+    final requested = Completer<void>();
+    final response = Completer<Map<String, dynamic>>();
+    c.holdUnreadSnapshot = () {
+      c.holdUnreadSnapshot = null;
+      requested.complete();
+      return response.future;
+    };
+    final refresh = w.refreshUnread();
+    await requested.future;
+
+    _readState(c, 9, marked: true);
+    expect(marked(), isTrue);
+    expect(w.readState.state('s', 'alice', 'c')?['readStateVersion'], 9);
+
+    response.complete({
+      'channels': {
+        'c': {
+          'unreadCount': 0,
+          'readState': {'kind': 'absent'},
+        },
+      },
+    });
+    await refresh;
+
+    expect(w.readState.state('s', 'alice', 'c')?['readStateVersion'], 9);
+    expect(marked(), isTrue);
+
+    _readState(c, 10);
+    expect(marked(), isFalse);
   });
 
   test('[BP-READ-030] read_state:updated carries the mark; a later read without it clears it, a stale one is ignored', () async {
