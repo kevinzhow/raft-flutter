@@ -10,6 +10,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:raft_client/raft_client.dart' show RaftApiException;
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/runtime_auth.dart';
@@ -17,14 +18,17 @@ import '../data/workspace_controller.dart';
 import 'computer_runtime_sign_out_dialog.dart' show runtimeComputerName;
 import 'computers_rack/computers_rack_model.dart' show rackRuntimeDisplayName;
 
-/// How a provider list or connect that did not complete is worded: only the
-/// request's status and code, or the Computer's result, are read.
+/// The server's refusal to list or connect a provider, or local recovery copy.
 class ProviderFailure {
-  const ProviderFailure(this.source, {required this.retryable});
+  const ProviderFailure(this.source, {required this.retryable, this.sentence});
 
   /// The catalog's English text (`{runtime}` and `{computer}` filled later).
   final String source;
   final bool retryable;
+  final String? sentence;
+
+  String message(BuildContext context, Map<String, Object?> values) =>
+      sentence ?? raftFormat(context, source, values);
 }
 
 /// A field the server refused, by the code it answered with.
@@ -46,23 +50,50 @@ const _tooOldSource = 'Upgrade this Computer to connect a provider from here';
 const _notAttachedSource =
     "This Computer has no owner, so its runtimes can't be connected from here";
 
+final _refusalWhitespace = RegExp(r'\s', unicode: true);
+final _refusalControls = RegExp(
+  r'[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]',
+);
+final _refusalCommand = RegExp(
+  r'''(^|[^\p{L}\p{N}_@.-])raft [a-z]|(^|[\s`'"(])--[a-z]''',
+  unicode: true,
+);
+
+// Web refusalSentenceOf and showableRefusalSentence.
+String? _providerRefusalSentence(Object error) {
+  if (error is! RaftApiException || !error.structured) return null;
+  final status = error.status;
+  if (status == null || status < 400 || status >= 500) return null;
+  final sentence = error.message.trim();
+  if (sentence.length > 500 ||
+      !_refusalWhitespace.hasMatch(sentence) ||
+      _refusalControls.hasMatch(error.message) ||
+      _refusalCommand.hasMatch(sentence)) {
+    return null;
+  }
+  return sentence;
+}
+
 /// providerRequestFailure: a request the server refused or could not relay
 /// (a [ProviderFailure] or the [ProviderField] it refused).
 Object providerRequestFailure(Object error, {required bool connect}) {
   final (:status, :code) = runtimeAuthRequestError(error);
   final field = code == null ? null : _fieldByCode[code];
   if (field != null) return field;
+  final sentence = _providerRefusalSentence(error);
+  ProviderFailure refusal(String source, {required bool retryable}) =>
+      ProviderFailure(source, retryable: retryable, sentence: sentence);
   if (code == 'computer_offline') {
-    return const ProviderFailure(
+    return refusal(
       'This Computer is offline. Connect it, then try again.',
       retryable: true,
     );
   }
   if (code == 'computer_upgrade_required') {
-    return const ProviderFailure(_tooOldSource, retryable: false);
+    return refusal(_tooOldSource, retryable: false);
   }
   if (code == 'computer_not_attached') {
-    return const ProviderFailure(_notAttachedSource, retryable: false);
+    return refusal(_notAttachedSource, retryable: false);
   }
   if (code == 'computer_timeout' || status == 504) {
     return ProviderFailure(
@@ -73,33 +104,24 @@ Object providerRequestFailure(Object error, {required bool connect}) {
     );
   }
   if (code == 'rate_limited' || status == 429) {
-    return const ProviderFailure(
+    return refusal(
       'Too many attempts on this Computer. Try again in a few minutes.',
       retryable: true,
     );
   }
   if (status == 400) {
-    return const ProviderFailure(
-      'Check the details and try again.',
-      retryable: true,
-    );
+    return refusal('Check the details and try again.', retryable: true);
   }
   if (status == 403) {
-    return const ProviderFailure(
+    return refusal(
       'Only the person who connected this Computer, or an owner or admin, can connect its runtimes to a provider.',
       retryable: false,
     );
   }
   if (status == 404) {
-    return const ProviderFailure(
-      "This Computer or runtime wasn't found.",
-      retryable: false,
-    );
+    return refusal("This Computer or runtime wasn't found.", retryable: false);
   }
-  return const ProviderFailure(
-    "Couldn't reach the Computer. Try again.",
-    retryable: true,
-  );
+  return refusal("Couldn't reach the Computer. Try again.", retryable: true);
 }
 
 /// providerResultFailure: the Computer answered, but without a list or a save.
@@ -611,7 +633,7 @@ class _RuntimeProviderConnectFormState
         key: const ValueKey('runtime-provider-list-failed'),
         status: RaftBannerRecipeStatus.warning,
         glyph: RaftGlyph.alertTriangle,
-        description: raftFormat(context, listFailure!.source, values),
+        description: listFailure!.message(context, values),
       );
     }
     final c = chosen;
@@ -791,7 +813,7 @@ class _RuntimeProviderConnectFormState
             key: const ValueKey('runtime-provider-failed'),
             status: RaftBannerRecipeStatus.warning,
             glyph: RaftGlyph.alertTriangle,
-            description: raftFormat(context, failure!.source, values),
+            description: failure!.message(context, values),
           ),
         ],
       ],
