@@ -9,13 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 // The generated Raft look (RaftLight / RaftDark, raft_tokens.g.dart) must equal
-// the vendored official file, tool/design-source/raft-ui-0.102.11/tokens.json,
+// the vendored official file, tool/design-source/raft-ui-0.107.0/tokens.json,
 // token by token and mode by mode. The expectation is computed here from the
 // JSON with its own port of the Chromium-exact oklch conversion
 // (docs/design-tokens.md), so a drifting generator, a hand edit of the
 // generated file or a stale vendored file fails this test.
 
-const _sourceVersion = '0.102.11';
+const _sourceVersion = '0.107.0';
 const _sourceDirectory = 'tool/design-source/raft-ui-$_sourceVersion';
 
 Directory _repoRoot() {
@@ -436,11 +436,11 @@ void main() {
     }
     expect(colorNames, hasLength(238));
     expect(shadowNames, ['elevation-float', 'elevation-sticker', 'focus-ring']);
-    expect(metricNames, hasLength(39));
+    expect(metricNames, hasLength(51));
     expect(durationNames, hasLength(1));
     expect(easingNames, hasLength(1));
     expect(file.deprecated, isEmpty);
-    expect(file.tokens, hasLength(282));
+    expect(file.tokens, hasLength(294));
     expect(
       {
         ...colorNames,
