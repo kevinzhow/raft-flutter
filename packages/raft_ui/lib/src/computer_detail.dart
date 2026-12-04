@@ -268,7 +268,6 @@ class RaftComputerDetailActions {
     required this.restart,
     required this.deleteComputer,
     required this.bulk,
-    this.refreshWorkspaces,
     this.upgrade,
     this.openAgent,
     this.createAgent,
@@ -301,8 +300,6 @@ class RaftComputerDetailActions {
   final Future<void> Function(String? description) describe;
   final Future<List<RaftComputerWorkspace>> Function() scanWorkspaces;
 
-  /// User-requested reload after the initial scan.
-  final Future<List<RaftComputerWorkspace>> Function()? refreshWorkspaces;
   final Future<void> Function(String directoryName) deleteWorkspace;
 
   /// Throws [RaftComputerActionError] with the copy to show.
@@ -535,6 +532,7 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   String bulkError = '';
 
   bool scanned = false, scanning = false;
+  int _scanRevision = 0;
   List<RaftComputerWorkspace> workspaces = const [];
 
   bool showRecoverySetup = false;
@@ -568,7 +566,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
       bulkAction = null;
       changingModel = false;
       selected.clear();
-      scanned = false;
+      _scanRevision++;
+      scanned = scanning = false;
       workspaces = const [];
       operation = null;
     }
@@ -646,22 +645,21 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
   }
 
   Future<void> scan() async {
-    final actions = widget.actions;
-    final read =
-        (scanned ? actions.refreshWorkspaces : null) ?? actions.scanWorkspaces;
+    if (scanning) return;
+    final revision = ++_scanRevision;
     setState(() => scanning = true);
+    List<RaftComputerWorkspace>? found;
     try {
-      final found = await read();
-      if (!mounted) return;
-      setState(() {
-        workspaces = found;
-        scanned = true;
-      });
+      found = await widget.actions.scanWorkspaces();
     } catch (_) {
-      if (mounted) setState(() => scanned = true);
-    } finally {
-      if (mounted) setState(() => scanning = false);
+      // Keep the last workspace list when a refresh fails.
     }
+    if (!mounted || revision != _scanRevision) return;
+    setState(() {
+      if (found != null) workspaces = found;
+      scanned = true;
+      scanning = false;
+    });
   }
 
   Future<void> deleteWorkspace(RaftComputerWorkspace ws) async {
@@ -704,7 +702,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
         setState(
           () => operation = (
             done: true,
-            error: 'Restart timed out. Check that the Computer is online and retry.',
+            error:
+                'Restart timed out. Check that the Computer is online and retry.',
           ),
         );
         operationTimer = Timer(const Duration(seconds: 3), () {
@@ -908,7 +907,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                         child: RaftBanner(
                           key: const ValueKey('computer-disk-low-banner'),
                           title: diskTitle,
-                          description: 'Agents on this computer may fail to save work or start. Raft removes its own old migration data automatically; if space stays low, free up space on this computer.',
+                          description:
+                              'Agents on this computer may fail to save work or start. Raft removes its own old migration data automatically; if space stays low, free up space on this computer.',
                           size: RaftBannerRecipeSize.sm,
                           titleGap: 4,
                         ),
@@ -1980,7 +1980,9 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                         _smallButton(
                           'Restart / reset',
                           key: const ValueKey('computer-bulk-restart-reset'),
-                          tooltip: online ? 'Restart or reset selected agents' : 'Computer must be online to restart or reset agents',
+                          tooltip: online
+                              ? 'Restart or reset selected agents'
+                              : 'Computer must be online to restart or reset agents',
                           glyph: RaftGlyph.rotateCcw,
                           onPressed: bulkAction == null && online
                               ? showResetOptions
@@ -1990,7 +1992,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                           _smallButton(
                             'Change Model',
                             key: const ValueKey('computer-bulk-change-model'),
-                            tooltip: 'Change runtime and model for the selected agents',
+                            tooltip:
+                                'Change runtime and model for the selected agents',
                             glyph: RaftGlyph.arrowLeftRight,
                             onPressed: bulkAction != null || changingModel
                                 ? null
@@ -2249,7 +2252,8 @@ class _RaftComputerDetailViewState extends State<RaftComputerDetailView> {
                     'Restart',
                     key: const ValueKey('computer-restart'),
                     glyph: RaftGlyph.rotateCcw,
-                    tooltip: "Use this to restart when the Computer isn't responding.",
+                    tooltip:
+                        "Use this to restart when the Computer isn't responding.",
                     onPressed: restart,
                   ),
                 if (kind == RaftComputerServiceKind.upToDate && webUpgradeOn)
@@ -2795,7 +2799,8 @@ class _BulkResetDialogState extends State<_BulkResetDialog> {
                   const SizedBox(height: 12),
                   const RaftBanner(
                     size: RaftBannerRecipeSize.sm,
-                    description: 'Full reset permanently deletes workspace files including MEMORY.md and notes/. This cannot be undone.',
+                    description:
+                        'Full reset permanently deletes workspace files including MEMORY.md and notes/. This cannot be undone.',
                   ),
                 ],
                 const SizedBox(height: 20),

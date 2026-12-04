@@ -135,45 +135,50 @@ void main() {
     expect(chip('claude'), findsOneWidget);
   });
 
-  testWidgets('workspace Rescan bypasses the Computer cache', (t) async {
-    final queries = <Map<String, dynamic>?>[];
-    final fresh = Completer<List<Map<String, dynamic>>>();
-    List<Map<String, dynamic>> rows(String name) => [
-      {'directoryName': name, 'agentName': name, 'status': 'active'},
-    ];
-    await mount(
-      t,
-      readWorkspaces: (_, query) async {
-        queries.add(query);
-        return query?['refresh'] == '1' ? fresh.future : rows('Cached Agent');
-      },
-    );
-    final scan = find.byKey(const ValueKey('computer-workspaces-scan'));
-    await t.ensureVisible(scan);
-    expect(queries, isEmpty);
-    await t.tap(scan);
-    await settle(t);
-    expect(queries, [null]);
-    expect(find.text('Cached Agent'), findsOneWidget);
+  testWidgets(
+    'manual workspace scans bypass the Computer cache and keep prior rows while loading',
+    (t) async {
+      final queries = <Map<String, dynamic>?>[];
+      final fresh = Completer<List<Map<String, dynamic>>>();
+      List<Map<String, dynamic>> rows(String name) => [
+        {'directoryName': name, 'agentName': name, 'status': 'active'},
+      ];
+      await mount(
+        t,
+        readWorkspaces: (_, query) async {
+          queries.add(query);
+          return queries.length == 1 ? rows('Previous Agent') : fresh.future;
+        },
+      );
+      final scan = find.byKey(const ValueKey('computer-workspaces-scan'));
+      await t.ensureVisible(scan);
+      expect(queries, isEmpty);
+      await t.tap(scan);
+      await settle(t);
+      expect(queries, [
+        {'refresh': '1'},
+      ]);
+      expect(find.text('Previous Agent'), findsOneWidget);
 
-    await t.tap(scan);
-    await t.pump();
-    final waitedForRefresh = t.widget<RaftButton>(scan).onPressed == null;
-    final keptCachedRow = find.text('Cached Agent').evaluate().isNotEmpty;
-    fresh.complete(rows('Fresh Agent'));
-    await settle(t);
-    final showFresh = find.text('Fresh Agent').evaluate().isNotEmpty;
-    final showCached = find.text('Cached Agent').evaluate().isNotEmpty;
+      await t.tap(scan);
+      await t.pump();
+      final waitedForRefresh = t.widget<RaftButton>(scan).onPressed == null;
+      final keptPreviousRow = find.text('Previous Agent').evaluate().isNotEmpty;
+      fresh.complete(rows('Fresh Agent'));
+      await settle(t);
+      final showFresh = find.text('Fresh Agent').evaluate().isNotEmpty;
+      final showPrevious = find.text('Previous Agent').evaluate().isNotEmpty;
 
-    expect(queries, [
-      null,
-      {'refresh': '1'},
-    ]);
-    expect(waitedForRefresh, isTrue);
-    expect(keptCachedRow, isTrue);
-    expect(showFresh, isTrue);
-    expect(showCached, isFalse);
-  });
+      expect(queries, [
+        {'refresh': '1'},
+        {'refresh': '1'},
+      ]);
+      expect(waitedForRefresh, isTrue);
+      expect(keptPreviousRow, isTrue);
+      expect(showFresh, isTrue);
+      expect(showPrevious, isFalse);
+    },
+  );
   testWidgets('switching Computers retires the previous workspace scan', (
     t,
   ) async {
@@ -194,36 +199,42 @@ void main() {
         return calls.length == 1 ? rows('Original Computer') : previous.future;
       },
     );
-    final scan = find.byKey(const ValueKey('computer-workspaces-scan'));
-    await t.ensureVisible(scan);
-    await t.tap(scan);
-    await settle(t);
-    expect(find.text('Original Computer'), findsOneWidget);
+    try {
+      final scan = find.byKey(const ValueKey('computer-workspaces-scan'));
+      await t.ensureVisible(scan);
+      await t.tap(scan);
+      await settle(t);
+      expect(find.text('Original Computer'), findsOneWidget);
 
-    await t.tap(scan);
-    await t.pump();
-    expect(t.widget<RaftButton>(scan).onPressed, isNull);
+      await t.tap(scan);
+      await t.pump();
+      expect(t.widget<RaftButton>(scan).onPressed, isNull);
 
-    computerId.value = 'other';
-    await settle(t);
-    expect(find.text('Original Computer'), findsNothing);
-    expect(t.widget<RaftButton>(scan).onPressed, isNotNull);
-    await t.tap(scan);
-    await t.pump();
+      computerId.value = 'other';
+      await settle(t);
+      expect(find.text('Original Computer'), findsNothing);
+      expect(t.widget<RaftButton>(scan).onPressed, isNotNull);
+      await t.tap(scan);
+      await t.pump();
 
-    previous.complete(rows('Late Original Computer'));
-    await settle(t);
-    expect(find.text('Late Original Computer'), findsNothing);
-    expect(t.widget<RaftButton>(scan).onPressed, isNull);
+      previous.complete(rows('Late Original Computer'));
+      await settle(t);
+      expect(find.text('Late Original Computer'), findsNothing);
+      expect(t.widget<RaftButton>(scan).onPressed, isNull);
 
-    current.complete(rows('Other Computer'));
-    await settle(t);
-    expect(find.text('Other Computer'), findsOneWidget);
-    expect(t.widget<RaftButton>(scan).onPressed, isNotNull);
-    expect(calls, [
-      '/servers/s/machines/c/workspaces',
-      '/servers/s/machines/c/workspaces',
-      '/servers/s/machines/other/workspaces',
-    ]);
+      current.complete(rows('Other Computer'));
+      await settle(t);
+      expect(find.text('Other Computer'), findsOneWidget);
+      expect(t.widget<RaftButton>(scan).onPressed, isNotNull);
+      expect(calls, [
+        '/servers/s/machines/c/workspaces',
+        '/servers/s/machines/c/workspaces',
+        '/servers/s/machines/other/workspaces',
+      ]);
+    } finally {
+      if (!previous.isCompleted) previous.complete([]);
+      if (!current.isCompleted) current.complete([]);
+      await t.pumpWidget(const SizedBox.shrink());
+    }
   });
 }
