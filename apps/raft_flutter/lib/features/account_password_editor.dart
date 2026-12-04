@@ -217,6 +217,7 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
             : everywhere,
       );
     }
+    final semibold = RaftScale.fontWeight['semibold']?.toDouble();
     return RaftBanner(
       key: key,
       status: RaftBannerRecipeStatus.warning,
@@ -230,9 +231,7 @@ class _AccountPasswordEditorState extends State<AccountPasswordEditor> {
           Text(
             raftText(context, 'This will disconnect:'),
             style: style.copyWith(
-              fontWeight: raftFontWeight(
-                RaftScale.fontWeight['semibold']!.toDouble(),
-              ),
+              fontWeight: semibold == null ? null : raftFontWeight(semibold),
             ),
           ),
           RaftListRowGroup(
