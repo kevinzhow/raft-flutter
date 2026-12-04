@@ -326,6 +326,8 @@ class CreateChannelDialog extends StatefulWidget {
   final List<String> prefilledAgentIds, prefilledHumanIds;
   final Future<void> Function(RaftChannel channel)? onCreated;
 
+  static const presentation = RaftPresentationPolicy.contentSizedForm;
+
   static Future<void> show(
     BuildContext context, {
     required WorkspaceController controller,
@@ -333,6 +335,7 @@ class CreateChannelDialog extends StatefulWidget {
     String prefilledVisibility = 'public',
   }) => showRaftForm<void>(
     context,
+    policy: presentation,
     builder: (_) => CreateChannelDialog(
       controller: controller,
       onCreated: onCreated,

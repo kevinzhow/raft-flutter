@@ -96,9 +96,10 @@ RaftPresentedRoute<T> raftFormRoute<T>(
   sheetInitialSize: sheetInitialSize,
 );
 
-/// Opens a form. The sheet opens at the large detent: a form with inputs gets
-/// the keyboard at once, and the sheet is then only as tall as the window
-/// above it. [builder] builds the form's scaffold once; the scaffold draws
+/// Opens a form. By default the sheet opens at the large detent.
+/// [RaftPresentationPolicy.contentSizedForm] fits it to its content up to
+/// that cap. Both presentations shrink to fit above the keyboard.
+/// [builder] builds the form's scaffold once; the scaffold draws
 /// itself as a sheet or a dialog from [RaftFormFrame]. Esc, Back, a scrim press,
 /// a drag down and the close button all ask the route to close, and with
 /// [guardUnsaved] (the default) a form whose fields changed since it opened

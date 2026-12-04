@@ -80,9 +80,11 @@ class RaftPresentationPolicy {
     required this.compact,
     required this.medium,
     required this.wide,
+    this.fitSheetToContent = false,
   });
 
   final RaftSurfaceForm compact, medium, wide;
+  final bool fitSheetToContent;
 
   RaftSurfaceForm formFor(RaftLayoutClass layout) => switch (layout) {
     RaftLayoutClass.compact => compact,
@@ -102,6 +104,14 @@ class RaftPresentationPolicy {
     compact: RaftSurfaceForm.sheet,
     medium: RaftSurfaceForm.dialog,
     wide: RaftSurfaceForm.dialog,
+  );
+
+  /// Web NarrowDialog sheets grow with their contents up to the large cap.
+  static const contentSizedForm = RaftPresentationPolicy(
+    compact: RaftSurfaceForm.sheet,
+    medium: RaftSurfaceForm.dialog,
+    wide: RaftSurfaceForm.dialog,
+    fitSheetToContent: true,
   );
 
   /// Long text editing with a keyboard (the expanded composer).
@@ -340,9 +350,39 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
       child: RaftSheetScope(
         scrollController: controller,
         pointerDrag: drag,
+        fitToContent: policy.fitSheetToContent,
         child: body,
       ),
     );
+    if (policy.fitSheetToContent) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final maxHeight = math.min(
+              media.size.height * RaftSheetMetrics.largeDetent,
+              box.maxHeight,
+            );
+            final sheet = surface();
+            final panel = ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight),
+              child: MediaQuery.disableAnimationsOf(context)
+                  ? sheet
+                  : AnimatedSize(
+                      // Animate content changes only. A viewport or keyboard
+                      // resize establishes new constraints immediately.
+                      key: ValueKey((box.maxWidth, maxHeight)),
+                      alignment: Alignment.bottomCenter,
+                      duration: const Duration(milliseconds: 200),
+                      curve: RaftEase.slide,
+                      child: sheet,
+                    ),
+            );
+            return dragDismissible ? _ContentSheetDrag(child: panel) : panel;
+          },
+        ),
+      );
+    }
     final maxSize = drawerMaxSize ?? RaftSheetMetrics.largeDetent;
     final hasFixedDetent = !dragDismissible && sheetInitialSize == maxSize;
     // The sheet rides above the keyboard: its room shrinks by the inset.
@@ -466,6 +506,65 @@ class RaftPresentedRoute<T> extends ModalBottomSheetRoute<T> {
       child: child,
     ),
   };
+}
+
+/// A content-sized sheet slides under the pointer and asks the route to close.
+class _ContentSheetDrag extends StatefulWidget {
+  const _ContentSheetDrag({required this.child});
+  final Widget child;
+
+  @override
+  State<_ContentSheetDrag> createState() => _ContentSheetDragState();
+}
+
+class _ContentSheetDragState extends State<_ContentSheetDrag>
+    with SingleTickerProviderStateMixin {
+  late final _offset = AnimationController.unbounded(vsync: this);
+
+  void _reset() {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _offset.value = 0;
+      return;
+    }
+    unawaited(
+      _offset.animateTo(
+        0,
+        duration: const Duration(milliseconds: 160),
+        curve: RaftEase.slide,
+      ),
+    );
+  }
+
+  void _finish(DragEndDetails details) {
+    final close =
+        details.velocity.pixelsPerSecond.dy > 700 ||
+        _offset.value > context.size!.height / 2;
+    _reset();
+    if (close && ModalRoute.of(context)?.isCurrent == true) {
+      unawaited(Navigator.of(context).maybePop());
+    }
+  }
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onVerticalDragUpdate: (details) {
+      _offset.value = math.max(0.0, _offset.value + details.delta.dy);
+    },
+    onVerticalDragEnd: _finish,
+    onVerticalDragCancel: _reset,
+    child: AnimatedBuilder(
+      animation: _offset,
+      child: widget.child,
+      builder: (context, child) =>
+          Transform.translate(offset: Offset(0, _offset.value), child: child),
+    ),
+  );
 }
 
 /// The scrolling sheet: draggable detents (the opening size and the large

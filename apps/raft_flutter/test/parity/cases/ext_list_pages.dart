@@ -694,6 +694,7 @@ Future<void> _interact(WidgetTester t, ParityContext ctx) async {
       unawaited(
         showRaftForm<void>(
           host,
+          policy: CreateChannelDialog.presentation,
           builder: (_) => CreateChannelDialog(
             controller: w,
             prefilledName: ctx.props['name'] as String?,

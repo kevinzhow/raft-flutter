@@ -756,6 +756,7 @@ final ParityCase _createChannel = ParityCase(
     unawaited(
       showRaftForm<void>(
         tester.element(find.byKey(const ValueKey('create-channel-case-host'))),
+        policy: CreateChannelDialog.presentation,
         builder: (_) => CreateChannelDialog(
           controller: w,
           prefilledName: ctx.props['name'] as String,
