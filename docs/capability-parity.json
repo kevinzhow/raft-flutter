@@ -15603,7 +15603,7 @@
    "area": "joint-channels",
    "capability": "Consume the old create-joint-channel link intent and open Create Channel with External preselected.",
    "background": false,
-   "status": "partial",
+   "status": "covered",
    "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/components/channel/JointChannelLinkIntent.tsx and externalInvites.ts",
    "gate": "Web requires a current server and owner/admin access.",
    "flutterEntry": "app_root.dart consumes the dialog parameter when restoring the workspace. joint_channel_link_intent.dart routes the intent to the unified dialog.",
@@ -15617,9 +15617,9 @@
      "needle": "prefilledVisibility: 'external'"
     }
    ],
-   "justification": "Flutter additionally gates the link on federateChannels. Web uses owner/admin without that projected capability check.",
-   "impact": "An otherwise eligible owner/admin without a projected federateChannels capability cannot launch via the old link in Flutter.",
-   "size": "S"
+   "justification": "Flutter checks the current server's federateChannels capability without a channel resource. Its role rules grant this to owners and admins, matching the Web link gate.",
+   "impact": "",
+   "size": ""
   },
   {
    "kind": "endpoint",
