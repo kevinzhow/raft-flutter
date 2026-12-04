@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:raft_flutter/features/channel_conversion_strip.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -17,7 +17,16 @@ final Map<String, ParityCase> channelConversionCases = {
     'components.channel.conversion-strip.$state': ParityCase(
       widgets: const ['raft_flutter:ChannelConversionStrip'],
       notes: 'Published Web 1.45 channel conversion component fixture.',
-      build: (ctx) => _conversionFrame(ctx, state),
+      build: (ctx) => Builder(
+        builder: (context) => Localizations.override(
+          context: context,
+          locale: state == 'long-name-zh' ? const Locale('zh', 'CN') : null,
+          child: Material(
+            type: MaterialType.transparency,
+            child: _conversionFrame(ctx, state),
+          ),
+        ),
+      ),
     ),
 };
 
