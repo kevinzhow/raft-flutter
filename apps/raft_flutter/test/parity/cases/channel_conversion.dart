@@ -95,7 +95,7 @@ Widget _conversionFrame(ParityContext ctx, String state) => Builder(
                   'error': error,
                   'canCancel': true,
                 },
-                admissionPending: false,
+                status: failed ? 'failed' : 'running',
                 connectionWarning: false,
                 busy: false,
                 error: error,
