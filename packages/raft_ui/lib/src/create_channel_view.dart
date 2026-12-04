@@ -1,5 +1,4 @@
 import 'overlays/dialog.dart' show RaftDialog;
-import 'public_page_mark.dart' show RaftExternalChannelMark;
 // Channel creation form and shared Web MemberChoiceList presentation.
 import 'raft/segmented_control.dart'
     show RaftSegmentedControl, RaftSegmentedOption;
@@ -150,13 +149,15 @@ class RaftCreateChannelDialogView extends StatelessWidget {
             if (!people) ...[
               RaftProductFormField(
                 label: 'Name',
-                required: true,
-                child: RaftDialogTextInput(
-                  fieldKey: const ValueKey('create-channel-name'),
-                  controller: name,
-                  placeholder: 'e.g. ai-research',
-                  autofocus: true,
-                  onSubmitted: submit == null ? null : (_) => submit(),
+                child: Semantics(
+                  isRequired: true,
+                  child: RaftDialogTextInput(
+                    fieldKey: const ValueKey('create-channel-name'),
+                    controller: name,
+                    placeholder: 'e.g. ai-research',
+                    autofocus: true,
+                    onSubmitted: submit == null ? null : (_) => submit(),
+                  ),
                 ),
               ),
               gap,
@@ -194,8 +195,7 @@ class RaftCreateChannelDialogView extends StatelessWidget {
                       if (externalAvailable)
                         RaftSegmentedOption(
                           value: 'external',
-                          iconBuilder: (size, color) =>
-                              RaftExternalChannelMark(size: size, color: color),
+                          glyph: RaftGlyph.usersRound,
                           label: 'External',
                           enabled: externalReady,
                         ),
