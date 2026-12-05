@@ -826,7 +826,15 @@ class RaftSetupProCard extends StatelessWidget {
                 flex: 95,
                 child: Container(
                   decoration: BoxDecoration(border: Border(right: seam)),
-                  child: SingleChildScrollView(child: offer),
+                  // The paper fills its half however short the offer is.
+                  child: LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: box.maxHeight),
+                        child: offer,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Expanded(
