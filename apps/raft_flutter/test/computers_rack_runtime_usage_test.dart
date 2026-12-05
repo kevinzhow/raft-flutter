@@ -87,6 +87,7 @@ Map<String, dynamic> read(
   List<Map<String, dynamic>> windows, {
   String health = 'ok',
   String state = 'fresh',
+  Map<String, dynamic>? credits,
 }) => {
   'state': state,
   'snapshot': {
@@ -99,6 +100,7 @@ Map<String, dynamic> read(
         'accountKey': 'a' * 64,
         'planLabel': 'Max',
         'health': health,
+        'credits': ?credits,
         'windows': windows,
       },
     ],
@@ -283,6 +285,37 @@ void main() {
       final grok = data(t, 'one', 'grok');
       expect(grok.text, 'Back in 3h');
       expect(grok.warn, isTrue);
+      expect(grok.label, contains('Used up · resets in 3 hours'));
+    },
+  );
+
+  testWidgets(
+    'an account spending credits past its limit: the cell says so, never when '
+    'it is back',
+    (t) async {
+      w.machines = [
+        computer('one', ['codex', 'grok']),
+      ];
+      final back = _now.add(const Duration(hours: 3)).toIso8601String();
+      answers[path('one', 'codex')] = () async => read(
+        'codex',
+        [window(1, status: 'limit_reached', resetsAt: back)],
+        credits: const {'available': true, 'balance': '30784'},
+      );
+      // The same window with no credits left reads as used up, as before.
+      answers[path('one', 'grok')] = () async => read(
+        'grok',
+        [window(1, status: 'limit_reached', resetsAt: back)],
+        credits: const {'available': false},
+      );
+      await open(t);
+      final codex = data(t, 'one', 'codex');
+      expect(codex.text, 'On credits');
+      expect((codex.used, codex.warn), (100, true));
+      expect(codex.label, contains('Using credits'));
+      expect(codex.label, isNot(contains('Used up')));
+      final grok = data(t, 'one', 'grok');
+      expect(grok.text, 'Back in 3h');
       expect(grok.label, contains('Used up · resets in 3 hours'));
     },
   );

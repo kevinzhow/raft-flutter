@@ -706,6 +706,29 @@ void main() {
   );
 
   testWidgets(
+    'a used-up account that keeps running on credits reads as spending them',
+    (tester) async {
+      client.usage = {
+        'accounts': [
+          {
+            'planLabel': 'Pro',
+            'health': 'ok',
+            'credits': {'available': true, 'balance': '30784'},
+            'windows': [
+              {'status': 'limit_reached', 'usedRatio': 1.0},
+            ],
+          },
+        ],
+      };
+      await panel(tester);
+      await open(tester);
+      await tap(tester, 'bulk-model-runtime');
+      expect(find.textContaining('Pro · Using credits'), findsWidgets);
+      expect(find.textContaining('Used up'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'reopening shares pending models and reuses only recent live catalogs',
     (tester) async {
       int reads() =>

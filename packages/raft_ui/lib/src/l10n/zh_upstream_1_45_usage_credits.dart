@@ -19,4 +19,8 @@ const Map<String, String> zhCatalogUpstream145UsageCredits = {
   "Unlimited credits": "credits 不限",
   // machine.runtimeUsage.credits.none
   "No credits left": "credits 已用完",
+  // machine.rack.onCredits
+  "On credits": "使用 credits 中",
+  // machine.detail.bulkModel.usageCredits
+  "{plan} · Using credits": "{plan} · 正在使用 credits",
 };
