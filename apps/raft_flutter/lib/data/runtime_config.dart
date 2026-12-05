@@ -56,6 +56,35 @@ const _controlledEnvKeys = <String, Set<String>>{
 bool runtimeSupportsFastMode(String runtime) =>
     fastModeRuntimes.contains(runtime);
 
+/// `RUNTIME_FAST_MODE_UNSUPPORTED_MODELS`: models a fast-mode runtime does not
+/// run fast. Claude Code 2.1.316 deprecated fast mode for Opus 4.8 and removed
+/// it on 2026-11-30, after which a fast request for it fails instead of
+/// falling back to the standard speed.
+const fastModeUnsupportedModels = <String, Set<String>>{
+  'claude': {'claude-opus-4-8'},
+};
+
+/// A trailing variant tag (Claude Code's `[1m]` context window) names the same
+/// model, so it is cut before the lookup.
+final _modelVariantTag = RegExp(r'\[[^\]]*\]$');
+
+/// `runtimeModelSupportsFastMode`: whether [runtime] runs [modelId] in fast
+/// mode. An empty id is the runtime's default model, which does run fast.
+bool runtimeModelSupportsFastMode(String runtime, String modelId) =>
+    runtimeSupportsFastMode(runtime) &&
+    !(fastModeUnsupportedModels[runtime]?.contains(
+          modelId.trim().replaceFirst(_modelVariantTag, ''),
+        ) ??
+        false);
+
+final _runtimeServiceTierId = RegExp(r'^[a-z][a-z0-9_-]{0,31}$');
+
+/// `isRuntimeServiceTierId`: a runtime-native speed tier id as Raft stores and
+/// forwards it (Codex: `priority`, `ultrafast`). Anything else is not one, so
+/// it is never sent back (the server re-checks it as well).
+bool isRuntimeServiceTierId(Object? value) =>
+    value is String && _runtimeServiceTierId.hasMatch(value);
+
 /// `REASONING_EFFORT_RUNTIMES.has(runtime)`.
 bool runtimeSupportsReasoning(String runtime) =>
     reasoningEffortRuntimes.contains(runtime);

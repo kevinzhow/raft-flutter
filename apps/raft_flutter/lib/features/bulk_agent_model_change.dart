@@ -1,7 +1,10 @@
 // Web v1.21.12 machine/bulkChangeModelPlan.ts and the dialog's apply step.
 // No UI or transport ownership: planning and execution are independently testable.
 import '../data/runtime_config.dart'
-    show runtimeSupportsFastMode, runtimeSupportsReasoning;
+    show
+        isRuntimeServiceTierId,
+        runtimeModelSupportsFastMode,
+        runtimeSupportsReasoning;
 import 'agent_runtime_catalog.dart';
 import 'agent_runtime_models.dart';
 
@@ -121,6 +124,23 @@ Map<String, dynamic> buildBulkAgentUpdate(
   };
   final fastMode =
       agent.runtime == target.runtime && mode is Map && mode['kind'] == 'fast';
+  // `buildRuntimeConfig` resolves the model id first, then asks whether the
+  // runtime runs *that model* fast: Claude Code no longer runs Opus 4.8 fast,
+  // and a fast request for it fails rather than falling back.
+  final modelId = target.model.isEmpty
+      ? defaultRuntimeModel(target.runtime)
+      : target.model;
+  final keepsFastMode =
+      fastMode && runtimeModelSupportsFastMode(target.runtime, modelId);
+  // A Codex speed tier is per model (#wg-runtime-form:#27): the saved tier is
+  // kept when the model stays (an effort-only change); another model starts at
+  // plain fast.
+  final savedTier = keepsFastMode ? mode['serviceTier'] : null;
+  final savedModel = config is Map ? config['model'] : null;
+  final keepsTier =
+      isRuntimeServiceTierId(savedTier) &&
+      savedModel is Map &&
+      savedModel['id'] == target.model;
   // Web `buildRuntimeConfig` for a preset model: the agent's own env vars stay,
   // its fast mode stays on a runtime that supports it, and provider / command
   // are never present (the planner skips such agents).
@@ -132,16 +152,10 @@ Map<String, dynamic> buildBulkAgentUpdate(
       'version': runtimeConfigVersion,
       'runtime': target.runtime,
       if (target.runtime == 'claude') 'provider': {'kind': 'default'},
-      'model': {
-        'kind': 'preset',
-        'id': target.model.isEmpty
-            ? defaultRuntimeModel(target.runtime)
-            : target.model,
-      },
+      'model': {'kind': 'preset', 'id': modelId},
       'mode': {
-        'kind': fastMode && runtimeSupportsFastMode(target.runtime)
-            ? 'fast'
-            : 'default',
+        'kind': keepsFastMode ? 'fast' : 'default',
+        if (keepsTier) 'serviceTier': savedTier,
       },
       'reasoningEffort': runtimeSupportsReasoning(target.runtime)
           ? target.reasoning

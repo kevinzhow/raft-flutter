@@ -120,6 +120,88 @@ void main() {
     expect(input['model'], 'old');
   });
 
+  test('a model the runtime no longer runs fast drops fast mode', () {
+    // Claude Code 2.1.316 removed fast mode for Opus 4.8: a fast request for
+    // it fails, so the change saves the standard speed instead
+    // (runtimeConfigPrimitives.ts:164-175).
+    Map<String, dynamic> claudeFast() => row({
+      'runtime': 'claude',
+      'runtimeConfig': {
+        'runtime': 'claude',
+        'model': {'kind': 'preset', 'id': 'claude-opus-5-5'},
+        'mode': {'kind': 'fast'},
+      },
+    });
+    for (final (model, mode) in [
+      ('claude-opus-4-8', {'kind': 'default'}),
+      // A context-window variant of the same model.
+      ('claude-opus-4-8[1m]', {'kind': 'default'}),
+      ('claude-opus-5-5', {'kind': 'fast'}),
+      // An empty id is the runtime's own default model, which runs fast.
+      ('', {'kind': 'fast'}),
+    ]) {
+      final update = buildBulkAgentUpdate(
+        BulkModelAgent(claudeFast(), running: false),
+        BulkModelTarget('claude', model, null),
+      );
+      expect(
+        (update['runtimeConfig'] as Map)['mode'],
+        mode,
+        reason: 'model $model',
+      );
+    }
+  });
+
+  test('an effort-only change keeps the saved Codex speed tier, another '
+      'model starts at plain fast', () {
+    Map<String, dynamic> codex(Map<String, dynamic> mode) => row({
+      'model': 'gpt-6.2-astra',
+      'runtimeConfig': {
+        'runtime': 'codex',
+        'model': {'kind': 'preset', 'id': 'gpt-6.2-astra'},
+        'mode': mode,
+        'reasoningEffort': 'medium',
+      },
+    });
+    final kept = buildBulkAgentUpdate(
+      BulkModelAgent(
+        codex({'kind': 'fast', 'serviceTier': 'ultrafast'}),
+        running: false,
+      ),
+      const BulkModelTarget('codex', 'gpt-6.2-astra', 'high'),
+    );
+    expect((kept['runtimeConfig'] as Map)['mode'], {
+      'kind': 'fast',
+      'serviceTier': 'ultrafast',
+    });
+    final another = buildBulkAgentUpdate(
+      BulkModelAgent(
+        codex({'kind': 'fast', 'serviceTier': 'ultrafast'}),
+        running: false,
+      ),
+      const BulkModelTarget('codex', 'gpt-6.2-sol', null),
+    );
+    expect((another['runtimeConfig'] as Map)['mode'], {'kind': 'fast'});
+    // A tier the runtime never wrote is not forwarded.
+    final bad = buildBulkAgentUpdate(
+      BulkModelAgent(
+        codex({'kind': 'fast', 'serviceTier': 'Ultra Fast!'}),
+        running: false,
+      ),
+      const BulkModelTarget('codex', 'gpt-6.2-astra', 'high'),
+    );
+    expect((bad['runtimeConfig'] as Map)['mode'], {'kind': 'fast'});
+    // A tier only lives with fast mode.
+    final plain = buildBulkAgentUpdate(
+      BulkModelAgent(
+        codex({'kind': 'default', 'serviceTier': 'ultrafast'}),
+        running: false,
+      ),
+      const BulkModelTarget('codex', 'gpt-6.2-astra', 'high'),
+    );
+    expect((plain['runtimeConfig'] as Map)['mode'], {'kind': 'default'});
+  });
+
   test(
     'restart pending is not no-change; a different target becomes a save',
     () {
