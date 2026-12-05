@@ -19199,7 +19199,7 @@
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/store/threadStore.ts | TaskConversationDialog / threadStore.ensureTaskModalThreadChannel",
-   "gate": "task_v2_conversations_v0, or a task made the v2 way",
+   "gate": "a task that is not legacy",
    "flutterEntry": "data/task_conversation_thread.dart createTaskConversation; task_surface_controller.dart openConversation (joint channel)",
    "flutterRefs": [
     {
@@ -19247,7 +19247,7 @@
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TaskConversationDialog.tsx",
-   "gate": "task_v2_conversations_v0, or a task made the v2 way; task=<channel>:task:<id> links",
+   "gate": "a task that is not legacy; task=<channel>:task:<id> links",
    "flutterEntry": "task_surface.dart + task_conversation_surface.dart -> RaftTaskSurface(conversation:) / RaftTaskConversationBar",
    "flutterRefs": [
     {
@@ -19271,7 +19271,7 @@
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/task/TaskChipList.tsx via MessageItem linkedTasks",
-   "gate": "task_v2_conversations_v0 (with it off, only where a task made the v2 way hangs)",
+   "gate": "none",
    "flutterEntry": "chat_view.dart taskList -> message_task_list.dart -> raft_ui RaftTaskChipList",
    "flutterRefs": [
     {
@@ -19343,7 +19343,7 @@
    "background": false,
    "status": "covered",
    "webEntry": "packages/web/src/components/task/CreateTaskMessageDialog.tsx",
-   "gate": "task_v2_conversations_v0",
+   "gate": "none",
    "flutterEntry": "create_task_message_dialog.dart -> raft_ui RaftCreateTaskMessageDialogView",
    "flutterRefs": [
     {
