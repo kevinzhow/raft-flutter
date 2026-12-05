@@ -170,6 +170,11 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
   final _timelineFocus = FocusNode(debugLabel: 'timeline', skipTraversal: true);
   RaftMessageTimeline? listsOwner;
   Widget? historyList, forwardList;
+
+  /// The key [forwardList] carries. The scroll view centers on this, never on
+  /// a key built from the current [widget]: a hidden pane keeps the delegates
+  /// it already built, so its slivers stay on the epoch that built them.
+  Key? centerKey;
   TimelineExtentIndex? extentIndex;
   List<chat.Message>? extentRows;
   Object? extentRevision;
@@ -642,7 +647,7 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
       }
 
       historyList = SliverList(
-        key: ValueKey('timeline-history-${widget.epoch}'),
+        key: ValueKey('timeline-history-${owner.epoch}'),
         delegate: _EstimatingChildDelegate(
           _TimelineChildBuilder((context, i) => row(context, center - 1 - i)),
           children: historyChildren,
@@ -657,9 +662,9 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
           },
         ),
       );
-      final forwardKey = ValueKey('timeline-forward-${widget.epoch}');
+      centerKey = ValueKey('timeline-forward-${owner.epoch}');
       forwardList = SliverList(
-        key: forwardKey,
+        key: centerKey,
         delegate: _EstimatingChildDelegate(
           _TimelineChildBuilder((context, i) => row(context, center + i)),
           children: forwardChildren,
@@ -675,7 +680,6 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
         ),
       );
     }
-    final forwardKey = ValueKey('timeline-forward-${widget.epoch}');
     final gutter = RaftThreadOutlineGutter.maybeOf(context);
     final slivers = widget.slivers(historyList!, forwardList!);
     final behavior = ScrollConfiguration.of(context);
@@ -701,7 +705,7 @@ class _RaftMessageTimelineState extends State<RaftMessageTimeline>
             scrollBehavior: scrollbar
                 ? behavior.copyWith(scrollbars: false)
                 : null,
-            center: forwardKey,
+            center: centerKey,
             anchor: widget.controller.anchor,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             semanticChildCount: messages.length,

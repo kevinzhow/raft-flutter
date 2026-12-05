@@ -11,7 +11,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_chat_core/flutter_chat_core.dart' as chat;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:raft_flutter/features/chat_view.dart';
 import 'package:raft_flutter/features/message_timeline.dart';
+import 'package:raft_ui/raft_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'message_presentation_test.dart' show fixture;
 
 const _rowHeight = 60.0;
 const _rows = 200;
@@ -137,4 +142,127 @@ void main() {
     expect(host.painted, painted);
     expect(host.position.pixels, closeTo(host.position.maxScrollExtent, .5));
   });
+
+  testWidgets('a reader\'s own message landing on a hidden conversation', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(900, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final (w, api) = (await tester.runAsync(() => fixture('owner')))!;
+    addTearDown(w.dispose);
+    api.routes['GET /agents'] = (_) => [];
+    api.routes['GET /servers/s1/members'] = (_) => [];
+    w.messageDomain.ledger.switchServer('s1');
+    final rows = [for (var i = 0; i < 200; i++) _ledgerRow(i)];
+    w.messageDomain.ledger.ingest(
+      rows,
+      expectedGeneration: w.messageDomain.ledger.generation,
+    );
+    w.messageDomain.visibleIds['c1'] = {
+      for (final row in rows) row['id'] as String,
+    };
+    final showing = ValueNotifier(true);
+    addTearDown(showing.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: raftTheme().copyWith(platform: TargetPlatform.linux),
+        home: Scaffold(
+          body: ValueListenableBuilder(
+            valueListenable: showing,
+            builder: (_, on, _) => TickerMode(
+              enabled: on,
+              child: RaftChatView(controller: w),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    // Read back through history, further than two viewports from the end, so
+    // a return to the latest end re-chooses the center instead of jumping.
+    final position = _timelinePosition(tester);
+    position.jumpTo(
+      position.maxScrollExtent - position.viewportDimension * 3,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      position.maxScrollExtent - position.pixels,
+      greaterThan(position.viewportDimension * 2),
+      reason: 'the reader must be far enough up to force a re-center',
+    );
+    final before = _mountedRows(tester);
+    expect(before, greaterThan(1));
+
+    // The conversation switches to another tab: the chat page stays mounted
+    // and laid out, only its TickerMode goes off.
+    showing.value = false;
+    await tester.pump();
+
+    // The reader's own message lands from their other device.
+    final own = _ledgerRow(200, sender: 'alice');
+    w.messageDomain.ledger.ingest([
+      own,
+    ], expectedGeneration: w.messageDomain.ledger.generation);
+    w.messageDomain.visibleIds['c1']!.add('m-200');
+    w.notifyListeners();
+    await tester.pump();
+    await tester.pump();
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'the hidden conversation must survive its own re-center',
+    );
+    expect(
+      _mountedRows(tester),
+      greaterThan(1),
+      reason: 'the hidden conversation must keep its laid-out rows',
+    );
+  });
 }
+
+Map<String, dynamic> _ledgerRow(int i, {String? sender}) {
+  final from = sender ?? (i % 3 == 0 ? 'bob' : 'carol');
+  return {
+    'id': 'm-$i',
+    'channelId': 'c1',
+    'seq': '${i + 1}',
+    'senderId': from,
+    'senderName': from,
+    'createdAt': DateTime.utc(
+      2026,
+      11,
+      23,
+      8,
+    ).add(Duration(minutes: i * 7)).toIso8601String(),
+    'content': 'message $i in a conversation that is long enough to scroll',
+  };
+}
+
+ScrollPosition _timelinePosition(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(RaftMessageTimeline),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
+
+int _mountedRows(WidgetTester tester) => find
+    .byWidgetPredicate(
+      (widget) =>
+          widget is KeyedSubtree &&
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('m-'),
+      skipOffstage: false,
+    )
+    .evaluate()
+    .length;
