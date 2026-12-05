@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'dart:convert';
 
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -16,6 +17,7 @@ import 'package:raft_flutter/features/message_action_card.dart';
 import 'package:raft_flutter/data/search_memory.dart';
 import 'package:raft_flutter/features/message_presentation.dart';
 import 'package:raft_flutter/features/resource_view.dart';
+import 'package:raft_flutter/features/tasks_page/tasks_list_view.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
 import 'package:raft_ui/raft_ui.dart';
 
@@ -25,11 +27,23 @@ import 'message_presentation_test.dart' show card, host;
 import 'task_snapshot_navigation_test.dart' show taskRow;
 import 'support/close_support.dart';
 import 'support/search_text.dart';
+import 'support/server_tasks_wire.dart';
 import 'flutter_test_config.dart' show leakDebt;
 
 final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGP8V7uCgRTARJLqUQ2jGoaUBgC7qgJDBU0aZAAAAABJRU5ErkJggg==',
 );
+
+List<Map<String, dynamic>> _tasks() => [
+  for (var n = 12; n > 0; n--) taskRow(n, 'todo'),
+];
+
+/// The server Tasks page's lanes and their counts.
+final _serverTasks = () {
+  final routes = <String, FutureOr<dynamic> Function(RequestOptions)>{};
+  serveServerTasks(routes, _tasks);
+  return routes;
+}();
 
 /// Activity, Saved, Search and Tasks reads that can be held open.
 class _Content extends ActivityWorkspace {
@@ -39,11 +53,15 @@ class _Content extends ActivityWorkspace {
     if (path.startsWith('/tasks/')) {
       final gate = hold;
       if (gate != null) await gate.future;
+      final server = _serverTasks['GET $path'];
+      if (server != null) {
+        return server(RequestOptions(path: path, queryParameters: query));
+      }
       final status = query?['status'];
       return {
         'tasks': [
-          for (var n = 12; n > 0; n--)
-            if (status == null || status == 'todo') taskRow(n, 'todo'),
+          for (final task in _tasks())
+            if (status == null || status == 'todo') task,
         ],
         'next_cursor': null,
       };
@@ -217,34 +235,53 @@ void main() {
       home: const Scaffold(body: SizedBox.expand()),
     );
 
-    final cases = <(String, Widget Function(), Finder)>[
-      (
-        'Activity',
-        () => page('activity'),
-        find.textContaining('Channel 0', findRichText: true),
-      ),
-      (
-        'Saved',
-        () => page('saved'),
-        find.textContaining('Saved body 0', findRichText: true),
-      ),
-      (
-        'server Tasks',
-        () => page('tasks'),
-        find.textContaining('Task 12', findRichText: true),
-      ),
-      (
-        'channel Tasks',
-        () => page('tasks', channelId: 'ch1'),
-        find.textContaining('Task 12', findRichText: true),
-      ),
-      (
-        'Search with its query',
-        () => page('search', initialQuery: 'body'),
-        findSearchText('Search body 0'),
-      ),
-    ];
-    for (final (label, build, content) in cases) {
+    bool resourceLoading(WidgetTester t) =>
+        (t.state(find.byType(ResourceView)) as dynamic).loading as bool;
+    // The server Tasks page is TasksPage, which reads through its own store:
+    // its loading state is its skeleton.
+    bool tasksPageLoading(WidgetTester t) => find
+        .byWidgetPredicate(
+          (w) =>
+              w is TasksListSkeleton ||
+              w.key == const ValueKey('tasks-page-loading'),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    final cases =
+        <(String, Widget Function(), Finder, bool Function(WidgetTester))>[
+          (
+            'Activity',
+            () => page('activity'),
+            find.textContaining('Channel 0', findRichText: true),
+            resourceLoading,
+          ),
+          (
+            'Saved',
+            () => page('saved'),
+            find.textContaining('Saved body 0', findRichText: true),
+            resourceLoading,
+          ),
+          (
+            'server Tasks',
+            () => page('tasks'),
+            find.textContaining('Task 12', findRichText: true),
+            tasksPageLoading,
+          ),
+          (
+            'channel Tasks',
+            () => page('tasks', channelId: 'ch1'),
+            find.textContaining('Task 12', findRichText: true),
+            resourceLoading,
+          ),
+          (
+            'Search with its query',
+            () => page('search', initialQuery: 'body'),
+            findSearchText('Search body 0'),
+            resourceLoading,
+          ),
+        ];
+    for (final (label, build, content, loading) in cases) {
       testWidgets('$label: the first frame of a revisit is final', (t) async {
         await t.pumpWidget(build());
         await t.pumpAndSettle();
@@ -254,8 +291,7 @@ void main() {
 
         w.hold = Completer<void>();
         await t.pumpWidget(build());
-        final dynamic state = t.state(find.byType(ResourceView));
-        expect(state.loading, isFalse, reason: 'first frame is not loading');
+        expect(loading(t), isFalse, reason: 'first frame is not loading');
         expect(skeleton, findsNothing);
         expect(
           content,

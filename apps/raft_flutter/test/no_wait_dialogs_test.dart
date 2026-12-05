@@ -14,6 +14,7 @@ import 'package:raft_flutter/features/agent_runtime_editor.dart';
 import 'package:raft_flutter/features/composer_directory.dart';
 import 'package:raft_flutter/features/create_agent_dialog.dart';
 import 'package:raft_flutter/features/create_task_dialog.dart';
+import 'package:raft_flutter/features/create_task_message_dialog.dart';
 import 'package:raft_flutter/features/forward_messages_dialog.dart';
 import 'package:raft_flutter/features/managed_agent_launcher.dart';
 import 'package:raft_flutter/features/quick_switcher.dart';
@@ -54,7 +55,8 @@ void main() {
       w,
       api,
       open: (c) => CreateTaskDialog.show(c, controller: w, channelId: 'c1'),
-      surface: find.byType(CreateTaskDialog),
+      // Without a source message a task is a message the person sends.
+      surface: find.byType(CreateTaskMessageDialog),
     );
   });
 

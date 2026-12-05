@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/mobile_resource_direct.dart';
 import 'package:raft_flutter/features/resource_view.dart';
+import 'package:raft_flutter/features/tab_root_retap.dart';
+import 'package:raft_flutter/features/tasks_page/tasks_page.dart';
 
 import 'app_global_server_selector_test.dart' show RootFixture;
 import 'support/server_tab.dart';
@@ -99,11 +101,14 @@ void main() {
     await f.mount(t, 'light', 390, uri: Uri.parse('/s/alpha/tasks'));
     await settle(t);
     expect(find.byType(MobileResourceDirectPage), findsOneWidget);
-    expect(find.byKey(const ValueKey('task-drop-todo')), findsNothing);
+    // The phone bar's re-tap reaches the list only while it is the tab root.
+    String? retapTab() =>
+        TabRootRetapScope.of(t.element(find.byType(TasksPage)));
+    expect(retapTab(), 'tasks');
     t.view.physicalSize = const Size(1280, 900);
     await t.pump();
     await settle(t);
-    expect(find.byKey(const ValueKey('task-drop-todo')), findsOneWidget);
+    expect(retapTab(), isNull);
     await f.close(t);
   });
 
