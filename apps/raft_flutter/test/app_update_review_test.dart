@@ -6,12 +6,15 @@
 // `save`: expected_scopes, expected_groups, expected_text_revision_id and
 // expected_action_endpoint, lib/appPermissionExpectation.ts
 // `expectedActionEndpointBody`).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
 import 'package:raft_flutter/data/app_install_expectation.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
 import 'package:raft_flutter/features/installed_app_permissions.dart';
+import 'package:raft_flutter/features/management_support.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import 'parity/cases/screens/screen_fixture.dart';
@@ -84,10 +87,13 @@ Map<String, Object?> _state({
   },
 };
 
+/// [state] answers each read of the installation; [shown] is what a revisit
+/// paints before the first read lands.
 Future<_Client> _mount(
   WidgetTester tester,
-  Map<String, Object?> Function() state, {
+  Object? Function() state, {
   List<String?>? errors,
+  Map<String, Object?>? shown,
 }) async {
   final client = _Client((method, path, _) {
     if (path == '/feature-flags/evaluate') {
@@ -102,6 +108,14 @@ Future<_Client> _mount(
   });
   final workspace = WorkspaceController(client)
     ..server = RaftRecord({'id': 'server', 'role': 'owner'});
+  if (shown != null) {
+    writePageSnapshot(
+      workspace,
+      'integrations:installed:app-1',
+      pageIdentity(workspace),
+      {'state': shown, 'textConsent': true},
+    );
+  }
   addTearDown(workspace.dispose);
   addTearDown(client.dispose);
   tester.view.physicalSize = const Size(1000, 1600);
@@ -306,6 +320,30 @@ void main() {
       ],
       [_new, _newer],
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a read that started before Approve update and lands after it '
+      'changes nothing', (tester) async {
+    final first = Completer<Object?>();
+    var reads = 0, approved = false;
+    await _mount(
+      tester,
+      () => ++reads == 1 ? first.future : _state(approved: approved),
+      shown: _state(),
+    );
+    final approve = find.byKey(const ValueKey('app-update-review-approve'));
+    final waiting = find.text('Update waiting for approval.');
+    expect(approve, findsOneWidget, reason: 'the revisit paints its snapshot');
+    approved = true;
+    await tester.tap(approve);
+    await tester.pumpAndSettle();
+    expect(waiting, findsNothing);
+    // The first read, from before the approval, answers only now.
+    first.complete(_state());
+    await tester.pumpAndSettle();
+    expect(waiting, findsNothing);
+    expect(approve, findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

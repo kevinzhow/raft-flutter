@@ -41,6 +41,10 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   Map<String, dynamic>? state;
   bool textConsent = false;
   bool loading = true, saving = false;
+
+  /// Only the latest read lands (Web `readSeq`): one from before an approval
+  /// must not bring its update back.
+  int _seq = 0;
   String get path =>
       '/integrations/marketplace/${widget.clientId}/install/app-notifications';
   String get _snapshotKey => 'integrations:installed:${widget.clientId}';
@@ -60,7 +64,9 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
   }
 
   Future<void> load() async {
-    final identity = pageIdentity(widget.controller);
+    final identity = pageIdentity(widget.controller), seq = ++_seq;
+    bool current() =>
+        mounted && seq == _seq && identity == pageIdentity(widget.controller);
     try {
       final data = managementMap(
         await Future.sync(() => widget.controller.client.get(path)),
@@ -70,7 +76,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
           serverId != null &&
           managementMap(data['prompt_text'])['current'] is Map &&
           await appPromptTextConsent(widget.controller.client, serverId);
-      if (!mounted || identity != pageIdentity(widget.controller)) return;
+      if (!current()) return;
       setState(() {
         state = data;
         textConsent = consent;
@@ -82,7 +88,7 @@ class _InstalledAppPermissionsState extends State<InstalledAppPermissions> {
         'textConsent': consent,
       });
     } catch (e) {
-      if (!mounted || identity != pageIdentity(widget.controller)) return;
+      if (!current()) return;
       setState(() => loading = false);
       widget.onError(
         userErrorText(
