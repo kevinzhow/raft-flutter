@@ -8,6 +8,8 @@ import 'package:raft_ui/raft_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_services_fixture.dart';
+import 'source_feedback_store_test.dart' as feedback;
+import 'workspace_shell_contract_test.dart' show mountShell, retire;
 import 'workspace_source_location_contract_test.dart' show pageFixture;
 
 RaftLocation at(String path) => RaftLocation.parse('/s/demo$path');
@@ -102,6 +104,54 @@ void main() {
     expect(RailLocationMemory().recall(w, 'members'), isNull);
     expect(prefs.containsKey(key), isFalse);
   });
+
+  testWidgets(
+    'an old Settings slot pointing to feedback detail returns to the list',
+    (t) async {
+      final (w, _) = await pageFixture(t, section: 'chat');
+      final prefs = (await t.runAsync(SharedPreferences.getInstance))!;
+      DevicePreferences.adopt(prefs);
+      final key =
+          'raft.rail-memory.v1.${Uri.encodeComponent(w.client.origin)}.alice.demo.settings';
+      for (final page in ['ticket/${feedback.first}', 'new']) {
+        await t.runAsync(
+          () => prefs.setString(key, '/s/demo/settings/feedback/$page'),
+        );
+        expect(
+          RailLocationMemory().recall(w, 'settings')?.toString(),
+          '/s/demo/settings/feedback',
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'the Settings rail returns to the feedback list after reading a ticket',
+    (t) async {
+      final (w, api) = await pageFixture(t, section: 'chat');
+      final id = feedback.first;
+      api.routes['GET /agents'] = (_) => [];
+      api.routes['GET /servers/s1/members'] = (_) => [];
+      api.routes['GET /product-feedback/tickets'] = (_) =>
+          feedback.page([feedback.ticket(id, unread: false)], unread: 0);
+      api.routes['GET /product-feedback/tickets/$id'] = (_) =>
+          feedback.detail(id);
+      w.navigation.navigate(at('/settings/feedback/ticket/$id'));
+      await mountShell(t, w, false);
+      final detail = find.byKey(ValueKey('feedback-detail-$id'));
+      expect(detail, findsOneWidget);
+
+      await t.tap(find.byKey(const Key('rail-activity')));
+      await t.pumpAndSettle();
+      expect(w.location.route, RaftRoute.activity);
+      await t.tap(find.byKey(const Key('rail-settings')));
+      await t.pumpAndSettle();
+      expect(w.location.toString(), '/s/demo/settings/feedback');
+      expect(find.byKey(const Key('feedback-new')), findsOneWidget);
+      expect(detail, findsNothing);
+      await retire(t);
+    },
+  );
 
   testWidgets(
     'the wide rail reopens the last member, and Chat the open conversation',
