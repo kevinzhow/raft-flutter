@@ -201,7 +201,7 @@ class WorkspaceSends {
       }
     }
     if (!canDispatch()) return false;
-    if (files.any((file) => file.id == null)) {
+    if (files.any((file) => file.id == null || file.error != null)) {
       visit.failed(
         const RaftApiException(
           'Wait for uploads to finish, or remove the failed file.',

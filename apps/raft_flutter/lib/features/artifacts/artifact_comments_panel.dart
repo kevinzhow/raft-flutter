@@ -704,7 +704,8 @@ class _ArtifactCommentsPanelState extends State<ArtifactCommentsPanel> {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (text.isNotEmpty) {
-      return text.length > 40 ? '${text.substring(0, 40)}…' : text;
+      final chars = text.characters;
+      return chars.length > 40 ? '${chars.take(40)}…' : text;
     }
     return draft.place.path ?? raftText(context, 'Whole Artifact');
   }

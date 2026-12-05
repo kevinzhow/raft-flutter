@@ -39,6 +39,8 @@ Future<bool> discardDraftAttachment(
     return (failure.status == 404 && failure.code == 'attachment_not_found') ||
         (failure.status == 409 &&
             failure.code == 'attachment_already_consumed');
+  } catch (_) {
+    return false;
   }
   return true;
 }
