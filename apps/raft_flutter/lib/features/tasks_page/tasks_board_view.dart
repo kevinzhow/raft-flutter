@@ -19,6 +19,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../../data/workspace_controller.dart';
+import '../reading_anchor.dart';
 import '../task_content_slot.dart' show TaskSlotRow;
 import '../task_status_request.dart';
 import '../task_v2_mode.dart' show taskV2StatusOptions;
@@ -699,7 +700,10 @@ class _StatusColumn extends StatelessWidget {
   }
 }
 
-class _ColumnBody extends StatelessWidget {
+/// One column's cards. Each column scrolls on its own, so it keeps its own
+/// reading anchor: a live task frame reorders "Recently updated" under a
+/// reader who is resting part-way down a column.
+class _ColumnBody extends StatefulWidget {
   const _ColumnBody({
     required this.board,
     required this.status,
@@ -715,7 +719,27 @@ class _ColumnBody extends StatelessWidget {
   final bool hasMore, pendingFirstPage;
 
   @override
+  State<_ColumnBody> createState() => _ColumnBodyState();
+}
+
+class _ColumnBodyState extends State<_ColumnBody> {
+  final anchor = RaftListAnchor();
+  late final scroll = RaftAnchoredScrollController(anchor.controller);
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final board = widget.board,
+        status = widget.status,
+        lanes = widget.lanes,
+        view = widget.view,
+        hasMore = widget.hasMore,
+        pendingFirstPage = widget.pendingFirstPage;
     final tasks = view.tasks;
     final skeleton = view.loading || pendingFirstPage;
     final indices = {
@@ -727,49 +751,72 @@ class _ColumnBody extends StatelessWidget {
     // The lifted card is no item of the column: its gap goes with it (the
     // one after it, or the one before it when it was the last).
     final lifted = indices['task-board-draggable-${board.dragging.value}'];
-    return ListView.separated(
-      key: PageStorageKey(('task-board-lane', status)),
-      primary: false,
-      padding: EdgeInsets.zero,
-      itemCount: itemCount,
-      separatorBuilder: (_, index) =>
-          lifted != null &&
-              (index == lifted ||
-                  (index == lifted - 1 && lifted == itemCount - 1))
-          ? const SizedBox.shrink()
-          // ds-allow: Web BoardColumn `TaskBoardColumnItems` `gap-2`
-          : const SizedBox(height: 8),
-      findItemIndexCallback: (key) =>
-          key is ValueKey<String> ? indices[key.value] : null,
-      itemBuilder: (context, index) {
-        if (index < tasks.length) {
-          final task = tasks[index];
-          return _BoardCard(
-            key: ValueKey('task-board-draggable-${task['id']}'),
-            board: board,
-            task: task,
+    // A lifted card is the reader's own doing, and the column lists it where
+    // their hand is; hold rows only while no hand is on the board.
+    if (board.dragging.value == null) {
+      anchor.observe(
+        // Every part of the view the reader chose: a tab, a filter or a sort
+        // they changed lists other tasks, and none of that is a push.
+        view: (
+          status,
+          board.widget.tab,
+          board.widget.filters,
+          board.widget.sort,
+        ),
+        keys: [for (final task in tasks) '${task['id']}'],
+        position: scroll.hasClients ? scroll.position : null,
+      );
+    }
+    return RaftReadingAnchor(
+      controller: anchor.controller,
+      child: ListView.separated(
+        key: PageStorageKey(('task-board-lane', status)),
+        controller: scroll,
+        primary: false,
+        padding: EdgeInsets.zero,
+        itemCount: itemCount,
+        separatorBuilder: (_, index) =>
+            lifted != null &&
+                (index == lifted ||
+                    (index == lifted - 1 && lifted == itemCount - 1))
+            ? const SizedBox.shrink()
+            // ds-allow: Web BoardColumn `TaskBoardColumnItems` `gap-2`
+            : const SizedBox(height: 8),
+        findItemIndexCallback: (key) =>
+            key is ValueKey<String> ? indices[key.value] : null,
+        itemBuilder: (context, index) {
+          if (index < tasks.length) {
+            final task = tasks[index];
+            // The key stays outermost: the column finds its children by the
+            // key of its own child (`findItemIndexCallback`).
+            return RaftAnchoredRow(
+              key: ValueKey('task-board-draggable-${task['id']}'),
+              controller: anchor.controller,
+              rowKey: '${task['id']}',
+              child: _BoardCard(board: board, task: task),
+            );
+          }
+          if (index == footerIndex) {
+            return _LoadMoreEnd(
+              key: ValueKey('task-load-more-$status'),
+              loading: view.loading,
+              failed: view.failed,
+              onLoadMore: () => board.store.loadMore(lanes),
+            );
+          }
+          if (skeleton) {
+            return const RaftTaskCardSkeleton(
+              key: ValueKey('task-board-card-skeleton'),
+            );
+          }
+          return RaftTaskLaneEmpty(
+            board: true,
+            label: raftFormat(context, 'No {status} tasks', {
+              'status': raftText(context, raftTaskStatusLabel(status)),
+            }),
           );
-        }
-        if (index == footerIndex) {
-          return _LoadMoreEnd(
-            key: ValueKey('task-load-more-$status'),
-            loading: view.loading,
-            failed: view.failed,
-            onLoadMore: () => board.store.loadMore(lanes),
-          );
-        }
-        if (skeleton) {
-          return const RaftTaskCardSkeleton(
-            key: ValueKey('task-board-card-skeleton'),
-          );
-        }
-        return RaftTaskLaneEmpty(
-          board: true,
-          label: raftFormat(context, 'No {status} tasks', {
-            'status': raftText(context, raftTaskStatusLabel(status)),
-          }),
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -829,7 +876,7 @@ class _LoadMoreEndState extends State<_LoadMoreEnd> {
 /// `BoardTaskItem` / `TaskDraggable`: a draggable that is a tab stop of its
 /// own beside the card's open button).
 class _BoardCard extends StatefulWidget {
-  const _BoardCard({super.key, required this.board, required this.task});
+  const _BoardCard({required this.board, required this.task});
   final _TasksBoardViewState board;
   final Map<String, dynamic> task;
 

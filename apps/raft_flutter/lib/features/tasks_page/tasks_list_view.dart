@@ -12,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../../data/workspace_controller.dart';
+import '../reading_anchor.dart';
 import '../task_content_slot.dart' show TaskSlotRow;
 import 'task_card_facts.dart' show TaskActivityTime;
 import 'tasks_page_model.dart';
@@ -309,6 +310,7 @@ class TasksListView extends StatelessWidget {
     required this.order,
     required this.currentTaskId,
     required this.onOpenTask,
+    this.anchor,
   });
 
   final WorkspaceController controller;
@@ -335,24 +337,42 @@ class TasksListView extends StatelessWidget {
   final String? currentTaskId;
   final void Function(Map<String, dynamic> task) onOpenTask;
 
-  Widget _rows(List<LaneSpec> lanes, int? count, {required bool assignee}) =>
-      TasksLaneRows(
-        key: ValueKey(lanes.map((l) => l.key).join(',')),
-        controller: controller,
-        store: store,
-        lanes: lanes,
-        total: count,
-        countCurrent: countCurrent,
-        showAssignee: assignee,
-        selection: selection,
-        order: order,
-        currentTaskId: currentTaskId,
-        onOpenTask: onOpenTask,
-      );
+  /// Holds the reader's row when rows land above it, for the whole list: the
+  /// sections each build their own rows, but they scroll as one.
+  final RaftListAnchor? anchor;
+
+  Widget _rows(
+    List<LaneSpec> lanes,
+    LaneView view,
+    int? count, {
+    required bool assignee,
+  }) => TasksLaneRows(
+    key: ValueKey(lanes.map((l) => l.key).join(',')),
+    controller: controller,
+    store: store,
+    lanes: lanes,
+    view: view,
+    anchor: anchor?.controller,
+    total: count,
+    countCurrent: countCurrent,
+    showAssignee: assignee,
+    selection: selection,
+    order: order,
+    currentTaskId: currentTaskId,
+    onOpenTask: onOpenTask,
+  );
 
   @override
   Widget build(BuildContext context) {
     final groups = tasksListGroups(tab, filters, sort, doneSince);
+    // Read each group's merged rows once: the rows below need them, and the
+    // anchor needs the ids they are about to be laid out in.
+    final views = [for (final lanes in groups) store.laneView(lanes)];
+    anchor?.observe(
+      view: (tab, filters, sort, doneSince),
+      keys: tasksListOrderOf(views),
+      position: Scrollable.maybeOf(context)?.position,
+    );
     if (tab == TasksPageTab.all) {
       return SliverMainAxisGroup(
         key: const ValueKey('tasks-page-all-list'),
@@ -363,7 +383,7 @@ class TasksListView extends StatelessWidget {
               label: raftText(context, 'Every task'),
             ),
           ),
-          _rows(groups.first, total, assignee: true),
+          _rows(groups.first, views.first, total, assignee: true),
         ],
       );
     }
@@ -387,6 +407,7 @@ class TasksListView extends StatelessWidget {
               ),
               _rows(
                 groups[i],
+                views[i],
                 sections?[section],
                 assignee: section != MineSection.assigned,
               ),
@@ -406,6 +427,8 @@ class TasksLaneRows extends StatefulWidget {
     required this.controller,
     required this.store,
     required this.lanes,
+    required this.view,
+    required this.anchor,
     required this.total,
     required this.countCurrent,
     required this.showAssignee,
@@ -417,6 +440,10 @@ class TasksLaneRows extends StatefulWidget {
   final WorkspaceController controller;
   final TasksPageStore store;
   final List<LaneSpec> lanes;
+
+  /// The group's merged rows, read once by the list that owns the sections.
+  final LaneView view;
+  final RaftReadingAnchorController? anchor;
   final int? total;
   final bool countCurrent, showAssignee;
   final TaskSelection selection;
@@ -450,7 +477,7 @@ class _TasksLaneRowsState extends State<TasksLaneRows> {
   Widget build(BuildContext context) {
     _settleSoon();
     final store = widget.store;
-    final view = store.laneView(widget.lanes);
+    final view = widget.view;
     final total = widget.total;
     if (view.tasks.isNotEmpty) {
       final selection = widget.selection;
@@ -468,10 +495,20 @@ class _TasksLaneRowsState extends State<TasksLaneRows> {
             timeRevision: (time) =>
                 time is TaskActivityTime ? time.revision : time,
             wrapTitle: true,
-            rowWrap: (id, row) => KeyedSubtree(
-              key: ValueKey('slot-row-$id'),
-              child: TaskSlotRow(taskId: id, child: row),
-            ),
+            // The row carries its key outermost either way: the list finds
+            // its children by the key of its own child (`indexOf`).
+            rowWrap: (id, row) {
+              final slot = TaskSlotRow(taskId: id, child: row);
+              final anchor = widget.anchor;
+              return anchor == null
+                  ? KeyedSubtree(key: ValueKey('slot-row-$id'), child: slot)
+                  : RaftAnchoredRow(
+                      key: ValueKey('slot-row-$id'),
+                      controller: anchor,
+                      rowKey: id,
+                      child: slot,
+                    );
+            },
             showChannel: true,
             showAssignee: widget.showAssignee,
             showUnassigned: true,
@@ -537,11 +574,17 @@ class _TasksLaneRowsState extends State<TasksLaneRows> {
 
 /// The ids on screen, top to bottom: each group's merged rows, the first
 /// place of a task winning.
-List<String> tasksListOrder(TasksPageStore store, List<List<LaneSpec>> groups) {
+List<String> tasksListOrder(
+  TasksPageStore store,
+  List<List<LaneSpec>> groups,
+) => tasksListOrderOf([for (final g in groups) store.laneView(g)]);
+
+/// [tasksListOrder] for groups whose rows are already read.
+List<String> tasksListOrderOf(Iterable<LaneView> views) {
   final seen = <String>{};
   return [
-    for (final group in groups)
-      for (final task in store.laneView(group).tasks)
+    for (final view in views)
+      for (final task in view.tasks)
         if (seen.add('${task['id']}')) '${task['id']}',
   ];
 }

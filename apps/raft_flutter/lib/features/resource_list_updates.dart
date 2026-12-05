@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
@@ -24,9 +23,6 @@ class ResourceRowListKey extends ValueKey<String> {
 /// out: it captures a visible row that keeps its place so the next layout moves
 /// the scroll position by the rows that landed above it (no displaced frame).
 class ResourceListUpdates {
-  /// Web `isNearTopRef.current = target.scrollTop < 50`.
-  static const nearTopExtent = 50.0;
-
   final anchor = RaftReadingAnchorController();
 
   /// Rows that arrived or moved above the reader since they left the top.
@@ -38,19 +34,6 @@ class ResourceListUpdates {
   List<Map<String, dynamic>>? _rows;
   Object? _rowsView;
   List<String?> _rowKeys = const [];
-
-  /// Rows per lazy sliver, in list order, as the last build laid them out.
-  ///
-  /// Activity builds one `SliverList.separated` per day group, so a child's
-  /// row is its group's first row plus the child's index inside its own
-  /// sliver. [_capture] reads the render tree the previous build laid out, so
-  /// these sizes are recorded by the build that made those children, not by
-  /// the one capturing. A list with a single sliver (Saved) leaves this empty.
-  List<int> _sliverSizes = const [];
-
-  /// How many rows each of the list's lazy slivers holds, in list order.
-  /// Called by the list while it builds them.
-  void observeSliverSizes(List<int> sizes) => _sliverSizes = sizes;
 
   /// Rebuild identities at the accepted-data boundary, not on layout changes.
   bool observeRows({
@@ -84,9 +67,6 @@ class ResourceListUpdates {
   Key? keyOf(String? rowKey) => rowKey != null && _indexOf(rowKey) != null
       ? ResourceRowListKey(rowKey)
       : null;
-
-  static bool nearTop(ScrollPosition position) =>
-      position.pixels - position.minScrollExtent < nearTopExtent;
 
   /// Records the next rows of [view]. A different [view] (filter, query,
   /// section) starts over: its rows are not updates of the previous ones.
@@ -135,11 +115,11 @@ class ResourceListUpdates {
       if (oldTop != null)
         for (final key in keys.takeWhile((key) => key != oldTop)) ?key,
     };
-    if (nearTop(position)) {
+    if (raftNearTop(position)) {
       // Web: a reader at the top sees the newest row (`scrollTop = 0`).
       if (above.isNotEmpty && position.pixels > position.minScrollExtent) {
         SchedulerBinding.instance.addPostFrameCallback((_) {
-          if (position.hasPixels && nearTop(position)) {
+          if (position.hasPixels && raftNearTop(position)) {
             position.jumpTo(position.minScrollExtent);
           }
         });
@@ -147,13 +127,25 @@ class ResourceListUpdates {
       return false;
     }
     count += above.length;
-    _capture(position, previous, above);
+    // Hold a row the reader can see that kept its place, so the next layout
+    // moves the scroll position by however much landed above it. The rows
+    // before [above] are not the test: a row can land in the middle of the
+    // list, and a row the reader was below can be removed.
+    final unmoved = raftUnmovedRows(keys, {
+      for (var i = 0; i < previous.length; i++) ?previous[i]: i,
+    });
+    anchor.captureVisibleRow(
+      position,
+      (key) => _indexOf(key) != null && unmoved.contains(key),
+    );
     return before != count;
   }
 
   /// Reaching the top clears the count (Web `handleScroll`).
   bool scrolled(ScrollPosition position) {
-    if (count == 0 || !position.hasPixels || !nearTop(position)) return false;
+    if (count == 0 || !position.hasPixels || !raftNearTop(position)) {
+      return false;
+    }
     count = 0;
     return true;
   }
@@ -172,68 +164,5 @@ class ResourceListUpdates {
     } else {
       position.jumpTo(position.minScrollExtent);
     }
-  }
-
-  /// Captures the first visible row (preferring a fully visible one) that is
-  /// still listed and did not move above the reader.
-  void _capture(
-    ScrollPosition position,
-    List<String?> previous,
-    Set<String> above,
-  ) {
-    final host = anchor.host;
-    if (host == null || !host.attached) return;
-    // Every lazy sliver, in layout order: Activity's reader can be resting
-    // below the first day group, whose children are then all out of view.
-    final slivers = <RenderSliverMultiBoxAdaptor>[];
-    void visit(RenderObject node) {
-      if (node is RenderSliverMultiBoxAdaptor) {
-        slivers.add(node);
-        return;
-      }
-      node.visitChildren(visit);
-    }
-
-    host.visitChildren(visit);
-    if (slivers.isEmpty) return;
-    // Rows are only attributable to a sliver past the first when the recorded
-    // grouping describes the very slivers laid out. Without that, read the
-    // first sliver alone rather than risk holding the wrong row.
-    final grouped = slivers.length == _sliverSizes.length;
-    final low = position.pixels,
-        high = position.pixels + position.viewportDimension;
-    RenderBox? partial;
-    var base = 0;
-    for (final (s, sliver) in slivers.indexed) {
-      if (s > 0) {
-        if (!grouped) break;
-        base += _sliverSizes[s - 1];
-      }
-      for (
-        var child = sliver.firstChild;
-        child != null;
-        child = sliver.childAfter(child)
-      ) {
-        // ListView.separated: even children are items, odd ones separators.
-        final childIndex = sliver.indexOf(child);
-        if (!child.hasSize || childIndex.isOdd) continue;
-        final itemIndex = base + childIndex ~/ 2;
-        if (itemIndex >= previous.length) continue;
-        final key = previous[itemIndex];
-        if (key == null || _indexOf(key) == null || above.contains(key)) {
-          continue;
-        }
-        final offset = RaftReadingAnchorController.scrollOffsetOf(child);
-        if (offset == null) continue;
-        final end = offset + child.size.height;
-        if (end <= low || offset >= high) continue;
-        if (offset >= low && end <= high) {
-          anchor.capture(child, position);
-          return;
-        }
-        partial ??= child;
-      }
-    }
-    if (partial != null) anchor.capture(partial, position);
   }
 }

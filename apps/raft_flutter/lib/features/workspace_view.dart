@@ -3507,51 +3507,56 @@ class _WorkspaceViewState extends State<WorkspaceView>
                     tab: mobileHome
                         ? w.navigation.mobileRootTabOf(w.location)
                         : null,
-                    builder: (_, retapController) => CustomScrollView(
-                      controller: mobileHome ? retapController : null,
-                      key: const Key('workspace-sidebar'),
-                      physics: mobileHome
-                          ? const AlwaysScrollableScrollPhysics()
-                          : null,
-                      slivers: [
-                        SliverPadding(
-                          padding: recipe.contentInset(
-                            insetCells: false,
-                            headerInFlow: !showWorkspaceTopBar,
-                            bottomBar: !railNavigation,
-                            bottomInset: edgeToEdgeHome
-                                ? raftSystemBottomInset(context)
-                                : 0,
-                          ),
-                          sliver: SliverMainAxisGroup(
-                            slivers: [
-                              if (mobileHome &&
-                                  !mobileTabIds.contains(MobileTabs.search))
-                                sidebarInsetSliver(
-                                  child: RaftNavItem(
-                                    key: const Key('nav-search'),
-                                    role: RaftNavItemRole.search,
-                                    viewportHeight: MediaQuery.sizeOf(context)
-                                        .height,
-                                    label: tr('Search'),
-                                    glyph: RaftGlyph.search,
-                                    selected: w.section == 'search',
-                                    onTap: () => select('search'),
-                                  ),
-                                ),
-                              sidebarInsetSliver(
-                                child: WorkspaceHomeShortcuts(
-                                  controller: w,
-                                  mobileHome: mobileHome,
-                                  onSelect: select,
-                                ),
+                    builder: (_, sidebarScroll, sidebarAnchor) =>
+                        CustomScrollView(
+                          controller: sidebarScroll,
+                          key: const Key('workspace-sidebar'),
+                          physics: mobileHome
+                              ? const AlwaysScrollableScrollPhysics()
+                              : null,
+                          slivers: [
+                            SliverPadding(
+                              padding: recipe.contentInset(
+                                insetCells: false,
+                                headerInFlow: !showWorkspaceTopBar,
+                                bottomBar: !railNavigation,
+                                bottomInset: edgeToEdgeHome
+                                    ? raftSystemBottomInset(context)
+                                    : 0,
                               ),
-                              ...conversationSlivers(),
-                            ],
-                          ),
+                              sliver: SliverMainAxisGroup(
+                                slivers: [
+                                  if (mobileHome &&
+                                      !mobileTabIds.contains(MobileTabs.search))
+                                    sidebarInsetSliver(
+                                      child: RaftNavItem(
+                                        key: const Key('nav-search'),
+                                        role: RaftNavItemRole.search,
+                                        viewportHeight: MediaQuery.sizeOf(
+                                          context,
+                                        ).height,
+                                        label: tr('Search'),
+                                        glyph: RaftGlyph.search,
+                                        selected: w.section == 'search',
+                                        onTap: () => select('search'),
+                                      ),
+                                    ),
+                                  sidebarInsetSliver(
+                                    child: WorkspaceHomeShortcuts(
+                                      controller: w,
+                                      mobileHome: mobileHome,
+                                      onSelect: select,
+                                    ),
+                                  ),
+                                  ...conversationSlivers(
+                                    sidebarAnchor,
+                                    sidebarScroll,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
                   ),
                 ),
               ),
