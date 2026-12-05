@@ -100,4 +100,71 @@ void main() {
       expect(canonicalUint64('01'), isNull);
     },
   );
+
+  group('switchIdentity', () {
+    ReadStateLedger held() {
+      final l = ReadStateLedger()
+        ..switchIdentity(serverId: 'server', principalId: 'me');
+      l.consumeUpdate(fact(10, 2), serverId: 'server', principalId: 'me');
+      return l;
+    }
+
+    test('the same identity keeps every cursor', () {
+      final l = held();
+      final generation = l.generation;
+      l.switchIdentity(serverId: 'server', principalId: 'me');
+      expect(l.state('server', 'me', 'channel')!['maxReadSeq'], 10);
+      expect(
+        l.generation,
+        generation,
+        reason: 'nothing went stale, so nothing in flight is fenced',
+      );
+    });
+
+    test('a snapshot in flight across a same-identity switch still lands', () {
+      final l = held();
+      final requested = l.generation;
+      l.switchIdentity(serverId: 'server', principalId: 'me');
+      expect(
+        l.consumeSnapshot(
+          {'kind': 'present', 'maxReadSeq': '20', 'readStateVersion': 3},
+          serverId: 'server',
+          principalId: 'me',
+          scopeId: 'channel',
+          generationAtRequest: requested,
+        ),
+        'accepted',
+      );
+      expect(l.state('server', 'me', 'channel')!['maxReadSeq'], 20);
+    });
+
+    test('another server drops them, and fences what was in flight', () {
+      final l = held();
+      final requested = l.generation;
+      l.switchIdentity(serverId: 'other', principalId: 'me');
+      expect(l.state('server', 'me', 'channel'), isNull);
+      expect(
+        l.consumeSnapshot(
+          {'kind': 'present', 'maxReadSeq': '20', 'readStateVersion': 3},
+          serverId: 'server',
+          principalId: 'me',
+          scopeId: 'channel',
+          generationAtRequest: requested,
+        ),
+        'stale',
+      );
+    });
+
+    test('another principal on the same server drops them', () {
+      final l = held();
+      l.switchIdentity(serverId: 'server', principalId: 'you');
+      expect(l.state('server', 'me', 'channel'), isNull);
+    });
+
+    test('signing out drops them', () {
+      final l = held();
+      l.switchIdentity();
+      expect(l.state('server', 'me', 'channel'), isNull);
+    });
+  });
 }
