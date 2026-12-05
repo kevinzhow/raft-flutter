@@ -13864,12 +13864,12 @@
    "kind": "endpoint",
    "id": "GET /me/sessions/disconnect-preview",
    "area": "account-profile",
-   "capability": "Preview disconnect effects for a signed-in password change (action=password_change).",
+   "capability": "Preview disconnect effects before changing a password or reporting a signed-in device lost.",
    "background": false,
    "status": "covered",
    "webEntry": "Web 1.45.0 (8a89bcc6) | AccountSection.tsx and packages/web/src/components/auth/disconnectPreviewApi.ts | packages/server/src/routes/mySessions.ts",
-   "gate": "Signed-in account with a configured password and an open form.",
-   "flutterEntry": "account_password_editor.dart refreshes the account-only reader on open and after a successful change, then shows named Computers, servers and Agent counts.",
+   "gate": "Signed-in account with an open password form or lost-device confirmation for a sign-in that approved Computers.",
+   "flutterEntry": "account_password_editor.dart and account_device_sign_out_dialog.dart read account-scoped live previews and use the shared named Computer list.",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/data/password_disconnect_preview.dart",
@@ -13878,11 +13878,99 @@
     {
      "file": "apps/raft_flutter/lib/features/account_password_editor.dart",
      "needle": "readPasswordDisconnectPreview(client)"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart",
+     "needle": "readDeviceDisconnectPreview(widget.client, widget.target)"
     }
    ],
-   "justification": "This entry covers password_change. The server also supports lost-device actions.",
+   "justification": "The lost-device choice shows names when the preview succeeds and falls back to the list count. Agent keys are not named.",
    "impact": "",
    "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "GET /me/sessions",
+   "area": "account-profile",
+   "capability": "List the account’s signed-in devices and their disconnect impact.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/settings/account/SignedInDevicesSection.tsx",
+   "gate": "Authenticated full account session.",
+   "flutterEntry": "Settings › Account › Signed-in devices",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/data/account_device_sessions.dart",
+     "needle": "getForAccount('/me/sessions')"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "DELETE /me/sessions/:id",
+   "area": "account-profile",
+   "capability": "Sign out one other device.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/settings/account/mySessionsApi.ts",
+   "gate": "Other session; reauthentication and second factor enforced by the server.",
+   "flutterEntry": "Settings › Account › Signed-in devices",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/client.dart",
+     "needle": "revokeAccountDeviceSessions("
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "endpoint",
+   "id": "POST /me/sessions/revoke-others",
+   "area": "account-profile",
+   "capability": "Sign out other devices or revoke their remaining approvals.",
+   "background": false,
+   "status": "covered",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/settings/account/mySessionsApi.ts",
+   "gate": "Full account session; recent authentication.",
+   "flutterEntry": "Settings › Account › Signed-in devices",
+   "flutterRefs": [
+    {
+     "file": "packages/raft_client/lib/src/client.dart",
+     "needle": "'/me/sessions/revoke-others'"
+    }
+   ],
+   "justification": "",
+   "impact": "",
+   "size": ""
+  },
+  {
+   "kind": "ui",
+   "id": "ui:account.signed-in-devices",
+   "area": "account-profile",
+   "capability": "Inspect sign-ins and sign out one or all other devices.",
+   "background": false,
+   "status": "partial",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/settings/account/SignedInDevicesSection.tsx",
+   "gate": "Account setting opens; server provides an active account session family.",
+   "flutterEntry": "Settings › Account › Signed-in devices",
+   "flutterRefs": [
+    {
+     "file": "apps/raft_flutter/lib/features/account_signed_in_devices.dart",
+     "needle": "signed-in-devices-section"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart",
+     "needle": "signed-in-devices-dialog"
+    }
+   ],
+   "justification": "The native proof uses authenticator and backup codes. Browser passkey forwarding and the Web email-reset shortcut are not part of this device flow. The password-first option explicitly sends ordinary sign-out.",
+   "impact": "",
+   "size": "S"
   },
   {
    "kind": "ui",

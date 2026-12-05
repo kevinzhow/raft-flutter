@@ -4774,6 +4774,54 @@
       ]
     },
     {
+      "id": "settings.account.signed-in-devices",
+      "title": "Settings: Account › Signed-in devices",
+      "webEntry": "packages/web/src/features/settings/account/SignedInDevicesSection.tsx and SignOutDeviceDialog.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/account_signed_in_devices.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "initial list",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Both clients hide the section while the initial read is pending."
+        },
+        {
+          "state": "empty",
+          "variant": "no sessions or route unavailable",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The section is absent until a non-empty device list is available."
+        },
+        {
+          "state": "error",
+          "variant": "initial read or remote sign-out failed",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The mounted device test covers the Retry action. An error with the same fixture has no automated paired visual case."
+        },
+        {
+          "state": "partial",
+          "variant": "count available, named preview unavailable",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The confirmation retains the disconnect count while the device-specific preview is pending or refused. Mounted coverage checks the fallback."
+        }
+      ]
+    },
+    {
       "id": "settings.account.app-logins",
       "title": "Settings: Account › Apps you signed in to with Raft",
       "webEntry": "packages/web/src/features/settings/account/AppLoginsSection.tsx",
