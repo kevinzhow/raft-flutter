@@ -156,7 +156,12 @@ class SecondFactorFailure {
 
   static SecondFactorFailure of(Object? error) {
     if (error is! RaftApiException) return const SecondFactorFailure();
-    final code = error.details['code'], locked = error.details['lockedUntil'];
+    final code = error.details['code'], inner = error.details['details'];
+    // The sign-in routes send `lockedUntil` beside the code; the data export
+    // routes nest it in `details`.
+    final locked =
+        error.details['lockedUntil'] ??
+        (inner is Map ? inner['lockedUntil'] : null);
     return SecondFactorFailure(
       status: error.status,
       code: code is String ? code : null,
