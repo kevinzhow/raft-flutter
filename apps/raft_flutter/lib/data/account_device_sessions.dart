@@ -68,8 +68,7 @@ class AccountDeviceSessions {
     return AccountDeviceSessions(
       sessions: [
         if (rows is List)
-          for (final row in rows)
-            if (AccountDeviceSession._parse(row) case final session?) session,
+          for (final row in rows) ?AccountDeviceSession._parse(row),
       ],
       othersLostDeviceReach: LostDeviceReach.fromJson(
         body['othersLostDeviceReach'],
@@ -82,8 +81,7 @@ class AccountDeviceSessions {
 }
 
 class DeviceSignOutTarget {
-  const DeviceSignOutTarget.one(AccountDeviceSession session)
-    : session = session;
+  const DeviceSignOutTarget.one(AccountDeviceSession this.session);
   const DeviceSignOutTarget.others() : session = null;
 
   final AccountDeviceSession? session;
