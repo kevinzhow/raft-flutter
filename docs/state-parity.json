@@ -6031,6 +6031,117 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/app_update_review.dart#class:AppUpdateReviewSections": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Web 1.45 AppUpdateReviewDialog's body inside the update Banner: a section per kind of change, then what approving does."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#method:AppUpdateReviewSections.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Composes the scopes and groups sections, the prompt-text comparison, the card-button address with its New address badge and copyable code, and the approval note."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#class:_Section": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "One titled section of the update review: header text, optional muted note, its content."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#method:_Section.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "Lays out the section header, note and child in a column."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#class:_PermissionSection": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "The scopes or data groups an update adds, removes and keeps, the kept ones folded behind a ghost Button."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#class:_PermissionSectionState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Holds whether the unchanged scopes or groups are shown."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#method:_PermissionSection.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "Creates the section's fold state."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#method:_PermissionSectionState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Composes the added and removed rows, then the ghost sm Button that unfolds the unchanged ones."
+      },
+      "apps/raft_flutter/lib/features/app_update_review.dart#local-function:CLASS:_PermissionSectionState/METHOD:build/FUNCTION:row": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "One scope or group row: its name, a soft Newly requested or Dropped badge, and its description (struck through when dropped)."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#class:InstalledAppPermissions": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Web InstalledAppNotifications for managers, moved out of integrations_views.dart: the approved, subscribed and active columns and a pending update's review and Approve update."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#class:_InstalledAppPermissionsState": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Reads GET …/install/app-notifications and approves an update with PUT …/grant."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:InstalledAppPermissions.createState": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-01",
+        "reason": "Creates the permissions' read and approve state."
+      },
+      "apps/raft_flutter/lib/features/installed_app_permissions.dart#method:_InstalledAppPermissionsState.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "banner",
+          "button"
+        ],
+        "owner": "W45-10-01",
+        "reason": "Composes RaftAppPermissionsSummary, then either the update Banner with AppUpdateReviewSections and the outline Approve update Button or the confirmed prompt text."
+      },
+      "apps/raft_flutter/lib/features/browser_tab_icon.dart#class:BrowserTabIcon": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-12",
+        "reason": "Web BrowserTabIcon: on an installed App's page the App's icon with the sticker radius, else the tab's glyph."
+      },
+      "apps/raft_flutter/lib/features/browser_tab_icon.dart#method:BrowserTabIcon.build": {
+        "role": "entry_composition",
+        "familyRefs": [],
+        "owner": "W45-10-12",
+        "reason": "Shows the glyph until the App's icon loads or when it fails."
+      },
       "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState._openMcpDetail": {
         "role": "entry_composition",
         "familyRefs": [],
@@ -55621,8 +55732,6 @@
           "apps/raft_flutter/lib/features/integrations_views.dart#method:_IntegrationsState.section",
           "apps/raft_flutter/lib/features/workspace_settings.dart#method:_WorkspaceSettingsState.build",
           "packages/raft_ui/lib/src/settings_applications.dart#method:RaftConnectedAppsSection.build",
-          "packages/raft_ui/lib/src/settings_applications.dart#method:_LayoutToggle.build",
-          "packages/raft_ui/lib/src/settings_applications.dart#class:_LayoutToggle",
           "packages/raft_ui/lib/src/settings_applications.dart#class:RaftConnectedAppsSection",
           "apps/raft_flutter/lib/features/workspace_settings.dart#class:_WorkspaceSettingsState",
           "apps/raft_flutter/lib/features/workspace_settings.dart#class:WorkspaceSettings",

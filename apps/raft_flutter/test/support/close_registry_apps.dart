@@ -21,4 +21,19 @@ const appsSurfaces = <CloseSurface>[
     },
     files: ['lib/features/apps_route.dart'],
   ),
+  CloseSurface(
+    'apps-app-detail',
+    kind: SurfaceKind.panel,
+    web:
+        'Web 1.45 ConnectedAppDetail.tsx + appDetailHost.ts: beside the list '
+        'from 768px with × (the region holds 360 + 360), else over the list '
+        'with Back; Escape closes it; its history entry makes browser Back '
+        'close it (useAppDetailAddress.ts).',
+    phone: {Affordance.back, Affordance.esc, Affordance.systemBack},
+    fold: {Affordance.x, Affordance.esc, Affordance.systemBack},
+    desktop: {Affordance.x, Affordance.esc, Affordance.systemBack},
+    files: ['../../packages/raft_ui/lib/src/app_detail_panel.dart'],
+    status: 'fixed',
+    fix: 'Android back closes the details first (RaftBackDismiss in AppDetailSlot).',
+  ),
 ];

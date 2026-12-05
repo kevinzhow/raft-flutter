@@ -8660,7 +8660,11 @@
     },
     {
      "file": "apps/raft_flutter/lib/features/apps_route.dart",
-     "needle": "IntegrationsView(controller: workspace, standalone: true)"
+     "needle": "? IntegrationsView("
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/apps_route.dart",
+     "needle": "standalone: true"
     }
    ],
    "justification": "",
@@ -8748,14 +8752,14 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/settings/AppNotificationsControls.tsx | Installed app detail / marketplace detail > InstalledAppNotifications (approved data, developer subscriptions, active events)",
    "gate": "Visible to all; approve action only for manageIntegrations",
-   "flutterEntry": "integrations_views.dart _InstalledAppPermissions",
+   "flutterEntry": "installed_app_permissions.dart InstalledAppPermissions",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
+     "file": "apps/raft_flutter/lib/features/installed_app_permissions.dart",
      "needle": "/install/app-notifications"
     },
     {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
+     "file": "apps/raft_flutter/lib/features/installed_app_permissions.dart",
      "needle": "Developer subscriptions"
     }
    ],
@@ -9571,15 +9575,19 @@
    "status": "covered",
    "webEntry": "packages/web/src/components/settings/AppNotificationsControls.tsx | InstalledAppNotifications > 'Approve update' when approval_required",
    "gate": "manageIntegrations",
-   "flutterEntry": "integrations_views.dart _InstalledAppPermissions.approve() -> 'Approve update' (string-built '$path/grant')",
+   "flutterEntry": "installed_app_permissions.dart _InstalledAppPermissionsState.approve() -> 'Approve update' (string-built '$path/grant'); app_update_review.dart AppUpdateReviewSections lists what the update changes",
    "flutterRefs": [
     {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
+     "file": "apps/raft_flutter/lib/features/installed_app_permissions.dart",
      "needle": "$path/grant"
     },
     {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
+     "file": "apps/raft_flutter/lib/features/installed_app_permissions.dart",
      "needle": "Approve update"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/app_update_review.dart",
+     "needle": "class AppUpdateReviewSections"
     }
    ],
    "justification": "",
@@ -10071,20 +10079,28 @@
    "kind": "ui",
    "id": "ui:integrations.marketplace-install-badges",
    "area": "integrations-apps-mcp",
-   "capability": "See 'New' and install-count badges, Installed/Install/Available state and Shared/This server origin badges",
+   "capability": "See a listing's 'New' or install-count badge, and each App's origin, reach and distribution state",
    "background": false,
    "status": "covered",
-   "webEntry": "packages/web/src/features/apps/connected-apps/ConnectedAppMarketplaceInstallBadge.tsx | ConnectedAppMarketplaceInstallBadge / ConnectedAppOriginBadges / DistributionBadge",
+   "webEntry": "Web 1.45.0 (8a89bcc6) | packages/web/src/features/apps/MarketplaceListingDetail.tsx > ConnectedAppMarketplaceInstallBadge | AppCard.tsx source line (appCardSource.ts: Shared / By / Listed by Raft, 10+/100+/1k+ servers) | IntegrationsSection.tsx editor distribution status (connectedAppStatus.ts connectedAppDistributionStatus). Web 1.45 dropped the list badges ConnectedAppOriginBadges and DistributionBadge.",
    "gate": "",
-   "flutterEntry": "integrations_views.dart _installBadge/_distributionBadge",
+   "flutterEntry": "integrations_views.dart _installBadge in the listing detail head; app_cards.dart appCardSourceParts; connected_app_editor.dart distribution row",
    "flutterRefs": [
     {
      "file": "apps/raft_flutter/lib/features/integrations_views.dart",
-     "needle": "_installBadge"
+     "needle": "_installBadge(modal, listing['marketplaceInstallBadge'])"
     },
     {
-     "file": "apps/raft_flutter/lib/features/integrations_views.dart",
-     "needle": "Offline requested"
+     "file": "apps/raft_flutter/lib/features/app_cards.dart",
+     "needle": "parts.add(tr('Shared'))"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/app_cards.dart",
+     "needle": "parts.add(tr('1k+ servers'))"
+    },
+    {
+     "file": "apps/raft_flutter/lib/features/connected_app_editor.dart",
+     "needle": "'unpublish_requested' => 'Offline pending'"
     }
    ],
    "justification": "",

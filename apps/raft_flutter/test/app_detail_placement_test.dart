@@ -33,7 +33,7 @@ final _notion = {
   'name': 'Notion Sync',
 };
 
-Future<void> _mount(
+Future<void> mountAppsPage(
   WidgetTester tester, {
   required Size size,
   bool page = true,
@@ -79,7 +79,7 @@ bool _selected(WidgetTester tester, String id) =>
 final _detail = find.byKey(const ValueKey('connected-app-installed-detail'));
 final _panel = find.byKey(const ValueKey('app-detail-panel'));
 
-Future<void> _open(WidgetTester tester, String id) async {
+Future<void> openAppDetail(WidgetTester tester, String id) async {
   await tester.tap(_card(id), warnIfMissed: false);
   await tester.pumpAndSettle();
 }
@@ -109,8 +109,8 @@ void main() {
   testWidgets('a wide Apps page shows the details beside the list', (
     tester,
   ) async {
-    await _mount(tester, size: const Size(1280, 900));
-    await _open(tester, 'github');
+    await mountAppsPage(tester, size: const Size(1280, 900));
+    await openAppDetail(tester, 'github');
     expect(_panel, findsOneWidget);
     expect(find.ancestor(of: _panel, matching: _detail), findsOneWidget);
     expect(find.byType(RaftDialog), findsNothing);
@@ -123,7 +123,7 @@ void main() {
     expect(column.left, greaterThanOrEqualTo(list.right));
 
     // Another card replaces it: one App's details at a time.
-    await _open(tester, 'notion');
+    await openAppDetail(tester, 'notion');
     expect(_panel, findsOneWidget);
     expect(_selected(tester, 'notion'), isTrue);
     expect(_selected(tester, 'github'), isFalse);
@@ -135,8 +135,8 @@ void main() {
   });
 
   testWidgets('a narrow Apps page covers the list, with Back', (tester) async {
-    await _mount(tester, size: const Size(390, 844));
-    await _open(tester, 'github');
+    await mountAppsPage(tester, size: const Size(390, 844));
+    await openAppDetail(tester, 'github');
     expect(_panel, findsOneWidget);
     expect(find.byType(RaftDialog), findsNothing);
     expect(_card('notion').hitTestable(), findsNothing);
@@ -149,8 +149,8 @@ void main() {
   });
 
   testWidgets('Escape closes the details beside the list', (tester) async {
-    await _mount(tester, size: const Size(1280, 900));
-    await _open(tester, 'github');
+    await mountAppsPage(tester, size: const Size(1280, 900));
+    await openAppDetail(tester, 'github');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(_panel, findsNothing);
@@ -159,8 +159,8 @@ void main() {
   testWidgets('Settings › Applications keeps the centred dialog', (
     tester,
   ) async {
-    await _mount(tester, size: const Size(1280, 900), page: false);
-    await _open(tester, 'github');
+    await mountAppsPage(tester, size: const Size(1280, 900), page: false);
+    await openAppDetail(tester, 'github');
     expect(_panel, findsNothing);
     expect(
       find.ancestor(of: find.byType(RaftDialog), matching: _detail),

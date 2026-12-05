@@ -148,6 +148,7 @@ in `apps/raft_flutter`.
 | `action-card-send-create-agent` | dialog | x esc sysback | x esc sysback | x esc sysback | actionCardIntentFlows.tsx:730 ConfirmDialog | ok |  |
 | `settings-apps-add-menu` | popup | esc scrim sysback | esc scrim sysback | esc scrim sysback | IntegrationsSection.tsx: Add app closes on Escape and outside press. | ok |  |
 | `apps-page` | panel | back sysback | - (Select another rail destination or use navigation history.) | - (Select another rail destination or use navigation history.) | IntegrationsSection.tsx: Apps is a route with a narrow Back action and browser history. | ok |  |
+| `apps-app-detail` | panel | back esc sysback | x esc sysback | x esc sysback | Web 1.45 ConnectedAppDetail.tsx + appDetailHost.ts: beside the list from 768px with × (the region holds 360 + 360), else over the list with Back; Escape closes it; its history entry makes browser Back close it (useAppDetailAddress.ts). | fixed | Android back closes the details first (RaftBackDismiss in AppDetailSlot). |
 | `managed-mcp-editor` | dialog | x esc sysback | x esc sysback | x esc sysback | McpAppEditor.tsx uses FormDialog with a Close app form button. | ok |  |
 | `managed-mcp-connection-menu` | popup | esc scrim sysback | esc scrim sysback | esc scrim sysback | McpConnectionRow.tsx uses DropdownMenu for connection actions. | ok |  |
 | `managed-mcp-agent-access` | dialog | x esc scrim sysback | x esc scrim sysback | x esc scrim sysback | McpAgentConnectionDrawer.tsx closes the connection drawer via Cancel, Escape or outside press. | ok |  |

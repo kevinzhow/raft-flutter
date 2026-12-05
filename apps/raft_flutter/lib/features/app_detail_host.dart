@@ -91,8 +91,10 @@ class AppDetailSlot extends ChangeNotifier {
 
   Widget? _build(BuildContext context) => switch (_shown) {
     null => null,
-    final shown => KeyedSubtree(
+    // Back closes them before the page, as Web's history entry does.
+    final shown => RaftBackDismiss(
       key: ObjectKey(shown),
+      onDismiss: () => _close(shown),
       child: shown.builder(context, () => _close(shown)),
     ),
   };
