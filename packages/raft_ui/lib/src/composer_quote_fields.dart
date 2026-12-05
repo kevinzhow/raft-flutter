@@ -211,32 +211,42 @@ extension _RaftComposerQuoteFields on _RaftComposerState {
     required bool expanded,
   }) {
     final parts = quoteDraft!.parts;
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: RaftSpace.x1_5,
-        children: [
-          for (final (index, part) in parts.indexed)
-            if (part is RaftQuoteReference)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _quoteChip(part, index),
-              )
-            else if (quoteFields[index] case final field?)
-              buildTextEditorField(
-                context,
-                recipe,
-                fieldController: field.controller,
-                fieldFocus: expanded ? field.expandedFocus : field.focus,
-                fieldUndo: field.undo,
-                key: ObjectKey(field),
-                autofocus: expanded && index == activeQuoteIndex,
-                expanded: expanded,
-                fillsHeight: false,
-                hint: index == parts.length - 1 ? widget.hint : null,
-              ),
-        ],
-      ),
+    return ListView.separated(
+      primary: false,
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      itemCount: parts.length,
+      separatorBuilder: (_, _) => const SizedBox(height: RaftSpace.x1_5),
+      itemBuilder: (context, index) {
+        final part = parts[index];
+        if (part is RaftQuoteReference) {
+          return Align(
+            key: ObjectKey(part),
+            alignment: AlignmentDirectional.centerStart,
+            child: _quoteChip(part, index),
+          );
+        }
+        final field = quoteFields[index];
+        if (field == null) return const SizedBox.shrink();
+        return ConstrainedBox(
+          key: ObjectKey(field),
+          constraints: BoxConstraints(minHeight: recipe.editorMinimum),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: RaftSpace.half),
+            child: buildTextEditorField(
+              context,
+              recipe,
+              fieldController: field.controller,
+              fieldFocus: expanded ? field.expandedFocus : field.focus,
+              fieldUndo: field.undo,
+              autofocus: expanded && index == activeQuoteIndex,
+              expanded: expanded,
+              fillsHeight: false,
+              hint: index == parts.length - 1 ? widget.hint : null,
+            ),
+          ),
+        );
+      },
     );
   }
 

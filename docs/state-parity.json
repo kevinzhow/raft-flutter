@@ -5876,6 +5876,76 @@
     "canonicalRegistry": "tool/ds-audit-families.json",
     "about": "Ownership registration only. The resolved scanner checks completeness. UNKNOWN/pending/history never count as current visual PASS. Existing lifecycle covered records retain their original scope.",
     "declarations": {
+      "apps/raft_flutter/lib/features/chat_view.dart#method:_RaftChatViewState.quoteSender": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Supplies the loaded sender identity and shared preview avatar to a draft quote."
+      },
+      "packages/raft_ui/lib/composer_quote_chip_previews.dart#function:composerQuoteChipPreview": {
+        "role": "preview_fixture",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Mounts the composer quote chip in the Flutter preview tool."
+      },
+      "packages/raft_ui/lib/src/components.dart#method:_RaftComposerState.buildTextEditorField": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Mounts the native composing field with the same input rules in plain and segmented drafts."
+      },
+      "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip": {
+        "role": "canonical_component",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Paints the author and excerpt and provides the conversation composer’s quote controls."
+      },
+      "packages/raft_ui/lib/src/composer_quote_chip.dart#local-function:CLASS:RaftComposerQuoteChip/METHOD:build/FUNCTION:action": {
+        "role": "internal_part",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Composes each quote control with the shared button and touch target.",
+        "delegatesTo": [
+          "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip"
+        ]
+      },
+      "packages/raft_ui/lib/src/composer_quote_chip.dart#method:RaftComposerQuoteChip.build": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Mounts the canonical quote chip with its semantics and sender content."
+      },
+      "packages/raft_ui/lib/src/composer_quote_fields.dart#method:_RaftComposerQuoteFields._quoteChip": {
+        "role": "internal_wrapper",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Supplies draft callbacks and binds sender data to the shared composer quote chip.",
+        "delegatesTo": [
+          "packages/raft_ui/lib/src/composer_quote_chip.dart#class:RaftComposerQuoteChip"
+        ]
+      },
+      "packages/raft_ui/lib/src/composer_quote_fields.dart#method:_RaftComposerQuoteFields.buildQuoteFields": {
+        "role": "entry_composition",
+        "familyRefs": [
+          "composer-quote-chip"
+        ],
+        "owner": "conversation composer",
+        "reason": "Mounts the current draft’s text fields and quote chips in wire order."
+      },
       "apps/raft_flutter/lib/features/document_preview_download_fallback.dart#method:DocumentPreviewDownloadFallback.run": {
         "role": "entry_composition",
         "familyRefs": [],

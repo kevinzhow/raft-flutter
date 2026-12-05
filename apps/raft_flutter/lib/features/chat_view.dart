@@ -2132,7 +2132,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     }
   }
 
-  Widget senderAvatar(RaftMessage message, {bool compact = false}) {
+  Widget senderAvatar(
+    RaftMessage message, {
+    bool compact = false,
+    RaftMountedAvatarContext? embedded,
+  }) {
     final local =
         message.json['sourceServerId'] == null ||
         message.json['sourceServerId'] == w.server?.id;
@@ -2163,9 +2167,11 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
       'app' => RaftAvatarKind.app,
       _ => RaftAvatarKind.human,
     };
-    final avatarContext = compact
-        ? RaftMountedAvatarContext.compactList
-        : RaftMountedAvatarContext.messageRow;
+    final avatarContext =
+        embedded ??
+        (compact
+            ? RaftMountedAvatarContext.compactList
+            : RaftMountedAvatarContext.messageRow);
     final avatarContent = RaftAvatarContent(
       name: message.author,
       kind: switch (kind) {
@@ -2200,12 +2206,13 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
         content: avatarContent,
         mountedContext: avatarContext,
         deactivated: agent?.deleted ?? false,
-        presence: compact || agent == null
+        presence: compact || embedded != null || agent == null
             ? null
             : agentAvatarPresence(presentation.display(message.senderId)),
       );
     }
 
+    if (embedded != null) return avatar();
     final Widget sender = message.string('senderType') != 'agent'
         ? avatar()
         : QuietListenableBuilder(
@@ -2550,7 +2557,10 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     if (message == null) return null;
     return (
       author: messageSenderName(context, message),
-      avatar: senderAvatar(message),
+      avatar: senderAvatar(
+        message,
+        embedded: RaftMountedAvatarContext.previewMini,
+      ),
     );
   }
 
