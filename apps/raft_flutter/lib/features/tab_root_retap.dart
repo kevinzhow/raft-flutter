@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
+import 'reading_anchor.dart';
+
 /// Tapping the selected phone bottom-bar tab again (Web `retapTabRoot`,
 /// `useTabRootScroll`): the tab root's scroller goes to the top, smoothly.
 /// At the top nothing else happens (no navigation, no reset); only Search adds
@@ -86,7 +88,16 @@ class TabRootScroller extends StatefulWidget {
   const TabRootScroller({super.key, required this.tab, required this.builder});
 
   final String? tab;
-  final Widget Function(BuildContext context, ScrollController controller)
+
+  /// Builds the list on this scroller and its reading anchor. The anchor is
+  /// the scroller's own, so a row the anchor holds keeps its place inside the
+  /// viewport's layout, with no displaced frame; the list reports its rows to
+  /// [RaftListAnchor.observe] and wraps each one in a [RaftAnchoredRow].
+  final Widget Function(
+    BuildContext context,
+    ScrollController controller,
+    RaftListAnchor anchor,
+  )
   builder;
 
   @override
@@ -94,7 +105,8 @@ class TabRootScroller extends StatefulWidget {
 }
 
 class _TabRootScrollerState extends State<TabRootScroller> {
-  final controller = ScrollController();
+  final anchor = RaftListAnchor();
+  late final controller = RaftAnchoredScrollController(anchor.controller);
   final binding = TabRootRetapBinding();
 
   @override
@@ -107,7 +119,10 @@ class _TabRootScrollerState extends State<TabRootScroller> {
   @override
   Widget build(BuildContext context) {
     binding.bind(widget.tab, () => retapScroll(controller));
-    return widget.builder(context, controller);
+    return RaftReadingAnchor(
+      controller: anchor.controller,
+      child: widget.builder(context, controller, anchor),
+    );
   }
 }
 

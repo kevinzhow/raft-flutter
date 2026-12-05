@@ -7,8 +7,11 @@ import 'package:flutter/widgets.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/workspace_controller.dart';
+import 'reading_anchor.dart';
 import 'sidebar_drop.dart';
-export 'sidebar_drop.dart' show reopenOpenedDm, sidebarShownEntries;
+export 'reading_anchor.dart' show RaftListAnchor, RaftReadingAnchorController;
+export 'sidebar_drop.dart'
+    show SidebarDrag, reopenOpenedDm, sidebarShownEntries;
 import 'sidebar_projection.dart';
 
 /// Sidebar.tsx `isSidebarDndContainerManual`: rows of a group can be dragged
@@ -429,6 +432,7 @@ Widget sidebarListRow(
   RaftNavItem Function(SidebarEntry entry, bool reorderable) row, {
   required SidebarGroup group,
   required WorkspaceController w,
+  RaftReadingAnchorController? anchor,
 }) {
   final entry = entries[index], item = row(entry, !entries[index].isLounge);
   final cell = item.fullWidthCell
@@ -456,19 +460,32 @@ Widget sidebarListRow(
           )
         : cell,
   );
-  if (entry.isLounge) return dropZone;
-  return SidebarDragRow(
-    key: ValueKey('sidebar-drag-${entry.key}'),
-    session: SidebarDragSession(
-      w: w,
-      group: group,
-      entry: entry,
-      shown: entries,
-    ),
-    onHeldInPlace: item.onContextMenu,
-    feedback: cell,
-    child: dropZone,
-  );
+  final listed = entry.isLounge
+      ? dropZone
+      : SidebarDragRow(
+          key: ValueKey('sidebar-drag-${entry.key}'),
+          session: SidebarDragSession(
+            w: w,
+            group: group,
+            entry: entry,
+            shown: entries,
+          ),
+          onHeldInPlace: item.onContextMenu,
+          feedback: cell,
+          child: dropZone,
+        );
+  // Outermost, so the row declares its key to the reading anchor whichever
+  // section's sliver (plain or reorderable) lays it out. The section finds its
+  // children by the key of its own child ([sidebarEntryIndex]), so the wrapper
+  // carries the row's key: without it a reorder rebuilds every row in place.
+  return anchor == null
+      ? listed
+      : RaftAnchoredRow(
+          key: listed.key,
+          controller: anchor,
+          rowKey: entry.key,
+          child: listed,
+        );
 }
 
 /// A sidebar row that a long press lifts: it follows the pointer as a card
@@ -517,10 +534,11 @@ Widget sidebarRowsSliver(
   required RaftNavItem Function(SidebarEntry entry, bool reorderable) row,
   required SidebarGroup group,
   required WorkspaceController w,
+  RaftReadingAnchorController? anchor,
 }) => SliverList.builder(
   itemCount: shown.length,
   itemBuilder: (context, index) =>
-      sidebarListRow(shown, index, row, group: group, w: w),
+      sidebarListRow(shown, index, row, group: group, w: w, anchor: anchor),
   findChildIndexCallback: (key) => sidebarEntryIndex(shown, key),
 );
 
@@ -534,6 +552,7 @@ Widget sidebarCustomGroupSliver({
   required bool expanded,
   required String emptyLabel,
   required RaftNavItem Function(SidebarEntry entry, bool reorderable) row,
+  RaftReadingAnchorController? anchor,
 }) => ListenableBuilder(
   key: ValueKey('sidebar-group-${group.id}'),
   listenable: SidebarDrag.changes,
@@ -542,7 +561,14 @@ Widget sidebarCustomGroupSliver({
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(child: _insetSidebarCell(header)),
-        if (expanded) sidebarRowsSliver(shown, row: row, group: group, w: w),
+        if (expanded)
+          sidebarRowsSliver(
+            shown,
+            row: row,
+            group: group,
+            w: w,
+            anchor: anchor,
+          ),
         if (expanded && shown.isEmpty)
           SliverToBoxAdapter(
             child: SidebarDropZone(
@@ -596,6 +622,7 @@ Widget sidebarSystemGroupSliver({
   required List<RaftSidebarSectionAction> actions,
   required ValueChanged<Offset> onOpenMenu,
   required RaftNavItem Function(SidebarEntry entry, bool reorderable) row,
+  RaftReadingAnchorController? anchor,
 }) {
   return ListenableBuilder(
     key: ValueKey('sidebar-group-${group.id}'),
@@ -635,8 +662,14 @@ Widget sidebarSystemGroupSliver({
           shown: shown,
           child: _insetSidebarCell(empty),
         ),
-        itemBuilder: (context, index) =>
-            sidebarListRow(shown, index, row, group: group, w: w),
+        itemBuilder: (context, index) => sidebarListRow(
+          shown,
+          index,
+          row,
+          group: group,
+          w: w,
+          anchor: anchor,
+        ),
         findChildIndexCallback: (key) => sidebarEntryIndex(shown, key),
       );
     },
