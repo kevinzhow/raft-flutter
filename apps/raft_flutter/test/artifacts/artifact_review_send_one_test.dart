@@ -57,7 +57,10 @@ void main() {
   setUpAll(loadParityFonts);
 
   setUp(() {
-    drafts = [_draft('draft-1', 'On the milestones'), _draft('draft-2', 'Typo')];
+    drafts = [
+      _draft('draft-1', 'On the milestones'),
+      _draft('draft-2', 'Typo'),
+    ];
     client = ArtifactFakeClient();
     workspace = WorkspaceController(client)
       ..server = RaftRecord({'id': 's1', 'role': 'owner'});
@@ -138,58 +141,61 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a refused draft says why on its own card, and editing clears it', (
-    tester,
-  ) async {
-    client.answers[_sendRoute('draft-1')] = (_) => _refusal(
-      422,
-      'FIELD_TOO_LONG',
-      'This draft is too long: keep it to 4000 characters.',
-    );
-    client.answers['PATCH $_drafts/draft-1'] = (_) => {
-      'draft': _draft('draft-1', 'Shorter'),
-    };
-    await open(tester);
-    await tester.tap(sendOne('draft-1'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'a refused draft says why on its own card, and editing clears it',
+    (tester) async {
+      client.answers[_sendRoute('draft-1')] = (_) => _refusal(
+        422,
+        'FIELD_TOO_LONG',
+        'This draft is too long: keep it to 4000 characters.',
+      );
+      client.answers['PATCH $_drafts/draft-1'] = (_) => {
+        'draft': _draft('draft-1', 'Shorter'),
+      };
+      await open(tester);
+      await tester.tap(sendOne('draft-1'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('This draft is too long: keep it to 4000 characters.'),
-      findsOneWidget,
-    );
-    expect(reason('draft-1'), findsOneWidget);
-    expect(reason('draft-2'), findsNothing);
-    expect(
-      find.text(
-        'Nothing was sent. Fix or delete the marked draft, then send again.',
-      ),
-      findsOneWidget,
-    );
-    expect(sendOne('draft-1'), findsOneWidget, reason: 'the draft is kept');
+      expect(
+        find.text('This draft is too long: keep it to 4000 characters.'),
+        findsOneWidget,
+      );
+      expect(reason('draft-1'), findsOneWidget);
+      expect(reason('draft-2'), findsNothing);
+      expect(
+        find.text(
+          'Nothing was sent. Fix or delete the marked draft, then send again.',
+        ),
+        findsOneWidget,
+      );
+      expect(sendOne('draft-1'), findsOneWidget, reason: 'the draft is kept');
 
-    // Web: editing the marked draft clears both its reason and the banner.
-    final card = find.byKey(const ValueKey('draft-1'));
-    Finder inCard(Finder matching) =>
-        find.descendant(of: card, matching: matching);
-    await tester.tap(inCard(find.text('Edit')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      inCard(find.byKey(const ValueKey('artifact-comment-input'))),
-      'Shorter',
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(inCard(find.byKey(const ValueKey('artifact-comment-send'))));
-    await tester.pumpAndSettle();
-    expect(reason('draft-1'), findsNothing);
-    expect(
-      find.text(
-        'Nothing was sent. Fix or delete the marked draft, then send again.',
-      ),
-      findsNothing,
-    );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-  });
+      // Web: editing the marked draft clears both its reason and the banner.
+      final card = find.byKey(const ValueKey('draft-1'));
+      Finder inCard(Finder matching) =>
+          find.descendant(of: card, matching: matching);
+      await tester.tap(inCard(find.text('Edit')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        inCard(find.byKey(const ValueKey('artifact-comment-input'))),
+        'Shorter',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        inCard(find.byKey(const ValueKey('artifact-comment-send'))),
+      );
+      await tester.pumpAndSettle();
+      expect(reason('draft-1'), findsNothing);
+      expect(
+        find.text(
+          'Nothing was sent. Fix or delete the marked draft, then send again.',
+        ),
+        findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('a draft that is already gone is loaded again and said so', (
     tester,

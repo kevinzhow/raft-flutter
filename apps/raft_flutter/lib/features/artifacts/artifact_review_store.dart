@@ -133,9 +133,7 @@ final class ArtifactReviewStore extends ChangeNotifier {
     _attempt = null;
     notifyListeners();
     try {
-      final response = commentMap(
-        await _client.post('${_draftPath(id)}/send'),
-      );
+      final response = commentMap(await _client.post('${_draftPath(id)}/send'));
       if (!_current) return false;
       discussion.accept([
         ArtifactComment.fromJson(commentMap(response['comment'])),
@@ -184,7 +182,9 @@ final class ArtifactReviewStore extends ChangeNotifier {
           );
         }
       case 'NOT_VISIBLE':
-        problem.raise("Nothing was sent: you can't see this Artifact any more.");
+        problem.raise(
+          "Nothing was sent: you can't see this Artifact any more.",
+        );
       case 'VERSION_NOT_FOUND':
         problem.raise(
           "Nothing was sent: this version can't be reviewed any more. Open the current version and send again.",
@@ -215,10 +215,8 @@ final class ArtifactReviewStore extends ChangeNotifier {
   static const _sendFailed = "Couldn't send. Your drafts are kept; try again.";
 
   static const _rejectionText = {
-    'MENTION_NOT_VISIBLE':
-        "Someone this draft mentions can't see this Artifact. Remove the mention or delete the draft.",
-    'FILE_NOT_FOUND':
-        "The file this draft is on isn't in the Artifact any more. Delete the draft.",
+    'MENTION_NOT_VISIBLE': "Someone this draft mentions can't see this Artifact. Remove the mention or delete the draft.",
+    'FILE_NOT_FOUND': "The file this draft is on isn't in the Artifact any more. Delete the draft.",
     'VERSION_NOT_FOUND':
         'The version this draft was written on is gone. Delete the draft.',
     'COMMENT_NOT_FOUND':

@@ -99,14 +99,10 @@ void main() {
     final mail = opened.single;
     expect(mail.scheme, 'mailto');
     expect(mail.path, 'contact@raft.build');
-    expect(
-      Uri.splitQueryString(mail.query),
-      {
-        'subject': 'Report an Artifact',
-        'body': 'https://app.raft.build/artifacts/$artifactShort',
-      },
-      reason: 'the mail names the Artifact it is about',
-    );
+    expect(Uri.splitQueryString(mail.query), {
+      'subject': 'Report an Artifact',
+      'body': 'https://app.raft.build/artifacts/$artifactShort',
+    }, reason: 'the mail names the Artifact it is about');
   });
 
   testWidgets('a member of its own server is not offered it', (tester) async {
