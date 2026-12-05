@@ -12,6 +12,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'components.dart' show RaftAvatar, RaftAvatarKind;
+import 'flex_shrink_row.dart';
 import 'icons.dart';
 import 'mounted_avatar_recipe.dart';
 import 'raft/ui_tokens.dart';
@@ -19,6 +20,7 @@ import 'popover_surface.dart';
 import 'space.dart';
 import 'task.dart' show RaftTaskStatus;
 import 'theme.dart';
+import 'tooltip.dart' show RaftTooltip;
 import 'tokens/tokens.dart' show RaftTypeScale;
 
 /// Whether the task head's inline row intersects the discussion viewport.
@@ -100,23 +102,31 @@ class _RaftTaskHeadInViewState extends State<RaftTaskHeadInView> {
 }
 
 /// The bar's summary of the task once the head has scrolled away: "Task #7",
-/// its status and its assignee, with a chevron; it opens and closes the
-/// head's panel (Web `task-modal-bar-summary`).
+/// its title, its status and its assignee, with a chevron; it opens and
+/// closes the head's panel (Web `task-modal-bar-summary`). Short of room the
+/// title is cut first, then the assignee's name; the rest keeps its width
+/// (TaskConversationDialog.tsx:384-405).
 class RaftTaskBarSummary extends StatelessWidget {
   const RaftTaskBarSummary({
     super.key,
     required this.label,
+    required this.title,
     required this.status,
     required this.assignee,
+    required this.barWidth,
     required this.open,
     required this.onToggle,
     this.assigneeIsAgent = false,
     this.focusNode,
   });
-  final String label, status;
+  final String label, title, status;
 
   /// The assignee's name; null while unassigned.
   final String? assignee;
+
+  /// The width of the bar's name, the summary's `@container`: the assignee's
+  /// name shows only from 22rem (352px) on.
+  final double barWidth;
   final bool assigneeIsAgent, open;
   final VoidCallback onToggle;
 
@@ -128,84 +138,100 @@ class RaftTaskBarSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = RaftTokens.of(context);
     final name = assignee;
-    return LayoutBuilder(
-      builder: (context, constraints) => Semantics(
-        button: true,
-        expanded: open,
-        child: Focus(
-          focusNode: focusNode,
-          child: GestureDetector(
-            key: const ValueKey('task-modal-bar-summary'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onToggle,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: RaftSpace.x1_5,
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    key: const ValueKey('task-modal-bar-label'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.scale(
-                      RaftTypeScale.subhead,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
+    final titleStyle = t.scale(RaftTypeScale.subhead);
+    return Semantics(
+      button: true,
+      expanded: open,
+      child: Focus(
+        focusNode: focusNode,
+        child: GestureDetector(
+          key: const ValueKey('task-modal-bar-summary'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onToggle,
+          child: RaftFlexShrinkRow(
+            gap: RaftSpace.x1_5,
+            truncating: true,
+            // The label, status and chevron are `shrink-0`; the title
+            // `shrink-[100]`; the assignee `min-w-0`.
+            fixed: {0, 2, name == null ? 3 : 4},
+            shrink: const {1: 100},
+            children: [
+              Text(
+                label,
+                key: const ValueKey('task-modal-bar-label'),
+                maxLines: 1,
+                style: t.scale(RaftTypeScale.subhead, weight: FontWeight.w700),
+              ),
+              RaftTooltip(
+                message: title,
+                onlyWhenTruncated: true,
+                excludeFromSemantics: true,
+                child: Text(
+                  title,
+                  key: const ValueKey('task-modal-bar-title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
                 ),
-                RaftTaskStatus(
-                  key: const ValueKey('task-modal-bar-status'),
-                  status: status,
-                ),
-                if (name != null)
-                  // The avatar, named for screen readers; the name beside it
-                  // only where the bar has room for it whole (Web `@[22rem]`).
-                  Semantics(
-                    label: name,
-                    child: SizedBox.square(
-                      dimension: RaftSpace.x4,
-                      child: ExcludeSemantics(
-                        child: RaftAvatar(
-                          name: name,
-                          kind: assigneeIsAgent
-                              ? RaftAvatarKind.agent
-                              : RaftAvatarKind.human,
-                          mountedContext: RaftMountedAvatarContext.compactList,
-                          content: RaftMountedAvatarFallback(
-                            avatarContext: RaftMountedAvatarContext.compactList,
-                            identity: assigneeIsAgent
-                                ? RaftMountedAvatarIdentity.agent
-                                : RaftMountedAvatarIdentity.human,
+              ),
+              RaftTaskStatus(
+                key: const ValueKey('task-modal-bar-status'),
+                status: status,
+              ),
+              if (name != null)
+                // The avatar, named for screen readers; the name beside it
+                // only where the bar has room for it whole (Web `@[22rem]`).
+                RaftFlexShrinkRow(
+                  gap: RaftSpace.x1,
+                  truncating: true,
+                  fixed: const {0},
+                  children: [
+                    Semantics(
+                      label: name,
+                      child: SizedBox.square(
+                        dimension: RaftSpace.x4,
+                        child: ExcludeSemantics(
+                          child: RaftAvatar(
+                            name: name,
+                            kind: assigneeIsAgent
+                                ? RaftAvatarKind.agent
+                                : RaftAvatarKind.human,
+                            mountedContext:
+                                RaftMountedAvatarContext.compactList,
+                            content: RaftMountedAvatarFallback(
+                              avatarContext:
+                                  RaftMountedAvatarContext.compactList,
+                              identity: assigneeIsAgent
+                                  ? RaftMountedAvatarIdentity.agent
+                                  : RaftMountedAvatarIdentity.human,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                if (name != null && constraints.maxWidth >= 352)
-                  Flexible(
-                    child: Text(
-                      name,
-                      key: const ValueKey('task-modal-bar-assignee-name'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.scale(
-                        RaftTypeScale.callout,
-                        color: t.ui.foregroundMuted,
+                    if (barWidth >= 352)
+                      Text(
+                        name,
+                        key: const ValueKey('task-modal-bar-assignee-name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.scale(
+                          RaftTypeScale.callout,
+                          color: t.ui.foregroundMuted,
+                        ),
                       ),
-                    ),
-                  ),
-                AnimatedRotation(
-                  turns: open ? .5 : 0,
-                  duration: const Duration(milliseconds: 220),
-                  child: RaftIcon(
-                    RaftGlyph.chevronDown,
-                    size: 14,
-                    color: t.ui.foregroundMuted,
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              AnimatedRotation(
+                turns: open ? .5 : 0,
+                duration: const Duration(milliseconds: 220),
+                child: RaftIcon(
+                  RaftGlyph.chevronDown,
+                  size: 14,
+                  color: t.ui.foregroundMuted,
+                ),
+              ),
+            ],
           ),
         ),
       ),
