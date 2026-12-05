@@ -579,6 +579,73 @@ void main() {
         contains('c'),
         reason: 'the notice she has not reached still names her',
       );
+      // Then she reads the notice too: the count was already 0, and the @
+      // must still go out with the mention it stood for.
+      c.stream.add(
+        const RaftEvent('read_state:updated', {
+          'serverId': 's',
+          'scopeId': 'c',
+          'maxReadSeq': 3,
+          'readStateVersion': 3,
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 0);
+      expect(
+        w.conversationReads.mentions,
+        isNot(contains('c')),
+        reason: 'nothing above her cursor names her any more',
+      );
+    },
+  );
+
+  test(
+    'a read past the only mention puts out the @ while later unread remains',
+    () async {
+      final c = _Client();
+      final w = WorkspaceController(c);
+      addTearDown(() async {
+        w.dispose();
+        await c.stream.close();
+      });
+      await w.bootstrap();
+      w.setForeground(true);
+      await w.selectChannel(w.channels.single);
+      w.conversationReads.setTimelineAtBottom('c', false);
+      // A message that names her, then one that does not.
+      c.stream.add(
+        RaftEvent('message:new', {
+          ..._Client.message('m2', 2),
+          'senderId': 'bob',
+          'mentions': [
+            {'type': 'user', 'id': 'alice'},
+          ],
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      c.stream.add(
+        RaftEvent('message:new', {
+          ..._Client.message('m3', 3),
+          'senderId': 'bob',
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 2);
+      expect(w.conversationReads.mentions, contains('c'));
+      // She reads the mention elsewhere; m3 is still unread. Web's
+      // `loadedReadStateProjection` answers the @ over the messages above the
+      // cursor alone, so with none of them naming her the @ goes out.
+      c.stream.add(
+        const RaftEvent('read_state:updated', {
+          'serverId': 's',
+          'scopeId': 'c',
+          'maxReadSeq': 2,
+          'readStateVersion': 2,
+        }),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(w.conversationReads.unread['c'], 1);
+      expect(w.conversationReads.mentions, isNot(contains('c')));
     },
   );
 
