@@ -91,6 +91,8 @@ Widget _surface(
 
 final _summary = find.byKey(const ValueKey('task-modal-bar-summary'));
 final _pullDown = find.byKey(const ValueKey('task-head-pull-down'));
+// The head's own title (the summary names the task's title too).
+final _headTitle = find.byKey(const ValueKey('task-modal-title'));
 
 Future<void> _scrollPastHead(WidgetTester t) async {
   await t.drag(find.byType(CustomScrollView), const Offset(0, -900));
@@ -108,12 +110,12 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.byKey(const ValueKey('task-modal-bar-summary')), findsNothing);
-    expect(find.text('Review the release'), findsOneWidget);
+    expect(_headTitle, findsOneWidget);
 
     await t.drag(find.byType(CustomScrollView), const Offset(0, -900));
     await t.pump();
     await t.pump();
-    expect(find.text('Review the release'), findsNothing);
+    expect(_headTitle, findsNothing);
     expect(
       find.byKey(const ValueKey('task-modal-bar-summary')),
       findsOneWidget,
@@ -124,7 +126,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.byKey(const ValueKey('task-head-pull-down')), findsOneWidget);
-    expect(find.text('Review the release'), findsOneWidget);
+    expect(_headTitle, findsOneWidget);
   });
 
   testWidgets('phone: the head scrolls away, the bar names the task and '
@@ -136,7 +138,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.byKey(const ValueKey('task-modal-bar-summary')), findsNothing);
-    expect(find.text('Review the release'), findsOneWidget);
+    expect(_headTitle, findsOneWidget);
 
     await t.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await t.pump();
@@ -150,13 +152,13 @@ void main() {
       find.byKey(const ValueKey('task-modal-bar-assignee-name')),
       findsNothing,
     );
-    expect(find.text('Review the release'), findsNothing);
+    expect(_headTitle, findsNothing);
 
     await t.tap(find.byKey(const ValueKey('task-modal-bar-summary')));
     await t.pump();
     await t.pump();
     expect(find.byKey(const ValueKey('task-head-pull-down')), findsOneWidget);
-    expect(find.text('Review the release'), findsOneWidget);
+    expect(_headTitle, findsOneWidget);
 
     // The messages below the panel (the panel covers the middle).
     await t.dragFrom(const Offset(200, 820), const Offset(0, -100));
@@ -206,7 +208,7 @@ void main() {
       false,
     ),
     // A title short enough for the summary to fit whole: the ref stays.
-    (500.0, 'Ship', 'Al', false, '#general:#7', true),
+    (600.0, 'Ship', 'Al', false, '#general:#7', true),
   ]) {
     testWidgets('a ${slot.toInt()}px desktop slot fits the bar summary '
         '("$title", $assignee, $ref)', (t) async {
@@ -288,7 +290,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(_pullDown, findsNothing);
-    expect(find.text('Review the release'), findsNothing);
+    expect(_headTitle, findsNothing);
     expect(_summary, findsOneWidget);
     expect(
       find.descendant(of: _summary, matching: find.text('Task #9')),

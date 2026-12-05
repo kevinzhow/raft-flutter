@@ -403,12 +403,14 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
         desktopBar: t.desktop && !phone && RaftInteraction.of(context).pointer,
         summary: !summarizes
             ? null
-            : (label) => ValueListenableBuilder<bool>(
+            : (label, width) => ValueListenableBuilder<bool>(
                 valueListenable: headInView,
                 builder: (context, inView, _) => inView
                     ? Text(
                         label,
                         key: const ValueKey('task-modal-bar-label'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: t.scale(
                           RaftTypeScale.subhead,
                           weight: FontWeight.w700,
@@ -416,7 +418,9 @@ class _RaftTaskSurfaceState extends State<RaftTaskSurface> {
                       )
                     : RaftTaskBarSummary(
                         label: label,
+                        title: '${task['title'] ?? ''}',
                         status: '${task['status']}',
+                        barWidth: width,
                         assignee: task['claimedById'] == null
                             ? null
                             : widget.displayNameFor?.call(

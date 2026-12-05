@@ -1,6 +1,8 @@
 // Task v2 dialog chrome (Web v1.24 TaskConversationDialog.tsx): the bar that
 // names the task by its ref and holds the More menu, and the facts the
 // dialog adds to the task's properties. The app owns every command.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'channel_header.dart' show raftConversationHeaderToggle;
@@ -82,6 +84,9 @@ class RaftTaskConversation {
   followers;
 }
 
+/// The gap between the bar's name and the task's ref on a desktop (`gap-2`).
+const _nameGap = 8.0;
+
 /// The bar of the task dialog: the task's ref and "Task #7" (one line on a
 /// desktop, the ref over the label on a phone), then the More menu (Search in
 /// task, View in channel, Follow / Unfollow task, Delete task) and the way
@@ -108,8 +113,8 @@ class RaftTaskConversationBar extends StatelessWidget {
   /// The head has scrolled away: the bar names the task's state instead of
   /// just its label, and it pulls the head down -- in every presentation, now
   /// that the head scrolls on a desktop too (Web
-  /// TaskConversationDialog.tsx:344-350).
-  final Widget Function(String label)? summary;
+  /// TaskConversationDialog.tsx:344-350). [width] is the bar's name's.
+  final Widget Function(String label, double width)? summary;
   final Border? bottomBorder;
 
   @override
@@ -266,21 +271,36 @@ class RaftTaskConversationBar extends StatelessWidget {
               onPressed: onClose,
             ),
           Expanded(
-            child: mobile
-                ? Column(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final name =
+                    summary?.call(label, constraints.maxWidth) ?? labelText;
+                if (mobile) {
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: [refText, summary?.call(label) ?? labelText],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    spacing: 8,
-                    children: [
-                      summary?.call(label) ?? labelText,
-                      Flexible(child: refText),
-                    ],
-                  ),
+                    children: [refText, name],
+                  );
+                }
+                // Web BAR_NAME_CLASS: the ref is `shrink-[1000]`, so it gives
+                // way before the name, which is cut only once the ref is gone
+                // (`max-w-full min-w-0`).
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  spacing: _nameGap,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(0, constraints.maxWidth - _nameGap),
+                      ),
+                      child: name,
+                    ),
+                    Flexible(child: refText),
+                  ],
+                );
+              },
+            ),
           ),
           if (desktopBar)
             Row(
