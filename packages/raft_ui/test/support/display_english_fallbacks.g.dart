@@ -1848,6 +1848,7 @@ const _sharedEnglishFallbacks = <String>{
   "{count} tool",
   "{count} tools",
   "{count} unfinished uploads",
+  "{count} viewing",
   "{count} · {seats} seat",
   "{count} · {seats} seats",
   "{failed} of {total} agent action failed. Try again or open an agent for details.",

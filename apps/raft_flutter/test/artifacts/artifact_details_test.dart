@@ -36,6 +36,7 @@ import '../support/fake_artifact_webview.dart';
 void main() {
   const settleRoute = 'POST /artifacts/$artifactId/settle';
   const viewerRoute = 'GET /artifacts/$artifactId';
+  const presenceRoute = 'GET /artifacts/$artifactId/presence';
   late ArtifactFakeClient client;
   late WorkspaceController w;
 
@@ -91,6 +92,47 @@ void main() {
     };
   }
 
+  /// One actor of the presence answer.
+  Map<String, Object?> who(String id, {String type = 'user', String? gone}) => {
+    'type': type,
+    'id': id,
+    'name': id,
+    'displayName': id.toUpperCase(),
+    'avatarUrl': null,
+    'gone': ?gone,
+  };
+
+  /// What `GET /artifacts/<id>/presence` answers. No call to this leaves the
+  /// route unanswered, which the fake client fails with a 404.
+  void readsPresence({
+    List<(Map<String, Object?>, String)> viewing = const [],
+    List<(Map<String, Object?>, String)> readCurrent = const [],
+    List<(Map<String, Object?>, String)> readOther = const [],
+    int? ownReadVersion,
+  }) {
+    client.answers[presenceRoute] = (_) => {
+      'viewing': [
+        for (final (actor, state) in viewing)
+          {
+            'actor': actor,
+            'state': state,
+            'path': null,
+            'since': '2026-11-20T09:00:00.000Z',
+          },
+      ],
+      'readCurrentVersion': [
+        for (final (actor, at) in readCurrent) {'actor': actor, 'at': at},
+      ],
+      'readOtherVersion': [
+        for (final (actor, at) in readOther)
+          {'actor': actor, 'at': at, 'version': 1},
+      ],
+      'ownRead': ownReadVersion == null
+          ? null
+          : {'version': ownReadVersion, 'at': '2026-11-20T09:00:00.000Z'},
+    };
+  }
+
   Future<void> open(
     WidgetTester tester, {
     Size size = const Size(1280, 900),
@@ -124,6 +166,10 @@ void main() {
   final section = find.byKey(const ValueKey('artifact-details-status'));
   final pill = find.byKey(const ValueKey('artifact-details-settle'));
   final reopenedLine = find.byKey(const ValueKey('artifact-details-reopened'));
+  final presence = find.byKey(const ValueKey('artifact-details-presence'));
+  final hereCount = find.byKey(
+    const ValueKey('artifact-details-presence-count'),
+  );
 
   /// Opens the Details from the head, through ⋯ where the head folded it.
   Future<void> openDetails(WidgetTester tester) async {
@@ -376,6 +422,140 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Details'), findsNothing);
     expect(section, findsNothing);
+    expect(
+      client.requests,
+      isNot(contains(presenceRoute)),
+      reason:
+          'R7: a read can never be the reason the trigger is there, so an '
+          'Artifact of another server is asked nothing',
+    );
+  });
+
+  testWidgets('who is here and who has read it, and the head counts them', (
+    tester,
+  ) async {
+    reads(settled());
+    readsPresence(
+      viewing: [
+        (who('u2'), 'viewing'),
+        (who('a1', type: 'agent'), 'writing'),
+      ],
+      readCurrent: [(who('u3'), '2026-11-20T09:00:00.000Z')],
+      readOther: [(who('u4'), '2026-11-18T09:00:00.000Z')],
+    );
+    await open(tester);
+    expect(
+      hereCount,
+      findsNothing,
+      reason: 'nothing is read until the surface is opened',
+    );
+
+    await openDetails(tester);
+    expect(presence, findsOneWidget);
+    expect(
+      find.descendant(
+        of: presence,
+        matching: find.byWidgetPredicate(
+          (w) => w is RaftSectionEyebrow && w.label == "Who's seen it",
+        ),
+      ),
+      findsOneWidget,
+    );
+    // Here now first (the reader last of those), then who has read it, the
+    // most recent first.
+    expect(
+      tester
+          .widgetList<RaftListRowTitle>(
+            find.descendant(
+              of: presence,
+              matching: find.byType(RaftListRowTitle),
+            ),
+          )
+          .map((row) => row.text),
+      ['U2', 'A1', 'You', 'U3', 'U4'],
+    );
+    expect(
+      find.descendant(of: presence, matching: find.text('Writing…')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: presence,
+        matching: find.textContaining('Updated since'),
+      ),
+      findsOneWidget,
+      reason: 'U4 stopped before the latest version',
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(hereCount).data,
+      '2',
+      reason: 'U2 and A1, not the reader',
+    );
+    expect(
+      tester.widget<RaftButton>(trigger).semanticLabel,
+      '2 viewing · Details · 2 have seen the latest · 1 hasn\'t seen v2',
+      reason: 'the words it shows first, then what it opens, then the counts',
+    );
+  });
+
+  testWidgets('R4: the reader alone gets no "Who\'s seen it" at all', (
+    tester,
+  ) async {
+    reads(settled());
+    readsPresence(viewing: [(who('u1'), 'viewing')], ownReadVersion: 2);
+    await open(tester);
+    await openDetails(tester);
+
+    expect(section, findsOneWidget, reason: 'Status is still there');
+    expect(presence, findsNothing);
+    expect(find.text("Who's seen it"), findsNothing);
+    expect(hereCount, findsNothing);
+  });
+
+  testWidgets('R2: a presence read that fails leaves the section out, with '
+      'no heading and no error row', (tester) async {
+    reads(settled());
+    client.answers[presenceRoute] = (_) =>
+        RaftApiException.response('No', status: 403, body: const {});
+    await open(tester);
+    await openDetails(tester);
+
+    expect(client.requests, contains(presenceRoute));
+    expect(section, findsOneWidget);
+    expect(presence, findsNothing);
+    expect(find.text("Who's seen it"), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a row opens that person and closes the surface; nobody behind '
+      'it leaves the row plain text', (tester) async {
+    reads(settled());
+    readsPresence(
+      viewing: [
+        (who('u2'), 'viewing'),
+        (who('u5', gone: 'deleted'), 'viewing'),
+      ],
+    );
+    await open(tester);
+    await openDetails(tester);
+    expect(
+      find.descendant(of: presence, matching: find.text('Deleted user')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Deleted user'));
+    await tester.pumpAndSettle();
+    expect(presence, findsOneWidget, reason: 'nothing to open, nothing opened');
+    expect(w.location.profile, isNull);
+
+    await tester.tap(find.descendant(of: presence, matching: find.text('U2')));
+    await tester.pumpAndSettle();
+    expect(w.location.profile?.id, 'u2');
+    expect(presence, findsNothing, reason: 'and the surface closed behind it');
+    expect(viewer, findsOneWidget);
   });
 
   for (final (size, sheet) in [

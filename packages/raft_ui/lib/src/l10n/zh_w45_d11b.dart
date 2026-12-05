@@ -4,4 +4,15 @@ const Map<String, String> zhCatalogW45D11B = {
   // apps/artifacts/ArtifactSettledParts.tsx (artifacts.settled.reopened).
   'Working again since v{version}, a new version since it was settled. Before that, {was}.':
       '从 v{version} 起又回到工作中：定稿后又有新版本。之前是 {was}。',
+  // apps/artifacts/ArtifactPresence.tsx, artifacts.presence.*.
+  "Who's seen it": '谁看过',
+  'Viewing': '在看',
+  'Reading': '在读',
+  'Writing…': '在写…',
+  'Updated since': '之后有更新',
+  '{count} viewing': '{count} 人在看',
+  '{count, plural, one {# has seen the latest} other {# have seen the latest}}':
+      '{count, plural, other {# 人看过最新版}}',
+  "{count, plural, one {# hasn't seen v{latest}} other {# haven't seen v{latest}}}":
+      '{count, plural, other {# 人还没看到 v{latest}}}',
 };

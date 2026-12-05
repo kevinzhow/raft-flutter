@@ -5439,12 +5439,12 @@
       "states": [
         {
           "state": "loading",
-          "variant": "the surface opens",
-          "web": "no",
-          "flutter": "missing",
+          "variant": "who is here is being read",
+          "web": "yes",
+          "flutter": "yes",
           "parityCase": [],
-          "status": "na",
-          "justification": "Status is drawn at once from the viewer data the surface already has, and the surface has no read of its own, so neither client shows a pending state for it."
+          "status": "intentional",
+          "justification": "The surface's first read of its own: both clients draw nothing at all while it is out. No heading, no skeleton, no spinner — the 'Who's seen it' section is simply not there yet, and the sections drawn from the viewer data the surface already had (Status) are untouched (ArtifactPresence.tsx:118-119, 'Shows nothing while it loads, fails, or no one else is here'). Here the read starts when the surface opens, so the only difference a reader can see is that the section appears a moment later."
         },
         {
           "state": "empty",
@@ -5457,12 +5457,12 @@
         },
         {
           "state": "error",
-          "variant": "the server refuses a settle",
+          "variant": "a settle is refused, or a read fails",
           "web": "yes",
           "flutter": "yes",
           "parityCase": [],
           "status": "intentional",
-          "justification": "A refused settle changes nothing on the pill and says who may in a toast (artifactSettled.ts:134 settleRefusal), as Web does; the surface itself cannot fail to load."
+          "justification": "A refused settle changes nothing on the pill and says who may in a toast (artifactSettled.ts:134 settleRefusal), as Web does. A failed or refused presence read — an Artifact of another server answers 404 — leaves that section out entirely in both clients: no error row and no empty heading (ArtifactPresence.tsx:53-57, 118-119). The surface itself still cannot fail to open, since its first section comes from the viewer data."
         },
         {
           "state": "partial",
@@ -40360,6 +40360,18 @@
         "familyRefs": [],
         "owner": "Artifact viewer",
         "reason": "W45-11-05 Artifact details surface and its Status section (Web v1.45 `ArtifactDetailsTitle`, `ArtifactSettledParts`); a composition of raft_ui DialogCard, PanelSection, SectionEyebrow and Badge parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_presence.dart#class:ArtifactPresenceRows": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
+      },
+      "apps/raft_flutter/lib/features/artifacts/artifact_presence.dart#method:ArtifactPresenceRows.build": {
+        "role": "unresolved",
+        "familyRefs": [],
+        "owner": "Artifact viewer",
+        "reason": "W45-11-07 who is here and who has read the Artifact, in the Details (Web v1.45 `ArtifactPresence`'s `ArtifactPresenceRows`); a composition of raft_ui ListRow and Avatar parts, real-entry mapping stays with the viewer owner."
       },
       "apps/raft_flutter/lib/features/artifacts/artifact_viewer_page.dart#method:_ArtifactWorkspaceViewerState._detailsSections": {
         "role": "unresolved",
