@@ -94,8 +94,6 @@ class RaftTaskConversationBar extends StatelessWidget {
     required this.mobile,
     required this.onClose,
     this.summary,
-    this.detailsToggle,
-    this.pageStatus,
     this.bottomBorder,
     this.compactPage = false,
     this.desktopBar = false,
@@ -107,10 +105,11 @@ class RaftTaskConversationBar extends StatelessWidget {
   final ({bool focused, VoidCallback toggle})? focusMode;
   final VoidCallback onClose;
 
-  /// A phone whose head has scrolled away: the bar names the task's state
-  /// instead of just its label, and it pulls the head down.
+  /// The head has scrolled away: the bar names the task's state instead of
+  /// just its label, and it pulls the head down -- in every presentation, now
+  /// that the head scrolls on a desktop too (Web
+  /// TaskConversationDialog.tsx:344-350).
   final Widget Function(String label)? summary;
-  final Widget? detailsToggle, pageStatus;
   final Border? bottomBorder;
 
   @override
@@ -271,31 +270,18 @@ class RaftTaskConversationBar extends StatelessWidget {
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      refText,
-                      if (pageStatus case final status?)
-                        Row(
-                          spacing: 4,
-                          children: [
-                            Flexible(child: labelText),
-                            Flexible(child: status),
-                          ],
-                        )
-                      else
-                        summary?.call(label) ?? labelText,
-                    ],
+                    children: [refText, summary?.call(label) ?? labelText],
                   )
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     spacing: 8,
                     children: [
-                      labelText,
+                      summary?.call(label) ?? labelText,
                       Flexible(child: refText),
                     ],
                   ),
           ),
-          if (detailsToggle case final toggle?) toggle,
           if (desktopBar)
             Row(
               mainAxisSize: MainAxisSize.min,
