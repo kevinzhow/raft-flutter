@@ -188,9 +188,7 @@ void main() {
     // Read back through history, further than two viewports from the end, so
     // a return to the latest end re-chooses the center instead of jumping.
     final position = _timelinePosition(tester);
-    position.jumpTo(
-      position.maxScrollExtent - position.viewportDimension * 3,
-    );
+    position.jumpTo(position.maxScrollExtent - position.viewportDimension * 3);
     await tester.pumpAndSettle();
     expect(
       position.maxScrollExtent - position.pixels,
