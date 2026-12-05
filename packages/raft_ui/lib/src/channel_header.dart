@@ -1018,14 +1018,18 @@ class _RaftCssShrinkRow extends StatelessWidget {
     ];
     // Fixed items: the dot (10px) and trailing icons (12px).
     const dot = 10.0, icon = 12.0;
-    final fixed =
-        fixedAfterFirst.length * dot +
-        trailing.length * icon +
-        gap * (texts.length + fixedAfterFirst.length + trailing.length - 1);
+    final adornmentWidth =
+        fixedAfterFirst.length * dot + trailing.length * icon;
+    final gaps = texts.length + fixedAfterFirst.length + trailing.length - 1;
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Keep the indicators at their own size and reduce spacing when the
+        // adjacent header actions leave no room for the requested gaps.
+        final width = math.max(constraints.maxWidth, adornmentWidth);
+        final remaining = width - adornmentWidth;
+        final spacing = gaps == 0 ? 0.0 : math.min(gap, remaining / gaps);
         final total = widths.fold<double>(0, (a, b) => a + b);
-        final available = math.max(0.0, constraints.maxWidth - fixed);
+        final available = math.max(0.0, remaining - spacing * gaps);
         final scale = total <= available || total == 0
             ? 1.0
             : available / total;
@@ -1056,13 +1060,17 @@ class _RaftCssShrinkRow extends StatelessWidget {
           ...trailing,
         ];
         return ClipRect(
-          child: Row(
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) SizedBox(width: gap),
-                children[i],
+          child: OverflowBox(
+            alignment: AlignmentDirectional.centerStart,
+            maxWidth: width,
+            child: Row(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) SizedBox(width: spacing),
+                  children[i],
+                ],
               ],
-            ],
+            ),
           ),
         );
       },
