@@ -1,0 +1,507 @@
+#!/usr/bin/env python3
+"""Scroll-jump audit: rank list surfaces by what can move a reader's rows.
+
+  tool/jump-audit                  rank every scrollable surface under the scan roots
+  tool/jump-audit --json           machine-readable findings
+  tool/jump-audit --min high       only surfaces at or above a risk tier
+  tool/jump-audit PATH...          audit the given files/directories instead
+  tool/jump-audit --selftest       check the signal detectors against fixtures
+
+The three rules this triages for (product owner, #396):
+
+ 1. Ordering and position change only on server changes and user actions, never
+    on the local clock, a background refetch, read state, hover or a rebuild.
+ 2. A background push does not rebuild the list or lose scroll: the offset, the
+    ScrollController and the keys of unchanged rows all survive.
+ 3. Rows inserted above the viewport keep the reader's row where it is painted.
+
+This is triage, not proof. A signal says "read this surface", and a surface is
+only guilty once an idle-push widget test paints the jump (see
+apps/raft_flutter/test/support/live_frame_stability.dart). Mitigations found in
+the same class lower the tier, because this script cannot tell a centre key that
+works from one that does not. Nothing here edits the tree.
+
+What this cannot see, and what the #396 sweep found by testing instead:
+
+ * Whether a list is anchored. A reading anchor is mounted in one place in the
+   app, the Activity/Saved list in resource_view.dart, so every other list a
+   server change can reorder moves its reader when a row lands above them. The
+   sidebar and the Tasks list are each measured doing it, in
+   sidebar_idle_push_test.dart and tasks_page_idle_push_test.dart. No signal
+   here finds that, because the fault is a missing widget, not a written one.
+ * Rule 2's loader swap, which was a signal here and was dropped as noise: it
+   fired on every class that merely names a loading flag. Every background
+   refetch in resource_view.dart goes through `load(keep: true)`, which skips
+   the branch that sets `loading` and empties `rows`, so a live event cannot
+   replace a populated list with a loader. Read the call, not the flag.
+"""
+import argparse
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCAN_ROOTS = ['apps/raft_flutter/lib'] + ['packages/*/lib']
+
+# A scrollable that paints a collection of model rows. SingleChildScrollView is
+# included: it loses its offset the same way, even though it has no item keys.
+SCROLLABLES = re.compile(
+    r'\b('
+    r'ListView(?:\.builder|\.separated|\.custom)?'
+    r'|CustomScrollView|SliverList(?:\.builder|\.separated)?|SliverFixedExtentList'
+    r'|ScrollablePositionedList(?:\.builder|\.separated)?'
+    r'|ReorderableListView(?:\.builder)?'
+    r'|GridView(?:\.builder|\.count|\.extent|\.custom)?'
+    r'|SingleChildScrollView|PageView(?:\.builder|\.custom)?'
+    r'|NestedScrollView|AnimatedList|TwoDimensionalScrollView'
+    r')\s*[(.]'
+)
+
+# Signals, each (name, tier, regex). Tier is the risk when the signal fires and
+# no mitigation is present in the same class.
+SIGNALS = [
+    # Rule 2: a controller built during build() is a new controller every
+    # rebuild, and a new controller starts at offset zero.
+    ('controller-in-build', 'high', re.compile(r'\bScrollController\s*\(')),
+    # Rule 2: a key that changes identity every build recreates every row, so
+    # the sliver re-lays out and the painted rows move.
+    ('unique-key', 'high', re.compile(r'\bUniqueKey\s*\(')),
+    # Rule 1: a local clock in the ordering decision reorders rows with no
+    # server change and no user action.
+    ('clock-order', 'high', re.compile(r'\b(?:DateTime\.now|clock\.now)\s*\(')),
+    # Rule 1: ordering decided during build re-decides on every rebuild, so any
+    # live event can reorder.
+    ('sort-in-build', 'medium', re.compile(r'\.sort\s*\(|\bsorted\b|\.sortBy\s*\(')),
+    # Rule 3: rows added at the front move everything below them down.
+    ('prepend', 'medium', re.compile(r'\.insert(?:All)?\s*\(\s*0\b|\binsertFirst\b')),
+]
+
+# Found in the same class, these are the patterns that already answer a rule.
+MITIGATIONS = [
+    ('center-key', re.compile(r'\bcenter(?:Key)?\s*:')),
+    ('anchor', re.compile(r'\banchor\s*:|\bReadingAnchor\b|\w*[Rr]eadingAnchor\s*\(')),
+    ('page-storage-key', re.compile(r'\bPageStorageKey\s*(?:<[^>]*>)?\s*\(')),
+    ('index-anchored-list', re.compile(r'\bItemScrollController\b|\bItemPositionsListener\b')),
+    ('keep-offset', re.compile(r'\bkeepScrollOffset\s*:\s*true')),
+]
+
+TIERS = {'high': 3, 'medium': 2, 'low': 1, 'none': 0}
+
+# Rule 1's real question is not where a list is sorted but what the comparator
+# keys on. These key families change with no server change and no user action,
+# so an order that reads one reorders rows under a resting reader. This is the
+# fault both #395 and the sidebar order bug were: the ordering input moved.
+ORDER_KEYS = [
+    ('local-clock', re.compile(r'\b(?:DateTime\.now|clock\.now)\s*\(')),
+    ('read-state', re.compile(r'\b\w*(?:[Uu]nread|[Ii]sRead|readAt|readState|'
+                              r'[Mm]entionCount|[Bb]adge)\w*\b')),
+    ('presence', re.compile(r'\b\w*(?:[Tt]yping|[Pp]resence|[Oo]nline|[Ss]tatus'
+                            r'[Dd]ot|[Ll]astSeen)\w*\b')),
+    ('pointer-state', re.compile(r'\b\w*(?:[Hh]over|[Ss]elected|[Ff]ocused|'
+                                 r'[Ee]xpanded|[Pp]ressed)\w*\b')),
+    ('local-activity', re.compile(r'\b\w*(?:[Ll]astActivity|[Aa]ctivityAt|'
+                                  r'[Tt]ouchedAt|[Ll]ocalOrder)\w*\b')),
+]
+
+SORT_CALL = re.compile(r'\.(?:sort|sortBy|sortedBy|sortByCompare)\s*\(|\bsorted\s*\(')
+
+
+def blank_noise(source):
+    """Replace comments and string bodies with spaces, keeping every offset.
+
+    Signal regexes must not match a name inside a doc comment or a string, and
+    every finding carries a line number, so offsets have to stay put.
+    """
+    out = list(source)
+    i, n = 0, len(source)
+    while i < n:
+        c = source[i]
+        two = source[i:i + 2]
+        if two == '//':
+            while i < n and source[i] != '\n':
+                out[i] = ' '
+                i += 1
+        elif two == '/*':
+            depth, out[i] = 1, ' '
+            out[i + 1] = ' '
+            i += 2
+            while i < n and depth:
+                if source[i:i + 2] == '/*':
+                    depth += 1
+                    out[i] = out[i + 1] = ' '
+                    i += 2
+                    continue
+                if source[i:i + 2] == '*/':
+                    depth -= 1
+                    out[i] = out[i + 1] = ' '
+                    i += 2
+                    continue
+                if source[i] != '\n':
+                    out[i] = ' '
+                i += 1
+        elif c in '\'"':
+            # Raw and triple quotes included; interpolation is blanked with the
+            # rest, which is fine because a signal inside one is not code we run.
+            raw = i and source[i - 1] == 'r'
+            triple = source[i:i + 3] in ("'''", '"""')
+            quote = source[i:i + 3] if triple else c
+            i += len(quote)
+            while i < n:
+                if not raw and source[i] == '\\':
+                    out[i] = ' '
+                    if i + 1 < n and source[i + 1] != '\n':
+                        out[i + 1] = ' '
+                    i += 2
+                    continue
+                if source[i:i + len(quote)] == quote:
+                    i += len(quote)
+                    break
+                if source[i] != '\n':
+                    out[i] = ' '
+                i += 1
+        else:
+            i += 1
+    return ''.join(out)
+
+
+def body_span(code, open_paren):
+    """The span of the `{...}` block that starts at or after [open_paren]."""
+    i = code.find('{', open_paren)
+    if i < 0:
+        return None
+    depth, n = 0, len(code)
+    while i < n:
+        if code[i] == '{':
+            depth += 1
+        elif code[i] == '}':
+            depth -= 1
+            if not depth:
+                return (open_paren, i + 1)
+        i += 1
+    return None
+
+
+CLASS = re.compile(r'^\s*(?:abstract\s+|final\s+|sealed\s+|base\s+|mixin\s+|interface\s+)*'
+                   r'class\s+(\w+)', re.M)
+# A member declaration: a return type, a name, a parameter list, then a body or
+# an arrow. Good enough to name the method a line sits in.
+MEMBER = re.compile(r'^[ \t]{2,}(?:@\w+(?:\([^)]*\))?\s*)*'
+                    r'(?:static\s+|const\s+|final\s+|late\s+)*'
+                    r'[\w<>,\[\]?. ]+?\b(\w+)\s*\(', re.M)
+
+
+def classes(code):
+    """Each `(name, start, end)` class body in [code]."""
+    found = []
+    for match in CLASS.finditer(code):
+        span = body_span(code, match.end())
+        if span:
+            found.append((match.group(1), span[0], span[1]))
+    return found
+
+
+def member_end(code, params_open, limit):
+    """Where the member whose parameter list opens at [params_open] ends.
+
+    Both body shapes have to be read: a `{...}` block, and an `=> ...;` arrow,
+    which is most of this codebase's build methods. Reading an arrow member as
+    a block would swallow the next member and misattribute its signals.
+    """
+    i, depth = params_open, 0
+    while i < limit:
+        c = code[i]
+        if c in '([':
+            depth += 1
+        elif c in ')]':
+            depth -= 1
+        elif depth == 0:
+            if code[i:i + 2] == '=>':
+                i += 2
+                inner = 0
+                while i < limit:
+                    if code[i] in '([{':
+                        inner += 1
+                    elif code[i] in ')]}':
+                        inner -= 1
+                    elif code[i] == ';' and inner == 0:
+                        return i + 1
+                    i += 1
+                return None
+            if c == '{':
+                span = body_span(code, i)
+                return span[1] if span else None
+            if c == ';':
+                return None
+        i += 1
+    return None
+
+
+def members(code, start, end):
+    """Each `(name, start, end)` member body inside a class span."""
+    found = []
+    for match in MEMBER.finditer(code, start, end):
+        stop = member_end(code, match.end() - 1, end)
+        if stop and stop <= end:
+            found.append((match.group(1), match.start(), stop))
+    return found
+
+
+def enclosing(spans, offset):
+    """The innermost span name containing [offset]."""
+    best = None
+    for name, start, end in spans:
+        if start <= offset < end and (best is None or start > best[1]):
+            best = (name, start)
+    return best[0] if best else None
+
+
+def line_of(source, offset):
+    return source.count('\n', 0, offset) + 1
+
+
+def audit_file(path, source):
+    code = blank_noise(source)
+    surfaces = []
+    class_spans = classes(code)
+    for match in SCROLLABLES.finditer(code):
+        owner = enclosing(class_spans, match.start())
+        if owner is None:
+            continue
+        span = next((s for s in class_spans if s[0] == owner), None)
+        surfaces.append({
+            'file': str(path.relative_to(ROOT)),
+            'line': line_of(source, match.start()),
+            'widget': match.group(1),
+            'owner': owner,
+            'span': (span[1], span[2]),
+        })
+    if not surfaces:
+        return []
+    # Signals are attributed to the class, because a controller declared as a
+    # field and the list that uses it are different members of one class.
+    for surface in surfaces:
+        start, end = surface.pop('span')
+        member_spans = members(code, start, end)
+        signals, mitigations = [], []
+        for name, tier, pattern in SIGNALS:
+            for hit in pattern.finditer(code, start, end):
+                where = enclosing(member_spans, hit.start())
+                # Both of these only matter inside a build path: a controller
+                # created in initState is the correct pattern, and a sort in a
+                # repository is a server-change projection.
+                if name == 'controller-in-build' and where not in BUILD_MEMBERS:
+                    continue
+                if name == 'sort-in-build' and where not in BUILD_MEMBERS:
+                    continue
+                signals.append({
+                    'signal': name, 'tier': tier,
+                    'line': line_of(source, hit.start()), 'member': where,
+                })
+                break
+        for name, pattern in MITIGATIONS:
+            if pattern.search(code, start, end):
+                mitigations.append(name)
+        tier = max((TIERS[s['tier']] for s in signals), default=0)
+        if mitigations and tier:
+            tier -= 1
+        surface['signals'] = signals
+        surface['mitigations'] = mitigations
+        surface['risk'] = {3: 'high', 2: 'medium', 1: 'low', 0: 'none'}[max(tier, 0)]
+    return surfaces
+
+
+# Members whose code runs on every rebuild. A controller created outside one
+# (an `initState`, a field) is the correct pattern, and a sort outside one is a
+# projection of a server change, which rule 1 allows.
+BUILD_MEMBERS = {'build'}
+
+
+def call_span(code, open_paren):
+    """The span inside the `(...)` that opens at [open_paren]."""
+    depth, i, n = 0, open_paren, len(code)
+    while i < n:
+        if code[i] in '([{':
+            depth += 1
+        elif code[i] in ')]}':
+            depth -= 1
+            if not depth:
+                return (open_paren + 1, i)
+        i += 1
+    return None
+
+
+def audit_order(path, source):
+    """Every comparator in [path], with the key families it reads."""
+    code = blank_noise(source)
+    found = []
+    for match in SORT_CALL.finditer(code):
+        span = call_span(code, match.end() - 1)
+        if span is None:
+            continue
+        body = code[span[0]:span[1]]
+        keys = [name for name, pattern in ORDER_KEYS if pattern.search(body)]
+        if not keys:
+            continue
+        found.append({
+            'file': str(path.relative_to(ROOT)),
+            'line': line_of(source, match.start()),
+            'keys': keys,
+            'source': ' '.join(source[span[0]:span[1]].split())[:120],
+        })
+    return found
+
+
+def scan_paths(paths):
+    files = []
+    for path in paths:
+        if path.is_dir():
+            files += sorted(path.rglob('*.dart'))
+        elif path.suffix == '.dart':
+            files.append(path)
+    return files
+
+
+def default_paths():
+    found = []
+    for pattern in SCAN_ROOTS:
+        if '*' in pattern:
+            found += sorted(p for p in ROOT.glob(pattern) if p.is_dir())
+        else:
+            found.append(ROOT / pattern)
+    return [p for p in found if p.is_dir()]
+
+
+def selftest():
+    """The detectors, against sources that do and do not have each fault."""
+    cases = [
+        ('a controller built in build', 'controller-in-build', True, '''
+class A extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final c = ScrollController();
+    return ListView(controller: c);
+  }
+}'''),
+        ('a controller held as state', 'controller-in-build', False, '''
+class A extends State<W> {
+  final c = ScrollController();
+  void initState() { c.addListener(f); }
+  Widget build(BuildContext context) => ListView(controller: c);
+}'''),
+        ('a clock in the ordering', 'clock-order', True, '''
+class A extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final rows = all..sort((a, b) => age(DateTime.now(), a).compareTo(b.t));
+    return ListView(children: rows);
+  }
+}'''),
+        ('a name only in a comment', 'clock-order', False, '''
+class A extends StatelessWidget {
+  /// Never DateTime.now(): the order is the server's.
+  Widget build(BuildContext context) => ListView(children: rows);
+}'''),
+        ('a name only in a string', 'unique-key', False, '''
+class A extends StatelessWidget {
+  Widget build(BuildContext context) =>
+      ListView(children: [Text('UniqueKey() is banned')]);
+}'''),
+        ('a sort in build', 'sort-in-build', True, '''
+class A extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final rows = [...all]..sort(byName);
+    return ListView(children: rows);
+  }
+}'''),
+        ('a sort in a repository projection', 'sort-in-build', False, '''
+class A extends StatelessWidget {
+  List<R> project() => [...all]..sort(byName);
+  Widget build(BuildContext context) => ListView(children: project());
+}'''),
+    ]
+    failures = []
+    for label, signal, want, source in cases:
+        found = audit_file(ROOT / 'x.dart', source)
+        got = any(s['signal'] == signal for f in found for s in f['signals'])
+        if not found:
+            failures.append(f'{label}: no surface found at all')
+        elif got != want:
+            failures.append(f'{label}: expected {signal}={want}, got {got}')
+    # A surface with a mitigation drops one tier.
+    plain = audit_file(ROOT / 'x.dart', '''
+class A extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final c = ScrollController();
+    return ListView(controller: c);
+  }
+}''')
+    pinned = audit_file(ROOT / 'x.dart', '''
+class A extends StatelessWidget {
+  Widget build(BuildContext context) {
+    final c = ScrollController();
+    return ListView(key: PageStorageKey('a'), controller: c);
+  }
+}''')
+    if plain[0]['risk'] != 'high' or pinned[0]['risk'] != 'medium':
+        failures.append('mitigation did not lower the tier')
+    for failure in failures:
+        print(f'FAIL {failure}')
+    print(f'{len(cases) + 1 - len(failures)}/{len(cases) + 1} detector checks passed')
+    return 1 if failures else 0
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(add_help=True, description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('paths', nargs='*', type=pathlib.Path)
+    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--min', choices=['none', 'low', 'medium', 'high'],
+                        default='low',
+                        help="none lists every scrollable surface found, "
+                             "which is the inventory; low and up are triage.")
+    parser.add_argument('--lens', choices=['surfaces', 'order'], default='surfaces',
+                        help='surfaces: scrollables and what can move them. '
+                             'order: comparators that key on something no server '
+                             'change and no user action moved (rule 1).')
+    parser.add_argument('--selftest', action='store_true')
+    args = parser.parse_args(argv)
+    if args.selftest:
+        return selftest()
+    paths = [p if p.is_absolute() else ROOT / p for p in args.paths] or default_paths()
+    if args.lens == 'order':
+        orders = []
+        for path in scan_paths(paths):
+            orders += audit_order(path, path.read_text(encoding='utf-8'))
+        orders.sort(key=lambda o: (o['file'], o['line']))
+        if args.json:
+            print(json.dumps(orders, indent=2))
+            return 0
+        for order in orders:
+            print(f'{",".join(order["keys"]):28} {order["file"]}:{order["line"]}')
+            print(f'{"":28} {order["source"]}')
+        print(f'\n{len(orders)} comparators read a non-server key')
+        return 0
+    findings = []
+    for path in scan_paths(paths):
+        findings += audit_file(path, path.read_text(encoding='utf-8'))
+    floor = TIERS[args.min]
+    findings = [f for f in findings if TIERS.get(f['risk'], 0) >= floor]
+    findings.sort(key=lambda f: (-TIERS.get(f['risk'], 0), f['file'], f['line']))
+    if args.json:
+        print(json.dumps(findings, indent=2))
+        return 0
+    for finding in findings:
+        signals = ' '.join(sorted({s['signal'] for s in finding['signals']}))
+        mitigations = ' '.join(finding['mitigations'])
+        print(f'{finding["risk"]:6} {finding["file"]}:{finding["line"]} '
+              f'{finding["owner"]}.{finding["widget"]}  {signals}'
+              + (f'  [{mitigations}]' if mitigations else ''))
+    tiers = {}
+    for finding in findings:
+        tiers[finding['risk']] = tiers.get(finding['risk'], 0) + 1
+    print(f'\n{len(findings)} surfaces: '
+          + ', '.join(f'{n} {tier}' for tier, n in sorted(tiers.items())))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
