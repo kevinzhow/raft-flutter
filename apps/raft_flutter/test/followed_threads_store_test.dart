@@ -515,6 +515,47 @@ void main() {
       await client.dispose();
     });
 
+    test('a quiet line that names the reader still moves her row', () async {
+      final (w, a, client) = await _fixture(
+        followed: [
+          {..._row('m', 't1'), 'lastReplyAt': '2026-10-12T00:00:00.000Z'},
+          _row('n', 't2'),
+        ],
+      );
+      final store = w.followedThreads;
+      await store.refresh();
+      expect(store.threads.map((t) => t['threadChannelId']), ['t1', 't2']);
+      // The quiet rule has one exception, and it is the whole point of it: a
+      // personal mention makes the line activity for her, so her row moves
+      // (Web `peopleRowMessageMoves`, which falls through to
+      // `peopleActivityRowMessage` for a quiet line).
+      client.emit('thread:updated', {
+        'parentMessageId': 'n',
+        'threadChannelId': 't2',
+        'replyCount': 2,
+        'lastReplyAt': '2026-10-13T00:00:00.000Z',
+        'latestReply': {
+          'id': 'r9',
+          'channelId': 't2',
+          'senderType': 'user',
+          'senderId': 'bob',
+          'messageType': 'system',
+          'systemSubtype': 'task.status_changed',
+          'quietForPeople': true,
+          'mentions': [
+            {'type': 'user', 'id': 'alice'},
+          ],
+        },
+      });
+      expect(a.count(_followed), 1);
+      final t2 = store.threads.firstWhere((t) => t['threadChannelId'] == 't2');
+      expect(t2['lastReplyAt'], '2026-10-13T00:00:00.000Z');
+      expect(store.threads.map((t) => t['threadChannelId']), ['t2', 't1']);
+      expect(t2['hasMention'], isTrue);
+      w.dispose();
+      await client.dispose();
+    });
+
     test(
       'an acknowledged follow survives its stale echo read, then yields',
       () async {
