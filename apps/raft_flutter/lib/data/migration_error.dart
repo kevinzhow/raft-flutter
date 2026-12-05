@@ -109,6 +109,15 @@ const _copy = <String, String>{
       'The migration could not be started. Check both computers and try again.',
   'MIGRATION_STATUS_FAILED':
       'Migration status could not be loaded. Refresh and try again.',
+  // The three refusals of `POST /agents/:id/migration/dismiss`: a newer move
+  // started after the one the card shows, a move that did not fail, and a
+  // write the server could not make.
+  'MIGRATION_SUPERSEDED':
+      'A newer migration started after this one. Refresh the migration status.',
+  'MIGRATION_NOT_DISMISSIBLE':
+      'Only a failed migration can be dismissed. Refresh the migration status.',
+  'MIGRATION_DISMISS_FAILED':
+      'Raft could not dismiss this migration. Refresh the migration status and try again.',
 };
 
 const _failedGeneric = 'Something went wrong during the transfer. Try again.';

@@ -112,6 +112,7 @@ const ptBrDisplayCatalog = <String, String>{
   "A message you start and don't send waits here, from any conversation.": "Uma mensagem que você começa e não envia fica aqui, de qualquer conversa.",
   "A new version of Raft is available.": "Uma nova versão do Raft está disponível.",
   "A newer deletion request is still scheduled. Review it before cancelling.": "Uma nova solicitação de exclusão continua agendada. Confira antes de cancelar.",
+  "A newer migration started after this one. Refresh the migration status.": "Uma migração mais recente foi iniciada depois desta. Atualize o status da migração.",
   "A newer version of Raft is available.": "Uma nova versão do Raft está disponível.",
   "A person in this server": "Uma pessoa deste servidor",
   "A reminder is due": "Você tem um lembrete",
@@ -2887,6 +2888,7 @@ const ptBrDisplayCatalog = <String, String>{
   "One or more selected messages are no longer available. Review the original conversation and try again.": "Uma ou mais mensagens selecionadas não estão mais disponíveis. Revise a conversa original e tente novamente.",
   "Online": "Online",
   "Only PNG, JPEG, WebP and GIF images can be attached.": "Só é possível anexar imagens PNG, JPEG, WebP e GIF.",
+  "Only a failed migration can be dismissed. Refresh the migration status.": "Só é possível dispensar uma migração que falhou. Atualize o status da migração.",
   "Only a public channel can be visible to visitors.": "Somente um canal público pode ficar visível para visitantes.",
   "Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.": "Somente proprietários ou administradores do servidor podem instalar este app do Marketplace. O agente não pode instalá-lo automaticamente.",
   "Only an admin of {target} can connect it. Choose it again to ask an admin to approve.": "Só um administrador de {target} pode conectá-lo. Escolha-o de novo para pedir a aprovação de um administrador.",
@@ -3245,6 +3247,7 @@ const ptBrDisplayCatalog = <String, String>{
   "Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": "O Raft pode mostrar páginas da web ao lado da conversa ou enviá-las ao seu navegador. Altere em Configurações › Aparência.",
   "Raft channel": "Canal do Raft",
   "Raft collects usage data to improve the product. You can turn it off anytime in Settings.": "O Raft coleta dados de uso para melhorar o produto. Você pode desativar a qualquer momento nas Configurações.",
+  "Raft could not dismiss this migration. Refresh the migration status and try again.": "O Raft não conseguiu dispensar esta migração. Atualize o status da migração e tente novamente.",
   "Raft could not prepare a secure transfer between these computers. Make sure both computers are online and up to date, then try again.": "O Raft não conseguiu preparar uma transferência segura entre estes computadores. Verifique se os dois estão online e atualizados e tente novamente.",
   "Raft could not prepare the transfer. Make sure both computers are online, then try again.": "O Raft não conseguiu preparar a transferência. Verifique se os dois computadores estão online e tente novamente.",
   "Raft could not request cancellation. Refresh the migration status and try again.": "O Raft não conseguiu solicitar o cancelamento. Atualize o status da migração e tente novamente.",
@@ -5875,6 +5878,7 @@ const ptBrDisplayVariants = <(String, String), String>{
 
 const ptBrDisplayKeyed = <(String, String), String>{
   ("Account", "settings.tabs.account"): "Conta",
+  ("Dismiss", "agent.migration.dismissFailed"): "Dispensar",
   ("Feedback", "settings.about.feedbackTitle"): "Feedback",
   ("Saved", "layout.sidebar.saved"): "Salvos",
   ("Saved", "message.messageItem.saved"): "Salva",

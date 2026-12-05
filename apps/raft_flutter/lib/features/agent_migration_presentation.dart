@@ -135,6 +135,36 @@ const _cancellableStates = {
 
 bool _has(Object? value) => value is String && value.isNotEmpty;
 
+/// Web presentation.ts `endedComputerMigration`: how a move between computers
+/// ended, or null while it has not ended that way. A move to the cloud and one
+/// whose cancel needs attention are not such an end.
+String? endedComputerMigration(Map<String, dynamic> migration) {
+  if (migration.isEmpty ||
+      isHostedMigration(migration) ||
+      migration['cancelNeedsAttention'] == true) {
+    return null;
+  }
+  return switch (migrationPhase(migration['state'] as String?)) {
+    'completed' => 'completed',
+    'failed' => 'failed',
+    'canceled' => 'canceled',
+    _ => null,
+  };
+}
+
+/// Web `AgentMigrationSection` `notice`: a failed move someone closed reads as
+/// no last migration at all (the migration log keeps it).
+Map<String, dynamic> migrationNotice(Map<String, dynamic> migration) =>
+    migration['dismissedAt'] != null &&
+        endedComputerMigration(migration) == 'failed'
+    ? const {}
+    : migration;
+
+/// Web `LastMigration` `canDismiss`: a failure nobody has closed yet.
+bool canDismissMigration(Map<String, dynamic> migration) =>
+    migrationPhase(migration['state'] as String?) == 'failed' &&
+    migration['dismissedAt'] == null;
+
 /// Web state.ts `canCancelMigration`.
 bool canCancelMigration(Map<String, dynamic> migration) {
   final revision = migration['revision'];
@@ -734,6 +764,21 @@ MigrationPresentation migrationStartErrorPresentation(
     context: MigrationErrorContext.start,
     details: api?.details['details'],
     computers: computers,
+  );
+}
+
+/// A refused status read, and a refused close of a failed move, as
+/// `AgentMigrationSection` and `LastMigration` show them (LastMigration.tsx:81
+/// `e?.response?.data?.error ?? e?.message`, which is what this client's
+/// `message` already carries): the server's `code` picks the sentence, and
+/// only the object-store codes read the server's own words, for their numbers.
+MigrationPresentation migrationStatusErrorPresentation(Object? error) {
+  final api = error is RaftApiException ? error : null;
+  final code = api?.details['code'];
+  return migrationErrorPresentation(
+    code: code is String ? code : null,
+    rawMessage: api?.message,
+    context: MigrationErrorContext.status,
   );
 }
 

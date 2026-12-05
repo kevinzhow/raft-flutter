@@ -35,6 +35,14 @@ void main() {
       'Обратная связь',
     );
     expect(displayKeyed['zh-tw']![('Account', 'settings.tabs.account')], '帳號');
+
+    // Thirteen Web keys say "Dismiss": closing a failed migration notice is
+    // the one Russian calls Скрыть (the other twelve are Закрыть), and the
+    // one Spanish and Portuguese translate at all through this pair.
+    const dismiss = ('Dismiss', 'agent.migration.dismissFailed');
+    expect(displayKeyed['ru']![dismiss], 'Скрыть');
+    expect(displayKeyed['es']![dismiss], 'Descartar');
+    expect(displayKeyed['pt-br']![dismiss], 'Dispensar');
   });
 
   test('every declared keyed label is generated for every language', () {

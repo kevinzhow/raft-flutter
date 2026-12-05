@@ -112,6 +112,7 @@ const koDisplayCatalog = <String, String>{
   "A message you start and don't send waits here, from any conversation.": "어느 대화에서든 쓰다가 보내지 않은 메시지가 여기에 남아요.",
   "A new version of Raft is available.": "Raft 새 버전이 나왔어요.",
   "A newer deletion request is still scheduled. Review it before cancelling.": "새로운 삭제 요청이 예약되어 있어요. 취소하기 전에 확인하세요.",
+  "A newer migration started after this one. Refresh the migration status.": "이 마이그레이션 이후에 새 마이그레이션이 시작됐어요. 마이그레이션 상태를 새로고침해 주세요.",
   "A newer version of Raft is available.": "Raft 새 버전이 나왔어요.",
   "A person in this server": "이 서버의 멤버",
   "A reminder is due": "리마인더 시간이에요",
@@ -2879,6 +2880,7 @@ const koDisplayCatalog = <String, String>{
   "One or more selected messages are no longer available. Review the original conversation and try again.": "선택한 메시지 중 일부를 더 이상 사용할 수 없어요. 원래 대화를 확인하고 다시 시도해 주세요.",
   "Online": "온라인",
   "Only PNG, JPEG, WebP and GIF images can be attached.": "PNG, JPEG, WebP, GIF 이미지만 첨부할 수 있어요.",
+  "Only a failed migration can be dismissed. Refresh the migration status.": "실패한 마이그레이션만 닫을 수 있어요. 마이그레이션 상태를 새로고침해 주세요.",
   "Only a public channel can be visible to visitors.": "공개 채널만 방문자에게 표시할 수 있어요.",
   "Only a server owner or admin can install this marketplace app. The agent cannot install it automatically.": "서버 소유자나 관리자만 이 마켓플레이스 앱을 설치할 수 있어요. 에이전트가 자동으로 설치할 수는 없어요.",
   "Only an admin of {target} can connect it. Choose it again to ask an admin to approve.": "{target} 서버의 관리자만 이 서버를 연결할 수 있어요. 서버를 다시 선택하면 관리자에게 승인을 요청할 수 있어요.",
@@ -3237,6 +3239,7 @@ const koDisplayCatalog = <String, String>{
   "Raft can show web pages beside the conversation, or hand them to your browser. You can change this in Settings › Appearance.": "Raft는 웹 페이지를 대화 옆에 보여 주거나 브라우저로 넘길 수 있어요. 설정 › 모양에서 바꿀 수 있어요.",
   "Raft channel": "Raft 채널",
   "Raft collects usage data to improve the product. You can turn it off anytime in Settings.": "Raft는 제품 개선을 위해 사용 데이터를 수집해요. 설정에서 언제든지 끌 수 있어요.",
+  "Raft could not dismiss this migration. Refresh the migration status and try again.": "Raft가 이 마이그레이션을 닫지 못했어요. 마이그레이션 상태를 새로고침한 뒤 다시 시도해 주세요.",
   "Raft could not prepare a secure transfer between these computers. Make sure both computers are online and up to date, then try again.": "Raft가 두 컴퓨터 간의 보안 전송을 준비하지 못했어요. 두 컴퓨터가 모두 온라인이고 최신 버전인지 확인한 뒤 다시 시도해 주세요.",
   "Raft could not prepare the transfer. Make sure both computers are online, then try again.": "Raft가 전송을 준비하지 못했어요. 두 컴퓨터가 모두 온라인인지 확인한 뒤 다시 시도해 주세요.",
   "Raft could not request cancellation. Refresh the migration status and try again.": "Raft가 취소를 요청하지 못했어요. 마이그레이션 상태를 새로고침한 뒤 다시 시도해 주세요.",
@@ -5876,6 +5879,7 @@ const koDisplayVariants = <(String, String), String>{
 
 const koDisplayKeyed = <(String, String), String>{
   ("Account", "settings.tabs.account"): "계정",
+  ("Dismiss", "agent.migration.dismissFailed"): "닫기",
   ("Feedback", "settings.about.feedbackTitle"): "피드백",
   ("Saved", "layout.sidebar.saved"): "저장한 메시지",
   ("Saved", "message.messageItem.saved"): "저장됨",
