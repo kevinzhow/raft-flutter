@@ -124,12 +124,9 @@ void _switchServer(
   String id,
 ) {
   client.selectServer(id);
-  workspace.server = RaftRecord({
-    'id': id,
-    'slug': id,
-    'name': id,
-    'role': 'member',
-  });
+  workspace
+    ..server = RaftRecord({'id': id, 'slug': id, 'name': id, 'role': 'member'})
+    ..notifyListeners();
 }
 
 final _card = find.byKey(const ValueKey('connected-app-item-notion-app'));
@@ -218,4 +215,19 @@ void main() {
       expect(client.requests.where((r) => r.contains('/mcp/apps/')), isEmpty);
     },
   );
+
+  testWidgets('a Server switch closes the details it had open', (tester) async {
+    final (client, workspace) = await _mount(tester);
+    await tester.tap(_card, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(_detail, findsOneWidget);
+    _switchServer(client, workspace, 'other');
+    await tester.pumpAndSettle();
+    expect(_detail, findsNothing);
+    // Nor is the other Server asked for this one's App.
+    expect(
+      client.requests.where((r) => r == 'GET /mcp/apps/notion-app'),
+      hasLength(1),
+    );
+  });
 }

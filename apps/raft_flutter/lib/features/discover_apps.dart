@@ -20,7 +20,10 @@ import 'management_support.dart' show managementLaunch;
 class DiscoverServiceAdds extends ChangeNotifier {
   String? _adding;
   ({String listingId, bool fromCard, String message})? _failure;
-  bool _disposed = false;
+
+  /// Moves on [clear] and [dispose]: an Add still running from before
+  /// changes nothing when it ends.
+  int _generation = 0;
 
   /// The listing whose Add is running; every other Add waits.
   String? get addingId => _adding;
@@ -47,6 +50,7 @@ class DiscoverServiceAdds extends ChangeNotifier {
     required Future<String?> Function() add,
   }) async {
     if (_adding != null) return false;
+    final generation = _generation;
     _adding = listingId;
     _failure = null;
     notifyListeners();
@@ -54,9 +58,9 @@ class DiscoverServiceAdds extends ChangeNotifier {
     try {
       message = await add();
     } finally {
-      _adding = null;
+      if (generation == _generation) _adding = null;
     }
-    if (_disposed) return message == null;
+    if (generation != _generation) return message == null;
     _failure = message == null
         ? null
         : (listingId: listingId, fromCard: fromCard, message: message);
@@ -71,14 +75,17 @@ class DiscoverServiceAdds extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Another Server: its Adds are not this one's.
   void clear() {
+    _generation++;
     _adding = null;
     _failure = null;
+    notifyListeners();
   }
 
   @override
   void dispose() {
-    _disposed = true;
+    _generation++;
     super.dispose();
   }
 }

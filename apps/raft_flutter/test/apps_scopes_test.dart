@@ -1,6 +1,8 @@
 // Web 1.45 IntegrationsSection, YoursAppsList and DiscoverAppsList: the Apps
 // page in two scopes. Yours holds every App this Server has, those that need
 // someone first; Discover lists the Marketplace for the people who add Apps.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
@@ -376,4 +378,33 @@ void main() {
     );
     expect(find.byType(ConnectedAppEditor), findsOneWidget);
   });
+
+  test(
+    "a Server switch drops the old Server's Add, even one still running",
+    () async {
+      final adds = DiscoverServiceAdds();
+      addTearDown(adds.dispose);
+      var notified = 0;
+      adds.addListener(() => notified++);
+      final oldServer = Completer<String?>();
+      final added = adds.run(
+        'notion',
+        fromCard: true,
+        add: () => oldServer.future,
+      );
+      adds.clear();
+      expect(notified, 2, reason: 'the cards stop showing it as running');
+      expect(adds.addingId, isNull);
+      final newServer = Completer<String?>();
+      unawaited(
+        adds.run('linear', fromCard: true, add: () => newServer.future),
+      );
+      expect(adds.addingId, 'linear');
+      oldServer.complete('Server A failed');
+      await added;
+      expect(adds.addingId, 'linear');
+      expect(adds.cardError('notion'), isNull);
+      newServer.complete(null);
+    },
+  );
 }

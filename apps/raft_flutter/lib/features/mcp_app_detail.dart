@@ -43,9 +43,13 @@ class _McpAppDetailState extends ManagementState<McpAppDetail> {
 
   String get id => '${widget.listItem['id']}';
 
+  /// The App is the Server's it opened on; another Server never reads it.
+  late final String _openedOn;
+
   @override
   void initState() {
     super.initState();
+    _openedOn = authority;
     startManagement();
   }
 
@@ -57,6 +61,7 @@ class _McpAppDetailState extends ManagementState<McpAppDetail> {
 
   @override
   Future<void> loadData(int request, int generation) async {
+    if (authority != _openedOn) return;
     final next = ManagedMcpApp(
       await ManagedMcpAppsApi(w.client)
           .request('GET', ManagedMcpAppsApi.app(id)),

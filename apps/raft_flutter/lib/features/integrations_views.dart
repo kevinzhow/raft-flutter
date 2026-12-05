@@ -260,6 +260,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
 
   @override
   void clearData() {
+    detailSlot?.close();
     listingPage.clear();
     listingSearch?.cancel();
     appActionNotice.clear();
@@ -515,29 +516,38 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   /// A connected service's listing, for a viewer who can't open its editor
   /// or before this Server has it (Web `DiscoverServiceDetail`).
   Future<void> _openServiceListing(Map<String, dynamic> row) async {
-    final id = '${row['id']}';
+    final id = '${row['id']}', source = authority;
     await presentAppDetail(
       context,
       detailSlot,
       OpenAppDetail(AppDetailKind.serviceListing, id),
       (modal, close) => ListenableBuilder(
         listenable: serviceAdds,
-        builder: (context, _) => DiscoverServiceDetail(
-          listing: row,
-          view: listingView(row, _viewContext),
-          adding: serviceAdds.addingId == id,
-          error: serviceAdds.detailError(id),
-          onClose: close,
-          onAdd: canManage && serviceAdds.addingId == null
-              ? () => unawaited(
-                  // Its editor takes the listing's place.
-                  _addService(row, fromCard: false, beforeEditor: close),
-                )
-              : null,
-        ),
+        builder: (context, _) {
+          _closeIfMoved(source, close);
+          return DiscoverServiceDetail(
+            listing: row,
+            view: listingView(row, _viewContext),
+            adding: serviceAdds.addingId == id,
+            error: serviceAdds.detailError(id),
+            onClose: close,
+            onAdd: canManage && serviceAdds.addingId == null
+                ? () => unawaited(
+                    // Its editor takes the listing's place.
+                    _addService(row, fromCard: false, beforeEditor: close),
+                  )
+                : null,
+          );
+        },
       ),
     );
     serviceAdds.closeDetail();
+  }
+
+  /// Details opened under another authority close: they show its data.
+  void _closeIfMoved(String source, VoidCallback close) {
+    if (source == authority) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => close());
   }
 
   Future<bool> _readInstallTextFlag() {
@@ -575,17 +585,23 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
   }
 
   /// A connected service's details, read-only (a member's).
-  Future<void> _openMcpDetail(Map<String, dynamic> app) => presentAppDetail(
-    context,
-    detailSlot,
-    OpenAppDetail(AppDetailKind.mcp, '${app['id']}'),
-    (modal, close) => McpAppDetail(
-      key: ValueKey(('mcp-app-detail', authority, app['id'])),
-      controller: w,
-      listItem: app,
-      onClose: close,
-    ),
-  );
+  Future<void> _openMcpDetail(Map<String, dynamic> app) {
+    final source = authority;
+    return presentAppDetail(
+      context,
+      detailSlot,
+      OpenAppDetail(AppDetailKind.mcp, '${app['id']}'),
+      (modal, close) {
+        _closeIfMoved(source, close);
+        return McpAppDetail(
+          key: ValueKey(('mcp-app-detail', source, app['id'])),
+          controller: w,
+          listItem: app,
+          onClose: close,
+        );
+      },
+    );
+  }
 
   Future<void> _loadListings({bool next = false}) async {
     final source = authority;
@@ -794,9 +810,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
         builder: (modal, flag) => StatefulBuilder(
           builder: (modal, setModal) {
             String tr(String s) => raftText(modal, s);
-            if (source != authority) {
-              WidgetsBinding.instance.addPostFrameCallback((_) => close());
-            }
+            _closeIfMoved(source, close);
             final id = '${opened['id']}';
             // The listing reloads after a mutation; follow it by id.
             final listing =
@@ -1223,9 +1237,7 @@ class _IntegrationsState extends ManagementState<IntegrationsView> {
       OpenAppDetail(AppDetailKind.installed, app.id),
       (modal, close) => StatefulBuilder(
         builder: (modal, setModal) {
-          if (source != authority) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => close());
-          }
+          _closeIfMoved(source, close);
           String tr(String s) => raftText(modal, s);
           final awaitingApproval = _awaitsApproval(app);
           final permissions = canManage
