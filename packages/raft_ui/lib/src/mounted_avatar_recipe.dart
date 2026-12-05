@@ -115,6 +115,8 @@ class RaftMountedAvatarRecipe {
   double get contentExtent => extent - borderWidth * 2;
   double get placeholderExtent => sidebarList
       ? tokens.size('size.avatar.sidebarGlyph', fallback: 12)
+      : previewMini
+      ? 9
       : avatarSize.icon;
   // One glyph size for the humanPlaceholder and the Gravatar User fallback:
   // a gravatar hash that arrives after first paint never resizes the glyph.
@@ -162,6 +164,7 @@ class RaftMountedAvatarFallback extends StatelessWidget {
     );
     if (identity == RaftMountedAvatarIdentity.human &&
         (r.messageRow ||
+            r.previewMini ||
             (r.sidebarList &&
                 r.tokens.option(
                       'avatar.sidebarHumanFallback',

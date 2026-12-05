@@ -3675,6 +3675,8 @@ class _RaftComposerState extends State<RaftComposer> {
                                   child: RaftComposerExpandable(
                                     text: controller.text,
                                     recipe: recipe,
+                                    canExpand:
+                                        quoteDraft == null || recipe.desktop,
                                     editorInset: recipe.editorInsetFor(
                                       firstActionOffset,
                                     ),

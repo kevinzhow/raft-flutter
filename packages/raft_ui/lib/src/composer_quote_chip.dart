@@ -107,10 +107,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
               : avatarSize + RaftSpace.x1_5;
           final authorWidth = math.min(
             _authorWidth,
-            math.max(
-              0.0,
-              (maxWidth - controlsWidth - inlineSpace - avatarWidth) / 2,
-            ),
+            math.max(0.0, maxWidth - controlsWidth - inlineSpace - avatarWidth),
           );
           return Align(
             alignment: AlignmentDirectional.centerStart,
