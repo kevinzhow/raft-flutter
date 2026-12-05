@@ -33,6 +33,7 @@ import 'channel_side_web_preview_panel.dart';
 import 'mobile_route_gate.dart';
 import 'panel_width_store.dart';
 import 'source_channel_files_view.dart';
+import 'workspace_history_controls.dart' show leaveOpenTask;
 
 /// The chat keeps this much beside the columns (Web `MAIN_COLUMN_MIN_WIDTH`).
 const channelSideChatMinWidth = 360.0;
@@ -545,19 +546,35 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
   }
 
   Widget _build(BuildContext context, BoxConstraints box) {
+    // A covered phone page keeps its cards while the page above it is a layer
+    // over the same conversation (a task opened from one of them): the card is
+    // the same card, with its list and its place in it, when the person comes
+    // back. Covered by another conversation's page it keeps none of them: these
+    // cards read the workspace's conversation, so a second copy would load and
+    // listen beside the page that is showing, for that page's conversation.
+    // What belongs to the page on screen does not stay behind either: the
+    // profile and the web page's own pane are each one element for the whole
+    // workspace, so a covered copy would take them from that page.
     final covered = MobileRouteGate.coveredReader(context)();
+    final route = MobileRouteGate.locationOf(context);
+    final layered =
+        route == null ||
+        (route.route == w.location.route &&
+            route.entityId == w.location.entityId);
     final hosts =
-        !covered && _hostsChannelSideSection(w, detailPane: widget.detailPane);
-    final (open, page) = hosts
+        (!covered || layered) &&
+        _hostsChannelSideSection(w, detailPane: widget.detailPane);
+    final (open, opened) = hosts
         ? _openChannelSide(
             w,
             preview,
             details,
-            profile: widget.profile != null,
+            profile: widget.profile != null && !covered,
             detailPane: widget.detailPane,
           )
         : (<ChannelSideSection>{}, null);
-    final ownsBrowser = hosts;
+    final ownsBrowser = hosts && !covered;
+    final page = covered ? null : opened;
     if (page == null && (!ownsBrowser || MobileRouteGate.holds(context, w))) {
       open.remove(ChannelSideSection.artifact);
     }
@@ -800,7 +817,12 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
               // `headerMobileBack`); wider, it pops the pane on top and the
               // one underneath shows.
               onBack: () {
-                if (!compact && topColumn != null) {
+                // A task opened from one of these panes is the layer above
+                // them all: Back leaves that first, as the shell's own panel
+                // order does, and the panes keep their place under it.
+                if (w.location.task != null || w.location.legacyTask != null) {
+                  leaveOpenTask(w, compact: compact);
+                } else if (!compact && topColumn != null) {
                   closeChannelSideSection(w, stack.topSectionOf(topColumn));
                 } else if (open.contains(ChannelSideSection.profile)) {
                   w.closeProfile();
@@ -834,7 +856,12 @@ class ChannelSideAreaState extends State<ChannelSideArea> {
         else
           ...column.sections,
     };
-    store.setAreaRenderedShown(this, hosts ? renderedShown : const {});
+    // A covered page's cards are not on screen: the shell's own keys act on
+    // the panes of the page that is showing.
+    store.setAreaRenderedShown(
+      this,
+      hosts && !covered ? renderedShown : const {},
+    );
     return _ChannelSideAreaScope(
       hosts: hosts,
       child: Actions(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:raft_flutter/data/raft_navigation_history.dart';
+import 'package:raft_flutter/features/channel_side_tasks_panel.dart';
 import 'package:raft_flutter/features/mobile_workspace_pages.dart';
 import 'package:raft_flutter/features/resource_view.dart';
 import 'package:raft_flutter/features/task_surface.dart';
@@ -29,12 +29,6 @@ void main() {
             api.routes['GET /tasks/channel/c1'] = (_) => {
               'tasks': [task],
             };
-            if (section == 'chat') {
-              w.navigation.navigate(
-                w.location.withQuery({'chatTab': 'tasks'}),
-                kind: RaftNavigationKind.replace,
-              );
-            }
             await t.pumpWidget(
               MaterialApp(
                 theme: raftTheme(dark: dark),
@@ -49,10 +43,20 @@ void main() {
               ),
             );
             await flush(t);
+            if (section == 'chat') {
+              // In a channel the tasks are a card beside the chat, opened
+              // from the header (Web ChannelTasksPanel): never a chat tab.
+              await t.tap(find.byKey(const Key('channel-tasks-toggle')));
+              await flush(t);
+            }
             final base = w.location;
             final pages = mobilePageEntries(w.navigation);
             final hostState = t.state(find.byType(WorkspaceTaskHost));
-            final listState = t.state(find.byType(ResourceView));
+            final listState = t.state(
+              find.byType(
+                section == 'chat' ? ChannelSideTasksPanel : ResourceView,
+              ),
+            );
             for (var cycle = 0; cycle < 6; cycle++) {
               await t.tap(find.text('Scoped actual task'));
               await flush(t);
@@ -63,11 +67,12 @@ void main() {
                 hasLength(pages.length + 1),
               );
               // Web's phone TaskModalBar (`px-4 py-2`; legacy: the 62/56px
-              // panel header), not the shared 56px page header.
+              // panel header), not the shared 56px page header. Beside the
+              // Tasks list the page's own compact bar is taller.
               expect(find.byType(RaftMobilePageHeader), findsNothing);
               expect(
                 t.getSize(find.byKey(const ValueKey('task-modal-bar'))).height,
-                56,
+                section == 'tasks' || legacy ? 56 : 44,
               );
               final owner = t
                   .widget<SourceTaskSurface>(find.byType(SourceTaskSurface))
@@ -84,7 +89,14 @@ void main() {
               expect(find.text('Scoped actual task'), findsOneWidget);
               expect(owner.closed, isTrue);
               expect(t.state(find.byType(WorkspaceTaskHost)), same(hostState));
-              expect(t.state(find.byType(ResourceView)), same(listState));
+              expect(
+                t.state(
+                  find.byType(
+                    section == 'chat' ? ChannelSideTasksPanel : ResourceView,
+                  ),
+                ),
+                same(listState),
+              );
               expect(mobilePageEntries(w.navigation), pages);
               expect(t.takeException(), isNull);
             }
