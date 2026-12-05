@@ -143,24 +143,14 @@ class RaftCindySetupScreen extends StatelessWidget {
           ),
         );
 
-        final heroPane = Container(
-          decoration: BoxDecoration(
-            color: ui.layerSidebar,
-            border: wide ? Border(right: seam) : Border(bottom: seam),
-          ),
-          child: CustomPaint(
-            painter: _SetupPaperDotPainter(
-              color: ui.lineHairline.withValues(alpha: ui.lineHairline.a * 0.6),
-              grid: t.size('size.onboardingDotGrid', fallback: 14),
-              radius: t.size('size.onboardingDotRadius', fallback: 1.5),
+        final heroPane = RaftSetupPaper(
+          border: wide ? Border(right: seam) : Border(bottom: seam),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: 32,
+              vertical: wide ? 32 : 20,
             ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 32,
-                vertical: wide ? 32 : 20,
-              ),
-              child: heroSticker,
-            ),
+            child: heroSticker,
           ),
         );
 
@@ -258,6 +248,32 @@ class RaftCindySetupScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Web SETUP_PAPER with SETUP_PAPER_DOT_GRID (setupPaper.ts): the offer side
+/// of a split setup step (Meet Cindy, the Pro offer), cream paper with a faint
+/// 14px dot grid.
+class RaftSetupPaper extends StatelessWidget {
+  const RaftSetupPaper({super.key, this.border, required this.child});
+  final Border? border;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = RaftTokens.of(context);
+    final ui = t.ui;
+    return Container(
+      decoration: BoxDecoration(color: ui.layerSidebar, border: border),
+      child: CustomPaint(
+        painter: _SetupPaperDotPainter(
+          color: ui.lineHairline.withValues(alpha: ui.lineHairline.a * 0.6),
+          grid: t.size('size.onboardingDotGrid', fallback: 14),
+          radius: t.size('size.onboardingDotRadius', fallback: 1.5),
+        ),
+        child: child,
+      ),
     );
   }
 }

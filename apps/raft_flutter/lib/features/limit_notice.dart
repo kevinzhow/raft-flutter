@@ -5,10 +5,12 @@ import 'package:intl/intl.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/attachment_limit_decision.dart';
+import '../data/billing_info.dart';
 import '../data/billing_plans.dart';
 import '../data/limit_notice_queue.dart';
 import '../data/workspace_controller.dart';
 import 'limit_notice_history_copy.dart';
+import 'pro_offer.dart';
 import 'workspace_web_billing.dart';
 
 export '../data/attachment_limit_decision.dart'
@@ -18,15 +20,13 @@ export 'limit_notice_history_copy.dart' show HistoryLimitScope;
 // The Free-plan limit notice (WP-BILL part C). Where Web opens its upgrade
 // dialog for a limit, the app shows this: the same title and line as the
 // dialog's header for that paywall (Web components/billing/upgradeGateCopy.ts
-// and UpgradeDialog.tsx), one "Upgrade to Pro" that opens the Web's upgrade
-// for that paywall (`WorkspaceWebBilling.openWebBilling(gate:)`), and Close.
-// The upgrade dialog itself, requests to an owner and checkout are not built
-// (Kevin 2654e77c: every paid action opens the Web).
+// and UpgradeDialog.tsx), its Pro offer at the server's pricing, one "Upgrade
+// to Pro" that opens the Web's upgrade for that paywall
+// (`WorkspaceWebBilling.openWebBilling(gate:)`), and Close. Checkout and
+// requests to an owner are not built (Kevin 2654e77c: every paid action opens
+// the Web).
 //
-// Callers (attachments, history, external channels, agent action cards):
-//
-//   final copy = limitNoticeCopy(context, w, gate: WebBillingGate.history, ...);
-//   showLimitNotice(context, w, gate: gate, title: copy.title, hint: copy.hint);
+//   showLimitNotice(context, w, gate: WebBillingGate.uploadFileSize, upload: ...);
 
 /// The words of one notice.
 typedef LimitNoticeCopy = ({String title, String hint});
@@ -200,15 +200,29 @@ LimitNoticeCopy limitNoticeCopyFor(
             ? fmt('Not enough uploads left this month')
             : fmt("This month's uploads are used up");
         final files = upload.files;
+        // `agentTries` (the billing summary's agentUploadQuotaBlocks7d): how
+        // often the agents ran into the limit in the past 7 days; 0 says
+        // nothing.
+        String tries(String none, String once, String times) =>
+            agentTries <= 0 ? none : (agentTries == 1 ? once : times);
+        values['agentTries'] = agentTries;
         final String hint;
         if (files.isEmpty) {
           hint = fmt(
-            "{server} has used this month's {monthly} of uploads; it resets on {date}. Pro has no monthly limit.",
+            tries(
+              "{server} has used this month's {monthly} of uploads; it resets on {date}. Pro has no monthly limit.",
+              "{server} has used this month's {monthly} of uploads, and your agents ran into this once in the past 7 days; it resets on {date}. Pro has no monthly limit.",
+              "{server} has used this month's {monthly} of uploads, and your agents ran into this {agentTries} times in the past 7 days; it resets on {date}. Pro has no monthly limit.",
+            ),
             values,
           );
         } else if (files.length == 1) {
           hint = fmt(
-            "{file} is {size}, and {server} has {remaining} left of this month's {monthly} of uploads; it resets on {date}. Pro has no monthly limit.",
+            tries(
+              "{file} is {size}, and {server} has {remaining} left of this month's {monthly} of uploads; it resets on {date}. Pro has no monthly limit.",
+              "{file} is {size}, and {server} has {remaining} left of this month's {monthly} of uploads; it resets on {date}. Your agents ran into this limit once in the past 7 days. Pro has no monthly limit.",
+              "{file} is {size}, and {server} has {remaining} left of this month's {monthly} of uploads; it resets on {date}. Your agents ran into this limit {agentTries} times in the past 7 days. Pro has no monthly limit.",
+            ),
             {
               ...values,
               'file': files.single.name,
@@ -217,7 +231,11 @@ LimitNoticeCopy limitNoticeCopyFor(
           );
         } else {
           hint = fmt(
-            "{server} has {remaining} left of this month's {monthly} of uploads, not enough for these {count} files; it resets on {date}. Pro has no monthly limit.",
+            tries(
+              "{server} has {remaining} left of this month's {monthly} of uploads, not enough for these {count} files; it resets on {date}. Pro has no monthly limit.",
+              "{server} has {remaining} left of this month's {monthly} of uploads, not enough for these {count} files; it resets on {date}. Your agents ran into this limit once in the past 7 days. Pro has no monthly limit.",
+              "{server} has {remaining} left of this month's {monthly} of uploads, not enough for these {count} files; it resets on {date}. Your agents ran into this limit {agentTries} times in the past 7 days. Pro has no monthly limit.",
+            ),
             {...values, 'count': files.length},
           );
         }
@@ -297,24 +315,63 @@ LimitNoticeCopy limitNoticeCopyFor(
   }
 }
 
-/// Shows the limit notice: [title] and [hint] (from [limitNoticeCopy]), one
-/// "Upgrade to Pro" that opens the Web's Plan & Billing page for [gate]
-/// (Web reopens its upgrade dialog for that paywall there) and Close.
-/// Completes once the notice is closed.
+/// Web `GATE_HIGHLIGHT`: the Pro highlight a paywall marks.
+ProHighlightKey? _gateHighlight(String gate) => switch (gate) {
+  WebBillingGate.history ||
+  WebBillingGate.planDowngraded => ProHighlightKey.history,
+  WebBillingGate.uploadMonthlyQuota ||
+  WebBillingGate.uploadFileSize => ProHighlightKey.files,
+  WebBillingGate.agentMigration => ProHighlightKey.migration,
+  WebBillingGate.proTheme || WebBillingGate.general => null,
+  _ => ProHighlightKey.joint,
+};
+
+/// The agents' tries the notice's line counts (Web UpgradeDialog reads them
+/// from the billing summary; a member, who can't read it, gets none).
+int _agentTries(String gate, BillingInfo? billing) =>
+    switch (gate) {
+      WebBillingGate.history => billing?.agentHistoryBlocks7d,
+      WebBillingGate.uploadMonthlyQuota => billing?.agentUploadQuotaBlocks7d,
+      _ => null,
+    } ??
+    0;
+
+/// Shows the limit notice for [gate]: the words of [limitNoticeCopy] for
+/// what was met ([upload], [history], [external]), the Pro offer at the
+/// server's pricing (Web UpgradeDialog's ProOfferPanel, with the seats for
+/// whoever can buy), one "Upgrade to Pro" that opens the Web's Plan & Billing
+/// page for [gate] (Web reopens its upgrade dialog for that paywall there)
+/// and Close. Completes once the notice is closed.
 Future<void> showLimitNotice(
   BuildContext context,
   WorkspaceController w, {
   required String gate,
-  required String title,
-  required String hint,
+  UploadLimitContext? upload,
+  HistoryLimitNotice? history,
+  ExternalLimitNotice? external,
 }) async {
+  LimitNoticeCopy copy(BuildContext context, ProOfferFacts? facts) =>
+      limitNoticeCopy(
+        context,
+        w,
+        gate: gate,
+        upload: upload,
+        history: history,
+        external: external,
+        agentTries: _agentTries(gate, facts?.billing),
+      );
   await RaftConfirmDialog.show(
     context,
     RaftConfirmDialog(
       surfaceKey: const ValueKey('limit-notice'),
       confirmKey: const ValueKey('limit-notice-upgrade'),
-      title: title,
-      content: RaftCssText(hint),
+      title: copy(context, null).title,
+      content: _LimitNoticeBody(
+        controller: w,
+        first: _gateHighlight(gate),
+        hint: (context, facts) => copy(context, facts).hint,
+      ),
+      size: RaftDialogSize.lg,
       confirmLabel: raftText(context, 'Upgrade to Pro'),
       cancelLabel: raftText(context, 'Close'),
       confirmVariant: RaftButtonRecipeVariant.primary,
@@ -323,6 +380,48 @@ Future<void> showLimitNotice(
       // cannot open is a visible toast, not a silent close.
       onConfirm: () => openWebBillingOrToast(context, w, gate: gate),
     ),
+  );
+}
+
+/// The notice's line and the offer, from facts read once when it opens.
+class _LimitNoticeBody extends StatefulWidget {
+  const _LimitNoticeBody({
+    required this.controller,
+    required this.first,
+    required this.hint,
+  });
+  final WorkspaceController controller;
+  final ProHighlightKey? first;
+  final String Function(BuildContext context, ProOfferFacts? facts) hint;
+
+  @override
+  State<_LimitNoticeBody> createState() => _LimitNoticeBodyState();
+}
+
+class _LimitNoticeBodyState extends State<_LimitNoticeBody> {
+  ProOfferFacts? facts;
+
+  @override
+  void initState() {
+    super.initState();
+    final w = widget.controller;
+    final server = w.server?.id;
+    unawaited(
+      loadProOfferFacts(w).then((value) {
+        if (mounted && w.server?.id == server) setState(() => facts = value);
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      RaftCssText(widget.hint(context, facts)),
+      const SizedBox(height: 16),
+      ProOfferView(facts: facts, first: widget.first),
+    ],
   );
 }
 
@@ -380,19 +479,12 @@ class _LimitNoticeHostState extends State<LimitNoticeHost> {
     if (request == null) return;
     final shown = request;
     _showing = true;
-    final copy = limitNoticeCopy(
-      context,
-      w,
-      gate: shown.gate,
-      upload: shown.upload,
-    );
     unawaited(
       showLimitNotice(
         context,
         w,
         gate: shown.gate,
-        title: copy.title,
-        hint: copy.hint,
+        upload: shown.upload,
       ).whenComplete(() {
         _showing = false;
         if (mounted) _drain();

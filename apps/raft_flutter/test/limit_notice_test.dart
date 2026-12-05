@@ -28,10 +28,22 @@ class _Client extends RaftClient {
     serverId = 's';
   }
   Map<String, dynamic> capabilities;
+
+  /// GET /billing/subscription and GET /billing/pricing; a status refuses.
+  Object billing = 403;
+  Object pricing = 404;
   final uploaded = <String>[];
   @override
-  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async =>
-      path == '/attachments/upload-capabilities' ? capabilities : [];
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
+    if (path == '/attachments/upload-capabilities') return capabilities;
+    final answer = switch (path) {
+      '/billing/subscription' => billing,
+      '/billing/pricing' => pricing,
+      _ => null,
+    };
+    if (answer is int) throw RaftApiException('refused', status: answer);
+    return answer ?? [];
+  }
 
   @override
   Future<List<Map<String, dynamic>>> upload(
@@ -319,6 +331,71 @@ void main() {
       );
     });
 
+    // W45-14-10: the billing summary's agentUploadQuotaBlocks7d, in the
+    // monthly quota's sentence.
+    testWidgets('monthly quota: how often the agents ran into it', (t) async {
+      const quota = MonthlyUploadQuota(
+        month: '2026-11',
+        limitBytes: 100 * mb,
+        remainingBytes: 12 * mb,
+      );
+      var c = await copy(
+        t,
+        gate: WebBillingGate.uploadMonthlyQuota,
+        upload: const UploadLimitContext.monthlyQuota(quota, [
+          (name: 'deck.pdf', size: 30 * mb),
+        ]),
+        agentTries: 1,
+      );
+      expect(
+        c.hint,
+        "deck.pdf is 30 MB, and Acme has 12 MB left of this month's 100 MB of uploads; it resets on Dec 1. Your agents ran into this limit once in the past 7 days. Pro has no monthly limit.",
+      );
+      c = await copy(
+        t,
+        gate: WebBillingGate.uploadMonthlyQuota,
+        upload: const UploadLimitContext.monthlyQuota(quota, [
+          (name: 'a', size: 30 * mb),
+          (name: 'b', size: 30 * mb),
+        ]),
+        agentTries: 4,
+      );
+      expect(
+        c.hint,
+        "Acme has 12 MB left of this month's 100 MB of uploads, not enough for these 2 files; it resets on Dec 1. Your agents ran into this limit 4 times in the past 7 days. Pro has no monthly limit.",
+      );
+      c = await copy(
+        t,
+        gate: WebBillingGate.uploadMonthlyQuota,
+        upload: const UploadLimitContext.monthlyQuota(
+          MonthlyUploadQuota(
+            month: '2026-11',
+            limitBytes: 100 * mb,
+            remainingBytes: 0,
+          ),
+          [],
+        ),
+        agentTries: 2,
+      );
+      expect(
+        c.hint,
+        "Acme has used this month's 100 MB of uploads, and your agents ran into this 2 times in the past 7 days; it resets on Dec 1. Pro has no monthly limit.",
+      );
+      c = await copy(
+        t,
+        gate: WebBillingGate.uploadMonthlyQuota,
+        upload: const UploadLimitContext.monthlyQuota(quota, [
+          (name: 'deck.pdf', size: 30 * mb),
+        ]),
+        agentTries: 3,
+        locale: const Locale('zh', 'CN'),
+      );
+      expect(
+        c.hint,
+        'deck.pdf 有 30 MB，但 Acme 本月 100 MB 的上传额度只剩 12 MB，12月1日 重置。过去 7 天你的 Agent 已经有 3 次因为额度没传上去。升级到 Pro，没有每月上限。',
+      );
+    });
+
     testWidgets('Chinese is the Web zh-cn text', (t) async {
       final c = await copy(
         t,
@@ -488,6 +565,74 @@ void main() {
       await _select(t, rig, [_file('a.txt', 10)]);
       expect(find.text('Not checked'), findsOneWidget);
       expect(find.byKey(const ValueKey('limit-notice')), findsNothing);
+    });
+  });
+
+  // W45-14-10: the notice quotes Pro at the server's own pricing
+  // (useServerProPricing), says what the seats in use are made of (the
+  // owner's checkout choices) and counts the agents' tries (Web
+  // UpgradeDialog).
+  group('the offer', () {
+    const quotaCaps = {
+      'maxBytes': 50 * mb,
+      'monthlyUpload': {
+        'month': '2026-11',
+        'limitBytes': 100 * mb,
+        'remainingBytes': 12 * mb,
+      },
+    };
+    Finder inNotice(String text) => find.descendant(
+      of: find.byKey(const ValueKey('limit-notice')),
+      matching: find.text(text),
+    );
+
+    testWidgets('owner: price, seats in use and the agents\' tries', (t) async {
+      final rig = await _boot(t, capabilities: quotaCaps);
+      rig.client.billing = {
+        'plan': 'free',
+        'pricing': 'person_v2',
+        'usage': {'humans': 3, 'agents': 4, 'universalSeats': 3},
+        'agentUploadQuotaBlocks7d': 5,
+        'permissions': {
+          'canReadBillingSummary': true,
+          'canManageBilling': true,
+        },
+      };
+      await _select(t, rig, [_file('deck.pdf', 30 * mb)]);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(
+        inNotice(
+          "deck.pdf is 30 MB, and Acme has 12 MB left of this month's 100 MB of uploads; it resets on Dec 1. Your agents ran into this limit 5 times in the past 7 days. Pro has no monthly limit.",
+        ),
+        findsOneWidget,
+      );
+      expect(inNotice(r'$17.60'), findsOneWidget);
+      expect(inNotice('per seat / month'), findsOneWidget);
+      expect(inNotice('billed yearly'), findsOneWidget);
+      expect(inNotice('In use on this server: 3 seats.'), findsOneWidget);
+      expect(inNotice('3 people'), findsOneWidget);
+      expect(inNotice('4 agents'), findsNothing);
+      expect(
+        inNotice('No monthly file limit, 200 MB per file'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('member: price from /billing/pricing, no seats', (t) async {
+      final rig = await _boot(t, capabilities: quotaCaps);
+      rig.client.pricing = {'pricing': 'seat_v1'};
+      await _select(t, rig, [_file('deck.pdf', 30 * mb)]);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(inNotice(r'$8.80'), findsOneWidget);
+      expect(find.textContaining('In use on this server'), findsNothing);
+      expect(find.textContaining('ran into this'), findsNothing);
+    });
+
+    testWidgets('a server without the pricing route is on seat_v1', (t) async {
+      final rig = await _boot(t, capabilities: fileSizeCaps);
+      await _select(t, rig, [_file('demo.mov', 63 * mb)]);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(inNotice(r'$8.80'), findsOneWidget);
     });
   });
 

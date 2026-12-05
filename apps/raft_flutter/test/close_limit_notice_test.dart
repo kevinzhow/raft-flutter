@@ -31,15 +31,8 @@ void main() {
       await openFromButton(
         t,
         size,
-        (context) => unawaited(
-          showLimitNotice(
-            context,
-            w,
-            gate: 'upload_file_size',
-            title: 'Upload larger files',
-            hint: 'Free uploads files up to 50 MB each.',
-          ),
-        ),
+        (context) =>
+            unawaited(showLimitNotice(context, w, gate: 'upload_file_size')),
       );
       return SurfaceProbe(
         isOpen: () =>
