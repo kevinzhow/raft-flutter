@@ -242,6 +242,7 @@ class RaftButton extends StatelessWidget {
     this.trailingGlyph,
     this.iconBuilder,
     this.busy = false,
+    this.loading = false,
     this.disabled = false,
     this.loadingLabel = 'Loading',
     this.secondary = false,
@@ -374,7 +375,13 @@ class RaftButton extends StatelessWidget {
   final RaftGlyph? glyph, trailingGlyph;
   final Widget Function(double size, Color color)? iconBuilder;
   final bool busy, disabled, secondary, destructive, expand;
+
+  /// Shows the loading indicator while retaining the button's normal style.
+  /// Activation stays disabled until loading finishes.
+  final bool loading;
   final String loadingLabel;
+
+  bool get _showLoading => busy || loading;
   final RaftControlVariant? variant;
   final RaftButtonRecipeVariant? tone;
   final RaftButtonRecipeSize? size;
@@ -448,7 +455,7 @@ class RaftButton extends StatelessWidget {
         semanticLabel ??
         (text.isEmpty && tooltip != null
             ? raftText(context, tooltip!)
-            : busy
+            : _showLoading
             ? (text.isNotEmpty
                   ? text
                   : childText ?? raftText(context, loadingLabel))
@@ -456,18 +463,19 @@ class RaftButton extends StatelessWidget {
     return RaftInteractive(
       onPressed: disabled ? null : onPressed,
       onKeyboardActivate: onKeyboardActivate,
-      busy: busy,
+      busy: _showLoading,
       focusNode: focusNode,
       focusOnPointer: focusOnPointer,
-      focusableWhenDisabled: focusableWhenDisabled,
+      focusableWhenDisabled: focusableWhenDisabled || (loading && !disabled),
       cancelOutsideRelease: true,
       tooltip: tooltip,
       semanticLabel: accessibleLabel,
       semanticHint: semanticHint,
-      semanticValue: busy && accessibleLabel != raftText(context, loadingLabel)
+      semanticValue:
+          _showLoading && accessibleLabel != raftText(context, loadingLabel)
           ? raftText(context, loadingLabel)
           : null,
-      liveRegion: busy,
+      liveRegion: _showLoading,
       button: button,
       semanticRole: semanticRole,
       semanticContainer: semanticContainer,
@@ -493,7 +501,7 @@ class RaftButton extends StatelessWidget {
   ) {
     final t = RaftTokens.of(context);
     final tokens = t.recipeTokens;
-    final inactive = disabled || !state.enabled;
+    final inactive = disabled || (!loading && !state.enabled);
     final inert = inactive && inertWhenDisabled;
     final hasIcon =
         glyph != null || icon != null || iconBuilder != null || leading != null;
@@ -504,14 +512,14 @@ class RaftButton extends StatelessWidget {
         (hasIcon && iconInlineEnd || trailingGlyph != null) && hasLabel;
     final states = t.recipeStates(
       responsive: true,
-      hovered: state.hovered && !inactive,
-      pressed: (forcePressed || state.pressed) && !inactive,
+      hovered: state.hovered && !_showLoading && !inactive,
+      pressed: (forcePressed || state.pressed) && !_showLoading && !inactive,
       focusVisible:
           state.focusVisible || focusRing && (focusNode?.hasFocus ?? false),
       disabled: inactive && !inert,
-      ariaDisabled: busy,
+      ariaDisabled: _showLoading,
       extra: [
-        if (busy) RaftRecipeStates.loading,
+        if (_showLoading) RaftRecipeStates.loading,
         if (inlineStart) RaftRecipeStates.iconInlineStart,
         if (inlineEnd) RaftRecipeStates.iconInlineEnd,
         if (MediaQuery.disableAnimationsOf(context))
@@ -666,7 +674,7 @@ class RaftButton extends StatelessWidget {
   ) {
     final t = RaftTokens.of(context);
     final tokens = t.recipeTokens;
-    final inactive = disabled || !state.enabled;
+    final inactive = disabled || (!loading && !state.enabled);
     final inherited = DefaultTextStyle.of(context).style;
     var style = root
         .text(tokens, base: inherited)
@@ -752,12 +760,12 @@ class RaftButton extends StatelessWidget {
     // The source content slot only provides inline-flex, inherited gap and
     // loading visibility. Row + Visibility implement those declarations
     // without another text/opacity/transform layer overriding the control.
-    content = Visibility.maintain(visible: !busy, child: content);
+    content = Visibility.maintain(visible: !_showLoading, child: content);
     content = Stack(
       alignment: Alignment.center,
       children: [
         content,
-        if (busy)
+        if (_showLoading)
           Positioned.fill(
             child: IgnorePointer(
               child: Center(
@@ -791,7 +799,7 @@ class RaftButton extends StatelessWidget {
         ),
       ),
     );
-    if (inactive && !busy && disabledOpacity != null) {
+    if (inactive && !_showLoading && disabledOpacity != null) {
       surface = Opacity(opacity: disabledOpacity!, child: surface);
     }
     final target =

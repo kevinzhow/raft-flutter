@@ -107,6 +107,32 @@ void main() {
       expect(d.borderRadius, BorderRadius.circular(8));
     });
 
+    testWidgets('$mode loading retains the primary style and blocks taps', (
+      tester,
+    ) async {
+      var presses = 0;
+      final button = find.byKey(const ValueKey('loading'));
+      await tester.pumpWidget(
+        _app(
+          dark,
+          RaftButton(
+            key: const ValueKey('loading'),
+            label: 'Create',
+            uiVariant: RaftButtonVariant.primary,
+            loading: true,
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+
+      final decoration = _decoration(tester, button);
+      expect(decoration.color, ui.attention);
+      expect((decoration.border! as Border).top.color, ui.stickerInk);
+      expect(find.byType(RaftPixelSpinner), findsOneWidget);
+      await tester.tap(button);
+      expect(presses, 0);
+    });
+
     testWidgets('$mode outline reads layer-card and line-strong', (
       tester,
     ) async {

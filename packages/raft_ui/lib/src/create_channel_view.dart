@@ -108,11 +108,11 @@ class RaftCreateChannelDialogView extends StatelessWidget {
     final sheet = RaftFormFrame.sheetOf(context);
     final submit = submitting || !canContinue ? null : onSubmit;
     final next = twoStep && !people || visibility == 'external';
-    final submitLabel = switch ((next, submitting)) {
-      (true, _) => 'Next',
-      (_, true) => 'Creating…',
-      _ => sheet ? 'Create' : 'Create Channel',
-    };
+    final submitLabel = next
+        ? 'Next'
+        : sheet
+        ? 'Create'
+        : 'Create Channel';
     // space-y-4 between the form's direct children.
     const gap = SizedBox(height: 16);
     return RaftModalBackdrop(
@@ -127,6 +127,8 @@ class RaftCreateChannelDialogView extends StatelessWidget {
         onClose: onClose,
         sheetCommit: RaftButton(
           label: submitLabel,
+          loading: submitting && !next,
+          loadingLabel: 'Creating…',
           uiVariant: RaftButtonVariant.primary,
           uiSize: RaftButtonSize.md,
           onPressed: submit,
@@ -222,7 +224,7 @@ class RaftCreateChannelDialogView extends StatelessWidget {
                   matchedKeys: matchedMemberKeys,
                   hasCandidates: hasCandidates,
                   isSelected: isSelected,
-                  onToggle: submitting ? null : onToggle,
+                  onToggle: onToggle,
                 ),
               ),
             ],
@@ -234,17 +236,6 @@ class RaftCreateChannelDialogView extends StatelessWidget {
               ),
               gap,
               slackField!,
-            ],
-            if (sheet && people) ...[
-              gap,
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: RaftButton(
-                  label: 'Back',
-                  uiVariant: RaftButtonVariant.ghost,
-                  onPressed: submitting ? null : onBack,
-                ),
-              ),
             ],
           ],
         ),
@@ -269,6 +260,8 @@ class RaftCreateChannelDialogView extends StatelessWidget {
               ),
               RaftButton(
                 label: submitLabel,
+                loading: submitting && !next,
+                loadingLabel: 'Creating…',
                 uiVariant: RaftButtonVariant.accent,
                 uiSize: RaftButtonSize.lg,
                 onPressed: submit,

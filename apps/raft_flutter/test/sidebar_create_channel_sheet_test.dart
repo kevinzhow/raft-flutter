@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_flutter/features/create_channel_dialog.dart';
 import 'package:raft_flutter/features/workspace_view.dart';
-import 'package:raft_ui/raft_ui.dart' show RaftButton, RaftSheetPanel;
+import 'package:raft_ui/raft_ui.dart'
+    show RaftButton, RaftSheetPanel, RaftSpinner;
 
 import 'mounted_message_navigation_test.dart' show mountPage, pageFixture;
 
@@ -155,7 +156,7 @@ void main() {
   }
 
   testWidgets(
-    'dark Home keeps channel details on Back and retries a failed create',
+    'dark Home keeps channel details and retries a failed channel creation',
     (tester) async {
       final semantics = tester.ensureSemantics();
       try {
@@ -167,11 +168,15 @@ void main() {
         api.routes['GET /channels/external-availability'] = (_) => {
           'freeLimitReached': false,
         };
+        final firstResponse = Completer<(int, Map<String, String>)>();
+        addTearDown(() {
+          if (!firstResponse.isCompleted) {
+            firstResponse.complete((503, {'error': 'Temporary failure'}));
+          }
+        });
         var attempts = 0;
         api.routes['POST /channels'] = (_) {
-          if (++attempts == 1) {
-            return (503, {'error': 'Temporary failure'});
-          }
+          if (++attempts == 1) return firstResponse.future;
           return {
             'id': 'created-review',
             'name': 'review-notes',
@@ -206,23 +211,6 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.getRect(head), initialHeader);
         expect(action('Next'), findsOneWidget);
-        await tester.tap(action('Next'));
-        await tester.pumpAndSettle();
-        expect(find.text('Add people to #review-notes'), findsOneWidget);
-        final membersHeader = tester.getRect(head);
-        expect(membersHeader.top, isNot(initialHeader.top));
-        expect(membersHeader.height, initialHeader.height);
-        expect(writes, isEmpty);
-
-        final back = find.descendant(of: form, matching: find.text('Back'));
-        expect(back.hitTestable(), findsOneWidget);
-        await tester.tap(back);
-        await tester.pumpAndSettle();
-        expect(find.text('Add people to #review-notes'), findsNothing);
-        expect(find.text('review-notes'), findsOneWidget);
-        expect(find.text('Keep these details'), findsOneWidget);
-        expect(tester.getRect(head), initialHeader);
-        expect(writes, isEmpty);
         expect(workspace.location.uri, home);
 
         tester.view.physicalSize = const Size(920, 844);
@@ -235,10 +223,54 @@ void main() {
         expect(tester.getRect(head), initialHeader);
         await tester.tap(action('Next'));
         await tester.pumpAndSettle();
-        expect(action('Create'), findsOneWidget);
-        await tester.tap(action('Create'));
+        expect(find.text('Add people to #review-notes'), findsOneWidget);
+        final membersHeader = tester.getRect(head);
+        expect(membersHeader.top, isNot(initialHeader.top));
+        expect(membersHeader.height, initialHeader.height);
+        expect(find.text('Back'), findsNothing);
+        expect(writes, isEmpty);
+
+        final close = find.descendant(
+          of: head,
+          matching: find.bySemanticsLabel('Close'),
+        );
+        await tester.tap(close);
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Keep Editing').hitTestable());
+        await tester.pumpAndSettle();
+        expect(tester.getRect(head), membersHeader);
+        expect(find.text('Add people to #review-notes'), findsOneWidget);
+        expect(writes, isEmpty);
+
+        final create = action('Create');
+        expect(create, findsOneWidget);
+        final button = find.ancestor(
+          of: create,
+          matching: find.byType(RaftButton),
+        );
+        final buttonRect = tester.getRect(button);
+        await tester.tap(create);
+        for (var frame = 0; frame < 10 && writes.isEmpty; frame++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
         expect(writes, hasLength(1));
+        final spinner = find.descendant(
+          of: head,
+          matching: find.byType(RaftSpinner),
+        );
+        expect(spinner, findsOneWidget);
+        expect(
+          tester.getRect(
+            find.ancestor(of: spinner, matching: find.byType(RaftButton)),
+          ),
+          buttonRect,
+        );
+        await tester.tapAt(buttonRect.center);
+        await tester.pump();
+        expect(writes, hasLength(1));
+        firstResponse.complete((503, {'error': 'Temporary failure'}));
+        await tester.pumpAndSettle();
+        expect(spinner, findsNothing);
         expect(find.text('Temporary failure').hitTestable(), findsOneWidget);
         expect(find.text('Add people to #review-notes'), findsOneWidget);
         expect(workspace.channelById('created-review'), isNull);
@@ -384,7 +416,7 @@ void main() {
       api.routes['GET /channels/external-availability'] = (_) => {
         'freeLimitReached': false,
       };
-      await mountPage(tester, workspace, false, width: 390, height: 844);
+      await mountPage(tester, workspace, false, width: 920, height: 844);
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
       await tester.tap(find.bySemanticsLabel('Create Channel').hitTestable());
       await tester.pumpAndSettle();
@@ -395,7 +427,7 @@ void main() {
           .descendant(of: form, matching: find.byType(EditableText))
           .at(1);
       final close = find.descendant(
-        of: _key('raft-form-sheet-head'),
+        of: form,
         matching: find.bySemanticsLabel('Close'),
       );
       final keep = find.text('Keep Editing');
@@ -430,5 +462,5 @@ void main() {
     } finally {
       semantics.dispose();
     }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }

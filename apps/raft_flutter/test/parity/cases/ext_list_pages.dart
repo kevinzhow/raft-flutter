@@ -738,9 +738,20 @@ Future<void> _interact(WidgetTester t, ParityContext ctx) async {
           findsOneWidget,
         );
       } else if (k.endsWith('-creating')) {
-        final pending = find.widgetWithText(RaftButton, 'Creating…');
+        final pending = find.byWidgetPredicate(
+          (widget) => widget is RaftButton && widget.loading,
+        );
         expect(pending, findsOneWidget);
+        expect(
+          find.descendant(of: pending, matching: find.byType(RaftSpinner)),
+          findsOneWidget,
+        );
         expect(t.widget<RaftButton>(pending).onPressed, isNull);
+        final memberSearch = find.descendant(
+          of: find.byType(RaftMemberPickerContent),
+          matching: find.byType(RaftInputGroup),
+        );
+        expect(t.widget<RaftInputGroup>(memberSearch).enabled, isTrue);
       }
   }
   await t.pump(const Duration(milliseconds: 600));
