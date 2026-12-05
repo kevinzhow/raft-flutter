@@ -140,7 +140,9 @@ void main() {
     await api.auth.read('s', 'c');
     await confirm(t);
     expect(api.posts.single, endsWith('/runtime-auth/claude/logout'));
-    expect(api.bodies.values.single, isEmpty);
+    // The sign-out waits on the Computer, so it is asked for an answer
+    // out of band (`respondAsync`, W45-07-07).
+    expect(api.bodies.values.single, {'respondAsync': true});
     expect(find.text('Sign out of Claude Code?'), findsNothing);
     // The cached view is dropped: the next read asks the server again.
     final before = api.gets.length;
@@ -171,7 +173,10 @@ void main() {
     expect(find.text('Remove'), findsOneWidget);
     expect(find.text('No agents on this Computer use Pi.'), findsOneWidget);
     await confirm(t);
-    expect(api.bodies.values.single, {'providerId': 'openai'});
+    expect(api.bodies.values.single, {
+      'providerId': 'openai',
+      'respondAsync': true,
+    });
   });
 
   for (final (answer, text) in [

@@ -252,9 +252,11 @@ void main() {
       api.answers[readPath] = (body) => read(available);
       await view0(t);
       expect(api.posts.where((p) => p.endsWith(readPath)), hasLength(1));
+      // The read waits on the Computer: `respondAsync` and a poll for its
+      // answer (W45-07-07).
       expect(
         api.bodies.entries.firstWhere((e) => e.key.endsWith(readPath)).value,
-        isEmpty,
+        {'respondAsync': true},
       );
       expect(find.text('Claude limit resets'), findsOneWidget);
       expect(find.text('2 left · use by Nov 20'), findsOneWidget);
@@ -307,7 +309,7 @@ void main() {
       await tapKey(t, 'claude-limit-resets-consent-continue');
       expect(
         api.bodies.entries.firstWhere((e) => e.key.endsWith(readPath)).value,
-        {'consent': true},
+        {'consent': true, 'respondAsync': true},
       );
       expect(key('claude-limit-resets-at-limit-hint'), findsOneWidget);
       await t.tap(key('claude-limit-reset-weekly'));
