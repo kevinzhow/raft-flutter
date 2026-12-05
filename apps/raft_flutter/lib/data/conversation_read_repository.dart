@@ -534,6 +534,7 @@ class ConversationReadRepository {
       if (latest == null || last > latest) latest = last;
     }
     int? count;
+    var named = false;
     if (latest != null && maxRead >= latest) {
       count = 0;
     } else if (rows.isNotEmpty &&
@@ -541,23 +542,29 @@ class ConversationReadRepository {
         !_isContext(id) &&
         !(id == _channelId() && _hasNewer()) &&
         RaftMessage(rows.first).seq <= maxRead) {
-      count = rows
-          .where(
-            (row) =>
-                RaftMessage(row).seq > maxRead &&
-                !(row['senderType'] == 'user' &&
-                    row['senderId'] == principal) &&
-                // The same rule the arrival answered to. A stored row carries
-                // the provenance a history read serves (`messageReadColumns`),
-                // so a line the server excludes is excluded here; one that
-                // reached the cache without it counts, as on arrival.
-                (personUnreadCounts(row, viewer: principal) ?? true),
-          )
+      final above = rows.where(
+        (row) =>
+            RaftMessage(row).seq > maxRead &&
+            !(row['senderType'] == 'user' && row['senderId'] == principal),
+      );
+      // The same rule the arrival answered to. A stored row carries the
+      // provenance a history read serves (`messageReadColumns`), so a line the
+      // server excludes is excluded here; one that reached the cache without
+      // it counts, as on arrival.
+      count = above
+          .where((row) => personUnreadCounts(row, viewer: principal) ?? true)
           .length;
+      // The @ is the server's other rule, answered over the same messages in
+      // the same pass (Web `loadedReadStateProjection`): a mention above the
+      // cursor lights it whether or not its message counts
+      // (`inboxPersonalMentionSql` takes the cursor and no exclusion).
+      named = above.any(_mentionsMember);
     }
     if (count == null || unread[id] == count) return;
     unread = {...unread, id: count};
-    if (count == 0) clearMention(id);
+    // A held @ holds the quiet new dot with it; the next snapshot replaces
+    // both.
+    if (count == 0 && !named) clearMention(id);
   }
 
   /// Drops receiver-local unread, mention, activity and pending read/unread
