@@ -85,7 +85,9 @@ class AdministrationView extends StatelessWidget {
                 mount: mount,
                 builder: (context, view) => _ProductAnalyticsSection(
                   w: w,
-                  label: view == null ? null : raftText(context, 'Data & privacy'),
+                  label: view == null
+                      ? null
+                      : raftText(context, 'Data & privacy'),
                   extra: view == null
                       ? null
                       : ServerDataPrivacyBody(

@@ -47,15 +47,16 @@ String dataExportStatusLine(
       'date': dataExportDay(times, item.expiresAt),
     },
   ),
-  DataExportStatus.failed => mount.kind == DataExportKind.server
-      ? raftText(
-          context,
-          "Couldn't be prepared. It doesn't count toward the 24 hours: you can ask again.",
-        )
-      : raftText(
-          context,
-          "Couldn't be prepared. It doesn't count toward the 7 days: you can ask again.",
-        ),
+  DataExportStatus.failed =>
+    mount.kind == DataExportKind.server
+        ? raftText(
+            context,
+            "Couldn't be prepared. It doesn't count toward the 24 hours: you can ask again.",
+          )
+        : raftText(
+            context,
+            "Couldn't be prepared. It doesn't count toward the 7 days: you can ask again.",
+          ),
   _ => raftText(context, 'Expired: the archive was deleted.'),
 };
 

@@ -75,11 +75,7 @@ class _Adapter implements HttpClientAdapter {
     }
     return body is Uint8List
         ? ResponseBody.fromBytes(body, status, headers: headers)
-        : ResponseBody.fromString(
-            jsonEncode(body),
-            status,
-            headers: headers,
-          );
+        : ResponseBody.fromString(jsonEncode(body), status, headers: headers);
   }
 
   @override
@@ -93,11 +89,7 @@ class _Client extends RaftClient {
         sessionStore: MemorySessionStore(),
         transport: Dio()..httpClientAdapter = adapter,
       ) {
-    user = RaftRecord({
-      'id': 'u-1',
-      'name': 'dana',
-      'email': 'dana@raft.test',
-    });
+    user = RaftRecord({'id': 'u-1', 'name': 'dana', 'email': 'dana@raft.test'});
     selectServer('s1');
   }
   final _Adapter adapter;
@@ -266,8 +258,10 @@ Future<void> _pump(
       theme: raftTheme(dark: dark),
       // The boundary sits above the navigator, so a shot holds the dialogs and
       // toasts too, not only the page under them.
-      builder: (context, child) =>
-          RepaintBoundary(key: capture, child: RaftToastHost(child: child!)),
+      builder: (context, child) => RepaintBoundary(
+        key: capture,
+        child: RaftToastHost(child: child!),
+      ),
       home: Scaffold(
         body: SingleChildScrollView(
           child: AccountDataPrivacySection(
@@ -314,7 +308,9 @@ bool _enabled(WidgetTester t, Finder button) =>
 /// on its own assertion rather than on this helper's limit.
 Future<void> _until(WidgetTester t, bool Function() done) async {
   for (var round = 0; round < 100 && !done(); round++) {
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
     await t.pump(const Duration(milliseconds: 5));
   }
   await t.pump();
@@ -376,10 +372,8 @@ void main() {
         "account's exports go, and the new account's are read", (t) async {
       late final _Client client;
       final (w, made, adapter) = _workspace({
-        'GET /me/data-exports': (_) => (
-          200,
-          _list(exports: [if (client.user?.id == 'u-1') _item()]),
-        ),
+        'GET /me/data-exports': (_) =>
+            (200, _list(exports: [if (client.user?.id == 'u-1') _item()])),
       });
       client = made;
       await _pump(t, w);
@@ -402,10 +396,8 @@ void main() {
         'every 5 s until it is ready', (t) async {
       var status = 'queued';
       final (w, _, adapter) = _workspace({
-        'GET /me/data-exports': (_) => (
-          200,
-          _list(exports: [_item(status: status)], nextAllowedAt: null),
-        ),
+        'GET /me/data-exports': (_) =>
+            (200, _list(exports: [_item(status: status)], nextAllowedAt: null)),
       });
       await _pump(t, w);
       expect(find.textContaining("Preparing. We'll email you"), findsOne);
@@ -431,10 +423,8 @@ void main() {
     testWidgets('back in view while one is being prepared: read again at '
         'once, not in five seconds', (t) async {
       final (w, _, adapter) = _workspace({
-        'GET /me/data-exports': (_) => (
-          200,
-          _list(exports: [_item(status: 'running')]),
-        ),
+        'GET /me/data-exports': (_) =>
+            (200, _list(exports: [_item(status: 'running')])),
       });
       await _pump(t, w);
       expect(adapter.of('GET /me/data-exports'), hasLength(1));
@@ -484,7 +474,10 @@ void main() {
       await _pump(t, w);
       expect(find.text('Expired: the archive was deleted.'), findsOne);
       expect(_download(1), findsNothing);
-      expect(find.byKey(const ValueKey('data-export-delete-$_exportId')), findsOne);
+      expect(
+        find.byKey(const ValueKey('data-export-delete-$_exportId')),
+        findsOne,
+      );
     });
 
     testWidgets('deleted: not listed at all', (t) async {
@@ -537,9 +530,8 @@ void main() {
             ],
           ),
         ),
-        'POST /me/data-exports/$_exportId/download': (_) => (200, {
-          'url': 'https://store.invalid/one.zip',
-        }),
+        'POST /me/data-exports/$_exportId/download': (_) =>
+            (200, {'url': 'https://store.invalid/one.zip'}),
       });
       await _pump(t, w, files: files);
       await t.tap(_download(1));
@@ -552,10 +544,8 @@ void main() {
 
     testWidgets('the wait is on: Export is off and says when', (t) async {
       final (w, _, _) = _workspace({
-        'GET /me/data-exports': (_) => (
-          200,
-          _list(nextAllowedAt: '2026-11-17T10:00:00.000Z'),
-        ),
+        'GET /me/data-exports': (_) =>
+            (200, _list(nextAllowedAt: '2026-11-17T10:00:00.000Z')),
       });
       await _pump(t, w, now: () => DateTime.utc(2026, 11, 14));
       expect(_enabled(t, _request), isFalse);
@@ -571,10 +561,8 @@ void main() {
       t,
     ) async {
       final (w, _, _) = _workspace({
-        'GET /me/data-exports': (_) => (
-          200,
-          _list(nextAllowedAt: '2026-11-17T10:00:00.000Z'),
-        ),
+        'GET /me/data-exports': (_) =>
+            (200, _list(nextAllowedAt: '2026-11-17T10:00:00.000Z')),
       });
       await _pump(t, w, now: () => DateTime.utc(2026, 11, 18));
       expect(_enabled(t, _request), isTrue);
@@ -591,19 +579,20 @@ void main() {
       final (files, dir, picked) = _files(store: store);
       final (w, _, adapter) = _workspace({
         'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
-        'POST /me/data-exports/$_exportId/download': (_) => (
-          200,
-          {'url': 'https://store.invalid/one.zip'},
-        ),
+        'POST /me/data-exports/$_exportId/download': (_) =>
+            (200, {'url': 'https://store.invalid/one.zip'}),
       });
       await _pump(t, w, files: files);
-      final saved = File(p.join(dir.path, 'saved-raft-export-me-2026-11-10.zip'));
+      final saved = File(
+        p.join(dir.path, 'saved-raft-export-me-2026-11-10.zip'),
+      );
       final told = find.textContaining('Saved raft-export-me-2026-11-10.zip');
       await t.tap(_download(1));
       await _until(t, () => told.evaluate().isNotEmpty);
-      expect(adapter.of('POST /me/data-exports/$_exportId/download').single.data, {
-        'volume': 1,
-      });
+      expect(
+        adapter.of('POST /me/data-exports/$_exportId/download').single.data,
+        {'volume': 1},
+      );
       expect(store.urls, ['https://store.invalid/one.zip']);
       expect(picked, ['raft-export-me-2026-11-10.zip|application/zip']);
       expect(saved.readAsBytesSync(), zip);
@@ -617,10 +606,8 @@ void main() {
       final (files, _, picked) = _files(store: store);
       final (w, _, _) = _workspace({
         'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
-        'POST /me/data-exports/$_exportId/download': (_) => (
-          200,
-          {'url': 'https://store.invalid/one.zip'},
-        ),
+        'POST /me/data-exports/$_exportId/download': (_) =>
+            (200, {'url': 'https://store.invalid/one.zip'}),
       });
       await _pump(t, w, files: files);
       await t.tap(_download(1));
@@ -642,7 +629,9 @@ void main() {
         'POST /me/data-exports/$_exportId/download': (_) => (200, zip),
       });
       await _pump(t, w, files: files);
-      final saved = File(p.join(dir.path, 'saved-raft-export-me-2026-11-10.zip'));
+      final saved = File(
+        p.join(dir.path, 'saved-raft-export-me-2026-11-10.zip'),
+      );
       await t.tap(_download(1));
       await _until(t, saved.existsSync);
       expect(saved.readAsBytesSync(), zip);
@@ -654,10 +643,8 @@ void main() {
       final (files, dir, _) = _files(cancelled: true);
       final (w, _, _) = _workspace({
         'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
-        'POST /me/data-exports/$_exportId/download': (_) => (
-          200,
-          {'url': 'https://store.invalid/one.zip'},
-        ),
+        'POST /me/data-exports/$_exportId/download': (_) =>
+            (200, {'url': 'https://store.invalid/one.zip'}),
       });
       await _pump(t, w, files: files);
       await t.tap(_download(1));
@@ -696,10 +683,8 @@ void main() {
   ) async {
     var deleted = false;
     final (w, _, adapter) = _workspace({
-      'GET /me/data-exports': (_) => (
-        200,
-        _list(exports: deleted ? const [] : [_item()]),
-      ),
+      'GET /me/data-exports': (_) =>
+          (200, _list(exports: deleted ? const [] : [_item()])),
       'DELETE /me/data-exports/$_exportId': (_) {
         deleted = true;
         return (200, {'deleted': true});
@@ -721,14 +706,10 @@ void main() {
       'confirm still goes through, and the row is gone', (t) async {
     var listed = true;
     final (w, _, adapter) = _workspace({
-      'GET /me/data-exports': (_) => (
-        200,
-        _list(exports: [if (listed) _item(status: 'running')]),
-      ),
-      'DELETE /me/data-exports/$_exportId': (_) => (404, {
-        'error': 'Not found',
-        'code': 'not_found',
-      }),
+      'GET /me/data-exports': (_) =>
+          (200, _list(exports: [if (listed) _item(status: 'running')])),
+      'DELETE /me/data-exports/$_exportId': (_) =>
+          (404, {'error': 'Not found', 'code': 'not_found'}),
     });
     await _pump(t, w);
     await t.tap(find.byKey(const ValueKey('data-export-delete-$_exportId')));
@@ -753,10 +734,13 @@ void main() {
   ) async {
     final (w, _, _) = _workspace({
       'GET /me/data-exports': (_) => (200, _list(exports: [_item()])),
-      'DELETE /me/data-exports/$_exportId': (_) => (409, {
-        'error': 'This export is being written and cannot be deleted yet.',
-        'code': 'data_export_busy',
-      }),
+      'DELETE /me/data-exports/$_exportId': (_) => (
+        409,
+        {
+          'error': 'This export is being written and cannot be deleted yet.',
+          'code': 'data_export_busy',
+        },
+      ),
     });
     await _pump(t, w);
     await t.tap(find.byKey(const ValueKey('data-export-delete-$_exportId')));
@@ -844,10 +828,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('data-export-submit')));
       await t.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('data-export-dialog-banner')),
-        findsOne,
-      );
+      expect(find.byKey(const ValueKey('data-export-dialog-banner')), findsOne);
       expect(find.textContaining('less than a day ago'), findsOne);
       expect(adapter.of('POST /me/data-exports'), hasLength(1));
       expect(_row, findsNothing);
@@ -906,7 +887,9 @@ void main() {
         find.byKey(const ValueKey('data-export-include-context')),
         findsNothing,
       );
-      await t.tap(find.byKey(const ValueKey('data-export-server-$_otherServer')));
+      await t.tap(
+        find.byKey(const ValueKey('data-export-server-$_otherServer')),
+      );
       await t.pumpAndSettle();
       await t.tap(find.byKey(const ValueKey('data-export-include-context')));
       await t.pumpAndSettle();
@@ -929,17 +912,14 @@ void main() {
           200,
           _list(exports: created ? [_item(status: 'queued')] : const []),
         ),
-        'POST /me/data-exports/email-code': (_) => (
-          200,
-          {'sent': true, 'expiresAt': '2026-11-10T10:10:00.000Z'},
-        ),
+        'POST /me/data-exports/email-code': (_) =>
+            (200, {'sent': true, 'expiresAt': '2026-11-10T10:10:00.000Z'}),
         'POST /me/data-exports': (data) {
           if (data is Map && data['emailCode'] == '123456') {
             created = true;
             return (202, {'export': _item(status: 'queued')});
           }
-          return
-              (
+          return (
             403,
             {
               'error': "Confirm it's you.",
@@ -1040,10 +1020,8 @@ void main() {
         await t.runAsync(loadParityFonts);
         final capture = GlobalKey();
         final (w, _, _) = _workspace({
-          'GET /me/data-exports': (_) => (
-            200,
-            _list(contextServerIds: const [_otherServer]),
-          ),
+          'GET /me/data-exports': (_) =>
+              (200, _list(contextServerIds: const [_otherServer])),
           'POST /me/data-exports': (data) => (
             401,
             {
@@ -1065,7 +1043,10 @@ void main() {
         // Each shot says what it must hold: a boundary that stops capturing
         // the dialog would write the page under it and no assertion would
         // notice.
-        expect(find.byKey(const ValueKey('data-export-dialog-scope')), findsOne);
+        expect(
+          find.byKey(const ValueKey('data-export-dialog-scope')),
+          findsOne,
+        );
         await _shot(t, capture, 'account-dialog-scope-$theme');
         await t.tap(find.byKey(const ValueKey('data-export-scope-chosen')));
         await t.pumpAndSettle();

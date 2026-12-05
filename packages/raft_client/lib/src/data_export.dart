@@ -21,6 +21,9 @@ import 'dart:typed_data';
 
 import 'client.dart';
 
+/// What a server's slug may not put in a download's file name.
+final _notInFileName = RegExp('[^a-zA-Z0-9-]');
+
 /// Which exports a call is about (Web `DataExportMount`).
 class DataExportMount {
   /// The person's own exports: their account, and their messages in some or
@@ -34,9 +37,7 @@ class DataExportMount {
   DataExportMount.server({required String id, required String slug})
     : kind = DataExportKind.server,
       serverId = id,
-      who = slug.isEmpty
-          ? 'server'
-          : slug.replaceAll(RegExp('[^a-zA-Z0-9-]'), '-');
+      who = slug.isEmpty ? 'server' : slug.replaceAll(_notInFileName, '-');
 
   final DataExportKind kind;
 
@@ -502,11 +503,7 @@ extension RaftDataExports on RaftClient {
 
   /// Deletes the export and its archive, through its own mount.
   Future<void> deleteDataExport(DataExportMount mount, String id) async {
-    await _write(
-      'DELETE',
-      mount,
-      '${mount.base}/${Uri.encodeComponent(id)}',
-    );
+    await _write('DELETE', mount, '${mount.base}/${Uri.encodeComponent(id)}');
   }
 
   /// What a server export would hold now (a server's mount, owners).
