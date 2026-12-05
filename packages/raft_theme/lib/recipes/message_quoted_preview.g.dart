@@ -1,164 +1,53 @@
-// GENERATED — do not edit. Regenerate with `tool/recipes/run`.
-// Source: raft-ui 0.107.0 dist/index.mjs (sha256 d580639e91f26bdd),
-// tailwindcss 4.3.3 with raft-ui styles.css + Web @theme overrides. Recipe `messageQuotedPreview`.
+// GENERATED from raft-ui 0.107.0 — do not edit. Regenerate with `tool/recipes/run`. Recipe `messageQuotedPreview`.
 // ignore_for_file: type=lint
 
 import 'recipe_resolution.dart';
 import 'recipe_runtime.dart';
 import 'recipe_utilities.g.dart';
 
+// dart format off
 /// Resolved slots of [RaftMessageQuotedPreviewRecipe].
 class RaftMessageQuotedPreviewRecipeStyle {
   const RaftMessageQuotedPreviewRecipeStyle({
-    required this.root,
-    required this.content,
-    required this.header,
-    required this.channel,
-    required this.thread,
-    required this.author,
-    required this.authorName,
-    required this.authorMeta,
-    required this.authorDelegatedBy,
-    required this.timestamp,
-    required this.text,
-    required this.attachments,
-    required this.attachment,
-    required this.loading,
-    required this.unavailable,
-  });
-
-  /// Slot `root`.
-  final RaftSlotStyle root;
-
-  /// Slot `content`.
-  final RaftSlotStyle content;
-
-  /// Slot `header`.
-  final RaftSlotStyle header;
-
-  /// Slot `channel`.
-  final RaftSlotStyle channel;
-
-  /// Slot `thread`.
-  final RaftSlotStyle thread;
-
-  /// Slot `author`.
-  final RaftSlotStyle author;
-
-  /// Slot `authorName`.
-  final RaftSlotStyle authorName;
-
-  /// Slot `authorMeta`.
-  final RaftSlotStyle authorMeta;
-
-  /// Slot `authorDelegatedBy`.
-  final RaftSlotStyle authorDelegatedBy;
-
-  /// Slot `timestamp`.
-  final RaftSlotStyle timestamp;
-
-  /// Slot `text`.
-  final RaftSlotStyle text;
-
-  /// Slot `attachments`.
-  final RaftSlotStyle attachments;
-
-  /// Slot `attachment`.
-  final RaftSlotStyle attachment;
-
-  /// Slot `loading`.
-  final RaftSlotStyle loading;
-
-  /// Slot `unavailable`.
-  final RaftSlotStyle unavailable;
-
+    required this.root, required this.content, required this.header, required this.channel,
+    required this.thread, required this.author, required this.authorName, required this.authorMeta,
+    required this.authorDelegatedBy, required this.timestamp, required this.text, required this.attachments,
+    required this.attachment, required this.loading, required this.unavailable});
+  final RaftSlotStyle
+    root, content, header, channel, thread, author, authorName, authorMeta, authorDelegatedBy, timestamp,
+    text, attachments, attachment, loading, unavailable;
   Map<String, RaftSlotStyle> get slots => {
-    'root': root,
-    'content': content,
-    'header': header,
-    'channel': channel,
-    'thread': thread,
-    'author': author,
-    'authorName': authorName,
-    'authorMeta': authorMeta,
-    'authorDelegatedBy': authorDelegatedBy,
-    'timestamp': timestamp,
-    'text': text,
-    'attachments': attachments,
-    'attachment': attachment,
-    'loading': loading,
-    'unavailable': unavailable,
-  };
+    'root': root, 'content': content, 'header': header, 'channel': channel, 'thread': thread,
+    'author': author, 'authorName': authorName, 'authorMeta': authorMeta,
+    'authorDelegatedBy': authorDelegatedBy, 'timestamp': timestamp, 'text': text, 'attachments': attachments,
+    'attachment': attachment, 'loading': loading, 'unavailable': unavailable};
 }
 
 /// raft-ui recipe `messageQuotedPreview` (`dist/components/message-quoted-preview/message-quoted-preview.recipe.mjs`, index.mjs:14794).
 ///
 /// Used by: MessageQuotedPreview, MessageQuotedPreviewAttachment, MessageQuotedPreviewAttachments, MessageQuotedPreviewAuthor, MessageQuotedPreviewAuthorDelegatedBy, MessageQuotedPreviewAuthorMeta, MessageQuotedPreviewAuthorName, MessageQuotedPreviewChannel, MessageQuotedPreviewContent, MessageQuotedPreviewHeader, MessageQuotedPreviewLoading, MessageQuotedPreviewText, MessageQuotedPreviewThread, MessageQuotedPreviewTimestamp, MessageQuotedPreviewUnavailable.
-///
-/// Class lists are the exact tailwind-variants + tailwind-merge output for
-/// every variant combination; [resolve] applies the CSS cascade for [states].
 abstract final class RaftMessageQuotedPreviewRecipe {
   static const String recipeName = 'messageQuotedPreview';
   static const List<String> slotNames = [
-    'root',
-    'content',
-    'header',
-    'channel',
-    'thread',
-    'author',
-    'authorName',
-    'authorMeta',
-    'authorDelegatedBy',
-    'timestamp',
-    'text',
-    'attachments',
-    'attachment',
-    'loading',
-    'unavailable',
+    'root', 'content', 'header', 'channel', 'thread', 'author', 'authorName', 'authorMeta',
+    'authorDelegatedBy', 'timestamp', 'text', 'attachments', 'attachment', 'loading', 'unavailable'
   ];
   static const List<RaftRecipeAxis> axes = [];
-
-  static const _recipe = RaftGeneratedRecipe(
-    raftRecipeEngine,
-    recipeName,
-    slotNames,
-    axes,
-    _lists,
-    _combos,
-  );
+  static const _recipe = RaftGeneratedRecipe(raftRecipeEngine, recipeName, slotNames, axes, _lists, _combos);
 
   static RaftMessageQuotedPreviewRecipeStyle resolve({
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
+    RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens
   }) {
     final s = _recipe.resolveSlots([], states, tokens);
     return RaftMessageQuotedPreviewRecipeStyle(
-      root: s[0],
-      content: s[1],
-      header: s[2],
-      channel: s[3],
-      thread: s[4],
-      author: s[5],
-      authorName: s[6],
-      authorMeta: s[7],
-      authorDelegatedBy: s[8],
-      timestamp: s[9],
-      text: s[10],
-      attachments: s[11],
-      attachment: s[12],
-      loading: s[13],
-      unavailable: s[14],
-    );
+      root: s[0], content: s[1], header: s[2], channel: s[3], thread: s[4], author: s[5], authorName: s[6],
+      authorMeta: s[7], authorDelegatedBy: s[8], timestamp: s[9], text: s[10], attachments: s[11],
+      attachment: s[12], loading: s[13], unavailable: s[14]);
   }
 
-  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling and tests.
-  static Map<String, RaftSlotStyle> resolveProps(
-    Map<String, String?> props, {
-    RaftRecipeStates states = RaftRecipeStates.none,
-    RaftTokenResolver? tokens,
-  }) => _recipe.resolveNamedSlots(props, states, tokens);
+  static Map<String, RaftSlotStyle> resolveProps(Map<String, String?> props, {RaftRecipeStates states = RaftRecipeStates.none, RaftTokenResolver? tokens}) => _recipe.resolveNamedSlots(props, states, tokens);
 
-  /// Distinct class lists (indices into [raftRecipeUtilities]).
+  /// Distinct class lists (indices into [raftRecipeUtilities]), one per line.
   static const List<List<int>> _lists = [
     [2797, 2545, 952, 963, 966, 945, 2373, 2684],
     [2188, 2335],

@@ -37,6 +37,9 @@ final class RaftGeneratedRecipe {
     bindings: _bindings,
   );
 
+  /// Resolve by raw tailwind-variants props (`{'size': 'md'}`); for tooling
+  /// and tests. Every generated recipe's `resolveProps` forwards here, and
+  /// `raftRecipes` in recipes.g.dart holds one per published recipe.
   Map<String, RaftSlotStyle> resolveNamedSlots(
     Map<String, String?> props,
     RaftRecipeStates states,
