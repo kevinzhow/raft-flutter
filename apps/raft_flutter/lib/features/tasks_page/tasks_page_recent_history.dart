@@ -53,9 +53,10 @@ class TasksPageRecentHistory {
 
   /// The page goes. Only the last page to go takes the store off screen and
   /// drops the refresh left unfinished: a page still mounted is showing it.
+  /// A page of a visit the store has since replaced leaves it alone.
   void leave() {
     visit.pages -= 1;
-    if (visit.pages > 0) return;
+    if (visit.pages > 0 || !store.holds(visit)) return;
     store.setShown(false);
     _dropRefresh();
   }
