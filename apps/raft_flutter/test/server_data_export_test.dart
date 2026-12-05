@@ -430,6 +430,29 @@ void main() {
   });
 
   group('while the server changes under it', () {
+    testWidgets('another server opened while the export dialog is open: the '
+        'dialog goes, and nothing is asked of either server', (t) async {
+      final (w, adapter) = _workspace(_routes());
+      await _pump(t, w);
+      await t.tap(_request);
+      await t.pumpAndSettle();
+      expect(_submit, findsOne);
+      final other = RaftRecord({
+        'id': 's2',
+        'name': 'Other',
+        'slug': 'other',
+        'role': 'owner',
+      });
+      w
+        ..servers = [...w.servers, other]
+        ..server = other
+        ..notifyListeners();
+      await t.pumpAndSettle();
+      expect(_submit, findsNothing);
+      expect(adapter.of('POST /servers/s1/data-exports'), isEmpty);
+      expect(adapter.of('POST /servers/s2/data-exports'), isEmpty);
+    });
+
     testWidgets('a phone at the largest text (3.1x): the export row keeps '
         'its words', (t) async {
       final (w, _) = _workspace(_routes(list: _list(exports: [_item()])));

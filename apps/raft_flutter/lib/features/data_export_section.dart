@@ -17,21 +17,10 @@ import 'administration_support.dart' show adminConfirm;
 import 'agent_detail_view.dart' show agentTimeFormatter;
 import 'data_export_presentation.dart';
 import 'data_export_request_dialog.dart';
-import 'management_support.dart' show pageIdentity;
 
 /// While an export is being prepared, the list is read again this often
 /// (Web `DATA_EXPORT_POLL_MS`).
 const _pollEvery = Duration(seconds: 5);
-
-/// What a read belongs to, so a read that outlives it is dropped. The
-/// person's own exports are the account's: they carry no workspace, and
-/// opening another server while the list is in flight does not make the
-/// answer stale. A server's exports are the server's, and its role decides
-/// who may ask.
-String _fence(WorkspaceController w, DataExportMount mount) =>
-    mount.kind == DataExportKind.personal
-    ? '${w.client.authenticationGeneration}|${w.client.user?.id}'
-    : pageIdentity(w);
 
 /// The list as the section shows it, with the way to read it again.
 class DataExportView {
@@ -67,10 +56,10 @@ class _DataExportLoadState extends State<DataExportLoad> {
   int _ticket = 0;
 
   /// Whose list [list] is, or is being read for: the controller, the mount,
-  /// and the account or server it belongs to ([_fence]).
+  /// and the account or server it belongs to ([dataExportFence]).
   String? _readFor;
   String get _identity =>
-      '${identityHashCode(w)}|${widget.mount.base}|${_fence(w, widget.mount)}';
+      '${identityHashCode(w)}|${widget.mount.base}|${dataExportFence(w, widget.mount)}';
 
   @override
   void initState() {
