@@ -4730,6 +4730,54 @@
       ]
     },
     {
+      "id": "settings.account.signed-in-devices",
+      "title": "Settings: Account › Signed-in devices",
+      "webEntry": "packages/web/src/features/settings/account/SignedInDevicesSection.tsx and SignOutDeviceDialog.tsx",
+      "flutterEntry": "apps/raft_flutter/lib/features/account_signed_in_devices.dart",
+      "states": [
+        {
+          "state": "loading",
+          "variant": "initial list",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "Both clients hide the section while the initial read is pending."
+        },
+        {
+          "state": "empty",
+          "variant": "no sessions or route unavailable",
+          "web": "no",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "na",
+          "justification": "The section is absent until a non-empty device list is available."
+        },
+        {
+          "state": "error",
+          "variant": "initial read or remote sign-out failed",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The mounted device test covers the Retry action. An error with the same fixture has no automated paired visual case."
+        },
+        {
+          "state": "partial",
+          "variant": "count available, named preview unavailable",
+          "web": "yes",
+          "flutter": "yes",
+          "parityCase": [],
+          "status": "gap",
+          "gapKind": "case-missing",
+          "size": "S",
+          "justification": "The confirmation retains the disconnect count while the device-specific preview is pending or refused. Mounted coverage checks the fallback."
+        }
+      ]
+    },
+    {
       "id": "settings.account.app-logins",
       "title": "Settings: Account › Apps you signed in to with Raft",
       "webEntry": "packages/web/src/features/settings/account/AppLoginsSection.tsx",
@@ -7550,6 +7598,108 @@
         "owner": "design-system alignment",
         "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
       },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#class:_AccountDeviceSignOutDialog": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account Settings",
+        "reason": "Receives the selected account session and captured account scope for the sign-out dialog."
+      },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#class:_AccountDeviceSignOutDialogState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "radio_group", "list_row", "banner", "button"],
+        "owner": "Account Settings",
+        "reason": "Owns the sign-out choice, disconnect preview, verification and result shown inside the dialog."
+      },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account Settings",
+        "reason": "Opens the account device sign-out flow through the shared form presenter and retires the dialog content when its account changes."
+      },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#local-function:CLASS:_AccountDeviceSignOutDialogState/METHOD:choices/FUNCTION:choice": {
+        "role": "entry_composition",
+        "familyRefs": ["radio_group"],
+        "owner": "Account Settings",
+        "reason": "Composes a shared radio option with its title and the consequences of that choice."
+      },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#method:_AccountDeviceSignOutDialog.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account Settings",
+        "reason": "Binds the sign-out dialog widget to its local choice and verification state."
+      },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#method:_AccountDeviceSignOutDialogState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "radio_group", "list_row", "banner", "button"],
+        "owner": "Account Settings",
+        "reason": "Composes the target summary, reason choices, conditional Computer preview, error notice and confirmation actions."
+      },
+      "apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#method:_AccountDeviceSignOutDialogState.choices": {
+        "role": "entry_composition",
+        "familyRefs": ["radio_group"],
+        "owner": "Account Settings",
+        "reason": "Composes normal sign-out and lost-device choices using the shared radio group."
+      },
+      "apps/raft_flutter/lib/features/account_disconnect_computer_list.dart#class:AccountDisconnectComputerList": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "Account Settings",
+        "reason": "Provides one named Computer and Agent-impact list for both password change and lost-device confirmation."
+      },
+      "apps/raft_flutter/lib/features/account_disconnect_computer_list.dart#method:AccountDisconnectComputerList.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "Account Settings",
+        "reason": "Composes the names, server titles, Agent counts and reconnect help using the shared list rows."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:AccountSignedInDevices": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "Account Settings",
+        "reason": "Mounts the account-owned Signed-in devices section between security and app sign-ins."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:_AccountSignedInDevicesState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "banner", "button", "dialog"],
+        "owner": "Account Settings",
+        "reason": "Owns the refreshed account session list, Retry, and single-device and bulk sign-out actions."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:AccountSignedInDevices.createState": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row"],
+        "owner": "Account Settings",
+        "reason": "Binds the account section to its local session list and sign-out state."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.build": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "banner", "button"],
+        "owner": "Account Settings",
+        "reason": "Composes the account section heading, retryable load error, device rows and footer."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.deviceRow": {
+        "role": "entry_composition",
+        "familyRefs": ["list_row", "button"],
+        "owner": "Account Settings",
+        "reason": "Composes the device identity, last activity, current-device badge or other-device sign-out action."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.footer": {
+        "role": "entry_composition",
+        "familyRefs": ["button"],
+        "owner": "Account Settings",
+        "reason": "Composes the Computers link and bulk sign-out or disconnect action under the device list."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog", "button"],
+        "owner": "Account Settings",
+        "reason": "Opens the shared verification form for password reauthentication or the explanation for accounts without a password."
+      },
+      "apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut": {
+        "role": "entry_composition",
+        "familyRefs": ["dialog"],
+        "owner": "Account Settings",
+        "reason": "Opens the chosen session action, presents the result notice and refreshes the signed-in devices list."
+      },
       "apps/raft_flutter/lib/features/account_password_editor.dart#class:AccountPasswordEditor": {
         "role": "unresolved",
         "familyRefs": [],
@@ -7596,7 +7746,7 @@
         "role": "entry_composition",
         "familyRefs": ["banner", "list_row"],
         "owner": "Account Settings",
-        "reason": "Composes the signed-in password-change notice from shared banner and list rows. Mounted tests cover pending, refused, empty and named results."
+        "reason": "Composes the password-change warning banner and delegates specific Computer names and Agent counts to the shared account disconnect list."
       },
       "apps/raft_flutter/lib/features/account_settings.dart#class:AccountSettings": {
         "role": "unresolved",
@@ -7617,10 +7767,10 @@
         "reason": "Resolved render_or_state_owner; real-entry/family/state mapping remains unreviewed."
       },
       "apps/raft_flutter/lib/features/account_settings.dart#method:_AccountSettingsState.build": {
-        "role": "unresolved",
-        "familyRefs": [],
-        "owner": "design-system alignment",
-        "reason": "Source census candidate; resolved ownership, actual entry and applicable states still need review. This registration grants no style exemption or visual acceptance."
+        "role": "entry_composition",
+        "familyRefs": ["banner", "button"],
+        "owner": "Account Settings",
+        "reason": "Composes Account Settings and mounts the Signed-in devices section after password and two-step security and before app sign-ins."
       },
       "apps/raft_flutter/lib/features/account_settings.dart#method:_AccountSettingsState.edit": {
         "role": "unresolved",
@@ -57529,6 +57679,27 @@
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
       },
+      "surface:apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut": {
+        "owner": "Account Settings",
+        "kind": "dialog",
+        "declarationRefs": ["apps/raft_flutter/lib/features/account_device_sign_out_dialog.dart#function:showAccountDeviceSignOut"],
+        "mountStatus": "source_reviewed",
+        "reason": "Opened by the Account devices section for a selected device, all other devices or remaining approved connections."
+      },
+      "surface:apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate": {
+        "owner": "Account Settings",
+        "kind": "dialog",
+        "declarationRefs": ["apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.reauthenticate"],
+        "mountStatus": "source_reviewed",
+        "reason": "Opened above the sign-out choice when the account session requires recent verification."
+      },
+      "surface:apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut": {
+        "owner": "Account Settings",
+        "kind": "surface_factory_candidate",
+        "declarationRefs": ["apps/raft_flutter/lib/features/account_signed_in_devices.dart#method:_AccountSignedInDevicesState.showSignOut"],
+        "mountStatus": "source_reviewed",
+        "reason": "Owns the result toast after a confirmed action and keeps pending disconnection distinct from completed disconnection."
+      },
       "surface:apps/raft_flutter/lib/features/account_app_logins.dart#method:_AppLoginsState.revoke": {
         "owner": "design-system alignment",
         "kind": "surface_factory_candidate",
@@ -57546,6 +57717,16 @@
         ],
         "mountStatus": "unresolved",
         "reason": "Resolved function owns a surface call; actual target, route and state are not yet observed."
+      },
+      "screen:settings.account.signed-in-devices": {
+        "owner": "Account Settings",
+        "kind": "route_or_panel_candidate",
+        "lifecycleScreenId": "settings.account.signed-in-devices",
+        "declarationRefs": [
+          "apps/raft_flutter/lib/features/account_signed_in_devices.dart#class:AccountSignedInDevices"
+        ],
+        "mountStatus": "source_reviewed",
+        "reason": "Mounted in Account after the security sections. The device test exercises rows, retry, confirmation and proof."
       },
       "screen:settings.account.app-logins": {
         "owner": "design-system alignment",

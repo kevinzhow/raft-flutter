@@ -36,6 +36,9 @@ enum StepUpReason {
     'Creating a new secret needs a fresh second step. It lasts 10 minutes.',
   ),
   actionCard('This action needs your second step first.'),
+  signOutDevice(
+    'Signing out a lost device and disconnecting what it approved needs a fresh second step. It lasts 10 minutes.',
+  ),
   other('This needs a fresh second step. It lasts 10 minutes.');
 
   const StepUpReason(this.description);
@@ -93,7 +96,9 @@ Future<void> _stepUp(
     client,
     methods: listed,
     description: reason.description,
-    centered: reason == StepUpReason.appAccess,
+    centered:
+        reason == StepUpReason.appAccess ||
+        reason == StepUpReason.signOutDevice,
     onSignInAgain: () => unawaited(client.logout()),
     onAnswer: (answer) async {
       try {

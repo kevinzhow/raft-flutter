@@ -1576,6 +1576,23 @@ class RaftClient {
   Future<dynamic> getForAccount(String path, {Map<String, dynamic>? query}) =>
       _request('GET', path, query: query, workspaceScoped: false);
 
+  /// Signs out one other account session, or all others if [familyId] is null.
+  /// A device reported lost also revokes the credentials it approved.
+  Future<dynamic> revokeAccountDeviceSessions({
+    String? familyId,
+    required bool lostDevice,
+  }) {
+    final data = {'reason': lostDevice ? 'lost_device' : 'sign_out'};
+    if (familyId == null) {
+      return _accountRequest('POST', '/me/sessions/revoke-others', data: data);
+    }
+    return _accountRequest(
+      'DELETE',
+      '/me/sessions/${Uri.encodeComponent(familyId)}',
+      data: data,
+    );
+  }
+
   /// Read a picker directory without changing the active workspace. Authentication
   /// changes still fence the response and refresh/retry preserves this server.
   Future<dynamic> getForServer(
@@ -1647,10 +1664,10 @@ class RaftClient {
     receiveTimeout: receiveTimeout,
   );
 
-  /// An account-level read: fenced by the authentication generation only,
+  /// An account-level request: fenced by the authentication generation only,
   /// so a concurrent server switch does not retire it.
-  Future<dynamic> _accountRequest(String method, String path) =>
-      _request(method, path, workspaceScoped: false);
+  Future<dynamic> _accountRequest(String method, String path, {Object? data}) =>
+      _request(method, path, data: data, workspaceScoped: false);
 
   static const _priorityKey = #raftRequestPriority;
 

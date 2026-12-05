@@ -13,6 +13,7 @@ import 'account_security_passkeys.dart';
 import 'account_security_two_step.dart';
 import 'human_avatar_edit_menu.dart';
 import 'account_sign_out_section.dart';
+import 'account_signed_in_devices.dart';
 import 'management_support.dart';
 import 'public_avatar_url.dart';
 import 'usage_data_card.dart';
@@ -483,6 +484,15 @@ class _AccountSettingsState extends ManagementState<AccountSettings> {
           key: ValueKey('account-security-$authority'),
           controller: controller,
           passkeys: (s) => PasskeysSection(controller: controller, settings: s),
+        ),
+        AccountSignedInDevices(
+          key: ValueKey((
+            controller.client,
+            controller.client.origin,
+            controller.client.authenticationGeneration,
+            controller.client.user?.id,
+          )),
+          controller: controller,
         ),
         // Apps signed in to with the Raft account: nothing renders while the
         // list is empty. Revoking the last one moves focus to the Session
