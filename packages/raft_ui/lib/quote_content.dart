@@ -216,6 +216,11 @@ final class RaftQuoteDraft {
   }
 }
 
+/// The loaded source distinguishes a selected excerpt from a whole quote.
+bool raftQuoteIsExcerpt(String source, String excerpt) =>
+    _excerptKey(raftWholeMessageQuoteExcerpt(source).excerpt) !=
+    _excerptKey(excerpt);
+
 String _excerptKey(String excerpt) =>
     excerpt.replaceAll(_selectionWhitespace, ' ').trim().toLowerCase();
 

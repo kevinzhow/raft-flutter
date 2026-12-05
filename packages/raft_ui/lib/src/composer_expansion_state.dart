@@ -75,7 +75,11 @@ extension _RaftComposerExpansion on _RaftComposerState {
     builder: (context, _) {
       final t = RaftTokens.of(context);
       final phone = form != RaftSurfaceForm.dialog;
-      final recipe = RaftComposerRecipe(t, desktop: !phone, bottomSafeInset: 0);
+      final recipe = RaftComposerRecipe(
+        t,
+        desktop: !phone,
+        quoteBlocks: quoteDraft != null,
+      );
       final mac = switch (Theme.of(context).platform) {
         TargetPlatform.macOS || TargetPlatform.iOS => true,
         _ => false,

@@ -2552,11 +2552,15 @@ class _RaftChatViewState extends PhonePageState<RaftChatView> {
     };
   }
 
-  ({String author, Widget avatar})? quoteSender(String messageId) {
+  ({String author, Widget avatar, bool partial})? quoteSender(
+    String messageId,
+    String excerpt,
+  ) {
     final message = findQuoteSource(rows, messageId);
     if (message == null) return null;
     return (
       author: messageSenderName(context, message),
+      partial: raftQuoteIsExcerpt(message.content, excerpt),
       avatar: senderAvatar(
         message,
         embedded: RaftMountedAvatarContext.previewMini,

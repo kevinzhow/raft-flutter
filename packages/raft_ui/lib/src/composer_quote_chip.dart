@@ -24,6 +24,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
     required this.excerpt,
     this.author,
     this.avatar,
+    this.partial = false,
     required this.onRemove,
     this.onFocusBelow,
   });
@@ -31,6 +32,7 @@ class RaftComposerQuoteChip extends StatelessWidget {
   final String excerpt;
   final String? author;
   final Widget? avatar;
+  final bool partial;
   final VoidCallback onRemove;
   final VoidCallback? onFocusBelow;
 
@@ -55,6 +57,8 @@ class RaftComposerQuoteChip extends StatelessWidget {
     final summary = excerpt.replaceAll(_spaces, ' ').trim();
     final text = summary.isEmpty
         ? raftText(context, 'Quoted message')
+        : partial && !summary.startsWith('…')
+        ? '…$summary'
         : summary;
     final label = title.isEmpty
         ? text
