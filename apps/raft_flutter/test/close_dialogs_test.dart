@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:raft_client/raft_client.dart';
+import 'package:raft_flutter/data/account_device_sessions.dart';
 import 'package:raft_flutter/data/raft_location.dart';
 import 'package:raft_flutter/features/agent_detail_view.dart'
     show AgentDetailPanel;
 import 'package:raft_flutter/data/source_feedback_store.dart';
 import 'package:raft_flutter/data/workspace_controller.dart';
+import 'package:raft_flutter/features/account_device_sign_out_dialog.dart';
 import 'package:raft_flutter/features/add_members_dialog.dart';
 import 'package:raft_flutter/features/agent_runtime_editor.dart';
 import 'package:raft_flutter/features/agent_avatar_dialog.dart';
@@ -831,6 +833,38 @@ void registerCloseDialogTests(TestPart part) {
       'Archive channel',
       const ValueKey('channel-settings-confirm-dialog'),
     ),
+    'account-device-sign-out': (t, size) async {
+      final client = RaftClient(
+        origin: 'https://fixture.invalid',
+        sessionStore: MemorySessionStore(),
+      );
+      final accountChanges = ChangeNotifier();
+      addTearDown(client.dispose);
+      addTearDown(accountChanges.dispose);
+      await openFromButton(
+        t,
+        size,
+        (context) => unawaited(
+          showAccountDeviceSignOut(
+            context,
+            client: client,
+            target: const DeviceSignOutTarget.others(),
+            reach: const LostDeviceReach(computers: 0, agentKeys: 1),
+            leftovers: false,
+            accepts: () => true,
+            accountChanges: accountChanges,
+            passwordConfigured: () async => true,
+            onReauthenticate: (_, _) async => false,
+          ),
+        ),
+      );
+      final dialog = find.byKey(const ValueKey('signed-in-devices-dialog'));
+      return SurfaceProbe(
+        isOpen: () => dialog.evaluate().isNotEmpty,
+        x: find.descendant(of: dialog, matching: anyX),
+        scrim: _corner,
+      );
+    },
     'sos-dialog': (t, size) => fromChannelSettings(
       t,
       size,

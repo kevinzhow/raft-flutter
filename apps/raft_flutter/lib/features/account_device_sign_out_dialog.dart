@@ -5,6 +5,7 @@ import 'package:raft_client/raft_client.dart';
 import 'package:raft_ui/raft_ui.dart';
 
 import '../data/account_device_sessions.dart';
+import '../data/cause_notice.dart';
 import '../data/source_time_formatter.dart' show sourceTimeNow;
 import '../data/password_disconnect_preview.dart';
 import '../data/user_error.dart';
@@ -136,8 +137,7 @@ class _AccountDeviceSignOutDialogState
   AccountDeviceDisconnectPreview? preview;
   bool busy = false;
   bool offerPasswordOnly = false;
-  // ignore: raft_lints/avoid_imperative_notice_state -- A failed attempt remains actionable until a new choice or retry.
-  String? failure;
+  final failure = CauseNotice();
 
   bool get accepts => mounted && widget.accepts();
   bool get lost => reason == DeviceSignOutReason.lostDevice;
@@ -160,7 +160,7 @@ class _AccountDeviceSignOutDialogState
   void changeReason(DeviceSignOutReason next) {
     setState(() {
       reason = next;
-      failure = null;
+      failure.clear();
       offerPasswordOnly = false;
     });
   }
@@ -177,7 +177,7 @@ class _AccountDeviceSignOutDialogState
     final choice = signOutInstead ? DeviceSignOutReason.signOut : reason;
     setState(() {
       busy = true;
-      failure = null;
+      failure.clear();
     });
     try {
       final result = await send(choice);
@@ -204,10 +204,13 @@ class _AccountDeviceSignOutDialogState
         return;
       }
       setState(() {
-        failure = userErrorText(
-          error,
-          fallback: "Couldn't sign out. Try again.",
-          where: 'account device sign-out',
+        failure.raise(
+          userErrorText(
+            error,
+            fallback: "Couldn't sign out. Try again.",
+            where: 'account device sign-out',
+          ),
+          whileTrue: () => accepts,
         );
       });
     } finally {
@@ -413,7 +416,7 @@ class _AccountDeviceSignOutDialogState
                 onPressed: busy ? null : () => commit(signOutInstead: true),
               ),
             ],
-            if (failure case final message?)
+            if (failure.message case final message?)
               RaftBanner(size: RaftBannerRecipeSize.sm, description: message),
           ],
         ),
